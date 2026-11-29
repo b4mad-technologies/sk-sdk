@@ -47,5 +47,5 @@ agents productive in one command").
 
 - [ADR-0002](https://github.com/b4mad-technologies/sk-server/blob/main/adr/0002-agent-observability-contract.md) — D-1 whose
   "subcommand" obligation this clarifies
-- [ADR-0014](https://github.com/b4mad-technologies/sk-server/blob/main/adr/0014-two-pr-staging-exception-observability.md) — the
+- [ADR-0014](https://github.com/b4mad-technologies/sk-meta/blob/main/adr/0014-two-pr-staging-exception-observability.md) — the
   permitted staging exception that interacts with this audit grid

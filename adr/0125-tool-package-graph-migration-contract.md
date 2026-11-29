@@ -244,6 +244,6 @@ would extend the deprecated surface.
   Gibson affordance, and manifest-first guardrails).
 - [ADR-0074](0074-agent-runtime-and-agent-observability.md) (shared registry
   and agent-adapter boundary).
-- [ADR-0099](https://github.com/b4mad-technologies/sk-server/blob/main/adr/0099-hosted-player-mcp-boundary.md) (MCP descriptor/session
+- [ADR-0099](https://github.com/b4mad-technologies/sk-meta/blob/main/adr/0099-hosted-player-mcp-boundary.md) (MCP descriptor/session
   execution boundary).
 - [`docs/references.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/docs/references.md) (SpacetimeDB client references).
