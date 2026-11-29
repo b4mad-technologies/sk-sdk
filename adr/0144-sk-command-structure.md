@@ -1,0 +1,420 @@
+# ADR: `sk` command structure — one CLI with a Kubernetes-shaped mental model and TypeScript plugins
+
+**Status:** Active
+**Date:** 2026-09-27
+**Author:** author-ux session (Claude), for Marcel Hild
+**Tracking:** decision bead `sk-jay0.7.174`; related epics `sk-jay0.7.137` (typed Node CLIs instead of shell), `sk-jay0.7.79` (hosted/local save states), `sk-jay0.7.171` (live patch loop back to the generator)
+**Moved from:** sk-server ADR-0144 on 2026-11-29
+
+> **Live architecture:** see [`openspec/specs/world-authoring-cli/spec.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/openspec/specs/world-authoring-cli/spec.md) and [`openspec/specs/spellkave-cli/spec.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/openspec/specs/spellkave-cli/spec.md).
+> This file records *why* the choice was made; what the CLI *is* today lives in those specs.
+
+> **D-5 and the last sentence of D-9 superseded by [ADR-0145](https://github.com/b4mad-technologies/sk-server/blob/main/adr/0145-sk-applyset-memory.md)**
+> (applyset memory): the diff base is the server's applyset memory, `--prune`
+> retracts only what the applyset applied, seeding is the first apply, and
+> generated bundles are apply targets. The decision text below is otherwise
+> unchanged.
+
+> **G-3 follow-on:** see the [2026-10-20 postscript](#postscript--2026-10-20--hosted-fetch-retirement)
+> for the owner-accepted retirement of hosted fetching (sk-jay0.7.79).
+
+---
+
+## Context
+
+The goal behind this decision is authoring an adventure in chat: a human
+describes a scene the way a DM would, and an agent reads and changes the
+world through `sk`, token-efficiently, against a development server it can
+play on. Before any authoring story can be measured, the development loop
+itself needs one coherent command surface.
+
+The developer surface today is split across five hand-rolled Node CLIs
+(`sk`, `skop`, `sknpc`, `skgate`, `skgen`), each with its own bash wrapper in
+`bin/`, its own connection resolution, output format and exit-code ladder,
+and around 760 lines of `just` recipes (`just/local-node.just`,
+`just/playtest.just`) plus the shell scripts they call
+(`scripts/dev/play-save.sh`, `node-env.sh`, `world-fetch.sh`,
+`play-export.sh`, …). About 630 Markdown files cite
+`just spacetime-start|seed|wipe|publish|play-*`.
+
+Spellkave already has the concepts Kubernetes users know:
+
+| Kubernetes | Spellkave |
+|---|---|
+| cluster | a world (node + database) |
+| kubeconfig context | a persona profile (`profiles/<name>.toml`: connection + identity) |
+| resource type | a manifest row kind (`entities`, `affordance_templates`, …) |
+| kustomization | a bundle manifest with `depends_on` and `[[include]]` (e.g. `packages/spellkave-adventure-elven-mini/fixtures/adventure.manifest.toml`) |
+| spec | authored rows |
+| status | runtime state (HP, positions, containment changes from play) |
+| server-side apply | `r_apply_manifest_delta`: upsert by natural key, deletion only through explicit `[[retractions]]`, byte-identical re-apply refused as `MF-APPLY-012` |
+
+The live patch loop (`sandbox/live-patch-loop/README.md`, runs 1–9) showed
+what is missing in practice: applied deltas land in `.local/live-deltas/`
+and never in the adventure files; `--target` (files) and `--live` (server)
+are mutually exclusive; there is no diff between files and a world; and
+bringing a node to a playable, authorable state takes four separate recipes.
+
+Adventures ship as one OCI artifact per adventure, loaded into a hosted
+world by `POST /v1/worlds/<slug>/load` (ADR-0128). Hosted worlds are never
+edited in place.
+
+## Decision
+
+### D-1: One entry point, a Kubernetes *feel*, not a kubectl clone
+
+`sk` is the single developer and author entry point. Its verbs and nouns
+follow the mental model in the Context table, so a user who knows
+`kubectl` can guess the right command. Fidelity to kubectl is not a goal:
+where kubectl behaviour would cost maintainability, `sk` does the simpler
+thing. Explicit non-goals: kustomize strategic-merge or JSON patches,
+PATH-discovered executables, non-TypeScript plugins, `kubectl edit`.
+
+### D-2: The command tree
+
+```text
+sk
+|-- config                      contexts                               [phase 2]
+|     get-contexts | use-context <name> | current-context | view
+|
+|-- dev                         local development server (plugin)      [phase 1]
+|     start | stop | status | logs | publish | wipe | seed <manifest>
+|     up [--seed <manifest>]        start + publish (+ seed)
+|     save <name> | restore <name> | saves | drop <name>
+|
+|-- export                      world -> files (manifest_export)       [phase 3]
+|-- diff  -k <dir>              files vs world, authored rows only     [phase 3]
+|-- apply -k <dir> [--dry-run] [--prune]                               [phase 3]
+|
+|-- get | describe | explain | docs | validate | lint | build          read / check
+|
+|-- plugin list                                                        [phase 1]
+|-- op | npc | gate | gen       existing CLIs as plugins               [later]
+|
+`-- tool <registry-name>        raw registry tool (escape hatch)
+```
+
+The phases fix the build order: local server management first, then
+contexts for local and remote servers, then export / diff / apply.
+Imperative content verbs (`create`, `set`, `delete`), packaging
+(`package build|push`) and moving the PLAYER verbs under a namespace
+(`sk as <actor> …`) are deliberately out of this decision.
+
+### D-3: Plugins are TypeScript workspace packages loaded in-process
+
+A plugin is a workspace package that exports a typed plugin object (name,
+verbs). `@spellkave/cli` loads a static list declared in its own
+`package.json` (`"sk": { "plugins": [...] }`). There is no PATH scan and no
+subprocess per plugin.
+
+Every plugin receives one shared context from the core:
+
+- connection resolution (the active context, D-4),
+- the output sink (canonical JSONL, `--format human`, bounded lists with a
+  machine-readable continuation),
+- the exit-code ladder (`0` ok, `1` usage/infrastructure, `2` in-world
+  rejection, `3` advisory findings),
+- an injected host seam for filesystem, processes and clock.
+
+The shape generalises the `@spellkave/ops` precedent (sk-jay0.7.102): a
+verb table, verbs that return an exit code instead of calling
+`process.exit`, and one injected `HostDeps` interface so every verb is
+testable without a process, a network or a clock.
+
+### D-4: A context is a persona profile
+
+`sk config` contexts are the existing persona profiles
+(`profiles/<name>.toml`, `spellkave-cli` spec); no second configuration
+unit is introduced. Once contexts land (phase 2), `sk dev up` writes or
+refreshes the profile for the local node it starts; phase 1 does not. A remote development server is a profile with a
+different connection. Hosted catalog worlds refuse `apply` and `diff`
+writes; they change only through an adventure artifact and a load
+(ADR-0128).
+
+### D-5: Files are the truth; `apply` sends only the difference
+
+`sk apply -k <dir>` builds the bundle (includes and dependencies
+resolved), compares its authored rows with the world's authored rows
+(`export_manifest`, ADR-0086 D-4 fences out runtime state), and sends one
+delta: new or changed rows as upserts, unchanged rows not at all, and —
+only with `--prune` — rows present on the world but absent from the files
+as `[[retractions]]`. A byte-identical re-apply is treated as "unchanged",
+not as an error. `sk diff` is the same computation without the write.
+
+The row comparison lives in the Rust manifest core and reaches the CLI
+through wasm, because TypeScript may not reimplement upsert-by-natural-key
+semantics (`world-manifest-authoring` spec). Diff and server therefore
+agree by construction on what "the same row" means.
+
+### D-6: Leaving `just` gradually, measured by a reference count
+
+`sk dev` becomes the implementation of local server management. Each
+covered `just` recipe shrinks to a one-line forward to its `sk dev` verb,
+docs and skills migrate at their own pace, and a recipe is deleted when a
+grep for its name across Markdown, skills and scripts returns zero. The
+count is the progress gate. Phase 1 covers node lifecycle (`start`, `stop`,
+`status`, `logs`, `publish`, `wipe`, `seed`, `up`) and save states (`save`,
+`restore`, `saves`, `drop`); self-play, machine users and simulation scripts stay out.
+
+### D-7: Existing names keep working until nothing references them
+
+Every registry tool stays reachable as `sk tool <name>`, and today's
+top-level names (`sk query`, `sk spawn`, `sk scene`, …) remain aliases.
+`bin/skop`, `bin/sknpc`, `bin/skgate` and `bin/skgen` remain as aliases for
+`sk op|npc|gate|gen` once those plugins exist. An alias is retired by the
+same zero-reference rule as D-6.
+
+### D-8: No command framework; one schema-derived verb shape for registry tools and plugin verbs
+
+`@spellkave/cli` keeps its hand-rolled dispatch and extends it to a nested
+command tree in which a group is a record of nodes and a leaf is a verb.
+Every verb, registry-derived or plugin-authored, is a `(parameters, run)`
+pair in the shape `authorFacingToolDefinitions` already has, so flags,
+validation and help for plugin verbs derive from the same
+`deriveFlags`/`parseToolArgs` path (`packages/spellkave-cli/src/args.ts`)
+that registry tools use, and `Static<typeof parameters>` types the verb
+body. No framework object is part of the plugin contract; a plugin exports
+data and functions. This keeps a verb's CLI schema identical to its library
+function's schema, which is what lets a generator emit `sk` calls or call
+the function directly (D-9).
+
+### D-9: `sk` verbs are thin over the same author methods generators call
+
+Every authoring verb `sk` exposes is a projection of one author-facing tool
+from `@spellkave/tool-authoring` (`authorFacingToolDefinitions`). The CLI
+adds parsing, connection and output, never manifest semantics. A generator
+therefore has two equivalent forms: a list of `sk` calls, or the same calls
+made in-process through the library (the shape `driveManifestScene(calls:
+VerbCall[])` already has). Generated bundles (srd-cc chapters, elven-mini
+`author/`) are not a target of `sk diff|apply` for their files; they stay
+generator-owned, and new generators may be written as verb-call lists.
+
+## Rationale
+
+- **One mental model beats five CLIs.** A contributor or an agent learns
+  `get / describe / diff / apply` once. The five-CLI split exists for
+  historical reasons, not because the domains differ in kind.
+- **The server already speaks apply.** Upsert by natural key plus explicit
+  retraction is the semantics of `kubectl apply` with `--prune` opt-in.
+  Only the diff computation is missing; the rest is CLI shape.
+- **Files as truth closes the live-loop gap.** An author edits files and
+  applies them, instead of accumulating deltas that no file knows about.
+- **In-process TypeScript plugins are the maintainable form of plugins.**
+  They share one connection resolver, one output contract and one exit
+  ladder, and `tsc` checks the plugin interface. PATH-discovered
+  executables in any language buy an ecosystem we do not need.
+- **A reference count makes a migration safe to stop at any point.** Each
+  step is small and independently green, and the count shows the remaining
+  work without anyone keeping a list.
+
+## Consequences
+
+### Positive
+
+- `sk dev up` gives one command from nothing to a playable, authorable
+  node. Later, the operator-grant trap after `play-stage` (live patch loop
+  finding 1) can become the plugin's job, not the author's; phase 1
+  leaves `play-stage` out.
+- `skop`, `sknpc`, `skgate` and `skgen` can share connection, output and
+  exit-code code instead of carrying copies.
+- Authoring stories can be measured against a stable surface (calls,
+  bytes, success without reading kernel source).
+
+### Negative
+
+- Two names for the same command during the migration (alias and new
+  verb), for as long as references remain.
+- Porting local server management out of `just` and shell is real work;
+  `scripts/dev/play-save.sh` alone is 535 lines.
+- Nested groups and help rendering (roughly 150 lines) are maintained in
+  the repository instead of coming from a framework.
+
+### Known Gaps
+
+- **G-1: Two copies of the scene driver.** `driveManifestScene` exists in
+  both `packages/spellkave-srd-cc/src/chapters/verb-runner.ts` and
+  `packages/spellkave-adventure-runtime/src/dm/lib/scene-driver.ts`. The
+  single copy moves to `@spellkave/tool-authoring`, next to
+  `createAuthorFacingBoundTools`, which srd-cc, adventure-runtime and `sk`
+  already depend on. srd-cc keeps `overlayGeneratedToml` as its own step
+  after the call. Tracked as `sk-jay0.7.174.1`.
+- **G-2: Export granularity.** `export_manifest` returns one manifest per
+  bundle, not the file layout. Enough for `diff`; `export` into an existing
+  multi-file layout is undecided.
+- **G-3: Save-state format.** `sk dev save|restore` must converge with the
+  hosted world-fetch work (`sk-jay0.7.79`) rather than define a third
+  format.
+- **G-4: PLAYER namespace.** Whether PLAYER verbs move under `sk as
+  <actor>` is open.
+
+## Alternatives Considered
+
+### Alternative A: Replicate kubectl closely, including PATH plugins
+
+`sk-<name>` executables on `PATH` in any language, kustomize overlays and
+patches. Pros: familiar extension story; bash plugins would wrap `just`
+recipes at zero cost. Rejected: plugins in several languages cannot share
+the connection and output contracts, and the bash wrappers would entrench
+the recipes this decision removes.
+
+### Alternative B: oclif
+
+A full CLI framework with a built-in plugin system. Pros: plugins,
+generated help, hooks out of the box. Rejected: commands are declared
+statically through a manifest; runtime-created commands need its
+`explicit` discovery strategy, which the oclif docs note may impact
+production performance and cannot be combined with a manifest. `sk`'s
+commands are registry-derived at runtime.
+
+### Alternative C: Commander.js
+
+An earlier draft of D-8. Pros: zero dependencies, runtime
+`program.command()`, `exitOverride`/`configureOutput` make it drivable in
+tests. Rejected: it parses only options declared through its own `Option`
+objects, so registry flags would either be re-declared per kind with custom
+parsers or keep using `args.ts` — two flag systems, two help renderers, two
+error styles. Option values are untyped, and its default of accepting
+program options after the subcommand (opt-out via
+`enablePositionalOptions()`) contradicts the globals-before-tool rule that
+protects schema parameter names such as `bundle`.
+
+### Alternative D: Hard cut away from `just`
+
+Port every recipe and rewrite every reference in one change. Rejected: one
+very large change conflicts with every active lane and breaks skills, CI
+and rigs at once.
+
+### Alternative E: Stricli
+
+Pros: zero dependencies, stable 1.x, the strongest testing story of the
+candidates (injected context), typed flags, route maps built at runtime as
+plain values. Rejected: a second flag and help system beside the
+schema-derived one, no typebox input, and help written to stdout where `sk`
+promises JSONL only. Preferred fallback should the hand-rolled tree outgrow
+itself.
+
+### Alternative F: citty, cmd-ts, clipanion, yargs
+
+citty: 0.x API. cmd-ts: four runtime dependencies, 0.x. clipanion: latest
+release is `4.0.0-rc.4` (2024-09), and class-per-command makes generated
+commands awkward. yargs: six dependencies and implicit coercions
+(camel-case, dot-nesting, numeric) that are hazards under schema-derived
+flags.
+
+## References
+
+- ADR-0086 — manifest snapshot export (the authored-rows fence)
+- ADR-0115 — adventure package cut (`packages/spellkave-adventure-<slug>/`)
+- ADR-0128 — adventure artifact and load; hosted worlds change only by load
+- [`openspec/specs/world-authoring-cli/spec.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/openspec/specs/world-authoring-cli/spec.md) — `sk` stays a separate binary from `spellkave`
+- [`openspec/specs/spellkave-cli/spec.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/openspec/specs/spellkave-cli/spec.md) — persona profiles
+- [`openspec/specs/world-manifest-authoring/spec.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/openspec/specs/world-manifest-authoring/spec.md) — upsert-in-place and retractions; no TypeScript reimplementation of upsert semantics
+- [`sandbox/live-patch-loop/README.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/sandbox/live-patch-loop/README.md) — findings from runs 1–9
+- `packages/spellkave-ops/src/cli.ts`, `host.ts` — the verb table and host seam precedent
+- oclif command discovery strategies: https://oclif.io/docs/command_discovery_strategies
+- Commander.js: https://github.com/tj/commander.js
+- Stricli: https://github.com/bloomberg/stricli
+
+## Postscript — 2026-09-28 — D-5 and D-9 partly superseded (ADR-0145)
+
+Building phase 3 showed that the export cannot serve as the diff base
+(coverage gap, `core` and size refusals, play-time state reported as
+authored values) and that `bundle_id` is not the unit an author applies.
+ADR-0145 replaces these sentences:
+
+- D-5: "compares its authored rows with the world's authored rows
+  (`export_manifest`, ADR-0086 D-4 fences out runtime state)" and "only with
+  `--prune` — rows present on the world but absent from the files as
+  `[[retractions]]`". The diff base becomes the applyset memory, and
+  `--prune` retracts only rows that applyset applied. "A byte-identical
+  re-apply is treated as 'unchanged', not as an error" still holds.
+- D-9: "Generated bundles (srd-cc chapters, elven-mini `author/`) are not a
+  target of `sk diff|apply` for their files; they stay generator-owned".
+  Generated bundles are apply targets; the generator owns the files, `apply`
+  owns the delta.
+
+The rest of D-5 (files are the truth, only the difference is sent, row
+comparison in the Rust core over wasm) and of D-9 stands.
+
+## Postscript — 2026-09-29 — G-1 resolved in `@spellkave/tool-node`
+
+G-1 is closed (`sk-jay0.7.174.1`). The single `driveManifestScene` lives in
+`packages/spellkave-tool-node/src/authoring/scene-driver.ts`, not in
+`@spellkave/tool-authoring` as G-1 planned: the driver binds the Node
+capability (`nodeToolCapability`), and `tool-node` already depends on
+`tool-authoring`, so the planned home would have created a package cycle.
+srd-cc and adventure-runtime already depend on `tool-node`, so no new
+dependency was added, and npc-host still does not load srd-cc. The
+runtime's `dm/lib/scene-driver.ts` re-exports the driver; srd-cc's
+`driveSrdScene` calls it and applies `overlayGeneratedToml`. The regenerated
+fixtures are byte-identical. This postscript does not change D-1 through
+D-9.
+
+## Postscript — 2026-09-30 — `get` and `describe` specified
+
+`get` and `describe` are specified in the capability spec
+`world-authoring-cli` (change `author-get-describe`). `explain` stays
+reserved. This postscript states no behaviour of the verbs. D-2, D-3 and
+D-9 stand. ADR-0150 stays Proposed and is not flipped here.
+
+## Postscript — 2026-10-01 — Connection-targeted authority tools
+
+ADR-0151 proposes an amendment to D-4: authorized payload apply uses the
+selected connection identically for local and hosted worlds. MCP accepts
+in-memory payloads, never a gateway filesystem path or publisher fallback.
+Files remain the authoring truth under D-5; world edits require an explicit
+export step to become files. The original decision text remains intact.
+
+## Postscript — 2026-10-02 — Explain vocabulary
+
+`explain` is specified in world-authoring-cli (change roles-as-content).
+It projects authored role composition, capability requirements and extent-kind
+rows through the same AUTHOR tool and CLI resolver; future verb authority
+explanation remains reserved for the binding slice. The original decisions
+above are unchanged.
+
+
+## Postscript — 2026-10-06 — Portable caller-authorized tool transport
+
+Change `authority-tools-over-mcp` implements the connection-targeted amendment
+to D-4. Applyset diff/apply accepts a bounded logical root and supplied fragments
+through the existing parser/core. Hosted composition has no filesystem, node
+lifecycle or whole-world publisher export port; inline delta and payload apply
+share scoped prospective-write preflight. The caller's authenticated connection
+enqueues accepted writes and the server retains final admission. Local path
+inputs remain available in the local host.
+
+`explain verb` projects registry admission and ports with `server_decides=true`;
+`explain persona` projects versioned PRD documentation and grants no authority.
+The canonical matrix lives beside tool-authoring documentation. The reserved
+verb slot in the 2026-10-02 postscript is now implemented. Original decision
+text remains intact; publication and persistent world activation are
+separate operator actions. Acceptance evidence is recorded in
+[sandbox/authority-tools-over-mcp](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/sandbox/authority-tools-over-mcp/README.md).
+
+## Postscript — 2026-10-07 — `explore` group added to the command tree
+
+D-2 gains one top-level core group, `explore` (`search`, `detail`, `neighbors`,
+`references`, `field`), beside `get`, `describe` and `explain`; it is not a plugin
+because the live source needs the publisher session. Its verbs are `(parameters, run)`
+pairs under D-8 and thin over the existing `spellkave_query` explore request under
+D-9. Per D-7, `sk query --json '{"explore":...}'` stays as the form for scripts and
+MCP, with no deprecation now; the zero-reference rule of D-6 would govern any later
+retirement. This postscript states no behaviour of the verbs: it lives in the
+capability spec `world-exploration` (change `persona-world-exploration`). `explore` is
+also the first command with a preferred output format (`toon`, applied only while
+`--format` is `auto`; an explicit `--format` wins, see the change's design "TOON output and
+short transcripts — 2026-10-07"). D-1 through D-9 stand; this postscript does not
+supersede the ADR.
+
+## Postscript — 2026-10-20 — Hosted fetch retirement
+
+The owner chose retirement of the Phobos debug-fetch script rather than a
+Callisto port on 2026-10-17 (`sk-jay0.7.79`). G-3's anticipated hosted-fetch
+convergence is therefore retired: no replacement producer is required by this
+follow-on decision. Existing hosted-origin saves retain their format and local
+loader compatibility; this retirement changes neither. Copying hosted data
+to a laptop is an accepted capability loss. Backup, disaster recovery and
+retention remain separate deferred work (`sk-jay0.6.15.47`, ADR-0128).
+This postscript does not supersede the ADR; its command-structure decisions
+stand intact.
