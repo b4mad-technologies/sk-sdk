@@ -16,7 +16,7 @@ whole-manifest apply.
 ## Example: a ruleset and an adventure
 
 The public [sk-content](https://github.com/b4mad-technologies/sk-content)
-repository holds an SRD ruleset, a shared DM bundle and the Elven Mini
+repository holds an SRD ruleset, a shared DM bundle and the Kavemouth
 adventure. Its README lists each bundle's entry point and dependencies. With a
 world module running locally and that repository checked out beside you:
 
@@ -28,13 +28,13 @@ export SPELLKAVE_DB=my-world
 sk seed --dry-run \
   sk-content/packages/spellkave-srd-cc/fixtures \
   sk-content/packages/spellkave-srd-cc/fixtures/dm \
-  sk-content/packages/spellkave-adventure-elven-mini/fixtures/adventure.manifest.toml
+  sk-content/packages/spellkave-adventure-kavemouth/fixtures/adventure.manifest.toml
 
 # Send it.
 sk seed \
   sk-content/packages/spellkave-srd-cc/fixtures \
   sk-content/packages/spellkave-srd-cc/fixtures/dm \
-  sk-content/packages/spellkave-adventure-elven-mini/fixtures/adventure.manifest.toml
+  sk-content/packages/spellkave-adventure-kavemouth/fixtures/adventure.manifest.toml
 ```
 
 Roots are applied **in the order given**. Name dependencies first: the
