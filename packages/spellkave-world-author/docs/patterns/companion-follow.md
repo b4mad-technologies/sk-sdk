@@ -36,8 +36,7 @@ follow brain's substring / first-exit fallback is not used on this path
 (`player-runtime-seat.ts:609-611`). The switch reads the durable terminal
 every cycle, so a restarted seat re-installs the policy from the world.
 
-Quest context: [`kavemouth-quests.md`](../../../spellkave-adventure-kavemouth/docs/kavemouth-quests.md),
-[`kavemouth-party.md`](../../../spellkave-adventure-kavemouth/docs/kavemouth-party.md).
+Quest context in `sk-content`: `kavemouth-quests.md` and `kavemouth-party.md`.
 
 ## TOML example
 

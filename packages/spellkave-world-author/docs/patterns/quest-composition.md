@@ -82,4 +82,4 @@ There is no per-terminal action definition or manifest publication.
 ## SRD features that use this
 
 - Kavemouth Q1–Q12 (givers, terminals, rewards, parleys, Hesper):
-  [`kavemouth-quests.md`](../../../spellkave-adventure-kavemouth/docs/kavemouth-quests.md).
+  `kavemouth-quests.md` in `sk-content`.

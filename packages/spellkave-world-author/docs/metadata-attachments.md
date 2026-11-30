@@ -713,7 +713,7 @@ same way: a spell, feat, or class sprite lands on that entry's
 The existing `frontier.apply_manifest`-gated `art.image` registration and
 annotations remain unchanged. See ADR-0073 (2026-09-07 postscript) and the
 executable
-[Kavemouth example](../../spellkave-adventure-kavemouth/docs/public-subject-art.md)
+Kavemouth example (`packages/spellkave-adventure-kavemouth/docs/public-subject-art.md` in `sk-content`)
 for asset validation, precedence, compatibility and consumer fallback rules.
 
 For verbatim CC-BY SRD prose, register `srd.text` (`public` audience,
