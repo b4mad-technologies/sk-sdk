@@ -421,7 +421,7 @@
 				"addressee": {
 					"anyOf": [
 						{
-							"type": "number"
+							"type": "string"
 						},
 						{
 							"type": "null"
@@ -515,7 +515,7 @@
 					"x-source": "server:visible_trace.inscribed_at"
 				},
 				"addressee": {
-					"type": "number",
+					"type": "string",
 					"x-source": "server:visible_trace.payload_json"
 				},
 				"addressee_name": {
@@ -584,7 +584,7 @@
 					"x-source": "server:visible_trace.kind"
 				},
 				"mover": {
-					"type": "number",
+					"type": "string",
 					"x-source": "server:visible_trace.payload_json"
 				},
 				"mover_name": {
