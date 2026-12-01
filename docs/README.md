@@ -4,10 +4,10 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 
 ## Start here
 
-- [Get started](../packages/spellkave-world-author/docs/README.md) with the tools and try a first task.
-- [Concepts](guides/player-and-npc/persona-routes.md) explains the roles you can work in and the access each task needs.
+- [Authoring quick start](../packages/spellkave-world-author/docs/README.md) introduces the tools and walks through a first task.
+- [Roles and access](guides/player-and-npc/persona-routes.md) explains the roles you can work in and the access each task needs.
 - [Bindings versions](bindings.md) shows which bindings the packages use.
-- [Package migration](../adr/0125-tool-package-graph-migration-contract.md#decision) records how the import paths changed.
+- [Package moves decision record](../adr/0125-tool-package-graph-migration-contract.md#decision) explains how the packages were reorganized.
 
 ## Build a player or NPC client
 
@@ -41,7 +41,6 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 - [API reference](reference/index.md) lists the public exports by package.
 - [Package map](packages.md) shows what the packages depend on.
 - [Contract field sources](../packages/spellkave-world-events/docs/contract-fields.md) traces fields back to their definitions.
-- [Player tool reference](../packages/spellkave-session/docs/player/tool-reference.md) lists player and operator tools.
 - [Authority surface matrix](../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md) lists the capabilities and ports that authoring tools use.
 
 ## Maintainers
@@ -58,6 +57,7 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 - [Gateway identity behaviour report](../packages/spellkave-mcp/docs/identity-scenarios.md)
 - [Installed CLI evidence](maintainers/installed-cli-evidence.md)
 - [Player-scoped map design](maintainers/player-scoped-map-view.md)
+- [Player tool reference snapshot](../packages/spellkave-session/docs/player/tool-reference.md) is a historical list of player and operator tools.
 - [Gateway behaviour litmus](../packages/spellkave-mcp/behaviour/litmus.md)
 - [Gateway identity litmus](../packages/spellkave-mcp/behaviour/identity/litmus.md)
 - [Gateway font assets](../packages/spellkave-mcp/static/fonts/README.md)
