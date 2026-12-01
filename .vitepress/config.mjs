@@ -49,14 +49,12 @@ for (const file of pages) {
   packages.set(directory, [...packages.get(directory) ?? [], file]);
 }
 
-export default withMermaid({
+const config = withMermaid({
   title: "Spellkave SDK",
   rewrites: { "README.md": "index.md" },
   srcExclude: excludedPages,
   vite: {
     server: { host: "127.0.0.1" },
-    // The dependency graph is linked through Mermaid under pnpm.
-    optimizeDeps: { include: ["mermaid"] },
   },
   markdown: {
     config(markdown) {
@@ -114,3 +112,9 @@ export default withMermaid({
     ],
   },
 });
+
+// The plugin adds Mermaid's transitive dependencies by name. Under pnpm,
+// they resolve through Mermaid itself and are pre-bundled with it.
+config.vite.optimizeDeps.include = ["mermaid"];
+
+export default config;
