@@ -6,8 +6,8 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 
 - [Authoring quick start](../packages/spellkave-world-author/docs/README.md) introduces the tools and walks through a first task.
 - [Roles and access](guides/player-and-npc/persona-routes.md) explains the roles you can work in and the access each task needs.
-- [Bindings versions](bindings.md) shows which bindings the packages use.
-- [Package moves decision record](../adr/0125-tool-package-graph-migration-contract.md#decision) explains how the packages were reorganized.
+- [Bindings versions](reference/bindings.md) shows which bindings the packages use.
+- [Migration](reference/migration.md) lists changed import paths and tool contracts.
 
 ## Build a player or NPC client
 
@@ -38,9 +38,14 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 
 ## Reference (generated)
 
-- [API reference](reference/index.md) lists the public exports by package.
-- [Package map](packages.md) shows what the packages depend on.
-- [Contract field sources](../packages/spellkave-world-events/docs/contract-fields.md) traces fields back to their definitions.
+- [SDK reference index](reference/index.md) lists the npm packages and their entry points.
+- [Package map](reference/packages.md) shows what the packages depend on.
+- [Contract field sources](reference/contract-fields.md) traces fields back to their definitions.
+- [Contract schemas](reference/contracts.md) links tool parameters, tool result rows, world events, and action results.
+- [Player and DM tools](reference/player-tools.md) lists tools by role and links their parameter schemas.
+- [Terms](reference/terms.md) shows where contract fields come from and where they are used.
+- [Bindings versions](reference/bindings.md) shows declared and resolved bindings versions.
+- [Migration](reference/migration.md) lists changed import paths and tool contracts.
 - [Authority surface matrix](../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md) lists the capabilities and ports that authoring tools use.
 
 ## Maintainers
@@ -57,7 +62,6 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 - [Gateway identity behaviour report](../packages/spellkave-mcp/docs/identity-scenarios.md)
 - [Installed CLI evidence](maintainers/installed-cli-evidence.md)
 - [Player-scoped map design](maintainers/player-scoped-map-view.md)
-- [Player tool reference snapshot](../packages/spellkave-session/docs/player/tool-reference.md) is a historical list of player and operator tools.
 - [Gateway behaviour litmus](../packages/spellkave-mcp/behaviour/litmus.md)
 - [Gateway identity litmus](../packages/spellkave-mcp/behaviour/identity/litmus.md)
 - [Gateway font assets](../packages/spellkave-mcp/static/fonts/README.md)

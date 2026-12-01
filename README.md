@@ -35,8 +35,8 @@ Reference pages are generated from the source and never edited by hand:
 | Page | Generated from |
 | --- | --- |
 | [API reference](docs/reference/index.md) | package `exports`, TSDoc comments and TypeScript declarations |
-| [Packages](docs/packages.md) | workspace package manifests and the npm package list |
-| [Bindings versions](docs/bindings.md) | manifests, `pnpm-lock.yaml` and the type-checked source |
+| [Packages](docs/reference/packages.md) | workspace package manifests and the npm package list |
+| [Bindings versions](docs/reference/bindings.md) | manifests, `pnpm-lock.yaml` and the type-checked source |
 
 To change such a page, change its source, for example the TSDoc comment of an
 export, then run `pnpm docs:generate` and commit the result. `pnpm docs:check`
@@ -55,7 +55,7 @@ Run `pnpm contracts:generate` to update the schemas and field reference.
 The generator reads the TypeScript declarations at build tooling time so
 `@spellkave/world-events` keeps zero runtime dependencies. The workspace
 tests check the artifacts for drift.
-[Contract field sources](packages/spellkave-world-events/docs/contract-fields.md)
+[Contract field sources](docs/reference/contract-fields.md)
 
 ## Licence
 

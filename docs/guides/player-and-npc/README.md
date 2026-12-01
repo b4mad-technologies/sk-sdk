@@ -2,7 +2,7 @@
 
 Browser-safe canonical execution for the PLAYER tool roster and the DM extension. The package owns tool bodies and projections; hosts supply an SDK-backed context and optional capabilities through `@spellkave/tool-contracts/runtime`.
 
-- [`tool-reference.md`](../../../packages/spellkave-session/docs/player/tool-reference.md) lists the generated PLAYER and operator schemas.
+- [Player and DM tool reference](../../reference/player-tools.md) lists the tools by role and links their parameter schemas.
 - [`player-scoped-map-view.md`](../../maintainers/player-scoped-map-view.md) records the player-visible map contract.
 - Node hosts compose the same tools through `@spellkave/session/player-tools`.
 
