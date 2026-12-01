@@ -526,7 +526,7 @@ the character first with `spellkave_place_actor`. Role presence bodies are
 created by binding reconciliation and are not placed or claimed through this
 character tool. The same optional `capabilities` array remains useful for
 ordinary gameplay grants such as `core/walk`; see
-[movement gates](./running-an-authored-act.md#movement-gates-capability-reach-are-independent)
+[movement gates](./running-an-authored-act.md#movement-gates-capability--reach-are-independent)
 for the separate capability and movement-resource checks.
 
 ## When a verb refuses

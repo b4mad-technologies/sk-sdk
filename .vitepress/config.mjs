@@ -1,41 +1,33 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
-import { dirname, posix } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withMermaid } from "vitepress-plugin-mermaid";
+import { excludedPages, githubSlug, localLink, markdownPages } from "../scripts/lib/docs-links.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-
 // The repo is the source directory so links between packages keep their paths.
-const pages = [...new Set(execFileSync("git", [
-  "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md",
-], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean))].sort();
-
-const pageSet = new Set(pages);
+const pages = markdownPages(root);
 const repository = "https://github.com/b4mad-technologies/sk-sdk";
 
 function repositoryLinks(markdown) {
   const link = markdown.renderer.rules.link_open;
   markdown.renderer.rules.link_open = (tokens, index, options, env, self) => {
     const href = tokens[index].attrGet("href");
-    if (href && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(href)) {
-      const [, path, suffix] = /^([^?#]*)(.*)$/.exec(href);
-      const file = path.startsWith("/")
-        ? posix.normalize(decodeURIComponent(path.slice(1)))
-        : posix.join(dirname(env.relativePath), decodeURIComponent(path));
-      if (file === "README.md") {
-        tokens[index].attrSet("href", "/index.md" + suffix);
-      } else if (file !== ".." && !file.startsWith("../") && !pageSet.has(file)) {
-        const status = statSync(root + file, { throwIfNoEntry: false });
-        const landing = [file + "/README.md", file + "/index.md"].find((page) => pageSet.has(page));
-        if (status?.isDirectory() && landing) {
-          tokens[index].attrSet("href", "/" + landing + suffix);
-        } else if (status) {
-          // GitHub serves repository files and directories such as TOML examples
-          // and source listings that have no page in the viewer.
-          const kind = status.isDirectory() ? "tree" : "blob";
-          tokens[index].attrSet("href", repository + "/" + kind + "/main/" + encodeURI(file) + suffix);
-        }
+    if (href) {
+      const from = env.relativePath === "index.md" ? "README.md" : env.relativePath;
+      const target = localLink(root, pages, from, href);
+      if (target?.page) {
+        const { page, fragment, suffix } = target;
+        const path = page === "README.md" ? "index.md" : page;
+        const url = /^L\d+(?:-L\d+)?$/.test(fragment)
+          ? repository + "/blob/main/" + encodeURI(page)
+          : "/" + encodeURI(path);
+        if (!href.startsWith("#") || url.startsWith("https:")) tokens[index].attrSet("href", url + suffix);
+      } else if (target?.file) {
+        // GitHub serves repository files and directories such as TOML examples
+        // and source listings that have no page in the viewer.
+        const kind = target.directory ? "tree" : "blob";
+        tokens[index].attrSet("href", repository + "/" + kind + "/main/" + encodeURI(target.file) + target.suffix);
       }
     }
     return link(tokens, index, options, env, self);
@@ -43,17 +35,24 @@ function repositoryLinks(markdown) {
 }
 
 function item(file) {
-  const title = readFileSync(new URL("../" + file, import.meta.url), "utf8")
+  const title = readFileSync(join(root, file), "utf8")
     .match(/^# (.+)$/m)?.[1].replaceAll("`", "");
-  return { text: title ?? file.split("/").at(-1).replace(/\.md$/, ""), link: "/" + file.replace(/\.md$/, "") };
+  const path = file.replace(/\.md$/, "").replace(/\/index$/, "/");
+  return { text: title ?? file.split("/").at(-1).replace(/\.md$/, ""), link: "/" + path };
 }
 
-const packages = Map.groupBy(pages.filter((file) => file.startsWith("packages/")), (file) => file.split("/")[1]);
+const packages = Map.groupBy([...pages].filter((file) => file.startsWith("packages/")), (file) => file.split("/")[1]);
+
+for (const file of pages) {
+  if (!file.startsWith("docs/reference/") || file === "docs/reference/index.md") continue;
+  const directory = "spellkave-" + file.split("/").at(-1).replace(/\.md$/, "");
+  packages.set(directory, [...packages.get(directory) ?? [], file]);
+}
 
 export default withMermaid({
   title: "Spellkave SDK",
   rewrites: { "README.md": "index.md" },
-  srcExclude: ["**/allure-results/**", "**/allure-report/**"],
+  srcExclude: excludedPages,
   vite: {
     server: { host: "127.0.0.1" },
     // The dependency graph is linked through Mermaid under pnpm.
@@ -79,8 +78,7 @@ export default withMermaid({
       };
     },
     anchor: {
-      slugify: (heading) => heading.trim().toLowerCase()
-        .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replace(/ /g, "-"),
+      slugify: githubSlug,
     },
   },
   themeConfig: {
@@ -88,6 +86,7 @@ export default withMermaid({
     outline: [2, 3],
     nav: [
       { text: "Packages", link: "/docs/inventory" },
+      { text: "API reference", link: "/docs/reference/" },
       { text: "Decisions", link: "/adr/README" },
     ],
     sidebar: [
@@ -100,11 +99,16 @@ export default withMermaid({
           { text: "Decision records", link: "/adr/README" },
         ],
       },
-      ...[...packages].map(([name, files]) => ({
-        text: name.replace(/^spellkave-/, "@spellkave/").replace("@spellkave/mcp", "@spellkave/player-mcp"),
-        collapsed: true,
-        items: files.map(item),
-      })),
+      ...[...packages].sort(([a], [b]) => a.localeCompare(b)).map(([directory, files]) => {
+        const manifest = join(root, "packages", directory, "package.json");
+        return {
+          text: existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")).name : directory,
+          collapsed: true,
+          items: files.map((file) => file.startsWith("docs/reference/")
+            ? { ...item(file), text: "API reference" }
+            : item(file)),
+        };
+      }),
     ],
   },
 });
