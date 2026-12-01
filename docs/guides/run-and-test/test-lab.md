@@ -1,23 +1,23 @@
-# @spellkave/test-lab
+# Set up a live test with test-lab
 
-Test helpers for TypeScript clients that exercise the Spellkave world API.
-Use `connectTestWorld` for test connections, `scene` for prefixed test data,
-and the helpers in `patterns.ts` to record before-and-after state.
+For SDK integrators on the Spellkave team and in sibling repositories. Use
+this guide to give a live test its own scene. Start with a disposable world,
+test credentials, and the authority manifest your suite needs.
+
+1. Connect the test harness to the disposable world and load any authority
+   your scene needs.
+2. Create a scene with a fresh prefix so parallel tests have distinct scene
+   keys.
+3. Run the action under test and check its effect. Use the provider's test
+   barrier when you need to synchronize a subscription before reading.
 
 ```ts
-import { connectTestWorld, scene, syncConnection } from "@spellkave/test-lab";
+import { newScenePrefix, scene } from "@spellkave/test-lab";
+
+export function createTestScene(world: Parameters<typeof scene>[0]) {
+  return scene(world, newScenePrefix());
+}
 ```
 
-Run the offline tests with `pnpm --filter @spellkave/test-lab test`. They
-use injected transports and file fixtures. The test-lab package depends on
-the SDK and the world bindings.
-
-A live consumer supplies a disposable world, its credentials, and its own
-manifests. Set `SPELLKAVE_URL` and `SPELLKAVE_DB` for the connection.
-`ensureWorldAuthority` accepts a `manifestPath` option or reads
-`SPELLKAVE_TEST_AUTHORITY_MANIFEST`. Scope the manifest and publisher
-credential to the disposable test world.
-
-`syncConnection` needs a provider-supplied test barrier. It rejects when
-that facility is unavailable. Run scenarios that need a barrier or
-deterministic test randomness through the server's integration harness.
+See the [test-lab reference](../../reference/test-lab.md) for connections,
+fixtures and synchronization helpers.
