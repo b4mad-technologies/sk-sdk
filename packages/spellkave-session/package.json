@@ -30,6 +30,10 @@
 		"./player": {
 			"types": "./src/player/index.ts",
 			"default": "./src/player/index.ts"
+		},
+		"./brain": {
+			"types": "./src/brain/index.ts",
+			"default": "./src/brain/index.ts"
 		}
 	},
 	"files": [
