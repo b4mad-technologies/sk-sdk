@@ -1412,7 +1412,7 @@ Operator decision (2026-08-09): the per-call `continuity` prose note this
 function used to attach was removed — it repeated identical text on every
 `communicate` dispatch for no per-call information gain. The one durable
 fact (the reply-window contract above) now lives once in the tool/param
-descriptions (`tool-schemas.ts`'s `COMMUNICATE_PARAMS.utterance`,
+descriptions (`COMMUNICATE_PARAMS.dispatch_text`,
 `tools.ts`'s `communicateToolDef` description) instead of on every
 envelope.
 
