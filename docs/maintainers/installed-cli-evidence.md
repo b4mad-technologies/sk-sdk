@@ -12,15 +12,15 @@ AUTH-56-01 — verified on installed-cli-local-candidate fd23f72e8e43a722c89c859
 
 Test: packages/spellkave-cli/scripts/prove-portable.mjs; implementation: artifact-sha256:fd23f72e8e43a722c89c8597a0fa88ea4b8a92bcace422cece83a9cb8cd95e3d; fixture: docs-only; no world fixture; source: sha256:702b2270c5d0fdd24fd2f0e90d84a2478e43286cfce4724fe02538da79e03b87; captured: 2026-10-01T21:12:01.914Z.
 
-```json
+```json output
 {"argv":["docs","--query","container loot"],"exit_code":0}
 ```
 
-```json
+```json output
 {"argv":["docs","patterns/container-with-loot","--full"],"exit_code":0}
 ```
 
-```json
+```json output
 {"argv":["docs","find-an-authoring-pattern"],"exit_code":0}
 ```
 
@@ -28,7 +28,7 @@ Test: packages/spellkave-cli/scripts/prove-portable.mjs; implementation: artifac
 
 The archived capture retains the full responses. This summary records what the earlier candidate was tested against.
 
-```json
+```json output
 {
   "capture": {
     "scenario": "AUTH-56-01",
