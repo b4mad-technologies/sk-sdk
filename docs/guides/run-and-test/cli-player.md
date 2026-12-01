@@ -31,10 +31,9 @@ The daemon persists past the `sk` invocation that spawned it: an idle
 timeout (10 minutes by default) shuts it down when nothing has dispatched
 through it for that long, or `sk session stop` shuts it down explicitly.
 
-`identity` in the binding is a **SHA-256 hash of the resolved token**, never
-the raw token — the daemon echoes its own binding verbatim in `hello`/
-`status` responses, so the binding itself must stay safe to hand back over
-the socket.
+`identity` in the binding is a SHA-256 hash of the resolved token, or
+the anonymous identity when there is no token. The daemon can echo that
+binding in its hello and status replies without exposing a credential.
 
 ### `sk session list` / `sk session stop` / `sk events --drain`
 

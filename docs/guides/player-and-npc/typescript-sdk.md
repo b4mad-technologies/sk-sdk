@@ -93,7 +93,9 @@ boundary.
 Use the SDK event builder to track changes from the actor's current
 subscription. Keep the builder across drains so it can advance its cursor.
 See the [world-event types and schemas](../../reference/world-events.md)
-and [SDK builder reference](../../reference/sdk/world-events.md). Within a drain, resource and condition deltas share oldest-first event ID
+and [SDK builder reference](../../reference/sdk/world-events.md).
+
+Within a drain, resource and condition deltas share oldest-first event ID
 order. Trace events keep reader order, newest first. A session close event
 comes last. A resource delta with an explicit different source actor does
 not render as a self spend. A hit can identify its attacker when the

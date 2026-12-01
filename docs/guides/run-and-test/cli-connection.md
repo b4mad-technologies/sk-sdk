@@ -184,8 +184,8 @@ credential *reference*.
 | `SPELLKAVE_URL` | `--live`, PLAYER | world connection URL — required unless `--profile` (or, for `--live`, the current context) supplies one; beats the current context with a stderr warning |
 | `SPELLKAVE_DB` | `--live`, PLAYER | database name (default `spellkave-dev`) |
 | `SPELLKAVE_ACTOR` | PLAYER | connected actor id, when not given via `--actor`/`--profile` |
-| `SPELLKAVE_CONNECT_TOKEN` | `--live`, PLAYER | explicit connection token override — highest-precedence token source on both connected paths |
-| `SPACETIME_CONFIG_PATH` | `--live`, PLAYER | path to a `spacetimedb_token`-carrying TOML file, consulted after the credential-file tier |
+| `SPELLKAVE_CONNECT_TOKEN` | `--live`, PLAYER | explicit connection token for environment-selected connections and local-node profiles without their own credential |
+| `SPACETIME_CONFIG_PATH` | `--live`, PLAYER | path to a `spacetimedb_token`-carrying TOML file. The environment route checks the credential file first. A local-node profile without its own credential checks this path before discovering the node configuration. |
 | `SPELLKAVE_AUTHOR_WORKSPACE` | AUTHOR | see `--workspace` above |
 | `SPELLKAVE_AUTHOR_LOCAL_TARGET` | AUTHOR | see `--target` above |
 | `SPELLKAVE_AUTHOR_BUNDLE` | AUTHOR write verbs | see `--default-bundle` above |
