@@ -61,22 +61,18 @@ An answered question exits 0, including a refusal. `--expect refused` exits
 
 ## Read authored instances: `sk get` / `sk describe`
 
-`sk get <kind> [<key>]` and `sk describe entities <key>` read placed instance
-rows from the publisher `sk` session (the same connection `diff`/`apply`/`can-i`
-open). They connect on the author path — current context, env, or `--profile`;
-no `--live`, no `r_export_manifest`, no second `ownerTables`. The eight kinds
-are `entities`, `actors`, `actor_spatial_locations`, `actor_capabilities`,
-`actor_equipment_slots`, `entity_containment`, `entity_tag`, `object_state`.
-Answers carry session `world_time` as `tick` and the label `authored_entities_only`.
-Keys are the authored `entity_key` (MAE `{bundle}:` prefix stripped), not
-`manifestKey`. `--bundle` disambiguates when the same stripped key exists in
-two bundles.
+`sk get <kind> [<key>]` lists or fetches authored instance rows. Use
+`sk describe entities <key>` to read one entity and its admitted belonging
+and place. Both use the author connection and connect on their own. They
+use publisher closure when admitted or caller-scoped reads with coverage.
+The row keys omit the stored bundle prefix. Pass `--bundle` when the same
+authored key appears in several bundles.
 
-A listing or row exits 0 (including an empty listing). Not the publisher, an
-unknown authored key, or a bundle clash exits 2. Usage (wrong kind, `describe`
-of anything but `entities`) or an unreachable world exits 1. `sk query --kind
-entities` without `--live` still does not connect — that path is workspace/
-target catalog, not the owner cache.
+A row or listing exits 0, including an empty listing. An unknown or
+out-of-scope key, ambiguous bundle, or unavailable reader exits 2.
+Usage errors and unreachable worlds exit 1. See
+[Reading a world](../../../packages/spellkave-world-author/docs/reading-a-world.md)
+for the supported kinds and limits.
 
 ## Applyset diff and apply: `sk diff -k` / `sk apply -k`
 
@@ -91,10 +87,20 @@ directory holding `manifest.toml` or the root file itself; the root must name
 its applyset (`applyset = "<name>"`). Plain `sk diff <left> <right>` is still
 the offline two-file diff.
 
-The comparison classifies rows as create, adopt, configure, move, prune, or
-unchanged. A row absent from applyset memory can be adopted if it already
-exists. Moving a row changes its tracked part. A row removed from the files
-is a prune candidate. Untracked rows remain outside the applyset.
+| Classification | What the comparison found |
+| --- | --- |
+| Create | Absent from memory and a complete readable live observation |
+| Adopt | Absent from memory and already present in the world |
+| Configure | The tracked content changed |
+| Move | The same content moved to another tracked file |
+| Prune | Previously tracked content is absent from the files |
+| Unchanged | The same content remains in the same file |
+
+Live-only rows remain outside the applyset. A readable live row that diverged
+from its stored comparison hash is drift. An unchanged drifting row stays
+informational. A drift conflict on a configured or adopted row requires an
+explicit force decision. A missing comparison is reported separately from
+confirmed equality.
 
 Run the preview first. A diff requires a readable baseline and sends no
 changes. It reports file changes separately from drift in the world. The
@@ -113,6 +119,12 @@ Dependency rows are used for validation and are outside the sent delta.
 Diff exits 3 for changes. A dry-run apply reports the plan without sending it.
 Read the plan before applying. An apply can refuse invalid retractions,
 unreadable entity contents, conflicts or a stale applyset generation.
+
+Apply sends the planned delta and changed part lists with the generation it
+read, then waits for the seal. A move without content changes can update
+tracked parts with an empty delta. If nothing changed, there is nothing to
+send. An applyset name already owned by another root requires a takeover
+decision.
 
 With prune enabled, check which live rows would be taken with a removed
 entity and which would remain. Entity-content inspection uses the publisher
