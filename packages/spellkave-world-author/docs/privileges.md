@@ -10,7 +10,7 @@ templates under an admitted reserved capability; it cannot bypass these checks.
 This page lists every privilege the server compiles in, plus one read the
 host decides and this module does not. The CI check
 `the privilege-capability-ids skgate registry gate (bin/skgate run --gate privilege-capability-ids)`
-keeps section 1 complete (see [Keeping this page complete](#keeping-this-page-complete)).
+keeps [section 1](#1-capabilities-the-server-checks-by-name) complete.
 It does not see the host rule in section 2.
 
 Related: [`dm-oversight.md`](./dm-oversight.md) explains elevation in depth.

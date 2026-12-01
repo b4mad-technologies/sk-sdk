@@ -6,3 +6,4 @@ allure-results/
 allure-report/
 packages/spellkave-world-author/src/corpus.generated.ts
 packages/spellkave-cli/runtime/
+.vitepress/cache/

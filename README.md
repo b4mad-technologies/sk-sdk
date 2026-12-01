@@ -25,6 +25,25 @@ cases, provider-supplied fixtures and test facilities. See the
 interfaces and the [CLI guide](packages/spellkave-cli/README.md) for plugin
 configuration.
 
+## Documentation viewer
+
+After installing dependencies, run `scripts/docs-serve` to open the local
+VitePress viewer. Its sidebar groups guides and API reference by package.
+
+Reference pages are generated from the source and never edited by hand:
+
+| Page | Generated from |
+| --- | --- |
+| [API reference](docs/reference/index.md) | package `exports`, TSDoc comments and TypeScript declarations |
+| [Packages](docs/packages.md) | workspace package manifests and the npm package list |
+| [Bindings versions](docs/bindings.md) | manifests, `pnpm-lock.yaml` and the type-checked source |
+
+To change such a page, change its source, for example the TSDoc comment of an
+export, then run `pnpm docs:generate` and commit the result. `pnpm docs:check`
+fails in CI when a generated page is out of date or a local link is broken;
+`pnpm docs:build` builds the viewer. Guides and READMEs are written by hand
+and explain the source; the viewer labels each page with its origin.
+
 ## JSON Schema contracts
 
 `@spellkave/tool-contracts/schemas/<tool-name>.json` exposes the live tool

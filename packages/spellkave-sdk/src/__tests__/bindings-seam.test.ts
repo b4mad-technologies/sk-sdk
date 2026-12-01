@@ -54,6 +54,9 @@ test("workspace consumers access the generated bindings through the SDK", () => 
 	const checker = program.getTypeChecker();
 	const violations: string[] = [];
 	const isGenerated = (file: string) => file.includes("/@spellkave/bindings/");
+	// The documentation generator names the package to report who depends on
+	// it. It imports nothing from it; member access stays guarded there too.
+	const namesOnly = new Set([join(dirname(packagesDir), "scripts/lib/docs-reference.mjs")]);
 	const isConnectionMember = (node: ts.Expression, name: string) => {
 		const type = checker.getNonNullableType(checker.getTypeAtLocation(node));
 		const property = type.getProperty(name);
@@ -84,6 +87,7 @@ test("workspace consumers access the generated bindings through the SDK", () => 
 		function visit(node: ts.Node) {
 			if (
 				ts.isStringLiteralLike(node) &&
+				!namesOnly.has(file) &&
 				(node.text === bindings || node.text.startsWith(`${bindings}/`))
 			)
 				report(node);
