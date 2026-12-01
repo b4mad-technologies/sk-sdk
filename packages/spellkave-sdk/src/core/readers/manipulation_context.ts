@@ -409,12 +409,12 @@ export function readManipulationContext(
 			};
 		})
 		.sort((left, right) => left.target_fact_id.localeCompare(right.target_fact_id));
-	const bindingsByContext = new Map<number, Array<{ role_id: string; entity_id: string }>>();
+	const bindingsByContext = new Map<string, Array<{ role_id: string; entity_id: string }>>();
 	for (const row of rows<DbManipulationParticipantBindingRow>(
 		db,
 		"visible_manipulation_participant_binding",
 	)) {
-		const contextId = asNumber(row.contextId);
+		const contextId = String(row.contextId);
 		const bindings = bindingsByContext.get(contextId) ?? [];
 		bindings.push({ role_id: asString(row.roleId), entity_id: String(row.entityId) });
 		bindingsByContext.set(contextId, bindings);
@@ -425,7 +425,7 @@ export function readManipulationContext(
 	)
 		.filter((row) => row.perceiverEntityId === perceiverId)
 		.map((row) => {
-			const contextId = asNumber(row.contextId);
+			const contextId = String(row.contextId);
 			return {
 				context_id: `mpc:${contextId}`,
 				action_id: asString(row.actionId),

@@ -119,7 +119,7 @@ Read `scene`, then copy the exit's own `handle` and `rev` into `move`.
 Operate the door by manipulating the current place node, for example:
 
 ```bash
-sk --profile door-proof-ada manipulate --target-id place_node:door_pattern/cellar/hall --action-id door_pattern/act/open
+sk --profile door-proof-ada manipulate --target-ref place_node:door_pattern/cellar/hall --action-id door_pattern/act/open
 ```
 
 Inspect the action receipt; a successful CLI invocation alone does not prove
