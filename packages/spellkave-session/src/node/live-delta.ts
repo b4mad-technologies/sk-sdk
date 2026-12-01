@@ -66,7 +66,7 @@ import {
 	waitForManifestApplyVerdict,
 	invokeLiveReducer,
 } from "@spellkave/sdk";
-import { liveNodeToken } from "@spellkave/tool-node";
+import { liveNodeToken } from "@spellkave/tool-authoring/node";
 import { createLiveAuthorTarget } from "../authoring/index.ts";
 
 const URL = process.env.SPELLKAVE_URL ?? "http://127.0.0.1:3000";

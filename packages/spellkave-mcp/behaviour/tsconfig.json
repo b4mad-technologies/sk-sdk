@@ -7,5 +7,5 @@
 		"exactOptionalPropertyTypes": false,
 		"types": ["node"]
 	},
-	"include": ["./**/*.ts", "../vitest.behaviour.config.ts"]
+	"include": ["./**/*.ts", "../vitest.behaviour.config.ts", "../vitest.identity-behaviour.config.ts"]
 }

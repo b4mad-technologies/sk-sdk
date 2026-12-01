@@ -1,4 +1,4 @@
-import type { FilesystemPort } from "@spellkave/tool-runtime";
+import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 
 export interface PortableSource {
 	root_path: string;

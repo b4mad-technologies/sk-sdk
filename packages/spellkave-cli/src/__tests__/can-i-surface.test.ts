@@ -21,7 +21,7 @@ describe("shipped surfaces do not call the probe", () => {
 
 	it("passes on the PLAYER tools, the DM roster source, and DmSeatPort", () => {
 		for (const rel of [
-			"packages/spellkave-tool-player/src/tools.ts",
+			"packages/spellkave-session/src/player/tools.ts",
 			"packages/spellkave-tool-contracts/src/contracts-metadata.json",
 		]) {
 			const source = readFileSync(resolve(repo, rel), "utf8");

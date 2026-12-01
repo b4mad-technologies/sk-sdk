@@ -170,7 +170,7 @@ import {
 	WRITE_ROWS_PARAMS,
 	WRITE_ROWS_TOOL,
 } from "@spellkave/tool-contracts/schemas";
-import { type NodeToolCapabilities, ToolArgumentValidationError } from "@spellkave/tool-runtime";
+import { type NodeToolCapabilities, ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
 import {
 	type ActorBehavior,
 	type BehaviorConfig,

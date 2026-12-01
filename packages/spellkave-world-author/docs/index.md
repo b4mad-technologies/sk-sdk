@@ -16,7 +16,7 @@ Something broken? Troubleshooting repairs below, or `sk docs --query "<symptom>"
 
 The PLAYER/DM tool surface is a separate registry in a separate package, not
 part of this corpus — see
-[`../../spellkave-tool-player/docs/tool-reference.md`](../../spellkave-tool-player/docs/tool-reference.md).
+[`../../spellkave-session/docs/player/tool-reference.md`](../../spellkave-session/docs/player/tool-reference.md).
 
 ### Onramp — start here
 
@@ -95,7 +95,7 @@ part of this corpus — see
 | [`personas/access`](./../../spellkave-cli/docs/persona-routes.md) | Route author, DM, player, observer and operator tasks to package-owned guidance using the available access surface, without inferring authority. |
 | [`place-graph-occupancy`](./place-graph-occupancy.md) | Two-call playbook: map_graph for the picture, entities fields=preferred for names by place_node_id. |
 | [`playable-seats`](./playable-seats.md) | Distinguish authored SRD seat offers from current live claimed/embodied state, with Explorer searches and the existing seat reader. |
-| [`player/workflows`](./../../spellkave-tool-player/docs/player-loop.md) | Orient a connected actor, use offered observation and attempt tools, then recover a refusal without guessing hidden targets or broader credentials. |
+| [`player/workflows`](./../../spellkave-session/docs/player/player-loop.md) | Orient a connected actor, use offered observation and attempt tools, then recover a refusal without guessing hidden targets or broader credentials. |
 | [`reading-a-world`](./reading-a-world.md) | get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace. |
 | [`roles`](./roles.md) | Define and aggregate capability vocabulary, bind roles to principals through presences, and inspect composition and realised or inert bindings with explain. |
 | [`rule-bench`](./rule-bench.md) | Offline DSL expression and rule benching without a running node: facts shapes, chosen dice mechanics, traces, and resolution timing. |

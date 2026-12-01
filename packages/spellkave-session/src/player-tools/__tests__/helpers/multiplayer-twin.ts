@@ -10,7 +10,7 @@ import { liveReducerPorts } from "@spellkave/sdk";
 
 import { execFileSync } from "node:child_process";
 
-export { liveNodeToken } from "@spellkave/tool-node";
+export { liveNodeToken } from "@spellkave/tool-authoring/node";
 
 const DB = process.env.SPELLKAVE_DB ?? "spellkave-dev";
 

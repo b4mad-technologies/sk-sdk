@@ -7,11 +7,11 @@ import {
 	createSpellkaveTools as createPortableSpellkaveTools,
 	type PlayerToolState,
 	type SpellkaveToolContext,
-} from "@spellkave/tool-player";
-import type { NodeToolCapabilities } from "@spellkave/tool-runtime";
+} from "@spellkave/session/player";
+import type { NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { companionNodeCapabilities } from "./node-adapter.ts";
 
-export * from "@spellkave/tool-player";
+export * from "@spellkave/session/player";
 export { createPortablePlayerFacingTools };
 
 const nodeCapabilities: NodeToolCapabilities = companionNodeCapabilities;

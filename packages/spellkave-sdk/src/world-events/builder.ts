@@ -39,7 +39,7 @@ export type {
 	XpGainedEvent,
 } from "@spellkave/world-events";
 
-// The portable WorldEvent vocabulary is authored in @spellkave/tool-runtime.
+// The portable WorldEvent vocabulary is authored in @spellkave/tool-contracts/runtime.
 // This SDK-owning module only produces those events from subscribed deltas.
 
 /** Last `/`-separated stem of a resource id (`srd/hp` → `hp`). Classification

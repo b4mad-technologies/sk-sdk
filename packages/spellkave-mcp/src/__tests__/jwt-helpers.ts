@@ -1,4 +1,4 @@
-import type { JsonWebKeyWithKid } from "@spellkave/gateway-identity";
+import type { JsonWebKeyWithKid } from "@spellkave/player-mcp/identity";
 
 const encoder = new TextEncoder();
 

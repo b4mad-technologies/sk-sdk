@@ -7,7 +7,7 @@ import {
 	type SpellkaveSession,
 } from "@spellkave/sdk";
 import { ACTING_CONTEXT_PARAMS, type LiveToolAuthority } from "@spellkave/tool-contracts";
-import { bindTool, defineTool } from "@spellkave/tool-runtime";
+import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 
 export const AUTHORITY_TOOL_READER_MANIFEST = {
 	requiredTables: [

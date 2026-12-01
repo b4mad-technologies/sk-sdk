@@ -14,7 +14,7 @@ import {
 } from "@spellkave/test-lab";
 import type { AuthorWorkspace } from "@spellkave/tool-authoring";
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
-import { driveManifestScene, nodeToolCapability } from "@spellkave/tool-node";
+import { driveManifestScene, nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { inspectManifest } from "@spellkave/world-author";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLiveAuthorTarget } from "../authoring";

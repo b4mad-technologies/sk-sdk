@@ -24,12 +24,13 @@ export function generateReport(pkg: string, config: DocsConfig, open = false): n
 		);
 		return 1;
 	}
-	// The allure package exports no subpath for its CLI; run this package's bin link.
-	const allure = fileURLToPath(new URL("../../node_modules/.bin/allure", import.meta.url));
+	// Resolve the installed package first so npm hoisting does not affect the launcher.
+	const allure = fileURLToPath(new URL("../cli.js", import.meta.resolve("allure")));
 	const out = reportDir(pkg, config.scope);
 	const run = spawnSync(
-		allure,
+		process.execPath,
 		[
+			allure,
 			"generate",
 			results,
 			"--output",

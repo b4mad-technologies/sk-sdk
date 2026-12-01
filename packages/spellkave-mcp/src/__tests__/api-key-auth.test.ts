@@ -11,7 +11,7 @@ import {
 	createApiKeyValidator,
 	looksLikeJwt,
 	WORKOS_API_KEYS_VALIDATIONS_PATH,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import { describe, expect, it, vi } from "vitest";
 
 describe("looksLikeJwt", () => {

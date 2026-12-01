@@ -19,7 +19,7 @@ Feature: Log in to the PLAYER MCP gateway
     Then the answer is 401
     And the header "www-authenticate" contains "resource_metadata=\"$MCP/.well-known/oauth-protected-resource\""
 
-  @code:../spellkave-gateway-identity/src/resource-server.ts:protectedResourceMetadata
+  @code:src/identity/resource-server.ts:protectedResourceMetadata
   Scenario Outline: "<path>" names the issuer as the only authorization server
     Both well-known paths answer, so a client finds the metadata whether it
     asks for the host or for the /mcp resource. The scopes are exactly
@@ -55,7 +55,7 @@ Feature: Log in to the PLAYER MCP gateway
       | /token     |
       | /revoke    |
 
-  @code:../spellkave-gateway-identity/src/resource-server.ts:createPlayerJwtVerifier
+  @code:src/identity/resource-server.ts:createPlayerJwtVerifier
   Scenario: A rotated signing key is fetched again, and its tokens are accepted
     AuthKit rotates keys; a token with a key id the gateway has not seen yet
     makes it fetch the issuer's keys once more instead of refusing.
@@ -65,7 +65,7 @@ Feature: Log in to the PLAYER MCP gateway
     Then the answer is 200
     And the issuer served its keys 2 times
 
-  @code:../spellkave-gateway-identity/src/resource-server.ts:createPlayerJwtVerifier
+  @code:src/identity/resource-server.ts:createPlayerJwtVerifier
   Scenario: A valid token is not refused while the issuer is down
     A good token must never be told it is bad because the gateway's own
     dependency is down. The answer is a 500, and the operations log says why.
@@ -82,7 +82,7 @@ Feature: Log in to the PLAYER MCP gateway
     unknown key id causes: a flood of stale tokens cannot become a flood of
     key fetches.
 
-    @code:../spellkave-gateway-identity/src/resource-server.ts:createPlayerJwtVerifier
+    @code:src/identity/resource-server.ts:createPlayerJwtVerifier
     Scenario Outline: A token <token> is refused
       When I send the MCP request "tools/list" with a token <token>
       Then the answer is 401
@@ -98,7 +98,7 @@ Feature: Log in to the PLAYER MCP gateway
         | from another issuer            | token issuer https://authkit.staging.example.test is not the configured issuer $ISSUER | 1       |
         | signed with a key it never saw | no JWKS key matches token kid stranger-key published by issuer $ISSUER                | 2       |
 
-    @code:../spellkave-gateway-identity/src/logout-cutoff.ts:createWorkosLogoutCutoff @code:../spellkave-gateway-identity/src/resource-server.ts:createPlayerJwtVerifier
+    @code:src/identity/logout-cutoff.ts:createWorkosLogoutCutoff @code:src/identity/resource-server.ts:createPlayerJwtVerifier
     Scenario: A token issued before the player signed out everywhere is refused
       Signing out on the login site writes `logout_after` into the player's
       WorkOS user metadata (ADR-0161 D-7). The gateway reads it, cached for

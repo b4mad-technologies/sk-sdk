@@ -11,7 +11,7 @@
  * is ~280); replace with an R-tree when a world exceeds that.
  */
 
-import type { CatalogWorld, WorldCatalog } from "@spellkave/gateway-identity";
+import type { CatalogWorld, WorldCatalog } from "@spellkave/player-mcp/identity";
 import {
 	connect,
 	type ReaderManifest,

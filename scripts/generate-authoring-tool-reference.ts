@@ -68,8 +68,8 @@ import {
 	STOW_ITEM_TOOL,
 	WRITE_ROWS_TOOL,
 } from "../packages/spellkave-tool-authoring/src/index.ts";
-import type { NodeToolCapabilities } from "../packages/spellkave-tool-runtime/src/index.ts";
-import { nodeToolCapability as canonicalNodeToolCapability } from "../packages/spellkave-tool-node/src/index.ts";
+import type { NodeToolCapabilities } from "../packages/spellkave-tool-contracts/src/runtime/index.ts";
+import { nodeToolCapability as canonicalNodeToolCapability } from "../packages/spellkave-tool-authoring/src/node/index.ts";
 import { tidy, tocEntry, toolSection, type ToolExampleRender } from "./tool-reference-render";
 
 const OUTPUT_PATH = "packages/spellkave-world-author/docs/tool-reference.md";
@@ -230,7 +230,7 @@ what order, smart defaults, stage-then-commit), see
 underlying TOML row shapes these verbs write, see
 [\`manifest-format.md\`](./manifest-format.md). For the PLAYER/DM tool surface —
 a different audience, not served through \`spellkave_docs\` — see
-[the PLAYER tool reference](../../spellkave-tool-player/docs/tool-reference.md).
+[the PLAYER tool reference](../../spellkave-session/docs/player/tool-reference.md).
 
 ## Tools, in registration order
 

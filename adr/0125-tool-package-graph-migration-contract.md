@@ -39,111 +39,85 @@ delta.
 
 ## Decision
 
-### D-1: Six packages have distinct responsibilities
+### D-1: Contracts, execution, and host adapters have distinct entry points
 
 - `@spellkave/tool-contracts` owns role-neutral tool names, descriptions,
   TypeBox parameter schemas, stable result-contract metadata, execution and
-  authorization metadata, and PLAYER/DM/AUTHOR roster membership. Roles are
-  be registry metadata, not package boundaries.
-- `@spellkave/tool-runtime` owns transport-neutral binding, validation,
-  dispatch, result shaping, and shared world-event coordination.
-- `@spellkave/tool-player` owns the browser-safe PLAYER and DM execution
-  definitions plus their portable observation, query, delta, and WorldEvent
-  projection helpers. It consumes injected capabilities and contains no
-  session lifecycle, Node, Pi, MCP, or transport implementation.
-- `@spellkave/tool-authoring` owns the browser-safe AUTHOR execution
-  definitions and authoring orchestration. It consumes the canonical contracts,
-  runtime ports, `world-author`, browser-safe `world-map/svg`, and authoring
-  wasm; it owns neither an agent-delivery adapter nor a filesystem or SDK host.
-- `@spellkave/tool-node` owns Node-only filesystem, path, temporary-file,
-  image/raster, local-authoring persistence, and host-telemetry adapters.
+  authorization metadata, and PLAYER/DM/AUTHOR roster membership.
+  `@spellkave/tool-contracts/runtime` owns transport-neutral binding,
+  validation, dispatch, result shaping, and world-event coordination.
+- `@spellkave/session/player` owns the browser-safe PLAYER and DM execution
+  definitions and their portable observation, query, delta, and WorldEvent
+  projection helpers. It takes injected capabilities and is independent of
+  session lifecycle, Node, Pi, MCP, and transport.
+- `@spellkave/tool-authoring` and `@spellkave/tool-authoring/browser` expose
+  browser-safe AUTHOR execution and orchestration. The `/node` and
+  `/node/authoring` subpaths provide filesystem, temporary-file, raster,
+  local-authoring persistence, and host-telemetry adapters.
+- `@spellkave/session` owns connection lifecycle and serialized execution.
+  `@spellkave/session/player-tools` composes PLAYER and DM execution with
+  Node capabilities. `@spellkave/session/authoring` composes the live SDK
+  snapshot and manifest-delta ports.
+- `@spellkave/player-mcp` owns MCP descriptors and transport relay and
+  delegates execution to session. Its `/identity` subpath owns gateway
+  identity, authentication, rate limiting, and the world catalog.
 
-`@spellkave/session` owns connection lifecycle, serialized execution, and
-Node-capability composition around `tool-player`. `@spellkave/mcp` owns MCP tool descriptors and transport relay; it
-delegates execution to session and does not create a second tool runtime.
-The old `@spellkave/companion-agent` package was deleted after every live
-consumer migrated. The unused Pi delivery adapter package was also removed.
+The contracts package owns the role rosters. Both canonical execution
+surfaces order their definitions from those rosters.
 
-### D-2: Dependencies form this directed acyclic graph
+### D-2: Dependencies form a directed acyclic graph
 
-An arrow means “A imports B.” Any edge not listed is forbidden unless this ADR
-and the change design are amended.
+The arrows show the allowed workspace edges for the tool and host surfaces.
+The browser and Node exports of a package have different reachability.
 
 ```text
-@spellkave/tool-runtime       -> @spellkave/tool-contracts
-@spellkave/tool-player        -> @spellkave/tool-contracts, @spellkave/tool-runtime, @spellkave/sdk, @spellkave/world-author, @spellkave/world-map/svg
-@spellkave/tool-authoring     -> @spellkave/tool-contracts, @spellkave/tool-runtime, @spellkave/world-author, @spellkave/world-map/svg
-@spellkave/tool-node          -> @spellkave/tool-runtime
-@spellkave/tool-node/authoring -> @spellkave/tool-authoring (local filesystem target adapter)
-@spellkave/tool-node          -> @spellkave/world-map (Node-only asset, raster, and image-result adapter)
-@spellkave/tool-node          -> @spellkave/agent-observability (Node-only nested-run emitter adapter)
-@spellkave/session            -> @spellkave/tool-contracts
-@spellkave/session            -> @spellkave/tool-runtime
-@spellkave/session            -> @spellkave/tool-player
-@spellkave/session            -> @spellkave/tool-node
-@spellkave/session            -> @spellkave/tool-authoring, @spellkave/sdk, @spellkave/agent-observability
-@spellkave/session            -> @spellkave/world-author (browser-safe observation-token/domain reuse only)
-@spellkave/session/authoring  -> @spellkave/tool-authoring (live SDK target adapter)
-@spellkave/mcp                -> @spellkave/tool-contracts, @spellkave/session, @spellkave/sdk, @spellkave/world-map, @spellkave/agent-observability, @spellkave/gateway-identity
-@spellkave/cli                -> @spellkave/tool-authoring, @spellkave/tool-node, @spellkave/session, @spellkave/tool-runtime, @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-author, @spellkave/world-map
-@spellkave/mechanics          -> @spellkave/tool-authoring, @spellkave/tool-node, @spellkave/world-author
-@spellkave/npc                -> @spellkave/session, @spellkave/tool-runtime, @spellkave/sdk, @spellkave/agent-observability
-@spellkave/srd-cc             -> @spellkave/tool-authoring, @spellkave/tool-contracts, @spellkave/tool-node, @spellkave/tool-runtime, @spellkave/session, @spellkave/sdk, @spellkave/world-author, @spellkave/world-map, @spellkave/npc, @spellkave/agent-observability
-Pi extension host             -> @spellkave/tool-authoring, @spellkave/tool-contracts, @spellkave/tool-node, @spellkave/tool-runtime, @spellkave/session, @spellkave/sdk, @spellkave/world-map, @spellkave/agent-observability
-apps/play                     -> @spellkave/tool-contracts, @spellkave/tool-runtime, @spellkave/tool-player, @spellkave/tool-authoring, @spellkave/sdk
-apps/ui-lab                   -> @spellkave/tool-contracts, @spellkave/tool-authoring
+@spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-events
+@spellkave/sdk                           -> @spellkave/world-events
+@spellkave/world-author                  -> @spellkave/tool-contracts
+@spellkave/world-map                     -> @spellkave/sdk
+@spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-author, @spellkave/world-map/svg
+@spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-author, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/session/player                -> @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-author, @spellkave/world-map/svg, @spellkave/world-events
+@spellkave/session                       -> @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/agent-observability
+@spellkave/session/player-tools           -> @spellkave/session/player, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
+@spellkave/player-mcp/identity           -> @spellkave/sdk
+@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-map
 ```
 
-`tool-contracts` imports neither `@spellkave/sdk`, SpacetimeDB, Node
-built-ins, Pi packages, MCP, nor host adapters. It is the leaf that every
-supported host can consume. `@spellkave/sdk` remains independent of all
-`tool-*` packages.
+`world-events` remains a shared leaf. `@spellkave/sdk` remains independent of
+tool packages and owns the bindings dependency. Contracts and runtime stay
+free of SDK, world-author, SpacetimeDB, Node, Pi, MCP, and host adapter imports.
+The authoring browser surfaces exclude their Node adapters, including
+relative imports. Portable PLAYER/DM execution excludes session lifecycle
+and host modules even within the same package.
 
-The two `tool-node` edges are adapter-only: `world-map` continues to own map
-geometry and raster primitives, while `agent-observability` continues to own
-the event schema and emitters. `tool-node` only binds those Node surfaces to
-runtime capability ports.
-
-The PLAYER/DM package and authoring package are canonical execution owners,
-not alternate role registries: both order their definitions from the
-contract-owned rosters. The authoring package's 35 definitions remain ordered
-by the contract-owned AUTHOR roster.
-`tool-node/authoring` composes local file persistence with the injected Node
-filesystem port, while `session/authoring` composes the live SDK snapshot and
-manifest-delta ports. The additional session edges do not change D-1
-ownership. `world-author` continues to own validation and authoring
-application; session reuses only its browser-safe observation-token/domain
-surface. `world-map`
-continues to own geometry and SVG rendering; Node raster work remains in
-`tool-node`. The retired companion package has no edge in the final graph.
-The session import invariant is mechanized by
-`packages/spellkave-session/src/__tests__/registry-parity.test.ts`.
+The Node authoring adapters bind map raster and observability primitives to
+runtime ports. Map geometry and rendering remain with `world-map`.
+`world-author` continues to own validation and authoring application.
+Browser resolution gates and forbidden-import tests cover the subpaths.
+Session's registry parity test keeps its daemon dispatch registry-driven.
 
 ### D-3: Runtime is browser-safe through injected ports
 
-`@spellkave/tool-runtime` uses host-provided ports for world sessions,
-authoring operations, map/render services, and every Node-only capability. It
-does not import Node built-ins, Pi packages, MCP, CLI, or a Node-only subpath.
-`tool-node` provides Node port implementations; unsupported browser
-composition returns the documented capability error rather than loading a
-conditional Node branch.
+`@spellkave/tool-contracts/runtime` uses host-provided ports for world
+sessions, authoring operations, map/render services, and Node capabilities.
+`@spellkave/tool-authoring/node` provides Node port implementations.
+Unsupported browser composition returns the documented capability error.
+Runtime ports call public authoring and world-client seams.
 
-Runtime ports call only public browser-safe authoring and world-client
-seams. They do not reach into tables, generated bindings, or a filesystem
-authoring implementation.
+### D-4: Platform support follows the entry points
 
-### D-4: Platform support follows the graph
+| Entry point | Browser | Node |
+| --- | :---: | :---: |
+| `@spellkave/tool-contracts`, `@spellkave/tool-contracts/runtime` | yes | yes |
+| `@spellkave/tool-authoring`, `@spellkave/tool-authoring/browser` | yes | yes |
+| `@spellkave/tool-authoring/node`, `@spellkave/tool-authoring/node/authoring` | no | yes |
+| `@spellkave/session`, `@spellkave/session/player` | yes | yes |
+| `@spellkave/session/node`, `@spellkave/session/player-tools` | no | yes |
+| `@spellkave/sdk` | yes | yes |
 
-| Package or host | Browser | Node | Pi agent |
-| --- | :---: | :---: | :---: |
-| `@spellkave/tool-contracts` | yes | yes | yes |
-| `@spellkave/tool-runtime` | yes, with browser ports | yes, with host ports | yes, through its Node host |
-| `@spellkave/tool-player` | yes | yes, with optional Node capabilities | yes, through its Node host |
-| `@spellkave/tool-node` | no | yes | available to a Pi host through Node |
-| `@spellkave/sdk` | yes | yes | available to a Pi host through Node |
-
-Pi is treated as a Node consumer target. A browser dependency graph does not
-reach `tool-node`.
+Pi hosts use the Node surfaces.
 
 ### D-5: Authoring and world semantics remain world-agnostic
 
@@ -190,7 +164,7 @@ re-export fallback.
 
 The directed graph makes browser exclusion auditable and prevents a second
 registry source of truth. Ports keep execution portable while making Node and
-Pi capabilities explicit. Portable PLAYER/DM execution in `tool-player`,
+Pi capabilities explicit. Portable PLAYER/DM execution in `session/player`,
 session-owned serialized hosting, and MCP descriptor/relay ownership preserve
 the deployed protocol without turning a delivery adapter into a domain
 runtime. Leaving spatial-shim retirement with its existing bead

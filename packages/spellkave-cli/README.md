@@ -445,7 +445,7 @@ edit that fragment explicitly. It also refuses surviving rows that place another
 entity, assign ownership to it, or otherwise reference it. Remove its contents or
 revise those references first. A refusal leaves both files unchanged. Persistence
 failures attempt to restore the original bytes and report any restoration error.
-[Local adapter regression tests](../spellkave-tool-node/src/__tests__/remove-entity.test.ts)
+[Local adapter regression tests](../spellkave-tool-authoring/src/node/__tests__/remove-entity.test.ts)
 cover both write-failure paths.
 
 This command requires a local target and sends nothing to the world. For a root

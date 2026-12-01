@@ -70,8 +70,9 @@ export interface LiveLaneOptions {
  */
 export const LIVE_HANG_WATCHDOG_MS = 120_000;
 
-const SETUP_FILE = path.join(import.meta.dirname, "vitest-setup.ts");
-const REPORTER_FILE = path.join(import.meta.dirname, "reporter.ts");
+const moduleExtension = path.extname(import.meta.filename);
+const SETUP_FILE = path.join(import.meta.dirname, `vitest-setup${moduleExtension}`);
+const REPORTER_FILE = path.join(import.meta.dirname, `reporter${moduleExtension}`);
 
 /** Vitest `test` options for one lane: file selection, step counter, reporter, hang watchdog. */
 export function liveLaneTest(options: LiveLaneOptions) {

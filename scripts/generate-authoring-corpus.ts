@@ -223,7 +223,7 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 	}];
 	for (const [id, sourcePath] of [
 		["personas/access", "packages/spellkave-cli/docs/persona-routes"],
-		["player/workflows", "packages/spellkave-tool-player/docs/player-loop"],
+		["player/workflows", "packages/spellkave-session/docs/player/player-loop"],
 	]) {
 		const meta = JSON.parse(readFileSync(`${sourcePath}.meta.json`, "utf8")) as ExampleSidecar;
 		if (typeof meta.title !== "string" || typeof meta.intent !== "string" || !Array.isArray(meta.tags) || !meta.tags.every((tag) => typeof tag === "string")) throw new Error(`Invalid guide metadata: ${id}`);

@@ -9,7 +9,7 @@ import { expect } from "vitest";
 // ---------------------------------------------------------------------------
 // `spellkave_query` result shapes — LOCAL interfaces mirroring the tool's
 // runtime output (the SAME convention `fixtures-author-tool/harness.ts` uses:
-// these types aren't part of `@spellkave/tool-player`'s public surface,
+// these types aren't part of `@spellkave/session/player`'s public surface,
 // see that file's own `QuerySummaryResult`/`QueryListResult`/
 // `QueryDetailResult` interfaces), not re-declared as a dependency on the
 // tool's internal `authoring-verbs.ts` types.
