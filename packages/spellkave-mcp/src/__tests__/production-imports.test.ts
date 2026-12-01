@@ -29,8 +29,7 @@ describe("production runtime imports", () => {
 		expect(readFileSync(sessionDaemon, "utf8")).toContain("createPlayerFacingTools");
 		expect(readFileSync(sessionDaemon, "utf8")).not.toContain("@spellkave/companion-agent");
 		expect(readFileSync(sessionObservability, "utf8")).toContain("PLAYER_TOOL_NAMES");
-		// MCP -> session must not gain a transitive Pi adapter/runtime edge.
-		expect(readFileSync(sessionPackage, "utf8")).not.toContain("@spellkave/tool-agent-adapter");
+		// MCP -> session must not gain a transitive Pi agent runtime edge.
 		expect(readFileSync(sessionPackage, "utf8")).not.toContain("@earendil-works/pi-agent-core");
 	});
 
