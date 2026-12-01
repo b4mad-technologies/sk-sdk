@@ -266,8 +266,8 @@ A plugin adds one command group, `sk <group> …`, from its own workspace
 package (ADR-0144 D-3). Plugins are listed statically in this package's
 `package.json`; there is no `PATH` scan and no user-installed plugin:
 
-```json
-"sk": { "plugins": [{ "package": "@spellkave/sk-dev", "group": "dev" }] }
+```json config
+{ "sk": { "plugins": [{ "package": "<plugin-package>", "group": "<group>" }] } }
 ```
 
 A plugin package default-exports an `SkPlugin` built with
@@ -480,7 +480,7 @@ PLAYER's, see below):
    same "explicit flag beats ambient env" precedence PLAYER's binding
    resolution uses.
 2. Otherwise, the plain env chain: `$SPELLKAVE_URL` and `$SPELLKAVE_DB`
-   (default `spellkave-dev`). The `just` recipes export these through
+   (default `spellkave-dev`). The just recipes export these through
    `scripts/dev/node-env.sh`, so they keep their target.
 3. Otherwise, the **current context**: the profile this worktree selected
    with `sk config use-context <name>` (or that `sk dev up` selected for the
@@ -811,7 +811,7 @@ PLAYER connections in this order:
 
 1. **Explicit flags** — `--actor <id>` for PLAYER's actor field (checked
    independently of `--profile`, so the two can be mixed: `--profile kira
-   --actor scout-2` uses `kira`'s connection with a different actor).
+   --actor scout-2` uses the named profile’s connection with a different actor).
 2. **`--profile <name>`** — resolves `url`/`db`/`actor`/token through
    `@spellkave/sdk`'s shared persona-profile chain (`loadProfileFromDisk` /
    `resolveConnection` / `CredentialRef`) — the SAME file-format contract
@@ -1006,7 +1006,7 @@ world went wrong.
 | `SK_EXTERNAL_DIFF` | `sk diff -k` | program run on two directories of live and file row values instead of the built-in unified diff (like `KUBECTL_EXTERNAL_DIFF`) |
 | `SPELLKAVE_HOME` | profiles, session runtime state | overrides the whole XDG root (`$SPELLKAVE_HOME/{config,state,cache}`) instead of the platform default |
 | `SPELLKAVE_RUN_EVENTS` | PLAYER (session daemon) | `off\|jsonl\|otlp\|jsonl+otlp` — observability master switch, default `jsonl`; captured at daemon **spawn** time, so changing it needs `sk session stop` + the next call respawning |
-| `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT` | PLAYER (session daemon), `otlp`/`jsonl+otlp` modes | OTLP logs endpoint for run-event export |
+| `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT` | PLAYER (session daemon), OTLP export modes | OTLP logs endpoint for run-event export |
 | `SPELLKAVE_SESSION_IDLE_TIMEOUT_MS` | PLAYER (session daemon) | override the daemon's idle-shutdown timeout (default 10 minutes); read at daemon **spawn** time from whatever is exported when `sk` first spawns it |
 | `CAMPAIGN_ARTIFACTS_ROOT` | PLAYER (session daemon) | when set, JSONL run-events land under `<root>/experiments/sk-daemon/runs/<run-id>/agent-run-events.jsonl` instead of the daemon's own runtime dir |
 | `XDG_RUNTIME_DIR` | PLAYER (session daemon) | session-daemon socket/log runtime root (`$XDG_RUNTIME_DIR/spellkave/`); falls back to `~/.spellkave/run/` when unset |
@@ -1046,7 +1046,7 @@ promises and what it needs to run; when you add one, follow the same form.
 The above is everything `sk` needs regardless of where it runs. The
 following is monorepo-local convenience, not part of `sk`'s own contract.
 It applies only inside the Spellkave development monorepo, which is not
-public; paths and `just` recipes named here do not exist in this repository:
+public; paths and just recipes named here do not exist in this repository:
 
 - **This worktree's world** — `sk dev up --seed <manifest>` starts a world
   for this worktree (by default a lease on the shared stdb pool; a local
@@ -1054,12 +1054,12 @@ public; paths and `just` recipes named here do not exist in this repository:
   module and seeds it. It also selects that world as `sk`'s author context
   when none is set, so `sk --live`, `sk get` and `sk diff -k` reach it
   without environment variables (`sk config view` says which world is in
-  use). `sk dev status`, `publish`, `wipe`, `seed`, `save` and `stop` cover
+  use). `sk dev status`, `sk dev publish`, `sk dev wipe`, `sk dev seed`, `sk dev save` and `sk dev stop` cover
   the rest; every verb: `sk help dev`.
   Never run `spacetime start` by hand: it skips the per-worktree isolation.
 - **Workspace install** — `sk` needs the monorepo's workspace installed
   once per clone (`just bootstrap`); there is no build step after that: the
-  `tsx` entry point runs the TypeScript sources directly:
+  the tsx entry point runs the TypeScript sources directly:
 
   ```bash
   ./bin/sk <cmd> ...
@@ -1071,11 +1071,10 @@ public; paths and `just` recipes named here do not exist in this repository:
 
   `./bin/sk` says "workspace dependencies missing; run 'just bootstrap'
   first" when the install is missing; through `npx tsx`, the same gap shows
-  as `ERR_MODULE_NOT_FOUND` for a `@spellkave/tool-*` or `@spellkave/session`
-  package. Neither is a broken package.
+  as `ERR_MODULE_NOT_FOUND` for a tool package or `@spellkave/session`. Neither is a broken package.
 - **`sk` is not `spellkave`.** The Rust `spellkave` binary (`client/`,
   `bin/spellkave`) is the repository's *observability* CLI: status, events,
-  `watch`, `doctor` and a REPL against a running node. `sk` is the
+  watch, doctor and a REPL against a running node. `sk` is the
   *semantic* CLI: the same tools an agent calls, plus the manifest file
   commands. Authored instance rows on a publisher connection are `sk get` /
   `sk describe`, not `just sql`. Different audiences, different JSON
