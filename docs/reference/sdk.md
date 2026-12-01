@@ -363,6 +363,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`readWatchOwnBodies`](#export-readwatchownbodies)
 - [`readWatchTick`](#export-readwatchtick)
 - [`readWorldStatus`](#export-readworldstatus)
+- [`reducerRefusalCode`](#export-reducerrefusalcode)
 - [`registerReaderManifest`](#export-registerreadermanifest)
 - [`requiredTables`](#export-requiredtables-2)
 - [`resetReportedShapeMismatches`](#export-resetreportedshapemismatches)
@@ -1192,6 +1193,7 @@ interface ActorIdentityBindingRow {
 ```ts
 interface ActorManipulateRejected<T> {
     status: "rejected";
+    refusal_code?: string;
     actor_id: EntityRef;
     target_id: string;
     action_id: string;
@@ -1304,6 +1306,7 @@ interface ActorMoveCall {
 ```ts
 interface ActorMoveRejected {
     status: "rejected";
+    refusal_code?: string;
     actor_id: EntityRef;
     edge_id: string;
     from_node?: string;
@@ -1439,6 +1442,7 @@ interface ActorReleaseClaimResult {
 ```ts
 interface ActorSenseRejected {
     status: "rejected";
+    refusal_code?: string;
     actor_id: EntityRef;
     query_kind: string;
     visibility_class: string;
@@ -1608,6 +1612,9 @@ type AdvanceTurnResult = {
     status: "rejected";
     sessionId: bigint;
     reason: string;
+    refusal_code?: string;
+    failure_kind?: string;
+    unobserved?: true;
 };
 ```
 
@@ -3859,6 +3866,7 @@ interface ReaderManifest {
 ```ts
 interface ReducerAttemptResult<T> {
     status: "success" | "rejected" | "unobserved_timeout" | "unobserved_no_provenance" | "unobservable";
+    refusal_code?: string;
     snapshot: T | null;
     provenance: ProvenanceRow | null;
     lagWarning: boolean;
@@ -6497,6 +6505,18 @@ nor `config` have applied yet — callers should treat that as "still connecting
 
 ```ts
 function readWorldStatus(db: SnapshotDb): WorldStatus | null;
+```
+
+<a id="export-reducerrefusalcode"></a>
+
+### `reducerRefusalCode`
+
+[Source](../../packages/spellkave-sdk/src/provenance.ts)
+
+Reads the structured refusal emitted in a reducer's rejected promise.
+
+```ts
+function reducerRefusalCode(error: unknown): string | undefined;
 ```
 
 <a id="export-registerreadermanifest"></a>
@@ -10097,7 +10117,7 @@ interface SpeechHeardEvent {
      * `srd/speak-aloud`) — a genuinely absent key, not a known-but-unaddressed
      * `null`.
      */
-    addressee?: number | null;
+    addressee?: string | null;
     /**
      * A name only when the hearer can currently perceive the addressee — same
      * "honest absence, never fabricated" rule as `inscribed_by_name`. Present

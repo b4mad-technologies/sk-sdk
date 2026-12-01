@@ -3067,7 +3067,7 @@ addressee is a known id the caller cannot currently perceive.
 interface ConversationReply {
     speaker: string | null;
     speaker_name: string | null;
-    addressee: number | null;
+    addressee: string | null;
     addressee_name: string | null;
     text: string;
     trace_id: string;
@@ -3727,7 +3727,7 @@ interface SpeechHeardEvent {
      * `srd/speak-aloud`) — a genuinely absent key, not a known-but-unaddressed
      * `null`.
      */
-    addressee?: number | null;
+    addressee?: string | null;
     /**
      * A name only when the hearer can currently perceive the addressee — same
      * "honest absence, never fabricated" rule as `inscribed_by_name`. Present
@@ -4680,7 +4680,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         receipt: {
             reason?: string | undefined;
             status: "rejected" | "dispatched";
-            outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+            outcome: "rejected" | "unobserved" | "accepted" | "travelling";
             advance: import("@spellkave/sdk").AdvanceTurnResult;
         };
     }>>;
@@ -4811,7 +4811,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         receipt: {
             status: "dispatched";
             verb_class: string;
-            outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+            outcome: "rejected" | "unobserved" | "accepted" | "travelling";
             sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
@@ -4991,7 +4991,7 @@ function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import(
     receipt: {
         status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -5566,7 +5566,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     receipt: {
         status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -5603,7 +5603,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     receipt: {
         reason?: string | undefined;
         status: "rejected" | "dispatched";
-        outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         advance: AdvanceTurnResult;
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -6209,7 +6209,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     receipt: {
         status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -6246,7 +6246,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     receipt: {
         reason?: string | undefined;
         status: "rejected" | "dispatched";
-        outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         advance: AdvanceTurnResult;
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -6478,6 +6478,7 @@ function sceneTargetsForActor(db: SnapshotDb, actorId: EntityRef): SceneTarget[]
 function slimActResultForPlayer<T extends {
     status: string;
     reason?: string;
+    refusal_code?: string;
     snapshot?: unknown;
     lagWarning?: unknown;
     observedAtTick?: unknown;
@@ -6506,6 +6507,7 @@ function slimActResultForPlayer<T extends {
 function slimMoveResultForPlayer<T extends {
     status: string;
     reason?: string;
+    refusal_code?: string;
     actor_snapshot?: unknown;
     lagWarning?: unknown;
     observedAtTick?: unknown;
@@ -6801,7 +6803,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     receipt: {
         status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -6838,7 +6840,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     receipt: {
         reason?: string | undefined;
         status: "rejected" | "dispatched";
-        outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         advance: AdvanceTurnResult;
     };
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -12849,7 +12851,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         receipt: {
             reason?: string | undefined;
             status: "rejected" | "dispatched";
-            outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+            outcome: "rejected" | "unobserved" | "accepted" | "travelling";
             advance: AdvanceTurnResult;
         };
     }>;
@@ -12980,7 +12982,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         receipt: {
             status: "dispatched";
             verb_class: string;
-            outcome: "rejected" | "unobserved" | "travelling" | "accepted";
+            outcome: "rejected" | "unobserved" | "accepted" | "travelling";
             sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;

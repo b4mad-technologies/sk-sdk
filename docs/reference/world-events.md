@@ -13,6 +13,7 @@ Entry point: `packages/spellkave-world-events/src/index.ts`
 - [`DealtConditionEvent`](#export-dealtconditionevent)
 - [`DealtHitEvent`](#export-dealthitevent)
 - [`ReactionWindowEvent`](#export-reactionwindowevent)
+- [`SHARED_FAILURE_KINDS`](#export-shared_failure_kinds)
 - [`SelfConditionChangedEvent`](#export-selfconditionchangedevent)
 - [`SelfHitEvent`](#export-selfhitevent)
 - [`SelfResourceSpentEvent`](#export-selfresourcespentevent)
@@ -20,6 +21,7 @@ Entry point: `packages/spellkave-world-events/src/index.ts`
 - [`SpeechHeardEvent`](#export-speechheardevent)
 - [`TraceAddressedEvent`](#export-traceaddressedevent)
 - [`TurnTransitionEvent`](#export-turntransitionevent)
+- [`UNCONFIRMED_OUTCOME_MESSAGE`](#export-unconfirmed_outcome_message)
 - [`WorldEvent`](#export-worldevent)
 - [`WorldEventBuilder`](#export-worldeventbuilder)
 - [`WorldEventCoordinatorPort`](#export-worldeventcoordinatorport)
@@ -55,10 +57,14 @@ Quiet cannot be the default. See
 type ActPlayerResult = {
     kind: "rejected";
     admission: "rejected" | "unobserved" | "not_offered" | "in_flight";
+    outcome?: "rejected" | "unobserved";
+    failure_kind?: string;
+    refusal_code?: string;
     player_message: string | null;
     reason: string | null;
 } | {
     kind: "happened";
+    outcome?: "accepted";
     observation: string | null;
     spoken_by_player: string | null;
     reply: {
@@ -69,9 +75,11 @@ type ActPlayerResult = {
     resolution_message: string | null;
 } | {
     kind: "quiet";
+    outcome?: "accepted";
     gap: string;
 } | {
     kind: "undescribable";
+    outcome?: "accepted";
     keys: string[];
 };
 ```
@@ -140,6 +148,19 @@ interface ReactionWindowEvent {
     originating_actor: string;
     observed_at_tick: number;
 }
+```
+
+<a id="export-shared_failure_kinds"></a>
+
+### `SHARED_FAILURE_KINDS`
+
+[Source](../../packages/spellkave-world-events/src/act-result.ts)
+
+Failure kinds shared by player clients while the server catalogue omits them.
+Other kinds may still be forwarded verbatim from provenance.
+
+```ts
+const SHARED_FAILURE_KINDS: readonly ["actor_authorization_failed", "capability_not_held", "claim_contended", "out_of_range", "precondition_failed", "predicate_rejected", "stale_target"];
 ```
 
 <a id="export-selfconditionchangedevent"></a>
@@ -273,7 +294,7 @@ interface SpeechHeardEvent {
      * `srd/speak-aloud`) — a genuinely absent key, not a known-but-unaddressed
      * `null`.
      */
-    addressee?: number | null;
+    addressee?: string | null;
     /**
      * A name only when the hearer can currently perceive the addressee — same
      * "honest absence, never fabricated" rule as `inscribed_by_name`. Present
@@ -317,7 +338,7 @@ interface TraceAddressedEvent {
      */
     inscribed_at: number;
     /** The entity id the payload named as addressee (payload, not routing). */
-    addressee: number;
+    addressee: string;
     /** A name only when this actor can currently perceive the addressee. */
     addressee_name: string | null;
     /**
@@ -365,6 +386,16 @@ interface TurnTransitionEvent {
     to_actor: string;
     observed_at_tick: number;
 }
+```
+
+<a id="export-unconfirmed_outcome_message"></a>
+
+### `UNCONFIRMED_OUTCOME_MESSAGE`
+
+[Source](../../packages/spellkave-world-events/src/act-result.ts)
+
+```ts
+const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 ```
 
 <a id="export-worldevent"></a>

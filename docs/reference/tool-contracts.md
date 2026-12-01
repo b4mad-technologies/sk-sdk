@@ -544,6 +544,7 @@ Entry point: `packages/spellkave-tool-contracts/src/contract-guard.ts`
 - [`SerialisedContract`](#export-serialisedcontract)
 - [`SerialisedSchema`](#export-serialisedschema)
 - [`captureSnapshot`](#export-capturesnapshot)
+- [`compareSchemaNode`](#export-compareschemanode)
 - [`computeBreakingChanges`](#export-computebreakingchanges)
 - [`formatBreakingChange`](#export-formatbreakingchange)
 - [`serialiseContract`](#export-serialisecontract)
@@ -5162,6 +5163,16 @@ function captureSnapshot(contracts: readonly {
 }[], rosters: Readonly<Record<ToolRole, readonly string[]>>): ContractSnapshotFile;
 ```
 
+<a id="export-compareschemanode"></a>
+
+### `compareSchemaNode`
+
+[Source](../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+```ts
+function compareSchemaNode(tool: string, path: string, previous: Record<string, unknown>, current: Record<string, unknown>, changes: BreakingChange[]): void;
+```
+
 <a id="export-computebreakingchanges"></a>
 
 ### `computeBreakingChanges`
@@ -5327,10 +5338,14 @@ Quiet cannot be the default. See
 type ActPlayerResult = {
     kind: "rejected";
     admission: "rejected" | "unobserved" | "not_offered" | "in_flight";
+    outcome?: "rejected" | "unobserved";
+    failure_kind?: string;
+    refusal_code?: string;
     player_message: string | null;
     reason: string | null;
 } | {
     kind: "happened";
+    outcome?: "accepted";
     observation: string | null;
     spoken_by_player: string | null;
     reply: {
@@ -5341,9 +5356,11 @@ type ActPlayerResult = {
     resolution_message: string | null;
 } | {
     kind: "quiet";
+    outcome?: "accepted";
     gap: string;
 } | {
     kind: "undescribable";
+    outcome?: "accepted";
     keys: string[];
 };
 ```
@@ -5756,7 +5773,7 @@ interface SpeechHeardEvent {
      * `srd/speak-aloud`) — a genuinely absent key, not a known-but-unaddressed
      * `null`.
      */
-    addressee?: number | null;
+    addressee?: string | null;
     /**
      * A name only when the hearer can currently perceive the addressee — same
      * "honest absence, never fabricated" rule as `inscribed_by_name`. Present
