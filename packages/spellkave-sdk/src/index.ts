@@ -260,3 +260,5 @@ export {
 	WatchBuffer,
 	watchOverlayAdmitted,
 } from "./watch-buffer";
+
+export * from "./live-connection";

@@ -6,6 +6,7 @@
 // `releaseActorClaims`, the observed readers and `awaitObserved`) is gone: the kernel-convergence
 // twins are now `src/live/*-convergence.live.test.ts` on private scenes, where the observer is a
 // scene hero and `probe` syncs its cache (`src/live/kernel-convergence-support.ts`).
+import { liveReducerPorts } from "@spellkave/sdk";
 
 import { execFileSync } from "node:child_process";
 
@@ -53,7 +54,7 @@ export async function forceActorHomeNode(
 	homeNodeId: string,
 	bundleId: string,
 ): Promise<void> {
-	const reducers = session.conn.reducers as {
+	const reducers = liveReducerPorts(session.conn) as {
 		actorSpatialLocationSet(params: {
 			actorId: string;
 			placeNodeId: string;

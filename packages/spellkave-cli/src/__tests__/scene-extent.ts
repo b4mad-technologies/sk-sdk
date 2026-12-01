@@ -1,5 +1,5 @@
 /** Complete read + owner Bundle write still does not supply spatial placement authority. */
-import type { SpellkaveSession } from "@spellkave/sdk";
+import { connectionIdentity, type SpellkaveSession } from "@spellkave/sdk";
 import { createLiveScenesPort } from "@spellkave/session/authoring";
 import { applyManifestDelta, type TestWorld } from "@spellkave/test-lab";
 import {
@@ -48,7 +48,10 @@ export async function proveSceneExtent(input: {
 	);
 	const scenes = createLiveScenesPort({
 		session: () =>
-			({ conn: regional.conn, authenticatedIdentity: regional.conn.identity }) as SpellkaveSession,
+			({
+				conn: regional.conn,
+				authenticatedIdentity: connectionIdentity(regional.conn),
+			}) as SpellkaveSession,
 		endpoint: () => `${process.env.SPELLKAVE_URL}/${process.env.SPELLKAVE_DB ?? "spellkave-dev"}`,
 		apply: async (toml) => {
 			await applyManifestDelta(regional, toml);

@@ -1,6 +1,13 @@
 /** One isolated caller-authenticated cache; one group, retired before reapplication. */
-import { DbConnection, type SubscriptionHandle } from "@spellkave/bindings";
-import type { SpellkaveSession } from "@spellkave/sdk";
+import {
+	connectionIsActive,
+	disconnectConnection,
+	openIsolatedConnection,
+	readScopedTableRows,
+	subscribeLiveQueries,
+	type LiveSubscription,
+	type SpellkaveSession,
+} from "@spellkave/sdk";
 import type { ScopedReadSource } from "@spellkave/tool-contracts";
 import type {
 	OwnerSnapshot,
@@ -50,15 +57,6 @@ function hex(identity: unknown): string {
 	}
 	return String(identity ?? "");
 }
-function tableRows(
-	db: Record<string, { iter(): Iterable<Record<string, unknown>> }>,
-	table: string,
-) {
-	const handle =
-		db[table.replace(/_([a-z])/g, (_, char: string) => char.toUpperCase())] ?? db[table];
-	if (!handle) throw new Error("reader_unavailable: scoped view accessor missing");
-	return handle.iter();
-}
 function freeze<T>(value: T): T {
 	if (value && typeof value === "object") {
 		for (const child of Object.values(value)) freeze(child);
@@ -83,8 +81,8 @@ export function createLiveScopedSnapshotPort(deps: {
 	const queries = Object.values(tables).map((table) => `SELECT * FROM ${table}`);
 	const current = () => (typeof deps.session === "function" ? deps.session() : deps.session);
 	const world = () => (typeof deps.world === "function" ? deps.world() : deps.world);
-	let connection: DbConnection | undefined;
-	let handle: SubscriptionHandle | undefined;
+	let connection: ReturnType<typeof openIsolatedConnection> | undefined;
+	let handle: LiveSubscription | undefined;
 	let ready: Promise<void> | undefined;
 	let closed = false;
 	let ownerKey = "";
@@ -109,7 +107,7 @@ export function createLiveScopedSnapshotPort(deps: {
 		handle = undefined;
 		ready = undefined;
 		ownerKey = "";
-		old?.disconnect();
+		if (old) disconnectConnection(old);
 	}
 	function currentKey() {
 		const endpoint = world();
@@ -117,13 +115,14 @@ export function createLiveScopedSnapshotPort(deps: {
 	}
 	async function ensureConnection() {
 		const session = current();
-		if (!session.conn.isActive || !session.authenticatedToken) throw unavailable();
+		const token = session.authenticatedToken;
+		if (!connectionIsActive(session.conn) || !token) throw unavailable();
 		const endpoint = world();
 		const key = currentKey();
 		if (
 			key !== ownerKey ||
 			parentConnection !== session.conn ||
-			(connection !== undefined && !connection.isActive)
+			(connection !== undefined && !connectionIsActive(connection))
 		) {
 			endConnection();
 			fingerprint = "";
@@ -135,11 +134,8 @@ export function createLiveScopedSnapshotPort(deps: {
 			const createdEpoch = connectionEpoch;
 			ready = new Promise<void>((resolve, reject) => {
 				failPending = reject;
-				connection = DbConnection.builder()
-					.withUri(endpoint.url)
-					.withDatabaseName(endpoint.db)
-					.withToken(session.authenticatedToken)
-					.onConnect((_conn, identity) => {
+				connection = openIsolatedConnection(endpoint, token, {
+					onConnect: (identity) => {
 						if (createdEpoch !== connectionEpoch || closed) {
 							reject(unavailable());
 							return;
@@ -151,25 +147,26 @@ export function createLiveScopedSnapshotPort(deps: {
 							failPending = undefined;
 							resolve();
 						}
-					})
-					.onConnectError((_ctx, error) => {
+					},
+					onConnectError: (error) => {
 						if (createdEpoch !== connectionEpoch) return;
 						reject(error);
 						invalidate(error);
-					})
-					.onDisconnect(() => {
+					},
+					onDisconnect: () => {
 						if (createdEpoch !== connectionEpoch) return;
 						invalidate(unavailable());
 						ready = undefined;
 						handle = undefined;
-					})
-					.build();
+					},
+				});
 			});
 		}
 		await ready;
 		if (
 			closed ||
-			!connection?.isActive ||
+			!connection ||
+			!connectionIsActive(connection) ||
 			ownerKey !== key ||
 			currentKey() !== key ||
 			current().conn !== parentConnection
@@ -200,10 +197,8 @@ export function createLiveScopedSnapshotPort(deps: {
 				});
 			});
 		}
-		const cache = () =>
-			live.conn.db as unknown as Record<string, { iter(): Iterable<Record<string, unknown>> }>;
 		const residue = () =>
-			Object.values(tables).some((table) => [...tableRows(cache(), table)].length !== 0);
+			Object.values(tables).some((table) => readScopedTableRows(live.conn, table).length !== 0);
 		if (residue()) {
 			// The retired group left rows behind: the SDK cache drifted while the
 			// group was live ("Deleting a row that was not present in the cache",
@@ -215,32 +210,30 @@ export function createLiveScopedSnapshotPort(deps: {
 				throw unavailable();
 			}
 		}
-		const db = cache();
 		return new Promise<ScopedInstanceSnapshot>((resolve, reject) => {
 			failPending = reject;
-			handle = live.conn
-				.subscriptionBuilder()
-				.onError(() => {
+			handle = subscribeLiveQueries(live.conn, queries, {
+				onError: () => {
 					if (connection !== live.conn) return;
 					invalidate(unavailable());
 					endConnection();
-				})
-				.onApplied(() => {
+				},
+				onApplied: () => {
 					// Installed SDK calls onApplied after applying ALL table updates. Copy
 					// every family synchronously here, before any table callback can yield.
 					try {
 						if (
-							!current().conn.isActive ||
+							!connectionIsActive(current().conn) ||
 							current().conn !== parentConnection ||
 							live.key !== ownerKey ||
 							currentKey() !== live.key ||
-							!live.conn.isActive ||
+							!connectionIsActive(live.conn) ||
 							closed
 						)
 							throw unavailable();
 						const families: Record<string, readonly Record<string, unknown>[]> = {};
 						for (const [name, table] of Object.entries(tables))
-							families[name] = freeze(structuredClone([...tableRows(db, table)]));
+							families[name] = freeze(structuredClone(readScopedTableRows(live.conn, table)));
 						const coverageRows = families.coverage;
 						if (
 							!coverageRows?.length ||
@@ -330,8 +323,8 @@ export function createLiveScopedSnapshotPort(deps: {
 						reject(unavailable());
 						if (connection === live.conn) endConnection();
 					}
-				})
-				.subscribe(queries);
+				},
+			});
 		});
 	}
 	return {

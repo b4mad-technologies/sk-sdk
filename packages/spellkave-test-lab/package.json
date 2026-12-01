@@ -36,7 +36,6 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@spellkave/bindings": "2.1.0",
 		"@spellkave/sdk": "workspace:*",
 		"smol-toml": "^1.9.1",
 		"spacetimedb": "2.14.1"

@@ -1,5 +1,10 @@
 /** Caller-only adapter; complete inventory is a server projection, never owner-token fallback. */
-import type { SpellkaveSession } from "@spellkave/sdk";
+import {
+	readLiveRows,
+	type SpellkaveSession,
+	subscribeGrantHandover,
+	subscribeGrantInventory,
+} from "@spellkave/sdk";
 import type { GrantSnapshot, GrantsPort } from "@spellkave/tool-authoring";
 
 function identity(value: unknown): string {
@@ -24,14 +29,10 @@ export function createLiveGrantsPort(deps: {
 		if (handoverSession !== session) {
 			handoverSession = session;
 			handoverBarrier = new Promise<void>((resolve, reject) =>
-				session.conn
-					.subscriptionBuilder()
-					.onApplied(() => resolve())
-					.onError(() => reject(new Error("handover subscription failed")))
-					.subscribe((tables) => [
-						tables.roleBindingHandOverContext!.build(),
-						tables.visibleRoleBindingTransfer!.build(),
-					]),
+				subscribeGrantHandover(session.conn, {
+					onApplied: resolve,
+					onError: () => reject(new Error("handover subscription failed")),
+				}),
 			);
 		}
 		await handoverBarrier;
@@ -51,19 +52,15 @@ export function createLiveGrantsPort(deps: {
 			if (observed !== session) {
 				observed = session;
 				barrier = new Promise<void>((resolve, reject) =>
-					session.conn
-						.subscriptionBuilder()
-						.onApplied(() => resolve())
-						.onError(() => reject(new Error("grant protocol subscription failed")))
-						.subscribe((tables) => [
-							tables.grantInventory!.build(),
-							tables.visibleRoleBinding!.build(),
-						]),
+					subscribeGrantInventory(session.conn, {
+						onApplied: resolve,
+						onError: () => reject(new Error("grant protocol subscription failed")),
+					}),
 				);
 			}
 			await barrier;
-			const db = session.conn.db;
-			const inventory = [...db.grant_inventory!.iter()];
+
+			const inventory = readLiveRows(session.conn, "grant_inventory");
 			const first = inventory[0];
 			if (!first) throw new Error("grant inventory unavailable; no complete snapshot");
 			if (
@@ -91,7 +88,7 @@ export function createLiveGrantsPort(deps: {
 					expansionMember: r.expansionMember,
 					expansionComplete: r.expansionComplete,
 				})),
-				bindings: [...db.visible_role_binding!.iter()].map((r) => ({
+				bindings: readLiveRows(session.conn, "visible_role_binding").map((r) => ({
 					binding_id: r.bindingId,
 					bundle_id: r.bundleId,
 					subject: r.subject,
@@ -109,7 +106,7 @@ export function createLiveGrantsPort(deps: {
 		},
 		async prepareHandOver(bindingId) {
 			const session = await handoverReady();
-			const row = [...session.conn.db.role_binding_hand_over_context!.iter()].find(
+			const row = readLiveRows(session.conn, "role_binding_hand_over_context").find(
 				(r) => r.binding.bindingId === bindingId,
 			);
 			if (!row) return undefined;
@@ -143,7 +140,7 @@ export function createLiveGrantsPort(deps: {
 		},
 		async transferReceipt(requestId, bindingId) {
 			const session = await handoverReady();
-			const row = [...session.conn.db.visible_role_binding_transfer!.iter()].find(
+			const row = readLiveRows(session.conn, "visible_role_binding_transfer").find(
 				(r) => r.requestId === requestId && r.bindingId === bindingId,
 			);
 			if (!row) return undefined;

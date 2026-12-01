@@ -21,7 +21,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { SnapshotDb } from "@spellkave/sdk";
-import { readObjectStateInt } from "@spellkave/sdk";
+import { readObjectStateInt, readLiveSnapshot } from "@spellkave/sdk";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	actorIdForBody,
@@ -90,7 +90,7 @@ describeLocal("packaged authoring-doc example behaviour anchor (live)", () => {
 		// entity_definition_initial_state, and every placed instance inherits it
 		// at admission — no per-instance object_state row authored.
 		const ghoulEntityId = s.authoredEntityId("example_statblock:example_statblock/ghoul-1");
-		const db = s.session.conn.db as unknown as SnapshotDb;
+		const db = readLiveSnapshot(s.session.conn) as unknown as SnapshotDb;
 
 		let hp: bigint | null = null;
 		const deadline = Date.now() + 4_000;

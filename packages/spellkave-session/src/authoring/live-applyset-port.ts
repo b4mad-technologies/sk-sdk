@@ -4,7 +4,13 @@
 // `sk` (one connection per invocation) and the Pi extension (the connected
 // session).
 
-import { enqueueAndWaitManifestApply, snapshotDb } from "@spellkave/sdk";
+import {
+	enqueueAndWaitManifestApply,
+	snapshotDb,
+	connectionIsActive,
+	invokeLiveReducer,
+	subscribeLiveQueries,
+} from "@spellkave/sdk";
 import {
 	type ApplyBundleCall,
 	type ApplysetPort,
@@ -130,18 +136,17 @@ export function createLiveApplysetPort(deps: {
 		let pending = cache.get(session);
 		if (!pending) {
 			pending = new Promise<void>((resolve, reject) => {
-				session.conn
-					.subscriptionBuilder()
-					.onApplied(() => resolve())
-					.onError((ctx) => {
+				subscribeLiveQueries(session.conn, queries, {
+					onApplied: resolve,
+					onError: (error) => {
 						failed.add(session);
 						reject(
 							new Error(
-								`reader_unavailable: required authoring views unavailable: ${ctx.event?.message ?? "subscription refused"}`,
+								`reader_unavailable: required authoring views unavailable: ${error.message}`,
 							),
 						);
-					})
-					.subscribe(queries);
+					},
+				});
 			});
 			cache.set(session, pending);
 		}
@@ -150,7 +155,7 @@ export function createLiveApplysetPort(deps: {
 	const readBaseline = async (session: Session) => {
 		publisher(session);
 		await subscribe(session, baselines, BASELINE_QUERIES);
-		if (failed.has(session) || current() !== session || session.conn.isActive === false)
+		if (failed.has(session) || current() !== session || connectionIsActive(session.conn) === false)
 			throw new Error("reader_unavailable: connection changed");
 		const db = snapshotDb(session) as Record<string, { iter(): Iterable<unknown> } | undefined>;
 		const required = (snake: string, camel: string) => {
@@ -381,11 +386,11 @@ export function createLiveApplysetPort(deps: {
 				outcomeHandle: db.manifest_apply_outcome,
 				enqueue: () =>
 					call.bundleIds === undefined
-						? session.conn.reducers.rApplyBundle({
+						? invokeLiveReducer(session.conn, "rApplyBundle", {
 								...call,
 								expectedGeneration: BigInt(call.expectedGeneration),
 							})
-						: session.conn.reducers.rApplyBundleScoped({
+						: invokeLiveReducer(session.conn, "rApplyBundleScoped", {
 								...call,
 								bundleIds: call.bundleIds,
 								expectedGeneration: BigInt(call.expectedGeneration),

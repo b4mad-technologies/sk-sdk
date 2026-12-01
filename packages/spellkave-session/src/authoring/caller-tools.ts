@@ -4,7 +4,10 @@ import {
 	enqueueAndWaitManifestApply,
 	OWNER_SUBSCRIPTION_TABLES,
 	snapshotDb,
-	subscribeManifestApplyWait,
+	subscribeLiveManifestApplyWait,
+	invokeLiveReducer,
+	manifestApplyHandles,
+	readLiveRows,
 } from "@spellkave/sdk";
 import { type AuthorToolContext, createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
 import { toolContractsForAuthority } from "@spellkave/tool-contracts";
@@ -48,13 +51,12 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 	let scratch: string | null = null;
 	let waitReady: Promise<void> | undefined;
 	const apply = async (toml: string) => {
-		waitReady ??= subscribeManifestApplyWait(session.conn.subscriptionBuilder());
+		waitReady ??= subscribeLiveManifestApplyWait(session.conn);
 		await waitReady;
 		const result = await enqueueAndWaitManifestApply({
-			digestHandle: session.conn.db.manifestApplyDigest,
-			outcomeHandle: session.conn.db.manifestApplyOutcome,
+			...manifestApplyHandles(session.conn),
 			onUpdate: live.onUpdate,
-			enqueue: () => session.conn.reducers.rApplyManifestDelta({ toml }),
+			enqueue: () => invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml }),
 		});
 		return result.ok ? { ok: true } : { ok: false, detail: result.detail };
 	};
@@ -66,7 +68,7 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 	const applyset: typeof applysetBackend = {
 		...applysetBackend,
 		applyBundle: async (call) => {
-			waitReady ??= subscribeManifestApplyWait(session.conn.subscriptionBuilder());
+			waitReady ??= subscribeLiveManifestApplyWait(session.conn);
 			await waitReady;
 			return applysetBackend.applyBundle(call);
 		},
@@ -166,15 +168,15 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 							);
 						if (tool.name === "spellkave_manipulate") {
 							const action = (args as { action_id: string }).action_id;
-							const db = session.conn.db;
+
 							const outcomeIds = new Set(
-								[...db.outcomeTemplate.iter()]
+								readLiveRows(session.conn, "outcomeTemplate")
 									.filter((row) => row.manipulationActionId === action)
 									.map((row) => row.outcomeTemplateId),
 							);
 							// A custom action may have several authored providers. Discovery is a
 							// superset; never let arbitrary catalog iteration pick a provider.
-							const capabilities = [...db.affordanceTemplate.iter()]
+							const capabilities = readLiveRows(session.conn, "affordanceTemplate")
 								.filter(
 									(row) =>
 										outcomeIds.has(row.outcomeTemplateId) &&

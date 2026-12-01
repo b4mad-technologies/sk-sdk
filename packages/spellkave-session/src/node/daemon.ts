@@ -22,7 +22,7 @@
 import { unlinkSync } from "node:fs";
 import * as net from "node:net";
 
-import { asEntityRef, snapshotDb } from "@spellkave/sdk";
+import { asEntityRef, liveReducerPorts, snapshotDb } from "@spellkave/sdk";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
@@ -588,7 +588,7 @@ export async function startDaemon(options: StartDaemonOptions): Promise<DaemonHa
 		...(causalTelemetry === undefined ? {} : { telemetry: causalTelemetry.tracer }),
 	});
 	const callerTools = createCallerSessionTools(live, {
-		controlReducers: live.session.conn.reducers,
+		controlReducers: liveReducerPorts(live.session.conn),
 		db: () => snapshotDb(live.session),
 		act: {
 			actorId: () => live.actorId,

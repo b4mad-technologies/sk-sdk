@@ -1,4 +1,4 @@
-import type { SpellkaveSession } from "@spellkave/sdk";
+import { readLiveRows, type SpellkaveSession } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
 import {
 	callerActingContexts,
@@ -86,7 +86,7 @@ describe("caller-owned acting context", () => {
 		expect(boundTo40.resolve()).toMatchObject({ kind: "character", bodyId: "40" });
 		expect(boundTo40.read().filter((choice) => choice.kind === "character")).toHaveLength(1);
 		// The advertised tool authority does not union the other hero either.
-		const grants40 = [...session.conn.db.visibleCapability.iter()] as { entityId: bigint }[];
+		const grants40 = readLiveRows(session.conn, "visibleCapability") as { entityId: bigint }[];
 		expect(grants40.some((grant) => grant.entityId === 40n)).toBe(true);
 		const unbound = callerToolAuthority(session);
 		const bound = callerToolAuthority(session, "10");

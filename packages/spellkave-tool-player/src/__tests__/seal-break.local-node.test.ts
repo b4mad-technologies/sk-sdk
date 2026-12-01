@@ -2,7 +2,14 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { connect, createActorClient, type SpellkaveSession, snapshotDb } from "@spellkave/sdk";
+import {
+	connect,
+	createActorClient,
+	invokeLiveReducer,
+	readLiveRows,
+	snapshotDb,
+	type SpellkaveSession,
+} from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import {
 	applyManifestDelta,
@@ -52,7 +59,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 			);
 			await warden.subscribeReaders([{ requiredTables: ["visible_role_binding"] }]);
 			const binding = () =>
-				[...warden.conn.db.visibleRoleBinding.iter()].find((row) => row.bindingId === `${b}/dm`);
+				readLiveRows(warden.conn, "visibleRoleBinding").find((row) => row.bindingId === `${b}/dm`);
 			await waitForEvent(warden, () => !!binding()?.presenceEntityId, "portable-tool warden");
 			const body = binding()!.presenceEntityId,
 				actorId = `entity:${body}`;
@@ -140,7 +147,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				observationTimeoutMs: 1000,
 				rManipulate: (args) => {
 					deferredCalls += 1;
-					deferredDispatch = deferredConnection.reducers.rManipulate(args);
+					deferredDispatch = invokeLiveReducer(deferredConnection, "rManipulate", args);
 					return deferredDispatch;
 				},
 			});
@@ -192,7 +199,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 			});
 			expect(deferred.details).not.toHaveProperty("receipt.communicate.provenance_id");
 			expect(JSON.stringify(deferred)).not.toMatch(/Nothing happens\.|That did not work\./);
-			await publisher.conn.reducers.rReact({
+			await invokeLiveReducer(publisher.conn, "rReact", {
 				reactorId: hero,
 				pendingId: BigInt(String(pending[0]!.pending_id)),
 				responseIntent: "DECLINE",

@@ -10,89 +10,69 @@ const fake = vi.hoisted(() => ({
 	/** A table the retirement leaves rows in: SDK cache drift (sk-jay0.7.123.20.38). */
 	residue: undefined as string | undefined,
 }));
-vi.mock("@spellkave/bindings", () => ({
-	DbConnection: {
-		builder() {
-			let connected: (conn: unknown, identity: unknown) => void;
-			let disconnected: () => void;
-			let token: string;
-			const tables: Record<string, Record<string, unknown>[]> = {};
-			const conn = {
-				isActive: true,
-				db: new Proxy(
-					{},
-					{
-						get: (_t, key) => {
-							if (String(key).includes("_")) return undefined;
-							const table = String(key).replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`);
-							return { iter: () => tables[table] ?? [] };
-						},
+vi.mock("@spellkave/sdk", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@spellkave/sdk")>()),
+	openIsolatedConnection(
+		_endpoint: unknown,
+		token: string,
+		callbacks: { onConnect(identity: unknown): void; onDisconnect(): void },
+	) {
+		const tables: Record<string, Record<string, unknown>[]> = {};
+		const conn = {
+			isActive: true,
+			db: new Proxy(
+				{},
+				{
+					get: (_t, key) => {
+						if (String(key).includes("_")) return undefined;
+						const table = String(key).replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`);
+						return { iter: () => tables[table] ?? [] };
 					},
-				),
-				disconnect() {
-					conn.isActive = false;
-					disconnected?.();
 				},
-				subscriptionBuilder() {
-					let applied: () => void;
-					let failed: () => void;
-					const sub = {
-						onApplied(cb: () => void) {
-							applied = cb;
-							return sub;
-						},
-						onError(cb: () => void) {
-							failed = cb;
-							return sub;
-						},
-						subscribe(queries: string[]) {
-							const names = queries.map((q) => q.split(" ").at(-1) ?? "");
-							queueMicrotask(() => {
-								if (fake.fail) {
-									failed();
-									return;
-								}
-								for (const name of names) tables[name] = structuredClone(fake.nextRows[name] ?? []);
-								applied();
-							});
-							return {
-								unsubscribeThen(cb: () => void) {
-									fake.retire = () => {
-										for (const name of names) if (name !== fake.residue) tables[name] = [];
-										cb();
-									};
-									if (fake.autoRetire) queueMicrotask(fake.retire);
-								},
-							};
-						},
-					};
-					return sub;
-				},
-			};
-			const builder = {
-				withUri: () => builder,
-				withDatabaseName: () => builder,
-				withToken(v: string) {
-					token = v;
-					return builder;
-				},
-				onConnect(cb: typeof connected) {
-					connected = cb;
-					return builder;
-				},
-				onDisconnect(cb: typeof disconnected) {
-					disconnected = cb;
-					return builder;
-				},
-				onConnectError: () => builder,
-				build() {
-					fake.builds++;
-					queueMicrotask(() => connected(conn, { toHexString: () => token }));
-					return conn;
-				},
-			};
-			return builder;
-		},
+			),
+			disconnect() {
+				conn.isActive = false;
+				callbacks.onDisconnect();
+			},
+			subscriptionBuilder() {
+				let applied: () => void;
+				let failed: () => void;
+				const sub = {
+					onApplied(cb: () => void) {
+						applied = cb;
+						return sub;
+					},
+					onError(cb: () => void) {
+						failed = cb;
+						return sub;
+					},
+					subscribe(queries: string[]) {
+						const names = queries.map((q) => q.split(" ").at(-1) ?? "");
+						queueMicrotask(() => {
+							if (fake.fail) {
+								failed();
+								return;
+							}
+							for (const name of names) tables[name] = structuredClone(fake.nextRows[name] ?? []);
+							applied();
+						});
+						return {
+							unsubscribeThen(cb: () => void) {
+								fake.retire = () => {
+									for (const name of names) if (name !== fake.residue) tables[name] = [];
+									cb();
+								};
+								if (fake.autoRetire) queueMicrotask(fake.retire);
+							},
+						};
+					},
+				};
+				return sub;
+			},
+		};
+		fake.builds++;
+		queueMicrotask(() => callbacks.onConnect({ toHexString: () => token }));
+		return conn;
 	},
 }));
 

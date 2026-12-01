@@ -1,4 +1,9 @@
-import { createActorClient, type SpellkaveSession, snapshotDb } from "@spellkave/sdk";
+import {
+	createActorClient,
+	type SpellkaveSession,
+	snapshotDb,
+	liveReducerPorts,
+} from "@spellkave/sdk";
 import type { SpellkaveToolContext } from "@spellkave/tool-player";
 import { createActingContextSelector } from "../acting-context.ts";
 import type { ActiveConnection, ConnectionController } from "../node/connection-controller.ts";
@@ -57,7 +62,7 @@ export function createPlayerHost(
 	const context = {
 		db: () => snapshotDb(requireActive().session as SpellkaveSession),
 		get controlReducers() {
-			return (requireActive().session as SpellkaveSession).conn.reducers;
+			return liveReducerPorts((requireActive().session as SpellkaveSession).conn);
 		},
 		act: {
 			actorId: () => actingBody(),

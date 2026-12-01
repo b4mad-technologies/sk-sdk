@@ -1,5 +1,5 @@
 /** Advisory local exposure; reducer admission remains authoritative. */
-import { asEntityRef, type EntityRef } from "@spellkave/sdk";
+import { asEntityRef, type EntityRef, readLiveRows, connectionIdentity } from "@spellkave/sdk";
 import type { PaceTimePort } from "./pace-time";
 
 export const presenceActRequiredTables = [
@@ -17,28 +17,30 @@ export const presenceActRequiredTables = [
 /** Bodies owned by this caller with a live binding grant for an authored act. */
 export function presenceActBodies(port: PaceTimePort): EntityRef[] {
 	const conn = port.connection;
-	const identity = conn.identity?.toHexString();
-	const publisher = [...conn.db.config.iter()][0]?.operatorIdentity.toHexString();
+	const identity = connectionIdentity(conn)?.toHexString();
+	const publisher = readLiveRows(conn, "config")[0]?.operatorIdentity.toHexString();
 	if (!identity || !publisher || identity === publisher) return [];
 	const owned = new Set(
-		[...conn.db.visibleActorIdentity.iter()]
+		readLiveRows(conn, "visibleActorIdentity")
 			.filter((row) => row.identity.toHexString() === identity)
 			.map((row) => row.actorId),
 	);
 	const bodies = new Set(
-		[...conn.db.actor.iter()].filter((row) => owned.has(row.actorId)).map((row) => row.currentBody),
+		readLiveRows(conn, "actor")
+			.filter((row) => owned.has(row.actorId))
+			.map((row) => row.currentBody),
 	);
-	const tick = [...conn.db.worldTime.iter()][0]?.tick;
+	const tick = readLiveRows(conn, "worldTime")[0]?.tick;
 	if (tick === undefined) return [];
 	const templates = new Set(
-		[...conn.db.affordanceTemplate.iter()]
+		readLiveRows(conn, "affordanceTemplate")
 			.map((row) => row.capabilityId)
 			.filter((id) => id.startsWith("frontier.")),
 	);
-	const roles = [...conn.db.roleDefinition.iter()];
-	const aggregations = [...conn.db.roleAggregation.iter()];
-	const capabilities = [...conn.db.visibleCapability.iter()];
-	return [...conn.db.visibleRoleBinding.iter()]
+	const roles = readLiveRows(conn, "roleDefinition");
+	const aggregations = readLiveRows(conn, "roleAggregation");
+	const capabilities = readLiveRows(conn, "visibleCapability");
+	return readLiveRows(conn, "visibleRoleBinding")
 		.filter((binding) => {
 			if (
 				!bodies.has(binding.presenceEntityId) ||

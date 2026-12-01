@@ -1,7 +1,7 @@
 // embedded-manifest: {"category":"dynamic_authoring_proof","rationale":"Unique principals and authored Spawn effects establish independent local summon-authority scenes."}
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { emptyManipulationArgs, targetRefFromString } from "@spellkave/sdk";
+import { emptyManipulationArgs, invokeLiveReducer, targetRefFromString } from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import { parse, stringify } from "smol-toml";
 import { expect } from "vitest";
@@ -35,7 +35,7 @@ export async function summonAuthorityFixture(
 	try {
 		const publisher = await connect(resolveSpacetimeConfigPathToken() ?? null);
 		await ensureWorldAuthority(publisher);
-		await publisher.conn.reducers.paceTime({
+		await invokeLiveReducer(publisher.conn, "paceTime", {
 			op: "pause",
 			requestId: randomUUID().replaceAll("-", ""),
 		});
@@ -140,7 +140,7 @@ visibility="Public"
 		);
 		const presenceActorId = await actorFor(presenceBody);
 		const assign = (identityHex: string, actorId = npcActor) =>
-			host.conn.reducers.rAssignDriver({ presenceActorId, actorId, identityHex });
+			invokeLiveReducer(host.conn, "rAssignDriver", { presenceActorId, actorId, identityHex });
 		const control = (actorId: bigint) =>
 			rows(publisher, `SELECT * FROM actor_driver_control WHERE actor_id = ${actorId}`);
 		const worldInstanceId = String(
@@ -153,7 +153,7 @@ visibility="Public"
 			generation: BigInt(String((await control(actorId))[0]!.generation)),
 		});
 		await assign(driver.identity!);
-		await driver.conn.reducers.rManipulate({
+		await invokeLiveReducer(driver.conn, "rManipulate", {
 			actorId: npcBody,
 			driverToken: await token(npcActor, npcBody),
 			targetRef: targetRefFromString(`place_node:${b}/graph/root`),
@@ -190,7 +190,7 @@ visibility="Public"
 			const before = new Set(
 				(await rows(publisher, query)).map((row) => String(row.provenance_id)),
 			);
-			await caller.conn.reducers.rManipulate({
+			await invokeLiveReducer(caller.conn, "rManipulate", {
 				actorId: body,
 				driverToken: await token(actorId, body),
 				targetRef: targetRefFromString(`place_node:${b}/graph/root`),

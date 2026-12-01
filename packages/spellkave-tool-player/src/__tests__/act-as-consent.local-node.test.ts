@@ -1,3 +1,4 @@
+import { invokeLiveReducer, liveReducerPorts, readLiveRows } from "@spellkave/sdk";
 /** AUTH-41 consumer journey: canonical MCP bodies plus installed caller CLI. */
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -79,17 +80,17 @@ async function* journey() {
 		const npcBody = body("npc"),
 			personBody = body("person");
 		const actor = (entity: bigint) =>
-			[...publisher.conn.db.actor.iter()].find((r) => r.currentBody === entity)!.actorId;
+			readLiveRows(publisher.conn, "actor").find((r) => r.currentBody === entity)!.actorId;
 		const npcActor = actor(npcBody);
 		await waitForEvent(
 			host!,
-			() => [...host!.conn.db.visibleRoleBinding.iter()].some((r) => r.bindingId === `${b}/host`),
+			() => readLiveRows(host!.conn, "visibleRoleBinding").some((r) => r.bindingId === `${b}/host`),
 			"host drive presence",
 		);
-		const hostBody = [...host!.conn.db.visibleRoleBinding.iter()].find(
+		const hostBody = readLiveRows(host!.conn, "visibleRoleBinding").find(
 			(r) => r.bindingId === `${b}/host`,
 		)!.presenceEntityId;
-		await host!.conn.reducers.rAssignDriver({
+		await invokeLiveReducer(host!.conn, "rAssignDriver", {
 			presenceActorId: actor(hostBody),
 			actorId: npcActor,
 			identityHex: driver!.identity!,
@@ -107,14 +108,14 @@ async function* journey() {
 			"DM control generation",
 		);
 		const original = captureDriverToken(dm!.db(), npcBody)!;
-		const dmBody = [...dm!.conn.db.visibleRoleBinding.iter()].find(
+		const dmBody = readLiveRows(dm!.conn, "visibleRoleBinding").find(
 			(r) => r.bindingId === `${b}/dm`,
 		)!.presenceEntityId;
 		const makeTools = (world: TestWorld, entity: bigint) =>
 			createSpellkaveTools({
 				db: world.db,
 				act: { actorId: String(entity) },
-				controlReducers: world.conn.reducers,
+				controlReducers: liveReducerPorts(world.conn),
 			} as SpellkaveToolContext);
 		const tool = async (
 			world: TestWorld,
@@ -138,7 +139,7 @@ async function* journey() {
 			rows(publisher, `SELECT * FROM actor_driver_control WHERE actor_id = ${npcActor}`);
 		yield "setup";
 		await tool(person!, personBody, "spellkave_offer_control", { identity: dm!.identity! });
-		await dm!.conn.reducers.rPrepareSteeredActor({ bodyEntityId: personBody });
+		await invokeLiveReducer(dm!.conn, "rPrepareSteeredActor", { bodyEntityId: personBody });
 		expect(
 			await observedRows(
 				publisher,
@@ -147,7 +148,7 @@ async function* journey() {
 		).toHaveLength(2);
 		await tool(person!, personBody, "spellkave_withdraw_control", { identity: dm!.identity! });
 		await expect(
-			dm!.conn.reducers.rPrepareSteeredActor({ bodyEntityId: personBody }),
+			invokeLiveReducer(dm!.conn, "rPrepareSteeredActor", { bodyEntityId: personBody }),
 		).rejects.toThrow("steering_requires_person_consent");
 		const take = {
 			presence_actor_id: String(actor(dmBody)),
@@ -160,7 +161,7 @@ async function* journey() {
 		await tool(dm!, dmBody, "spellkave_take_npc_control", take);
 		const held = await inspect();
 		await expect(
-			driver!.conn.reducers.rActorWakeUp({ actorId: npcBody, driverToken: original }),
+			invokeLiveReducer(driver!.conn, "rActorWakeUp", { actorId: npcBody, driverToken: original }),
 		).rejects.toThrow("driver_control_stale_generation");
 		expect(await inspect()).toEqual(held);
 		assertions.push({
@@ -193,14 +194,14 @@ async function* journey() {
 		calls.push(returned);
 		expect((await inspect())[0]?.holder).toEqual([1, []]);
 		await expect(
-			driver!.conn.reducers.rActorWakeUp({ actorId: npcBody, driverToken: original }),
+			invokeLiveReducer(driver!.conn, "rActorWakeUp", { actorId: npcBody, driverToken: original }),
 		).rejects.toThrow("driver_control_stale_generation");
 		await waitForEvent(
 			driver!,
 			() => readDriverControl(driver!.db(), npcBody)[0]?.generation === original.generation + 2n,
 			"new perception after CLI return",
 		);
-		await driver!.conn.reducers.rActorWakeUp({
+		await invokeLiveReducer(driver!.conn, "rActorWakeUp", {
 			actorId: npcBody,
 			driverToken: captureDriverToken(driver!.db(), npcBody),
 		});
@@ -326,7 +327,7 @@ provenance="service"
 				(name) => entityIdByManifestKey(publisher.db(), `${b}:${b}/${name}`)!,
 			);
 			const original = bodies.map((body) => captureDriverToken(publisher.db(), body)!);
-			await publisher.conn.reducers.rSessionOpen({
+			await invokeLiveReducer(publisher.conn, "rSessionOpen", {
 				sessionDefId: `${b}/session`,
 				participants: bodies,
 				gridExtentJson: "",
@@ -348,7 +349,7 @@ provenance="service"
 				db: publisher.db,
 				act: {
 					actorId: String(bodies[0]),
-					callRSessionClose: publisher.conn.reducers.rSessionClose,
+					callRSessionClose: liveReducerPorts(publisher.conn).rSessionClose,
 				},
 			}).find((entry) => entry.name === "spellkave_session_close")!;
 			const refused = await tool.execute("missing-observation", {

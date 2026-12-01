@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { DbConnection, ErrorContext, SubscriptionEventContext } from "@spellkave/bindings";
+import type { DbConnection, LiveSubscription } from "@spellkave/sdk";
 import type { SnapshotDb as ReaderSnapshotDb, SpatialEnvironmentStateRow } from "@spellkave/sdk";
 // Historical-client admission probes load their pinned reader module during
 // bootstrap. Resolve the new export only when a current-client state helper runs.
@@ -21,6 +21,12 @@ import {
 	type SpellkaveSession,
 	type TableName,
 	targetRefFromString,
+	invokeLiveReducer,
+	liveReducerPorts,
+	onManifestApplyInsert,
+	subscribeLiveQueries,
+	readLiveRows,
+	readLiveSnapshot,
 } from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 // Side-effect import: loads EVERY core reader module so each one registers its
@@ -307,7 +313,7 @@ export async function connectTestWorld(options: ConnectTestWorldOptions = {}): P
 			conn,
 			identity: String(connectedSession.authenticatedIdentity),
 			token: connectedSession.authenticatedToken,
-			db: () => conn.db as unknown as SnapshotDb,
+			db: () => readLiveSnapshot(conn) as unknown as SnapshotDb,
 			subscribeReaders: (manifests) => subscribeMissingTables(conn, activeTables, manifests),
 			disconnect: () => connectedSession.disconnect(),
 		};
@@ -356,7 +362,7 @@ export async function freshIsolatedWorld(
 ): Promise<WorldHandle> {
 	await ensureApplyManifestAuthority(world);
 	await world.subscribeReaders([{ requiredTables: ["mod_bundle"] }]);
-	const existing = new Set(Array.from(world.conn.db.modBundle.iter(), (row) => row.bundleId));
+	const existing = new Set(readLiveRows(world.conn, "modBundle").map((row) => row.bundleId));
 	const normalized = normalizeSlug(prefix);
 	let ordinal = 1;
 	while (existing.has(isolatedWorldModel(`${normalized}-${ordinal}`, options).bundleId))
@@ -466,7 +472,7 @@ export async function bindActor(
 	actorId: bigint,
 	role = "primary",
 ): Promise<void> {
-	await world.conn.reducers.rClaimActor({ actorId, role });
+	await invokeLiveReducer(world.conn, "rClaimActor", { actorId, role });
 	await waitForEvent(
 		world,
 		() => actorIdentityCount(world.db(), actorId) > 0,
@@ -486,7 +492,7 @@ export async function bindActorAsOperator(
 		throw new Error("operator actor setup requires publisher and receiving identity");
 	const publisher = world.token === token ? world : await connectTestWorld({ token });
 	try {
-		await publisher.conn.reducers.rBindActorIdentity({
+		await invokeLiveReducer(publisher.conn, "rBindActorIdentity", {
 			actorId,
 			identityHex: world.identity,
 			role,
@@ -509,7 +515,11 @@ export async function assignDriver(
 	actorId: bigint,
 	seatIdentity: string,
 ): Promise<void> {
-	await host.conn.reducers.rAssignDriver({ presenceActorId, actorId, identityHex: seatIdentity });
+	await invokeLiveReducer(host.conn, "rAssignDriver", {
+		presenceActorId,
+		actorId,
+		identityHex: seatIdentity,
+	});
 }
 
 export async function connectDedicatedClaimWorld(
@@ -643,7 +653,7 @@ export async function advanceSessionTurn(
 		);
 	}
 	await countedStep("advanceSessionTurn", 1, () =>
-		world.conn.reducers.rAdvanceTurn({ sessionId, driverToken: token }),
+		invokeLiveReducer(world.conn, "rAdvanceTurn", { sessionId, driverToken: token }),
 	);
 }
 
@@ -669,7 +679,7 @@ export async function manipulateAction(
 	targetEntityId: bigint,
 	actionId: string,
 ): Promise<void> {
-	await world.conn.reducers.rManipulate({
+	await invokeLiveReducer(world.conn, "rManipulate", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		targetRef: targetRefFromString(`entity:${targetEntityId}`),
@@ -690,7 +700,7 @@ export async function manipulateTargetRef(
 	targetRef: string,
 	actionId: string,
 ): Promise<void> {
-	await world.conn.reducers.rManipulate({
+	await invokeLiveReducer(world.conn, "rManipulate", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		targetRef: targetRefFromString(targetRef),
@@ -708,8 +718,11 @@ export async function setTestRng(world: TestWorld, seed: bigint | number | null)
 /** Thrown when `syncConnection` does not get its no-op reducer result in time. */
 export class SyncConnectionTimeoutError extends Error {}
 
-function requireTestReducer<Args>(world: TestWorld, accessor: string): (args: Args) => Promise<void> {
-	const reducers = world.conn.reducers;
+function requireTestReducer<Args>(
+	world: TestWorld,
+	accessor: string,
+): (args: Args) => Promise<void> {
+	const reducers = liveReducerPorts(world.conn);
 	const reducer: unknown = Reflect.get(reducers, accessor);
 	if (typeof reducer !== "function") {
 		throw new Error(`Test world does not expose the ${accessor} reducer. Use the server test harness.`);
@@ -748,18 +761,18 @@ export async function syncConnection(world: TestWorld, timeoutMs = 5_000): Promi
 
 export async function pauseTicks(world: TestWorld): Promise<void> {
 	requireFinalPhase("pauseTicks");
-	await world.conn.reducers.pauseTick({});
+	await invokeLiveReducer(world.conn, "pauseTick", {});
 }
 
 export async function resumeTicks(world: TestWorld): Promise<void> {
 	requireFinalPhase("resumeTicks");
-	await world.conn.reducers.resumeTick({});
+	await invokeLiveReducer(world.conn, "resumeTick", {});
 }
 
 /** One step: one manual world tick. Final phase only in an opted-in lane. */
 export async function manualTick(world: TestWorld): Promise<void> {
 	requireFinalPhase("manualTick");
-	await countedStep("manualTick", 1, () => world.conn.reducers.manualTick({}));
+	await countedStep("manualTick", 1, () => invokeLiveReducer(world.conn, "manualTick", {}));
 }
 
 /**
@@ -769,7 +782,7 @@ export async function manualTick(world: TestWorld): Promise<void> {
 export async function manualTicks(world: TestWorld, options: { ticks: number }): Promise<void> {
 	requireFinalPhase("manualTicks");
 	await countedStep("manualTicks", options.ticks, () =>
-		world.conn.reducers.manualTicks({ ticks: options.ticks }),
+		invokeLiveReducer(world.conn, "manualTicks", { ticks: options.ticks }),
 	);
 }
 
@@ -1120,7 +1133,7 @@ export async function manipulatePlaceNodeAction(
 	placeNodeId: string,
 	actionId: string,
 ): Promise<void> {
-	await world.conn.reducers.rManipulate({
+	await invokeLiveReducer(world.conn, "rManipulate", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		targetRef: targetRefFromString(`place_node:${placeNodeId}`),
@@ -1136,7 +1149,7 @@ export async function moveActor(
 	toNodeId: string,
 	edgeId: bigint,
 ): Promise<void> {
-	await world.conn.reducers.rMove({
+	await invokeLiveReducer(world.conn, "rMove", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		fromNode: fromNodeId,
@@ -1155,7 +1168,7 @@ export async function moveActorRaw(
 	toNodeId: string,
 	edgeId: string,
 ): Promise<void> {
-	await world.conn.reducers.rMove({
+	await invokeLiveReducer(world.conn, "rMove", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		fromNode: fromNodeId,
@@ -1170,7 +1183,7 @@ export async function senseAction(
 	queryKind: string,
 	visibilityClass: string,
 ): Promise<void> {
-	await world.conn.reducers.rSense({
+	await invokeLiveReducer(world.conn, "rSense", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		queryKind,
@@ -1185,7 +1198,7 @@ export async function manipulateActionWithArgs(
 	actionId: string,
 	args: Parameters<TestWorld["conn"]["reducers"]["rManipulate"]>[0]["args"],
 ): Promise<void> {
-	await world.conn.reducers.rManipulate({
+	await invokeLiveReducer(world.conn, "rManipulate", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		targetRef: targetRefFromString(`entity:${targetEntityId}`),
@@ -1208,7 +1221,7 @@ export async function manipulatePlaceNodeActionWithArgs(
 	actionId: string,
 	args: Parameters<TestWorld["conn"]["reducers"]["rManipulate"]>[0]["args"],
 ): Promise<void> {
-	await world.conn.reducers.rManipulate({
+	await invokeLiveReducer(world.conn, "rManipulate", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
 		targetRef: targetRefFromString(`place_node:${placeNodeId}`),
@@ -2041,14 +2054,7 @@ async function runManifestApply(
 			outcomeHandle: table(world.db(), "manifestApplyOutcome", "manifest_apply_outcome"),
 			enqueue: apply,
 			label: options.label,
-			onUpdate: (notify) => {
-				const handles = [world.conn.db.manifestApplyDigest, world.conn.db.manifestApplyOutcome];
-				const inserted = () => notify();
-				for (const handle of handles) handle.onInsert(inserted);
-				return () => {
-					for (const handle of handles) handle.removeOnInsert(inserted);
-				};
-			},
+			onUpdate: (notify) => onManifestApplyInsert(world.conn, notify),
 			tolerateAlreadyApplied: options.tolerateAlreadyApplied,
 		});
 		if (!result.ok) {
@@ -2073,10 +2079,7 @@ async function synchronizeManifestSnapshot(world: TestWorld): Promise<void> {
 			world.conn,
 			["manifest_apply_digest", "manifest_apply_outcome"],
 			() => ready.resolve(),
-			(ctx) =>
-				ready.reject(
-					new Error("Manifest snapshot subscription failed", { cause: ctx.event ?? ctx }),
-				),
+			(ctx) => ready.reject(new Error("Manifest snapshot subscription failed", { cause: ctx })),
 		);
 		await ready.promise;
 	} finally {
@@ -2103,7 +2106,7 @@ export async function applyManifestSourceWithReceipt(
 	const submittedSha256 = createHash("sha256").update(toml, "utf8").digest("hex");
 	const result = await runManifestApply(
 		world,
-		() => world.conn.reducers.rApplyWorldManifest({ toml }),
+		() => invokeLiveReducer(world.conn, "rApplyWorldManifest", { toml }),
 		options,
 	);
 	// The server resolves $sender and re-renders before sealing. Never infer
@@ -2123,7 +2126,11 @@ export async function applyManifestSource(
 	toml: string,
 	options: ApplyManifestOptions = {},
 ): Promise<void> {
-	await runManifestApply(world, () => world.conn.reducers.rApplyWorldManifest({ toml }), options);
+	await runManifestApply(
+		world,
+		() => invokeLiveReducer(world.conn, "rApplyWorldManifest", { toml }),
+		options,
+	);
 }
 
 /** Whole-world fixture setup uses the task-owned publisher explicitly.
@@ -2175,7 +2182,11 @@ export async function applyManifestDelta(
 	toml: string,
 	options: ApplyManifestOptions = {},
 ): Promise<void> {
-	await runManifestApply(world, () => world.conn.reducers.rApplyManifestDelta({ toml }), options);
+	await runManifestApply(
+		world,
+		() => invokeLiveReducer(world.conn, "rApplyManifestDelta", { toml }),
+		options,
+	);
 }
 
 /** Ensure the test caller has authored apply and pace authority.
@@ -2240,35 +2251,21 @@ async function subscribeMissingTables(
 	for (const table of missing) activeTables.add(table);
 }
 
-/** Handle returned by `subscribe()`. Named structurally so `--include-private`
- * `DbConnection` does not instantiate `SubscriptionHandleImpl` (TS2589). */
-type LiveSubscription = {
-	isEnded(): boolean;
-	unsubscribe(): void;
-};
-
-/** Same builder chain `subscribeManifestApplyWait` takes, without `DbConnection`. */
-type LiveSubscribeChain = {
-	onApplied(cb: (ctx: SubscriptionEventContext) => void): LiveSubscribeChain;
-	onError(cb: (ctx: ErrorContext) => void): LiveSubscribeChain;
-	subscribe(queries: string[]): LiveSubscription;
-};
-
 /** Shared construction for reader top-ups and acknowledged apply-bookkeeping snapshots. */
 function subscribeTableSnapshot(
 	conn: DbConnection,
 	tables: readonly string[],
-	onApplied: (ctx: SubscriptionEventContext) => void,
-	onError: (ctx: ErrorContext) => void,
+	onApplied: () => void,
+	onError: (error: Error) => void,
 ): LiveSubscription {
-	const adapter = conn as unknown as { subscriptionBuilder(): LiveSubscribeChain };
-	return (
-		adapter
-			.subscriptionBuilder()
-			.onApplied(onApplied)
-			.onError(onError)
-			// ci-allow(raw-sql): canonical test-lab derivation for reader top-ups and apply-bookkeeping snapshots
-			.subscribe(tables.map((table) => `SELECT * FROM ${table}`))
+	// ci-allow(raw-sql): canonical test-lab derivation for reader top-ups and apply-bookkeeping snapshots
+	return subscribeLiveQueries(
+		conn,
+		tables.map((table) => `SELECT * FROM ${table}`),
+		{
+			onApplied,
+			onError,
+		},
 	);
 }
 
@@ -2358,7 +2355,7 @@ export async function waitForEvent(
 		throw new Error("waitForEvent requires at least one TestWorld");
 	}
 	const handles = worlds.flatMap((item) =>
-		Object.values(item.conn.db as Record<string, SubscriptionTableHandle>).filter(
+		Object.values(readLiveSnapshot(item.conn) as Record<string, SubscriptionTableHandle>).filter(
 			(handle) =>
 				typeof handle?.onInsert === "function" ||
 				typeof handle?.onUpdate === "function" ||
@@ -3055,7 +3052,7 @@ export function modifierTemplate(db: SnapshotDb, templateId: string): ModifierTe
 
 export async function bestEffortDeleteBundle(world: TestWorld, bundleId: string): Promise<void> {
 	try {
-		await world.conn.reducers.bundleDelete({ bundleId, cascade: true });
+		await invokeLiveReducer(world.conn, "bundleDelete", { bundleId, cascade: true });
 	} catch {
 		// Cleanup must not mask the real test failure.
 	}
