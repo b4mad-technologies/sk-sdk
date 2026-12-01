@@ -53,7 +53,7 @@ describe("companion act tools", () => {
 			actorId: "11",
 			callRManipulate: async (args) => {
 				calls.push(args);
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_communicate");
@@ -81,7 +81,7 @@ describe("companion act tools", () => {
 			actorId: "11",
 			callRSessionOpen: async (args) => {
 				calls.push(args);
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_session_open");
@@ -100,7 +100,7 @@ describe("companion act tools", () => {
 		["spellkave_session_close", { outcome: "completed" }, { outcome: "completed" }],
 		["spellkave_session_move", { move_template_id: "core/session/advance" }, { moveTemplateId: "core/session/advance" }],
 	] as const)("%s accepts an exact decimal session ID and rejects numbers", async (name, input, reducerArgs) => {
-		const dispatch = vi.fn(async () => { throw new Error("stop-observation"); });
+		const dispatch = vi.fn(async () => { throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} })); });
 		const tool = toolByName({
 			db: actorDb(),
 			act: { actorId: "11", callRSessionClose: dispatch, callRSessionMove: dispatch },
@@ -128,7 +128,7 @@ describe("companion act tools", () => {
 			actorId: "11",
 			callRSessionClose: async (args) => {
 				calls.push(args);
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		const tool = toolByName({ db, act }, "spellkave_session_close");
@@ -147,7 +147,7 @@ describe("companion act tools", () => {
 			actorId: "11",
 			callRSessionClose: async (args) => {
 				calls.push(args);
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		const tool = toolByName({ db, act }, "spellkave_session_close");
@@ -181,7 +181,7 @@ describe("companion act tools", () => {
 			actorId: "11",
 			callRSessionMove: async (args) => {
 				calls.push(args);
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		const tool = toolByName({ db, act }, "spellkave_session_move");
@@ -199,7 +199,7 @@ describe("companion act tools", () => {
 			actorId: "11",
 			callRManipulate: async (args) => {
 				calls.push(args);
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_manipulate");
@@ -264,7 +264,7 @@ describe("companion act tools", () => {
 			actorId: "11",
 			callRReleaseClaim: async (args) => {
 				calls.push(args);
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_release_claim");
@@ -350,7 +350,7 @@ describe("spellkave_manipulate targets a carried item as item: (sk-jay0.3.26.29)
 			actorId: "11",
 			callRManipulate: async (args) => {
 				calls.push(args as { targetRef: unknown });
-				throw new Error("stop-observation");
+				throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 			},
 		};
 		await toolByName({ db: carryingDb(), act }, "spellkave_manipulate").execute("m", {

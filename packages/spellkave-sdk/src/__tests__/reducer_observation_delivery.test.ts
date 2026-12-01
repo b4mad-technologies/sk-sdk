@@ -1,4 +1,5 @@
 // keep-file(K2): control reducer and cache delivery independently to prove wakeups and cleanup without clock races.
+import { DisconnectedError } from "spacetimedb";
 import { afterEach, expect, it, vi } from "vitest";
 import { observeReducerAttempt } from "../provenance";
 import type { SnapshotDb } from "../replay";
@@ -108,7 +109,7 @@ it("reports a reducer refusal immediately and removes cache listeners", async ()
 		db: () => c.db,
 		subjectId: "1",
 		invoke: async () => {
-			throw Error("refused");
+			throw Error(JSON.stringify({ code: "EXACT-001", message: "refused", retryable: false, details: {} }));
 		},
 		successPredicate: () => false,
 		collectSnapshot: () => null,
@@ -182,7 +183,12 @@ it.each([
 	});
 	c.emit("insert");
 	await vi.advanceTimersByTimeAsync(0);
+	if (expected === "rejected") {
+		expect(result).toBeUndefined();
+		await vi.advanceTimersByTimeAsync(2000);
+	}
 	expect(result).toMatchObject({ status: expected, provenance: { id: "attempt:1", status } });
+	expect(result).not.toHaveProperty("refusal_code");
 	await pending;
 	expect(c.count()).toBe(0);
 	expect(vi.getTimerCount()).toBe(0);
@@ -237,4 +243,73 @@ it("keeps another attempt's listeners when one observation completes", async () 
 	expect(await b).toMatchObject({ status: "success" });
 	expect(c.count()).toBe(0);
 	expect(vi.getTimerCount()).toBe(0);
+});
+
+it("retains the exact refusal code when failure provenance arrives before the callback", async () => {
+	vi.useFakeTimers();
+	const rows: Record<string, unknown>[] = [];
+	const db: SnapshotDb = { visible_evaluation_provenance: { iter: () => rows } };
+	const pending = observeReducerAttempt({
+		db: () => db,
+		subjectId: "1",
+		invoke: async () => {
+			rows.push({
+				provenanceId: "attempt:1",
+				subjectId: "1",
+				status: "Failed",
+				kind: "Manipulate",
+				createdAtTick: 1n,
+				selectedTemplateIds: [],
+				failureKind: "out_of_range",
+				failureDetail: "",
+				bundleId: "",
+			});
+			await new Promise((resolve) => setTimeout(resolve, 25));
+			throw new Error(JSON.stringify({
+				code: "EXACT-001", message: "Denied", retryable: false, details: {},
+			}));
+		},
+		successPredicate: () => false,
+		collectSnapshot: () => null,
+		timeoutMs: 100,
+		pollMs: 5,
+	});
+	await vi.advanceTimersByTimeAsync(25);
+	expect(await pending).toMatchObject({
+		status: "rejected",
+		provenance: { failure_kind: "out_of_range" },
+		refusal_code: "EXACT-001",
+	});
+});
+
+it("reports transport loss without matching provenance as unobserved", async () => {
+	const c = cache();
+	const result = await observeReducerAttempt({
+		db: () => c.db,
+		subjectId: "1",
+		invoke: async () => {
+			throw new Error("WebSocket closed while suspended");
+		},
+		successPredicate: () => false,
+		collectSnapshot: () => null,
+		timeoutMs: 100,
+		pollMs: 5,
+	});
+	expect(result.status).toBe("unobservable");
+	expect(result).not.toHaveProperty("refusal_code");
+});
+
+
+it("reports a binding refusal before dispatch as a local connection error", async () => {
+	const c = cache();
+	await expect(observeReducerAttempt({
+		db: () => c.db,
+		subjectId: "1",
+		invoke: async () => { throw new DisconnectedError(); },
+		successPredicate: () => false,
+		collectSnapshot: () => null,
+		timeoutMs: 100,
+		pollMs: 5,
+	})).rejects.toMatchObject({ name: "ReducerPreDispatchError", host_code: "not_connected" });
+	expect(c.count()).toBe(0);
 });

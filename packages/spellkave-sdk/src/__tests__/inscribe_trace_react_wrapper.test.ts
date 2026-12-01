@@ -104,7 +104,7 @@ describe("createActorClient — inscribeTrace() (mocked, state-observed)", () =>
 			observationTimeoutMs: 100,
 			observationPollMs: 20,
 			rInscribeTrace: async () => {
-				throw new Error("predicate_rejected: cannot inscribe here");
+				throw new Error(JSON.stringify({ code: "TEST-TRACE-001", message: "predicate_rejected: cannot inscribe here", retryable: false, details: {} }));
 			},
 		});
 
@@ -200,7 +200,7 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 			observationTimeoutMs: 100,
 			observationPollMs: 20,
 			rReact: async () => {
-				throw new Error("r_react: reactor '1' not in eligible set");
+				throw new Error(JSON.stringify({ code: "TEST-REACT-001", message: "r_react: reactor '1' not in eligible set", retryable: false, details: {} }));
 			},
 		});
 
