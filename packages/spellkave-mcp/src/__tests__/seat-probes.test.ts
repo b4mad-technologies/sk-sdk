@@ -1,5 +1,5 @@
 // keep-file(K2): connection counts, caller-scoped row delivery and transport faults require an injected SDK transport.
-import { NO_SEAT_HINT, parseWorldCatalog, probeWorldSeat } from "@spellkave/gateway-identity";
+import { NO_SEAT_HINT, parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import {
 	buildSubscribeSet,
 	type connect,

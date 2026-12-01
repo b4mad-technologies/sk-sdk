@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { execFileSyncGit } from "@spellkave/behaviour/git-env";
-import { parseWorldCatalog, probeWorldSeat } from "@spellkave/gateway-identity";
+import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import { SessionDaemonClient, startDaemon } from "@spellkave/session/node";
 import {

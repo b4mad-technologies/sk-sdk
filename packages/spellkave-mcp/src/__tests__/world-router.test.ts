@@ -10,7 +10,7 @@ import {
 	NO_SEAT_HINT,
 	parseWorldCatalog,
 	resolveWorldRoute,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import { SessionDaemonTransportError } from "@spellkave/session/node";
 import { describe, expect, it, vi } from "vitest";
 import { withRemoteMcpAccessToken, withRemoteMcpRequestSubject } from "../observability.ts";

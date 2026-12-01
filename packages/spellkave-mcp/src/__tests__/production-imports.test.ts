@@ -8,6 +8,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+function productionSources(directory: string): string[] {
+	return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+		const path = resolve(directory, entry.name);
+		if (entry.isDirectory()) return entry.name === "__tests__" ? [] : productionSources(path);
+		return entry.isFile() && entry.name.endsWith(".ts") ? [path] : [];
+	});
+}
+
 describe("production runtime imports", () => {
 	it("uses canonical contracts and the session-owned relay seam", () => {
 		const descriptorSource = readFileSync(resolve(import.meta.dirname, "../tools.ts"), "utf8");
@@ -38,21 +46,19 @@ describe("production runtime imports", () => {
 		// a dev-only dependency absent from the pruned gateway image. A root-barrel
 		// import took the public gateway down on 2026-08-20; import subpaths only.
 		const srcDir = resolve(import.meta.dirname, "..");
-		for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
-			if (!entry.isFile() || !entry.name.endsWith(".ts")) continue;
-			const contents = readFileSync(resolve(srcDir, entry.name), "utf8");
-			expect(contents, entry.name).not.toContain("@spellkave/companion-agent");
+		for (const path of productionSources(srcDir)) {
+			const contents = readFileSync(path, "utf8");
+			expect(contents, path).not.toContain("@spellkave/companion-agent");
 		}
 	});
 
 	it("does not construct a PLAYER runtime or session", () => {
 		const srcDir = resolve(import.meta.dirname, "..");
-		for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
-			if (!entry.isFile() || !entry.name.endsWith(".ts")) continue;
-			const contents = readFileSync(resolve(srcDir, entry.name), "utf8");
-			expect(contents, entry.name).not.toContain("createPlayerFacingTools");
-			expect(contents, entry.name).not.toContain("createToolRuntime");
-			expect(contents, entry.name).not.toContain("openSession");
+		for (const path of productionSources(srcDir)) {
+			const contents = readFileSync(path, "utf8");
+			expect(contents, path).not.toContain("createPlayerFacingTools");
+			expect(contents, path).not.toContain("createToolRuntime");
+			expect(contents, path).not.toContain("openSession");
 		}
 	});
 });

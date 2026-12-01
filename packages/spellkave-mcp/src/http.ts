@@ -15,7 +15,7 @@ import {
 	requestBodyTooLarge,
 	SeatClaimProbeError,
 	SeatClaimUnavailableError,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import { DOCS_TOOL, type DocsVersionEvidence, getToolContract } from "@spellkave/tool-contracts";
 import {
 	createSessionToolHandler,

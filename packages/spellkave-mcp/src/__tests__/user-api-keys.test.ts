@@ -10,7 +10,7 @@ import {
 	resolveTokenOrganizationId,
 	WORKOS_API_KEY_PATH,
 	WORKOS_USER_API_KEYS_PATH,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import { describe, expect, it, vi } from "vitest";
 
 describe("resolveTokenOrganizationId", () => {

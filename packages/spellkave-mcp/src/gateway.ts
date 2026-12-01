@@ -27,7 +27,7 @@ import {
 	requestBodyTooLarge,
 	resourceServerFetch,
 	SubjectConcurrencyQueue,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import type { SessionBinding } from "@spellkave/session";
 import { attachSessionDaemon } from "@spellkave/session/node";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";

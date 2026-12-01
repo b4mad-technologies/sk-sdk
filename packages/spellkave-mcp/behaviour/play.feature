@@ -34,7 +34,7 @@ Feature: Start playing through the MCP tools
     Then the tools are the docs tool, the PLAYER contracts in order, and "spellkave_feedback"
     And each PLAYER tool carries its contract's title, description, schema and prompt hints
 
-  @code:../spellkave-gateway-identity/src/world-router.ts:NO_SEAT_HINT
+  @code:src/identity/world-router.ts:NO_SEAT_HINT
   Scenario: A player without a hero is pointed to the website
     The answer is a normal tool result, not an error: the client should tell
     the player what to do, not retry. Here no world is reachable, so no world

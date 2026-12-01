@@ -1,9 +1,13 @@
 // What authkit-refresh-token tells the generators of @spellkave/behaviour.
 // The binary has no command list: its surface is one optional argument and
-// two env variables, read at the top of src/bin/authkit-refresh-token.ts.
+// two env variables, read at the top of src/identity/bin/authkit-refresh-token.ts.
 import { defineDocs } from "@spellkave/behaviour/docs";
 
 export default defineDocs({
+	scope: "identity",
+	readme: false,
+	guideScript: "guide:identity",
+	docs: { guide: "identity-guide.md", evidence: "identity-scenarios.md" },
 	binary: "authkit-refresh-token",
 	tagline:
 		"Identity, auth, rate-limit and world-catalog helpers for the gateway services, and `authkit-refresh-token`, which mints a simulated player's AuthKit access token (ADR-0124 D-7).",
@@ -16,7 +20,7 @@ export default defineDocs({
 	commandsNote:
 		"Exit codes: `0` the access token is on stdout; `1` refused, one `authkit-refresh-token: <reason>` line on stderr. Operators run it through `scripts/sim/authkit-refresh-token.sh` (token cache, per-player lock).",
 	verbOf: () => "authkit-refresh-token",
-	design: ["src/bin/authkit-refresh-token.ts", "src/refresh-auth.ts", "src/world-identity.ts"],
-	suite: ["vitest.behaviour.config.ts", "behaviour/steps.ts", "behaviour/support/fake-authkit.ts"],
-	watched: ["packages/spellkave-gateway-identity", "packages/spellkave-behaviour"],
+	design: ["src/identity/bin/authkit-refresh-token.ts", "src/identity/refresh-auth.ts", "src/identity/world-identity.ts"],
+	suite: ["vitest.identity-behaviour.config.ts", "behaviour/identity/steps.ts", "behaviour/identity/support/fake-authkit.ts"],
+	watched: ["packages/spellkave-mcp", "packages/spellkave-behaviour"],
 });

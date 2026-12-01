@@ -9,7 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { AmbiguousAuthorityWorldError } from "@spellkave/gateway-identity";
+import { AmbiguousAuthorityWorldError } from "@spellkave/player-mcp/identity";
 import { SessionDaemonTransportError } from "@spellkave/session/node";
 import { DOCS_TOOL, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { parse } from "smol-toml";

@@ -8,7 +8,7 @@ import docs from "../docs.config.ts";
 export function setup(): void {
 	startRun(
 		resolve(import.meta.dirname, "../.results"),
-		resolve(import.meta.dirname, "../../../.."),
+		resolve(import.meta.dirname, "../../../../.."),
 		docs.watched,
 	);
 }

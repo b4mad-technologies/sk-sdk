@@ -25,7 +25,7 @@ import {
 	seatSessionKey,
 	type WorldCatalog,
 	type WorldRoute,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import type { SessionBinding } from "@spellkave/session";
 import {
 	attachSessionDaemon,

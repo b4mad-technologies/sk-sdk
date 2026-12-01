@@ -16,7 +16,7 @@ import {
 	parseWorldCatalog,
 	saveWorldCatalog,
 	type WorldCatalog,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import { describe, expect, it } from "vitest";
 
 describe("parseWorldCatalog", () => {

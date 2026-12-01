@@ -7,7 +7,7 @@
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PLAYER_WORLD_CATALOG_VERSION } from "@spellkave/gateway-identity";
+import { PLAYER_WORLD_CATALOG_VERSION } from "@spellkave/player-mcp/identity";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSessionToolHandler, type PlayerSessionClient } from "../daemon-handler.ts";
 import { withRemoteMcpRequestContext, withRemoteMcpRequestSubject } from "../observability.ts";

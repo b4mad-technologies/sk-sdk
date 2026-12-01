@@ -1,5 +1,5 @@
 // The sentences of behaviour/*.feature, against the real
-// src/bin/authkit-refresh-token.ts run through the repository's tsx, as
+// src/identity/bin/authkit-refresh-token.ts run through the repository's tsx, as
 // scripts/sim/authkit-refresh-token.sh runs it; nothing under src/ is imported.
 // Each scenario gets a temp HOME (so ~/.config/spellkave/... lands there) and
 // its own fake AuthKit (support/fake-authkit.ts), so scenarios share nothing.
@@ -25,9 +25,9 @@ import { expect } from "vitest";
 import { type FakeAuthKit, startFakeAuthKit, unsignedJwt } from "./support/fake-authkit.ts";
 
 const TOOL = "authkit-refresh-token";
-const PKG = resolve(import.meta.dirname, "..");
+const PKG = resolve(import.meta.dirname, "../..");
 const TSX = join(PKG, "../../node_modules/.bin/tsx");
-const BIN = join(PKG, "src/bin/authkit-refresh-token.ts");
+const BIN = join(PKG, "src/identity/bin/authkit-refresh-token.ts");
 const RESOURCE = "https://mcp.spellkave.com/mcp";
 const UM_ISSUER = "https://api.workos.com/user_management/client_loop";
 

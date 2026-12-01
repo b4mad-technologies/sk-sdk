@@ -11,7 +11,7 @@ Feature: How authkit-refresh-token answers
     (Identity = BLAKE3(iss|sub), ADR-0102 D-2). Today the command reads such a seed
     as missing, so its message is "no machine-user seed" (bug sk-jay0.5.17).
 
-    @code:src/refresh-auth.ts:refreshAccessToken @code:src/refresh-auth.ts:assertAuthKitIssuer
+    @code:src/identity/refresh-auth.ts:refreshAccessToken @code:src/identity/refresh-auth.ts:assertAuthKitIssuer
     Scenario Outline: <case>
       Given the seed <seed>
       And AuthKit <authkit>
