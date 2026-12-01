@@ -1,11 +1,21 @@
-# `@spellkave/tool-authoring/node`
+# Supply a filesystem adapter from Node
 
-Node-only implementations of the narrow filesystem/path, local credential,
-raster-output, and host-telemetry ports exported by `@spellkave/tool-contracts/runtime`.
-It is an opt-in host adapter, never a browser dependency.
+For SDK integrators on the Spellkave team and in sibling repositories. Use
+this guide when a Node host needs to provide filesystem access to authoring
+tools. Start with a local manifest path the host can read.
 
-Browser hosts compose `@spellkave/tool-contracts/runtime` without these ports. A
-capability-bound definition is omitted from a role roster; if a host binds one
-directly anyway, execution fails before its body runs with
-`ToolCapabilityUnavailableError` (`code: "tool_capability_unavailable"`).
-No conditional Node import or gameplay fallback is attempted.
+A port is an interface that lets a host provide a capability. Import the Node
+filesystem implementation and use it to read the file. The same object can
+serve as the filesystem port when the host binds a tool that needs local files.
+
+```ts
+import { nodeFilesystem } from "@spellkave/tool-authoring/node";
+
+export function readAuthoringManifest(path: string) {
+  return nodeFilesystem.readText(path);
+}
+```
+
+See the [Node adapter reference](../../reference/tool-authoring/node.md) for the
+available ports. For callers that send text directly, see the
+[authoring payload workflow](authoring-tools.md).
