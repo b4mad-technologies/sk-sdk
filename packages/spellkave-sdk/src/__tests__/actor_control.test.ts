@@ -6,7 +6,8 @@
 //
 // Happy-path move() and live-rejection cases live in
 // packages/spellkave-test-lab/src/__tests__/sdk/local_node.test.ts.
-import { describe, expect, it } from "vitest";
+import { DisconnectedError, SenderError, UnknownCallResultError } from "spacetimedb";
+import { describe, expect, it, vi } from "vitest";
 import type { SnapshotDb } from "../connection";
 import {
 	createActorClient,
@@ -157,7 +158,7 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 		});
 
 		const out = await actor.move("1");
-		expect(out).toMatchObject({ status: "rejected", reason: "r_move rejected by server" });
+		expect(out.status).toBe(code === undefined ? "unobservable" : "rejected");
 		if (code === undefined) expect(out).not.toHaveProperty("refusal_code");
 		else expect(out).toHaveProperty("refusal_code", code);
 	});
@@ -185,7 +186,11 @@ describe("createActorClient — manipulate() (mocked)", () => {
 				() => true,
 				() => null,
 			),
-		).rejects.toThrow("module does not support participant_entity_ids");
+		).resolves.toMatchObject({
+			status: "rejected",
+			host_code: "unsupported_manipulation_contract",
+			reason: expect.stringContaining("module does not support participant_entity_ids"),
+		});
 		expect(called).toBe(false);
 	});
 	it("returns uncertainty when snapshot-only host cannot attribute the changed state", async () => {
@@ -226,7 +231,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 			observationTimeoutMs: 200,
 			observationPollMs: 20,
 			rManipulate: async () => {
-				throw new Error("predicate_rejected: no affordance");
+				throw new Error(JSON.stringify({ code: "TEST-ACTION-001", message: "predicate_rejected: no affordance", retryable: false, details: {} }));
 			},
 		});
 
@@ -251,7 +256,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 			observationTimeoutMs: 200,
 			observationPollMs: 20,
 			rManipulate: async () => {
-				throw new Error("stale_target: target not found");
+				throw new Error(JSON.stringify({ code: "TEST-TARGET-001", message: "stale_target: target not found", retryable: false, details: {} }));
 			},
 		});
 
@@ -266,26 +271,15 @@ describe("createActorClient — manipulate() (mocked)", () => {
 		expect(out.status).toBe("rejected");
 	});
 
-	it("returns rejected when reducer throws for bad args_json", async () => {
+	it("reports malformed args before dispatch", async () => {
 		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] });
+		const dispatch = vi.fn(async () => {});
+		const actor = createActorClient(db, "1", { rManipulate: dispatch });
 
-		const actor = createActorClient(db, "1", {
-			observationTimeoutMs: 200,
-			observationPollMs: 20,
-			rManipulate: async () => {
-				throw new Error("invalid_args: invalid args_json");
-			},
-		});
-
-		const out = await actor.manipulate(
-			"entity:2",
-			"core/pickup",
-			"not-valid-json",
-			() => false,
-			() => null,
-		);
-
-		expect(out.status).toBe("rejected");
+		await expect(actor.manipulate("entity:2", "core/pickup", "not-valid-json",
+			() => false, () => null,
+		)).resolves.toMatchObject({ status: "rejected", host_code: "malformed_args" });
+		expect(dispatch).not.toHaveBeenCalled();
 	});
 
 	it("returns unobserved when reducer fires but successPredicate never satisfies", async () => {
@@ -704,4 +698,35 @@ describe("exact owned placeless body resolution", () => {
 			),
 		).toThrow(/not found/);
 	});
+});
+
+
+it.each([
+	[new SenderError("turn refused"), { status: "rejected" }],
+	[new UnknownCallResultError(), { status: "unobservable" }],
+	[new DisconnectedError(), { status: "rejected", host_code: "not_connected" }],
+])("returns advanceTurn binding verdict %s for the implicit session", async (error, expected) => {
+	const actor = createActorClient(makeDb({}), "1", {
+		rAdvanceTurn: async () => { throw error; },
+	});
+	const result = await actor.advanceTurn(0n);
+	expect(result).toMatchObject(expected);
+	expect(result).not.toHaveProperty("refusal_code");
+	expect(result).not.toHaveProperty("unobserved");
+});
+
+
+it.each([
+	[undefined, "not_configured"],
+	[async () => { throw new DisconnectedError(); }, "not_connected"],
+] as const)("returns local manipulation refusal %s", async (rManipulate, host_code) => {
+	const actor = createActorClient(
+		makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] }),
+		"1",
+		{ rManipulate },
+	);
+	const result = await actor.manipulate("entity:2", "core/pickup", "{}", () => false, () => null);
+	expect(result).toMatchObject({ status: "rejected", host_code });
+	expect(result.provenance).toBeUndefined();
+	expect(result).not.toHaveProperty("refusal_code");
 });

@@ -86,13 +86,14 @@ export async function rMoveWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			edge_id: edgeId,
 			from_node: fromNode,
 			to_node: toNode,
 			actor_snapshot: result.snapshot,
-			reason: `r_move rejected by server`,
+			reason: result.reason ?? `r_move rejected by server`,
 			provenance: result.provenance ?? undefined,
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,

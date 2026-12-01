@@ -623,7 +623,7 @@ export const SESSION_CLOSE_PARAMS = Type.Object({
 				"Original control observations for every Service participant you directly drive. Copy the observations from the decision snapshot; stale, missing or held observations refuse the whole close before any effects.",
 		}),
 	),
-	session_id: Type.Number({ description: "Session id to close.", minimum: 0 }),
+	session_id: Type.String({ description: "Decimal session ID to close.", pattern: "^[0-9]+$" }),
 	outcome: Type.String({
 		description: "Terminal session outcome: completed, abandoned, or failed.",
 		minLength: 1,
@@ -631,7 +631,7 @@ export const SESSION_CLOSE_PARAMS = Type.Object({
 });
 
 export const SESSION_MOVE_PARAMS = Type.Object({
-	session_id: Type.Number({ description: "Session id to advance.", minimum: 0 }),
+	session_id: Type.String({ description: "Decimal session ID to advance.", pattern: "^[0-9]+$" }),
 	move_template_id: Type.String({
 		description: "Move template identifier to submit.",
 		minLength: 1,

@@ -1,5 +1,5 @@
 import type { SnapshotDb } from "../connection";
-import { observeReducerAttempt, reducerRefusalCode } from "../provenance";
+import { observeReducerAttempt, reducerRejection, ReducerPreDispatchError } from "../provenance";
 import type {
 	ActorClientReducers,
 	RAdvanceTurnFn,
@@ -39,26 +39,26 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 		context.options?.rSessionOpen ??
 		context.reducers?.rSessionOpen ??
 		(async () => {
-			throw new Error("rSessionOpen reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rSessionOpen reducer is not configured");
 		});
 	const rSessionClose: RSessionCloseFn =
 		context.options?.rSessionClose ??
 		context.reducers?.rSessionClose ??
 		(async () => {
-			throw new Error("rSessionClose reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rSessionClose reducer is not configured");
 		});
 	const rSessionMove: RSessionMoveFn =
 		context.options?.rSessionMove ??
 		context.reducers?.rSessionMove ??
 		(async () => {
-			throw new Error("rSessionMove reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rSessionMove reducer is not configured");
 		});
 	const rAdvanceTurn: RAdvanceTurnFn | undefined =
 		context.options?.rAdvanceTurn ?? context.reducers?.rAdvanceTurn;
 
 	const advanceTurn = async (sessionId: bigint): Promise<AdvanceTurnResult> => {
 		if (rAdvanceTurn === undefined) {
-			return { status: "rejected", sessionId, reason: "rAdvanceTurn reducer is not configured" };
+			return { status: "rejected", sessionId, host_code: "not_configured", reason: "rAdvanceTurn reducer is not configured" };
 		}
 		if (sessionId !== 0n) {
 			const before = findSession(context.snapshotDb(), sessionId);
@@ -96,30 +96,31 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 				},
 			});
 			if (result.status === "success") return { status: "success", sessionId };
-			const failureKind = result.status === "rejected" ? result.provenance?.failure_kind : undefined;
+			if (result.status === "rejected") {
+				const failureKind = result.provenance?.failure_kind;
+				return {
+					status: "rejected",
+					sessionId,
+					reason: result.reason ?? "r_advance_turn rejected by server",
+					...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
+					...(result.host_code === undefined ? {} : { host_code: result.host_code }),
+					...(failureKind ? { failure_kind: failureKind } : {}),
+				};
+			}
 			return {
-				...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
-				...(failureKind ? { failure_kind: failureKind } : {}),
-				...(result.status === "rejected" ? {} : { unobserved: true as const }),
-				status: "rejected",
+				status: result.status,
 				sessionId,
-				reason:
-					result.status === "rejected"
-						? "r_advance_turn rejected by server"
-						: `r_advance_turn for session '${sessionId}' not observed within ${context.timeoutMs}ms`,
+				reason: `r_advance_turn for session '${sessionId}' not observed within ${context.timeoutMs}ms`,
 			};
 		}
 		try {
 			await rAdvanceTurn({ sessionId });
 			return { status: "success", sessionId };
 		} catch (err) {
-			const refusalCode = reducerRefusalCode(err);
-			return {
-				status: "rejected",
-				sessionId,
-				reason: String(err),
-				...(refusalCode === undefined ? {} : { refusal_code: refusalCode }),
-			};
+			const rejection = reducerRejection(err);
+			return rejection === undefined
+				? { status: "unobservable", sessionId, reason: String(err) }
+				: { status: "rejected", sessionId, reason: String(err), ...rejection };
 		}
 	};
 
@@ -174,12 +175,13 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 			const actorId = context.resolvedActorId();
 			const active = readActiveSessionWithRosterForParticipant(context.snapshotDb(), actorId);
 			if (active === null) {
-				return { status: "rejected", sessionId: 0n, reason: "no active participant session" };
+				return { status: "rejected", sessionId: 0n, host_code: "no_active_session", reason: "no active participant session" };
 			}
 			if (active.session.currentActor !== actorId) {
 				return {
 					status: "rejected",
 					sessionId: active.session.sessionId,
+					host_code: "not_your_turn",
 					reason: "not your turn",
 				};
 			}

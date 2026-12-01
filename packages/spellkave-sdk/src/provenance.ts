@@ -6,6 +6,7 @@
 //
 // iter() output is camelCase per the generated bindings; no snake_case fallback.
 
+import { DisconnectedError, InternalError, SenderError, UnknownCallResultError } from "spacetimedb";
 import type { EvaluationProvenanceRow } from "./binding_rows";
 import type { ProvenanceRingBuffer } from "./core/provenance_buffer";
 import type { TickIntervalEstimator } from "./core/tick_cadence";
@@ -25,10 +26,20 @@ export interface ReducerAttemptResult<T> {
 		| "unobserved_no_provenance"
 		| "unobservable";
 	refusal_code?: string;
+	host_code?: string;
+	reason?: string;
 	snapshot: T | null;
 	provenance: ProvenanceRow | null;
 	lagWarning: boolean;
 	observedAtTick: bigint;
+}
+
+/** A local admission failure that prevented dispatch. */
+export class ReducerPreDispatchError extends Error {
+	constructor(readonly host_code: string, message: string, options?: ErrorOptions) {
+		super(message, options);
+		this.name = "ReducerPreDispatchError";
+	}
 }
 
 /** Reads the structured refusal emitted in a reducer's rejected promise. */
@@ -42,6 +53,25 @@ export function reducerRefusalCode(error: unknown): string | undefined {
 	} catch {
 		// Local and transport errors may have plain-text messages.
 	}
+	return undefined;
+}
+
+/** Classify a callback verdict using the binding's error types and the server envelope. */
+export function reducerRejection(error: unknown): {
+	refusal_code?: string;
+	host_code?: string;
+	reason?: string;
+} | undefined {
+	if (error instanceof ReducerPreDispatchError) {
+		return { host_code: error.host_code, reason: error.message };
+	}
+	if (error instanceof DisconnectedError) {
+		return { host_code: "not_connected", reason: error.message };
+	}
+	if (error instanceof UnknownCallResultError) return undefined;
+	const code = reducerRefusalCode(error);
+	if (code !== undefined) return { refusal_code: code };
+	if (error instanceof SenderError || error instanceof InternalError) return {};
 	return undefined;
 }
 
@@ -255,7 +285,8 @@ export async function observeReducerAttempt<T>(
 	}
 	addSpanEvent("baseline_captured", { "spellkave.baseline_count": baselineIds.size });
 	let invokeFailed = false;
-	let refusalCode: string | undefined;
+	let rejection: ReturnType<typeof reducerRejection>;
+	let failedProvenance: ProvenanceRow | null = null;
 	let invokeSettled = false;
 	let pollCount = 0;
 	let lastObservedProvenanceId: string | undefined;
@@ -295,55 +326,53 @@ export async function observeReducerAttempt<T>(
 		endSpan(result.status === "success" ? "ok" : "error");
 		return result;
 	}
+	function rejected(provenance: ProvenanceRow | null): ReducerAttemptResult<T> {
+		return complete({
+			status: "rejected",
+			snapshot: rejection?.host_code === undefined ? collectSnapshot(db()) : null,
+			provenance: rejection?.host_code === undefined ? provenance : null,
+			...rejection,
+			lagWarning: false,
+			observedAtTick: currentWorldTickOrZero(db()),
+		});
+	}
+
 	const wakeups = attemptWakeups(db());
 	try {
 		// `Promise.resolve().then(invoke)` shields against `invoke()` that throws
-		// synchronously instead of returning a rejected Promise — either path now
-		// lands in the reject handler and surfaces as `invokeFailed = true`.
+		// synchronously instead of returning a rejected Promise.
+		const endAt = Date.now() + timeoutMs;
 		void Promise.resolve()
 			.then(() => {
 				addSpanEvent("reducer_invoked");
 				return invoke();
 			})
 			.catch((error: unknown) => {
-				refusalCode = reducerRefusalCode(error);
-				invokeFailed = true;
+				if (Date.now() <= endAt) {
+					rejection = reducerRejection(error);
+					invokeFailed = true;
+				}
 			})
 			.finally(() => {
-				invokeSettled = true;
+				if (Date.now() <= endAt) invokeSettled = true;
 				wakeups.notify();
 			});
 
-		const endAt = Date.now() + timeoutMs;
 		while (Date.now() <= endAt) {
 			const seen = wakeups.revision;
 			pollCount += 1;
-			if (invokeFailed) {
-				const rows = readAttemptProvenance(baselineIds);
-				return complete({
-					status: "rejected",
-					snapshot: collectSnapshot(db()),
-					provenance: rows[rows.length - 1] ?? null,
-					...(refusalCode === undefined ? {} : { refusal_code: refusalCode }),
-					lagWarning: false,
-					observedAtTick: currentWorldTickOrZero(db()),
-				});
-			}
-
 			const rows = readAttemptProvenance(baselineIds);
 			const latest = rows[rows.length - 1] ?? null;
 			recordProvenance(latest);
-			if (latest && isFailureStatus(latest.status)) {
-				return complete({
-					status: "rejected",
-					snapshot: collectSnapshot(db()),
-					provenance: latest,
-					lagWarning: false,
-					observedAtTick: currentWorldTickOrZero(db()),
-				});
+			if (latest && isFailureStatus(latest.status)) failedProvenance = latest;
+			if (rejection !== undefined) return rejected(failedProvenance ?? latest);
+			if (failedProvenance) {
+				if (invokeSettled || Date.now() >= endAt) return rejected(failedProvenance);
+				await wakeups.wait(seen, endAt - Date.now(), pollMs);
+				continue;
 			}
 
-			if (successPredicate(db())) {
+			if (!invokeFailed && successPredicate(db())) {
 				return complete({
 					status: "success",
 					snapshot: collectSnapshot(db()),
@@ -365,6 +394,7 @@ export async function observeReducerAttempt<T>(
 			// resolve to success must be given that chance first. Only once this
 			// check has failed to see success do we ask whether the world has
 			// nonetheless settled on something terminal.
+			if (invokeFailed) break;
 			if (settledEarly?.(db(), invokeSettled) === true) {
 				addSpanEvent("settled_early");
 				break;
@@ -380,20 +410,12 @@ export async function observeReducerAttempt<T>(
 		//   visible to this identity within the observation window.
 		// - `unobserved_no_provenance` ≡ rows arrived but none reached a
 		//   success/failure status (caller has signal but not resolution).
-		// A `Failed`/`RolledBack` row is already caught inside the loop via
-		// `isFailureStatus`; if execution reaches here there is no terminal row.
 		const rows = readAttemptProvenance(baselineIds);
 		const latest = rows[rows.length - 1] ?? null;
 		recordProvenance(latest);
-		if (latest && isFailureStatus(latest.status)) {
-			return complete({
-				status: "rejected",
-				snapshot: collectSnapshot(db()),
-				provenance: latest,
-				lagWarning: false,
-				observedAtTick: currentWorldTickOrZero(db()),
-			});
-		}
+		if (latest && isFailureStatus(latest.status)) failedProvenance = latest;
+		if (failedProvenance || rejection !== undefined) return rejected(failedProvenance ?? latest);
+
 		if (successOnProvenance === true && latest && isSuccessStatus(latest.status)) {
 			return complete({
 				status: "success",
@@ -416,6 +438,9 @@ export async function observeReducerAttempt<T>(
 			lagWarning,
 			observedAtTick: currentWorldTickOrZero(db()),
 		});
+	} catch (error) {
+		endSpan("error");
+		throw error;
 	} finally {
 		wakeups.close();
 	}

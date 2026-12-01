@@ -338,7 +338,7 @@ provenance="service"
 				`SELECT * FROM session WHERE session_def_id = '${b}/session'`,
 			);
 			expect(sessionRows).toHaveLength(1);
-			const sessionId = Number(sessionRows[0]!.session_id);
+			const sessionId = String(sessionRows[0]!.session_id);
 			const input = original.map((observation) => ({
 				world_instance_id: observation.worldInstanceId,
 				generation: String(observation.generation),

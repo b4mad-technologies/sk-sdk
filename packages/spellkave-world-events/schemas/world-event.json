@@ -286,6 +286,7 @@
 				},
 				"pending_id": {
 					"type": "string",
+					"pattern": "^[0-9]+$",
 					"x-source": "server:visible_pending_resolution.pending_id"
 				},
 				"originating_action_id": {
@@ -351,6 +352,7 @@
 				},
 				"trace_id": {
 					"type": "string",
+					"pattern": "^[0-9]+$",
 					"x-source": "server:visible_trace.trace_id"
 				},
 				"trace_kind": {
@@ -477,6 +479,7 @@
 				},
 				"trace_id": {
 					"type": "string",
+					"pattern": "^[0-9]+$",
 					"x-source": "server:visible_trace.trace_id"
 				},
 				"trace_kind": {
@@ -577,6 +580,7 @@
 				},
 				"trace_id": {
 					"type": "string",
+					"pattern": "^[0-9]+$",
 					"x-source": "server:visible_trace.trace_id"
 				},
 				"trace_kind": {
@@ -604,6 +608,7 @@
 				},
 				"via_place_edge_id": {
 					"type": "string",
+					"pattern": "^[0-9]+$",
 					"x-source": "server:visible_trace.payload_json"
 				},
 				"exit_label": {
