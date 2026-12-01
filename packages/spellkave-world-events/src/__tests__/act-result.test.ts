@@ -67,7 +67,7 @@ const cases: Array<{
 			{ observation: "Nothing happens." },
 		),
 		kind: "rejected",
-		line: "The world refused.",
+		line: "The outcome could not be confirmed.",
 		check: (result) => {
 			if (result.kind !== "rejected") throw new Error("expected rejected");
 			expect(result.admission).toBe("unobserved");
@@ -376,4 +376,30 @@ describe("renderActResultLine: what was done AND how it came out", () => {
 			}),
 		).toBe("Your attempt fails.");
 	});
+});
+
+it("keeps the terminal outcome and each server code independent of derived prose", () => {
+	expect(classifyActResult({
+		receipt: {
+			status: "dispatched",
+			outcome: "rejected",
+			move: {
+				failure_kind: "predicate_rejected",
+				refusal_code: "MOVE-LANDING-001",
+				reason: "r_move rejected by server",
+				player_message: "That did not work.",
+			},
+		},
+	})).toEqual({
+		kind: "rejected",
+		admission: "rejected",
+		outcome: "rejected",
+		failure_kind: "predicate_rejected",
+		refusal_code: "MOVE-LANDING-001",
+		reason: "r_move rejected by server",
+		player_message: "That did not work.",
+	});
+	expect(classifyActResult({
+		receipt: { status: "dispatched", outcome: "travelling" },
+	})).not.toHaveProperty("outcome");
 });

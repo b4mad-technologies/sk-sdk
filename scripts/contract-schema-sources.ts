@@ -119,3 +119,10 @@ export const toolResultRowSources = {
 		target_fact_id: "visible_manipulation_observed_target.target_fact_id",
 	},
 } satisfies Record<string, FieldSources>;
+
+export const actResultSources: Record<string, FieldSources> = {
+	rejected: {
+		failure_kind: "evaluation_provenance.failure_kind",
+		refusal_code: "contract/refusal-codes.json",
+	},
+};

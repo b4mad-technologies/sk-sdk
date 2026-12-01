@@ -121,6 +121,7 @@ export async function rManipulateWrapper<T>(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			target_id: targetId,
 			action_id: actionId,

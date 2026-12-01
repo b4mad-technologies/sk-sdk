@@ -24,10 +24,25 @@ export interface ReducerAttemptResult<T> {
 		| "unobserved_timeout"
 		| "unobserved_no_provenance"
 		| "unobservable";
+	refusal_code?: string;
 	snapshot: T | null;
 	provenance: ProvenanceRow | null;
 	lagWarning: boolean;
 	observedAtTick: bigint;
+}
+
+/** Reads the structured refusal emitted in a reducer's rejected promise. */
+export function reducerRefusalCode(error: unknown): string | undefined {
+	if (!(error instanceof Error)) return undefined;
+	try {
+		const refusal = JSON.parse(error.message);
+		if (typeof refusal?.code === "string" && refusal.code !== "" &&
+			typeof refusal.message === "string" && typeof refusal.retryable === "boolean" &&
+			Object.hasOwn(refusal, "details")) return refusal.code;
+	} catch {
+		// Local and transport errors may have plain-text messages.
+	}
+	return undefined;
 }
 
 export interface ReducerAttemptTelemetrySpan {
@@ -240,6 +255,7 @@ export async function observeReducerAttempt<T>(
 	}
 	addSpanEvent("baseline_captured", { "spellkave.baseline_count": baselineIds.size });
 	let invokeFailed = false;
+	let refusalCode: string | undefined;
 	let invokeSettled = false;
 	let pollCount = 0;
 	let lastObservedProvenanceId: string | undefined;
@@ -289,7 +305,8 @@ export async function observeReducerAttempt<T>(
 				addSpanEvent("reducer_invoked");
 				return invoke();
 			})
-			.catch(() => {
+			.catch((error: unknown) => {
+				refusalCode = reducerRefusalCode(error);
 				invokeFailed = true;
 			})
 			.finally(() => {
@@ -307,6 +324,7 @@ export async function observeReducerAttempt<T>(
 					status: "rejected",
 					snapshot: collectSnapshot(db()),
 					provenance: rows[rows.length - 1] ?? null,
+					...(refusalCode === undefined ? {} : { refusal_code: refusalCode }),
 					lagWarning: false,
 					observedAtTick: currentWorldTickOrZero(db()),
 				});

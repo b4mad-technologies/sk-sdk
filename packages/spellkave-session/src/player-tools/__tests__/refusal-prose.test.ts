@@ -246,21 +246,23 @@ describe("slimActResultForPlayer — failure_kind (sk-jay0.1.23.36.1)", () => {
 		expect(slimmed.failure_kind).toBe("out_of_range");
 	});
 
-	it("falls back to the failure_detail JSON .reason when failure_kind is absent", () => {
+	it("uses failure detail for prose when the server class is absent", () => {
 		const slimmed = slimActResultForPlayer({
 			status: "rejected",
 			reason: "r_manipulate rejected by server",
 			provenance: { failure_detail: LIVE_BUDGET_DETAIL },
 		});
-		expect(slimmed.failure_kind).toBe("action_budget_exhausted");
+		expect(slimmed.failure_kind).toBeUndefined();
+		expect(slimmed.player_message).toBe("No effort is available for that action.");
 	});
 
-	it("records unclassified — not the raw wrapper reason — when there is no provenance at all", () => {
+	it("omits server codes when only a wrapper reason is available", () => {
 		const slimmed = slimActResultForPlayer({
 			status: "rejected",
 			reason: "r_manipulate rejected by server",
 		});
-		expect(slimmed.failure_kind).toBe("unclassified");
+		expect(slimmed).not.toHaveProperty("failure_kind");
+		expect(slimmed).not.toHaveProperty("refusal_code");
 	});
 
 	it("is absent from an accepted result", () => {

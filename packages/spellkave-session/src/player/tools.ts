@@ -2171,6 +2171,7 @@ async function dispatchRawEdgeMove(
 		};
 	});
 	const result = await move(edgeId);
+	const slim = slimMoveResultForPlayer(result);
 	if (result.status !== "success") {
 		// Return structured rejection so the LLM sees WHY the move was blocked
 		// (provenance.failure_detail carries the template id + predicate detail —
@@ -2179,6 +2180,10 @@ async function dispatchRawEdgeMove(
 		const provenanceId = result.provenance?.provenance_id ?? result.provenance?.id;
 		return toolResult({
 			status: result.status,
+			outcome: actOutcome(result.status),
+			...(slim.failure_kind === undefined ? {} : { failure_kind: slim.failure_kind }),
+			...(result.status === "rejected" && result.refusal_code !== undefined
+				? { refusal_code: result.refusal_code } : {}),
 			actor_id: result.actor_id,
 			edge_id: result.edge_id,
 			from_node: result.from_node ?? "",
@@ -2192,6 +2197,7 @@ async function dispatchRawEdgeMove(
 	const provenanceId = result.provenance?.provenance_id ?? result.provenance?.id;
 	return toolResult({
 		status: "success" as const,
+		outcome: "accepted" as const,
 		actor_id: result.actor_id,
 		edge_id: result.edge_id,
 		from_node: result.from_node ?? "",
@@ -3275,7 +3281,9 @@ const endTurnToolDef = defineTool({
 		return toolResult({
 			receipt: {
 				status: accepted ? ("dispatched" as const) : ("rejected" as const),
-				outcome: actOutcome(advance.status),
+				outcome: advance.status === "rejected" && advance.unobserved
+					? "unobserved"
+					: actOutcome(advance.status),
 				advance,
 				...(accepted
 					? {}

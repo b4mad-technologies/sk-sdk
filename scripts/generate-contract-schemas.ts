@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import { TOOL_CONTRACTS } from "../packages/spellkave-tool-contracts/src/metadata";
-import { type FieldSources, toolParameterSources, toolResultRowSources, worldEventSources } from "./contract-schema-sources";
+import { actResultSources, type FieldSources, toolParameterSources, toolResultRowSources, worldEventSources } from "./contract-schema-sources";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const toolDirectory = "packages/spellkave-tool-contracts/schemas";
@@ -154,7 +154,7 @@ function generatedFiles() {
 	}
 	for (const [source, title, file, sources] of [
 		["world-events.ts", "WorldEvent", "world-event.json", worldEventSources],
-		["act-result.ts", "ActPlayerResult", "act-player-result.json", {}],
+		["act-result.ts", "ActPlayerResult", "act-player-result.json", actResultSources],
 	] as const) {
 		sections.push(`## ${title}`);
 		const variants = readType(`packages/spellkave-world-events/src/${source}`, title).anyOf;
