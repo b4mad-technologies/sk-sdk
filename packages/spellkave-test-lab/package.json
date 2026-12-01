@@ -26,6 +26,14 @@
 		"./lanes": {
 			"types": "./src/lanes.ts",
 			"default": "./src/lanes.ts"
+		},
+		"./live": {
+			"types": "./src/live.ts",
+			"default": "./src/live.ts"
+		},
+		"./sql-snapshot": {
+			"types": "./src/sql-snapshot.ts",
+			"default": "./src/sql-snapshot.ts"
 		}
 	},
 	"files": [
@@ -33,7 +41,8 @@
 	],
 	"scripts": {
 		"test": "vitest run --config vitest.offline.config.ts",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"build": "tsc -p tsconfig.build.json"
 	},
 	"dependencies": {
 		"@spellkave/sdk": "workspace:*",

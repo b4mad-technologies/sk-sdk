@@ -5,6 +5,7 @@
 // Feature files run one after another unless the suite says its scenarios
 // share nothing.
 
+import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { quickpickle } from "quickpickle";
@@ -37,7 +38,7 @@ export const RESULTS = "behaviour/.results";
 /** A suite's results directory, package-relative. */
 export const resultsPath = (scope?: string) => (scope ? `behaviour/${scope}/.results` : RESULTS);
 
-const CLEAR_RESULTS = fileURLToPath(new URL("./global-setup.ts", import.meta.url));
+const CLEAR_RESULTS = fileURLToPath(new URL(`./global-setup${extname(import.meta.filename)}`, import.meta.url));
 
 export function behaviourConfig(options: BehaviourConfigOptions): ViteUserConfig {
 	const results = resultsPath(options.scope);

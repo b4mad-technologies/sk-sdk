@@ -40,7 +40,10 @@
 			"types": "./src/world-pooled.ts",
 			"default": "./src/world-pooled.ts"
 		},
-		"./git-env": "./src/git-env.ts"
+		"./git-env": {
+			"types": "./src/git-env.ts",
+			"default": "./src/git-env.ts"
+		}
 	},
 	"files": [
 		"bin",
@@ -48,7 +51,8 @@
 	],
 	"scripts": {
 		"test": "vitest run",
-		"readme": "tsx src/docs/main.ts readme"
+		"readme": "tsx src/docs/main.ts readme",
+		"build": "tsc -p tsconfig.build.json"
 	},
 	"dependencies": {
 		"allure": "3.20.1",
@@ -56,6 +60,7 @@
 		"tsx": "^4.19.2"
 	},
 	"peerDependencies": {
+		"@vitest/runner": "^3.2.6",
 		"allure-js-commons": "3.13.0",
 		"allure-vitest": "3.13.0",
 		"quickpickle": "1.11.2",
@@ -68,5 +73,19 @@
 		"quickpickle": "1.11.2",
 		"vitest": "^3.2.6"
 	},
-	"license": "PolyForm-Shield-1.0.0"
+	"license": "PolyForm-Shield-1.0.0",
+	"peerDependenciesMeta": {
+		"@vitest/runner": {
+			"optional": true
+		},
+		"allure-vitest": {
+			"optional": true
+		},
+		"quickpickle": {
+			"optional": true
+		},
+		"vitest": {
+			"optional": true
+		}
+	}
 }

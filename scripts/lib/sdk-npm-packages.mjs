@@ -1,7 +1,10 @@
 export const sdkNpmPackages = [
 	"agent-observability",
+	"behaviour",
+	"cli-plugin",
 	"sdk",
 	"session",
+	"test-lab",
 	"tool-authoring",
 	"tool-contracts",
 	"world-author",

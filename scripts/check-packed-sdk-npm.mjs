@@ -16,6 +16,7 @@ const run = promisify(execFile);
 const npmInstall = (cwd, ...packages) =>
 	run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...packages], { cwd });
 const tsc = fileURLToPath(import.meta.resolve("typescript/bin/tsc"));
+const repo = fileURLToPath(new URL("..", import.meta.url));
 
 const fixture = mkdtempSync(join(tmpdir(), "sk-sdk-npm-consumer-"));
 let registry;
@@ -41,7 +42,12 @@ try {
 			.filter(([, value]) => typeof value !== "string" || value.startsWith("./src/"))
 			.map(([entry]) => name + entry.slice(1));
 		const consumer = join(fixture, shortName);
-		mkdirSync(consumer);
+		if (name === "@spellkave/behaviour") {
+			// Behaviour runs record Git provenance. Use the current revision without checking out sources.
+			execFileSync("git", ["clone", "--quiet", "--shared", "--no-checkout", repo, consumer]);
+		} else {
+			mkdirSync(consumer);
+		}
 		writeFileSync(join(consumer, ".npmrc"), `registry=https://registry.npmjs.org/\n@spellkave:registry=${url}\n`);
 		// npm resolves the package's own dependency closure from the tarball metadata.
 		await npmInstall(consumer, `${name}@${manifest.version}`);
@@ -49,7 +55,18 @@ try {
 		if (name === "@spellkave/world-author") checkAuthoringDocs(consumer, tarballs, artifacts);
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
-		checkRuntime(consumer, entries.filter((entry) => entry !== terminalEntry), name);
+		const vitestEntries = name === "@spellkave/behaviour"
+			? ["@spellkave/behaviour/narrate", "@spellkave/behaviour/steps", "@spellkave/behaviour/vitest"]
+			: [];
+		checkRuntime(consumer, entries.filter((entry) => entry !== terminalEntry && !vitestEntries.includes(entry)), name);
+		if (vitestEntries.length > 0) {
+			// A Gherkin suite selects its Vitest and reporter peers together.
+			const peers = Object.keys(manifest.peerDependenciesMeta).map(
+				(peer) => `${peer}@${manifest.peerDependencies[peer]}`,
+			);
+			await npmInstall(consumer, ...peers);
+			checkBehaviour(consumer);
+		}
 		if (entries.includes(terminalEntry)) {
 			// The terminal API explicitly requires the optional TUI peer.
 			const peer = "@earendil-works/pi-tui";
@@ -73,7 +90,7 @@ validateManifestToml(123);
 			"--target", "ES2022", "--strict", "--skipLibCheck",
 			"--typeRoots", join(tooling, "node_modules", "@types"),
 			"--noUncheckedSideEffectImports", "--noEmit", "consumer.mts"], { cwd: consumer, stdio: "inherit" });
-		console.log(`${name}: standalone install, plain Node and TypeScript passed for ${entries.length} entry points`);
+		console.log(`${name}: standalone install, runtime and TypeScript passed for ${entries.length} entry points`);
 	}
 } finally {
 	registry?.server.close();
@@ -102,6 +119,26 @@ function importStatements(entries) {
 	return entries.map((specifier) => `import ${JSON.stringify(specifier)};\n`).join("");
 }
 
+// These entry points register Vitest hooks and steps when imported.
+function checkBehaviour(consumer) {
+	mkdirSync(join(consumer, "behaviour"));
+	writeFileSync(join(consumer, "behaviour/installed.feature"), `Feature: Installed behaviour
+  Scenario: Load the packed steps
+    Given the installed steps loaded
+`);
+	writeFileSync(join(consumer, "steps.mjs"), `
+import { Given } from "@spellkave/behaviour/narrate";
+import { contractSteps } from "@spellkave/behaviour/steps";
+import assert from "node:assert/strict";
+Given("the installed steps loaded", () => assert.equal(typeof contractSteps, "function"));
+`);
+	writeFileSync(join(consumer, "vitest.config.mjs"), `
+import { behaviourConfig } from "@spellkave/behaviour/vitest";
+export default behaviourConfig({ steps: ["steps.mjs"] });
+`);
+	execFileSync(join(consumer, "node_modules", ".bin", "vitest"), ["run"], { cwd: consumer, stdio: "inherit" });
+}
+
 function checkRuntime(consumer, entries, name) {
 	const validatorSmoke = name === "@spellkave/world-author" ? `
 import assert from "node:assert/strict";
@@ -109,6 +146,16 @@ import { validateManifestToml } from "@spellkave/world-author";
 const manifest = '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\\nschema_version = "1.0.0"\\n';
 assert.deepEqual(validateManifestToml(manifest), []);
 ` : "";
+	const testLabSmoke = name === "@spellkave/test-lab" ? `
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { liveLaneTest } from "@spellkave/test-lab/lanes";
+import { publisherSqlReader } from "@spellkave/test-lab/sql-snapshot";
+assert.equal(typeof publisherSqlReader, "function");
+const lane = liveLaneTest({ root: process.cwd(), include: [], lane: "live" });
+assert.ok(existsSync(lane.setupFiles[0]));
+assert.ok(existsSync(lane.reporters[1]));
+` : "";
 	execFileSync(process.execPath, ["--no-experimental-strip-types", "--input-type=module",
-		"--eval", importStatements(entries) + validatorSmoke], { cwd: consumer, stdio: "inherit" });
+		"--eval", importStatements(entries) + validatorSmoke + testLabSmoke], { cwd: consumer, stdio: "inherit" });
 }

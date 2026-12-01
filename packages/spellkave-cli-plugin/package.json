@@ -16,7 +16,8 @@
 		"src"
 	],
 	"scripts": {
-		"test": "vitest run"
+		"test": "vitest run",
+		"build": "tsc -p tsconfig.build.json"
 	},
 	"dependencies": {
 		"typebox": "1.1.38"

@@ -52,14 +52,17 @@ declarations, including the generated authoring corpus. `@spellkave/world-author
 also ships its Markdown authoring docs, readable through the
 `@spellkave/world-author/docs/*` export.
 
-| Packages used directly by sk-content | Runtime dependencies shipped alongside them |
+| Published surface | Packages |
 | --- | --- |
-| `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-authoring/node`, `@spellkave/world-author`, `@spellkave/world-map` | `@spellkave/tool-contracts`, `@spellkave/session/player`, `@spellkave/tool-contracts/runtime`, `@spellkave/world-events` |
+| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-events`, `@spellkave/world-map` |
+| CLI plugins | `@spellkave/cli-plugin` |
+| Test tooling | `@spellkave/behaviour`, `@spellkave/test-lab` |
 
 The SDK npm workflow builds and tests the workspace on pull requests and
 pushes. It installs each package separately in an empty project, using a
 local registry to resolve the unpublished tarballs. It imports the public
-entry points with plain Node and typechecks a consumer with TypeScript.
+entry points in plain Node or Vitest as appropriate and typechecks a consumer
+with TypeScript.
 The terminal entry is checked with its optional TUI peer installed. For
 TypeScript consumers, use `moduleResolution: "Bundler"` and `skipLibCheck: true`
 with the current SpacetimeDB declarations. A release tag publishes the

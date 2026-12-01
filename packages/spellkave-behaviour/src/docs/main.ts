@@ -12,7 +12,13 @@ import { generateGuide } from "./guide.ts";
 import { renderReadme } from "./readme.ts";
 import { generateReport } from "./report.ts";
 
+const usage = "Usage: behaviour-docs readme|guide|report [<package dir>] [--scope <suite>] [--open]\n";
+
 export async function main(argv: readonly string[]): Promise<number> {
+	if (argv.includes("--help")) {
+		process.stdout.write(usage);
+		return 0;
+	}
 	const at = argv.indexOf("--scope");
 	const scope = at >= 0 ? argv[at + 1] : undefined;
 	const [command, dir] = argv.filter(
@@ -42,9 +48,7 @@ export async function main(argv: readonly string[]): Promise<number> {
 		return 0;
 	}
 	if (command === "report") return generateReport(pkg, config, argv.includes("--open"));
-	process.stderr.write(
-		"Usage: behaviour-docs readme|guide|report [<package dir>] [--scope <suite>] [--open]\n",
-	);
+	process.stderr.write(usage);
 	return 1;
 }
 

@@ -3,6 +3,23 @@ import { isBuiltin } from "node:module";
 import { dirname, join } from "node:path";
 import ts from "typescript";
 
+const testToolPackages = new Set(["@spellkave/test-lab", "@spellkave/behaviour"]);
+const testDependencies = /^(?:node:test|@spellkave\/(?:test-lab|behaviour)|vitest|@vitest\/[^/]+|quickpickle|allure-vitest|allure-js-commons)(?:\/|$)/;
+
+function assertPublishableImport(packageName, specifier, origin) {
+	if (!testToolPackages.has(packageName) && testDependencies.test(specifier)) {
+		throw new Error(`${packageName} ships test-only dependency ${specifier} from ${origin}`);
+	}
+}
+
+export function assertPublishableDependencies(manifest) {
+	for (const dependencies of [manifest.dependencies, manifest.optionalDependencies, manifest.peerDependencies]) {
+		for (const dependency of Object.keys(dependencies ?? {})) {
+			assertPublishableImport(manifest.name, dependency, "package.json");
+		}
+	}
+}
+
 // Workspace tooling resolves extensionless TypeScript imports. Node ESM and
 // NodeNext declaration consumers need the emitted file name instead.
 export function prepareEsmDirectory(directory, manifest) {
@@ -11,24 +28,25 @@ export function prepareEsmDirectory(directory, manifest) {
 		...manifest.optionalDependencies,
 		...manifest.peerDependencies,
 	})]);
-	walk(directory, declared);
+	walk(directory, manifest.name, declared);
 }
 
-function walk(directory, declared) {
+function walk(directory, packageName, declared) {
 	for (const entry of readdirSync(directory, { withFileTypes: true })) {
 		const path = join(directory, entry.name);
 		if (entry.isDirectory()) {
-			walk(path, declared);
+			walk(path, packageName, declared);
 		} else if (path.endsWith(".js") || path.endsWith(".d.ts")) {
-			rewriteImports(path, declared);
+			rewriteImports(path, packageName, declared);
 		}
 	}
 }
 
-function rewriteImports(path, declared) {
+function rewriteImports(path, packageName, declared) {
 	let code = readFileSync(path, "utf8");
 	const imports = ts.preProcessFile(code, true, true).importedFiles;
 	for (const { fileName, pos, end } of imports.reverse()) {
+		assertPublishableImport(packageName, fileName, path);
 		if (!/^\.\.?\//.test(fileName)) {
 			if (path.endsWith(".js") && !fileName.startsWith("#") && !isBuiltin(fileName)) {
 				const dependency = fileName.split("/").slice(0, fileName.startsWith("@") ? 2 : 1).join("/");
