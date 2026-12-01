@@ -69,7 +69,7 @@ flowchart BT
 | `@spellkave/cli-plugin` | [yes](reference/cli-plugin.md) | — | — | `cli` | — | — | 0 |
 | [`@spellkave/player-mcp`](../packages/spellkave-mcp/README.md) | no | indirect | `agent-observability`, `sdk`, `session`, `tool-authoring`, `tool-contracts`, `world-map` | — | `behaviour`, `test-lab`, `world-author` | `spellkave-player-mcp`, `spellkave-player-mcp-health`, `spellkave-player-mcp-local` | 7 |
 | [`@spellkave/sdk`](../packages/spellkave-sdk/README.md) | [yes](reference/sdk.md) | direct `2.1.0` | `agent-observability`, `world-events` | `cli`, `player-mcp`, `session`, `test-lab`, `world-map` | — | — | 1 |
-| `@spellkave/session` | [yes](reference/session.md) | indirect | `agent-observability`, `sdk`, `tool-authoring`, `tool-contracts`, `world-author`, `world-events`, `world-map` | `cli`, `player-mcp` | `test-lab` | — | 4 |
+| [`@spellkave/session`](../packages/spellkave-session/README.md) | [yes](reference/session.md) | indirect | `agent-observability`, `sdk`, `tool-authoring`, `tool-contracts`, `world-author`, `world-events`, `world-map` | `cli`, `player-mcp` | `test-lab` | — | 4 |
 | [`@spellkave/test-lab`](../packages/spellkave-test-lab/README.md) | [yes](reference/test-lab.md) | indirect | `sdk` | — | — | — | 0 |
 | [`@spellkave/tool-authoring`](../packages/spellkave-tool-authoring/README.md) | [yes](reference/tool-authoring.md) | indirect | `agent-observability`, `tool-contracts`, `world-author`, `world-map` | `cli`, `player-mcp`, `session` | — | — | 2 |
 | `@spellkave/tool-contracts` | [yes](reference/tool-contracts.md) | — | `world-events` | `cli`, `player-mcp`, `session`, `tool-authoring`, `world-author` | — | — | 0 |
@@ -87,7 +87,7 @@ flowchart BT
 | `@spellkave/cli-plugin` | `.` |
 | `@spellkave/player-mcp` | `.`, `./identity` |
 | `@spellkave/sdk` | `.`, `./readers`, `./schema-surface`, `./replay`, `./actor-control`, `./profiles`, `./node`, `./world-events`, `./environment-state` |
-| `@spellkave/session` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./player` |
+| `@spellkave/session` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./player`, `./brain` |
 | `@spellkave/test-lab` | `.`, `./environment-ownership-fixture`, `./seal-break-evidence`, `./seal-break-fixture`, `./lanes`, `./live`, `./sql-snapshot` |
 | `@spellkave/tool-authoring` | `.`, `./browser`, `./node`, `./node/authoring` |
 | `@spellkave/tool-contracts` | `.`, `./schemas`, `./roster`, `./metadata`, `./contract-guard`, `./snapshot-storage`, `./schemas/*.json`, `./runtime` |

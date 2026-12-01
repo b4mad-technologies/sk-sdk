@@ -1,0 +1,816 @@
+{
+  "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "type": "string",
+          "x-source": "server:visible_manipulation_available_action.action_id"
+        },
+        "display_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "server:action_definition.display_name"
+        },
+        "niche_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-source": "server:visible_manipulation_available_action.niche_ids"
+        },
+        "self_eligible": {
+          "type": "boolean",
+          "x-source": "server:action_definition.self_eligible"
+        },
+        "self_only": {
+          "type": "boolean",
+          "x-source": "server:action_definition.self_only"
+        }
+      },
+      "required": [
+        "action_id",
+        "display_name",
+        "niche_ids",
+        "self_eligible",
+        "self_only"
+      ],
+      "type": "object"
+    },
+    "Decision": {
+      "description": "A script's result, before the host resolves its offered references.",
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "idle",
+              "type": "string",
+              "x-source": "derived"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action_id": {
+              "type": "string",
+              "x-source": "server:r_manipulate.action_id"
+            },
+            "dispatch_text": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-source": "server:r_manipulate.args.dispatch_text"
+            },
+            "kind": {
+              "const": "manipulate",
+              "type": "string",
+              "x-source": "derived"
+            },
+            "occurrence_id": {
+              "pattern": "^(0|[1-9][0-9]{0,19})$",
+              "type": [
+                "string",
+                "null"
+              ],
+              "x-source": "server:r_manipulate.args.semantic_context.occurrence_id"
+            },
+            "target_ref": {
+              "type": "string",
+              "x-source": "server:r_manipulate.target_ref"
+            }
+          },
+          "required": [
+            "kind",
+            "action_id",
+            "target_ref"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "action_id": {
+              "type": "string",
+              "x-source": "server:r_manipulate.action_id"
+            },
+            "dispatch_text": {
+              "type": "string",
+              "x-source": "server:r_manipulate.args.dispatch_text"
+            },
+            "kind": {
+              "const": "communicate",
+              "type": "string",
+              "x-source": "derived"
+            },
+            "target_ref": {
+              "type": "string",
+              "x-source": "server:r_manipulate.target_ref"
+            }
+          },
+          "required": [
+            "kind",
+            "action_id",
+            "target_ref",
+            "dispatch_text"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "edge_id": {
+              "pattern": "^(0|[1-9][0-9]{0,19})$",
+              "type": "string",
+              "x-source": "server:r_move.edge_id"
+            },
+            "kind": {
+              "const": "move",
+              "type": "string",
+              "x-source": "derived"
+            }
+          },
+          "required": [
+            "kind",
+            "edge_id"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "end_turn",
+              "type": "string",
+              "x-source": "derived"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "react",
+              "type": "string",
+              "x-source": "derived"
+            },
+            "pending_id": {
+              "pattern": "^(0|[1-9][0-9]{0,19})$",
+              "type": "string",
+              "x-source": "server:r_react.pending_id"
+            },
+            "response_intent": {
+              "$ref": "#/$defs/ReactionResponse",
+              "x-source": "server:r_react.response_intent"
+            }
+          },
+          "required": [
+            "kind",
+            "pending_id",
+            "response_intent"
+          ],
+          "type": "object"
+        }
+      ],
+      "properties": {
+        "note": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionNote"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-source": "derived"
+        },
+        "rule": {
+          "type": "string",
+          "x-source": "derived"
+        }
+      },
+      "required": [
+        "rule"
+      ],
+      "type": "object"
+    },
+    "DecisionNote": {
+      "description": "Free text and scalars for the local decision log.",
+      "properties": {
+        "inputs": {
+          "additionalProperties": {
+            "$ref": "#/$defs/NoteValue"
+          },
+          "type": "object",
+          "x-source": "derived"
+        },
+        "summary": {
+          "type": "string",
+          "x-source": "derived"
+        }
+      },
+      "type": "object"
+    },
+    "Exit": {
+      "additionalProperties": false,
+      "properties": {
+        "edge_id": {
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "type": "string",
+          "x-source": "server:visible_place_edge.edge_id"
+        },
+        "place_graph_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "server:visible_place_node.place_graph_id"
+        },
+        "to_cell": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-source": "derived"
+        },
+        "to_node_id": {
+          "type": "string",
+          "x-source": "server:visible_place_edge.to_node_id"
+        }
+      },
+      "required": [
+        "edge_id",
+        "to_node_id",
+        "place_graph_id",
+        "to_cell"
+      ],
+      "type": "object"
+    },
+    "HostCode": {
+      "enum": [
+        "kind-end-turn-observed",
+        "scripted-step-held",
+        "scripted-act-binding-missing",
+        "kind-act-coverage-pending",
+        "kind-act-invalid-args",
+        "quest-act-wait",
+        "kind-move-invalid-handle",
+        "kind-move-offer-unavailable",
+        "scripted-reaction-window-missing",
+        "quest-act-invalid",
+        "quest-act-route-unsupported",
+        "kind-context-unavailable",
+        "kind-action-undisclosed",
+        "kind-target-undisclosed",
+        "kind-context-unknown",
+        "kind-context-ambiguous",
+        "dm_act_refused",
+        "dm_move_refused"
+      ],
+      "type": "string"
+    },
+    "Last": {
+      "additionalProperties": false,
+      "properties": {
+        "failure_kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "server:evaluation_provenance.failure_kind"
+        },
+        "host_code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HostCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Registered diagnostics generated by the host.",
+          "x-source": "derived"
+        },
+        "outcome": {
+          "$ref": "#/$defs/LastOutcome",
+          "x-source": "derived"
+        },
+        "refusal_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "server:contract/refusal-codes.json"
+        },
+        "rule": {
+          "type": "string",
+          "x-source": "derived"
+        }
+      },
+      "required": [
+        "rule",
+        "outcome"
+      ],
+      "type": "object"
+    },
+    "LastOutcome": {
+      "enum": [
+        "accepted",
+        "rejected",
+        "unobserved"
+      ],
+      "type": "string"
+    },
+    "NoteValue": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "last": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Last"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-source": "derived"
+        },
+        "palette": {
+          "$ref": "#/$defs/Palette",
+          "x-source": "derived"
+        },
+        "reaction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Reaction"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-source": "derived"
+        },
+        "scene": {
+          "$ref": "#/$defs/Scene",
+          "x-source": "derived"
+        },
+        "self": {
+          "$ref": "#/$defs/Own",
+          "x-source": "derived"
+        },
+        "session": {
+          "$ref": "#/$defs/Session",
+          "x-source": "derived"
+        },
+        "step": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-source": "derived"
+        },
+        "tick": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-source": "server:world_time.tick"
+        },
+        "traces": {
+          "items": {
+            "$ref": "#/$defs/Trace"
+          },
+          "type": "array",
+          "x-source": "derived"
+        },
+        "view": {
+          "$ref": "#/$defs/View",
+          "x-source": "derived"
+        }
+      },
+      "required": [
+        "view",
+        "tick",
+        "step",
+        "self",
+        "reaction",
+        "traces",
+        "session",
+        "scene",
+        "palette"
+      ],
+      "type": "object"
+    },
+    "Own": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_id": {
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "type": "string",
+          "x-source": "server:actor.actor_id"
+        },
+        "cell": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-source": "derived"
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-source": "server:visible_target_condition.condition_definition_id"
+        },
+        "entity_id": {
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "type": "string",
+          "x-source": "server:entity.entity_id"
+        },
+        "place_graph_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "server:visible_place_node.place_graph_id"
+        },
+        "place_node_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "server:directly_controlled_actor_spatial_location.place_node_id"
+        },
+        "states": {
+          "additionalProperties": {
+            "$ref": "#/$defs/State"
+          },
+          "type": "object",
+          "x-source": [
+            "server:visible_object_state.state_id",
+            "server:visible_object_state.value"
+          ]
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-source": [
+            "server:visible_entity_tag.tag",
+            "server:entity_definition_tag.tag"
+          ]
+        },
+        "target_ref": {
+          "type": "string",
+          "x-source": "derived"
+        }
+      },
+      "required": [
+        "actor_id",
+        "entity_id",
+        "target_ref",
+        "cell",
+        "place_node_id",
+        "place_graph_id",
+        "states",
+        "tags",
+        "conditions"
+      ],
+      "type": "object"
+    },
+    "Palette": {
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "type": "array",
+          "x-source": "derived"
+        },
+        "prompts": {
+          "items": {
+            "$ref": "#/$defs/Prompt"
+          },
+          "type": "array",
+          "x-source": "derived"
+        },
+        "ready": {
+          "type": "boolean",
+          "x-source": "derived"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/Target"
+          },
+          "type": "array",
+          "x-source": "derived"
+        }
+      },
+      "required": [
+        "ready",
+        "actions",
+        "targets",
+        "prompts"
+      ],
+      "type": "object"
+    },
+    "Prompt": {
+      "additionalProperties": false,
+      "properties": {
+        "consumed": {
+          "type": "boolean",
+          "x-source": "server:visible_manipulation_prompt.consumed"
+        },
+        "occurrence_id": {
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "type": "string",
+          "x-source": "server:visible_manipulation_prompt.occurrence_id"
+        },
+        "prompt_def_id": {
+          "type": "string",
+          "x-source": "server:visible_manipulation_prompt.prompt_def_id"
+        },
+        "response_action_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-source": "server:visible_manipulation_prompt.response_action_ids"
+        },
+        "source_ref": {
+          "type": "string",
+          "x-source": "server:visible_manipulation_prompt.source_ref"
+        }
+      },
+      "required": [
+        "occurrence_id",
+        "prompt_def_id",
+        "source_ref",
+        "response_action_ids",
+        "consumed"
+      ],
+      "type": "object"
+    },
+    "Reaction": {
+      "additionalProperties": false,
+      "properties": {
+        "pending_id": {
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "type": "string",
+          "x-source": "server:visible_pending_resolution.pending_id"
+        }
+      },
+      "required": [
+        "pending_id"
+      ],
+      "type": "object"
+    },
+    "ReactionResponse": {
+      "enum": [
+        "accept",
+        "decline"
+      ],
+      "type": "string"
+    },
+    "Scene": {
+      "additionalProperties": false,
+      "properties": {
+        "exits": {
+          "items": {
+            "$ref": "#/$defs/Exit"
+          },
+          "type": "array",
+          "x-source": "derived"
+        }
+      },
+      "required": [
+        "exits"
+      ],
+      "type": "object"
+    },
+    "Session": {
+      "additionalProperties": false,
+      "properties": {
+        "in_session": {
+          "type": "boolean",
+          "x-source": "derived"
+        },
+        "my_turn": {
+          "type": "boolean",
+          "x-source": "derived"
+        },
+        "travelling": {
+          "type": "boolean",
+          "x-source": "derived"
+        }
+      },
+      "required": [
+        "in_session",
+        "my_turn",
+        "travelling"
+      ],
+      "type": "object"
+    },
+    "State": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "format": "int64",
+          "type": "integer"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "cell": {
+          "items": {
+            "format": "double",
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ],
+          "x-source": "derived"
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-source": "server:visible_target_condition.condition_definition_id"
+        },
+        "kind": {
+          "$ref": "#/$defs/TargetKind",
+          "x-source": "derived"
+        },
+        "niche_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-source": [
+            "server:visible_manipulation_observed_target.niche_ids",
+            "server:visible_spatial_niche_attachment.niche_id"
+          ]
+        },
+        "place_node_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "server:visible_actor_spatial_location.place_node_id"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "x-source": [
+            "server:visible_entity_tag.tag",
+            "server:entity_definition_tag.tag"
+          ]
+        },
+        "target_ref": {
+          "type": "string",
+          "x-source": "server:visible_manipulation_observed_target.target_ref"
+        }
+      },
+      "required": [
+        "target_ref",
+        "kind",
+        "niche_ids",
+        "place_node_id",
+        "cell",
+        "tags",
+        "conditions"
+      ],
+      "type": "object"
+    },
+    "TargetKind": {
+      "enum": [
+        "entity",
+        "item",
+        "place_node",
+        "place_edge",
+        "location",
+        "world",
+        "place_node_set"
+      ],
+      "type": "string"
+    },
+    "Trace": {
+      "additionalProperties": false,
+      "properties": {
+        "inscribed_at": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-source": "server:visible_trace.inscribed_at"
+        },
+        "inscribed_by": {
+          "type": "string",
+          "x-source": "server:visible_trace.inscribed_by"
+        },
+        "inscribed_by_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "x-source": "derived"
+        },
+        "kind": {
+          "type": "string",
+          "x-source": "server:visible_trace.kind"
+        },
+        "payload": {
+          "x-source": "server:visible_trace.payload_json"
+        },
+        "trace_id": {
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "type": "string",
+          "x-source": "server:visible_trace.trace_id"
+        }
+      },
+      "required": [
+        "trace_id",
+        "kind",
+        "inscribed_at",
+        "inscribed_by",
+        "inscribed_by_ref",
+        "payload"
+      ],
+      "type": "object"
+    },
+    "View": {
+      "enum": [
+        "turn",
+        "reaction"
+      ],
+      "type": "string"
+    }
+  },
+  "$id": "urn:spellkave:luau-brain:v2",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "The single published document contains both sides of the brain interface.",
+  "properties": {
+    "decision": {
+      "$ref": "#/$defs/Decision",
+      "x-source": "derived"
+    },
+    "observation": {
+      "$ref": "#/$defs/Observation",
+      "x-source": "derived"
+    }
+  },
+  "required": [
+    "observation",
+    "decision"
+  ],
+  "title": "Contract",
+  "type": "object",
+  "x-source": "derived"
+}
