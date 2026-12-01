@@ -6,19 +6,19 @@
 		"rev": {
 			"type": "string",
 			"minLength": 1,
-			"description": "With handle: the target's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev (stable per-target handles, freshness gated per target). Omit when addressing by target_id.",
+			"description": "With handle: the target's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev (stable per-target handles, freshness gated per target). Omit when addressing by target_ref.",
 			"x-source": "derived"
 		},
 		"handle": {
 			"type": "string",
 			"minLength": 2,
-			"description": "Stable scene target handle, e.g. s:exit:32 or s:actor:7 — copied from spellkave_scene. Pass with rev, or pass target_id instead.",
+			"description": "Stable scene target handle, e.g. s:exit:32 or s:actor:7 — copied from spellkave_scene. Pass with rev, or pass target_ref instead.",
 			"x-source": "derived"
 		},
-		"target_id": {
+		"target_ref": {
 			"type": "string",
 			"minLength": 3,
-			"description": "Alternative addressing, the same typed id spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_id.",
+			"description": "Alternative addressing, the same typed reference spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_ref.",
 			"x-source": "derived"
 		}
 	},
