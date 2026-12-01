@@ -156,11 +156,11 @@ describe("readManipulationContext", () => {
 					},
 				],
 				visible_manipulation_participant_context: [
-					{ contextId: 12n, perceiverEntityId: 7n, actionId: "demo/a", bindingCount: 1 },
+					{ contextId: 9007199254740993n, perceiverEntityId: 7n, actionId: "demo/a", bindingCount: 1 },
 					{ contextId: 99n, perceiverEntityId: 8n, actionId: "demo/z", bindingCount: 0 },
 				],
 				visible_manipulation_participant_binding: [
-					{ rowId: 1n, contextId: 12n, roleId: "demo/tool", entityId: 44n },
+					{ rowId: 1n, contextId: 9007199254740993n, roleId: "demo/tool", entityId: 44n },
 					{ rowId: 2n, contextId: 99n, roleId: "demo/hidden", entityId: 55n },
 				],
 			}),
@@ -214,7 +214,7 @@ describe("readManipulationContext", () => {
 			],
 			participants: [
 				{
-					context_id: "mpc:12",
+					context_id: "mpc:9007199254740993",
 					action_id: "demo/a",
 					binding_count: 1,
 					bindings: [{ role_id: "demo/tool", entity_id: "44" }],
