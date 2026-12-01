@@ -57,14 +57,16 @@ Quiet cannot be the default. See
 type ActPlayerResult = {
     kind: "rejected";
     admission: "rejected" | "unobserved" | "not_offered" | "in_flight";
-    outcome?: "rejected" | "unobserved";
+    outcome: "rejected" | "unobserved";
     failure_kind?: string;
     refusal_code?: string;
+    /** @description Code set by the local tool layer before dispatch; never a server code. */
+    host_code?: string;
     player_message: string | null;
     reason: string | null;
 } | {
     kind: "happened";
-    outcome?: "accepted";
+    outcome: "accepted";
     observation: string | null;
     spoken_by_player: string | null;
     reply: {
@@ -75,11 +77,11 @@ type ActPlayerResult = {
     resolution_message: string | null;
 } | {
     kind: "quiet";
-    outcome?: "accepted";
+    outcome: "accepted";
     gap: string;
 } | {
     kind: "undescribable";
-    outcome?: "accepted";
+    outcome: "accepted" | "unobserved";
     keys: string[];
 };
 ```
@@ -143,6 +145,7 @@ interface ReactionWindowEvent {
     kind: "reaction_window";
     window_kind: "reaction" | "intervention";
     phase: "opened" | "closed";
+    /** @pattern ^[0-9]+$ */
     pending_id: string;
     originating_action_id: string;
     originating_actor: string;
@@ -261,6 +264,7 @@ interface SessionLifecycleEvent {
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
+    /** @pattern ^[0-9]+$ */
     trace_id: string;
     trace_kind: string;
     text: string;
@@ -316,6 +320,7 @@ interface SpeechHeardEvent {
 ```ts
 interface TraceAddressedEvent {
     kind: "trace_addressed";
+    /** @pattern ^[0-9]+$ */
     trace_id: string;
     /** The authored trace kind, carried verbatim. Consumers that care about a
      *  specific vocabulary match on this; this package never does. */

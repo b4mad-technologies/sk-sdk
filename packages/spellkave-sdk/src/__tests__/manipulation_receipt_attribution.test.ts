@@ -108,9 +108,9 @@ it("cannot return borrowed success while its own invocation is pending or after 
 	h.deliver("winner", "Succeeded");
 	await vi.advanceTimersByTimeAsync(0);
 	expect(result).toBeUndefined();
-	h.call(0).reject(Error("refused"));
+	h.call(0).reject(Error("WebSocket closed while suspended"));
 	await vi.advanceTimersByTimeAsync(0);
-	expect(await pending).toMatchObject({ status: "rejected" });
+	expect(await pending).toMatchObject({ status: "unobservable" });
 	expect((await pending).provenance).toBeUndefined();
 	expect(h.inserts.size).toBe(0);
 });
@@ -184,4 +184,23 @@ it("keeps the deadline when its reducer result never arrives", async () => {
 	expect(await pending).toMatchObject({ status: "unobserved_timeout" });
 	expect(h.inserts.size).toBe(0);
 	expect(vi.getTimerCount()).toBe(0);
+});
+
+
+it("preserves an attributed failure row when the same callback refuses", async () => {
+	vi.useFakeTimers();
+	const h = host();
+	const pending = h.attempt();
+	await vi.advanceTimersByTimeAsync(0);
+	h.deliver("failed", "Failed", h.call(0).args);
+	await vi.advanceTimersByTimeAsync(20);
+	h.call(0).reject(new Error(JSON.stringify({
+		code: "EXACT-001", message: "Denied", retryable: false, details: {},
+	})));
+	await vi.advanceTimersByTimeAsync(0);
+	expect(await pending).toMatchObject({
+		status: "rejected",
+		provenance: { id: "failed" },
+		refusal_code: "EXACT-001",
+	});
 });

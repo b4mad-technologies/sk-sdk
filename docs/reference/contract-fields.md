@@ -183,6 +183,7 @@
 | `outcome` | `derived` |
 | `failure_kind` | `server:evaluation_provenance.failure_kind` |
 | `refusal_code` | `server:contract/refusal-codes.json` |
+| `host_code` | `derived` |
 | `player_message` | `derived` |
 | `reason` | `derived` |
 

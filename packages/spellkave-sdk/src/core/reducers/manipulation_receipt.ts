@@ -21,6 +21,7 @@ export function manipulationReceipt(
 	const table = db.visibleEvaluationProvenance ?? db.visible_evaluation_provenance;
 	const terminal = new Map<string, string>();
 	let settled = false;
+	let acknowledged = false;
 	const onInsert = (context?: unknown, value?: unknown) => {
 		const event = record(record(context)?.event);
 		const reducer = record(record(event?.value)?.reducer);
@@ -48,14 +49,17 @@ export function manipulationReceipt(
 	if (table?.onInsert && table.removeOnInsert) table.onInsert(onInsert);
 	return {
 		settle: () => {
+			acknowledged = true;
 			settled = true;
 		},
 		fail: () => {
-			terminal.clear();
 			settled = true;
 		},
-		matches: (row: ProvenanceRow) => settled && terminal.size === 1 && terminal.has(row.id),
-		succeeded: () => settled && terminal.size === 1 && [...terminal.values()][0] === "Succeeded",
+		matches: (row: ProvenanceRow) => {
+			const status = terminal.get(row.id);
+			return terminal.size === 1 && status !== undefined && (acknowledged || status !== "Succeeded");
+		},
+		succeeded: () => acknowledged && terminal.size === 1 && [...terminal.values()][0] === "Succeeded",
 		// Caller ReducerResult rows arrive before the reducer promise resolves.
 		// A settled call cannot gain an attributable terminal receipt later.
 		unattributable: () => settled && terminal.size !== 1,

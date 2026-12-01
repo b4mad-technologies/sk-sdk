@@ -4,6 +4,7 @@
 // `{}`.
 import { snapshotDbFromFixture as admittedFixtureSource } from "@spellkave/sdk";
 import { describe, expect, it, vi } from "vitest";
+import { classifyActResult } from "@spellkave/tool-contracts/runtime";
 import { auditArgsJson, ignoredArgsHint } from "../args-json-audit";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
@@ -152,7 +153,7 @@ describe("receipts name ignored args_json keys", () => {
 		});
 		expect(manipulate).not.toHaveBeenCalled();
 		expect(result).toMatchObject({
-			details: { receipt: { status: "rejected", outcome: "utterance_required" } },
+			details: { receipt: { status: "rejected", outcome: "rejected", host_code: "utterance_required" } },
 		});
 		expect(JSON.stringify(result)).toContain("action_id 'dm/creation/input/name'");
 	});
@@ -166,7 +167,7 @@ describe("receipts name ignored args_json keys", () => {
 		});
 		expect(manipulate).not.toHaveBeenCalled();
 		expect(refused).toMatchObject({
-			details: { receipt: { status: "rejected", outcome: "utterance_required" } },
+			details: { receipt: { status: "rejected", outcome: "rejected", host_code: "utterance_required" } },
 		});
 		await map.communicate.execute("communicate", {
 			target_ref: "entity:3",
@@ -195,7 +196,7 @@ describe("receipts name ignored args_json keys", () => {
 			args_json: "{",
 		});
 		expect(result).toMatchObject({
-			details: { receipt: { status: "rejected", outcome: "malformed_args" } },
+			details: { receipt: { status: "rejected", outcome: "rejected", host_code: "malformed_args" } },
 		});
 		// No reducer dispatch can write seal state or publisher audit rows.
 		expect(manipulate).not.toHaveBeenCalled();
@@ -206,13 +207,21 @@ describe("receipts name ignored args_json keys", () => {
 		const result = await map.communicate.execute("communicate", {
 			target_ref: "entity:3",
 			action_id: "dm/dialog/choice/5",
-			args_json: '{"semantic_context":{"source_ref":"entity:3","occurrence_id":"1"}',
+			args_json: "{",
 		});
 		expect(manipulate).not.toHaveBeenCalled();
 		expect(result).toMatchObject({
 			details: {
-				receipt: { status: "rejected", verb_class: "communicate", outcome: "malformed_args" },
+				receipt: { status: "rejected", verb_class: "communicate", outcome: "rejected", host_code: "malformed_args" },
 			},
+		});
+		expect(classifyActResult(result)).toEqual({
+			kind: "rejected",
+			admission: "rejected",
+			outcome: "rejected",
+			host_code: "malformed_args",
+			player_message: null,
+			reason: expect.stringContaining("not valid JSON"),
 		});
 		expect(JSON.stringify(result)).toContain("not valid JSON");
 	});

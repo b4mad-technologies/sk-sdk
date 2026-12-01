@@ -30,6 +30,7 @@ export interface InscribeTraceResult {
 	/** trace_id of the inscribed row, if observable. */
 	trace_id?: bigint;
 	reason?: string;
+	host_code?: string;
 	lagWarning: boolean;
 	observedAtTick: bigint;
 }
@@ -88,10 +89,11 @@ export async function rInscribeTraceWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			kind,
 			location_ref: locationRef,
 			inscribed_by: inscribedBy,
-			reason: "r_inscribe_trace rejected by server",
+			reason: result.reason ?? "r_inscribe_trace rejected by server",
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,
 		};

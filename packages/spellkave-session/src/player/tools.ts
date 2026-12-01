@@ -2,6 +2,7 @@ import {
 	asEntityRef,
 	composeFactoredManipulationAttempt,
 	type EntityRef,
+	ReducerPreDispatchError,
 	type SpellkaveSession,
 	travelSessionForActor,
 } from "@spellkave/sdk";
@@ -165,6 +166,7 @@ import {
 	type DeltaTracker,
 	type NodeToolCapabilities,
 	shapeConsequences,
+	ToolArgumentValidationError,
 	ToolCapabilityUnavailableError,
 	type ToolRunEmitter,
 	truncateSceneNodePathPrefix,
@@ -514,7 +516,7 @@ function currentActorClient(
  * method nor the bare `callR*` callback for that verb. */
 function notConfigured(toolName: string): () => never {
 	return () => {
-		throw new Error(`${toolName} is not configured`);
+		throw new ReducerPreDispatchError("not_configured", `${toolName} is not configured`);
 	};
 }
 
@@ -596,7 +598,7 @@ function requireActorId(context: SpellkaveToolContext): {
 } {
 	const act = context.act;
 	if (act === undefined) {
-		throw new Error("actor verbs are not configured (context.act missing)");
+		throw new ReducerPreDispatchError("not_configured", "actor verbs are not configured (context.act missing)");
 	}
 	const actorId = typeof act.actorId === "function" ? act.actorId() : act.actorId;
 	return { act, actorId: asEntityRef(actorId) };
@@ -693,7 +695,7 @@ function resolveHandle<T>(
 	orientationTools?: string,
 ):
 	| { status: "ok"; target: T; rev: string }
-	| { status: "error"; payload: Record<string, unknown> } {
+	| { status: "error"; payload: { status: string; [key: string]: unknown } } {
 	const tools = orientationTools ?? DOMAIN_ORIENTATION_TOOLS[domain];
 	let id: string;
 	try {
@@ -773,6 +775,10 @@ function presentValues<T>(
 	return [...values].sort((a, b) => a.localeCompare(b));
 }
 
+function localActRejection<T extends { status: string }>(details: T) {
+	return { ...details, outcome: "rejected" as const, host_code: details.status };
+}
+
 /** Lift a nested act-verb result's `status` into a top-level `outcome` so a
  * caller checking only the outer field can tell accept from reject without
  * inspecting the nested verb result (Patterns §4). The reason TEXT stays
@@ -786,6 +792,13 @@ function actOutcome(verbStatus: string): "accepted" | "rejected" | "unobserved" 
 	// where they are going and when they arrive). feat/travel-eta 2026-08-18.
 	if (verbStatus === "travelling") return "travelling";
 	return "unobserved"; // unobserved_timeout / unobserved_no_provenance / unobservable
+}
+
+function actReceiptStatus(result: { status: string }) {
+	if (result.status === "rejected" && "host_code" in result && typeof result.host_code === "string") {
+		return { status: "rejected" as const, outcome: "rejected" as const, host_code: result.host_code };
+	}
+	return { status: "dispatched" as const, outcome: actOutcome(result.status) };
 }
 
 /** Insert the dedicated communicate text into the reducer argument blob.
@@ -1499,36 +1512,36 @@ const moveToolDef = defineTool<SpellkaveToolContext, typeof MOVE_PARAMS, unknown
 		const edgeGiven = params.edge_id !== undefined;
 		const sceneGiven = params.rev !== undefined || params.handle !== undefined;
 		if (edgeGiven && sceneGiven) {
-			return toolResult({
+			return toolResult(localActRejection({
 				status: "invalid_move_params",
 				reason:
 					"Pass exactly one addressing mode: {rev, handle} (a scene exit handle) or {edge_id} (an adjacent-exit identifier), never both.",
-			});
+			}));
 		}
 		if (edgeGiven) {
 			// biome-ignore lint/style/noNonNullAssertion: edgeGiven guarantees this.
 			return dispatchRawEdgeMove(context, params.edge_id!);
 		}
 		if (params.rev === undefined || params.handle === undefined) {
-			return toolResult({
+			return toolResult(localActRejection({
 				status: "invalid_move_params",
 				reason:
 					"Pass exactly one addressing mode: {rev, handle} (preferred, copied from spellkave_scene) or {edge_id} (an adjacent-exit identifier).",
-			});
+			}));
 		}
 		const { rev: sceneRev, handle } = params;
 		const { scene } = currentScene(context);
 		const targets = scene?.targets ?? [];
 		const resolved = resolveHandle("scene", handle, sceneRev, targets, sceneTargetKey);
-		if (resolved.status === "error") return toolResult(resolved.payload);
+		if (resolved.status === "error") return toolResult(localActRejection(resolved.payload));
 		const target = resolved.target;
 		if (target.kind !== "exit") {
-			return toolResult({
+			return toolResult(localActRejection({
 				status: "unsupported_scene_action",
 				rev: resolved.rev,
 				handle,
 				reason: `Handle '${handle}' is not an exit; inspect it with ${SPELLKAVE_SCENE_DETAIL_TOOL} and use the relevant direct action tool.`,
-			});
+			}));
 		}
 		// Movement is attempt-based (ADR-0091): there is never a materialized
 		// affordance handle for an exit, so every exit dispatches straight to
@@ -2004,37 +2017,37 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 			const current = currentInterventionWindows(context);
 			rev = current.rev;
 			if (params.rev !== rev) {
-				return toolResult(staleHandleResult("intervention", rev, params.rev));
+				return toolResult(localActRejection(staleHandleResult("intervention", rev, params.rev)));
 			}
 			let index: number;
 			try {
 				index = parseQueryHandle(params.handle, "intervention", current.windows.length);
 			} catch (error) {
 				if (error instanceof QueryProtocolError) {
-					return toolResult({
+					return toolResult(localActRejection({
 						status: error.code,
 						rev,
 						handle: params.handle,
 						reason: `Handle '${params.handle}' is not an intervention handle for this revision; re-run ${SPELLKAVE_INTERVENTION_WINDOWS_TOOL} and copy a fresh handle.`,
-					});
+					}));
 				}
 				throw error;
 			}
 			const window = current.windows[index];
 			if (window === undefined) {
-				return toolResult({
+				return toolResult(localActRejection({
 					status: "option_unavailable" as const,
 					rev,
 					handle: params.handle,
 					reason: `This intervention window is no longer open; call ${SPELLKAVE_INTERVENTION_WINDOWS_TOOL} for the current state.`,
-				});
+				}));
 			}
 			pendingId = window.pending_id;
 		} else {
 			const current = currentReactionOptions(context);
 			rev = current.rev;
 			if (params.rev !== rev) {
-				return toolResult(staleHandleResult("reaction", rev, params.rev));
+				return toolResult(localActRejection(staleHandleResult("reaction", rev, params.rev)));
 			}
 			const badHandleReason = `Handle '${params.handle}' is not a reaction handle for this revision; re-run ${SPELLKAVE_REACTION_OPTIONS_TOOL} and copy a fresh handle.`;
 			let index: number;
@@ -2042,12 +2055,12 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 				index = parseQueryHandle(params.handle, "reaction", current.options.length);
 			} catch (error) {
 				if (error instanceof QueryProtocolError) {
-					return toolResult({
+					return toolResult(localActRejection({
 						status: error.code,
 						rev,
 						handle: params.handle,
 						reason: badHandleReason,
-					});
+					}));
 				}
 				throw error;
 			}
@@ -2056,12 +2069,12 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 				// #1932 (audit row 58): the rev matched, so this is not staleness — the
 				// option itself vanished (window closed, already resolved) between the
 				// listing and this call. Distinct status from the rev-mismatch case above.
-				return toolResult({
+				return toolResult(localActRejection({
 					status: "option_unavailable" as const,
 					rev,
 					handle: params.handle,
 					reason: `This reaction option is no longer open; call ${SPELLKAVE_REACTION_OPTIONS_TOOL} for the current window.`,
-				});
+				}));
 			}
 			pendingId = option.pending_id;
 		}
@@ -2087,8 +2100,7 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 			: {};
 		return toolResult({
 			receipt: {
-				status: "dispatched",
-				outcome: actOutcome(presented.status),
+				...actReceiptStatus(presented),
 				rev,
 				handle: params.handle,
 				// U2: PLAYER register — see slimActResultForPlayer's doc comment.
@@ -2136,6 +2148,7 @@ async function dispatchRawEdgeMove(
 		to_node: string;
 		observed_at_tick: string;
 		reason?: string;
+		host_code?: string;
 		failure_detail?: string | null;
 		provenance_id?: string;
 	}>
@@ -2149,7 +2162,7 @@ async function dispatchRawEdgeMove(
 	const move = dispatchAct(currentActorClient(context.act)?.move, () => {
 		const moveContext = context.move;
 		if (moveContext === undefined) {
-			throw new Error("spellkave_move is not configured");
+			throw new ReducerPreDispatchError("not_configured", "spellkave_move is not configured");
 		}
 		const actorId =
 			typeof moveContext.actorId === "function" ? moveContext.actorId() : moveContext.actorId;
@@ -2182,6 +2195,8 @@ async function dispatchRawEdgeMove(
 		return toolResult({
 			status: result.status,
 			outcome: actOutcome(result.status),
+			...(result.status === "rejected" && result.host_code !== undefined
+				? { host_code: result.host_code } : {}),
 			...(slim.failure_kind === undefined ? {} : { failure_kind: slim.failure_kind }),
 			...(result.status === "rejected" && result.refusal_code !== undefined
 				? { refusal_code: result.refusal_code } : {}),
@@ -2361,7 +2376,9 @@ async function dispatchMovementByEdge(
 	const { act, actorId } = requireActorId(context);
 	const move = dispatchAct(currentActorClient(act)?.move, () => {
 		const moveContext = context.move;
-		if (moveContext === undefined) throw new Error("spellkave_move movement is not configured");
+		if (moveContext === undefined) {
+			throw new ReducerPreDispatchError("not_configured", "spellkave_move movement is not configured");
+		}
 		const moveActorId =
 			typeof moveContext.actorId === "function" ? moveContext.actorId() : moveContext.actorId;
 		const state = moveContext.state ?? { inFlight: false };
@@ -2390,13 +2407,13 @@ async function dispatchMovementByEdge(
 		// `Error`, which becomes a generic `isError` string instead of the
 		// structured shape every sibling failure in this tool uses.
 		if (error instanceof Error && error.message.startsWith("concurrent move rejected")) {
-			return {
+			return localActRejection({
 				status: "move_in_flight" as const,
 				verb_class: "movement" as const,
 				handle,
 				reason:
 					"Another move is already in progress for this actor; wait for it to resolve before retrying.",
-			};
+			});
 		}
 		throw error;
 	}
@@ -2430,10 +2447,9 @@ async function dispatchMovementByEdge(
 	const slimMove = slimMoveResultForPlayer(moveResult);
 	return {
 		receipt: {
-			status: "dispatched" as const,
+			...actReceiptStatus(moveResult),
 			verb_class: "movement" as const,
 			handle,
-			outcome: actOutcome(moveResult.status),
 			...(slimMove.provenance_id !== undefined ? { provenance_id: slimMove.provenance_id } : {}),
 			move: slimMove,
 		},
@@ -2838,9 +2854,8 @@ async function dispatchManipulationForPlayer(
 		: {};
 	return toolResult({
 		receipt: {
-			status: "dispatched" as const,
+			...actReceiptStatus(manipulateResult),
 			verb_class: "manipulate",
-			outcome: actOutcome(manipulateResult.status),
 			...(slimmedManipulate.provenance_id !== undefined
 				? { provenance_id: slimmedManipulate.provenance_id }
 				: {}),
@@ -3061,7 +3076,8 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 				receipt: {
 					status: "rejected" as const,
 					verb_class: "communicate",
-					outcome: "malformed_args",
+					outcome: "rejected" as const,
+					host_code: "malformed_args",
 					reason: argsAudit.reason,
 				},
 			});
@@ -3085,7 +3101,8 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 					receipt: {
 						status: "rejected" as const,
 						verb_class: "communicate",
-						outcome: "utterance_required",
+						outcome: "rejected" as const,
+						host_code: "utterance_required",
 						reason: `'${params.action_id}' reads ${JSON.stringify(utteranceKeys)} from the utterance, and none was given.`,
 					},
 					tool_hint: utteranceRequiredHint(params.action_id, utteranceKeys),
@@ -3137,9 +3154,8 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 				: {};
 		return toolResult({
 			receipt: {
-				status: "dispatched" as const,
+				...actReceiptStatus(communicateResult),
 				verb_class: "communicate",
-				outcome: actOutcome(communicateResult.status),
 				communicate: { ...slimActResultForPlayer(communicateResult), ...ignoredArgs },
 				...nextPrompt,
 			},
@@ -3180,9 +3196,8 @@ const senseToolDef = defineTool({
 			: {};
 		return toolResult({
 			receipt: {
-				status: "dispatched" as const,
+				...actReceiptStatus(senseResult),
 				verb_class: "sensing",
-				outcome: actOutcome(senseResult.status),
 				sense: slimActResultForPlayer(senseResult),
 			},
 			...buildObservation(accepted, observation, "This action has no narrative of its own."),
@@ -3200,11 +3215,8 @@ const sessionOpenToolDef = defineTool({
 		// `SpellkaveActorContext.actorClient` (it opens a NEW session, so there is
 		// no existing session-scoped client method to prefer) — always the bare
 		// reducer callback.
-		if (act.callRSessionOpen === undefined) {
-			throw new Error("spellkave_session_open is not configured");
-		}
 		const client = createActorClient(currentDb(context), actorId, {
-			rSessionOpen: act.callRSessionOpen,
+			rSessionOpen: act.callRSessionOpen ?? notConfigured(SPELLKAVE_SESSION_OPEN_TOOL),
 		});
 		return toolResult({
 			session: await client.sessionOpen(params.session_def_id, params.participants_csv ?? ""),
@@ -3212,12 +3224,22 @@ const sessionOpenToolDef = defineTool({
 	},
 });
 
+function parseSessionToolId(value: string): bigint {
+	// Node adapters may validate arguments before handing them to the SDK.
+	if (typeof value !== "string" || !/^[0-9]+$/.test(value)) {
+		throw new Error("session_id must be a decimal string");
+	}
+	const id = BigInt(value);
+	if (id > 18446744073709551615n) throw new Error("session_id is outside the u64 range");
+	return id;
+}
+
 const sessionCloseToolDef = defineTool({
 	contract: SPELLKAVE_SESSION_CLOSE_TOOL,
 	schema: SESSION_CLOSE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof SESSION_CLOSE_PARAMS>) => {
 		const { act, actorId } = requireActorId(context);
-		const sessionId = BigInt(params.session_id);
+		const sessionId = parseSessionToolId(params.session_id);
 		const sessionClose = dispatchAct(
 			currentActorClient(act)?.sessionClose,
 			() =>
@@ -3240,7 +3262,7 @@ const sessionMoveToolDef = defineTool({
 	schema: SESSION_MOVE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof SESSION_MOVE_PARAMS>) => {
 		const { act, actorId } = requireActorId(context);
-		const sessionId = BigInt(params.session_id);
+		const sessionId = parseSessionToolId(params.session_id);
 		const sessionMove = dispatchAct(
 			currentActorClient(act)?.sessionMove,
 			() =>
@@ -3281,10 +3303,10 @@ const endTurnToolDef = defineTool({
 		// had to inspect `advance.status` with zero signal anything could fail.
 		return toolResult({
 			receipt: {
-				status: accepted ? ("dispatched" as const) : ("rejected" as const),
-				outcome: advance.status === "rejected" && advance.unobserved
-					? "unobserved"
-					: actOutcome(advance.status),
+				status: advance.status === "rejected" ? ("rejected" as const) : ("dispatched" as const),
+				outcome: actOutcome(advance.status),
+				...(advance.status === "rejected" && advance.host_code !== undefined
+					? { host_code: advance.host_code } : {}),
 				advance,
 				...(accepted
 					? {}
@@ -3345,7 +3367,8 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 			return toolResult({
 				receipt: {
 					status: "rejected" as const,
-					outcome: factored.status,
+					outcome: "rejected" as const,
+					host_code: factored.status,
 					reason:
 						factored.status === "participant_context_required"
 							? "This action needs a participant_context mpc token from spellkave_manipulation_context.participants."
@@ -3368,7 +3391,8 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 			return toolResult({
 				receipt: {
 					status: "rejected" as const,
-					outcome: "utterance_required",
+					outcome: "rejected" as const,
+					host_code: "utterance_required",
 					reason: `'${actionId}' reads ${JSON.stringify(utteranceKeys)} from the utterance; spellkave_manipulate has none.`,
 				},
 				tool_hint: utteranceRequiredHint(actionId, utteranceKeys),
@@ -3407,11 +3431,8 @@ const wakeUpToolDef = defineTool({
 		const { act, actorId } = requireActorId(context);
 		// No host ActorClient carries a bindable `wakeUp` in
 		// `SpellkaveActorContext.actorClient` — always the bare reducer callback.
-		if (act.callRActorWakeUp === undefined) {
-			throw new Error("spellkave_wake_up is not configured");
-		}
 		const client = createActorClient(currentDb(context), actorId, {
-			rActorWakeUp: act.callRActorWakeUp,
+			rActorWakeUp: act.callRActorWakeUp ?? notConfigured(SPELLKAVE_WAKE_UP_TOOL),
 		});
 		return toolResult({ wake_up: await client.wakeUp() });
 	},
@@ -4733,6 +4754,15 @@ export type SpellkaveCompanionTool = PlayerBoundTool<
 	unknown
 >;
 
+const classifiedActTools = new Set<string>([
+	SPELLKAVE_MOVE_TOOL,
+	SPELLKAVE_MANIPULATE_TOOL,
+	SPELLKAVE_COMMUNICATE_TOOL,
+	SPELLKAVE_SENSE_TOOL,
+	SPELLKAVE_REACT_OPTION_TOOL,
+	SPELLKAVE_END_TURN_TOOL,
+]);
+
 /** Bind a canonical definition for the session daemon without a Pi adapter. */
 function bindPlayerTool<TContext, P extends TSchema, R>(
 	definition: ToolDefinition<TContext, P, R>,
@@ -4749,11 +4779,29 @@ function bindPlayerTool<TContext, P extends TSchema, R>(
 			: playerContext;
 	const parameters = offeredActToolParameters(definition.parameters, offeringContext);
 	if (parameters !== definition.parameters) definition = { ...definition, parameters };
-	return bindTool(definition, {
-		context,
-		capabilities,
-		validateArguments,
-	});
+	const tool = bindTool(definition, { context, capabilities, validateArguments });
+	if (!classifiedActTools.has(definition.name)) return tool;
+	return {
+		...tool,
+		execute: async (id, params) => {
+			try {
+				return await tool.execute(id, params);
+			} catch (error) {
+				if (!(error instanceof ReducerPreDispatchError || error instanceof ToolArgumentValidationError)) {
+					throw error;
+				}
+				const hostCode = error instanceof ReducerPreDispatchError ? error.host_code : "malformed_args";
+				return toolResult({
+					receipt: {
+						status: "rejected",
+						outcome: "rejected",
+						host_code: hostCode,
+						reason: error.message,
+					},
+				}) as ToolResult<R>;
+			}
+		},
+	};
 }
 
 // --- ADR-0083 Stage 2: piggyback `world_deltas` on every tool response. ---

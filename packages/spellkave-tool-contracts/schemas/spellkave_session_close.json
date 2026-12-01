@@ -47,9 +47,9 @@
 			"x-source": "derived"
 		},
 		"session_id": {
-			"type": "number",
-			"description": "Session id to close.",
-			"minimum": 0,
+			"type": "string",
+			"description": "Decimal session ID to close.",
+			"pattern": "^[0-9]+$",
 			"x-source": "derived"
 		},
 		"outcome": {

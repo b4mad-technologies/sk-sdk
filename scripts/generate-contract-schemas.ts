@@ -25,7 +25,7 @@ interface Schema extends Record<string, unknown> {
 
 function readType(sourceFile: string, name: string): Schema {
 	const path = join(root, sourceFile);
-	const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest);
+	const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
 	const declarations = new Map(
 		source.statements.flatMap((node) =>
 			ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)
@@ -45,7 +45,15 @@ function readType(sourceFile: string, name: string): Schema {
 			if (!ts.isPropertySignature(member) || !member.type || !ts.isIdentifier(member.name)) {
 				throw new Error(`Unsupported field in ${name}: ${member.getText(source)}`);
 			}
-			properties[member.name.text] = convert(member.type);
+			const property = convert(member.type);
+			for (const tag of ts.getJSDocTags(member)) {
+				const keyword = tag.tagName.text;
+				if (typeof tag.comment !== "string") continue;
+				if (keyword === "description" || (keyword === "pattern" && property.type === "string")) {
+					property[keyword] = tag.comment;
+				}
+			}
+			properties[member.name.text] = property;
 			if (!member.questionToken) required.push(member.name.text);
 		}
 		return { type: "object", properties, required, additionalProperties: false };

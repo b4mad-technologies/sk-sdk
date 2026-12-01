@@ -1,4 +1,5 @@
 import type { SnapshotDb } from "../connection";
+import { ReducerPreDispatchError } from "../provenance";
 import { resolveActor } from "./actor";
 import { type ActorClientReducers, actorReaders } from "./actor_control_source";
 import type { EntityId } from "./ids";
@@ -31,13 +32,13 @@ export function createActorClientQueryMethods(context: ActorQueryMethodContext) 
 		context.options?.rMove ??
 		context.reducers?.rMove ??
 		(async () => {
-			throw new Error("rMove reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rMove reducer is not configured");
 		});
 	const rManipulate =
 		context.options?.rManipulate ??
 		context.reducers?.rManipulate ??
 		(async () => {
-			throw new Error("rManipulate reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rManipulate reducer is not configured");
 		});
 
 	return {

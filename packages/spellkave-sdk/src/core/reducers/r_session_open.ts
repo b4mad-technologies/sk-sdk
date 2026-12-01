@@ -23,6 +23,7 @@ export interface SessionOpenResult {
 	/** Session id from the session table row, if observable. */
 	sessionId?: bigint;
 	reason?: string;
+	host_code?: string;
 	lagWarning: boolean;
 	observedAtTick: bigint;
 }
@@ -65,8 +66,9 @@ export async function rSessionOpenWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			sessionDefId,
-			reason: `r_session_open rejected by server`,
+			reason: result.reason ?? `r_session_open rejected by server`,
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,
 		};

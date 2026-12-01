@@ -6,6 +6,7 @@ import { observeReducerAttempt, type ReducerAttemptTelemetry } from "../../prove
 import type { RManipulateFn } from "../actor_control_source";
 import type { EntityRef } from "../ids";
 import type { ProvenanceRingBuffer } from "../provenance_buffer";
+import { currentWorldTickOrZero } from "../world_time";
 import type { TickIntervalEstimator } from "../tick_cadence";
 import type {
 	ActorManipulateRejected,
@@ -35,15 +36,32 @@ export async function rManipulateWrapper<T>(
 	successOnProvenance = false,
 	telemetry?: ReducerAttemptTelemetry,
 ): Promise<ActorManipulateResult<T>> {
-	// Keep malformed JSON on the existing observed-rejection path. Only a
-	// well-formed enrollment request requires protocol discovery before dispatch.
-	let args: ReturnType<typeof manipulationArgsFromJson> | undefined;
-	try {
-		args = manipulationArgsFromJson(argsJson);
-	} catch {
-		/* invoke reports parsing failure */
+	function refuse(host_code: string, reason: string): ActorManipulateRejected<T> {
+		return {
+			status: "rejected",
+			host_code,
+			actor_id: actorId,
+			target_id: targetId,
+			action_id: actionId,
+			snapshot: null,
+			reason,
+			lagWarning: false,
+			observedAtTick: currentWorldTickOrZero(snapshotDb()),
+		};
 	}
-	if (args?.participantEntityIds !== undefined) {
+	let payload: Parameters<RManipulateFn>[0];
+	try {
+		payload = {
+			actorId: actorEntityId(actorId),
+			targetRef: targetRefFromString(targetId),
+			actionId,
+			args: manipulationArgsFromJson(argsJson),
+		};
+	} catch (error) {
+		return refuse("malformed_args", String(error));
+	}
+	const { args } = payload;
+	if (args.participantEntityIds !== undefined) {
 		const db = snapshotDb();
 		const contract = db.manipulationContract ?? db.manipulation_contract;
 		if (
@@ -53,7 +71,8 @@ export async function rManipulateWrapper<T>(
 					row.argument_id === "participant_entity_ids",
 			)
 		) {
-			throw new Error(
+			return refuse(
+				"unsupported_manipulation_contract",
 				"OpenSession: module does not support participant_entity_ids; publish the compatible module before activating session setup",
 			);
 		}
@@ -66,13 +85,7 @@ export async function rManipulateWrapper<T>(
 				subjectId: actorId,
 				invoke: async () => {
 					try {
-						args ??= manipulationArgsFromJson(argsJson);
-						await rManipulate({
-							actorId: actorEntityId(actorId),
-							targetRef: targetRefFromString(targetId),
-							actionId,
-							args,
-						});
+						await rManipulate(payload);
 						receipt.settle();
 					} catch (error) {
 						receipt.fail();
@@ -121,12 +134,13 @@ export async function rManipulateWrapper<T>(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			target_id: targetId,
 			action_id: actionId,
 			snapshot: result.snapshot,
-			reason: `r_manipulate rejected by server`,
+			reason: result.reason ?? `r_manipulate rejected by server`,
 			provenance: result.provenance ?? undefined,
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,

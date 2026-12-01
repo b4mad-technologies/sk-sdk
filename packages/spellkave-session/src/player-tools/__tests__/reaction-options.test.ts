@@ -248,7 +248,7 @@ describe("queryable reaction tools", () => {
 				actorId: "1",
 				callRReact: async (args: unknown) => {
 					calls.push(args);
-					throw new Error("stop-observation");
+					throw new Error(JSON.stringify({ code: "TEST-REFUSAL", message: "Denied", retryable: false, details: {} }));
 				},
 			},
 		};

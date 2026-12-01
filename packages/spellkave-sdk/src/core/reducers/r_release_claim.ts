@@ -22,6 +22,7 @@ export interface ActorReleaseClaimResult {
 	actor_id: EntityRef;
 	target_id: string;
 	reason?: string;
+	host_code?: string;
 	lagWarning: boolean;
 	observedAtTick: bigint;
 }
@@ -62,9 +63,10 @@ export async function rReleaseClaimWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			actor_id: actorId,
 			target_id: targetId,
-			reason: "r_release_claim rejected by server",
+			reason: result.reason ?? "r_release_claim rejected by server",
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,
 		};
