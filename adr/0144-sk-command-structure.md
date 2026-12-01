@@ -244,8 +244,8 @@ generator-owned, and new generators may be written as verb-call lists.
 - **G-3: Save-state format.** `sk dev save|restore` must converge with the
   hosted world-fetch work (`sk-jay0.7.79`) rather than define a third
   format.
-- **G-4: PLAYER namespace.** Whether PLAYER verbs move under `sk as
-  <actor>` is open.
+- **G-4: PLAYER namespace.** Whether PLAYER verbs move
+  under `sk as <actor>` is open.
 
 ## Alternatives Considered
 

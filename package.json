@@ -12,13 +12,17 @@
     "prepare:corpus": "node scripts/generate-authoring-corpus.ts --prepare",
     "build": "pnpm prepare:corpus && pnpm -r --if-present run build",
     "typecheck": "pnpm prepare:corpus && pnpm -r --if-present run typecheck",
-    "test": "pnpm prepare:corpus && pnpm -r --workspace-concurrency=2 run test"
+    "test": "pnpm prepare:corpus && pnpm -r --workspace-concurrency=2 run test",
+    "docs:build": "vitepress build"
   },
   "devDependencies": {
     "@spellkave/validate-wasm": "0.1.0",
     "@types/node": "^24.12.4",
+    "mermaid": "11.17.2",
     "tsx": "^4.19.2",
     "typescript": "~5.9.3",
+    "vitepress": "1.6.4",
+    "vitepress-plugin-mermaid": "2.0.17",
     "vitest": "^3.2.6"
   }
 }

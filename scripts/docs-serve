@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Serve the local SDK documentation. Extra arguments go to VitePress.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+exec direnv exec . pnpm exec vitepress dev "$@"

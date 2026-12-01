@@ -25,6 +25,11 @@ cases, provider-supplied fixtures and test facilities. See the
 interfaces and the [CLI guide](packages/spellkave-cli/README.md) for plugin
 configuration.
 
+## Documentation viewer
+
+After installing dependencies, run `scripts/docs-serve` to open the local
+VitePress viewer. Its sidebar groups the existing docs by package.
+
 ## Licence
 
 The SDK uses [PolyForm Shield 1.0.0](LICENSE). See [NOTICE](NOTICE) for the
