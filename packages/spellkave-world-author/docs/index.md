@@ -7,7 +7,7 @@ summary from its owning metadata. World-author owns authoring prose and
 patterns; CLI owns its workflow guide. This is the same corpus `spellkave_docs` serves to an
 authoring agent — this page exists for browsing it as plain markdown (GitHub
 render, no external site generator) instead of calling the tool or reading
-`corpus.ts` source. 125 docs, 7 of them worked
+`corpus.ts` source. 124 docs, 7 of them worked
 `.toml` examples.
 
 New here? Start at [`README.md`](./README.md) (`onramp` — AUTHOR + PLAYER tools).
@@ -32,7 +32,7 @@ part of this corpus — see
 | [`authoring-process`](./authoring-process.md) | The shared query-first, pre-check, proof-then-escalate process every authoring agent role builds on. |
 | [`behavior-composition`](./behavior-composition.md) | Turn one declarative ActorBehavior object into the full capability/outcome/affordance/action/consequence chain. |
 | [`can-i`](./can-i.md) | Ask a running world whether one body may perform one action now, and which check decides. |
-| [`cli/workflows`](./../../spellkave-cli/docs/cli-workflows.md) | Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI. |
+| [`cli/workflows`](./../../../docs/guides/run-and-test/cli-workflows.md) | Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI. |
 | [`containment-policies`](./containment-policies.md) | Author definition defaults and instance overrides for perceived contents and removal access, preserving personal possession. |
 | [`damage-type-routing`](./damage-type-routing.md) | Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags. |
 | [`dm-oversight`](./dm-oversight.md) | Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover. |
@@ -92,10 +92,10 @@ part of this corpus — see
 | [`patterns/tag-membership-menu`](./patterns/tag-membership-menu.md) | I need a list (all fighting styles, all wizard spells of level 1, every skill) for a menu or a filter, or a finite reference table (ability-score meaning bands, DC bands) for auth… |
 | [`patterns/trace-perceptibility-window`](./patterns/trace-perceptibility-window.md) | I need a perceivable thing that is either an event (heard only as it happens — speech) or a standing mark (a slime trail, a scorch — findable whenever someone walks in), or someth… |
 | [`patterns/watch-reader-manifest-closure`](./patterns/watch-reader-manifest-closure.md) | An NPC watch runs on one connection and declares that connection's tables once, in its own `subscribeReaders` call. Hosts then inject callbacks — "who is the hero", "who is presen… |
-| [`personas/access`](./../../spellkave-cli/docs/persona-routes.md) | Route author, DM, player, observer and operator tasks to package-owned guidance using the available access surface, without inferring authority. |
+| [`personas/access`](./../../../docs/guides/player-and-npc/persona-routes.md) | Route author, DM, player, observer and operator tasks to package-owned guidance using the available access surface, without inferring authority. |
 | [`place-graph-occupancy`](./place-graph-occupancy.md) | Two-call playbook: map_graph for the picture, entities fields=preferred for names by place_node_id. |
 | [`playable-seats`](./playable-seats.md) | Distinguish authored SRD seat offers from current live claimed/embodied state, with Explorer searches and the existing seat reader. |
-| [`player/workflows`](./../../spellkave-session/docs/player/player-loop.md) | Orient a connected actor, use offered observation and attempt tools, then recover a refusal without guessing hidden targets or broader credentials. |
+| [`player/workflows`](./../../../docs/guides/player-and-npc/player-loop.md) | Orient a connected actor, use offered observation and attempt tools, then recover a refusal without guessing hidden targets or broader credentials. |
 | [`reading-a-world`](./reading-a-world.md) | get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace. |
 | [`roles`](./roles.md) | Define and aggregate capability vocabulary, bind roles to principals through presences, and inspect composition and realised or inert bindings with explain. |
 | [`rule-bench`](./rule-bench.md) | Offline DSL expression and rule benching without a running node: facts shapes, chosen dice mechanics, traces, and resolution timing. |
@@ -105,9 +105,9 @@ part of this corpus — see
 
 | Doc | Summary |
 |---|---|
-| [`evidence/auth-56-hosted-mcp`](./../../spellkave-world-author/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
-| [`evidence/auth-56-hosted-mcp-transcript`](./../../spellkave-world-author/docs/evidence/auth-56-hosted-mcp-transcript.md) | All AUTH-56 request/response frames for the named capture, available by explicit full retrieval. |
-| [`evidence/auth-56-installed-cli`](./../../spellkave-cli/docs/installed-cli-evidence.md) | Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost. |
+| [`evidence/auth-56-hosted-mcp`](./../../../packages/spellkave-world-author/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
+| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-author/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived AUTH-56 integration run. |
+| [`evidence/auth-56-installed-cli`](./../../../docs/maintainers/installed-cli-evidence.md) | Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost. |
 | [`hosted-authoring-guidance`](./hosted-authoring-guidance.md) | Reference verified local scene setup and the remaining atomic DM hand-over story, with explicit hosted deployment limits. |
 
 ### Reference

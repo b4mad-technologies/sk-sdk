@@ -212,3 +212,9 @@ would extend the deprecated surface.
 - [ADR-0099](https://github.com/b4mad-technologies/sk-meta/blob/main/adr/0099-hosted-player-mcp-boundary.md) (MCP descriptor/session
   execution boundary).
 - [`docs/references.md`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/docs/references.md) (SpacetimeDB client references).
+
+## Postscript — 2026-12-01 — SDK package layout
+
+The companion package in the context and alternatives is the migration
+baseline. Use the entry points in D-1 and the [generated package map](../docs/packages.md)
+for current package ownership.

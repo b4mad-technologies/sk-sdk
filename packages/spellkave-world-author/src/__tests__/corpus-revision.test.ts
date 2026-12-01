@@ -22,8 +22,8 @@ function createFixture(): string {
 	const fixture = mkdtempSync(join(tmpdir(), "spellkave-corpus-revision-"));
 	for (const path of [
 		"scripts/generate-authoring-corpus.ts",
-		"packages/spellkave-cli/docs",
-		"packages/spellkave-session/docs/player",
+		"docs/guides",
+		"docs/maintainers",
 		"packages/spellkave-world-author/docs",
 		"packages/spellkave-world-author/src/corpus.ts",
 		"packages/spellkave-tool-contracts/src/docs-metadata.ts",

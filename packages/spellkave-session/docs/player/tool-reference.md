@@ -20,7 +20,7 @@ through a docs-lookup tool today, so read this page as plain repo-browsable
 markdown.
 
 For the PLAYER role's own calling PATTERN (summary → list/targets → detail →
-action), see [`README.md`](README.md).
+action), see [`README.md`](../../../../docs/guides/player-and-npc/README.md).
 
 ## 1. Full registry — `spellkaveToolDefinitions` (`@spellkave/session/player`)
 

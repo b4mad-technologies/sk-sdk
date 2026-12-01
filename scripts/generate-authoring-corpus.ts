@@ -215,15 +215,15 @@ const EMITTED_RAW_SQL_ALLOW_START = `// ${ALLOW}-start(raw-sql): guide prose emb
 const EMITTED_RAW_SQL_ALLOW_END = `// ${ALLOW}-end(raw-sql)`;
 
 function render(examples: BuiltExample[], proseBodies: Record<string, string>): string {
-	const packageGuidePath = "packages/spellkave-cli/docs/cli-workflows.md";
-	const packageGuideMeta = JSON.parse(readFileSync("packages/spellkave-cli/docs/cli-workflows.meta.json", "utf8")) as ExampleSidecar;
+	const packageGuidePath = "docs/guides/run-and-test/cli-workflows.md";
+	const packageGuideMeta = JSON.parse(readFileSync("docs/guides/run-and-test/cli-workflows.meta.json", "utf8")) as ExampleSidecar;
 	const packageGuides: import("../packages/spellkave-world-author/src/corpus").AuthoringDoc[] = [{
 		id: "cli/workflows", title: packageGuideMeta.title, kind: "guide", summary: packageGuideMeta.intent,
 		tags: packageGuideMeta.tags, body: readFileSync(packageGuidePath, "utf8"), source_path: packageGuidePath,
 	}];
 	for (const [id, sourcePath] of [
-		["personas/access", "packages/spellkave-cli/docs/persona-routes"],
-		["player/workflows", "packages/spellkave-session/docs/player/player-loop"],
+		["personas/access", "docs/guides/player-and-npc/persona-routes"],
+		["player/workflows", "docs/guides/player-and-npc/player-loop"],
 	]) {
 		const meta = JSON.parse(readFileSync(`${sourcePath}.meta.json`, "utf8")) as ExampleSidecar;
 		if (typeof meta.title !== "string" || typeof meta.intent !== "string" || !Array.isArray(meta.tags) || !meta.tags.every((tag) => typeof tag === "string")) throw new Error(`Invalid guide metadata: ${id}`);
@@ -234,8 +234,8 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 		id: "evidence/auth-56-installed-cli", title: "Installed CLI candidate evidence — AUTH-56-01", kind: "reference",
 		summary: "Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost.",
 		tags: ["evidence", "AUTH-56-01", "installed-cli"],
-		body: readFileSync("packages/spellkave-cli/docs/installed-cli-evidence.md", "utf8"),
-		source_path: "packages/spellkave-cli/docs/installed-cli-evidence.md",
+		body: readFileSync("docs/maintainers/installed-cli-evidence.md", "utf8"),
+		source_path: "docs/maintainers/installed-cli-evidence.md",
 		publication: { content_status: "historical", supported_surfaces: ["cli", "local-mcp"] },
 	});
 	for (const [id, title, summary] of [

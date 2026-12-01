@@ -1,6 +1,6 @@
 # ADR-0083: Push-Based Context for Companion Agents — Staged Rollout from Poll Tool to Genuine Push
 
-**Status:** Active
+**Status:** History
 **Date:** 2026-07-19
 **Author:** operator session (Fable), grounded by the `push-context` feasibility spike
 **GitHub Issue:** #1934 (sub-issue of tracker #1917)
@@ -402,3 +402,9 @@ frame (Stage 1 and Stage 2 as shipped), D-2 (entity-scoped staleness), D-3
 (the relevance policy), and D-5 (prime-once cursor discipline) all stand
 exactly as originally decided — only the Stage-3 blocker premise is
 corrected, and ADR-0093 is where the corrected Stage 3 is actually decided.
+
+## Postscript — 2026-12-01 — SDK package layout
+
+The staged rollout describes the former standalone companion and agent
+runtime packages. The current SDK tool entry points are recorded in
+[ADR-0125](0125-tool-package-graph-migration-contract.md#decision).

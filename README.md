@@ -21,14 +21,14 @@ pnpm --filter @spellkave/cli exec node bin/sk.js help
 The default test command uses local fixtures and mocked transports. Live
 integration suites require an explicitly configured world and, for some
 cases, provider-supplied fixtures and test facilities. See the
-[test-lab package](packages/spellkave-test-lab/README.md) for the helper
-interfaces and the [CLI guide](packages/spellkave-cli/README.md) for plugin
+[test-lab package](docs/guides/run-and-test/test-lab.md) for the helper
+interfaces and the [CLI guide](docs/guides/run-and-test/cli.md) for plugin
 configuration.
 
 ## Documentation viewer
 
 After installing dependencies, run `scripts/docs-serve` to open the local
-VitePress viewer. Its sidebar groups guides and API reference by package.
+VitePress viewer. See the [documentation start page](docs/README.md).
 
 Reference pages are generated from the source and never edited by hand:
 

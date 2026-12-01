@@ -1,6 +1,6 @@
 # ADR-0103: Elevated NPC Seat — One Connection per NPC, Apply as a Privileged Port
 
-**Status:** Active
+**Status:** History
 **Date:** 2026-08-20
 **Author:** @durandom (operator-directed; drafted by lead session)
 **Work Item:** Bead `sk-dms.46` (epic `sk-dms`)
@@ -307,3 +307,9 @@ deleted), #2398 (D-4/D-5, Aldwin on one connection, update-driven watches, no ti
 host holds N = 3 connections for 3 seats; sk-dms.48's before/after run confirms the performance term was never the
 point (Update scans 3–8 % of total). Status flipped to Active. Open follow-ups: sk-dms.47 (derived subscriptions),
 sk-dms.49 (spec sync), sk-1k5m (LLM-driven DM authoring surface), sk-bdsb (dm-arc live tests red on main).
+
+## Postscript — 2026-12-01 — SDK package layout
+
+The SDK workspace has no standalone `@spellkave/npc` package. This record
+preserves the seat and host design of that package. See the [session API](../docs/reference/session.md)
+for the session surfaces provided by the SDK.
