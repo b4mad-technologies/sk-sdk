@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
-import { referencePages } from "./lib/docs-reference.mjs";
+import { bindingsPage, referencePages } from "./lib/docs-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
@@ -12,6 +12,7 @@ const update = args.length === 1 && args[0] === "--update";
 if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs [--update]");
 
 const expected = referencePages(root);
+expected.set("docs/bindings.md", bindingsPage(root));
 const pages = markdownPages(root);
 const problems = [];
 for (const [file, content] of expected) {

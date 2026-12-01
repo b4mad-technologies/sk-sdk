@@ -87,6 +87,7 @@ export default withMermaid({
     nav: [
       { text: "Packages", link: "/docs/inventory" },
       { text: "API reference", link: "/docs/reference/" },
+      { text: "Bindings versions", link: "/docs/bindings" },
       { text: "Decisions", link: "/adr/README" },
     ],
     sidebar: [
@@ -95,6 +96,7 @@ export default withMermaid({
         items: [
           { text: "SDK overview", link: "/" },
           item("docs/inventory.md"),
+          { text: "Bindings versions", link: "/docs/bindings" },
           item("PROVENANCE.md"),
           { text: "Decision records", link: "/adr/README" },
         ],

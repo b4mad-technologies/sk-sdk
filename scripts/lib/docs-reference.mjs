@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { githubSlug } from "./docs-links.mjs";
@@ -142,4 +142,25 @@ export function referencePages(root) {
     ["docs/reference/index.md", index],
     ...references.map(({ file, content }) => [`docs/reference/${file}`, content]),
   ]);
+}
+
+export function bindingsPage(root) {
+  const dependency = "@spellkave/bindings";
+  const fields = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+  const rows = readdirSync(join(root, "packages")).sort().flatMap((directory) => {
+    const file = `packages/${directory}/package.json`;
+    const path = join(root, file);
+    if (!existsSync(path)) return [];
+    const manifest = JSON.parse(readFileSync(path, "utf8"));
+    const pins = fields.flatMap((field) => {
+      const pin = manifest[field]?.[dependency];
+      return pin ? [`\`${pin}\` (\`${field}\`)`] : [];
+    });
+    return [`| [\`${manifest.name}\`](../${file}) | ${pins.join(", ") || "—"} |`];
+  });
+  return [
+    "# Bindings versions", "", generated, "",
+    "Direct `@spellkave/bindings` dependencies declared in the SDK workspace package manifests.", "",
+    "| Package manifest | Version or range |", "| --- | --- |", ...rows, "",
+  ].join("\n");
 }

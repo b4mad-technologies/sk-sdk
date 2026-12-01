@@ -30,9 +30,10 @@ configuration.
 After installing dependencies, run `scripts/docs-serve` to open the local
 VitePress viewer. Its sidebar groups guides and API reference by package.
 
-Run `pnpm docs:generate` after changing public TypeScript exports and commit
-the updated [API reference](docs/reference/index.md). Use `pnpm docs:check` to check
-generated pages and local links, and `pnpm docs:build` to build the viewer.
+Run `pnpm docs:generate` after changing public TypeScript exports or a bindings
+pin and commit the updated [API reference](docs/reference/index.md) and
+[bindings versions](docs/bindings.md). Use `pnpm docs:check` to check generated
+pages and local links, and `pnpm docs:build` to build the viewer.
 
 ## Licence
 
