@@ -167,7 +167,7 @@ function harness(options: { replyWindowCapMs?: number; withUpdates?: boolean } =
 			});
 			const item = (listed.details as { items: Array<{ handle: string; rev: string }> }).items[0];
 			if (item === undefined) throw new Error("expected an exit handle");
-			return item;
+			return { handle: item.handle, rev: item.rev };
 		},
 	};
 }

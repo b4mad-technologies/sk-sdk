@@ -6,6 +6,7 @@ import {
 } from "../../reader-manifest";
 import type { EntityRef } from "../ids";
 import { asNumber, asString, optNumber, resolveEntityId, rows, tagString } from "./_helpers";
+import { parseTracePayload } from "./trace_payload";
 import { readTraceResponse, type TraceResponse } from "./trace_response";
 
 export const requiredTables: RequiredTables<
@@ -91,7 +92,7 @@ export function readCurrentTraceProjection(
 
 function toTraceQueryEntry(row: DbTraceRow, db: SnapshotDb): TraceQueryEntry {
 	const payloadJson = asString(row.payloadJson);
-	const payload = parsePayload(payloadJson);
+	const payload = parseTracePayload(payloadJson);
 	const response = readTraceResponse(db, payload);
 	const inscribedBy = asString(row.inscribedBy);
 	return {
@@ -108,13 +109,4 @@ function toTraceQueryEntry(row: DbTraceRow, db: SnapshotDb): TraceQueryEntry {
 		visibility: tagString(row.visibility),
 		bundle_id: asString(row.bundleId),
 	};
-}
-
-function parsePayload(raw: string): unknown {
-	if (raw.trim() === "") return null;
-	try {
-		return JSON.parse(raw);
-	} catch {
-		return null;
-	}
 }

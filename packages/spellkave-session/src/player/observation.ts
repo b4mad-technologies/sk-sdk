@@ -347,7 +347,7 @@ export interface ConversationEnvelope {
 export interface ConversationReply {
 	speaker: string | null;
 	speaker_name: string | null;
-	addressee: number | null;
+	addressee: string | null;
 	addressee_name: string | null;
 	text: string;
 	trace_id: string;

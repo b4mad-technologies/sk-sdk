@@ -1337,6 +1337,7 @@ function sceneListItem(
 	const toDisplayName = target.detail.to_display_name;
 	return {
 		...base,
+		edge_id: target.id,
 		...(typeof toNodeId === "string" && currentNodeId !== null
 			? { to: truncateSceneNodePathPrefix(currentNodeId, toNodeId), to_node_id: toNodeId }
 			: {}),

@@ -133,7 +133,7 @@ function annotate(schema: Schema, sources: FieldSources, label: string) {
 	}
 }
 
-function generatedFiles() {
+export function generatedFiles() {
 	const files = new Map<string, string>();
 	const sections = [
 		"# Contract field sources",
@@ -193,29 +193,31 @@ function generatedFiles() {
 	return files;
 }
 
-const check = process.argv.includes("--check");
-const files = generatedFiles();
-const drift: string[] = [];
-for (const [path, content] of files) {
-	const target = join(root, path);
-	if (check) {
-		try {
-			if (readFileSync(target, "utf8") === content) continue;
-		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+if (import.meta.main) {
+	const check = process.argv.includes("--check");
+	const files = generatedFiles();
+	const drift: string[] = [];
+	for (const [path, content] of files) {
+		const target = join(root, path);
+		if (check) {
+			try {
+				if (readFileSync(target, "utf8") === content) continue;
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+			}
+			drift.push(path);
+		} else {
+			mkdirSync(dirname(target), { recursive: true });
+			writeFileSync(target, content);
 		}
-		drift.push(path);
-	} else {
-		mkdirSync(dirname(target), { recursive: true });
-		writeFileSync(target, content);
 	}
-}
-for (const directory of [toolDirectory, eventDirectory]) {
-	for (const name of readdirSync(join(root, directory))) {
-		if (!files.has(`${directory}/${name}`)) drift.push(`${directory}/${name} (obsolete)`);
+	for (const directory of [toolDirectory, eventDirectory]) {
+		for (const name of readdirSync(join(root, directory))) {
+			if (!files.has(`${directory}/${name}`)) drift.push(`${directory}/${name} (obsolete)`);
+		}
 	}
-}
-if (drift.length) {
-	console.error(`Contract artifacts differ. Remove obsolete files and run pnpm contracts:generate.\n${drift.join("\n")}`);
-	process.exitCode = 1;
+	if (drift.length) {
+		console.error(`Contract artifacts differ. Remove obsolete files and run pnpm contracts:generate.\n${drift.join("\n")}`);
+		process.exitCode = 1;
+	}
 }

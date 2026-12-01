@@ -31,9 +31,9 @@ describe("buildConversationResult — addressee fields", () => {
 		const result = buildConversationResult(
 			true,
 			"Anyone there?",
-			reply({ addressee: 1, addressee_name: "Hero" }),
+			reply({ addressee: "1", addressee_name: "Hero" }),
 		);
-		expect(result.response).toEqual(reply({ addressee: 1, addressee_name: "Hero" }));
+		expect(result.response).toEqual(reply({ addressee: "1", addressee_name: "Hero" }));
 		expect(result.awaiting_response).toBe(false);
 	});
 
@@ -41,9 +41,9 @@ describe("buildConversationResult — addressee fields", () => {
 		const result = buildConversationResult(
 			true,
 			"Anyone there?",
-			reply({ addressee: 7, addressee_name: null }),
+			reply({ addressee: "7", addressee_name: null }),
 		);
-		expect(result.response).toMatchObject({ addressee: 7, addressee_name: null });
+		expect(result.response).toMatchObject({ addressee: "7", addressee_name: null });
 	});
 
 	it("carries an explicit null addressee for untargeted reply speech", () => {

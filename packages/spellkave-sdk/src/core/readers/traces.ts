@@ -5,6 +5,7 @@ import {
 	type SnapshotDb,
 } from "../../reader-manifest";
 import { asNumber, asString, optNumber, rows, tagString } from "./_helpers";
+import { parseTracePayload } from "./trace_payload";
 import { readTraceResponse, type TraceResponse } from "./trace_response";
 
 // `trace` is private (ADR-0120, #915); subscribe + read the per-caller
@@ -92,7 +93,7 @@ export function readRecentTraces(db: SnapshotDb, n: number): TraceRow[] {
 
 function toTraceRow(r: DbTraceRow, db: SnapshotDb): TraceRow {
 	const payloadJson = asString(r.payloadJson);
-	const payload = parsePayload(payloadJson);
+	const payload = parseTracePayload(payloadJson);
 	const response = readTraceResponse(db, payload);
 	const inscribedBy = asString(r.inscribedBy);
 	return {
@@ -112,13 +113,4 @@ function toTraceRow(r: DbTraceRow, db: SnapshotDb): TraceRow {
 		visibility: tagString(r.visibility),
 		bundle_id: asString(r.bundleId),
 	};
-}
-
-function parsePayload(raw: string): unknown {
-	if (raw.trim() === "") return null;
-	try {
-		return JSON.parse(raw);
-	} catch {
-		return null;
-	}
 }
