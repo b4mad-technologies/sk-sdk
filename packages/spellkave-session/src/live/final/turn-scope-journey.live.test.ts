@@ -228,7 +228,7 @@ value_kind = "int"
 			scene: s,
 			act: () =>
 				callTool<{ session: { status: string } }>(tools, SPELLKAVE_SESSION_CLOSE_TOOL, {
-					session_id: Number(sessionId),
+					session_id: String(sessionId),
 					outcome: "abandoned",
 				}),
 		});

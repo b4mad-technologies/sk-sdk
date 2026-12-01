@@ -3212,12 +3212,22 @@ const sessionOpenToolDef = defineTool({
 	},
 });
 
+function parseSessionToolId(value: string): bigint {
+	// Node adapters may validate arguments before handing them to the SDK.
+	if (typeof value !== "string" || !/^[0-9]+$/.test(value)) {
+		throw new Error("session_id must be a decimal string");
+	}
+	const id = BigInt(value);
+	if (id > 18446744073709551615n) throw new Error("session_id is outside the u64 range");
+	return id;
+}
+
 const sessionCloseToolDef = defineTool({
 	contract: SPELLKAVE_SESSION_CLOSE_TOOL,
 	schema: SESSION_CLOSE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof SESSION_CLOSE_PARAMS>) => {
 		const { act, actorId } = requireActorId(context);
-		const sessionId = BigInt(params.session_id);
+		const sessionId = parseSessionToolId(params.session_id);
 		const sessionClose = dispatchAct(
 			currentActorClient(act)?.sessionClose,
 			() =>
@@ -3240,7 +3250,7 @@ const sessionMoveToolDef = defineTool({
 	schema: SESSION_MOVE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof SESSION_MOVE_PARAMS>) => {
 		const { act, actorId } = requireActorId(context);
-		const sessionId = BigInt(params.session_id);
+		const sessionId = parseSessionToolId(params.session_id);
 		const sessionMove = dispatchAct(
 			currentActorClient(act)?.sessionMove,
 			() =>

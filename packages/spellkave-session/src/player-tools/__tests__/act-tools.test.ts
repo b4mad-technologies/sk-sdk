@@ -1,5 +1,5 @@
 import type { SnapshotDb } from "@spellkave/sdk";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 
 import {
@@ -96,6 +96,28 @@ describe("companion act tools", () => {
 		]);
 	});
 
+	it.each([
+		["spellkave_session_close", { outcome: "completed" }, { outcome: "completed" }],
+		["spellkave_session_move", { move_template_id: "core/session/advance" }, { moveTemplateId: "core/session/advance" }],
+	] as const)("%s accepts an exact decimal session ID and rejects numbers", async (name, input, reducerArgs) => {
+		const dispatch = vi.fn(async () => { throw new Error("stop-observation"); });
+		const tool = toolByName({
+			db: actorDb(),
+			act: { actorId: "11", callRSessionClose: dispatch, callRSessionMove: dispatch },
+		}, name);
+		await tool.execute("string-id", { ...input, session_id: "9007199254740993" });
+		expect(dispatch).toHaveBeenCalledWith({ ...reducerArgs, sessionId: 9007199254740993n });
+		dispatch.mockClear();
+		const numericId = JSON.parse('{"session_id":9007199254740993}');
+		await expect(tool.execute("numeric-id", { ...input, ...numericId })).rejects.toThrow(
+			"session_id must be a decimal string",
+		);
+		await expect(
+			tool.execute("overflow-id", { ...input, session_id: "18446744073709551616" }),
+		).rejects.toThrow("session_id is outside the u64 range");
+		expect(dispatch).not.toHaveBeenCalled();
+	});
+
 	it("spellkave_session_close passes args 1:1", async () => {
 		const calls: unknown[] = [];
 		const db = actorDb();
@@ -110,7 +132,7 @@ describe("companion act tools", () => {
 			},
 		};
 		const tool = toolByName({ db, act }, "spellkave_session_close");
-		const result = await tool.execute("sc", { session_id: 7, outcome: "completed" });
+		const result = await tool.execute("sc", { session_id: "7", outcome: "completed" });
 		expect(calls).toEqual([{ sessionId: 7n, outcome: "completed" }]);
 		expect((result.details as { session: { status: string } }).session.status).toBe("rejected");
 	});
@@ -130,7 +152,7 @@ describe("companion act tools", () => {
 		};
 		const tool = toolByName({ db, act }, "spellkave_session_close");
 		await tool.execute("sc", {
-			session_id: 7,
+			session_id: "7",
 			outcome: "completed",
 			control_tokens: [
 				{ world_instance_id: "world", generation: "2", actor_id: "5", body_entity_id: "11" },
@@ -164,7 +186,7 @@ describe("companion act tools", () => {
 		};
 		const tool = toolByName({ db, act }, "spellkave_session_move");
 		const result = await tool.execute("sm", {
-			session_id: 7,
+			session_id: "7",
 			move_template_id: "core/session/advance",
 		});
 		expect(calls).toEqual([{ sessionId: 7n, moveTemplateId: "core/session/advance" }]);
