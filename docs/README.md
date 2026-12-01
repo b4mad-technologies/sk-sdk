@@ -4,19 +4,21 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 
 ## Start here
 
-- [Authoring quick start](../packages/spellkave-world-author/docs/README.md) introduces the tools and walks through a first task.
-- [Roles and access](guides/player-and-npc/persona-routes.md) explains the roles you can work in and the access each task needs.
-- [Bindings versions](reference/bindings.md) shows which bindings the packages use.
+- [Get started](get-started.md) connects a client and attempts one move.
+- [Concepts](concepts.md) introduces the terms used in the guides.
+- [Versions](versions.md) explains how the SDK, bindings, and world fit together.
 - [Migration](reference/migration.md) lists changed import paths and tool contracts.
 
 ## Build a player or NPC client
 
+- [Roles and access](guides/player-and-npc/persona-routes.md) explains the access each task needs.
 - [TypeScript SDK](guides/player-and-npc/typescript-sdk.md) covers world reads and actions.
 - [Player tools](guides/player-and-npc/README.md) explains how to call the player tool set.
 - [Player loop](guides/player-and-npc/player-loop.md) shows how to observe, act, and handle a refusal.
 
 ## Write worlds
 
+- [Authoring quick start](../packages/spellkave-world-author/docs/README.md) walks through a first authoring task.
 - [Authoring corpus](../packages/spellkave-world-author/docs/index.md) lists guides, examples, and troubleshooting.
 - [Write your first verb](../packages/spellkave-world-author/docs/getting-started-with-verbs.md) walks through an action you can add to a world.
 - [World author library](guides/write-worlds/world-author.md) covers bundles and manifest rows.
