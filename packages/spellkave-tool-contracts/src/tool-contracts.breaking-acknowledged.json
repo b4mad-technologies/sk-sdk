@@ -612,6 +612,145 @@
 			"to": "string",
 			"reason": "Publish exact u64 IDs as decimal strings in world events and player replies. Clients must read mover and addressee as strings to preserve IDs beyond the JavaScript safe integer range.",
 			"acknowledgedAt": "2026-12-01T18:06:14.475Z"
+		},
+		{
+			"tool": "spellkave_session_close",
+			"field": "parameters.properties.session_id.type",
+			"from": "number",
+			"to": "string",
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "spellkave_session_close",
+			"field": "parameters.properties.session_id.pattern",
+			"to": "^[0-9]+$",
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "spellkave_session_close",
+			"field": "parameters.properties.session_id.minimum",
+			"from": 0,
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "spellkave_session_move",
+			"field": "parameters.properties.session_id.type",
+			"from": "number",
+			"to": "string",
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "spellkave_session_move",
+			"field": "parameters.properties.session_id.pattern",
+			"to": "^[0-9]+$",
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "spellkave_session_move",
+			"field": "parameters.properties.session_id.minimum",
+			"from": 0,
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "rejected.required.outcome",
+			"from": false,
+			"to": true,
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "happened.required.outcome",
+			"from": false,
+			"to": true,
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "happened.properties.outcome.anyOf",
+			"to": [
+				{
+					"const": "accepted"
+				},
+				{
+					"const": "unobserved"
+				}
+			],
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "quiet.required.outcome",
+			"from": false,
+			"to": true,
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "undescribable.required.outcome",
+			"from": false,
+			"to": true,
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "undescribable.properties.outcome.anyOf",
+			"to": [
+				{
+					"const": "accepted"
+				},
+				{
+					"const": "unobserved"
+				}
+			],
+			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
+			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "reaction_window.properties.pending_id.pattern",
+			"to": "^[0-9]+$",
+			"reason": "Publish decimal-string constraints for the existing shared world-event IDs.",
+			"acknowledgedAt": "2026-12-01T22:11:39.166Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "speech_heard.properties.trace_id.pattern",
+			"to": "^[0-9]+$",
+			"reason": "Publish decimal-string constraints for the existing shared world-event IDs.",
+			"acknowledgedAt": "2026-12-01T22:11:39.166Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_addressed.properties.trace_id.pattern",
+			"to": "^[0-9]+$",
+			"reason": "Publish decimal-string constraints for the existing shared world-event IDs.",
+			"acknowledgedAt": "2026-12-01T22:11:39.166Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_departure.properties.trace_id.pattern",
+			"to": "^[0-9]+$",
+			"reason": "Publish decimal-string constraints for the existing shared world-event IDs.",
+			"acknowledgedAt": "2026-12-01T22:11:39.166Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_departure.properties.via_place_edge_id.pattern",
+			"to": "^[0-9]+$",
+			"reason": "Publish decimal-string constraints for the existing shared world-event IDs.",
+			"acknowledgedAt": "2026-12-01T22:11:39.166Z"
 		}
 	]
 }

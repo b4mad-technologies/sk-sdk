@@ -46,6 +46,11 @@
 					"type": "string",
 					"x-source": "server:contract/refusal-codes.json"
 				},
+				"host_code": {
+					"type": "string",
+					"description": "Code set by the local tool layer before dispatch; never a server code.",
+					"x-source": "derived"
+				},
 				"player_message": {
 					"anyOf": [
 						{
@@ -72,6 +77,7 @@
 			"required": [
 				"kind",
 				"admission",
+				"outcome",
 				"player_message",
 				"reason"
 			],
@@ -86,7 +92,14 @@
 					"x-source": "derived"
 				},
 				"outcome": {
-					"const": "accepted",
+					"anyOf": [
+						{
+							"const": "accepted"
+						},
+						{
+							"const": "unobserved"
+						}
+					],
 					"x-source": "derived"
 				},
 				"observation": {
@@ -162,6 +175,7 @@
 			},
 			"required": [
 				"kind",
+				"outcome",
 				"observation",
 				"spoken_by_player",
 				"reply",
@@ -189,6 +203,7 @@
 			},
 			"required": [
 				"kind",
+				"outcome",
 				"gap"
 			],
 			"additionalProperties": false,
@@ -202,7 +217,14 @@
 					"x-source": "derived"
 				},
 				"outcome": {
-					"const": "accepted",
+					"anyOf": [
+						{
+							"const": "accepted"
+						},
+						{
+							"const": "unobserved"
+						}
+					],
 					"x-source": "derived"
 				},
 				"keys": {
@@ -216,6 +238,7 @@
 			},
 			"required": [
 				"kind",
+				"outcome",
 				"keys"
 			],
 			"additionalProperties": false,

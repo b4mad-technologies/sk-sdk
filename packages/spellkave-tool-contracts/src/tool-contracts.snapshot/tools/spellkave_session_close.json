@@ -43,9 +43,9 @@
 				"description": "Original control observations for every Service participant you directly drive. Copy the observations from the decision snapshot; stale, missing or held observations refuse the whole close before any effects."
 			},
 			"session_id": {
-				"type": "number",
-				"description": "Session id to close.",
-				"minimum": 0
+				"type": "string",
+				"description": "Decimal session ID to close.",
+				"pattern": "^[0-9]+$"
 			},
 			"outcome": {
 				"type": "string",

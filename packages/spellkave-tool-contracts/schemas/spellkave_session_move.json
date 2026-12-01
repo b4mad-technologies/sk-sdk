@@ -8,9 +8,9 @@
 	],
 	"properties": {
 		"session_id": {
-			"type": "number",
-			"description": "Session id to advance.",
-			"minimum": 0,
+			"type": "string",
+			"description": "Decimal session ID to advance.",
+			"pattern": "^[0-9]+$",
 			"x-source": "derived"
 		},
 		"move_template_id": {
