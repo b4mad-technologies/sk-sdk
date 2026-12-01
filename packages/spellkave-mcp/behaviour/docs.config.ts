@@ -81,7 +81,15 @@ export default defineDocs({
 		"operate.feature",
 	],
 	design: ["src/runtime.ts", "src/gateway.ts", "src/http.ts", "src/tools.ts"],
-	readme: false,
+	readmeSections: () => [
+		{
+			title: "Gateway identity",
+			lines: [
+				"The `@spellkave/player-mcp/identity` entry owns gateway identity, authentication, rate limiting, and the world catalog.",
+				"See the [identity guide](docs/identity-guide.md) for the token-minting command and run `pnpm test:identity-behaviour` to exercise it against a local fake issuer.",
+			],
+		},
+	],
 	suite: [
 		"vitest.behaviour.config.ts",
 		"behaviour/steps.ts",

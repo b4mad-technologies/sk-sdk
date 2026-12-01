@@ -1,5 +1,6 @@
 // What @spellkave/behaviour tells its own document generator: it has no
-// behaviour suite of its own. Its package README is maintained by hand.
+// behaviour suite of its own (sk-dev and gates are its suites), so its README
+// is commands, design and unit tests only.
 
 import { defineDocs } from "../src/docs/config.ts";
 
@@ -22,7 +23,19 @@ export default defineDocs({
 		},
 	],
 	verbOf: (command) => command.match(/^behaviour-docs (readme|guide)\b/)?.[1] ?? command,
-	readme: false,
+	readmeSections: () => [
+		{
+			title: "Install from npm",
+			lines: [
+				"Install `@spellkave/behaviour` for the docs generator and standalone helpers.",
+				"For a Gherkin suite, install its runner peers alongside it.",
+				"",
+				"```sh",
+				"npm install -D @spellkave/behaviour vitest@^3.2.6 @vitest/runner@^3.2.6 quickpickle@1.11.2 allure-vitest@3.13.0",
+				"```",
+			],
+		},
+	],
 	design: [
 		"src/cli.ts",
 		"src/endpoint.ts",
