@@ -7,7 +7,11 @@
 			"from": [
 				{
 					"type": "object",
-					"required": ["target", "key", "value"],
+					"required": [
+						"target",
+						"key",
+						"value"
+					],
 					"properties": {
 						"target": {
 							"type": "string",
@@ -25,7 +29,11 @@
 				},
 				{
 					"type": "object",
-					"required": ["target", "key", "value"],
+					"required": [
+						"target",
+						"key",
+						"value"
+					],
 					"properties": {
 						"target": {
 							"type": "string",
@@ -37,7 +45,9 @@
 						},
 						"value": {
 							"type": "object",
-							"required": ["audience"],
+							"required": [
+								"audience"
+							],
 							"properties": {
 								"audience": {
 									"type": "string",
@@ -54,11 +64,18 @@
 				},
 				{
 					"type": "object",
-					"required": ["target", "key", "value"],
+					"required": [
+						"target",
+						"key",
+						"value"
+					],
 					"properties": {
 						"target": {
 							"type": "object",
-							"required": ["kind", "ref"],
+							"required": [
+								"kind",
+								"ref"
+							],
 							"properties": {
 								"kind": {
 									"type": "string",
@@ -101,7 +118,11 @@
 			"to": [
 				{
 					"type": "object",
-					"required": ["target", "key", "value"],
+					"required": [
+						"target",
+						"key",
+						"value"
+					],
 					"properties": {
 						"target": {
 							"type": "string",
@@ -119,7 +140,11 @@
 				},
 				{
 					"type": "object",
-					"required": ["target", "key", "value"],
+					"required": [
+						"target",
+						"key",
+						"value"
+					],
 					"properties": {
 						"target": {
 							"type": "string",
@@ -131,7 +156,9 @@
 						},
 						"value": {
 							"type": "object",
-							"required": ["audience"],
+							"required": [
+								"audience"
+							],
 							"properties": {
 								"audience": {
 									"type": "string",
@@ -152,11 +179,18 @@
 				},
 				{
 					"type": "object",
-					"required": ["target", "key", "value"],
+					"required": [
+						"target",
+						"key",
+						"value"
+					],
 					"properties": {
 						"target": {
 							"type": "object",
-							"required": ["kind", "ref"],
+							"required": [
+								"kind",
+								"ref"
+							],
 							"properties": {
 								"kind": {
 									"type": "string",
@@ -432,6 +466,73 @@
 			"to": 1,
 			"reason": "attach_map_layer no longer assumes a built-in asset module, source kind or licence posture: asset_module, source_kind and posture are required, non-empty caller inputs. A call that relied on the removed defaults must add the three fields; calls that already pass them are unchanged.",
 			"acknowledgedAt": "2026-11-26T22:24:53.945Z"
+		},
+		{
+			"tool": "spellkave_communicate",
+			"field": "parameters.required.target_ref",
+			"from": false,
+			"to": true,
+			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
+			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
+		},
+		{
+			"tool": "spellkave_communicate",
+			"field": "parameters.required.action_id",
+			"from": false,
+			"to": true,
+			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
+			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
+		},
+		{
+			"tool": "spellkave_communicate",
+			"field": "parameters.properties.target_id",
+			"from": {
+				"type": "string",
+				"description": "Typed target reference to communicate with — use an observed participant or location reference (e.g. 'entity:42'). The world authoritatively validates the attempt; a bare numeric id is ambiguous and may be rejected or misresolved.",
+				"minLength": 1
+			},
+			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
+			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
+		},
+		{
+			"tool": "spellkave_communicate",
+			"field": "parameters.properties.speech_act_id",
+			"from": {
+				"type": "string",
+				"description": "Speech-act identifier to perform.",
+				"minLength": 1
+			},
+			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
+			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
+		},
+		{
+			"tool": "spellkave_communicate",
+			"field": "parameters.properties.utterance",
+			"from": {
+				"type": "string",
+				"description": "Optional words to say. On acceptance they are delivered to the world as dispatch_text, echoed in the receipt, and may open the bounded reply window."
+			},
+			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
+			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.required.target_ref",
+			"from": false,
+			"to": true,
+			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
+			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.properties.target_id",
+			"from": {
+				"type": "string",
+				"description": "Typed target reference to manipulate — prefer target_ref from spellkave_manipulation_context when it is ready (e.g. 'entity:42', 'item:7'). Direct typed attempts remain allowed; the world authoritatively validates them. A bare numeric id is ambiguous (defaults to entity) and will misresolve a contained item's location, e.g. rejecting a self-targeted item use as out_of_range (#1838). A carried item is an item: target; the inventory handle 'i:7' is read as 'item:7'.",
+				"minLength": 1
+			},
+			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
+			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
 		}
 	]
 }

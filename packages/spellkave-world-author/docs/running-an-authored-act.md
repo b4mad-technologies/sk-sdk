@@ -88,8 +88,8 @@ same bounded PLAYER flow used during play:
 1. Read `spellkave_scene` and `spellkave_manipulation_context`.
 2. Use the context's independent disclosed action and target facts to compose
    one typed attempt. Disclosure is not an eligibility guarantee.
-3. Execute `spellkave_manipulate` with the authored `action_id` and `target_id`,
-   or `spellkave_communicate` with its speech-act id and utterance.
+3. Execute `spellkave_manipulate` with the authored `action_id` and `target_ref`,
+   or `spellkave_communicate` with `action_id`, `target_ref`, and optional `dispatch_text`.
 4. Re-read the relevant summary/detail
    surface (`spellkave_self_summary`, `spellkave_item_detail`,
    `spellkave_trace_detail`, or `spellkave_session_status`).

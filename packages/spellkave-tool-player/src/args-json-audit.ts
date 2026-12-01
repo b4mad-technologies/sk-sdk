@@ -4,7 +4,7 @@
 // `dm/creation/input/name` twice and learned only from Aldwin's next line
 // that the name was empty. This audit runs on the caller's raw blob before
 // dispatch and names the ignored keys on the receipt, beside a hint that
-// spoken or typed text travels as `spellkave_communicate`'s `utterance`.
+// spoken or typed text travels as `spellkave_communicate`'s `dispatch_text`.
 // Malformed JSON is reported as such (the manipulate composer already
 // rejects it as `malformed_args`; `spellkave_communicate` had swallowed it).
 import { MANIPULATION_ARGS_WIRE_KEYS } from "@spellkave/sdk";
@@ -37,7 +37,7 @@ export function auditArgsJson(argsJson: string | undefined): ArgsJsonAudit {
 export function ignoredArgsHint(ignoredKeys: readonly string[]): string {
 	return (
 		`args_json keys ${JSON.stringify(ignoredKeys)} are not read by the world and were dropped before dispatch. ` +
-		"Text an NPC should hear (a name, an answer) goes through spellkave_communicate's utterance, not an args_json field; " +
+		"Text an NPC should hear (a name, an answer) goes through spellkave_communicate's dispatch_text, not an args_json field; " +
 		`the keys the world reads are ${JSON.stringify(MANIPULATION_ARGS_WIRE_KEYS.filter((key) => key === key.toLowerCase()))}.`
 	);
 }

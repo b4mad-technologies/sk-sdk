@@ -83,8 +83,8 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				);
 			const utterance = "Existing utterance transport é.";
 			const utteranceRequest = {
-				target_id: `place_node:${b}/closed/root`,
-				speech_act_id: "core/act/break-seal",
+				target_ref: `place_node:${b}/closed/root`,
+				action_id: "core/act/break-seal",
 				utterance,
 			};
 			const communicated = await createCommunicateTool(context).execute(
@@ -105,7 +105,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 			// args-json-audit.test.ts; this journey observes real seal transitions.
 			const reason = "  Exact manipulate reason é.  ";
 			const request = {
-				target_id: `place_node:${b}/failed/root`,
+				target_ref: `place_node:${b}/failed/root`,
 				action_id: "core/act/break-seal",
 				args_json: JSON.stringify({ dispatch_text: reason }),
 			};
@@ -132,9 +132,9 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 			);
 			const deferredUtterance = "Retained tool utterance after reaction é.";
 			const deferredRequest = {
-				target_id: `place_node:${b}/late/root`,
-				speech_act_id: `${b}/windowed`,
-				utterance: deferredUtterance,
+				target_ref: `place_node:${b}/late/root`,
+				action_id: `${b}/windowed`,
+				dispatch_text: deferredUtterance,
 			};
 			// A caller requiring effect observation cannot treat the pre-commit
 			// Predicate as completion. Leave the real reaction window open while

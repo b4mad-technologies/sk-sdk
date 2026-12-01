@@ -17,7 +17,7 @@ is `personas/access`; reading it grants no world authority.
 
 ## PLAYER workflow
 
-Start with `spellkave_orient`. Read `spellkave_manipulation_context` for independent action and target facts, then attempt a typed target and action through `spellkave_manipulate`. Communication uses `spellkave_communicate` with an authored speech-act id, typed target, and optional utterance. Sensing uses `spellkave_sense_context` and a direct `spellkave_sense` attempt. These facts do not promise eligibility; the world validates each attempt.
+Start with `spellkave_orient`. Read `spellkave_manipulation_context` for independent action and target facts, then attempt a typed target and action through `spellkave_manipulate`. Communication uses `spellkave_communicate` with an authored `action_id`, typed `target_ref`, and optional `dispatch_text`. Sensing uses `spellkave_sense_context` and a direct `spellkave_sense` attempt. These facts do not promise eligibility; the world validates each attempt.
 
 Scene movement, detail inspection, reactions, and pagination retain their own opaque handles and cursors. Keep these within the revision and domain that produced them.
 

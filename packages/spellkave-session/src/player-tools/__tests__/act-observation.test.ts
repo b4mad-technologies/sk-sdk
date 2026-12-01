@@ -31,10 +31,10 @@ function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
 
 async function manipulate(
 	context: SpellkaveToolContext,
-	params: { target_id?: string; action_id?: string } = {},
+	params: { target_ref?: string; action_id?: string } = {},
 ) {
 	return toolByName(context, "spellkave_manipulate").execute("act", {
-		target_id: params.target_id ?? "item:9",
+		target_ref: params.target_ref ?? "item:9",
 		action_id: params.action_id ?? "core/inspect",
 	});
 }
@@ -297,7 +297,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			},
 		};
 		const result = await manipulate(context, {
-			target_id: "entity:10",
+			target_ref: "entity:10",
 			action_id: "srd/attack/melee",
 		});
 		const message = (result.details as { receipt: { manipulate: { player_message?: string } } })
@@ -402,7 +402,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			},
 		};
 		const result = await manipulate(context, {
-			target_id: "entity:10",
+			target_ref: "entity:10",
 			action_id: "srd/attack/melee",
 		});
 		expect(

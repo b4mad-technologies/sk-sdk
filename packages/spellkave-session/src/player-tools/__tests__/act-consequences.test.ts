@@ -190,7 +190,7 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 		};
 
 		const result = await toolByName(context, "spellkave_manipulate").execute("act", {
-			target_id: "entity:2",
+			target_ref: "entity:2",
 			action_id: "srd/attack/melee",
 			args_json: "{}",
 		});
@@ -267,7 +267,7 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 		};
 
 		const result = await toolByName(context, "spellkave_manipulate").execute("act", {
-			target_id: "entity:1",
+			target_ref: "entity:1",
 			action_id: "test/brace",
 			args_json: "{}",
 		});
@@ -314,7 +314,7 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 		};
 
 		const result = await toolByName(context, "spellkave_manipulate").execute("act", {
-			target_id: "entity:2",
+			target_ref: "entity:2",
 			action_id: "srd/attack/melee",
 			args_json: "{}",
 		});

@@ -581,13 +581,13 @@ export const ENTITY_BODY_PARAMS = Type.Object({
 export const ACTOR_PRINCIPALS_PARAMS = Type.Object({});
 
 export const COMMUNICATE_PARAMS = Type.Object({
-	target_id: Type.String({
+	target_ref: Type.String({
 		description:
 			"Typed target reference to communicate with — use an observed participant or location reference (e.g. 'entity:42'). The world authoritatively validates the attempt; a bare numeric id is ambiguous and may be rejected or misresolved.",
 		minLength: 1,
 	}),
-	speech_act_id: Type.String({ description: "Speech-act identifier to perform.", minLength: 1 }),
-	utterance: Type.Optional(
+	action_id: Type.String({ description: "Speech-act identifier to perform.", minLength: 1 }),
+	dispatch_text: Type.Optional(
 		Type.String({
 			description:
 				"Optional words to say. On acceptance they are delivered to the world as dispatch_text, echoed in the receipt, and may open the bounded reply window.",
@@ -596,7 +596,7 @@ export const COMMUNICATE_PARAMS = Type.Object({
 	args_json: Type.Optional(
 		Type.String({
 			description:
-				"Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. A prompt-bound answer (a speech_act_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context, e.g. dm/dialog/choice/2) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the answer with prompt_context_required.",
+				"Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. A prompt-bound answer (a action_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context, e.g. dm/dialog/choice/2) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the answer with prompt_context_required.",
 		}),
 	),
 });
@@ -644,7 +644,7 @@ export const MANIPULATE_PARAMS = Type.Object({
 	...AS_BODY_PARAMS,
 	...ORIGINAL_CONTROL_TOKEN,
 
-	target_id: Type.String({
+	target_ref: Type.String({
 		description:
 			"Typed target reference to manipulate — prefer target_ref from spellkave_manipulation_context when it is ready (e.g. 'entity:42', 'item:7'). Direct typed attempts remain allowed; the world authoritatively validates them. A bare numeric id is ambiguous (defaults to entity) and will misresolve a contained item's location, e.g. rejecting a self-targeted item use as out_of_range (#1838). A carried item is an item: target; the inventory handle 'i:7' is read as 'item:7'.",
 		minLength: 1,

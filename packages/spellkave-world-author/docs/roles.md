@@ -386,7 +386,7 @@ contains exact installed CLI arguments, shared-tool requests and independent
 audit assertions. The installed CLI ran outside the checkout with the warden's
 retained credential; the publisher supplied setup and the independent audit,
 not the acting credential. `spellkave_manipulate` carries the reason in
-`args_json`; the existing `spellkave_communicate` utterance fold reaches the same
+`args_json`; the existing `spellkave_communicate` `dispatch_text` parameter reaches the same
 transport and preserves its normalized text through a real reaction. No reason
 field is added to either tool contract.
 

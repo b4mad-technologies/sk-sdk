@@ -63,8 +63,8 @@ for (const verb of verbs) {
 		const x = fixture(status);
 		const request =
 			verb === "manipulate"
-				? { target_id: "entity:2", action_id: "lab/act", args_json: "{}" }
-				: { target_id: "entity:2", speech_act_id: "lab/act", utterance: "Wait for my signal." };
+				? { target_ref: "entity:2", action_id: "lab/act", args_json: "{}" }
+				: { target_ref: "entity:2", action_id: "lab/act", dispatch_text: "Wait for my signal." };
 		const result = await x.map[verb].execute("uncertain", request);
 		expect(x.manipulate).toHaveBeenCalledOnce();
 		expect(result.details).toMatchObject({
@@ -90,8 +90,8 @@ for (const verb of verbs) {
 		const x = fixture("rejected");
 		const request =
 			verb === "manipulate"
-				? { target_id: "entity:2", action_id: "lab/act", args_json: "{}" }
-				: { target_id: "entity:2", speech_act_id: "lab/act", utterance: "Wait for my signal." };
+				? { target_ref: "entity:2", action_id: "lab/act", args_json: "{}" }
+				: { target_ref: "entity:2", action_id: "lab/act", dispatch_text: "Wait for my signal." };
 		const result = await x.map[verb].execute("refused", request);
 		expect(result.details).toMatchObject({
 			receipt: {

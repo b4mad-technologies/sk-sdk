@@ -788,19 +788,9 @@ function actOutcome(verbStatus: string): "accepted" | "rejected" | "unobserved" 
 	return "unobserved"; // unobserved_timeout / unobserved_no_provenance / unobservable
 }
 
-/** #1923 (extended by the carry_dispatch_text gap fix): fold
- * `spellkave_communicate`'s dedicated `utterance` param into the opaque
- * `args_json` blob forwarded to `r_manipulate`, under a `dispatch_text` key —
- * the kernel-wire vocabulary `ManipulationArgs.dispatch_text` reads back out
- * (ADR-0021 naming rule: the kernel mints no domain vocabulary; `utterance`
- * stays a tool-boundary word, translated here, never carried past this
- * function). Still 1:1-forwarded like every other args_json field (Patterns
- * §4's "server-controlled" rule), just no longer requiring the caller to
- * hand-author the JSON shape for the one field that matters for a
- * communicate call. Malformed caller JSON in `args_json` falls back to an
- * empty base rather than rejecting the whole dispatch — the text still
- * needs to reach r_manipulate even if the rest of the blob was junk. */
-function withUtterance(argsJson: string | undefined, utterance: string | undefined): string {
+/** Insert the dedicated communicate text into the reducer argument blob.
+ * Malformed caller JSON is treated as an empty base when text is supplied. */
+function withDispatchText(argsJson: string | undefined, utterance: string | undefined): string {
 	if (utterance === undefined) return argsJson ?? "{}";
 	let base: Record<string, unknown> = {};
 	if (argsJson !== undefined && argsJson.trim() !== "") {
@@ -2639,7 +2629,7 @@ function utteranceRequiredHint(actionId: string, keys: readonly string[]): strin
 	return (
 		`args_json keys ${JSON.stringify(keys)} name input fields of '${actionId}' whose channel is "utterance": ` +
 		"the world reads their value from what you SAY. Send spellkave_communicate with " +
-		`speech_act_id '${actionId}' and the value as utterance (plain text for one field, ` +
+		`action_id '${actionId}' and the value as dispatch_text (plain text for one field, ` +
 		"or a JSON object keyed by field name for several); leave args_json empty."
 	);
 }
@@ -3034,7 +3024,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 	schema: COMMUNICATE_PARAMS,
 	run: async (context, params) => {
 		const { act, actorId } = requireActorId(context);
-		const targetScope = params.target_id === "world" ? "world" : "entity";
+		const targetScope = params.target_ref === "world" ? "world" : "entity";
 		if (
 			targetScope !== "world" &&
 			context.worldEvents !== undefined &&
@@ -3055,7 +3045,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 					successOnProvenance: true,
 				}).manipulate,
 		);
-		const utterance = params.utterance?.trim() || undefined;
+		const utterance = params.dispatch_text?.trim() || undefined;
 		// sk-jay0.1.46: a malformed blob used to fall through as `{}` and come
 		// back from the server as an unclassified rejection with no detail.
 		const argsAudit = auditArgsJson(params.args_json);
@@ -3080,7 +3070,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 			const utteranceKeys = utteranceChannelKeys(
 				currentDb(context),
 				actorId,
-				params.speech_act_id,
+				params.action_id,
 				params.args_json,
 			);
 			if (utteranceKeys.length > 0) {
@@ -3089,16 +3079,16 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 						status: "rejected" as const,
 						verb_class: "communicate",
 						outcome: "utterance_required",
-						reason: `'${params.speech_act_id}' reads ${JSON.stringify(utteranceKeys)} from the utterance, and none was given.`,
+						reason: `'${params.action_id}' reads ${JSON.stringify(utteranceKeys)} from the utterance, and none was given.`,
 					},
-					tool_hint: utteranceRequiredHint(params.speech_act_id, utteranceKeys),
+					tool_hint: utteranceRequiredHint(params.action_id, utteranceKeys),
 				});
 			}
 		}
 		const communicateResult = await manipulate(
-			params.target_id,
-			params.speech_act_id,
-			withUtterance(params.args_json, utterance),
+			params.target_ref,
+			params.action_id,
+			withDispatchText(params.args_json, utterance),
 			() => false,
 			() => null,
 		);
@@ -3106,7 +3096,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 		const communicateConsequences = accepted
 			? shapeConsequences({}, worldEventCoordinator(context, actorId))
 			: {};
-		const targetEntityId = resolveEntityId(currentDb(context), asEntityRef(params.target_id));
+		const targetEntityId = resolveEntityId(currentDb(context), asEntityRef(params.target_ref));
 		const answeredOccurrence = answeredPromptOccurrence(params.args_json);
 		const replyClock = context.worldEvents?.replyClock ?? realReplyWindowClock;
 		const replyStartedAt = replyClock.now();
@@ -3126,7 +3116,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 			accepted &&
 			answeredOccurrence === undefined &&
 			utterance !== undefined &&
-			speechActHasInputForm(currentDb(context), actorId, params.speech_act_id);
+			speechActHasInputForm(currentDb(context), actorId, params.action_id);
 		const nextPrompt =
 			accepted &&
 			(answeredOccurrence !== undefined || inputFormAnswer) &&
@@ -3149,7 +3139,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 			...buildActObservation(
 				communicateResult.status,
 				accepted && utterance !== undefined ? `You say: "${utterance}"` : null,
-				"No spoken utterance was supplied (pass `utterance` to speak aloud); communicate outcomes carry no authored per-action narrative otherwise.",
+				"No spoken utterance was supplied (pass `dispatch_text` to speak aloud); communicate outcomes carry no authored per-action narrative otherwise.",
 			),
 			conversation: buildConversationResult(accepted, accepted ? (utterance ?? null) : null, reply),
 			...communicateConsequences,
@@ -3321,7 +3311,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 	schema: MANIPULATE_PARAMS,
 	run: async (context, params) => {
 		context = await steeringContext(context, params);
-		params = { ...params, target_id: carriedItemTarget(params.target_id) };
+		params = { ...params, target_ref: carriedItemTarget(params.target_ref) };
 		const { act, actorId } = requireActorId(context);
 		// ADR-0139 migration path: when the caller has a complete factored
 		// context for this exact action and disclosed target, use its mpc token
@@ -3331,7 +3321,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		const manipulationContext = readManipulationContext(currentDb(context), actorId);
 		const factored = composeFactoredManipulationAttempt(manipulationContext, {
 			action_id: params.action_id,
-			target_ref: params.target_id,
+			target_ref: params.target_ref,
 			args_json: params.args_json,
 			...(params.participant_context === undefined
 				? {}
@@ -3355,7 +3345,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 				},
 			});
 		}
-		const targetId = factored.status === "not_assessed" ? factored.target_ref : params.target_id;
+		const targetId = factored.status === "not_assessed" ? factored.target_ref : params.target_ref;
 		const actionId = factored.status === "not_assessed" ? factored.action_id : params.action_id;
 		const argsJson =
 			factored.status === "not_assessed" ? factored.args_json : (params.args_json ?? "{}");
