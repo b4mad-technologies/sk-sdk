@@ -1,5 +1,7 @@
 export {
 	type ActPlayerResult,
+	SHARED_FAILURE_KINDS,
+	UNCONFIRMED_OUTCOME_MESSAGE,
 	classifyActResult,
 	renderActResultLine,
 } from "./act-result.ts";

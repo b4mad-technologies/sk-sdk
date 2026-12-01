@@ -22,6 +22,7 @@ import {
 	unacknowledgedBreakingChanges,
 } from "../src/contract-guard.ts";
 import { TOOL_CONTRACTS, TOOL_ROLE_ROSTERS } from "../src/metadata.ts";
+import { computeSharedSchemaChanges } from "./shared-schema-compat.ts";
 import { readSnapshotAtCommit } from "./git-baseline.ts";
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -54,7 +55,10 @@ function main(): void {
 		return;
 	}
 	const current = captureSnapshot(TOOL_CONTRACTS, TOOL_ROLE_ROSTERS);
-	const breakingChanges = computeBreakingChanges(previous, current);
+	const breakingChanges = [
+		...computeBreakingChanges(previous, current),
+		...computeSharedSchemaChanges(baseCommit),
+	];
 	if (breakingChanges.length === 0) {
 		console.log(`check-contract-compat: no breaking changes against merge base ${baseCommit}.`);
 		return;

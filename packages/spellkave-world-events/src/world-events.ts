@@ -136,7 +136,7 @@ export interface SpeechHeardEvent {
 	 * `srd/speak-aloud`) — a genuinely absent key, not a known-but-unaddressed
 	 * `null`.
 	 */
-	addressee?: number | null;
+	addressee?: string | null;
 	/**
 	 * A name only when the hearer can currently perceive the addressee — same
 	 * "honest absence, never fabricated" rule as `inscribed_by_name`. Present
@@ -172,7 +172,7 @@ export interface TraceAddressedEvent {
 	 */
 	inscribed_at: number;
 	/** The entity id the payload named as addressee (payload, not routing). */
-	addressee: number;
+	addressee: string;
 	/** A name only when this actor can currently perceive the addressee. */
 	addressee_name: string | null;
 	/**
@@ -212,7 +212,7 @@ export interface TraceDepartureEvent {
 	 *  specific vocabulary match on this; this package never does. */
 	trace_kind: string;
 	/** Entity id of the body that left (payload `mover`). */
-	mover: number;
+	mover: string;
 	/**
 	 * A name only when this actor can currently perceive the mover — the same
 	 * "honest absence, never fabricated" rule as `SpeechHeardEvent`'s
@@ -223,7 +223,7 @@ export interface TraceDepartureEvent {
 	/** The node the departure was inscribed at — the node LEFT. Equal to
 	 *  `location_ref`, named for the consumer that reads it as a place. */
 	from_place_node_id: string;
-	/** The place edge taken, as the payload's opaque string handle. */
+	/** The place edge taken, as a decimal string. */
 	via_place_edge_id: string;
 	/** The exit's label as the kernel knew it (a pose-derived direction).
 	 *  Empty string when the world could not derive one. */

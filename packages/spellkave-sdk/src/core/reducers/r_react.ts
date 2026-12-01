@@ -104,6 +104,7 @@ export async function rReactWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			pending_id: pendingId,
 			response_intent: responseIntent,

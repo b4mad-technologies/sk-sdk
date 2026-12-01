@@ -169,7 +169,7 @@ function constValues(node: Record<string, unknown>): unknown[] | null {
 	return null;
 }
 
-function compareSchemaNode(
+export function compareSchemaNode(
 	tool: string,
 	path: string,
 	previous: Record<string, unknown>,

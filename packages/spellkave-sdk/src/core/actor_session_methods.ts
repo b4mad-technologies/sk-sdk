@@ -1,5 +1,5 @@
 import type { SnapshotDb } from "../connection";
-import { observeReducerAttempt } from "../provenance";
+import { observeReducerAttempt, reducerRefusalCode } from "../provenance";
 import type {
 	ActorClientReducers,
 	RAdvanceTurnFn,
@@ -96,7 +96,11 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 				},
 			});
 			if (result.status === "success") return { status: "success", sessionId };
+			const failureKind = result.status === "rejected" ? result.provenance?.failure_kind : undefined;
 			return {
+				...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
+				...(failureKind ? { failure_kind: failureKind } : {}),
+				...(result.status === "rejected" ? {} : { unobserved: true as const }),
 				status: "rejected",
 				sessionId,
 				reason:
@@ -109,7 +113,13 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 			await rAdvanceTurn({ sessionId });
 			return { status: "success", sessionId };
 		} catch (err) {
-			return { status: "rejected", sessionId, reason: String(err) };
+			const refusalCode = reducerRefusalCode(err);
+			return {
+				status: "rejected",
+				sessionId,
+				reason: String(err),
+				...(refusalCode === undefined ? {} : { refusal_code: refusalCode }),
+			};
 		}
 	};
 

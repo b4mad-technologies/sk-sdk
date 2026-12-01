@@ -1,5 +1,6 @@
 // Keep one builder per session. Its first call establishes a snapshot baseline.
 
+import { isTraceU64 } from "../core/readers/trace_payload";
 import {
 	isCausedByActor as runtimeIsCausedByActor,
 	type WorldEvent,
@@ -365,7 +366,7 @@ export function createWorldEventBuilder(
 	}
 
 	/** The `speech_heard` snapshot's exact mirror for NON-text addressed rows:
-	 * a payload object with a finite numeric `addressee` and no string `text`.
+	 * a payload object with a decimal `addressee` and no string `text`.
 	 * The two snapshots partition the perceivable rows this builder reports —
 	 * a row carrying both keys belongs to `textCarryingTraceSnapshot` only. */
 	function addressedTraceSnapshot(currentDb: SnapshotDb): Map<string, TraceRow> {
@@ -379,7 +380,7 @@ export function createWorldEventBuilder(
 	}
 
 	/** The third and last snapshot of the trace family: a payload with neither
-	 * `text` nor `addressee`, carrying a numeric `mover` and a string
+	 * `text` nor `addressee`, carrying a decimal `mover` and a string
 	 * `via_place_edge_id` — a `core/departure` row. Ordered AFTER the other
 	 * two on purpose (module header): the three predicates are applied in one
 	 * fixed sequence so a row can land in at most one snapshot. */
@@ -743,15 +744,7 @@ export function createWorldEventBuilder(
 				typeof payload.action_id === "string" && payload.action_id.length > 0
 					? payload.action_id
 					: undefined;
-			// `srd/speech`'s schema (`speech-and-traces.md`) declares `addressee`
-			// as an optional integer — present only on addressee-anchored chains
-			// (`srd/speak-to`, telepathy), absent on broadcast/self-shaped speech.
-			// A present-but-non-finite value is treated the same as absent rather
-			// than surfaced as a bogus id.
-			const addressee =
-				typeof payload.addressee === "number" && Number.isFinite(payload.addressee)
-					? payload.addressee
-					: undefined;
+			const addressee = isTraceU64(payload.addressee) ? payload.addressee : undefined;
 			events.push({
 				kind: "speech_heard",
 				trace_id: traceId,
@@ -768,7 +761,7 @@ export function createWorldEventBuilder(
 				// hearer currently perceives the addressee (`nameOf` is the SAME
 				// scene-projection lookup, just keyed by the addressee's id).
 				...(addressee !== undefined
-					? { addressee, addressee_name: nameOf(String(addressee)) }
+					? { addressee, addressee_name: nameOf(addressee) }
 					: {}),
 				inscribed_at: row.inscribed_at,
 				location_kind: row.location_kind,
@@ -797,7 +790,7 @@ export function createWorldEventBuilder(
 				continue;
 			}
 			const payload = row.payload as Record<string, unknown>;
-			const addressee = payload.addressee as number;
+			const addressee = payload.addressee as string;
 			// sk-jay0.1.8.63.40: `label` is the one well-known, generic payload
 			// key this builder reads out of an otherwise payload-blind trace
 			// (`@spellkave/world-events`'s `TraceAddressedEvent.label` doc
@@ -816,8 +809,8 @@ export function createWorldEventBuilder(
 				inscribed_by_name: nameOf(row.inscribed_by),
 				inscribed_at: row.inscribed_at,
 				addressee,
-				addressee_name: nameOf(String(addressee)),
-				addressed_at_self: entityIdText !== undefined && String(addressee) === entityIdText,
+				addressee_name: nameOf(addressee),
+				addressed_at_self: entityIdText !== undefined && addressee === entityIdText,
 				...(label !== undefined ? { label } : {}),
 				location_kind: row.location_kind,
 				location_ref: row.location_ref,
@@ -849,7 +842,7 @@ export function createWorldEventBuilder(
 				continue;
 			}
 			const payload = row.payload as {
-				mover: number;
+				mover: string;
 				via_place_edge_id: string;
 				exit_label?: unknown;
 			};
@@ -858,7 +851,7 @@ export function createWorldEventBuilder(
 				trace_id: traceId,
 				trace_kind: row.kind,
 				mover: payload.mover,
-				mover_name: nameOf(String(payload.mover)),
+				mover_name: nameOf(payload.mover),
 				from_place_node_id: row.location_ref,
 				via_place_edge_id: payload.via_place_edge_id,
 				// Payload-declared but not part of the discriminator: an
@@ -1013,7 +1006,7 @@ function hasTextPayload(payload: unknown): payload is { text: string } {
 	);
 }
 
-/** Type guard: `payload` is a JSON object carrying a finite numeric `mover`
+/** Type guard: `payload` is a JSON object carrying a decimal `mover`
  * AND a string `via_place_edge_id` — the kernel-written structural keys of a
  * `core/departure` row, the third sibling of `hasTextPayload` /
  * `hasAddresseePayload`. BOTH keys are required: one alone is not this
@@ -1021,22 +1014,22 @@ function hasTextPayload(payload: unknown): payload is { text: string } {
  * reported as a departure with an empty exit. */
 function hasDeparturePayload(
 	payload: unknown,
-): payload is { mover: number; via_place_edge_id: string } {
+): payload is { mover: string; via_place_edge_id: string } {
 	if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return false;
 	const { mover, via_place_edge_id: edge } = payload as {
 		mover?: unknown;
 		via_place_edge_id?: unknown;
 	};
-	return typeof mover === "number" && Number.isFinite(mover) && typeof edge === "string";
+	return isTraceU64(mover) && isTraceU64(edge);
 }
 
-/** Type guard: `payload` is a JSON object carrying a finite numeric
+/** Type guard: `payload` is a JSON object carrying a decimal
  * `addressee` key — the kernel-level `carry_addressee` discriminator, the
- * structural sibling of `hasTextPayload`. A present-but-non-finite value is
+ * structural sibling of `hasTextPayload`. An invalid id is
  * treated as absent rather than surfaced as a bogus id. Arrays are rejected:
  * an inscribed payload is an object or it is not this contract. */
-function hasAddresseePayload(payload: unknown): payload is { addressee: number } {
+function hasAddresseePayload(payload: unknown): payload is { addressee: string } {
 	if (payload === null || typeof payload !== "object" || Array.isArray(payload)) return false;
 	const addressee = (payload as { addressee?: unknown }).addressee;
-	return typeof addressee === "number" && Number.isFinite(addressee);
+	return isTraceU64(addressee);
 }

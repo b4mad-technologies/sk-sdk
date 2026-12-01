@@ -111,11 +111,11 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 			kind: "trace_addressed",
 			trace_id: "20",
 			trace_kind: "test/adventure/trace/companion_command",
-			payload: { command: "hold", addressee: 1 },
+			payload: { command: "hold", addressee: "1" },
 			inscribed_by: "3",
 			inscribed_by_name: "Guard",
 			inscribed_at: 20,
-			addressee: 1,
+			addressee: "1",
 			// sk-jay0.1.8.63.40: the observer (actor "1") IS the addressee here.
 			addressed_at_self: true,
 			location_kind: "place_node",
@@ -238,7 +238,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(26n, JSON.stringify({ command: "hold" })));
-		traceRows.push(traceRow(27n, JSON.stringify({ command: "hold", addressee: "1" })));
+		traceRows.push(traceRow(27n, JSON.stringify({ command: "hold", addressee: "hero" })));
 		traceRows.push(traceRow(28n, JSON.stringify([{ addressee: 1 }])));
 		traceRows.push(traceRow(29n, JSON.stringify(null)));
 

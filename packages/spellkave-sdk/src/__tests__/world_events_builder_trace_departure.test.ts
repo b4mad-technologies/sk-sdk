@@ -111,7 +111,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 			kind: "trace_departure",
 			trace_id: "30",
 			trace_kind: "core/departure",
-			mover: 3,
+			mover: "3",
 			mover_name: "Guard",
 			from_place_node_id: "inn",
 			via_place_edge_id: "18",
@@ -209,11 +209,31 @@ describe("createWorldEventBuilder — trace_departure", () => {
 		// array; and a null payload.
 		traceRows.push(traceRow(40n, JSON.stringify({ mover: 3 })));
 		traceRows.push(traceRow(41n, JSON.stringify({ via_place_edge_id: "18" })));
-		traceRows.push(traceRow(42n, JSON.stringify({ mover: "3", via_place_edge_id: "18" })));
+		traceRows.push(traceRow(42n, JSON.stringify({ mover: "guard", via_place_edge_id: "18" })));
 		traceRows.push(traceRow(43n, JSON.stringify({ mover: 3, via_place_edge_id: 18 })));
 		traceRows.push(traceRow(44n, JSON.stringify([{ mover: 3, via_place_edge_id: "18" }])));
 		traceRows.push(traceRow(45n, JSON.stringify(null)));
 
 		expect(builder.diffAndAdvance()).toHaveLength(0);
 	});
+});
+
+it("preserves u64 identity from the server payload through event JSON", () => {
+	const traceRows: Record<string, unknown>[] = [];
+	const builder = primedBuilder(traceRows);
+	traceRows.push(traceRow(46n, '{"mover":9007199254740993,"via_place_edge_id":"18446744073709551615"}'));
+	traceRows.push(traceRow(47n, '{"addressee":9007199254740995,"command":"hold"}'));
+	const events = JSON.parse(JSON.stringify(builder.diffAndAdvance()));
+	expect(events).toEqual(expect.arrayContaining([
+		expect.objectContaining({
+			kind: "trace_departure",
+			mover: "9007199254740993",
+			via_place_edge_id: "18446744073709551615",
+		}),
+		expect.objectContaining({
+			kind: "trace_addressed",
+			addressee: "9007199254740995",
+			payload: { addressee: "9007199254740995", command: "hold" },
+		}),
+	]));
 });

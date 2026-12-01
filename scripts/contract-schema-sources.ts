@@ -1,3 +1,5 @@
+export type FieldSources = Record<string, string | readonly string[]>;
+
 // Keys identify published fields, independent of their source column names.
 // Generation fails if a pinned field disappears or is renamed.
 const trace = {
@@ -19,7 +21,7 @@ const resource = {
 	new_value: "visible_event_resource_delta.new_value",
 };
 
-export const worldEventSources: Record<string, Record<string, string>> = {
+export const worldEventSources: Record<string, FieldSources> = {
 	session_lifecycle: {
 		session_id: "visible_session.session_id",
 		"participants[]": "visible_session_participant.actor_id",
@@ -81,7 +83,7 @@ const manipulate = {
 	action_id: "r_manipulate.action_id",
 };
 
-export const toolParameterSources: Record<string, Record<string, string>> = {
+export const toolParameterSources: Record<string, FieldSources> = {
 	spellkave_move: { edge_id: "r_move.edge_id" },
 	spellkave_manipulate: {
 		...manipulate,
@@ -95,5 +97,32 @@ export const toolParameterSources: Record<string, Record<string, string>> = {
 	spellkave_react_option: {
 		response_intent: "r_react.response_intent",
 		selected_draw_index: "r_react.selected_draw_index",
+	},
+};
+
+// These projections are tool result rows. Their containing tool envelopes
+// carry pagination and status fields independently of the shared facts.
+export const toolResultRowSources = {
+	"compact-self-state": {
+		state_id: "owned_object_state.state_id",
+		display_name: ["resource_definition.display_name", "owned_object_state.state_id"],
+	},
+	"self-identity-row": {
+		tag: ["visible_entity_tag.tag", "entity_definition_tag.tag"],
+		prefix: "tag_value_definition.prefix",
+		description: "tag_value_definition.description",
+	},
+	"manipulation-target-row": {
+		target_ref: "visible_manipulation_observed_target.target_ref",
+		"tags[]": ["visible_entity_tag.tag", "entity_definition_tag.tag"],
+		"niche_ids[]": "visible_manipulation_observed_target.niche_ids",
+		target_fact_id: "visible_manipulation_observed_target.target_fact_id",
+	},
+} satisfies Record<string, FieldSources>;
+
+export const actResultSources: Record<string, FieldSources> = {
+	rejected: {
+		failure_kind: "evaluation_provenance.failure_kind",
+		refusal_code: "contract/refusal-codes.json",
 	},
 };

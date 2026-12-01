@@ -24,12 +24,12 @@ const base: SpeechHeardEvent = {
 
 describe("renderWorldEventLine — speech_heard addressee clause", () => {
 	it("names a perceived addressee", () => {
-		const event: SpeechHeardEvent = { ...base, addressee: 2, addressee_name: "Mira" };
+		const event: SpeechHeardEvent = { ...base, addressee: "2", addressee_name: "Mira" };
 		expect(renderWorldEventLine(event)).toBe('🌍 Aldwin says to Mira: "Well met, traveler."');
 	});
 
 	it("says 'to someone' for a known but unperceived addressee, never fabricating a name", () => {
-		const event: SpeechHeardEvent = { ...base, addressee: 99, addressee_name: null };
+		const event: SpeechHeardEvent = { ...base, addressee: "99", addressee_name: null };
 		expect(renderWorldEventLine(event)).toBe('🌍 Aldwin says to someone: "Well met, traveler."');
 	});
 
@@ -42,7 +42,7 @@ describe("renderWorldEventLine — speech_heard addressee clause", () => {
 			...base,
 			inscribed_by: "9",
 			inscribed_by_name: null,
-			addressee: 2,
+			addressee: "2",
 			addressee_name: "Mira",
 		};
 		expect(renderWorldEventLine(event)).toBe(

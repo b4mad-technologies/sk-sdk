@@ -12,7 +12,7 @@ const base: TraceDepartureEvent = {
 	kind: "trace_departure",
 	trace_id: "42",
 	trace_kind: "core/departure",
-	mover: 7,
+	mover: "7",
 	mover_name: "Aldwin",
 	from_place_node_id: "inn/common_room",
 	via_place_edge_id: "18",
