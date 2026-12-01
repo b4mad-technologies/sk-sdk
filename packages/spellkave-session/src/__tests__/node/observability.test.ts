@@ -11,7 +11,7 @@ import {
 } from "@spellkave/agent-observability";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SessionBinding } from "../../spellkave-session/src/binding.ts";
+import type { SessionBinding } from "../../binding.ts";
 import {
 	createSessionCausalTelemetry,
 	createSessionRunObserver,
@@ -26,8 +26,8 @@ import {
 	SESSION_METRICS_SERVICE_NAME,
 	SESSION_RUN_DRIVER,
 	sessionRunArtifactPath,
-} from "../../spellkave-session/src/node/observability.ts";
-import { runEventsPath } from "../../spellkave-session/src/node/paths.ts";
+} from "../../node/observability.ts";
+import { runEventsPath } from "../../node/paths.ts";
 
 const binding: SessionBinding = {
 	url: "http://127.0.0.1:3000",

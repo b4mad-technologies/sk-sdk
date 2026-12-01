@@ -6,14 +6,14 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SessionBinding } from "../../spellkave-session/src/binding.ts";
+import type { SessionBinding } from "../../binding.ts";
 import {
 	DAEMON_ENV,
 	ensureDaemon,
 	probeSocket,
 	type SpawnDaemonFn,
 	type SpawnedProcessLike,
-} from "../../spellkave-session/src/node/spawn.ts";
+} from "../../node/spawn.ts";
 
 function fakeSpawnFn() {
 	return vi.fn<SpawnDaemonFn>(() => ({ unref: () => {} }));

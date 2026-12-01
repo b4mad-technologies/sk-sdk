@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Type } from "typebox";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SessionBinding } from "../../spellkave-session/src/binding.ts";
+import type { SessionBinding } from "../../binding.ts";
 import {
 	attachSessionDaemon,
 	requireSessionResult,
@@ -15,8 +15,8 @@ import {
 	SessionDaemonResponseError,
 	SessionDaemonTransportError,
 	sendSessionRequest,
-} from "../../spellkave-session/src/node/client.ts";
-import { type InvokableTool, serveDaemon } from "../../spellkave-session/src/node/daemon.ts";
+} from "../../node/client.ts";
+import { type InvokableTool, serveDaemon } from "../../node/daemon.ts";
 
 const binding: SessionBinding = {
 	url: "http://127.0.0.1:3000",
@@ -41,7 +41,7 @@ describe("SessionDaemonClient", () => {
 			ok: false,
 			error: { code: "bad_request", message: "malformed request frame" },
 		});
-		const { PLAYER_TOOL_NAMES } = await import("../../spellkave-tool-contracts/src/index.ts");
+		const { PLAYER_TOOL_NAMES } = await import("@spellkave/tool-contracts");
 		expect(await client.toolNames()).toEqual({ id: 9, ok: true, result: PLAYER_TOOL_NAMES });
 		vi.mocked(client.request).mockResolvedValue({
 			id: 10,
