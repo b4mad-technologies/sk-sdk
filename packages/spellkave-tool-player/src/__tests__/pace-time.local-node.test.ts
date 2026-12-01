@@ -1,3 +1,4 @@
+import { invokeLiveReducer, readLiveRows } from "@spellkave/sdk";
 /** Ordered AUTH-40 journey; each behavioral case retains Vitest's default ceiling. */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -173,10 +174,13 @@ describe.skipIf(
 		publisher = await connectTestWorld({ token, readerManifests: [manifest] });
 		worlds.push(publisher);
 		await ensureWorldAuthority(publisher);
-		await publisher.conn.reducers.pauseTick({});
-		await publisher.conn.reducers.setTickIntervalBounds({ minimum: 1n, maximum: 86400n });
-		await publisher.conn.reducers.setTickIntervalSecs({ seconds: 5n });
-		await publisher.conn.reducers.setEventRetentionLimit({ limit: 100 });
+		await invokeLiveReducer(publisher.conn, "pauseTick", {});
+		await invokeLiveReducer(publisher.conn, "setTickIntervalBounds", {
+			minimum: 1n,
+			maximum: 86400n,
+		});
+		await invokeLiveReducer(publisher.conn, "setTickIntervalSecs", { seconds: 5n });
+		await invokeLiveReducer(publisher.conn, "setEventRetentionLimit", { limit: 100 });
 		const callers: TestWorld[] = [];
 		for (let index = 0; index < 2; index++) {
 			const world = await connectTestWorld({ token: null, readerManifests: [manifest] });
@@ -207,7 +211,7 @@ describe.skipIf(
 		const t = createPaceTimeTools({ connection: first.conn })[0];
 		if (!t) throw new Error("timekeeper absent");
 		tool = t;
-		const binding = [...first.conn.db.visibleRoleBinding.iter()].find(
+		const binding = readLiveRows(first.conn, "visibleRoleBinding").find(
 			(b) => b.subject === first.identity && b.roleId === "timekeeper",
 		);
 		if (!binding) throw new Error("presence absent");
@@ -216,7 +220,7 @@ describe.skipIf(
 	it("AUTH-40-01 names the presence, records exact steps and survives a hundred ticks", async () => {
 		const paused = await call("pause");
 		expect(paused.details.paused).toBe(true);
-		const detail = [...publisher.conn.db.visibleEventPaceTime.iter()].find(
+		const detail = readLiveRows(publisher.conn, "visibleEventPaceTime").find(
 			(e) => e.eventId === BigInt(paused.details.event_id),
 		);
 		expect(detail?.pacerBodyEntityId).toBe(presence);
@@ -231,11 +235,11 @@ describe.skipIf(
 		const ownStatus = clockStatus(true);
 		expect(ownStatus.paused).toBe(true);
 		expect(ownStatus.last_pacer).toBeNull();
-		const tick = [...publisher.conn.db.worldTime.iter()][0]?.tick ?? 0n;
-		const prior = new Set([...publisher.conn.db.visibleWorldEvent.iter()].map((e) => e.id));
+		const tick = readLiveRows(publisher.conn, "worldTime")[0]?.tick ?? 0n;
+		const prior = new Set(readLiveRows(publisher.conn, "visibleWorldEvent").map((e) => e.id));
 		const stepped = await call("step", { ticks: 3 });
 		expect(stepped.details.tick).toBe(String(tick + 3n));
-		const additions = [...publisher.conn.db.visibleWorldEvent.iter()].filter(
+		const additions = readLiveRows(publisher.conn, "visibleWorldEvent").filter(
 			(e) => !prior.has(e.id),
 		);
 		expect(
@@ -245,7 +249,7 @@ describe.skipIf(
 			additions.filter((e) => e.kind.tag === "Manual" && e.kind.value.tag === "PaceTime"),
 		).toHaveLength(1);
 		expect(
-			[...publisher.conn.db.visibleEventPaceTime.iter()].find(
+			readLiveRows(publisher.conn, "visibleEventPaceTime").find(
 				(e) => e.eventId === BigInt(stepped.details.event_id),
 			)?.steppedTicks,
 		).toBe(3);
@@ -254,25 +258,25 @@ describe.skipIf(
 		await waitForEvent(
 			[publisher],
 			() =>
-				![...publisher.conn.db.visibleEventPaceTime.iter()].some(
+				!readLiveRows(publisher.conn, "visibleEventPaceTime").some(
 					(e) => e.eventId === BigInt(paused.details.event_id),
 				),
 			"publisher observes the pause event pruned after a hundred ticks",
 		);
 		expect(
-			[...publisher.conn.db.visibleEventPaceTime.iter()].some(
+			readLiveRows(publisher.conn, "visibleEventPaceTime").some(
 				(e) => e.eventId === BigInt(paused.details.event_id),
 			),
 		).toBe(false);
 		expect(clockStatus().last_pacer.pacer_body).toBe(Number(presence));
 		// Even a DM read_internal presence does not grant global clock audit reads.
 		expect(
-			[...first.conn.db.visibleCapability.iter()].some(
+			readLiveRows(first.conn, "visibleCapability").some(
 				(c) => c.capabilityId === "frontier.read_internal",
 			),
 		).toBe(true);
-		expect([...first.conn.db.visibleEventPaceTime.iter()]).toEqual([]);
-		expect([...first.conn.db.visibleClockPacer.iter()]).toEqual([]);
+		expect(readLiveRows(first.conn, "visibleEventPaceTime")).toEqual([]);
+		expect(readLiveRows(first.conn, "visibleClockPacer")).toEqual([]);
 		traces.push({
 			scenario: "AUTH-40-01",
 			outcome: "passed",
@@ -280,15 +284,15 @@ describe.skipIf(
 		});
 	});
 	it("re-arms a running interval and retains attribution after scheduled pruning", async () => {
-		await publisher.conn.reducers.setEventRetentionLimit({ limit: 1 });
+		await invokeLiveReducer(publisher.conn, "setEventRetentionLimit", { limit: 1 });
 		await call("resume");
 		await call("interval", { seconds: 1 });
-		expect([...publisher.conn.db.worldTickTimer.iter()][0]?.scheduledAt.tag).toBe("Interval");
+		expect(readLiveRows(publisher.conn, "worldTickTimer")[0]?.scheduledAt.tag).toBe("Interval");
 		const before = sql("SELECT id, op, event_id, pacer_body, tick, timestamp FROM clock_pacer"),
-			tick = [...publisher.conn.db.worldTime.iter()][0]?.tick ?? 0n;
+			tick = readLiveRows(publisher.conn, "worldTime")[0]?.tick ?? 0n;
 		await waitForEvent(
 			[publisher],
-			() => ([...publisher.conn.db.worldTime.iter()][0]?.tick ?? 0n) >= tick + 3n,
+			() => (readLiveRows(publisher.conn, "worldTime")[0]?.tick ?? 0n) >= tick + 3n,
 			"new cadence drives three scheduled ticks",
 		);
 		expect(sql("SELECT id, op, event_id, pacer_body, tick, timestamp FROM clock_pacer")).toBe(
@@ -300,11 +304,14 @@ describe.skipIf(
 	});
 	it("AUTH-40-02 refuses malformed, duplicate, out-of-bounds and revoked pacing without writes", async () => {
 		await call("pause");
-		await publisher.conn.reducers.setEventRetentionLimit({ limit: 100 });
+		await invokeLiveReducer(publisher.conn, "setEventRetentionLimit", { limit: 100 });
 		await call("interval", { seconds: 5 });
-		await publisher.conn.reducers.setTickIntervalBounds({ minimum: 5n, maximum: 86400n });
+		await invokeLiveReducer(publisher.conn, "setTickIntervalBounds", {
+			minimum: 5n,
+			maximum: 86400n,
+		});
 		const nonce = "0123456789abcdef0123456789abcdef";
-		await first.conn.reducers.paceTime({
+		await invokeLiveReducer(first.conn, "paceTime", {
 			op: "pause",
 			ticks: undefined,
 			seconds: undefined,
@@ -312,7 +319,7 @@ describe.skipIf(
 		});
 		const before = await observe();
 		await expect(
-			first.conn.reducers.paceTime({
+			invokeLiveReducer(first.conn, "paceTime", {
 				op: "resume",
 				ticks: undefined,
 				seconds: undefined,
@@ -321,7 +328,7 @@ describe.skipIf(
 		).rejects.toThrow(/duplicate request_id/);
 		expect(await observe()).toEqual(before);
 		await expect(
-			first.conn.reducers.paceTime({
+			invokeLiveReducer(first.conn, "paceTime", {
 				op: "resume",
 				ticks: undefined,
 				seconds: undefined,
@@ -332,7 +339,7 @@ describe.skipIf(
 		await expect(call("interval", { seconds: 1 })).rejects.toThrow(/bounds/);
 		expect(await observe()).toEqual(before);
 		await expect(
-			first.conn.reducers.setTickIntervalBounds({ minimum: 1n, maximum: 86400n }),
+			invokeLiveReducer(first.conn, "setTickIntervalBounds", { minimum: 1n, maximum: 86400n }),
 		).rejects.toThrow(/AUTH-DIRECT-001/);
 		expect(await observe()).toEqual(before);
 		const t2 = createPaceTimeTools({ connection: second.conn })[0];
@@ -346,10 +353,10 @@ describe.skipIf(
 		});
 		await syncConnection(publisher);
 		expect(resumed.details.paused).toBe(false);
-		const p2 = [...second.conn.db.visibleRoleBinding.iter()].find(
+		const p2 = readLiveRows(second.conn, "visibleRoleBinding").find(
 			(b) => b.subject === second.identity && b.roleId === "timekeeper",
 		)?.presenceEntityId;
-		expect([...publisher.conn.db.visibleClockPacer.iter()][0]?.pacerBody).toBe(p2);
+		expect(readLiveRows(publisher.conn, "visibleClockPacer")[0]?.pacerBody).toBe(p2);
 		const noOp = await t2.execute("second-no-op", { op: "resume" });
 		traces.push({
 			kind: "second-caller-tool",
@@ -359,7 +366,7 @@ describe.skipIf(
 		});
 		await syncConnection(publisher);
 		expect(
-			[...publisher.conn.db.visibleEventPaceTime.iter()].find(
+			readLiveRows(publisher.conn, "visibleEventPaceTime").find(
 				(e) => e.eventId === BigInt(noOp.details.event_id),
 			)?.changed,
 		).toBe(false);
@@ -376,7 +383,9 @@ authored_key = "${bindingId}"
 		await syncConnection(first);
 		expect(createPaceTimeTools({ connection: first.conn })).toEqual([]);
 		const revoked = await observe();
-		await expect(first.conn.reducers.resumeTick({})).rejects.toThrow(/AUTH-DIRECT-001/);
+		await expect(invokeLiveReducer(first.conn, "resumeTick", {})).rejects.toThrow(
+			/AUTH-DIRECT-001/,
+		);
 		await expect(tool.execute("revoked", { op: "resume" })).rejects.toThrow(/frontier.pace_time/);
 		traces.push({
 			kind: "caller-tool",

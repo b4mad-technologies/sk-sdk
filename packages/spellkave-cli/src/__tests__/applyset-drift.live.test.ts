@@ -13,7 +13,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { execFileSyncGit } from "@spellkave/behaviour/git-env";
-import { enqueueAndWaitManifestApply } from "@spellkave/sdk";
+import {
+	enqueueAndWaitManifestApply,
+	invokeLiveReducer,
+	manifestApplyHandles,
+} from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import {
 	operatorScopeManifest,
@@ -446,10 +450,9 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 			[],
 		).parts;
 		const scoped = await enqueueAndWaitManifestApply({
-			digestHandle: author.conn.db.manifestApplyDigest,
-			outcomeHandle: author.conn.db.manifestApplyOutcome,
+			...manifestApplyHandles(author.conn),
 			enqueue: () =>
-				author!.conn.reducers.rApplyBundleScoped({
+				invokeLiveReducer(author!.conn, "rApplyBundleScoped", {
 					deltaToml: header,
 					applyset: "scoped-adoption",
 					rootPath: "manifest.toml",
@@ -511,7 +514,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 			[],
 		);
 		await expect(
-			author.conn.reducers.rApplyBundleScoped({
+			invokeLiveReducer(author.conn, "rApplyBundleScoped", {
 				deltaToml: header,
 				applyset: "unlisted-adoption",
 				rootPath: "unlisted.toml",
@@ -548,10 +551,9 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 			sdkOperations.push("probe: hash lifecycle seal");
 			const generation = BigInt(String(memory().generation));
 			const outcome = await enqueueAndWaitManifestApply({
-				digestHandle: owner.conn.db.manifestApplyDigest,
-				outcomeHandle: owner.conn.db.manifestApplyOutcome,
+				...manifestApplyHandles(owner.conn),
 				enqueue: () =>
-					owner.conn.reducers.rApplyBundle({
+					invokeLiveReducer(owner.conn, "rApplyBundle", {
 						deltaToml: header,
 						applyset: "fresh-adoption",
 						rootPath: path,

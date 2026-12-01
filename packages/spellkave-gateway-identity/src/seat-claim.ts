@@ -192,17 +192,17 @@ export async function claimSeatAsCaller(
 	token: string,
 	actorId: string,
 ): Promise<void> {
-	const { connect } = await import("@spellkave/sdk");
+	const { connect, invokeLiveReducer } = await import("@spellkave/sdk");
 	const session = await connect(
 		{ url, db, token: token === "" ? null : token, connectedActorId: "" },
 		{ onError() {}, onDisconnect() {}, onUpdate() {} },
 	);
 	try {
 		await session.ready;
-		const reducers = session.conn.reducers as {
-			rClaimActor(args: { actorId: bigint; role: string }): Promise<unknown>;
-		};
-		await reducers.rClaimActor({ actorId: BigInt(actorId), role: "primary" });
+		await invokeLiveReducer(session.conn, "rClaimActor", {
+			actorId: BigInt(actorId),
+			role: "primary",
+		});
 	} finally {
 		session.disconnect();
 	}

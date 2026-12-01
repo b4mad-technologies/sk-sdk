@@ -49,8 +49,7 @@
 		"@spellkave/tool-node": "workspace:*",
 		"@spellkave/tool-player": "workspace:*",
 		"@spellkave/tool-runtime": "workspace:*",
-		"@spellkave/world-author": "workspace:*",
-		"@spellkave/bindings": "2.1.0"
+		"@spellkave/world-author": "workspace:*"
 	},
 	"peerDependencies": {
 		"typebox": "*"

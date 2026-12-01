@@ -1,5 +1,10 @@
 /** Scene snapshots and applies stay on the selected caller's connection. */
-import type { SpellkaveSession } from "@spellkave/sdk";
+import {
+	connectionIsActive,
+	readLiveRows,
+	type SpellkaveSession,
+	subscribeSceneSource,
+} from "@spellkave/sdk";
 import type { SceneSourceSnapshot, ScenesPort } from "@spellkave/tool-authoring";
 export function createLiveScenesPort(deps: {
 	session(): SpellkaveSession;
@@ -10,7 +15,7 @@ export function createLiveScenesPort(deps: {
 		async snapshot(blueprintId) {
 			const session = deps.session();
 			const endpoint = deps.endpoint();
-			if (!session.authenticatedIdentity || !session.conn.isActive)
+			if (!session.authenticatedIdentity || !connectionIsActive(session.conn))
 				throw new Error("scene source unavailable; reconnect as the caller");
 			return new Promise<SceneSourceSnapshot>((resolve, reject) => {
 				let settled = false;
@@ -25,7 +30,7 @@ export function createLiveScenesPort(deps: {
 				}, 40);
 				function current() {
 					return (
-						session.conn.isActive &&
+						connectionIsActive(session.conn) &&
 						deps.session().conn === session.conn &&
 						deps.endpoint() === endpoint
 					);
@@ -41,14 +46,13 @@ export function createLiveScenesPort(deps: {
 						/* Transport already ended. */
 					}
 				}
-				const handle = session.conn
-					.subscriptionBuilder()
-					.onError(() => fail(new Error("scene source protocol unavailable or incomplete")))
-					.onApplied(() => {
+				const handle = subscribeSceneSource(session.conn, blueprintId, {
+					onError: () => fail(new Error("scene source protocol unavailable or incomplete")),
+					onApplied: () => {
 						if (settled) return;
 						try {
 							if (!current()) throw new Error("scene caller connection changed or disconnected");
-							const rows = [...session.conn.db.scene_source.iter()].filter(
+							const rows = readLiveRows(session.conn, "scene_source").filter(
 								(row) => row.graphId === blueprintId,
 							);
 							if (
@@ -73,10 +77,8 @@ export function createLiveScenesPort(deps: {
 						} catch (error) {
 							fail(error);
 						}
-					})
-					.subscribe((tables) =>
-						tables.sceneSource!.where((row) => row.graphId!.eq(blueprintId)).build(),
-					);
+					},
+				});
 			});
 		},
 		apply: deps.apply,

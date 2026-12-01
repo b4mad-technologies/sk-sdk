@@ -317,9 +317,6 @@ importers:
       '@spellkave/agent-observability':
         specifier: workspace:*
         version: link:../spellkave-agent-observability
-      '@spellkave/bindings':
-        specifier: 2.1.0
-        version: 2.1.0
       '@spellkave/sdk':
         specifier: workspace:*
         version: link:../spellkave-sdk
@@ -363,9 +360,6 @@ importers:
 
   packages/spellkave-test-lab:
     dependencies:
-      '@spellkave/bindings':
-        specifier: 2.1.0
-        version: 2.1.0
       '@spellkave/sdk':
         specifier: workspace:*
         version: link:../spellkave-sdk

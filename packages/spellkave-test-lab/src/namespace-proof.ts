@@ -1,3 +1,4 @@
+import { liveReducerPorts } from "@spellkave/sdk";
 /** Full-text recorder for the bounded .32 local probes; authentication is never recorded. */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -106,7 +107,7 @@ export function namespaceProof(sourcePath: string, phase: string) {
 	function track(world: TestWorld, label: string) {
 		if (label === "publisher") publisherIdentity = world.identity ?? "";
 		else identities[label] = world.identity ?? "";
-		const reducers = world.conn.reducers;
+		const reducers = liveReducerPorts(world.conn);
 		Reflect.set(
 			world.conn,
 			"reducers",

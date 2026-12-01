@@ -1,5 +1,10 @@
 /** Current authorable graph Despawn: inspect surviving occupants independently. */
-import { manipulationArgsFromJson, targetRefFromString } from "@spellkave/sdk";
+import {
+	manipulationArgsFromJson,
+	targetRefFromString,
+	invokeLiveReducer,
+	readLiveRows,
+} from "@spellkave/sdk";
 import {
 	applyManifestDelta,
 	authoredAdmissionProbeAct,
@@ -59,7 +64,7 @@ export async function proveSceneCleanup(input: {
 	}
 	await applyManifestDelta(owner, renderSchemaManifest(spawn));
 	const spawnBaseline = new Set(
-		[...author.conn.db.visibleEvaluationProvenance.iter()].map((r) => r.provenanceId),
+		readLiveRows(author.conn, "visibleEvaluationProvenance").map((r) => r.provenanceId),
 	);
 	const spawnRequest = {
 		actorId: body,
@@ -67,16 +72,16 @@ export async function proveSceneCleanup(input: {
 		actionId: `${destination}/runtime-addition`,
 		args: manipulationArgsFromJson("{}"),
 	};
-	await author.conn.reducers.rManipulate(spawnRequest);
+	await invokeLiveReducer(author.conn, "rManipulate", spawnRequest);
 	await waitForEvent(
 		author,
 		() =>
-			[...author.conn.db.visibleEvaluationProvenance.iter()].some(
+			readLiveRows(author.conn, "visibleEvaluationProvenance").some(
 				(r) => !spawnBaseline.has(r.provenanceId) && r.subjectId === String(body),
 			),
 		"runtime spawn act record",
 	);
-	const spawnRecord = [...author.conn.db.visibleEvaluationProvenance.iter()].find(
+	const spawnRecord = readLiveRows(author.conn, "visibleEvaluationProvenance").find(
 		(r) => !spawnBaseline.has(r.provenanceId) && r.subjectId === String(body),
 	)!;
 	expect(spawnRecord.status.tag, spawnRecord.failureDetail).toBe("Succeeded");
@@ -114,9 +119,9 @@ export async function proveSceneCleanup(input: {
 	);
 	expect(occupants.length).toBeGreaterThan(0);
 	const before = new Set(
-		[...author.conn.db.visibleEvaluationProvenance.iter()].map((r) => r.provenanceId),
+		readLiveRows(author.conn, "visibleEvaluationProvenance").map((r) => r.provenanceId),
 	);
-	await author.conn.reducers.rManipulate({
+	await invokeLiveReducer(author.conn, "rManipulate", {
 		actorId: body,
 		targetRef: targetRefFromString(`entity:${occupants[0]![0]}`),
 		actionId: `${destination}/remove-run`,
@@ -125,12 +130,12 @@ export async function proveSceneCleanup(input: {
 	await waitForEvent(
 		author,
 		() =>
-			[...author.conn.db.visibleEvaluationProvenance.iter()].some(
+			readLiveRows(author.conn, "visibleEvaluationProvenance").some(
 				(r) => !before.has(r.provenanceId) && r.subjectId === String(body),
 			),
 		"graph cleanup act record",
 	);
-	const record = [...author.conn.db.visibleEvaluationProvenance.iter()].find(
+	const record = readLiveRows(author.conn, "visibleEvaluationProvenance").find(
 		(r) => !before.has(r.provenanceId) && r.subjectId === String(body),
 	)!;
 	expect(record.status.tag, record.failureDetail).toBe("Succeeded");

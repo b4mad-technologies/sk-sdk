@@ -49,6 +49,7 @@ import {
 	unreportedShapeMismatches,
 } from "./core/shape_telemetry";
 import { TickIntervalEstimator } from "./core/tick_cadence";
+import { readLiveSnapshot } from "./live-connection";
 import { MANIFEST_APPLY_WAIT_TABLES } from "./manifest-apply";
 import {
 	CONNECTION_BASELINE,
@@ -860,7 +861,7 @@ function toCamel(snake: string): string {
 
 /** Public live-cache view for read-model helpers. */
 export function snapshotDb(session: SpellkaveSession): SnapshotDb {
-	return session.conn.db as unknown as SnapshotDb;
+	return readLiveSnapshot(session.conn);
 }
 
 /**
@@ -872,7 +873,7 @@ export function snapshot(conn: DbConnection): {
 	controlledActors: LiveActorReader;
 	movement: LiveMovementReader;
 } {
-	return snapshotFromDb(conn.db as unknown as SnapshotDb);
+	return snapshotFromDb(readLiveSnapshot(conn));
 }
 
 export function snapshotFromDb(db: SnapshotDb): {

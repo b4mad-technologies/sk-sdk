@@ -108,16 +108,17 @@ import {
 	connect,
 	defaultReaderManifest,
 	enqueueAndWaitManifestApply,
+	invokeLiveReducer,
 	isLocalNodeProfile,
 	localNodeProfileName,
 	type PersonaProfile,
 	type ProfileSource,
-	type ResolvedConnection,
 	readActorIdentityBindings,
 	readActorPrincipals,
 	readManifestExport,
+	type ResolvedConnection,
 	snapshotDb,
-	subscribeManifestApplyWait,
+	subscribeLiveManifestApplyWait,
 } from "@spellkave/sdk";
 import {
 	listProfileNames,
@@ -936,7 +937,7 @@ async function defaultConnectLive(resolved: {
 		// The export view is subscribed only when the module lists it
 		// (`visible_manifest_export_result`). `manifest_export` is no longer written.
 		liveAuthorProgress("manifest_subscription");
-		await subscribeManifestApplyWait(session.conn.subscriptionBuilder());
+		await subscribeLiveManifestApplyWait(session.conn);
 		const scopedSnapshot = createLiveScopedSnapshotPort({
 			session,
 			world: { url: resolved.url, db: resolved.db },
@@ -952,7 +953,7 @@ async function defaultConnectLive(resolved: {
 				outcomeHandle: db.manifest_apply_outcome,
 				enqueue: async () => {
 					liveAuthorProgress("enqueue");
-					await session.conn.reducers.rApplyManifestDelta({ toml });
+					await invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml });
 					liveAuthorProgress("manifest_result");
 				},
 				label: "sk applyDelta",
@@ -966,7 +967,7 @@ async function defaultConnectLive(resolved: {
 			const tickBefore = Number(
 				[...(db.worldTime?.iter() ?? db.world_time?.iter() ?? [])][0]?.tick ?? 0,
 			);
-			await session.conn.reducers.rExportManifest({ bundleId });
+			await invokeLiveReducer(session.conn, "rExportManifest", { bundleId });
 			const deadline = Date.now() + 5_000;
 			while (Date.now() < deadline) {
 				const row = readManifestExport(db, bundleId);

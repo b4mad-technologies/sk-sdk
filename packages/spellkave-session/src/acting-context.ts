@@ -1,5 +1,11 @@
 /** A caller-owned selection; every resolution reads the current connection. */
-import type { ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
+import {
+	connectionIdentity,
+	connectionIsActive,
+	type ReaderManifest,
+	readLiveRows,
+	type SpellkaveSession,
+} from "@spellkave/sdk";
 import { ACTING_CONTEXT_PARAMS, type LiveToolAuthority } from "@spellkave/tool-contracts";
 import { bindTool, defineTool } from "@spellkave/tool-runtime";
 
@@ -38,23 +44,23 @@ export function callerActingContexts(
 ): ActingContextChoice[] {
 	const bound = boundBodyId === "" ? undefined : boundBodyId;
 	const conn = session.conn;
-	const mine = conn.identity?.toHexString();
-	if (!mine || !conn.isActive) return [];
-	const db = conn.db;
-	const tick = [...db.worldTime.iter()][0]?.tick;
+	const mine = connectionIdentity(conn)?.toHexString();
+	if (!mine || !connectionIsActive(conn)) return [];
+
+	const tick = readLiveRows(conn, "worldTime")[0]?.tick;
 	if (tick === undefined) return [];
-	const identities = [...db.visibleActorIdentity.iter()].filter(
+	const identities = readLiveRows(conn, "visibleActorIdentity").filter(
 		(row) => row.identity.toHexString() === mine && row.role !== "co-pilot",
 	);
-	const actors = [...db.actor.iter()].filter(
+	const actors = readLiveRows(conn, "actor").filter(
 		(row) =>
 			identities.some((identity) => identity.actorId === row.actorId) && row.currentBody !== 0n,
 	);
-	const grants = [...db.visibleCapability.iter()].filter(
+	const grants = readLiveRows(conn, "visibleCapability").filter(
 		(row) => row.grantedAtTick <= tick && active(row.expiresAtTick, tick),
 	);
 	const ownedBodies = new Set(actors.map((actor) => actor.currentBody));
-	const bindings = [...db.visibleRoleBinding.iter()].filter(
+	const bindings = readLiveRows(conn, "visibleRoleBinding").filter(
 		(row) =>
 			row.subject === mine &&
 			ownedBodies.has(row.presenceEntityId) &&
@@ -96,15 +102,15 @@ export function callerToolAuthority(
 	boundBodyId?: string,
 ): LiveToolAuthority {
 	const choices = callerActingContexts(session, boundBodyId);
-	const db = session.conn.db;
-	const aggregations = [...db.roleAggregation.iter()];
+
+	const aggregations = readLiveRows(session.conn, "roleAggregation");
 	return {
 		character: choices.some((choice) => choice.kind === "character"),
 		presence: choices.some((choice) => choice.kind === "presence"),
 		publisher: false,
 		capabilities: [...new Set(choices.flatMap((choice) => choice.capabilityIds))],
 		bodyCapabilities: choices.map((choice) => choice.capabilityIds),
-		roles: [...db.roleDefinition.iter()].map((role) => ({
+		roles: readLiveRows(session.conn, "roleDefinition").map((role) => ({
 			roleId: role.roleId,
 			capabilityIds: [
 				...new Set([

@@ -11,7 +11,7 @@
  * the connection that started the journey) holds the arrival once `timeStep` has synced it. Every
  * read is behind a `syncConnection` barrier; there is no wait and no marker reducer of our own.
  */
-import { readActorSnapshot } from "@spellkave/sdk";
+import { readActorSnapshot, readLiveSnapshot } from "@spellkave/sdk";
 import type { SnapshotDb } from "@spellkave/sdk/replay";
 import {
 	newScenePrefix,
@@ -88,7 +88,7 @@ value_kind = "int"
 			};
 			const nodeOf = (live: LiveSession) =>
 				readActorSnapshot(
-					live.session.conn.db as unknown as SnapshotDb,
+					readLiveSnapshot(live.session.conn) as unknown as SnapshotDb,
 					String(walker.entityId) as never,
 				)?.current_node_id;
 			const destination = s.reads.nodeId("cellar");

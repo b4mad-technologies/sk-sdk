@@ -61,9 +61,10 @@ import {
 	outcomesFromHandle,
 	type SpellkaveSession,
 	snapshotDb,
-	subscribeManifestApplyWait,
+	subscribeLiveManifestApplyWait,
 	verdictFromManifestApplySnapshots,
 	waitForManifestApplyVerdict,
+	invokeLiveReducer,
 } from "@spellkave/sdk";
 import { liveNodeToken } from "@spellkave/tool-node";
 import { createLiveAuthorTarget } from "../authoring/index.ts";
@@ -101,7 +102,7 @@ export async function connectSetupSession(connectedActorId: string): Promise<Spe
  * caller. One extra round trip paid once at connect time, not per delta.
  */
 async function subscribeManifestApplyDigest(session: SpellkaveSession): Promise<void> {
-	await subscribeManifestApplyWait(session.conn.subscriptionBuilder());
+	await subscribeLiveManifestApplyWait(session.conn);
 }
 
 /**
@@ -208,7 +209,7 @@ export async function applyLiveDelta(
 			let t = Date.now();
 			const before = localManifestDigestSet(session);
 			try {
-				await session.conn.reducers.rApplyManifestDelta({ toml: deltaToml });
+				await invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml: deltaToml });
 			} catch (error) {
 				if (options.tolerateAlreadyApplied && isManifestAlreadyApplied(error)) {
 					return { ok: true };
