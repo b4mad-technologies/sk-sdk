@@ -133,6 +133,13 @@ function renderPackage(root, manifest, entries, program, declarationText) {
       details.push(`[Source](../../${path})`, "");
     }
     details.push(...documentation(symbol, checker));
+    // A name passed through from a dependency has no declaration of its own
+    // here: name the package that owns it.
+    const external = path.match(/.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
+    if (!declarations.length && external) {
+      details.push(`Re-exported from \`${external}\`.`, "");
+      continue;
+    }
     if (!declarations.length) {
       if (symbol.flags & ts.SymbolFlags.Module) {
         details.push("Module namespace.", "");
