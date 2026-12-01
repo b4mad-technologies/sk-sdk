@@ -58,7 +58,7 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 
 	const advanceTurn = async (sessionId: bigint): Promise<AdvanceTurnResult> => {
 		if (rAdvanceTurn === undefined) {
-			return { status: "rejected", sessionId, reason: "rAdvanceTurn reducer is not configured" };
+			return { status: "rejected", sessionId, host_code: "not_configured", reason: "rAdvanceTurn reducer is not configured" };
 		}
 		if (sessionId !== 0n) {
 			const before = findSession(context.snapshotDb(), sessionId);
@@ -174,12 +174,13 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 			const actorId = context.resolvedActorId();
 			const active = readActiveSessionWithRosterForParticipant(context.snapshotDb(), actorId);
 			if (active === null) {
-				return { status: "rejected", sessionId: 0n, reason: "no active participant session" };
+				return { status: "rejected", sessionId: 0n, host_code: "no_active_session", reason: "no active participant session" };
 			}
 			if (active.session.currentActor !== actorId) {
 				return {
 					status: "rejected",
 					sessionId: active.session.sessionId,
+					host_code: "not_your_turn",
 					reason: "not your turn",
 				};
 			}

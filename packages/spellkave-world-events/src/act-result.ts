@@ -24,23 +24,25 @@ export type ActPlayerResult =
 	| {
 			kind: "rejected";
 			admission: "rejected" | "unobserved" | "not_offered" | "in_flight";
-			outcome?: "rejected" | "unobserved";
+			outcome: "rejected" | "unobserved";
 			failure_kind?: string;
 			refusal_code?: string;
+			/** @description Code set by the local tool layer before dispatch; never a server code. */
+			host_code?: string;
 			player_message: string | null;
 			reason: string | null;
 	  }
 	| {
 			kind: "happened";
-			outcome?: "accepted";
+			outcome: "accepted" | "unobserved";
 			observation: string | null;
 			spoken_by_player: string | null;
 			reply: { speaker_name: string | null; text: string } | null;
 			awaiting_response: boolean;
 			resolution_message: string | null;
 	  }
-	| { kind: "quiet"; outcome?: "accepted"; gap: string }
-	| { kind: "undescribable"; outcome?: "accepted"; keys: string[] };
+	| { kind: "quiet"; outcome: "accepted"; gap: string }
+	| { kind: "undescribable"; outcome: "accepted" | "unobserved"; keys: string[] };
 
 export const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 
@@ -49,6 +51,9 @@ const PREDISPATCH = new Set([
 	"ambiguous_handle",
 	"invalid_sensing_descriptor",
 	"unsupported_verb_class",
+	"cross_domain",
+	"stale_handle",
+	"option_unavailable",
 	"move_in_flight",
 ]);
 
@@ -104,27 +109,30 @@ function happenedFields(details: Record<string, unknown>, receipt: Record<string
 
 export function classifyActResult(input: unknown): ActPlayerResult {
 	const details = unwrapDetails(input);
-	if (!isRecord(details)) return { kind: "undescribable", keys: [] };
+	if (!isRecord(details)) return { kind: "undescribable", outcome: "unobserved", keys: [] };
 
 	const receipt = details.receipt;
 	if (isRecord(receipt) && (receipt.status === "dispatched" || receipt.status === "rejected")) {
 		const outcome = receipt.outcome;
 		if (outcome === "rejected" || outcome === "unobserved") {
 			const verb = nestedVerb(receipt);
-			const failureKind = outcome === "rejected" ? nonEmptyString(verb?.failure_kind) : null;
-			const refusalCode = outcome === "rejected" ? nonEmptyString(verb?.refusal_code) : null;
+			const hostCode = outcome === "rejected" ? nonEmptyString(receipt.host_code) : null;
+			const serverRejected = outcome === "rejected" && hostCode === null;
+			const failureKind = serverRejected ? nonEmptyString(verb?.failure_kind) : null;
+			const refusalCode = serverRejected ? nonEmptyString(verb?.refusal_code) : null;
 			return {
 				kind: "rejected",
 				admission: outcome,
 				outcome,
+				...(hostCode === null ? {} : { host_code: hostCode }),
 				...(failureKind === null ? {} : { failure_kind: failureKind }),
 				...(refusalCode === null ? {} : { refusal_code: refusalCode }),
 				player_message: verb === null ? null : nonEmptyString(verb.player_message),
-				reason: verb === null ? nonEmptyString(details.reason) : nonEmptyString(verb.reason),
+				reason: nonEmptyString(verb?.reason) ?? nonEmptyString(receipt.reason) ?? nonEmptyString(details.reason),
 			};
 		}
 		if (outcome === "travelling") {
-			return { kind: "happened", ...happenedFields(details, receipt) };
+			return { kind: "happened", outcome: "unobserved", ...happenedFields(details, receipt) };
 		}
 		if (outcome === "accepted") {
 			const fields = happenedFields(details, receipt);
@@ -141,20 +149,25 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 			}
 			return { kind: "undescribable", outcome, keys: ownKeys(details) };
 		}
-		return { kind: "undescribable", keys: ownKeys(details) };
+		return { kind: "undescribable", outcome: "unobserved", keys: ownKeys(details) };
 	}
 
-	if (typeof details.status === "string" && PREDISPATCH.has(details.status)) {
+	const status = nonEmptyString(details.status);
+	const hostCode =
+		(details.outcome === "rejected" ? nonEmptyString(details.host_code) : null) ??
+		(status !== null && PREDISPATCH.has(status) ? status : null);
+	if (hostCode !== null) {
 		return {
 			kind: "rejected",
 			admission: details.status === "move_in_flight" ? "in_flight" : "not_offered",
-			...(details.status === "move_in_flight" ? {} : { outcome: "rejected" }),
+			outcome: "rejected",
+			host_code: hostCode,
 			player_message: null,
 			reason: nonEmptyString(details.reason),
 		};
 	}
 
-	return { kind: "undescribable", keys: ownKeys(details) };
+	return { kind: "undescribable", outcome: "unobserved", keys: ownKeys(details) };
 }
 
 export function renderActResultLine(result: ActPlayerResult): string {
@@ -163,7 +176,7 @@ export function renderActResultLine(result: ActPlayerResult): string {
 			if (result.player_message !== null) return result.player_message;
 			if (result.admission === "unobserved") return UNCONFIRMED_OUTCOME_MESSAGE;
 			if (
-				(result.admission === "not_offered" || result.admission === "in_flight") &&
+				(result.host_code !== undefined || result.admission === "not_offered" || result.admission === "in_flight") &&
 				result.reason !== null
 			) {
 				return result.reason;

@@ -225,6 +225,7 @@ export type AdvanceTurnResult =
 			sessionId: bigint;
 			reason: string;
 			refusal_code?: string;
+			host_code?: string;
 			failure_kind?: string;
 			unobserved?: true;
 	  };

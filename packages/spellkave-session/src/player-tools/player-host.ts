@@ -1,5 +1,6 @@
 import {
 	createActorClient,
+	ReducerPreDispatchError,
 	type SpellkaveSession,
 	snapshotDb,
 	liveReducerPorts,
@@ -29,7 +30,7 @@ export function createPlayerHost(
 	});
 	const requireActive = () => {
 		const active = controller.active();
-		if (!active) throw new Error("Spellkave is not connected.");
+		if (!active) throw new ReducerPreDispatchError("not_connected", "Spellkave is not connected.");
 		return active;
 	};
 	let selectingSession: SpellkaveSession | undefined;

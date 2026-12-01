@@ -315,19 +315,21 @@ describe("classifyActResult / renderActResultLine", () => {
 			renderActResultLine({
 				kind: "rejected",
 				admission: "rejected",
+				outcome: "rejected",
 				player_message: "It is not your turn.",
 				reason: null,
 			}),
 			renderActResultLine({
 				kind: "happened",
+				outcome: "accepted",
 				observation: "The worn map shows a route.",
 				spoken_by_player: null,
 				reply: null,
 				awaiting_response: false,
 				resolution_message: null,
 			}),
-			renderActResultLine({ kind: "quiet", gap: MANIPULATE_GAP }),
-			renderActResultLine({ kind: "undescribable", keys: [] }),
+			renderActResultLine({ kind: "quiet", outcome: "accepted", gap: MANIPULATE_GAP }),
+			renderActResultLine({ kind: "undescribable", outcome: "unobserved", keys: [] }),
 		];
 		expect(new Set(lines).size).toBe(4);
 		expect(lines).not.toContain("Nothing happens.");
@@ -338,6 +340,7 @@ describe("classifyActResult / renderActResultLine", () => {
 describe("renderActResultLine: what was done AND how it came out", () => {
 	const happened = {
 		kind: "happened" as const,
+		outcome: "accepted" as const,
 		spoken_by_player: null,
 		reply: null,
 		awaiting_response: false,
@@ -401,5 +404,5 @@ it("keeps the terminal outcome and each server code independent of derived prose
 	});
 	expect(classifyActResult({
 		receipt: { status: "dispatched", outcome: "travelling" },
-	})).not.toHaveProperty("outcome");
+	})).toHaveProperty("outcome", "unobserved");
 });

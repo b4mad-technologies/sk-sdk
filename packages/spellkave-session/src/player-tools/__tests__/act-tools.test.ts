@@ -304,11 +304,13 @@ describe("companion act tools", () => {
 		expect((result.details as { wake_up: { status: string } }).wake_up.status).toBe("submitted");
 	});
 
-	it("throws a clear error when the act context is not configured", async () => {
+	it("returns a local refusal when the act context is not configured", async () => {
 		const tool = toolByName({ db: actorDb() }, "spellkave_communicate");
 		await expect(
 			tool.execute("c", { target_ref: "entity:9", action_id: "greet" }),
-		).rejects.toThrow(/not configured/);
+		).resolves.toMatchObject({
+			details: { receipt: { outcome: "rejected", host_code: "not_configured", reason: expect.stringContaining("not configured") } },
+		});
 	});
 
 	// spellkave_move's raw edge_id compatibility-mode dispatch (actorClient

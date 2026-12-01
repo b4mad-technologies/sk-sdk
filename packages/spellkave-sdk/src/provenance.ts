@@ -31,6 +31,14 @@ export interface ReducerAttemptResult<T> {
 	observedAtTick: bigint;
 }
 
+/** A local admission failure that prevented dispatch. */
+export class ReducerPreDispatchError extends Error {
+	constructor(readonly host_code: string, message: string, options?: ErrorOptions) {
+		super(message, options);
+		this.name = "ReducerPreDispatchError";
+	}
+}
+
 /** Reads the structured refusal emitted in a reducer's rejected promise. */
 export function reducerRefusalCode(error: unknown): string | undefined {
 	if (!(error instanceof Error)) return undefined;

@@ -2,7 +2,7 @@
 // Ported from actor_control.ts; Phase 4 lagWarning + observedAtTick threaded.
 
 import type { SnapshotDb } from "../../connection";
-import { observeReducerAttempt, type ReducerAttemptTelemetry } from "../../provenance";
+import { observeReducerAttempt, type ReducerAttemptTelemetry, ReducerPreDispatchError } from "../../provenance";
 import type { RManipulateFn } from "../actor_control_source";
 import type { EntityRef } from "../ids";
 import type { ProvenanceRingBuffer } from "../provenance_buffer";
@@ -35,15 +35,18 @@ export async function rManipulateWrapper<T>(
 	successOnProvenance = false,
 	telemetry?: ReducerAttemptTelemetry,
 ): Promise<ActorManipulateResult<T>> {
-	// Keep malformed JSON on the existing observed-rejection path. Only a
-	// well-formed enrollment request requires protocol discovery before dispatch.
-	let args: ReturnType<typeof manipulationArgsFromJson> | undefined;
-	try {
-		args = manipulationArgsFromJson(argsJson);
-	} catch {
-		/* invoke reports parsing failure */
-	}
-	if (args?.participantEntityIds !== undefined) {
+	const { args, targetRef, reducerActor } = (() => {
+		try {
+			return {
+				args: manipulationArgsFromJson(argsJson),
+				targetRef: targetRefFromString(targetId),
+				reducerActor: actorEntityId(actorId),
+			};
+		} catch (error) {
+			throw new ReducerPreDispatchError("malformed_args", String(error), { cause: error });
+		}
+	})();
+	if (args.participantEntityIds !== undefined) {
 		const db = snapshotDb();
 		const contract = db.manipulationContract ?? db.manipulation_contract;
 		if (
@@ -66,10 +69,9 @@ export async function rManipulateWrapper<T>(
 				subjectId: actorId,
 				invoke: async () => {
 					try {
-						args ??= manipulationArgsFromJson(argsJson);
 						await rManipulate({
-							actorId: actorEntityId(actorId),
-							targetRef: targetRefFromString(targetId),
+							actorId: reducerActor,
+							targetRef,
 							actionId,
 							args,
 						});
