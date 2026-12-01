@@ -57,6 +57,7 @@
 		"typebox": "1.1.38"
 	},
 	"devDependencies": {
+		"ajv": "8.20.0",
 		"esbuild": "0.28.1",
 		"tsx": "^4.19.2",
 		"vitest": "^3.2.6"
