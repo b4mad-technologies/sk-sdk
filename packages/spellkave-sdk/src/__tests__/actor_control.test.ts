@@ -129,7 +129,18 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 		expect(out.status).toBe("unobservable");
 	});
 
-	it("returns rejected when reducer throws", async () => {
+	it.each([
+		{ message: "MOVE-LANDING-001: local diagnostic", code: undefined },
+		{
+			message: JSON.stringify({
+				code: "MOVE-LANDING-001",
+				message: "Could not land.",
+				retryable: false,
+				details: null,
+			}),
+			code: "MOVE-LANDING-001",
+		},
+	])("keeps only a structured reducer refusal code", async ({ message, code }) => {
 		const actorRow = { entityId: 1n, placeNodeId: "tavern" };
 		const db = makeDb({
 			visible_actor_spatial_location: [actorRow],
@@ -141,12 +152,14 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 			observationTimeoutMs: 80,
 			observationPollMs: 20,
 			rMove: async () => {
-				throw new Error("server rejected move");
+				throw new Error(message);
 			},
 		});
 
 		const out = await actor.move("1");
-		expect(out.status).toBe("rejected");
+		expect(out).toMatchObject({ status: "rejected", reason: "r_move rejected by server" });
+		if (code === undefined) expect(out).not.toHaveProperty("refusal_code");
+		else expect(out).toHaveProperty("refusal_code", code);
 	});
 });
 

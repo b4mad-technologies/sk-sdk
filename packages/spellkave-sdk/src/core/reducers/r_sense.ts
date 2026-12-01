@@ -48,6 +48,7 @@ export async function rSenseWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			query_kind: queryKind,
 			visibility_class: visibilityClass,

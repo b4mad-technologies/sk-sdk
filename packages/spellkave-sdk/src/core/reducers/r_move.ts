@@ -86,6 +86,7 @@ export async function rMoveWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			edge_id: edgeId,
 			from_node: fromNode,

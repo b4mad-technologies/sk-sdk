@@ -21,6 +21,7 @@ import {
 	LEGACY_SNAPSHOT_PATH,
 	SNAPSHOT_DIRECTORY,
 } from "../src/snapshot-storage.ts";
+import { computeSharedSchemaChanges } from "./shared-schema-compat.ts";
 import { readCommittedSnapshot } from "./git-baseline.ts";
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -66,7 +67,10 @@ function main(): void {
 
 	const liveSnapshot = captureSnapshot(TOOL_CONTRACTS, TOOL_ROLE_ROSTERS);
 	const committedBaseline = readCommittedSnapshot(packageRoot);
-	const breakingChanges = computeBreakingChanges(committedBaseline, liveSnapshot);
+	const breakingChanges = [
+		...computeBreakingChanges(committedBaseline, liveSnapshot),
+		...computeSharedSchemaChanges("HEAD"),
+	];
 
 	const files = contractSnapshotFiles(liveSnapshot);
 	rmSync(snapshotPath, { recursive: true, force: true });

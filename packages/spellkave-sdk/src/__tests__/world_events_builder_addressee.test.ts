@@ -104,7 +104,7 @@ describe("createWorldEventBuilder — speech_heard addressee", () => {
 			kind: "speech_heard",
 			trace_id: "10",
 			text: "Well met.",
-			addressee: 2,
+			addressee: "2",
 			addressee_name: "Aldwin",
 		});
 	});
@@ -123,7 +123,7 @@ describe("createWorldEventBuilder — speech_heard addressee", () => {
 		expect(event).toMatchObject({
 			kind: "speech_heard",
 			trace_id: "11",
-			addressee: 99,
+			addressee: "99",
 			addressee_name: null,
 		});
 	});

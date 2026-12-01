@@ -1,0 +1,27 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "SelfIdentityFacet",
+	"type": "object",
+	"properties": {
+		"tag": {
+			"type": "string",
+			"x-source": [
+				"server:visible_entity_tag.tag",
+				"server:entity_definition_tag.tag"
+			]
+		},
+		"prefix": {
+			"type": "string",
+			"x-source": "server:tag_value_definition.prefix"
+		},
+		"description": {
+			"type": "string",
+			"x-source": "server:tag_value_definition.description"
+		}
+	},
+	"required": [
+		"tag"
+	],
+	"additionalProperties": false,
+	"x-source": "derived"
+}

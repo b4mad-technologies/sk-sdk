@@ -72,6 +72,7 @@ export interface ActorMoveSuccess {
 
 export interface ActorMoveRejected {
 	status: "rejected";
+	refusal_code?: string;
 	actor_id: EntityRef;
 	edge_id: string;
 	from_node?: string;
@@ -159,6 +160,7 @@ export interface ActorManipulateSuccess<T> {
 
 export interface ActorManipulateRejected<T> {
 	status: "rejected";
+	refusal_code?: string;
 	actor_id: EntityRef;
 	target_id: string;
 	action_id: string;
@@ -218,7 +220,14 @@ export type { SessionOpenResult } from "./reducers/r_session_open";
 /** Result of r_advance_turn: fire-and-await (no state-observed snapshot). */
 export type AdvanceTurnResult =
 	| { status: "success"; sessionId: bigint }
-	| { status: "rejected"; sessionId: bigint; reason: string };
+	| {
+			status: "rejected";
+			sessionId: bigint;
+			reason: string;
+			refusal_code?: string;
+			failure_kind?: string;
+			unobserved?: true;
+	  };
 export type { ActorWakeUpResult } from "./reducers/r_actor_wake_up";
 
 export interface ActorSenseSuccess {
@@ -233,6 +242,7 @@ export interface ActorSenseSuccess {
 
 export interface ActorSenseRejected {
 	status: "rejected";
+	refusal_code?: string;
 	actor_id: EntityRef;
 	query_kind: string;
 	visibility_class: string;
@@ -294,6 +304,7 @@ export interface ActorReactSuccess {
 
 export interface ActorReactRejected {
 	status: "rejected";
+	refusal_code?: string;
 	actor_id: EntityRef;
 	pending_id: bigint;
 	response_intent: string;

@@ -129,21 +129,13 @@ export function describeResolutionOutcome(
 // Unobserved outcomes instead carry neutral prose and omit completion IDs;
 // an SDK diagnostic Predicate row does not establish a completed act.
 //
-// sk-jay0.1.23.36.1: the deterministic NPC player learns from a rejection's
-// engine CLASS, not its prose — so a rejected result also carries
-// `failure_kind`, a stable string taken from `provenance.failure_kind` (the
-// server's own class) then `failure_detail` JSON `.reason`, same precedence
-// as `player_message` above but deliberately NOT falling through to the raw
-// top-level `reason` (that is a generic SDK wrapper string like
-// "r_manipulate rejected by server", not an engine class — falling through
-// to it would fabricate a class where the server provided none). No
-// provenance at all still records the field, as `"unclassified"`, rather
-// than omitting it — an omitted field and a classified one are
-// indistinguishable to a caller that only checks presence.
+// Keep the refusal code from the reducer and the failure kind from its
+// provenance row. Diagnostic fallbacks only select client-facing prose.
 export function slimActResultForPlayer<
 	T extends {
 		status: string;
 		reason?: string;
+		refusal_code?: string;
 		snapshot?: unknown;
 		lagWarning?: unknown;
 		observedAtTick?: unknown;
@@ -172,31 +164,22 @@ export function slimActResultForPlayer<
 	} = result;
 	const failureDetail = provenance?.failure_detail;
 	const unobserved = isUnobservedActStatus(result.status);
-	const refusalCode =
+	const refusalReason =
 		result.status === "rejected"
 			? refusalCodeFromActResult({
-					reason: rest.reason,
+					reason: result.refusal_code ?? rest.reason,
 					failure_detail: failureDetail,
 					provenance,
 				})
 			: undefined;
 	const playerMessage = unobserved
 		? UNCONFIRMED_OUTCOME_MESSAGE
-		: refusalCode === undefined
+		: refusalReason === undefined
 			? undefined
-			: describeRefusal(refusalCode);
-	// Same lookup as `refusalCode` above but with `reason` withheld, so the
-	// three-way precedence in `refusalCodeFromActResult` can only settle on
-	// `provenance.failure_kind` or the `failure_detail` JSON `.reason` — its
-	// own top-level-`reason` fallback then has nothing to fall through to
-	// and correctly yields `undefined` instead of the wrapper string.
+			: describeRefusal(refusalReason);
 	const failureKind =
-		result.status === "rejected"
-			? (refusalCodeFromActResult({ failure_detail: failureDetail, provenance }) ?? "unclassified")
-			: undefined;
-	// sk-jay0.1.46: a second, tool-facing register beside `player_message` for
-	// the codes whose remedy is a tool-surface fact (which tool, which field).
-	const toolHint = failureKind === undefined ? undefined : describeRefusalToolHint(failureKind);
+		result.status === "rejected" && provenance?.failure_kind ? provenance.failure_kind : undefined;
+	const toolHint = refusalReason === undefined ? undefined : describeRefusalToolHint(refusalReason);
 	// A diagnostic Predicate row does not identify an action completion.
 	const provenanceId = unobserved ? undefined : (provenance?.provenance_id ?? provenance?.id);
 	return {
@@ -239,6 +222,7 @@ export function slimMoveResultForPlayer<
 	T extends {
 		status: string;
 		reason?: string;
+		refusal_code?: string;
 		actor_snapshot?: unknown;
 		lagWarning?: unknown;
 		observedAtTick?: unknown;
@@ -265,15 +249,19 @@ export function slimMoveResultForPlayer<
 		...rest
 	} = result;
 	const failureDetail = provenance?.failure_detail;
-	const provenanceId = provenance?.provenance_id ?? provenance?.id;
+	const provenanceId = isUnobservedActStatus(result.status)
+		? undefined
+		: (provenance?.provenance_id ?? provenance?.id);
 	const failureKind =
 		result.status === "rejected" && provenance?.failure_kind ? provenance.failure_kind : undefined;
+	const playerMessage = failureKind ?? result.refusal_code;
 	return {
 		...rest,
 		...(provenanceId !== undefined ? { provenance_id: provenanceId } : {}),
 		...(failureDetail ? { failure_detail: failureDetail } : {}),
 		...(failureKind === undefined
 			? {}
-			: { failure_kind: failureKind, player_message: describeRefusal(failureKind) }),
+			: { failure_kind: failureKind }),
+		...(playerMessage === undefined ? {} : { player_message: describeRefusal(playerMessage) }),
 	};
 }

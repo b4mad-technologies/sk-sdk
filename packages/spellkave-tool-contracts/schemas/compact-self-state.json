@@ -1,0 +1,29 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "CompactSelfState",
+	"type": "object",
+	"properties": {
+		"state_id": {
+			"type": "string",
+			"x-source": "server:owned_object_state.state_id"
+		},
+		"display_name": {
+			"type": "string",
+			"x-source": [
+				"server:resource_definition.display_name",
+				"server:owned_object_state.state_id"
+			]
+		},
+		"value": {
+			"type": "string",
+			"x-source": "derived"
+		}
+	},
+	"required": [
+		"state_id",
+		"display_name",
+		"value"
+	],
+	"additionalProperties": false,
+	"x-source": "derived"
+}

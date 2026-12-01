@@ -14,7 +14,7 @@ function reader(packageRoot: string) {
 	const prefix = relative(root, packageRoot).split(sep).join("/");
 	return (ref: string, paths: readonly string[]) => {
 		if (paths.length === 0) return new Map<string, string | null>();
-		const specs = paths.map((path) => `${ref}:${prefix}/${path}`);
+		const specs = paths.map((path) => `${ref}:${prefix ? `${prefix}/` : ""}${path}`);
 		const output = execFileSync("git", ["cat-file", "--batch"], {
 			cwd: root,
 			input: gitBatchInput(specs),
@@ -48,4 +48,9 @@ export function readSnapshotAtCommit(commit: string, packageRoot: string) {
 		(path) => initial.get(path) ?? null,
 		(paths) => readMany(commit, paths),
 	);
+}
+
+/** Reads schema artifacts relative to the repository root at one Git ref. */
+export function readSchemaFilesAtCommit(commit: string, root: string, paths: readonly string[]) {
+	return reader(root)(commit, paths);
 }

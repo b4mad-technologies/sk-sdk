@@ -1,3 +1,15 @@
+/** Failure kinds shared by player clients while the server catalogue omits them.
+ * Other kinds may still be forwarded verbatim from provenance. */
+export const SHARED_FAILURE_KINDS = [
+	"actor_authorization_failed",
+	"capability_not_held",
+	"claim_contended",
+	"out_of_range",
+	"precondition_failed",
+	"predicate_rejected",
+	"stale_target",
+] as const;
+
 /**
  * Closed player-facing classification of one PLAYER act-tool envelope.
  *
@@ -12,19 +24,25 @@ export type ActPlayerResult =
 	| {
 			kind: "rejected";
 			admission: "rejected" | "unobserved" | "not_offered" | "in_flight";
+			outcome?: "rejected" | "unobserved";
+			failure_kind?: string;
+			refusal_code?: string;
 			player_message: string | null;
 			reason: string | null;
 	  }
 	| {
 			kind: "happened";
+			outcome?: "accepted";
 			observation: string | null;
 			spoken_by_player: string | null;
 			reply: { speaker_name: string | null; text: string } | null;
 			awaiting_response: boolean;
 			resolution_message: string | null;
 	  }
-	| { kind: "quiet"; gap: string }
-	| { kind: "undescribable"; keys: string[] };
+	| { kind: "quiet"; outcome?: "accepted"; gap: string }
+	| { kind: "undescribable"; outcome?: "accepted"; keys: string[] };
+
+export const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 
 const PREDISPATCH = new Set([
 	"unknown_handle",
@@ -34,7 +52,7 @@ const PREDISPATCH = new Set([
 	"move_in_flight",
 ]);
 
-const VERB_KEYS = ["manipulate", "communicate", "sense"] as const;
+const VERB_KEYS = ["manipulate", "communicate", "sense", "move", "reaction", "advance"] as const;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -89,13 +107,18 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 	if (!isRecord(details)) return { kind: "undescribable", keys: [] };
 
 	const receipt = details.receipt;
-	if (isRecord(receipt) && receipt.status === "dispatched") {
+	if (isRecord(receipt) && (receipt.status === "dispatched" || receipt.status === "rejected")) {
 		const outcome = receipt.outcome;
 		if (outcome === "rejected" || outcome === "unobserved") {
 			const verb = nestedVerb(receipt);
+			const failureKind = outcome === "rejected" ? nonEmptyString(verb?.failure_kind) : null;
+			const refusalCode = outcome === "rejected" ? nonEmptyString(verb?.refusal_code) : null;
 			return {
 				kind: "rejected",
 				admission: outcome,
+				outcome,
+				...(failureKind === null ? {} : { failure_kind: failureKind }),
+				...(refusalCode === null ? {} : { refusal_code: refusalCode }),
 				player_message: verb === null ? null : nonEmptyString(verb.player_message),
 				reason: verb === null ? nonEmptyString(details.reason) : nonEmptyString(verb.reason),
 			};
@@ -110,13 +133,13 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 				fields.observation !== null ||
 				fields.resolution_message !== null
 			) {
-				return { kind: "happened", ...fields };
+				return { kind: "happened", outcome, ...fields };
 			}
 			const gap = nonEmptyString(details.observation_gap);
 			if (details.observation === null && gap !== null) {
-				return { kind: "quiet", gap };
+				return { kind: "quiet", outcome, gap };
 			}
-			return { kind: "undescribable", keys: ownKeys(details) };
+			return { kind: "undescribable", outcome, keys: ownKeys(details) };
 		}
 		return { kind: "undescribable", keys: ownKeys(details) };
 	}
@@ -125,6 +148,7 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 		return {
 			kind: "rejected",
 			admission: details.status === "move_in_flight" ? "in_flight" : "not_offered",
+			...(details.status === "move_in_flight" ? {} : { outcome: "rejected" }),
 			player_message: null,
 			reason: nonEmptyString(details.reason),
 		};
@@ -137,6 +161,7 @@ export function renderActResultLine(result: ActPlayerResult): string {
 	switch (result.kind) {
 		case "rejected":
 			if (result.player_message !== null) return result.player_message;
+			if (result.admission === "unobserved") return UNCONFIRMED_OUTCOME_MESSAGE;
 			if (
 				(result.admission === "not_offered" || result.admission === "in_flight") &&
 				result.reason !== null

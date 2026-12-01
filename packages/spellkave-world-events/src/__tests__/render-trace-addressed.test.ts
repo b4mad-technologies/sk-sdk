@@ -19,11 +19,11 @@ const base: TraceAddressedEvent = {
 	kind: "trace_addressed",
 	trace_id: "42",
 	trace_kind: "kavemouth/adventure/trace/companion_command",
-	payload: { command: "hold", addressee: 3, secret_note: "never rendered" },
+	payload: { command: "hold", addressee: "3", secret_note: "never rendered" },
 	inscribed_by: "7",
 	inscribed_by_name: "Aldwin",
 	inscribed_at: 10,
-	addressee: 3,
+	addressee: "3",
 	addressee_name: "Hesper",
 	// This fixture is a bystander's own view — Hesper (the addressee) is a
 	// different actor than whoever perceives this event.

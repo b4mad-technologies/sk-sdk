@@ -574,6 +574,44 @@
 			},
 			"reason": "Use target_ref consistently across player tools that accept typed target references.",
 			"acknowledgedAt": "2026-12-01T17:15:43.248Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "speech_heard.properties.addressee.anyOf",
+			"from": [
+				{
+					"type": "number"
+				},
+				{
+					"type": "null"
+				}
+			],
+			"to": [
+				{
+					"type": "string"
+				},
+				{
+					"type": "null"
+				}
+			],
+			"reason": "Publish exact u64 IDs as decimal strings in world events and player replies. Clients must read mover and addressee as strings to preserve IDs beyond the JavaScript safe integer range.",
+			"acknowledgedAt": "2026-12-01T18:06:14.475Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_addressed.properties.addressee.type",
+			"from": "number",
+			"to": "string",
+			"reason": "Publish exact u64 IDs as decimal strings in world events and player replies. Clients must read mover and addressee as strings to preserve IDs beyond the JavaScript safe integer range.",
+			"acknowledgedAt": "2026-12-01T18:06:14.475Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_departure.properties.mover.type",
+			"from": "number",
+			"to": "string",
+			"reason": "Publish exact u64 IDs as decimal strings in world events and player replies. Clients must read mover and addressee as strings to preserve IDs beyond the JavaScript safe integer range.",
+			"acknowledgedAt": "2026-12-01T18:06:14.475Z"
 		}
 	]
 }

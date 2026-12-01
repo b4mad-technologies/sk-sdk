@@ -27,6 +27,25 @@
 					],
 					"x-source": "derived"
 				},
+				"outcome": {
+					"anyOf": [
+						{
+							"const": "rejected"
+						},
+						{
+							"const": "unobserved"
+						}
+					],
+					"x-source": "derived"
+				},
+				"failure_kind": {
+					"type": "string",
+					"x-source": "server:evaluation_provenance.failure_kind"
+				},
+				"refusal_code": {
+					"type": "string",
+					"x-source": "server:contract/refusal-codes.json"
+				},
 				"player_message": {
 					"anyOf": [
 						{
@@ -64,6 +83,10 @@
 			"properties": {
 				"kind": {
 					"const": "happened",
+					"x-source": "derived"
+				},
+				"outcome": {
+					"const": "accepted",
 					"x-source": "derived"
 				},
 				"observation": {
@@ -155,6 +178,10 @@
 					"const": "quiet",
 					"x-source": "derived"
 				},
+				"outcome": {
+					"const": "accepted",
+					"x-source": "derived"
+				},
 				"gap": {
 					"type": "string",
 					"x-source": "derived"
@@ -172,6 +199,10 @@
 			"properties": {
 				"kind": {
 					"const": "undescribable",
+					"x-source": "derived"
+				},
+				"outcome": {
+					"const": "accepted",
 					"x-source": "derived"
 				},
 				"keys": {

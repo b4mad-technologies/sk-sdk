@@ -716,8 +716,9 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 		expect((result.details as { observed_at_tick: string }).observed_at_tick).toBe("42");
 	});
 
-	it("falls back to context.move snapshot path when actorClient absent", async () => {
+	it("keeps a u64 edge ID through the snapshot path and reducer dispatch", async () => {
 		const reducerCalls: unknown[] = [];
+		const edgeId = "9007199254740993";
 		const actorRow: Record<string, unknown> = { entityId: 11n, placeNodeId: "tavern" };
 		const db: SnapshotDb = {
 			visible_entity_tag: { iter: () => [] },
@@ -732,7 +733,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 			visible_actor_spatial_location: { iter: () => [actorRow].values() },
 			visible_place_node: { iter: () => [{ nodeId: "tavern" }, { nodeId: "square" }].values() },
 			visible_place_edge: {
-				iter: () => [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }].values(),
+				iter: () => [{ edgeId: BigInt(edgeId), fromNodeId: "tavern", toNodeId: "square" }].values(),
 			},
 		};
 		const context: SpellkaveToolContext = {
@@ -746,8 +747,11 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 			},
 		};
 		const tool = createMoveTool(context);
-		const result = await tool.execute("mv", { edge_id: "7" });
-		expect(reducerCalls).toHaveLength(1);
+		const result = await tool.execute("mv", { edge_id: edgeId });
+		expect(reducerCalls).toEqual([
+			expect.objectContaining({ edgeId, fromNode: "tavern", toNode: "square" }),
+		]);
+		expect(result.details).toMatchObject({ edge_id: edgeId });
 		expect((result.details as { to_node: string }).to_node).toBe("square");
 	});
 
