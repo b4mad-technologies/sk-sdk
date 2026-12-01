@@ -1,7 +1,7 @@
 /** Node-owned local-folder implementation of the transport-neutral AUTHOR target. */
 import { isDeepStrictEqual } from "node:util";
 import type { AuthorTarget, ManifestRow } from "@spellkave/tool-authoring";
-import type { FilesystemPort } from "@spellkave/tool-runtime";
+import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import {
 	inspectManifest,
 	loadBundleChainDetailed,

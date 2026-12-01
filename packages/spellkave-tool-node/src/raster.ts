@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { NodeMapPort } from "@spellkave/tool-runtime";
+import type { NodeMapPort } from "@spellkave/tool-contracts/runtime";
 import {
 	attachSpatialGraphImageToToolResult,
 	backdropAssetDataHref,

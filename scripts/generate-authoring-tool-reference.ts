@@ -68,7 +68,7 @@ import {
 	STOW_ITEM_TOOL,
 	WRITE_ROWS_TOOL,
 } from "../packages/spellkave-tool-authoring/src/index.ts";
-import type { NodeToolCapabilities } from "../packages/spellkave-tool-runtime/src/index.ts";
+import type { NodeToolCapabilities } from "../packages/spellkave-tool-contracts/src/runtime/index.ts";
 import { nodeToolCapability as canonicalNodeToolCapability } from "../packages/spellkave-tool-node/src/index.ts";
 import { tidy, tocEntry, toolSection, type ToolExampleRender } from "./tool-reference-render";
 

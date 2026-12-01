@@ -6,7 +6,6 @@ export const sdkNpmPackages = [
 	"tool-contracts",
 	"tool-node",
 	"tool-player",
-	"tool-runtime",
 	"world-author",
 	"world-events",
 	"world-map",

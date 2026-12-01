@@ -29,9 +29,9 @@
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
-		"@spellkave/tool-runtime": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
-		"@spellkave/world-author": "workspace:*"
+		"@spellkave/world-author": "workspace:*",
+		"@spellkave/tool-contracts": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/node": "^24.12.4",

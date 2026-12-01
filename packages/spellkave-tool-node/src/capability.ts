@@ -1,4 +1,4 @@
-import type { NodeToolCapability } from "@spellkave/tool-runtime";
+import type { NodeToolCapability } from "@spellkave/tool-contracts/runtime";
 import { nodeFilesystem } from "./filesystem";
 import { nodeMapPort } from "./raster";
 import { nodeTelemetryPort } from "./telemetry";

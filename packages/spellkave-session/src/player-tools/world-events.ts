@@ -55,7 +55,7 @@
 // this gap today.
 
 import type { WorldEvent, WorldEventBuilder } from "@spellkave/tool-player";
-import { renderWorldEventLine } from "@spellkave/tool-runtime";
+import { renderWorldEventLine } from "@spellkave/tool-contracts/runtime";
 
 export interface WorldEventFeedDeps {
 	/**

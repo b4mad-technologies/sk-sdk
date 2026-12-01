@@ -5,7 +5,7 @@ import { isAbsolute, join, relative } from "node:path";
 import { snapshotDbFromFixture } from "@spellkave/sdk";
 import { nodeToolCapability } from "@spellkave/tool-node";
 import { createMapTool as createPortableMapTool } from "@spellkave/tool-player";
-import type { NodeMapPort } from "@spellkave/tool-runtime";
+import type { NodeMapPort } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { createMapTool } from "../tools";
 

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { FilesystemPort } from "@spellkave/tool-runtime";
+import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 
 /** Node implementation of the runtime's narrow filesystem/path capability. */
 export const nodeFilesystem: FilesystemPort = {

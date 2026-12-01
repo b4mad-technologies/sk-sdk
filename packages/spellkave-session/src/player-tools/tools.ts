@@ -8,7 +8,7 @@ import {
 	type PlayerToolState,
 	type SpellkaveToolContext,
 } from "@spellkave/tool-player";
-import type { NodeToolCapabilities } from "@spellkave/tool-runtime";
+import type { NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { companionNodeCapabilities } from "./node-adapter.ts";
 
 export * from "@spellkave/tool-player";

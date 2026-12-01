@@ -1,4 +1,4 @@
-import { bindTool } from "@spellkave/tool-runtime";
+import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it } from "vitest";
 import { type AuthorTarget, queryToolDef } from "../index.ts";
 

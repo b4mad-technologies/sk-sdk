@@ -14,7 +14,7 @@ describe("production runtime imports", () => {
 		const relaySource = readFileSync(resolve(import.meta.dirname, "../daemon-handler.ts"), "utf8");
 		expect(descriptorSource).toContain('from "@spellkave/tool-contracts"');
 		expect(relaySource).toContain('from "@spellkave/session/player-tools"');
-		expect(relaySource).not.toContain("@spellkave/tool-runtime");
+		expect(relaySource).not.toContain("@spellkave/tool-contracts/runtime");
 		expect(`${descriptorSource}\n${relaySource}`).not.toContain("@spellkave/companion-agent");
 		const sessionDaemon = resolve(
 			import.meta.dirname,

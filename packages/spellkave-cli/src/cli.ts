@@ -196,8 +196,8 @@ import {
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
 } from "@spellkave/tool-node/authoring";
-import type { WorldEvent } from "@spellkave/tool-runtime";
-import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-runtime";
+import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
+import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
 import {
 	createOwnerInstanceRead,
 	createScopedInstanceRead,

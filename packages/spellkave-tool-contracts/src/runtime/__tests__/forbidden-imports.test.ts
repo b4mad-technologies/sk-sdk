@@ -3,8 +3,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const sourceRoot = join(packageRoot, "src");
+const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const sourceRoot = join(packageRoot, "src", "runtime");
 const forbidden = [
 	"node:",
 	"@spellkave/sdk",
@@ -46,7 +46,6 @@ describe("production dependency boundary", () => {
 			dependencies?: Record<string, string>;
 		};
 		expect(manifest.dependencies).toEqual({
-			"@spellkave/tool-contracts": "workspace:*",
 			"@spellkave/world-events": "workspace:*",
 			typebox: "1.1.38",
 		});

@@ -3,7 +3,7 @@ import {
 	createRunEmitter,
 	type RunEmitter,
 } from "@spellkave/agent-observability";
-import type { ToolTelemetryPort } from "@spellkave/tool-runtime";
+import type { ToolTelemetryPort } from "@spellkave/tool-contracts/runtime";
 
 export type NodeRunEmitter = RunEmitter;
 

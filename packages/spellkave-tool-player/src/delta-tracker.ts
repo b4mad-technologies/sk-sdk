@@ -1,7 +1,7 @@
 /**
  * SDK adapter for the browser-safe world-delta tracker. This module owns only
  * reader acquisition and projection; fingerprints, cursor state, and result
- * shaping live in @spellkave/tool-runtime.
+ * shaping live in @spellkave/tool-contracts/runtime.
  */
 import type { EntityRef } from "@spellkave/sdk";
 import {
@@ -18,7 +18,7 @@ import {
 	type WorldDeltaItem,
 	type WorldDeltaProjection,
 	type WorldDeltaSource,
-} from "@spellkave/tool-runtime";
+} from "@spellkave/tool-contracts/runtime";
 
 export { createWorldDeltaTracker as createDeltaTrackerFromSource, truncateSceneNodePathPrefix };
 export type {
@@ -29,7 +29,7 @@ export type {
 	SelfStateDelta,
 	WorldDeltaSource,
 	WorldDeltas,
-} from "@spellkave/tool-runtime";
+} from "@spellkave/tool-contracts/runtime";
 
 function sceneItems(db: SnapshotDb, actorId: EntityRef): WorldDeltaItem[] {
 	const scene = readCurrentScene(db, actorId);

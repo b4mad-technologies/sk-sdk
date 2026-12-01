@@ -6,7 +6,7 @@ import {
 	type SpellkaveSession,
 } from "@spellkave/sdk";
 import { PACE_TIME_PARAMS, SPELLKAVE_PACE_TIME_TOOL } from "@spellkave/tool-contracts/schemas";
-import { bindTool, defineTool } from "@spellkave/tool-runtime";
+import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 import type { Static } from "typebox";
 
 export interface PaceTimePort {

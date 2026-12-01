@@ -1,4 +1,4 @@
-import { bindTool } from "@spellkave/tool-runtime";
+import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import {
 	createPaceTimeTools,

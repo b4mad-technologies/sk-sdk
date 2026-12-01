@@ -28,7 +28,6 @@
 	},
 	"dependencies": {
 		"@spellkave/tool-contracts": "workspace:*",
-		"@spellkave/tool-runtime": "workspace:*",
 		"@spellkave/world-author": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
 		"h3-js": "^4.5.0",

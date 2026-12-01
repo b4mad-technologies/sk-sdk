@@ -45,7 +45,10 @@ describe("production dependency boundary", () => {
 			dependencies?: Record<string, string>;
 			exports?: Record<string, string | { types?: string; default?: string }>;
 		};
-		expect(manifest.dependencies).toEqual({ typebox: "1.1.38" });
+		expect(manifest.dependencies).toEqual({
+			"@spellkave/world-events": "workspace:*",
+			typebox: "1.1.38",
+		});
 		for (const entry of Object.values(manifest.exports ?? {})) {
 			if (typeof entry === "string") {
 				expect(entry).toMatch(/^\.\/schemas\/[^/]+\.json$/);

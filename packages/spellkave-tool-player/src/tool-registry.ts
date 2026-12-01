@@ -15,7 +15,7 @@ import {
 	type NodeToolCapabilities,
 	type ToolDefinition as RuntimeToolDefinition,
 	type ToolExecutionDefinition as RuntimeToolExecutionDefinition,
-} from "@spellkave/tool-runtime";
+} from "@spellkave/tool-contracts/runtime";
 import type { TSchema } from "typebox";
 
 /** Transport-neutral PLAYER tool result, deliberately independent of Pi SDK types. */

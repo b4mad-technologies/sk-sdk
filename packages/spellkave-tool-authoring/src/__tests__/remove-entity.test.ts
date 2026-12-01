@@ -1,4 +1,4 @@
-import type { NodeToolCapabilities } from "@spellkave/tool-runtime";
+import type { NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorTarget } from "../author-target.ts";
 import { createAuthorFacingBoundTools } from "../authoring.ts";

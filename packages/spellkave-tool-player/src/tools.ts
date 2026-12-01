@@ -170,7 +170,7 @@ import {
 	truncateSceneNodePathPrefix,
 	type WorldEvent,
 	type WorldEventCoordinatorPort,
-} from "@spellkave/tool-runtime";
+} from "@spellkave/tool-contracts/runtime";
 import type { Static, TSchema } from "typebox";
 import { isUnobservedActStatus } from "./act-uncertainty";
 import { auditArgsJson, ignoredArgsHint } from "./args-json-audit";
