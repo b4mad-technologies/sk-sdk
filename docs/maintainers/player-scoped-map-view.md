@@ -181,7 +181,7 @@ required for this PR.
   map-tool.test.ts` (fog-of-war node filtering, known-known edge
   policy + the inventory-leak regression, per-observer scoping); SDK
   manifest-completeness coverage for the new reader.
-- Docs: `packages/spellkave-session/docs/player/tool-reference.md`
+- Docs: `docs/reference/player-tools.md`
   regenerated (`npx tsx scripts/generate-player-tool-reference.ts`).
 
 ## Extension (2026-08-12/13) — map-art backdrop (unmasked) + JPEG output mode

@@ -1,0 +1,31 @@
+{
+  "imports": [
+    ["@spellkave/companion-agent", ["@spellkave/session/player-tools", "@spellkave/tool-contracts/schemas", "@spellkave/tool-authoring", "@spellkave/tool-authoring/node", "@spellkave/world-events", "@spellkave/world-map/svg", "@spellkave/world-map/node"]],
+    ["@spellkave/companion-agent/tools", ["@spellkave/session/player", "@spellkave/session/player-tools", "@spellkave/tool-authoring"]],
+    ["@spellkave/companion-agent/tool-schemas", ["@spellkave/tool-contracts/schemas"]],
+    ["@spellkave/companion-agent/tool-registry", ["@spellkave/session/player-tools", "@spellkave/session/player", "@spellkave/tool-contracts"]],
+    ["@spellkave/companion-agent/query-protocol", ["@spellkave/session/player"]],
+    ["@spellkave/companion-agent/live-delta", ["@spellkave/session/node"]],
+    ["@spellkave/companion-agent/world-event-render", ["@spellkave/world-events"]],
+    ["@spellkave/companion-agent/spatial-graph", ["@spellkave/world-map/svg", "@spellkave/world-map/node"]],
+    ["@spellkave/companion-agent/spatial-graph/browser", ["@spellkave/world-map/svg"]],
+    ["@spellkave/companion-agent/test-helpers/multiplayer-twin", []],
+    ["@spellkave/companion-agent/test-helpers/observed-claim", []],
+    ["@spellkave/companion-agent/test-helpers/presence", []],
+    ["@spellkave/tool-runtime", ["@spellkave/tool-contracts/runtime"]],
+    ["@spellkave/tool-player", ["@spellkave/session/player"]],
+    ["@spellkave/tool-node", ["@spellkave/tool-authoring/node"]],
+    ["@spellkave/tool-node/authoring", ["@spellkave/tool-authoring/node/authoring"]],
+    ["@spellkave/gateway-identity", ["@spellkave/player-mcp/identity"]],
+    ["@spellkave/tool-agent-adapter", []]
+  ],
+  "parameterRenames": [
+    ["spellkave_communicate", "target_id", "target_ref"],
+    ["spellkave_communicate", "speech_act_id", "action_id"],
+    ["spellkave_communicate", "utterance", "dispatch_text"],
+    ["spellkave_manipulate", "target_id", "target_ref"],
+    ["spellkave_scene_detail", "target_id", "target_ref"],
+    ["spellkave_item_detail", "target_id", "target_ref"],
+    ["spellkave_release_claim", "target_id", "target_ref"]
+  ]
+}

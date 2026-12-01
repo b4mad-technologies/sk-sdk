@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -22,13 +21,13 @@ function workspaceManifests(root) {
   }).sort((a, b) => a.name < b.name ? -1 : 1);
 }
 
-function tracked(root, ...pathspecs) {
-  return execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pathspecs],
-    { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
-    .split("\0").filter((file) => file && existsSync(join(root, file))).sort();
+// Public reference pages carry the API documentation without internal work IDs.
+function publicComment(text) {
+  const bead = /sk-[a-z0-9]+(?:\.\d+)+/.source;
+  return text.replace(new RegExp(` ?\\((?:bead )?${bead}\\)`, "g"), "")
+    .replace(new RegExp(`\\b(?:bead )?${bead}: `, "g"), "")
+    .replace(new RegExp(`\\b(?:bead )?${bead}\\b`, "g"), "an earlier change");
 }
-
-const isTest = (file) => /(?:^|\/)(?:__tests__|tests?)\/|\.test\.[cm]?tsx?$/.test(file);
 
 // The prose of a TSDoc comment. Inline {@link} tags become code, and block
 // tags such as @deprecated or @param follow as a list.
@@ -37,34 +36,29 @@ function documentation(symbol, checker) {
     .replace(/\{@link(?:code|plain)?\s+([^}|\s]+)(?:\s*\|\s*|\s+)?([^}]*)\}/g, (_tag, target, label) => "`" + (label.trim() || target) + "`")
     .trim();
   const lines = [];
-  const text = inline(symbol.getDocumentationComment(checker));
+  const text = publicComment(inline(symbol.getDocumentationComment(checker)));
   if (text) lines.push(text, "");
   const tags = symbol.getJsDocTags(checker).map(({ name, text: parts }) => {
-    const body = inline(parts ?? []).replace(/\s*\n\s*/g, " ");
+    const body = publicComment(inline(parts ?? [])).replace(/\s*\n\s*/g, " ");
     return `- \`@${name}\`${body ? " " + body : ""}`;
   });
   if (tags.length) lines.push(...tags, "");
   return lines;
 }
 
-function readManifest(root, name) {
-  const directory = `packages/spellkave-${name}`;
-  return { directory, ...JSON.parse(readFileSync(join(root, directory, "package.json"), "utf8")) };
-}
-
 function entryPoints(root, manifest) {
-  return Object.entries(manifest.exports).flatMap(([key, target]) => {
+  return Object.entries(manifest.exports ?? {}).map(([key, target]) => {
     const specifier = key === "." ? manifest.name : manifest.name + key.slice(1);
-    // Standalone string exports can be package assets, such as ./docs/*.
-    if (typeof target === "string" && !target.startsWith("./src/")) return [];
-    const conditions = typeof target === "string" ? { types: target } : target;
+    const conditions = typeof target === "string" ? { default: target } : target;
     const types = conditions.types ?? conditions.default;
-    const paths = new Set([types, conditions.browser].filter(Boolean));
-    return [...paths].map((path) => ({
-      specifier,
-      label: path === types ? specifier : `${specifier} (browser)`,
-      file: join(root, manifest.directory, path),
-    }));
+    const variants = [...new Set([types, conditions.browser].filter(Boolean))]
+      .filter((path) => path.startsWith("./src/"))
+      .map((path) => ({
+        specifier,
+        label: path === types ? specifier : `${specifier} (browser)`,
+        file: join(root, manifest.directory, path),
+      }));
+    return { key, specifier, variants, target: types };
   });
 }
 
@@ -97,13 +91,13 @@ function exportDeclarations(program) {
   });
 }
 
-function renderPackage(root, manifest, entries, program, declarationText) {
+function renderEntry(root, manifest, entryPoint, back, program, declarationText) {
   const checker = program.getTypeChecker();
   const sections = [];
   const symbols = new Map();
   const ids = new Set();
 
-  for (const entry of entries) {
+  for (const entry of entryPoint.variants) {
     const source = program.getSourceFile(entry.file);
     const module = source && checker.getSymbolAtLocation(source);
     if (!module) throw new Error(`Cannot resolve ${entry.label} from ${relative(root, entry.file)}`);
@@ -130,7 +124,7 @@ function renderPackage(root, manifest, entries, program, declarationText) {
     const declarations = [...new Set(declarationText(symbol))];
     details.push(`<a id="${id}"></a>`, "", `### \`${name}\``, "");
     if (path.startsWith("packages/") && !path.includes("/node_modules/")) {
-      details.push(`[Source](../../${path})`, "");
+      details.push(`[Source](../../../${path})`, "");
     }
     details.push(...documentation(symbol, checker));
     // A name passed through from a dependency has no declaration of its own
@@ -147,15 +141,17 @@ function renderPackage(root, manifest, entries, program, declarationText) {
       }
       throw new Error(`No declaration emitted for ${manifest.name} export ${name} in ${path}`);
     }
-    details.push("\`\`\`ts", ...declarations, "\`\`\`", "");
+    details.push("\`\`\`ts", ...declarations.map((text) => text.replace(/\/\*\*[\s\S]*?\*\//g, publicComment)), "\`\`\`", "");
   }
 
+  const asset = entryPoint.variants.length === 0;
   return [
-    `# ${manifest.name} API reference`, "",
-    generated(`the exports of ${manifest.directory}/package.json and the TSDoc comments and declarations in ${manifest.directory}/src`), "",
-    "Entry points, TSDoc comments and TypeScript declarations of the public package exports.", "",
-    ...sections,
-    "## Export declarations", "", ...details,
+    `# ${entryPoint.specifier}`, "",
+    generated(`the export map in ${manifest.directory}/package.json${asset ? "" : " and the TSDoc comments and TypeScript declarations of its exports"}`), "",
+    `[Package reference](../${back})`, "",
+    ...(asset
+      ? [`Asset export targeting \`${entryPoint.target}\` in the package.`, ""]
+      : [...sections, "## Export declarations", "", ...details]),
   ].join("\n");
 }
 
@@ -166,9 +162,9 @@ const analyses = new Map();
 function analysis(root) {
   if (analyses.has(root)) return analyses.get(root);
   const manifests = workspaceManifests(root);
-  const entries = new Map(manifests.map((manifest) => [manifest.name, manifest.exports ? entryPoints(root, manifest) : []]));
+  const entries = new Map(manifests.map((manifest) => [manifest.name, entryPoints(root, manifest)]));
   const program = ts.createProgram({
-    rootNames: [...new Set([...entries.values()].flat().map(({ file }) => file))].filter((file) => existsSync(file)),
+    rootNames: [...new Set([...entries.values()].flat().flatMap(({ variants }) => variants.map(({ file }) => file)))].filter((file) => existsSync(file)),
     options: {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.ESNext,
@@ -189,23 +185,49 @@ function analysis(root) {
 }
 
 export function referencePages(root) {
-  const { program, entries: allEntries } = analysis(root);
-  const packages = sdkNpmPackages.slice().sort().map((name) => readManifest(root, name));
-  const entries = packages.map((manifest) => allEntries.get(manifest.name));
+  const { manifests, program, entries: allEntries } = analysis(root);
+  const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
   const declarations = exportDeclarations(program);
-  const references = packages.map((manifest, index) => {
-    const file = manifest.name.split("/").at(-1) + ".md";
-    return { file, name: manifest.name, content: renderPackage(root, manifest, entries[index], program, declarations) };
-  });
-  const index = [
-    "# API reference", "", generated("scripts/lib/sdk-npm-packages.mjs"), "",
-    "TypeScript exports from the packages published to npm.", "",
-    ...references.map(({ file, name }) => `- [\`${name}\`](${file})`), "",
-  ].join("\n");
-  return new Map([
-    ["docs/reference/index.md", index],
-    ...references.map(({ file, content }) => [`docs/reference/${file}`, content]),
-  ]);
+  const pages = new Map();
+  const packages = [];
+  for (const manifest of manifests.filter(({ name }) => published.has(name))) {
+    const name = manifest.name.split("/").at(-1);
+    const file = `${name}.md`;
+    const links = [];
+    for (const entry of allEntries.get(manifest.name)) {
+      // Preserve subpath segments without allowing a nested export key to
+      // change the relative links in its generated page.
+      const slug = entry.key === "." ? "index" :
+        entry.key.slice(2).replaceAll("/", "--").replaceAll("*", "all");
+      const entryFile = `${name}/${slug}.md`;
+      const path = `docs/reference/${entryFile}`;
+      if (pages.has(path)) throw new Error(`Duplicate reference page for ${entry.specifier}: ${path}`);
+      pages.set(path, renderEntry(root, manifest, entry, file, program, declarations));
+      links.push(`- [\`${entry.specifier}\`](${entryFile})`);
+    }
+    pages.set(`docs/reference/${file}`, [
+      `# ${manifest.name} API reference`, "",
+      generated(`the export map in ${manifest.directory}/package.json`), "",
+      "[Reference index](index.md)", "",
+      "## Entry points", "", ...links, "",
+    ].join("\n"));
+    packages.push(`- [\`${manifest.name}\`](${file})`);
+  }
+
+  pages.set("docs/reference/index.md", [
+    "# SDK reference", "",
+    generated("scripts/lib/sdk-npm-packages.mjs, the package export maps, and the reference page list in scripts/lib/docs-reference.mjs"), "",
+    "## Packages on npm", "", ...packages, "",
+    "## Contracts and compatibility", "",
+    "- [Schemas](contracts.md)",
+    "- [Contract field sources](contract-fields.md)",
+    "- [Player and DM tools](player-tools.md)",
+    "- [Terms](terms.md)",
+    "- [Package map](packages.md)",
+    "- [Bindings versions](bindings.md)",
+    "- [Migration](migration.md)", "",
+  ].join("\n"));
+  return pages;
 }
 
 // The bindings version each manifest declares, the versions the lockfile
@@ -218,7 +240,7 @@ export function bindingsPage(root) {
       const pin = manifest[field]?.[bindings];
       return pin ? [`\`${pin}\` (\`${field}\`)`] : [];
     });
-    return `| [\`${manifest.name}\`](../${manifest.file}) | ${pins.join(", ") || "—"} |`;
+    return `| [\`${manifest.name}\`](../../${manifest.file}) | ${pins.join(", ") || "—"} |`;
   });
   const lock = readFileSync(join(root, "pnpm-lock.yaml"), "utf8");
   const resolved = [...new Set([...lock.matchAll(/^  '@spellkave\/bindings@([^'(]+)[^']*':$/gm)].map(([, version]) => version))].sort();
@@ -304,8 +326,8 @@ export function packagesPage(root, pages) {
 
   const table = manifests.map((manifest) => {
     const { name, directory } = manifest;
-    const readme = pages.has(`${directory}/README.md`) ? `[\`${name}\`](../${directory}/README.md)` : `\`${name}\``;
-    const reference = published.has(name) ? `[yes](reference/${short(name)}.md)` : "no";
+    const readme = pages.has(`${directory}/README.md`) ? `[\`${name}\`](../../${directory}/README.md)` : `\`${name}\``;
+    const reference = published.has(name) ? `[yes](${short(name)}.md)` : "no";
     const reach = direct.has(name) ? `direct \`${manifest.dependencies[bindings]}\`` : via(name) ? "indirect" : "—";
     const commands = Object.keys(typeof manifest.bin === "string" ? { [short(name)]: 1 } : manifest.bin ?? {});
     const guides = [...pages].filter((file) => file.startsWith(directory + "/") && file !== `${directory}/README.md`).length;

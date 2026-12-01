@@ -131,7 +131,7 @@ const config = withMermaid({
     outline: [2, 3],
     nav: [
       { text: "Start here", link: "/" },
-      { text: "API reference", link: "/docs/reference/" },
+      { text: "SDK reference", link: "/docs/reference/" },
     ],
     sidebar: sidebarGroups(),
   },

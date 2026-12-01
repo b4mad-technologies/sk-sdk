@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
+import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -11,12 +12,16 @@ const args = process.argv.slice(2);
 const update = args.length === 1 && args[0] === "--update";
 if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs [--update]");
 
-const expected = referencePages(root);
-expected.set("docs/bindings.md", bindingsPage(root));
+const expected = new Map([...referencePages(root), ...contractReferencePages()]);
 const pages = markdownPages(root);
-for (const file of expected.keys()) pages.add(file);
-pages.add("docs/packages.md");
-expected.set("docs/packages.md", packagesPage(root, pages));
+expected.set("docs/reference/bindings.md", bindingsPage(root));
+expected.set("docs/reference/packages.md", packagesPage(root, pages));
+const retired = new Set([
+  "docs/bindings.md",
+  "docs/packages.md",
+  "packages/spellkave-world-events/docs/contract-fields.md",
+  "packages/spellkave-session/docs/player/tool-reference.md",
+]);
 const problems = [];
 for (const [file, content] of expected) {
   const path = join(root, file);
@@ -29,12 +34,12 @@ for (const [file, content] of expected) {
   }
 }
 for (const file of pages) {
-  if (!file.startsWith("docs/reference/") || expected.has(file)) continue;
+  if (expected.has(file) || (!file.startsWith("docs/reference/") && !retired.has(file))) continue;
   if (update) {
     rmSync(join(root, file));
     pages.delete(file);
   } else {
-    problems.push(`${file}: obsolete API reference; run pnpm docs:generate`);
+    problems.push(`${file}: obsolete generated documentation; run pnpm docs:generate`);
   }
 }
 

@@ -8,19 +8,19 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 
 | Package manifest | Version or range |
 | --- | --- |
-| [`@spellkave/agent-observability`](../packages/spellkave-agent-observability/package.json) | — |
-| [`@spellkave/behaviour`](../packages/spellkave-behaviour/package.json) | — |
-| [`@spellkave/cli`](../packages/spellkave-cli/package.json) | — |
-| [`@spellkave/cli-plugin`](../packages/spellkave-cli-plugin/package.json) | — |
-| [`@spellkave/player-mcp`](../packages/spellkave-mcp/package.json) | — |
-| [`@spellkave/sdk`](../packages/spellkave-sdk/package.json) | `2.1.0` (`dependencies`) |
-| [`@spellkave/session`](../packages/spellkave-session/package.json) | — |
-| [`@spellkave/test-lab`](../packages/spellkave-test-lab/package.json) | — |
-| [`@spellkave/tool-authoring`](../packages/spellkave-tool-authoring/package.json) | — |
-| [`@spellkave/tool-contracts`](../packages/spellkave-tool-contracts/package.json) | — |
-| [`@spellkave/world-author`](../packages/spellkave-world-author/package.json) | — |
-| [`@spellkave/world-events`](../packages/spellkave-world-events/package.json) | — |
-| [`@spellkave/world-map`](../packages/spellkave-world-map/package.json) | — |
+| [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/package.json) | — |
+| [`@spellkave/behaviour`](../../packages/spellkave-behaviour/package.json) | — |
+| [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
+| [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
+| [`@spellkave/player-mcp`](../../packages/spellkave-mcp/package.json) | — |
+| [`@spellkave/sdk`](../../packages/spellkave-sdk/package.json) | `2.1.0` (`dependencies`) |
+| [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
+| [`@spellkave/test-lab`](../../packages/spellkave-test-lab/package.json) | — |
+| [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
+| [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
+| [`@spellkave/world-author`](../../packages/spellkave-world-author/package.json) | — |
+| [`@spellkave/world-events`](../../packages/spellkave-world-events/package.json) | — |
+| [`@spellkave/world-map`](../../packages/spellkave-world-map/package.json) | — |
 
 ## Resolved versions
 

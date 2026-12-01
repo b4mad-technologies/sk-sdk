@@ -216,5 +216,5 @@ would extend the deprecated surface.
 ## Postscript — 2026-12-01 — SDK package layout
 
 The companion package in the context and alternatives is the migration
-baseline. Use the entry points in D-1 and the [generated package map](../docs/packages.md)
+baseline. Use the entry points in D-1 and the [generated package map](../docs/reference/packages.md)
 for current package ownership.
