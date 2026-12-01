@@ -21,3 +21,73 @@ sk seed ./rules/manifest.toml ./adventure/manifest.toml
 If the server refuses a root, inspect that result before rerunning. The
 command stops at the refusal and earlier roots may already have applied.
 Run `sk help seed` for the supported options and exits.
+
+## Which world, and as whom
+
+`sk seed` uses the author connection, the same one as `sk --live`,
+`sk diff -k` and `sk apply -k`:
+
+1. `--profile <name>`,
+2. else `SPELLKAVE_URL` and `SPELLKAVE_DB` from the environment,
+3. else the current context (`sk config use-context <name>`).
+
+`sk config view` shows which one wins and why. The credential comes from the
+profile, from `SPELLKAVE_CONNECT_TOKEN`, or from the local client
+configuration for that URL and database. The command never prints it.
+
+The identity of that connection must be allowed to apply a world manifest. On
+a fresh local module this is the identity that published the module. The
+server resolves the `$sender` macro in a manifest to this identity.
+
+## Transport
+
+The manifest travels over the websocket connection as one reducer call. The
+CLI uses its live connection for this call.
+
+The reducer only queues the apply. `sk seed` then waits until the world
+reports the result: a new sealed manifest digest (success) or a failure
+outcome with its `MF-*` code (refusal). A large ruleset can take a while.
+
+## Flags
+
+| Flag | Effect |
+| --- | --- |
+| `--dry-run` | Read and flatten every root, print size and SHA-256, connect to nothing. |
+| `--tolerate-applied` | A root the world has already sealed counts as success. Use it to rerun a sequence after one root failed. |
+
+## What you get back
+
+One `seed_root` record per root, then one `seed_result` record
+(`--format jsonl` for scripts):
+
+```json output
+{"kind":"seed_root","root":"rules","includes":12,"bytes":48211,"sha256":"…","status":"applied","digest":"…"}
+{"kind":"seed_result","ok":true,"db":"my-world","roots":1,"applied":1,"already_applied":0}
+```
+
+- `status` is `planned` (dry run), `applied`, `already_applied` or `failed`.
+- `sha256` is the hash of the text that was sent. `digest` is the seal the
+  server reports. They differ: the server resolves macros and renders the
+  manifest again before it seals.
+- A `failed` record carries the server's `detail` and, when the server
+  recorded one, its `code`.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Every root was applied (or tolerated as already applied). |
+| 2 | The server refused a root. Earlier roots stay applied; later roots were not sent. |
+| 1 | Usage error, unreadable root, missing include, or connection failure. |
+
+All roots are read before the first one is sent. An unreadable root or a
+missing include file stops the run with nothing applied.
+
+`sk seed` sends what is on disk and does not validate it first. To check a
+bundle offline, run `sk validate <root> --bundle --dep <dependency>...`.
+
+## `sk seed` or `sk apply -k`?
+
+- `sk seed` is the first load: whole manifests, in order, no comparison with
+  what the world holds. It records no applyset memory.
+- `sk apply -k <root>` is the maintained path for content you keep editing: it
+  compares the root with the world, applies the difference and remembers what
+  the applyset owns, so a later apply can prune removed rows.

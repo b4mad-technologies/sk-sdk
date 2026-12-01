@@ -40,6 +40,10 @@ sk docs player/workflows
 
 - [CLI workflows](guides/run-and-test/cli-workflows.md) finds and checks an authoring pattern in the installed CLI.
 - [CLI commands](guides/run-and-test/cli.md) covers invocation and configuration.
+- [CLI configuration](guides/run-and-test/cli-connection.md)
+- [CLI authoring](guides/run-and-test/cli-authoring.md)
+- [CLI player sessions](guides/run-and-test/cli-player.md)
+- [CLI output and exit codes](guides/run-and-test/cli-output.md)
 - [Seed a world](guides/run-and-test/seed.md) loads world content into a running world.
 - [Test helpers](guides/run-and-test/test-lab.md) sets up tests against a world.
 - [NPC memory diagnosis](guides/run-and-test/npc-memory.md) explains how to read host memory samples.
@@ -59,6 +63,7 @@ sk docs player/workflows
 ## Maintainers
 
 - [Repository README](../README.md) shows how to build and test the SDK.
+- [Package and release runbook](maintainers/npm-releases.md)
 - [Decision records](../adr/README.md) explain past design choices.
 - [Repository provenance](../PROVENANCE.md) records where the code came from.
 - [Behaviour test tooling](../packages/spellkave-behaviour/README.md)

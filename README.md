@@ -34,3 +34,7 @@ examples. Run `pnpm docs:build` to build the viewer. The
 
 The SDK uses [PolyForm Shield 1.0.0](LICENSE). See [NOTICE](NOTICE) for the
 copyright notice and third-party attribution.
+
+## Packaging
+
+See the [package and release runbook](docs/maintainers/npm-releases.md).

@@ -12,29 +12,22 @@ and `sk help <command>` for one command's syntax. Registry tools accept
 schema-derived flags or a JSON argument object with `--json`. Their
 contracts live in the [tool reference](../../reference/contracts.md).
 
-## Configuration
+## Tasks
 
-Run `sk config show` to see effective defaults and their sources. Flags
-override environment values. Project settings override global settings.
-Run `sk help config` for writable keys.
+1. [Configure the CLI and select a world](cli-connection.md).
+2. [Author content with the CLI](cli-authoring.md).
+3. [Play through a CLI session](cli-player.md).
+4. [Read output and exit codes](cli-output.md).
 
-For example, check the selected authoring connection before comparing an
-applyset (a named set of tracked rows) against a world. Both commands below
-only display information.
+AUTHOR commands edit world content. PLAYER commands perceive and act as
+one connected actor. File commands operate on manifests. Run `sk list` to
+inspect registry availability, and `sk help` to see the command groups.
 
 ```sh
-sk config view
-sk help applyset_diff
+sk help
+sk help validate
+sk --format jsonl list
 ```
-
-For a directory-based preview, run `sk diff -k ./world` after confirming
-the connection and the root manifest. This compares the root and its
-includes with the rows tracked for that applyset. The preview sends no
-changes. Use the [authoring tool guide](../build-tools/authoring-tools.md)
-if a tool caller supplies a manifest as text.
-
-For file validation, follow [Installed CLI workflows](cli-workflows.md).
-For player sessions, see the [player loop](../player-and-npc/player-loop.md).
 
 ## Plugins
 
@@ -44,6 +37,27 @@ To load a plugin installed in another workspace, set
 Run `sk plugin list` to inspect the loaded groups, then
 `sk help <group> <verb>` for one command. See the [plugin entry point](../../reference/cli-plugin/index.md)
 for the plugin contract.
+
+## Prepare and test the CLI in a checkout
+
+Run `sk authoring prepare` to refresh the packaged corpus after installing
+workspace dependencies. Run `pnpm --filter @spellkave/cli test` for the
+CLI tests and `pnpm --filter @spellkave/cli typecheck` for TypeScript checking.
+Live tests need the connection and fixtures specified by their test files.
+
+To verify a portable build outside a checkout, package it and run its
+portable proof script. The pack step creates an archive and receipt.
+The proof starts the executable with isolated configuration and records
+the tested interactions.
+
+```sh
+pnpm --filter @spellkave/cli run pack:portable /tmp/cli.tar.gz
+pnpm --filter @spellkave/cli run test:portable /tmp/cli.tar.gz /tmp/cli-proof.json
+```
+
+The optional portable bundle script collects a clean candidate, proof,
+installation steps and checksums for handoff. Its inputs and checks live in
+[the bundle script](../../../packages/spellkave-cli/scripts/bundle-portable.mjs).
 
 ## Global options reference
 

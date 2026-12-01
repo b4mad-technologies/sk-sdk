@@ -34,3 +34,28 @@ delivery when you build the context. Bundled delivery waits for a reply in the
 tool call and requires cache-update notifications. See the [player entry
 point](../../reference/session/player.md) for context options and the
 [player and DM tool reference](../../reference/player-tools.md) for arguments.
+
+## Portable product guidance
+
+The package owns [player-loop.md](player-loop.md), projected through the
+shared corpus as `player/workflows`. Retrieve it with `sk docs player/workflows`
+or `spellkave_docs` using that `doc` ID when the adapter offers public help.
+The guide describes gameplay tools for a connected actor. Persona/access routing
+is `personas/access`; reading it grants no world authority.
+
+## Communication delivery
+
+The host selects bundled or event-channel delivery when it creates the
+context. For bundled delivery, pass a long-lived event builder and a
+cache-update subscription that returns an unsubscribe function. The
+first matching reply before the deadline is claimed for the tool reply.
+Other events remain available for a later drain. For event-channel delivery,
+the action returns after dispatch and immediate consequences, and replies
+arrive through the channel. The [session player reference](../../reference/session/player.md)
+documents the context and reply-window options.
+
+## Unconfirmed outcomes
+
+A missing attributable outcome calls for another observation before a
+retry. The world may have accepted the attempt. See the
+[shared contracts](../../reference/contracts.md) for action results.
