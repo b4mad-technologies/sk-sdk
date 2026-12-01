@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_entity_body",
+	"type": "object",
+	"required": [
+		"entity_id"
+	],
+	"properties": {
+		"entity_id": {
+			"type": "string",
+			"description": "Entity identifier. Returns its body row, or null if it has none.",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

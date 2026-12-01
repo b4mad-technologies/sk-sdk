@@ -76,7 +76,7 @@ it("item_detail addresses a carried item by typed id and returns its handle and 
 		entity_definition: [{ entityDefId: "test/blade", description: "A carefully balanced blade." }],
 	});
 	const map = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
-	const byId = (await map.itemDetail.execute("detail", { target_id: "item:2" })) as {
+	const byId = (await map.itemDetail.execute("detail", { target_ref: "item:2" })) as {
 		details: { status: string; handle: string; rev: string };
 	};
 	expect(byId.details.status).toBe("ok");
@@ -84,7 +84,7 @@ it("item_detail addresses a carried item by typed id and returns its handle and 
 	expect(
 		await map.itemDetail.execute("detail", { handle: byId.details.handle, rev: byId.details.rev }),
 	).toMatchObject({ details: { status: "ok", item: { entity_id: "2" } } });
-	expect(await map.itemDetail.execute("detail", { target_id: "entity:9" })).toMatchObject({
+	expect(await map.itemDetail.execute("detail", { target_ref: "entity:9" })).toMatchObject({
 		details: { status: "unknown_target" },
 	});
 });

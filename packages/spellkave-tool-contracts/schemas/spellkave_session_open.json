@@ -1,0 +1,22 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_session_open",
+	"type": "object",
+	"required": [
+		"session_def_id"
+	],
+	"properties": {
+		"session_def_id": {
+			"type": "string",
+			"description": "Session definition identifier to open.",
+			"minLength": 1,
+			"x-source": "derived"
+		},
+		"participants_csv": {
+			"type": "string",
+			"description": "Optional comma-separated participant body ids the caller directly controls. Defaults to empty.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

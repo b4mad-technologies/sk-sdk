@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_observer_knowledge",
+	"type": "object",
+	"required": [
+		"observer_id"
+	],
+	"properties": {
+		"observer_id": {
+			"type": "string",
+			"description": "Observer body entity identifier. Returns what that body has perceived (entities, action facts, traces).",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_note_doc_gap",
+	"type": "object",
+	"required": [
+		"doc",
+		"expected",
+		"actual"
+	],
+	"properties": {
+		"doc": {
+			"type": "string",
+			"description": "Which corpus doc id you were working from, e.g. 'dsl-grammar'.",
+			"x-source": "derived"
+		},
+		"expected": {
+			"type": "string",
+			"description": "What the doc led you to expect.",
+			"x-source": "derived"
+		},
+		"actual": {
+			"type": "string",
+			"description": "What the validator actually did — the discrepancy.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

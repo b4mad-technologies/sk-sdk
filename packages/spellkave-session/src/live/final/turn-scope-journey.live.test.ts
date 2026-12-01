@@ -215,7 +215,7 @@ value_kind = "int"
 				callTool<{ receipt: { manipulate: { status: string } } }>(
 					tools,
 					SPELLKAVE_MANIPULATE_TOOL,
-					{ target_id: `entity:${foeId}`, action_id: ATTACK_ACTION },
+					{ target_ref: `entity:${foeId}`, action_id: ATTACK_ACTION },
 				),
 		});
 		if (!attack.verdict.ok) throw attack.verdict.error;

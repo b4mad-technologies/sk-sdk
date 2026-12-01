@@ -1,0 +1,33 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_describe",
+	"type": "object",
+	"required": [
+		"kind",
+		"key"
+	],
+	"properties": {
+		"kind": {
+			"type": "string",
+			"description": "Must be entities.",
+			"x-source": "derived"
+		},
+		"key": {
+			"type": "string",
+			"description": "Authored entity_key or numeric id of an authored entity.",
+			"x-source": "derived"
+		},
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id when the key is not unique.",
+			"x-source": "derived"
+		},
+		"limit": {
+			"type": "integer",
+			"minimum": 0,
+			"description": "Belonging-list cap (default 50).",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

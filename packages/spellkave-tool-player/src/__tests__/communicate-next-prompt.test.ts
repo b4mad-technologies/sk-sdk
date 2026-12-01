@@ -173,9 +173,9 @@ describe("spellkave_communicate next_prompt", () => {
 	it("plain speech carries no next_prompt and opens no prompt wait", async () => {
 		const h = harness();
 		const pending = h.map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/dialog/greet",
-			utterance: "Hello",
+			target_ref: "entity:3",
+			action_id: "dm/dialog/greet",
+			dispatch_text: "Hello",
 		});
 		await settle();
 		h.deliverReply();
@@ -187,8 +187,8 @@ describe("spellkave_communicate next_prompt", () => {
 	it("returns the next open prompt row that opens after the reply, inside the reply window", async () => {
 		const h = harness();
 		const pending = h.map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
 		});
 		await settle();
@@ -222,8 +222,8 @@ describe("spellkave_communicate next_prompt", () => {
 	it("reports already_open without waiting when the next row is there at reply time", async () => {
 		const h = harness();
 		const pending = h.map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
 		});
 		await settle();
@@ -246,8 +246,8 @@ describe("spellkave_communicate next_prompt", () => {
 	it("keeps a grace floor after a reply that used the whole window (run 4: window_ms 0)", async () => {
 		const h = harness();
 		const pending = h.map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
 		});
 		await settle();
@@ -275,8 +275,8 @@ describe("spellkave_communicate next_prompt", () => {
 	it("measures the grace from the reply: a reply at two ticks still leaves five seconds for the prompt", async () => {
 		const h = harness();
 		const pending = h.map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
 		});
 		await settle();
@@ -299,9 +299,9 @@ describe("spellkave_communicate next_prompt", () => {
 		// No prompt is open when the name is spoken; the adoption offer opens later.
 		const h = harness({ prompts: [] });
 		const pending = h.map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
-			utterance: "Borin",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
+			dispatch_text: "Borin",
 		});
 		await settle();
 		h.advance(1000);
@@ -323,8 +323,8 @@ describe("spellkave_communicate next_prompt", () => {
 	it("times out at the end of the shared window and returns no rows", async () => {
 		const h = harness();
 		const pending = h.map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
 		});
 		await settle();

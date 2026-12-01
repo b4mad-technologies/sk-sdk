@@ -84,7 +84,7 @@ describe("scene_detail addresses a target by typed id (sk-jay0.1.46)", () => {
 			db: sceneDb,
 			act: { actorId: "1" },
 		} as SpellkaveToolContext);
-		const byId = (await map.sceneDetail.execute("detail", { target_id: "entity:3" })) as {
+		const byId = (await map.sceneDetail.execute("detail", { target_ref: "entity:3" })) as {
 			details: {
 				status: string;
 				handle: string;
@@ -111,10 +111,10 @@ describe("scene_detail addresses a target by typed id (sk-jay0.1.46)", () => {
 			details: { status: "invalid_detail_params" },
 		});
 		expect(
-			await map.sceneDetail.execute("detail", { target_id: "entity:3", handle: "s:actor:3" }),
+			await map.sceneDetail.execute("detail", { target_ref: "entity:3", handle: "s:actor:3" }),
 		).toMatchObject({ details: { status: "invalid_detail_params" } });
-		expect(await map.sceneDetail.execute("detail", { target_id: "entity:99" })).toMatchObject({
-			details: { status: "unknown_target", target_id: "entity:99" },
+		expect(await map.sceneDetail.execute("detail", { target_ref: "entity:99" })).toMatchObject({
+			details: { status: "unknown_target", target_ref: "entity:99" },
 		});
 	});
 });

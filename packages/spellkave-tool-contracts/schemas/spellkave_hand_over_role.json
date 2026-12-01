@@ -1,0 +1,58 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_hand_over_role",
+	"type": "object",
+	"required": [
+		"binding_id",
+		"subject",
+		"expected_digest",
+		"expected_merged_role_digest",
+		"expected_incarnation",
+		"expected_revision",
+		"request_id",
+		"reason"
+	],
+	"properties": {
+		"binding_id": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"subject": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"expected_digest": {
+			"type": "string",
+			"pattern": "^[a-f0-9]{64}$",
+			"x-source": "derived"
+		},
+		"expected_merged_role_digest": {
+			"type": "string",
+			"pattern": "^[a-f0-9]{64}$",
+			"x-source": "derived"
+		},
+		"expected_incarnation": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 256,
+			"x-source": "derived"
+		},
+		"expected_revision": {
+			"type": "string",
+			"pattern": "^[0-9]+$",
+			"x-source": "derived"
+		},
+		"request_id": {
+			"type": "string",
+			"format": "uuid",
+			"x-source": "derived"
+		},
+		"reason": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 1024,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

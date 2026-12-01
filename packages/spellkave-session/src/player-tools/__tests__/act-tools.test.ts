@@ -57,7 +57,7 @@ describe("companion act tools", () => {
 			},
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_communicate");
-		await tool.execute("c", { target_id: "entity:9", speech_act_id: "greet" });
+		await tool.execute("c", { target_ref: "entity:9", action_id: "greet" });
 		expect(calls).toEqual([
 			{
 				actorId: 11n,
@@ -182,7 +182,7 @@ describe("companion act tools", () => {
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_manipulate");
 		const result = await tool.execute("m", {
-			target_id: "entity:9",
+			target_ref: "entity:9",
 			action_id: "core/pickup_item",
 		});
 		expect(calls).toEqual([
@@ -228,7 +228,7 @@ describe("companion act tools", () => {
 			actorClient,
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_manipulate");
-		const result = await tool.execute("m", { target_id: "entity:9", action_id: "x/pull" });
+		const result = await tool.execute("m", { target_ref: "entity:9", action_id: "x/pull" });
 		expect(manipulateCalls).toEqual([{ targetId: "entity:9", actionId: "x/pull", argsJson: "{}" }]);
 		expect(reducerCalled).toBe(false);
 		expect(
@@ -246,7 +246,7 @@ describe("companion act tools", () => {
 			},
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_release_claim");
-		const result = await tool.execute("r", { target_id: "entity:9" });
+		const result = await tool.execute("r", { target_ref: "entity:9" });
 		expect(calls).toEqual([{ actorId: "11", targetId: "entity:9" }]);
 		expect((result.details as { release_claim: { status: string } }).release_claim.status).toBe(
 			"rejected",
@@ -285,7 +285,7 @@ describe("companion act tools", () => {
 	it("throws a clear error when the act context is not configured", async () => {
 		const tool = toolByName({ db: actorDb() }, "spellkave_communicate");
 		await expect(
-			tool.execute("c", { target_id: "entity:9", speech_act_id: "greet" }),
+			tool.execute("c", { target_ref: "entity:9", action_id: "greet" }),
 		).rejects.toThrow(/not configured/);
 	});
 
@@ -330,7 +330,7 @@ describe("spellkave_manipulate targets a carried item as item: (sk-jay0.3.26.29)
 			},
 		};
 		await toolByName({ db: carryingDb(), act }, "spellkave_manipulate").execute("m", {
-			target_id: targetId,
+			target_ref: targetId,
 			action_id: "playtest_mini/act/wield",
 		});
 		return calls[0]?.targetRef;

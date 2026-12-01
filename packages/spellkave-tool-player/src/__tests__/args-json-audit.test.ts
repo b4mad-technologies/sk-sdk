@@ -116,7 +116,7 @@ describe("auditArgsJson", () => {
 	it("hints at utterance and lists the readable keys", () => {
 		const hint = ignoredArgsHint(["name"]);
 		expect(hint).toContain('["name"]');
-		expect(hint).toContain("spellkave_communicate's utterance");
+		expect(hint).toContain("spellkave_communicate's dispatch_text");
 		expect(hint).toContain('"quantity"');
 		expect(hint).toContain('"semantic_context"');
 		expect(hint).not.toContain("semanticContext");
@@ -127,7 +127,7 @@ describe("receipts name ignored args_json keys", () => {
 	it("manipulate: an accepted dispatch still says which keys the world never read", async () => {
 		const { map, manipulate } = fixture();
 		const result = await map.manipulate.execute("manipulate", {
-			target_id: "entity:3",
+			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: JSON.stringify({ name: "Brannoc" }),
 		});
@@ -140,13 +140,13 @@ describe("receipts name ignored args_json keys", () => {
 				},
 			},
 		});
-		expect(JSON.stringify(result)).toContain("spellkave_communicate's utterance");
+		expect(JSON.stringify(result)).toContain("spellkave_communicate's dispatch_text");
 	});
 
 	it("manipulate: refuses before dispatch when args_json names an utterance-channel field (sk-jay0.1.46)", async () => {
 		const { map, manipulate } = fixture("success", { channel: "utterance" });
 		const result = await map.manipulate.execute("manipulate", {
-			target_id: "entity:3",
+			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: JSON.stringify({ name: "Brannoc" }),
 		});
@@ -154,14 +154,14 @@ describe("receipts name ignored args_json keys", () => {
 		expect(result).toMatchObject({
 			details: { receipt: { status: "rejected", outcome: "utterance_required" } },
 		});
-		expect(JSON.stringify(result)).toContain("speech_act_id 'dm/creation/input/name'");
+		expect(JSON.stringify(result)).toContain("action_id 'dm/creation/input/name'");
 	});
 
 	it("communicate: refuses args_json on an utterance-channel field when nothing was said, and dispatches an utterance", async () => {
 		const { map, manipulate } = fixture("success", { channel: "utterance" });
 		const refused = await map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
 			args_json: JSON.stringify({ name: "Brannoc" }),
 		});
 		expect(manipulate).not.toHaveBeenCalled();
@@ -169,9 +169,9 @@ describe("receipts name ignored args_json keys", () => {
 			details: { receipt: { status: "rejected", outcome: "utterance_required" } },
 		});
 		await map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
-			utterance: "Brannoc",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
+			dispatch_text: "Brannoc",
 		});
 		expect(manipulate).toHaveBeenCalledOnce();
 	});
@@ -179,7 +179,7 @@ describe("receipts name ignored args_json keys", () => {
 	it("manipulate: a clean blob carries no ignored_args field", async () => {
 		const { map } = fixture();
 		const result = await map.manipulate.execute("manipulate", {
-			target_id: "entity:3",
+			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: JSON.stringify({ dispatch_text: "Brannoc" }),
 		});
@@ -190,7 +190,7 @@ describe("receipts name ignored args_json keys", () => {
 	it("manipulate: rejects malformed JSON before dispatch (AUTH-48-01)", async () => {
 		const { map, manipulate } = fixture();
 		const result = await map.manipulate.execute("seal-malformed", {
-			target_id: "entity:3",
+			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: "{",
 		});
@@ -204,8 +204,8 @@ describe("receipts name ignored args_json keys", () => {
 	it("communicate: rejects a malformed blob before dispatch", async () => {
 		const { map, manipulate } = fixture();
 		const result = await map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/dialog/choice/5",
+			target_ref: "entity:3",
+			action_id: "dm/dialog/choice/5",
 			args_json: '{"semantic_context":{"source_ref":"entity:3","occurrence_id":"1"}',
 		});
 		expect(manipulate).not.toHaveBeenCalled();
@@ -220,8 +220,8 @@ describe("receipts name ignored args_json keys", () => {
 	it("communicate: names ignored keys beside the slimmed result", async () => {
 		const { map, manipulate } = fixture();
 		const result = await map.communicate.execute("communicate", {
-			target_id: "entity:3",
-			speech_act_id: "dm/creation/input/name",
+			target_ref: "entity:3",
+			action_id: "dm/creation/input/name",
 			args_json: JSON.stringify({ name: "Brannoc" }),
 		});
 		expect(manipulate).toHaveBeenCalledOnce();

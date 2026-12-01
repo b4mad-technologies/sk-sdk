@@ -1,0 +1,19 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_acting_context",
+	"type": "object",
+	"properties": {
+		"binding_id": {
+			"type": "string",
+			"description": "Select a currently caller-owned presence binding. Omit to list your contexts.",
+			"x-source": "derived"
+		},
+		"character": {
+			"type": "boolean",
+			"description": "Select your primary character. Mutually exclusive with binding_id.",
+			"x-source": "derived"
+		}
+	},
+	"additionalProperties": false,
+	"x-source": "derived"
+}

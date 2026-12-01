@@ -1,0 +1,67 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_annotate_place",
+	"type": "object",
+	"required": [
+		"target_kind",
+		"target_ref"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"target_kind": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "place_graph"
+				},
+				{
+					"type": "string",
+					"const": "place_node"
+				},
+				{
+					"type": "string",
+					"const": "place_edge"
+				}
+			],
+			"description": "What the annotation attaches to.",
+			"x-source": "derived"
+		},
+		"target_ref": {
+			"type": "string",
+			"description": "place_graph_id / node_id / edge_key.",
+			"x-source": "derived"
+		},
+		"terrain": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"description": "Tags e.g. [\"road\",\"difficult\",\"hazard_slime\"] → namespace terrain.hint",
+			"x-source": "derived"
+		},
+		"payload": {
+			"type": "object",
+			"patternProperties": {
+				"^.*$": {
+					"x-source": "derived"
+				}
+			},
+			"x-source": "derived"
+		},
+		"namespace": {
+			"type": "string",
+			"description": "Override namespace (default terrain.hint when terrain set, else \"place.note\").",
+			"x-source": "derived"
+		},
+		"h3_origin_res10": {
+			"type": "number",
+			"description": "When target_kind=place_graph, stamp origin_cell_res10 (and anchor node cell_res10 if anchor known). Must be within Number.MAX_SAFE_INTEGER. Real H3 encoding later.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

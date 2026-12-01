@@ -1,0 +1,36 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_set_movement_default",
+	"type": "object",
+	"required": [
+		"affordance_template_id"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "movement_defaults.bundle_id. Omit to fall back to `context.defaultBundle`. ALWAYS the scope owner, even when place_graph_id narrows the row to one graph.",
+			"x-source": "derived"
+		},
+		"place_graph_id": {
+			"type": "string",
+			"description": "movement_defaults.place_graph_id (default \"\" — bundle scope, applies to every edge in the bundle with no closer graph default). Set to scope this default to ONE place_graph instead (must already exist in workspace/live/target) — a graph-scoped default beats a bundle-scoped one for edges in that graph (D-2: edge > graph > bundle).",
+			"x-source": "derived"
+		},
+		"mode_id": {
+			"type": "string",
+			"description": "movement_defaults.mode_id (default \"\" — the implicit default mode, same open author-chosen vocabulary as spellkave_bind_edge_affordance's mode_id, e.g. \"fly\"). Rows sharing one (scope, mode_id) AND-join; a distinct mode_id under the same scope is an alternative the kernel OR-picks the cheapest passing one from.",
+			"x-source": "derived"
+		},
+		"affordance_template_id": {
+			"type": "string",
+			"description": "movement_defaults.affordance_template_id — must already resolve to an authored affordance_templates row (workspace, live, or the active target); this call does not auto-create it.",
+			"x-source": "derived"
+		},
+		"bindings_json": {
+			"type": "string",
+			"description": "movement_defaults.bindings_json (default \"\"). e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}' for srd Step.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

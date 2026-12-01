@@ -1,0 +1,46 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_get",
+	"type": "object",
+	"required": [
+		"kind"
+	],
+	"properties": {
+		"kind": {
+			"type": "string",
+			"description": "Instance row kind: entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag, or object_state.",
+			"x-source": "derived"
+		},
+		"key": {
+			"type": "string",
+			"description": "Key field values joined with :: in schema natural- or storage-key order. Omit to list.",
+			"x-source": "derived"
+		},
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id. Omit when the authored key is unique.",
+			"x-source": "derived"
+		},
+		"pattern": {
+			"type": "string",
+			"description": "Substring filter on key fields for listings.",
+			"x-source": "derived"
+		},
+		"fields": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"description": "Listing columns. Omit for the compact preferred set. Key fields are always kept. Keyed get ignores this (whole row).",
+			"x-source": "derived"
+		},
+		"limit": {
+			"type": "integer",
+			"minimum": 0,
+			"description": "Listing cap (default 50).",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

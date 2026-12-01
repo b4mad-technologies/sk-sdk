@@ -2,15 +2,8 @@
 // schemas/descriptors and, when a breaking change against the PREVIOUS
 // on-disk snapshot is found, optionally records an explicit acknowledgement.
 //
-// This is a LOCAL EARLY WARNING only — it compares against whatever is
-// already in the working tree / git index, which after you commit is no
-// longer a useful "before" state (see `readCommittedSnapshot` in
-// `git-baseline.ts`). The AUTHORITATIVE compatibility check is the PR gate:
-// the `tool-contract-compat` registry gate (ADR-0135, `packages/
-// spellkave-gates/src/gates/tool-contract-compat.ts`, run via `bin/skgate`),
-// which always compares against the PR's merge-base commit. Run this script
-// to update the snapshot and to catch an obvious break before you push; the
-// PR gate is what actually blocks a breaking merge.
+// This is a local early warning against the index or HEAD. The SDK npm
+// workflow uses check-contract-compat.ts against the PR merge base.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,7 +93,7 @@ function main(): void {
 		console.error(
 			'tool-contracts: re-run with --acknowledge-breaking --reason "<why this is safe>" ' +
 				"to accept them explicitly, or revert the change. (This is a local early warning; " +
-				"the PR gate — the tool-contract-compat registry gate — is authoritative and " +
+				"the SDK npm workflow is authoritative and " +
 				"compares against the PR's merge base, not this working tree.)",
 		);
 		process.exitCode = 1;

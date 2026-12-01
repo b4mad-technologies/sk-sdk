@@ -1,0 +1,56 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_define_bundle",
+	"type": "object",
+	"required": [
+		"bundle_id",
+		"depends_on"
+	],
+	"properties": {
+		"bundle_id": {
+			"type": "string",
+			"description": "bundles.bundle_id — the bundle's own id (e.g. 'srd', 'core'). This verb authors the [[bundles]] header row itself, so there is no separate `bundle` scoping param the way other define_* verbs have: the row being defined IS the bundle.",
+			"x-source": "derived"
+		},
+		"depends_on": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"description": "bundles.depends_on — REQUIRED and explicit on purpose (srd-cc executable finding #8): deliberateness is the whole point of this verb over the auto-scaffold every other write verb falls back to (which silently defaults to ['core']). Pass [] for a foundational, drop-in-identity bundle (mirroring core's own depends_on = []), or the real dependency list otherwise.",
+			"x-source": "derived"
+		},
+		"display_name": {
+			"type": "string",
+			"description": "bundles.display_name. Omit to derive a title-cased `bundle_id` (#1968 smart default).",
+			"x-source": "derived"
+		},
+		"version": {
+			"type": "string",
+			"description": "bundles.version (default '1.0.0').",
+			"x-source": "derived"
+		},
+		"author": {
+			"type": "string",
+			"description": "bundles.author (default 'spellkave-verb-tools').",
+			"x-source": "derived"
+		},
+		"description": {
+			"type": "string",
+			"description": "Sets the generated bundles row's own `description` column.",
+			"x-source": "derived"
+		},
+		"default_extent_shape_id": {
+			"type": "string",
+			"description": "bundles.default_extent_shape_id (place-node-extent D-2): the shape a place_node in this bundle resolves its extent from when it authors none of its own (an area_shape_definition.shape_id reference, e.g. 'core/area/cube'). Omit to leave the bundle without a default — every place_node then MUST author its own explicit extent or fail admission.",
+			"x-source": "derived"
+		},
+		"default_extent_params_json": {
+			"type": "string",
+			"description": "bundles.default_extent_params_json — the params_json paired with default_extent_shape_id (e.g. '{\"extent_m\": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

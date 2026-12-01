@@ -1,0 +1,62 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_explain",
+	"type": "object",
+	"required": [
+		"kind",
+		"id"
+	],
+	"properties": {
+		"kind": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "verb"
+				},
+				{
+					"type": "string",
+					"const": "persona"
+				},
+				{
+					"type": "string",
+					"const": "role"
+				},
+				{
+					"type": "string",
+					"const": "binding"
+				},
+				{
+					"type": "string",
+					"const": "capability"
+				},
+				{
+					"type": "string",
+					"const": "extent-kind"
+				},
+				{
+					"type": "string",
+					"const": "place"
+				}
+			],
+			"x-source": "derived"
+		},
+		"id": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"target": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "files"
+				},
+				{
+					"type": "string",
+					"const": "live"
+				}
+			],
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

@@ -125,7 +125,7 @@ describe("PLAYER participant dispatch", () => {
 	it("composes a direct PLAYER manipulate attempt from factored facts without an eager handle", async () => {
 		const { directManipulate, manipulate } = fixture();
 		await directManipulate.execute("direct", {
-			target_id: "entity:2",
+			target_ref: "entity:2",
 			action_id: "test/strike",
 			args_json: JSON.stringify({ quantity: 2, expected_participants: [] }),
 		});
@@ -147,7 +147,7 @@ describe("PLAYER participant dispatch", () => {
 	it("forwards a caller-supplied semantic_context through the factored composer unmangled (ADR-0142 D-3)", async () => {
 		const { directManipulate, manipulate } = fixture();
 		await directManipulate.execute("direct", {
-			target_id: "entity:2",
+			target_ref: "entity:2",
 			action_id: "test/strike",
 			args_json: JSON.stringify({
 				semantic_context: { source_ref: "entity:3", occurrence_id: 101 },

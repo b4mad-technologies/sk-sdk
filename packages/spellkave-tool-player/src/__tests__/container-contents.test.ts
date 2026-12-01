@@ -60,7 +60,7 @@ it.each([
 				}),
 	});
 	const tools = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
-	const root = (await tools.sceneDetail.execute("root", { target_id: "entity:2" })).details as {
+	const root = (await tools.sceneDetail.execute("root", { target_ref: "entity:2" })).details as {
 		target: { detail: { contents: { status: string; items: unknown[] } } };
 	};
 	expect(root.target.detail.contents).toMatchObject({
@@ -78,7 +78,7 @@ it.each([
 				]
 			: [],
 	});
-	const child = await tools.sceneDetail.execute("child", { target_id: "item:3" });
+	const child = await tools.sceneDetail.execute("child", { target_ref: "item:3" });
 	expect(child.details).toMatchObject(
 		disclosed
 			? {
@@ -92,7 +92,7 @@ it.each([
 			: { status: "unknown_target" },
 	);
 	expect(
-		(await tools.sceneDetail.execute("guessed", { target_id: "item:4" })).details,
+		(await tools.sceneDetail.execute("guessed", { target_ref: "item:4" })).details,
 	).toMatchObject({ status: "unknown_target" });
 	const listing = await tools.scene.execute("scene", {});
 	expect((listing.details as { items: { id: string }[] }).items.map((row) => row.id)).not.toContain(

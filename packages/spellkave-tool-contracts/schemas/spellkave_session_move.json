@@ -1,0 +1,24 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_session_move",
+	"type": "object",
+	"required": [
+		"session_id",
+		"move_template_id"
+	],
+	"properties": {
+		"session_id": {
+			"type": "number",
+			"description": "Session id to advance.",
+			"minimum": 0,
+			"x-source": "derived"
+		},
+		"move_template_id": {
+			"type": "string",
+			"description": "Move template identifier to submit.",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

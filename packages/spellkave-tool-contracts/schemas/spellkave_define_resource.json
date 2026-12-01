@@ -1,0 +1,84 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_define_resource",
+	"type": "object",
+	"required": [
+		"id",
+		"min_value",
+		"max_value"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"x-source": "derived"
+		},
+		"id": {
+			"type": "string",
+			"description": "Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp').",
+			"x-source": "derived"
+		},
+		"display_name": {
+			"type": "string",
+			"description": "resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			"x-source": "derived"
+		},
+		"min_value": {
+			"type": "number",
+			"description": "resource_definitions.min_value.",
+			"x-source": "derived"
+		},
+		"max_value": {
+			"type": "number",
+			"description": "resource_definitions.max_value.",
+			"x-source": "derived"
+		},
+		"initial_value": {
+			"type": "number",
+			"description": "resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full.",
+			"x-source": "derived"
+		},
+		"recovery_rule": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "none"
+				},
+				{
+					"type": "string",
+					"const": "persistent"
+				},
+				{
+					"type": "string",
+					"const": "long_rest"
+				},
+				{
+					"type": "string",
+					"const": "short_rest_partial_long_rest_full"
+				}
+			],
+			"description": "resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018).",
+			"x-source": "derived"
+		},
+		"value_kind": {
+			"type": "string",
+			"description": "resource_definitions.value_kind (default 'int' — the only value observed corpus-wide).",
+			"x-source": "derived"
+		},
+		"description": {
+			"type": "string",
+			"description": "Sets the generated resource_definitions row's own `description` column (#1968).",
+			"x-source": "derived"
+		},
+		"tags": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"description": "One resource_definition_tag row per tag (#1968 verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call).",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

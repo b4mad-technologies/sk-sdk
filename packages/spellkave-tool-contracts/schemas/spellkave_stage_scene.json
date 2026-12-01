@@ -1,0 +1,28 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_stage_scene",
+	"type": "object",
+	"required": [
+		"plan",
+		"expected_world_instance_id"
+	],
+	"properties": {
+		"plan": {
+			"type": "object",
+			"patternProperties": {
+				"^.*$": {
+					"x-source": "derived"
+				}
+			},
+			"description": "Unmodified plan from a connected render_scene preview.",
+			"x-source": "derived"
+		},
+		"expected_world_instance_id": {
+			"type": "string",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"additionalProperties": false,
+	"x-source": "derived"
+}

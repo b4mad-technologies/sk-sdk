@@ -1,0 +1,44 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_grant_role",
+	"type": "object",
+	"required": [
+		"role",
+		"subject",
+		"extent_kind",
+		"extent"
+	],
+	"properties": {
+		"role": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"subject": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"extent_kind": {
+			"type": "string",
+			"default": "place_graph",
+			"x-source": "derived"
+		},
+		"extent": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"expires_at_tick": {
+			"type": "string",
+			"pattern": "^[0-9]+$",
+			"x-source": "derived"
+		},
+		"description": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"bundle": {
+			"type": "string",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

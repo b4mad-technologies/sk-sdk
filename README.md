@@ -25,6 +25,19 @@ cases, provider-supplied fixtures and test facilities. See the
 interfaces and the [CLI guide](packages/spellkave-cli/README.md) for plugin
 configuration.
 
+## JSON Schema contracts
+
+`@spellkave/tool-contracts/schemas/<tool-name>.json` exposes the live tool
+parameter schemas. `@spellkave/world-events/schemas/world-event.json` and
+`@spellkave/world-events/schemas/act-player-result.json` describe the two
+player-facing unions.
+
+Run `pnpm contracts:generate` to update the schemas and field reference.
+The generator reads the TypeScript declarations at build tooling time so
+`@spellkave/world-events` keeps zero runtime dependencies. The workspace
+tests check the artifacts for drift.
+[Contract field sources](packages/spellkave-world-events/docs/contract-fields.md)
+
 ## Licence
 
 The SDK uses [PolyForm Shield 1.0.0](LICENSE). See [NOTICE](NOTICE) for the

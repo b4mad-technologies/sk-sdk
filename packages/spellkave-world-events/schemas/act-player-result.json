@@ -1,0 +1,194 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "ActPlayerResult",
+	"x-source": "derived",
+	"oneOf": [
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "rejected",
+					"x-source": "derived"
+				},
+				"admission": {
+					"anyOf": [
+						{
+							"const": "rejected"
+						},
+						{
+							"const": "unobserved"
+						},
+						{
+							"const": "not_offered"
+						},
+						{
+							"const": "in_flight"
+						}
+					],
+					"x-source": "derived"
+				},
+				"player_message": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"reason": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"admission",
+				"player_message",
+				"reason"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "happened",
+					"x-source": "derived"
+				},
+				"observation": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"spoken_by_player": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"reply": {
+					"anyOf": [
+						{
+							"type": "object",
+							"properties": {
+								"speaker_name": {
+									"anyOf": [
+										{
+											"type": "string"
+										},
+										{
+											"type": "null"
+										}
+									],
+									"x-source": "derived"
+								},
+								"text": {
+									"type": "string",
+									"x-source": "derived"
+								}
+							},
+							"required": [
+								"speaker_name",
+								"text"
+							],
+							"additionalProperties": false
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"awaiting_response": {
+					"type": "boolean",
+					"x-source": "derived"
+				},
+				"resolution_message": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"observation",
+				"spoken_by_player",
+				"reply",
+				"awaiting_response",
+				"resolution_message"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "quiet",
+					"x-source": "derived"
+				},
+				"gap": {
+					"type": "string",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"gap"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "undescribable",
+					"x-source": "derived"
+				},
+				"keys": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"x-source": "derived"
+					},
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"keys"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		}
+	]
+}

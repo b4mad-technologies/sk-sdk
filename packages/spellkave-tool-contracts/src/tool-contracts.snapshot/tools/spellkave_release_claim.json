@@ -5,12 +5,12 @@
 	"parameters": {
 		"type": "object",
 		"required": [
-			"target_id"
+			"target_ref"
 		],
 		"properties": {
-			"target_id": {
+			"target_ref": {
 				"type": "string",
-				"description": "Target entity identifier whose claim/lock this actor releases (multiplayer contention).",
+				"description": "Target entity or item reference, or bare decimal entity ID, whose claim or lock this actor releases.",
 				"minLength": 1
 			}
 		}

@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_entity_container",
+	"type": "object",
+	"required": [
+		"entity_id"
+	],
+	"properties": {
+		"entity_id": {
+			"type": "string",
+			"description": "Contained entity identifier. Returns the container that holds it, or null if it is not contained.",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

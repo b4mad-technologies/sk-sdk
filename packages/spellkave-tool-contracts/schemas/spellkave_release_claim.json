@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_release_claim",
+	"type": "object",
+	"required": [
+		"target_ref"
+	],
+	"properties": {
+		"target_ref": {
+			"type": "string",
+			"description": "Target entity or item reference, or bare decimal entity ID, whose claim or lock this actor releases.",
+			"minLength": 1,
+			"x-source": "server:r_release_claim.target_id"
+		}
+	},
+	"x-source": "derived"
+}

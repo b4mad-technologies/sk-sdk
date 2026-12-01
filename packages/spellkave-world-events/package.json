@@ -10,10 +10,12 @@
 		".": {
 			"types": "./src/index.ts",
 			"default": "./src/index.ts"
-		}
+		},
+		"./schemas/*.json": "./schemas/*.json"
 	},
 	"files": [
-		"src"
+		"src",
+		"schemas"
 	],
 	"scripts": {
 		"build": "tsc",
