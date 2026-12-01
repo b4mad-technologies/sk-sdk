@@ -28,7 +28,6 @@
 	},
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
-		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
 		"@spellkave/tool-runtime": "workspace:*",
 		"@spellkave/world-map": "workspace:*",

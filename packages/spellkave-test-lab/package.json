@@ -15,10 +15,6 @@
 			"types": "./src/environment-ownership-fixture.ts",
 			"default": "./src/environment-ownership-fixture.ts"
 		},
-		"./privileged-acts-fixture": {
-			"types": "./src/privileged-acts-fixture.ts",
-			"default": "./src/privileged-acts-fixture.ts"
-		},
 		"./seal-break-evidence": {
 			"types": "./src/seal-break-evidence.ts",
 			"default": "./src/seal-break-evidence.ts"
@@ -30,14 +26,6 @@
 		"./lanes": {
 			"types": "./src/lanes.ts",
 			"default": "./src/lanes.ts"
-		},
-		"./reporter": {
-			"types": "./src/reporter.ts",
-			"default": "./src/reporter.ts"
-		},
-		"./vitest-setup": {
-			"types": "./src/vitest-setup.ts",
-			"default": "./src/vitest-setup.ts"
 		}
 	},
 	"files": [
@@ -52,6 +40,9 @@
 		"@spellkave/sdk": "workspace:*",
 		"smol-toml": "^1.9.1",
 		"spacetimedb": "2.14.1"
+	},
+	"peerDependencies": {
+		"vitest": "^3.2.6"
 	},
 	"devDependencies": {
 		"@types/node": "^24.12.4",
