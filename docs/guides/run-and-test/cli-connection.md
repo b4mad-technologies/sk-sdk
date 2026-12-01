@@ -80,9 +80,8 @@ Exactly one of two mutually exclusive destinations:
   [session regression tests](../../../packages/spellkave-session/src/player-tools/__tests__/author-target.test.ts)
   prove this ownership rule across both files.
 - **`--live`** — a one-shot SDK connection, opened for this one `sk`
-  invocation and closed once the tool's result is in hand. `sk` never holds
-  a session across calls this way — that is what `--profile`'s
-  bare-invocation fallback and the PLAYER session daemon are for.
+  invocation and closed once the tool's result is in hand. The PLAYER
+  daemon keeps its connection across commands.
 
 `--live`'s own connection ladder, the **author path** (independent of
 PLAYER's, see below):
@@ -93,7 +92,7 @@ PLAYER's, see below):
 2. Otherwise, the plain env chain: `$SPELLKAVE_URL` and `$SPELLKAVE_DB`
    (default `spellkave-dev`).
 3. Otherwise, the **current context**: the profile this worktree selected
-   with `sk config use-context <name>` . It is announced on stderr
+   with `sk config use-context <name>`. It is announced on stderr
    (`sk: using context 'staging' (--live)`).
 4. Nothing resolvable — a usage error naming `--profile`,
    `sk config use-context` and the environment variables.

@@ -40,6 +40,14 @@ Follow the [player loop](player-loop.md) to handle the result. The
 the typed action API. The [contract reference](../../reference/contracts.md)
 defines world events and action results.
 
+The actor readers return sorted, caller-visible rows. The player tool layer
+adds bounded pages, cursors, and revision-bound handles. The world still
+checks each attempt. Capability details attach authored descriptions to
+visible grants. Item state details attach authored descriptions after the
+item has resolved through the actor's possession view. Supply your own
+fallback copy when the description is absent. See the [reader API](../../reference/sdk/readers.md)
+and [player tool contracts](../../reference/player-tools.md).
+
 ## General/operator compatibility
 
 Broader readers and low-level `ActorClient` methods remain available for
@@ -85,9 +93,14 @@ boundary.
 Use the SDK event builder to track changes from the actor's current
 subscription. Keep the builder across drains so it can advance its cursor.
 See the [world-event types and schemas](../../reference/world-events.md)
-and [SDK builder reference](../../reference/sdk/world-events.md). The
-[ordering test](../../../packages/spellkave-sdk/src/__tests__/world_events_builder_order.test.ts)
-covers event delivery within a drain.
+and [SDK builder reference](../../reference/sdk/world-events.md). Within a drain, resource and condition deltas share oldest-first event ID
+order. Trace events keep reader order, newest first. A session close event
+comes last. A resource delta with an explicit different source actor does
+not render as a self spend. A hit can identify its attacker when the
+builder resolves a visible name. See the tests for
+[ordering](../../../packages/spellkave-sdk/src/__tests__/world_events_builder_order.test.ts),
+[resource sources](../../../packages/spellkave-sdk/src/__tests__/world_events_builder_spend_source.test.ts)
+and [attacker names](../../../packages/spellkave-sdk/src/__tests__/world_events_builder_attacker_name.test.ts).
 
 ## Manifest apply observation
 
