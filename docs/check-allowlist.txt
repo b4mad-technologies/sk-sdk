@@ -1,0 +1,3 @@
+# Each entry has the form: name # reason
+# For an intentionally partial TypeScript block, use ts fragment in the fence
+# and list fragment:path/to/page.md#N, with N the page's TypeScript block number.

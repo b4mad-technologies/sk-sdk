@@ -159,7 +159,7 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
 // package. The API reference reads the published packages from it; the
 // bindings page reads every package.
 const analyses = new Map();
-function analysis(root) {
+export function workspaceAnalysis(root) {
   if (analyses.has(root)) return analyses.get(root);
   const manifests = workspaceManifests(root);
   const entries = new Map(manifests.map((manifest) => [manifest.name, entryPoints(root, manifest)]));
@@ -185,7 +185,7 @@ function analysis(root) {
 }
 
 export function referencePages(root) {
-  const { manifests, program, entries: allEntries } = analysis(root);
+  const { manifests, program, entries: allEntries } = workspaceAnalysis(root);
   const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
   const declarations = exportDeclarations(program);
   const pages = new Map();
@@ -248,7 +248,7 @@ export function bindingsPage(root) {
   // Ask the type checker which identifiers resolve to a declaration inside
   // the bindings package: imported types, and members such as a reducer or a
   // table reached through a connection.
-  const { program } = analysis(root);
+  const { program } = workspaceAnalysis(root);
   const checker = program.getTypeChecker();
   const inBindings = (symbol) => symbol?.declarations?.some((node) => node.getSourceFile().fileName.includes("/@spellkave/bindings/"));
   const used = new Map();
