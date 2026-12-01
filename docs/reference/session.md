@@ -740,6 +740,17 @@ Entry point: `packages/spellkave-session/src/player/index.ts`
 - [`worldEventsFor`](#export-worldeventsfor)
 - [`wrapRoleTools`](#export-wraproletools)
 
+## `@spellkave/session/brain`
+
+Entry point: `packages/spellkave-session/src/brain/index.ts`
+
+- [`Brain`](#export-brain)
+- [`BrainSeat`](#export-brainseat)
+- [`Decision`](#export-decision)
+- [`Observation`](#export-observation)
+- [`brainSchema`](#export-brainschema)
+- [`createBrainSeat`](#export-createbrainseat)
+
 ## Export declarations
 
 <a id="export-authority_tool_reader_manifest"></a>
@@ -13003,4 +13014,725 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
 
 ```ts
 function createSpellkaveTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool[];
+```
+
+<a id="export-brain"></a>
+
+### `Brain`
+
+[Source](../../packages/spellkave-session/src/brain/index.ts)
+
+A player-seat NPC policy. Return a decision synchronously or asynchronously.
+
+```ts
+type Brain = (observation: Observation) => Decision | Promise<Decision>;
+```
+
+<a id="export-brainseat"></a>
+
+### `BrainSeat`
+
+[Source](../../packages/spellkave-session/src/brain/index.ts)
+
+```ts
+interface BrainSeat {
+    /** Read a snapshot, ask the brain for one decision and dispatch it. Schedule calls serially. */
+    step(): Promise<{
+        observation: Observation;
+        decision: Decision;
+        last: NonNullable<Observation["last"]>;
+    }>;
+}
+```
+
+<a id="export-decision"></a>
+
+### `Decision`
+
+[Source](../../packages/spellkave-session/src/brain/index.ts)
+
+One choice per step. Supply a stable, author-chosen `rule` that identifies
+the branch of your brain that made the choice. The next observation echoes
+it in `last`. Optional `note` carries a summary and scalar inputs for your
+local decision log. The seat includes it in the returned decision.
+
+- `idle` waits without sending an action.
+- `move` follows an offered exit by its `edge_id`.
+- `manipulate` attempts a palette action against a disclosed target.
+  For a prompt response, include its `occurrence_id`.
+- `communicate` sends `dispatch_text` to a disclosed target with an offered action.
+- `react` accepts or declines the offered `pending_id`.
+- `end_turn` yields the current turn.
+
+```ts
+type Decision = Contract.Decision;
+```
+
+<a id="export-observation"></a>
+
+### `Observation`
+
+[Source](../../packages/spellkave-session/src/brain/index.ts)
+
+One player seat's view at the beginning of a brain step.
+
+The snapshot includes your actor and body, the current turn or reaction,
+visible traces, exits, the action palette and the prior decision outcome.
+Copy references from this snapshot into your decision. Numeric actor, body,
+edge, prompt and reaction IDs are decimal strings so all 64 bits survive
+JavaScript and JSON round trips. Missing coordinates and inactive reactions
+are null. The previous result may be absent on the first step.
+
+This contract is for NPC player seats. Dungeon master brains have no API here.
+
+```ts
+type Observation = Contract.Observation;
+```
+
+<a id="export-brainschema"></a>
+
+### `brainSchema`
+
+[Source](../../packages/spellkave-session/src/brain/index.ts)
+
+The brain v2 contract that the Spellkave NPC host implements.
+
+```ts
+const brainSchema: {
+    $defs: {
+        Action: {
+            additionalProperties: boolean;
+            properties: {
+                action_id: {
+                    type: string;
+                    "x-source": string;
+                };
+                display_name: {
+                    type: string[];
+                    "x-source": string;
+                };
+                niche_ids: {
+                    items: {
+                        type: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                self_eligible: {
+                    type: string;
+                    "x-source": string;
+                };
+                self_only: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        Decision: {
+            description: string;
+            oneOf: ({
+                properties: {
+                    kind: {
+                        const: string;
+                        type: string;
+                        "x-source": string;
+                    };
+                    action_id?: undefined;
+                    dispatch_text?: undefined;
+                    occurrence_id?: undefined;
+                    target_ref?: undefined;
+                    edge_id?: undefined;
+                    pending_id?: undefined;
+                    response_intent?: undefined;
+                };
+                required: string[];
+                type: string;
+            } | {
+                properties: {
+                    action_id: {
+                        type: string;
+                        "x-source": string;
+                    };
+                    dispatch_text: {
+                        type: string[];
+                        "x-source": string;
+                    };
+                    kind: {
+                        const: string;
+                        type: string;
+                        "x-source": string;
+                    };
+                    occurrence_id: {
+                        pattern: string;
+                        type: string[];
+                        "x-source": string;
+                    };
+                    target_ref: {
+                        type: string;
+                        "x-source": string;
+                    };
+                    edge_id?: undefined;
+                    pending_id?: undefined;
+                    response_intent?: undefined;
+                };
+                required: string[];
+                type: string;
+            } | {
+                properties: {
+                    action_id: {
+                        type: string;
+                        "x-source": string;
+                    };
+                    dispatch_text: {
+                        type: string;
+                        "x-source": string;
+                    };
+                    kind: {
+                        const: string;
+                        type: string;
+                        "x-source": string;
+                    };
+                    target_ref: {
+                        type: string;
+                        "x-source": string;
+                    };
+                    occurrence_id?: undefined;
+                    edge_id?: undefined;
+                    pending_id?: undefined;
+                    response_intent?: undefined;
+                };
+                required: string[];
+                type: string;
+            } | {
+                properties: {
+                    edge_id: {
+                        pattern: string;
+                        type: string;
+                        "x-source": string;
+                    };
+                    kind: {
+                        const: string;
+                        type: string;
+                        "x-source": string;
+                    };
+                    action_id?: undefined;
+                    dispatch_text?: undefined;
+                    occurrence_id?: undefined;
+                    target_ref?: undefined;
+                    pending_id?: undefined;
+                    response_intent?: undefined;
+                };
+                required: string[];
+                type: string;
+            } | {
+                properties: {
+                    kind: {
+                        const: string;
+                        type: string;
+                        "x-source": string;
+                    };
+                    pending_id: {
+                        pattern: string;
+                        type: string;
+                        "x-source": string;
+                    };
+                    response_intent: {
+                        $ref: string;
+                        "x-source": string;
+                    };
+                    action_id?: undefined;
+                    dispatch_text?: undefined;
+                    occurrence_id?: undefined;
+                    target_ref?: undefined;
+                    edge_id?: undefined;
+                };
+                required: string[];
+                type: string;
+            })[];
+            properties: {
+                note: {
+                    anyOf: ({
+                        $ref: string;
+                        type?: undefined;
+                    } | {
+                        type: string;
+                        $ref?: undefined;
+                    })[];
+                    "x-source": string;
+                };
+                rule: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        DecisionNote: {
+            description: string;
+            properties: {
+                inputs: {
+                    additionalProperties: {
+                        $ref: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                summary: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            type: string;
+        };
+        Exit: {
+            additionalProperties: boolean;
+            properties: {
+                edge_id: {
+                    pattern: string;
+                    type: string;
+                    "x-source": string;
+                };
+                place_graph_id: {
+                    type: string[];
+                    "x-source": string;
+                };
+                to_cell: {
+                    items: {
+                        format: string;
+                        type: string;
+                    };
+                    maxItems: number;
+                    minItems: number;
+                    type: string[];
+                    "x-source": string;
+                };
+                to_node_id: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        HostCode: {
+            enum: string[];
+            type: string;
+        };
+        Last: {
+            additionalProperties: boolean;
+            properties: {
+                failure_kind: {
+                    type: string[];
+                    "x-source": string;
+                };
+                host_code: {
+                    anyOf: ({
+                        $ref: string;
+                        type?: undefined;
+                    } | {
+                        type: string;
+                        $ref?: undefined;
+                    })[];
+                    description: string;
+                    "x-source": string;
+                };
+                outcome: {
+                    $ref: string;
+                    "x-source": string;
+                };
+                refusal_code: {
+                    type: string[];
+                    "x-source": string;
+                };
+                rule: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        LastOutcome: {
+            enum: string[];
+            type: string;
+        };
+        NoteValue: {
+            anyOf: {
+                type: string;
+            }[];
+        };
+        Observation: {
+            additionalProperties: boolean;
+            properties: {
+                last: {
+                    anyOf: ({
+                        $ref: string;
+                        type?: undefined;
+                    } | {
+                        type: string;
+                        $ref?: undefined;
+                    })[];
+                    "x-source": string;
+                };
+                palette: {
+                    $ref: string;
+                    "x-source": string;
+                };
+                reaction: {
+                    anyOf: ({
+                        $ref: string;
+                        type?: undefined;
+                    } | {
+                        type: string;
+                        $ref?: undefined;
+                    })[];
+                    "x-source": string;
+                };
+                scene: {
+                    $ref: string;
+                    "x-source": string;
+                };
+                self: {
+                    $ref: string;
+                    "x-source": string;
+                };
+                session: {
+                    $ref: string;
+                    "x-source": string;
+                };
+                step: {
+                    format: string;
+                    minimum: number;
+                    type: string;
+                    "x-source": string;
+                };
+                tick: {
+                    format: string;
+                    minimum: number;
+                    type: string;
+                    "x-source": string;
+                };
+                traces: {
+                    items: {
+                        $ref: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                view: {
+                    $ref: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        Own: {
+            additionalProperties: boolean;
+            properties: {
+                actor_id: {
+                    pattern: string;
+                    type: string;
+                    "x-source": string;
+                };
+                cell: {
+                    items: {
+                        format: string;
+                        type: string;
+                    };
+                    maxItems: number;
+                    minItems: number;
+                    type: string[];
+                    "x-source": string;
+                };
+                conditions: {
+                    items: {
+                        type: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                entity_id: {
+                    pattern: string;
+                    type: string;
+                    "x-source": string;
+                };
+                place_graph_id: {
+                    type: string[];
+                    "x-source": string;
+                };
+                place_node_id: {
+                    type: string[];
+                    "x-source": string;
+                };
+                states: {
+                    additionalProperties: {
+                        $ref: string;
+                    };
+                    type: string;
+                    "x-source": string[];
+                };
+                tags: {
+                    items: {
+                        type: string;
+                    };
+                    type: string;
+                    "x-source": string[];
+                };
+                target_ref: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        Palette: {
+            additionalProperties: boolean;
+            properties: {
+                actions: {
+                    items: {
+                        $ref: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                prompts: {
+                    items: {
+                        $ref: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                ready: {
+                    type: string;
+                    "x-source": string;
+                };
+                targets: {
+                    items: {
+                        $ref: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        Prompt: {
+            additionalProperties: boolean;
+            properties: {
+                consumed: {
+                    type: string;
+                    "x-source": string;
+                };
+                occurrence_id: {
+                    pattern: string;
+                    type: string;
+                    "x-source": string;
+                };
+                prompt_def_id: {
+                    type: string;
+                    "x-source": string;
+                };
+                response_action_ids: {
+                    items: {
+                        type: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                source_ref: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        Reaction: {
+            additionalProperties: boolean;
+            properties: {
+                pending_id: {
+                    pattern: string;
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        ReactionResponse: {
+            enum: string[];
+            type: string;
+        };
+        Scene: {
+            additionalProperties: boolean;
+            properties: {
+                exits: {
+                    items: {
+                        $ref: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        Session: {
+            additionalProperties: boolean;
+            properties: {
+                in_session: {
+                    type: string;
+                    "x-source": string;
+                };
+                my_turn: {
+                    type: string;
+                    "x-source": string;
+                };
+                travelling: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        State: {
+            anyOf: ({
+                type: string;
+                format?: undefined;
+            } | {
+                format: string;
+                type: string;
+            })[];
+        };
+        Target: {
+            additionalProperties: boolean;
+            properties: {
+                cell: {
+                    items: {
+                        format: string;
+                        type: string;
+                    };
+                    maxItems: number;
+                    minItems: number;
+                    type: string[];
+                    "x-source": string;
+                };
+                conditions: {
+                    items: {
+                        type: string;
+                    };
+                    type: string;
+                    "x-source": string;
+                };
+                kind: {
+                    $ref: string;
+                    "x-source": string;
+                };
+                niche_ids: {
+                    items: {
+                        type: string;
+                    };
+                    type: string;
+                    "x-source": string[];
+                };
+                place_node_id: {
+                    type: string[];
+                    "x-source": string;
+                };
+                tags: {
+                    items: {
+                        type: string;
+                    };
+                    type: string;
+                    "x-source": string[];
+                };
+                target_ref: {
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        TargetKind: {
+            enum: string[];
+            type: string;
+        };
+        Trace: {
+            additionalProperties: boolean;
+            properties: {
+                inscribed_at: {
+                    format: string;
+                    minimum: number;
+                    type: string;
+                    "x-source": string;
+                };
+                inscribed_by: {
+                    type: string;
+                    "x-source": string;
+                };
+                inscribed_by_ref: {
+                    type: string[];
+                    "x-source": string;
+                };
+                kind: {
+                    type: string;
+                    "x-source": string;
+                };
+                payload: {
+                    "x-source": string;
+                };
+                trace_id: {
+                    pattern: string;
+                    type: string;
+                    "x-source": string;
+                };
+            };
+            required: string[];
+            type: string;
+        };
+        View: {
+            enum: string[];
+            type: string;
+        };
+    };
+    $id: string;
+    $schema: string;
+    description: string;
+    properties: {
+        decision: {
+            $ref: string;
+            "x-source": string;
+        };
+        observation: {
+            $ref: string;
+            "x-source": string;
+        };
+    };
+    required: string[];
+    title: string;
+    type: string;
+    "x-source": string;
+};
+```
+
+<a id="export-createbrainseat"></a>
+
+### `createBrainSeat`
+
+[Source](../../packages/spellkave-session/src/brain/index.ts)
+
+Attach a brain to a player tool context with a configured actor and live readers.
+The caller owns the connection and decides when to call `step`. Invalid or
+unoffered decisions reject without sending a tool call.
+
+```ts
+function createBrainSeat(context: SpellkaveToolContext, decide: Brain): BrainSeat;
 ```
