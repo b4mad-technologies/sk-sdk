@@ -1356,24 +1356,24 @@ function sceneListItem(
  * {handle, rev} keeps the stale-read guard for callers that copied a row.
  */
 function detailAddressing(
-	params: { handle?: string; rev?: string; target_id?: string },
+	params: { handle?: string; rev?: string; target_ref?: string },
 	domain: QueryDomain,
 ):
 	| { mode: "handle"; handle: string; rev: string }
-	| { mode: "target_id"; targetId: string }
+	| { mode: "target_ref"; targetId: string }
 	| { mode: "error"; payload: Record<string, unknown> } {
 	const byHandle = params.handle !== undefined || params.rev !== undefined;
-	if (params.target_id !== undefined && !byHandle) {
-		return { mode: "target_id", targetId: params.target_id };
+	if (params.target_ref !== undefined && !byHandle) {
+		return { mode: "target_ref", targetId: params.target_ref };
 	}
-	if (params.handle !== undefined && params.rev !== undefined && params.target_id === undefined) {
+	if (params.handle !== undefined && params.rev !== undefined && params.target_ref === undefined) {
 		return { mode: "handle", handle: params.handle, rev: params.rev };
 	}
 	return {
 		mode: "error",
 		payload: {
 			status: "invalid_detail_params" as const,
-			reason: `Pass exactly one addressing mode: {handle, rev} copied from ${DOMAIN_ORIENTATION_TOOLS[domain]}, or target_id (entity:<n>, item:<n>, actor:<n>) as spellkave_manipulate takes it.`,
+			reason: `Pass exactly one addressing mode: {handle, rev} copied from ${DOMAIN_ORIENTATION_TOOLS[domain]}, or target_ref (entity:<n>, item:<n>, actor:<n>) as spellkave_manipulate takes it.`,
 		},
 	};
 }
@@ -1397,7 +1397,7 @@ const sceneDetailToolDef = defineTool<SpellkaveToolContext, typeof SCENE_DETAIL_
 		];
 		const addressing = detailAddressing(params, "scene");
 		if (addressing.mode === "error") return toolResult(addressing.payload);
-		if (addressing.mode === "target_id") {
+		if (addressing.mode === "target_ref") {
 			const number = typedTargetNumber(addressing.targetId);
 			// A scene lists the same entity under its scene kind (actor, entity,
 			// exit); the typed id's own kind is preferred, any kind with that id
@@ -1411,7 +1411,7 @@ const sceneDetailToolDef = defineTool<SpellkaveToolContext, typeof SCENE_DETAIL_
 			if (target === undefined) {
 				return toolResult({
 					status: "unknown_target" as const,
-					target_id: addressing.targetId,
+					target_ref: addressing.targetId,
 					reason: `'${addressing.targetId}' is not a current scene target; call ${SPELLKAVE_SCENE_TOOL} for the current targets.`,
 				});
 			}
@@ -1699,14 +1699,14 @@ const itemDetailToolDef = defineTool<SpellkaveToolContext, typeof ITEM_DETAIL_PA
 		let item: (typeof items)[number];
 		let rev: string;
 		let handle: string;
-		if (addressing.mode === "target_id") {
+		if (addressing.mode === "target_ref") {
 			const number = typedTargetNumber(addressing.targetId);
 			const found =
 				number === undefined ? undefined : items.find((row) => row.entity_id === number);
 			if (found === undefined) {
 				return toolResult({
 					status: "unknown_target" as const,
-					target_id: addressing.targetId,
+					target_ref: addressing.targetId,
 					reason: `'${addressing.targetId}' is not in your inventory; call ${SPELLKAVE_INVENTORY_TOOL} for the current items.`,
 				});
 			}
@@ -3387,7 +3387,7 @@ const releaseClaimToolDef = defineTool({
 					rReleaseClaim: act.callRReleaseClaim ?? notConfigured(SPELLKAVE_RELEASE_CLAIM_TOOL),
 				}).releaseClaim,
 		);
-		return toolResult({ release_claim: await releaseClaim(params.target_id) });
+		return toolResult({ release_claim: await releaseClaim(params.target_ref) });
 	},
 });
 

@@ -91,6 +91,7 @@ export const toolParameterSources: Record<string, Record<string, string>> = {
 		...manipulate,
 		dispatch_text: "r_manipulate.args.dispatch_text",
 	},
+	spellkave_release_claim: { target_ref: "r_release_claim.target_id" },
 	spellkave_react_option: {
 		response_intent: "r_react.response_intent",
 		selected_draw_index: "r_react.selected_draw_index",

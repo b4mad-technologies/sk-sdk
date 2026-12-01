@@ -226,13 +226,13 @@ Result:
 
 **Spellkave Scene Detail** — execution mode `parallel`.
 
-Read one current authorized scene target by its OWN rev+handle (copy both verbatim from that target's own listing row — not the listing envelope's top-level `rev`). The handle is a stable identity: the SAME exit/actor/entity/trace keeps the SAME handle across arbitrarily many scene re-reads and ticks, for as long as it exists, even while unrelated targets in the same scene change. `rev` gates freshness of that ONE target only — a rev mismatch (`stale_handle`) means THIS target's own content changed since the handle was issued; a handle that no longer resolves at all (`unknown_handle`) means the target left this actor's authorized scene (moved away, removed, out of range). An `actor` target's `detail` additionally carries `description` (authored flavor prose, `""` if none), `appearance` (the public appearance text the character wrote at creation, `""` if none), `entity_def_id` (its authored definition id — the SAME field the `entity` scene target already carries, `""` if unresolved), and `conditions` (the SAME visibility-filtered status effects `spellkave_self_states kind=condition` surfaces for the connected actor's own body, `[]` if none). Two addressing modes: {handle, rev} copied from the listing (freshness-gated), or target_id — the same typed id spellkave_manipulate takes (entity:156, item:157, actor:7) — which reads the current row and returns its rev. Entity and actor detail includes contents {container_ref, scope: "direct", revision, status, items}; status is available, empty, unavailable or truncated, with no hidden total. Items carry canonical item:N target_ref, parent_ref, name, quantity and entity_def_id. Inspect a disclosed child with target_id, including nested containers; these children do not become room occupants. Contents changes affect the target revision, and closing an ancestor revokes its descendants. Visibility does not promise pickup success or grant personal inventory state.
+Read one current authorized scene target by its OWN rev+handle (copy both verbatim from that target's own listing row — not the listing envelope's top-level `rev`). The handle is a stable identity: the SAME exit/actor/entity/trace keeps the SAME handle across arbitrarily many scene re-reads and ticks, for as long as it exists, even while unrelated targets in the same scene change. `rev` gates freshness of that ONE target only — a rev mismatch (`stale_handle`) means THIS target's own content changed since the handle was issued; a handle that no longer resolves at all (`unknown_handle`) means the target left this actor's authorized scene (moved away, removed, out of range). An `actor` target's `detail` additionally carries `description` (authored flavor prose, `""` if none), `appearance` (the public appearance text the character wrote at creation, `""` if none), `entity_def_id` (its authored definition id — the SAME field the `entity` scene target already carries, `""` if unresolved), and `conditions` (the SAME visibility-filtered status effects `spellkave_self_states kind=condition` surfaces for the connected actor's own body, `[]` if none). Two addressing modes: {handle, rev} copied from the listing (freshness-gated), or target_ref — the same typed reference spellkave_manipulate takes (entity:156, item:157, actor:7) — which reads the current row and returns its rev. Entity and actor detail includes contents {container_ref, scope: "direct", revision, status, items}; status is available, empty, unavailable or truncated, with no hidden total. Items carry canonical item:N target_ref, parent_ref, name, quantity and entity_def_id. Inspect a disclosed child with target_ref, including nested containers; these children do not become room occupants. Contents changes affect the target revision, and closing an ancestor revokes its descendants. Visibility does not promise pickup success or grant personal inventory state.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `handle` | no | string |  | Stable scene target handle, e.g. s:exit:32 or s:actor:7 — copied from spellkave_scene. Pass with rev, or pass target_id instead. |
-| `rev` | no | string |  | With handle: the target's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev (stable per-target handles, freshness gated per target). Omit when addressing by target_id. |
-| `target_id` | no | string |  | Alternative addressing, the same typed id spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_id. |
+| `handle` | no | string |  | Stable scene target handle, e.g. s:exit:32 or s:actor:7 — copied from spellkave_scene. Pass with rev, or pass target_ref instead. |
+| `rev` | no | string |  | With handle: the target's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev (stable per-target handles, freshness gated per target). Omit when addressing by target_ref. |
+| `target_ref` | no | string |  | Alternative addressing, the same typed reference spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_ref. |
 
 ### Example
 
@@ -348,13 +348,13 @@ Result:
 
 **Spellkave Item Detail** — execution mode `parallel`.
 
-Inspect one item selected by its OWN rev+handle from spellkave_inventory (copy both verbatim from that item's own row — not the listing envelope's top-level `rev`). The handle is the item's stable identity: the SAME item keeps the SAME handle across re-reads, for as long as it exists, regardless of tree position or what else in the inventory changed. Returns authorized identity, quantity, containment/equipment role, and owned state in one call; arbitrary item ids are not accepted. Two addressing modes: {handle, rev} copied from the listing (freshness-gated), or target_id — the same typed id spellkave_manipulate takes (entity:156, item:157, actor:7) — which reads the current row and returns its rev.
+Inspect one item selected by its OWN rev+handle from spellkave_inventory (copy both verbatim from that item's own row — not the listing envelope's top-level `rev`). The handle is the item's stable identity: the SAME item keeps the SAME handle across re-reads, for as long as it exists, regardless of tree position or what else in the inventory changed. Returns authorized identity, quantity, containment/equipment role, and owned state in one call; arbitrary item ids are not accepted. Two addressing modes: {handle, rev} copied from the listing (freshness-gated), or target_ref — the same typed reference spellkave_manipulate takes (entity:156, item:157, actor:7) — which reads the current row and returns its rev.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `handle` | no | string |  | Stable inventory item handle, e.g. i:42 — copied from spellkave_inventory. Pass with rev, or pass target_id instead. |
-| `rev` | no | string |  | With handle: the item's OWN rev, copied verbatim from its row in spellkave_inventory — not the listing envelope's top-level rev (stable per-item handles, freshness gated per item). Omit when addressing by target_id. |
-| `target_id` | no | string |  | Alternative addressing, the same typed id spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_id. |
+| `handle` | no | string |  | Stable inventory item handle, e.g. i:42 — copied from spellkave_inventory. Pass with rev, or pass target_ref instead. |
+| `rev` | no | string |  | With handle: the item's OWN rev, copied verbatim from its row in spellkave_inventory — not the listing envelope's top-level rev (stable per-item handles, freshness gated per item). Omit when addressing by target_ref. |
+| `target_ref` | no | string |  | Alternative addressing, the same typed reference spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_ref. |
 
 ### Example
 
@@ -986,7 +986,7 @@ Release a claim/lock the active actor holds on a target (multiplayer contention)
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `target_id` | yes | string |  | Target entity identifier whose claim/lock this actor releases (multiplayer contention). |
+| `target_ref` | yes | string |  | Target entity or item reference, or bare decimal entity ID, whose claim or lock this actor releases. |
 
 ### Example
 

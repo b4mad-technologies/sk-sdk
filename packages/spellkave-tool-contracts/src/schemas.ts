@@ -161,21 +161,21 @@ export const SCENE_DETAIL_PARAMS = Type.Object({
 		Type.String({
 			minLength: 1,
 			description:
-				"With handle: the target's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev (stable per-target handles, freshness gated per target). Omit when addressing by target_id.",
+				"With handle: the target's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev (stable per-target handles, freshness gated per target). Omit when addressing by target_ref.",
 		}),
 	),
 	handle: Type.Optional(
 		Type.String({
 			minLength: 2,
 			description:
-				"Stable scene target handle, e.g. s:exit:32 or s:actor:7 — copied from spellkave_scene. Pass with rev, or pass target_id instead.",
+				"Stable scene target handle, e.g. s:exit:32 or s:actor:7 — copied from spellkave_scene. Pass with rev, or pass target_ref instead.",
 		}),
 	),
-	target_id: Type.Optional(
+	target_ref: Type.Optional(
 		Type.String({
 			minLength: 3,
 			description:
-				"Alternative addressing, the same typed id spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_id.",
+				"Alternative addressing, the same typed reference spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_ref.",
 		}),
 	),
 });
@@ -314,21 +314,21 @@ export const ITEM_DETAIL_PARAMS = Type.Object({
 		Type.String({
 			minLength: 1,
 			description:
-				"With handle: the item's OWN rev, copied verbatim from its row in spellkave_inventory — not the listing envelope's top-level rev (stable per-item handles, freshness gated per item). Omit when addressing by target_id.",
+				"With handle: the item's OWN rev, copied verbatim from its row in spellkave_inventory — not the listing envelope's top-level rev (stable per-item handles, freshness gated per item). Omit when addressing by target_ref.",
 		}),
 	),
 	handle: Type.Optional(
 		Type.String({
 			minLength: 2,
 			description:
-				"Stable inventory item handle, e.g. i:42 — copied from spellkave_inventory. Pass with rev, or pass target_id instead.",
+				"Stable inventory item handle, e.g. i:42 — copied from spellkave_inventory. Pass with rev, or pass target_ref instead.",
 		}),
 	),
-	target_id: Type.Optional(
+	target_ref: Type.Optional(
 		Type.String({
 			minLength: 3,
 			description:
-				"Alternative addressing, the same typed id spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_id.",
+				"Alternative addressing, the same typed reference spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_ref.",
 		}),
 	),
 });
@@ -687,9 +687,9 @@ export const SENSE_PARAMS = Type.Object({
 });
 
 export const RELEASE_CLAIM_PARAMS = Type.Object({
-	target_id: Type.String({
+	target_ref: Type.String({
 		description:
-			"Target entity identifier whose claim/lock this actor releases (multiplayer contention).",
+			"Target entity or item reference, or bare decimal entity ID, whose claim or lock this actor releases.",
 		minLength: 1,
 	}),
 });

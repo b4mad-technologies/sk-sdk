@@ -246,7 +246,7 @@ describe("companion act tools", () => {
 			},
 		};
 		const tool = toolByName({ db: actorDb(), act }, "spellkave_release_claim");
-		const result = await tool.execute("r", { target_id: "entity:9" });
+		const result = await tool.execute("r", { target_ref: "entity:9" });
 		expect(calls).toEqual([{ actorId: "11", targetId: "entity:9" }]);
 		expect((result.details as { release_claim: { status: string } }).release_claim.status).toBe(
 			"rejected",

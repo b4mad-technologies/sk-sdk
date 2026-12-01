@@ -533,6 +533,47 @@
 			},
 			"reason": "Align manipulate and communicate inputs directly with shared reducer vocabulary.",
 			"acknowledgedAt": "2026-12-01T17:02:37.946Z"
+		},
+		{
+			"tool": "spellkave_scene_detail",
+			"field": "parameters.properties.target_id",
+			"from": {
+				"type": "string",
+				"minLength": 3,
+				"description": "Alternative addressing, the same typed id spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_id."
+			},
+			"reason": "Use target_ref consistently across player tools that accept typed target references.",
+			"acknowledgedAt": "2026-12-01T17:15:43.248Z"
+		},
+		{
+			"tool": "spellkave_item_detail",
+			"field": "parameters.properties.target_id",
+			"from": {
+				"type": "string",
+				"minLength": 3,
+				"description": "Alternative addressing, the same typed id spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_id."
+			},
+			"reason": "Use target_ref consistently across player tools that accept typed target references.",
+			"acknowledgedAt": "2026-12-01T17:15:43.248Z"
+		},
+		{
+			"tool": "spellkave_release_claim",
+			"field": "parameters.required.target_ref",
+			"from": false,
+			"to": true,
+			"reason": "Use target_ref consistently across player tools that accept typed target references.",
+			"acknowledgedAt": "2026-12-01T17:15:43.248Z"
+		},
+		{
+			"tool": "spellkave_release_claim",
+			"field": "parameters.properties.target_id",
+			"from": {
+				"type": "string",
+				"description": "Target entity identifier whose claim/lock this actor releases (multiplayer contention).",
+				"minLength": 1
+			},
+			"reason": "Use target_ref consistently across player tools that accept typed target references.",
+			"acknowledgedAt": "2026-12-01T17:15:43.248Z"
 		}
 	]
 }
