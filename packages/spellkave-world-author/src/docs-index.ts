@@ -8,7 +8,7 @@ const ONRAMP_ID = "onramp";
 /** The onramp's PROSE_DOCS id has no matching filename stem — its real file
  * is `README.md` (same special-casing `corpus.ts`'s own generator uses). */
 function docFilename(doc: AuthoringDoc): string {
-	if (doc.source_path) return `../../${doc.source_path.replace(/^packages\//, "")}`;
+	if (doc.source_path) return `../../../${doc.source_path}`;
 	if (doc.id === ONRAMP_ID) return "README.md";
 	if (doc.id === "patterns") return "patterns/index.md";
 	if (doc.kind === "repair" && doc.id !== "running-an-authored-act") {

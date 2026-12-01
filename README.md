@@ -28,7 +28,7 @@ configuration.
 ## Documentation viewer
 
 After installing dependencies, run `scripts/docs-serve` to open the local
-VitePress viewer. Its sidebar groups guides and API reference by package.
+VitePress viewer. See the [documentation start page](docs/README.md).
 
 Reference pages are generated from the source and never edited by hand:
 
