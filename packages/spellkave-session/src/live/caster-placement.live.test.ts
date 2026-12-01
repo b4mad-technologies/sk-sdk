@@ -1,4 +1,5 @@
 // A claimed PLAYER can be placed even when the AUTHOR's bounded live view does not expose its node.
+import { readLiveRows } from "@spellkave/sdk";
 import type { SnapshotDb } from "@spellkave/sdk/replay";
 import {
 	actorIdForBody,
@@ -13,7 +14,7 @@ import {
 } from "@spellkave/test-lab";
 import type { AuthorWorkspace } from "@spellkave/tool-authoring";
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
-import { driveManifestScene, nodeToolCapability } from "@spellkave/tool-node";
+import { driveManifestScene, nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { inspectManifest } from "@spellkave/world-author";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLiveAuthorTarget } from "../authoring";
@@ -74,9 +75,9 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 		if (actorId === null) throw new Error("authored PLAYER actor missing");
 		await bindActor(player, actorId);
 		await syncConnection(player);
-		const entity = [...mine.owner.conn.db.entity.iter()].find((row) => row.entityId === entityId);
+		const entity = readLiveRows(mine.owner.conn, "entity").find((row) => row.entityId === entityId);
 		expect(entity?.kind).toBe("player");
-		const placed = [...player.conn.db.visibleActorSpatialLocation.iter()].find(
+		const placed = readLiveRows(player.conn, "visibleActorSpatialLocation").find(
 			(row) => row.entityId === entityId,
 		);
 		expect(placed?.placeNodeId).toBe(node);

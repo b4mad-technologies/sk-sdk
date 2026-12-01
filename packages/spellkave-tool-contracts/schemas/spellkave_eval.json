@@ -1,0 +1,56 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_eval",
+	"type": "object",
+	"required": [
+		"expression",
+		"kind"
+	],
+	"properties": {
+		"expression": {
+			"type": "string",
+			"description": "DSL source text to evaluate offline.",
+			"x-source": "derived"
+		},
+		"kind": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "predicate"
+				},
+				{
+					"type": "string",
+					"const": "int"
+				},
+				{
+					"type": "string",
+					"const": "text"
+				}
+			],
+			"description": "Expression result kind: 'predicate', 'int', or 'text'.",
+			"x-source": "derived"
+		},
+		"facts": {
+			"type": "object",
+			"patternProperties": {
+				"^.*$": {
+					"x-source": "derived"
+				}
+			},
+			"description": "The values the expression reads, grouped by subject (actor, target, location, session, world, actor.wielded_item, equipped items, bindings, event), plus roll_tables, item_sources, roll_modifier_bias, event_kind, occupants_at, peers_near_target, channel_pools. Validated strictly in Rust.",
+			"x-source": "derived"
+		},
+		"dice": {
+			"type": "array",
+			"items": {
+				"type": "integer",
+				"minimum": 1,
+				"x-source": "derived"
+			},
+			"description": "Die faces in draw order consumed by stochastic roll operators and roll tables.",
+			"x-source": "derived"
+		}
+	},
+	"additionalProperties": false,
+	"x-source": "derived"
+}

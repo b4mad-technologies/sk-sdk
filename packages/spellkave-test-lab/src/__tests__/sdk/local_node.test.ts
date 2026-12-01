@@ -8,6 +8,8 @@ import {
 	readWorldStatus,
 	snapshot,
 	suggestNextAction,
+	liveReducerPorts,
+	readLiveSnapshot,
 } from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -143,7 +145,7 @@ describeLocal("SDK live local-node integration — synthetic graph", () => {
 
 		await s.waitForActorAt(actorId, nodeA, 4_000);
 
-		const db = s.session.conn.db as unknown as import("@spellkave/sdk").SnapshotDb;
+		const db = readLiveSnapshot(s.session.conn) as unknown as import("@spellkave/sdk").SnapshotDb;
 
 		const worldEvents = readRecentEvents(db, 1);
 		// Wait for events to propagate if not yet available
@@ -314,7 +316,9 @@ describeLocal("SDK tick estimator — live node", () => {
 		});
 		for (let tick = 0; tick < 6; tick += 1) {
 			await (
-				producer.conn.reducers as { manualTick(args: Record<string, never>): Promise<void> }
+				liveReducerPorts(producer.conn) as {
+					manualTick(args: Record<string, never>): Promise<void>;
+				}
 			).manualTick({});
 		}
 		await observed;

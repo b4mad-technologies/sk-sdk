@@ -18,7 +18,7 @@ import {
 	APPLYSET_DIFF_PARAMS,
 	APPLYSET_DIFF_TOOL,
 } from "@spellkave/tool-contracts/schemas";
-import type { FilesystemPort, NodeToolCapabilities } from "@spellkave/tool-runtime";
+import type { FilesystemPort, NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import {
 	type ApplysetAuthoritySnapshot,
 	type ApplysetClassifiedRow,

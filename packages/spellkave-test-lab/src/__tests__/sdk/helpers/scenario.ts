@@ -14,7 +14,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { DbConnection } from "@spellkave/bindings";
+import type { DbConnection } from "@spellkave/sdk";
 import {
 	asEntityRef,
 	connect,
@@ -27,6 +27,8 @@ import {
 	readRecentProvenance,
 	type SnapshotDb,
 	type SpellkaveSession,
+	liveReducerPorts,
+	readLiveSnapshot,
 } from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import {
@@ -63,11 +65,11 @@ interface LiveReducers {
 }
 
 function reducers(conn: DbConnection): LiveReducers {
-	return conn.reducers as unknown as LiveReducers;
+	return liveReducerPorts(conn) as unknown as LiveReducers;
 }
 
 function snapshotDb(conn: DbConnection): SnapshotDb {
-	return conn.db as unknown as SnapshotDb;
+	return readLiveSnapshot(conn) as unknown as SnapshotDb;
 }
 
 function randomHex(): string {
@@ -212,7 +214,7 @@ export class Scenario {
 	}
 
 	async applyManifest(toml: string, tolerateAlreadyApplied = false): Promise<void> {
-		const db = this.session.conn.db as unknown as Record<string, unknown>;
+		const db = readLiveSnapshot(this.session.conn) as unknown as Record<string, unknown>;
 		const result = await enqueueAndWaitManifestApply({
 			digestHandle: (db.manifestApplyDigest ?? db.manifest_apply_digest) as ManifestApplyHandle,
 			outcomeHandle: (db.manifestApplyOutcome ?? db.manifest_apply_outcome) as ManifestApplyHandle,
@@ -279,7 +281,7 @@ export class Scenario {
 	}
 
 	authoredEntityId(manifestKey: string): string {
-		const db = this.session.conn.db as unknown as Record<string, unknown>;
+		const db = readLiveSnapshot(this.session.conn) as unknown as Record<string, unknown>;
 		const handle = db.visibleManifestAuthoredEntity ?? db.visible_manifest_authored_entity;
 		if (!handle || typeof handle !== "object" || !("iter" in handle)) {
 			throw new Error("visible_manifest_authored_entity table is not subscribed");

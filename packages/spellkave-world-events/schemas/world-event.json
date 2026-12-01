@@ -1,0 +1,735 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "WorldEvent",
+	"x-source": "derived",
+	"oneOf": [
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "session_lifecycle",
+					"x-source": "derived"
+				},
+				"session_id": {
+					"type": "string",
+					"x-source": "server:visible_session.session_id"
+				},
+				"phase": {
+					"anyOf": [
+						{
+							"const": "opened"
+						},
+						{
+							"const": "closed"
+						}
+					],
+					"x-source": "derived"
+				},
+				"participants": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"x-source": "server:visible_session_participant.actor_id"
+					},
+					"x-source": "derived"
+				},
+				"opened_by": {
+					"type": "string",
+					"x-source": "server:visible_session.opened_by"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"session_id",
+				"phase",
+				"participants",
+				"opened_by",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "turn_transition",
+					"x-source": "derived"
+				},
+				"session_id": {
+					"type": "string",
+					"x-source": "server:visible_session.session_id"
+				},
+				"from_actor": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_turn_state.current_actor"
+				},
+				"to_actor": {
+					"type": "string",
+					"x-source": "server:visible_turn_state.current_actor"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"session_id",
+				"from_actor",
+				"to_actor",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "self_hit",
+					"x-source": "derived"
+				},
+				"resource_id": {
+					"type": "string",
+					"x-source": "server:visible_event_resource_delta.resource_id"
+				},
+				"amount": {
+					"type": "number",
+					"x-source": "derived"
+				},
+				"new_value": {
+					"type": "number",
+					"x-source": "server:visible_event_resource_delta.new_value"
+				},
+				"attack_kind": {
+					"type": "string",
+					"x-source": "server:visible_event_resource_delta.template_id"
+				},
+				"attacker_id": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_event_resource_delta.source_entity_ref"
+				},
+				"attacker_name": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"resource_id",
+				"amount",
+				"attack_kind",
+				"attacker_id",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "dealt_hit",
+					"x-source": "derived"
+				},
+				"target_name": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"amount": {
+					"type": "number",
+					"x-source": "derived"
+				},
+				"attacker_id": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_event_resource_delta.source_entity_ref"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"target_name",
+				"amount",
+				"attacker_id",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "xp_gained",
+					"x-source": "derived"
+				},
+				"amount": {
+					"type": "number",
+					"x-source": "server:visible_event_resource_delta.delta"
+				},
+				"new_value": {
+					"type": "number",
+					"x-source": "server:visible_event_resource_delta.new_value"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"amount",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "self_resource_spent",
+					"x-source": "derived"
+				},
+				"resource_id": {
+					"type": "string",
+					"x-source": "server:visible_event_resource_delta.resource_id"
+				},
+				"amount": {
+					"type": "number",
+					"x-source": "derived"
+				},
+				"new_value": {
+					"type": "number",
+					"x-source": "server:visible_event_resource_delta.new_value"
+				},
+				"source": {
+					"type": "string",
+					"x-source": "server:visible_event_resource_delta.template_id"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"resource_id",
+				"amount",
+				"source",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "reaction_window",
+					"x-source": "derived"
+				},
+				"window_kind": {
+					"anyOf": [
+						{
+							"const": "reaction"
+						},
+						{
+							"const": "intervention"
+						}
+					],
+					"x-source": "derived"
+				},
+				"phase": {
+					"anyOf": [
+						{
+							"const": "opened"
+						},
+						{
+							"const": "closed"
+						}
+					],
+					"x-source": "derived"
+				},
+				"pending_id": {
+					"type": "string",
+					"x-source": "server:visible_pending_resolution.pending_id"
+				},
+				"originating_action_id": {
+					"type": "string",
+					"x-source": "server:visible_pending_resolution.originating_action_id"
+				},
+				"originating_actor": {
+					"type": "string",
+					"x-source": "server:visible_pending_resolution.originating_actor"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"window_kind",
+				"phase",
+				"pending_id",
+				"originating_action_id",
+				"originating_actor",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "advancement_available",
+					"x-source": "derived"
+				},
+				"action_id": {
+					"type": "string",
+					"x-source": "server:visible_manipulation_available_action.action_id"
+				},
+				"display_name": {
+					"type": "string",
+					"x-source": "server:action_definition.display_name"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"action_id",
+				"display_name",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "speech_heard",
+					"x-source": "derived"
+				},
+				"trace_id": {
+					"type": "string",
+					"x-source": "server:visible_trace.trace_id"
+				},
+				"trace_kind": {
+					"type": "string",
+					"x-source": "server:visible_trace.kind"
+				},
+				"text": {
+					"type": "string",
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"action_id": {
+					"type": "string",
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"response": {
+					"type": "object",
+					"properties": {
+						"action_id": {
+							"type": "string",
+							"x-source": "server:visible_trace.payload_json"
+						},
+						"slot": {
+							"type": "number",
+							"x-source": "derived"
+						},
+						"occurrence_id": {
+							"type": "string",
+							"x-source": "server:visible_trace.payload_json"
+						},
+						"label": {
+							"type": "string",
+							"x-source": "derived"
+						}
+					},
+					"required": [
+						"action_id",
+						"slot"
+					],
+					"additionalProperties": false,
+					"x-source": "derived"
+				},
+				"inscribed_at": {
+					"type": "number",
+					"x-source": "server:visible_trace.inscribed_at"
+				},
+				"inscribed_by": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_trace.inscribed_by"
+				},
+				"inscribed_by_name": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"addressee": {
+					"anyOf": [
+						{
+							"type": "number"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"addressee_name": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"location_kind": {
+					"type": "string",
+					"x-source": "server:visible_trace.location_kind"
+				},
+				"location_ref": {
+					"type": "string",
+					"x-source": "server:visible_trace.location_ref"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"trace_id",
+				"trace_kind",
+				"text",
+				"inscribed_at",
+				"inscribed_by",
+				"inscribed_by_name",
+				"location_kind",
+				"location_ref",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "trace_addressed",
+					"x-source": "derived"
+				},
+				"trace_id": {
+					"type": "string",
+					"x-source": "server:visible_trace.trace_id"
+				},
+				"trace_kind": {
+					"type": "string",
+					"x-source": "server:visible_trace.kind"
+				},
+				"payload": {
+					"type": "object",
+					"additionalProperties": true,
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"inscribed_by": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_trace.inscribed_by"
+				},
+				"inscribed_by_name": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"inscribed_at": {
+					"type": "number",
+					"x-source": "server:visible_trace.inscribed_at"
+				},
+				"addressee": {
+					"type": "number",
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"addressee_name": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"addressed_at_self": {
+					"type": "boolean",
+					"x-source": "derived"
+				},
+				"label": {
+					"type": "string",
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"location_kind": {
+					"type": "string",
+					"x-source": "server:visible_trace.location_kind"
+				},
+				"location_ref": {
+					"type": "string",
+					"x-source": "server:visible_trace.location_ref"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"trace_id",
+				"trace_kind",
+				"payload",
+				"inscribed_by",
+				"inscribed_by_name",
+				"inscribed_at",
+				"addressee",
+				"addressee_name",
+				"addressed_at_self",
+				"location_kind",
+				"location_ref",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "trace_departure",
+					"x-source": "derived"
+				},
+				"trace_id": {
+					"type": "string",
+					"x-source": "server:visible_trace.trace_id"
+				},
+				"trace_kind": {
+					"type": "string",
+					"x-source": "server:visible_trace.kind"
+				},
+				"mover": {
+					"type": "number",
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"mover_name": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "derived"
+				},
+				"from_place_node_id": {
+					"type": "string",
+					"x-source": "server:visible_trace.location_ref"
+				},
+				"via_place_edge_id": {
+					"type": "string",
+					"x-source": "server:visible_trace.payload_json"
+				},
+				"exit_label": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"inscribed_at": {
+					"type": "number",
+					"x-source": "server:visible_trace.inscribed_at"
+				},
+				"location_kind": {
+					"type": "string",
+					"x-source": "server:visible_trace.location_kind"
+				},
+				"location_ref": {
+					"type": "string",
+					"x-source": "server:visible_trace.location_ref"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"trace_id",
+				"trace_kind",
+				"mover",
+				"mover_name",
+				"from_place_node_id",
+				"via_place_edge_id",
+				"exit_label",
+				"inscribed_at",
+				"location_kind",
+				"location_ref",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "self_condition_changed",
+					"x-source": "derived"
+				},
+				"condition_id": {
+					"type": "string",
+					"x-source": "server:visible_event_condition_delta.condition_definition_id"
+				},
+				"applied": {
+					"type": "boolean",
+					"x-source": "server:visible_event_condition_delta.applied"
+				},
+				"source_entity_id": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_event_condition_delta.source_entity_ref"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"condition_id",
+				"applied",
+				"source_entity_id",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		{
+			"type": "object",
+			"properties": {
+				"kind": {
+					"const": "dealt_condition",
+					"x-source": "derived"
+				},
+				"target_name": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"condition_id": {
+					"type": "string",
+					"x-source": "server:visible_event_condition_delta.condition_definition_id"
+				},
+				"applied": {
+					"type": "boolean",
+					"x-source": "server:visible_event_condition_delta.applied"
+				},
+				"source_entity_id": {
+					"anyOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"x-source": "server:visible_event_condition_delta.source_entity_ref"
+				},
+				"observed_at_tick": {
+					"type": "number",
+					"x-source": "derived"
+				}
+			},
+			"required": [
+				"kind",
+				"target_name",
+				"condition_id",
+				"applied",
+				"source_entity_id",
+				"observed_at_tick"
+			],
+			"additionalProperties": false,
+			"x-source": "derived"
+		}
+	]
+}

@@ -5,7 +5,7 @@ const MANIPULATE_GAP =
 	"Nothing you can perceive changed, and this action has no narrative of its own.";
 const SENSE_GAP = "This action has no narrative of its own.";
 const COMMUNICATE_GAP =
-	"No spoken utterance was supplied (pass `utterance` to speak aloud); communicate outcomes carry no authored per-action narrative otherwise.";
+	"No spoken utterance was supplied (pass `dispatch_text` to speak aloud); communicate outcomes carry no authored per-action narrative otherwise.";
 const UNKNOWN_HANDLE_REASON =
 	"Handle is not present in the current affordance cache; call spellkave_affordance_targets or spellkave_affordance_actions for a fresh one.";
 const AMBIGUOUS_HANDLE_REASON =

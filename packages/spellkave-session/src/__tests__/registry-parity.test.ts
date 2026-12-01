@@ -43,10 +43,9 @@ function readCode(relative: string): string {
 }
 
 describe("registry parity", () => {
-	it("has no production companion-agent or Pi-adapter dependency or import", () => {
+	it("has no production companion-agent or Pi agent runtime dependency or import", () => {
 		const packageJson = readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf8");
 		expect(packageJson).not.toContain('"@spellkave/companion-agent"');
-		expect(packageJson).not.toContain('"@spellkave/tool-agent-adapter"');
 		expect(packageJson).not.toContain('"@earendil-works/pi-agent-core"');
 		const sourceRoot = resolve(import.meta.dirname, "..");
 		const pending = [sourceRoot];
@@ -64,7 +63,7 @@ describe("registry parity", () => {
 					/from\s+["']@spellkave\/companion-agent(?:\/[^"']*)?["']/,
 				);
 				expect(readFileSync(path, "utf8"), path).not.toMatch(
-					/from\s+["']@spellkave\/tool-agent-adapter(?:\/[^"']*)?["']/,
+					/from\s+["']@earendil-works\/pi-agent-core(?:\/[^"']*)?["']/,
 				);
 			}
 		}

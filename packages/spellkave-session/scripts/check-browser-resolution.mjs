@@ -13,7 +13,7 @@ const result = await build({
 const forbiddenInputPatterns = [
 	/(^|\/)node:/, // Node builtins
 	/(^|\/)src\/node\//, // this package's own Node-only lifecycle subpath (sockets, spawn, fs)
-	/(^|\/)spellkave-tool-node(\/|$)/, // node-only workspace sibling
+	/(^|\/)spellkave-tool-authoring\/src\/node\//, // Node-only authoring subpaths
 	/(^|\/)tsx(\/|$)/, // node-only workspace dependency (process spawn only)
 ];
 const forbidden = Object.keys(result.metafile.inputs).filter((path) =>

@@ -39,8 +39,6 @@
 		"@spellkave/session": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
-		"@spellkave/tool-node": "workspace:*",
-		"@spellkave/tool-runtime": "workspace:*",
 		"@spellkave/world-author": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
 		"@toon-format/toon": "4.1.1",
@@ -53,7 +51,6 @@
 	},
 	"devDependencies": {
 		"@earendil-works/pi-agent-core": "1.5.2",
-		"@spellkave/bindings": "2.1.0",
 		"@spellkave/test-lab": "workspace:*",
 		"@types/node": "^24.12.4",
 		"js-tiktoken": "1.0.21",

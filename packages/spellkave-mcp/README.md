@@ -20,11 +20,16 @@ HTTP answers: `401` with a `WWW-Authenticate` challenge for a missing or untrust
 
 How it answers and fails, with real records, is in [the guide](docs/guide.md#how-it-answers).
 
+## Gateway identity
+
+The `@spellkave/player-mcp/identity` entry owns gateway identity, authentication, rate limiting, and the world catalog.
+See the [identity guide](docs/identity-guide.md) for the token-minting command and run `pnpm test:identity-behaviour` to exercise it against a local fake issuer.
+
 ## What it promises
 
 What `PLAYER MCP gateway` does is described and tested from the outside: 24 scenarios in [`behaviour/`](behaviour/) drive the real tool. The last run produced [`docs/guide.md`](docs/guide.md) (short, for people and agents) and [`docs/scenarios.md`](docs/scenarios.md) (every scenario with its transcripts).
 
-Run: commit `4b95508`, 2026-11-26T22:10Z, full suite — 40 verified.
+Run: commit `ef831da + local changes`, 2026-12-01T17:40Z, full suite — 40 verified.
 
 - **[How the PLAYER MCP gateway answers](docs/scenarios.md#how-the-player-mcp-gateway-answers)** — 2 scenarios
   - An MCP answer is one JSON-RPC message in a server-sent event.
@@ -61,7 +66,8 @@ fake issuer on 127.0.0.1, one of each per scenario, and talk to it with
 curl; nothing under `src/` is imported. Scenarios share nothing (own ports,
 own temp dir), so feature files run in parallel. Offline: no world, no
 deployment, no credential, no outside network. The default `vitest run`
-does not pick it up; scripts/ci/run-ci-js.sh runs it as its own step.
+does not pick it up. Run it from the workspace with
+`pnpm --filter @spellkave/player-mcp test:behaviour`.
 
 `pnpm guide` (`behaviour-docs guide`, from @spellkave/behaviour) turns the
 last run into docs/guide.md and docs/scenarios.md.
@@ -189,21 +195,43 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | all 5 tests in the file | [`user-api-keys.test.ts`](src/__tests__/user-api-keys.test.ts) | K2: injected WorkOS fetch |
 | all 12 tests in the file | [`world-catalog.test.ts`](src/__tests__/world-catalog.test.ts) | K1: catalog parser and claim rule |
 | all 29 tests in the file | [`world-router.test.ts`](src/__tests__/world-router.test.ts) | K2: injected seat probes, attach and clock |
+| identity docs were generated from the current .feature files | [`docs.test.ts`](src/identity/__tests__/docs.test.ts) | K4: guide drift gate |
+| every @code tag in the identity suite names an existing file and symbol | [`docs.test.ts`](src/identity/__tests__/docs.test.ts) | K4: every scenario's code link names code that exists |
+| all 2 tests in the file | [`held-seats.test.ts`](src/identity/__tests__/held-seats.test.ts) | K1: which bindings count as a held seat (ADR-0161 D-5), as pure rows. |
+| reports a non-JSON JWT segment as a TokenError, never a bare SyntaxError | [`jwt-issuer.test.ts`](src/identity/__tests__/jwt-issuer.test.ts) | K2: a gateway sends a bearer that is not JWT-shaped to the API-key path (looksLikeJwt), so no request reaches this guard |
+| accepts only decimal unix seconds | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K1: rule space of a pure parser over what WorkOS metadata may hold |
+| counts a token as revoked when iat is before the cutoff minus the skew, or missing | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K1: rule space of a pure predicate |
+| asks WorkOS once per subject per 30 s | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K2: the 30 s cache window needs an injected clock |
+| keeps the last known cutoff when WorkOS fails, and logs it | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K2: a WorkOS outage needs an injected fetch fault |
+| has no cutoff for an unknown or unreachable subject | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K2: fail-open without a stale value needs an injected HTTP 500 |
+| shares one lookup between concurrent requests | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K3: concurrent first requests share one lookup |
+| all 11 tests in the file | [`navigation-capabilities.test.ts`](src/identity/__tests__/navigation-capabilities.test.ts) | K1: rule cases of one pure capability projection |
+| all 4 tests in the file | [`operator.test.ts`](src/identity/__tests__/operator.test.ts) | K1: rule cases of the pure roles reader; the gateway's verifier already filters roles, so a request never reaches these guards |
+| refuses the User Management issuer by name and accepts an AuthKit domain | [`refresh-auth.test.ts`](src/identity/__tests__/refresh-auth.test.ts) | K1: rule cases of the pure issuer check; its message is not visible from the command |
+| all 9 tests in the file | [`seat-claim.test.ts`](src/identity/__tests__/seat-claim.test.ts) | K2: routing decisions over injected per-world probe/claim fakes; the outside would need live worlds and a WorkOS token with a custom claim |
+| all 3 tests in the file | [`user-management-token.test.ts`](src/identity/__tests__/user-management-token.test.ts) | K2: UM-token refusals the login site's fake WorkOS never sends (no sid, Connect issuer, key rotation) |
+| is identical for an interactive AuthKit JWT and a machine-path JWT with the same iss\|sub | [`world-identity.test.ts`](src/identity/__tests__/world-identity.test.ts) | K5: pins the iss\|sub preimage SpacetimeDB hashes into the world identity |
+| differs when the same person is minted under the User Management issuer | [`world-identity.test.ts`](src/identity/__tests__/world-identity.test.ts) | K5: pins the iss\|sub preimage SpacetimeDB hashes into the world identity |
+| all 9 tests in the file | [`world-router.test.ts`](src/identity/__tests__/world-router.test.ts) | K2: the multi-world cases need injected per-world probes; the outside would need several live worlds |
 
-**Open (1)**: reachable from outside; each goes once a scenario covers it.
+**Open (2)**: reachable from outside; each goes once a scenario covers it.
 
 | Test | File | Missing scenario |
 |---|---|---|
 | AUTH-56 public docs bypass world admission and preserve refusal semantics | [`http.test.ts`](src/__tests__/http.test.ts) | docs envelope metadata over index, hits, unknown id and unknown section; no scenario yet |
+| accepts a token within the 60s exp leeway | [`jwt-issuer.test.ts`](src/identity/__tests__/jwt-issuer.test.ts) | requireBearerAuth refuses any token past exp at both gateways, so no request sees the leeway (sk-jay0.5.14.20) |
 
 ## Run
 
 ```bash
-pnpm --filter @spellkave/player-mcp build           # tsc
-pnpm --filter @spellkave/player-mcp test            # vitest run
-pnpm --filter @spellkave/player-mcp test:behaviour  # vitest run --config vitest.behaviour.config.ts
-pnpm --filter @spellkave/player-mcp guide           # behaviour-docs guide
-pnpm --filter @spellkave/player-mcp readme          # behaviour-docs readme
-pnpm --filter @spellkave/player-mcp report          # behaviour-docs report
-pnpm --filter @spellkave/player-mcp typecheck       # tsc --noEmit
+pnpm --filter @spellkave/player-mcp build                    # tsc
+pnpm --filter @spellkave/player-mcp test                     # vitest run
+pnpm --filter @spellkave/player-mcp test:behaviour           # vitest run --config vitest.behaviour.config.ts
+pnpm --filter @spellkave/player-mcp guide                    # behaviour-docs guide
+pnpm --filter @spellkave/player-mcp readme                   # behaviour-docs readme
+pnpm --filter @spellkave/player-mcp report                   # behaviour-docs report
+pnpm --filter @spellkave/player-mcp typecheck                # tsc --noEmit
+pnpm --filter @spellkave/player-mcp test:identity-behaviour  # vitest run --config vitest.identity-behaviour.config.ts
+pnpm --filter @spellkave/player-mcp guide:identity           # behaviour-docs guide --scope identity
+pnpm --filter @spellkave/player-mcp report:identity          # behaviour-docs report --scope identity
 ```

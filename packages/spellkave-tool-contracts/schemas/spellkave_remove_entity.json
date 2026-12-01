@@ -1,0 +1,18 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_remove_entity",
+	"type": "object",
+	"required": [
+		"entity_key"
+	],
+	"properties": {
+		"entity_key": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Exact authored key of the placed entity to remove from the local root and staged scratch, e.g. my_adventure/torch. This edits files only; preview and apply world pruning separately.",
+			"x-source": "derived"
+		}
+	},
+	"additionalProperties": false,
+	"x-source": "derived"
+}

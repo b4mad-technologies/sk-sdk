@@ -1,0 +1,215 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_set_metadata",
+	"type": "object",
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "Owning bundle for namespace and attachment updates. Omit to use context.defaultBundle; manifest updates need none.",
+			"x-source": "derived"
+		},
+		"target": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "manifest"
+				},
+				{
+					"type": "string",
+					"const": "namespace"
+				},
+				{
+					"type": "object",
+					"required": [
+						"kind",
+						"ref"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"description": "An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit.",
+							"x-source": "derived"
+						},
+						"ref": {
+							"type": "string",
+							"description": "The admitted target's stable id/ref.",
+							"x-source": "derived"
+						}
+					},
+					"additionalProperties": false
+				}
+			],
+			"description": "Singleton form: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to attach metadata to an admitted target. Omit when passing updates[].",
+			"x-source": "derived"
+		},
+		"key": {
+			"type": "string",
+			"description": "Singleton form: the top-level [metadata] key, or the metadata namespace for a registration or attachment.",
+			"x-source": "derived"
+		},
+		"value": {
+			"description": "Singleton form: a JSON-compatible scalar, array, or object for target 'manifest'; {audience, description?} for target 'namespace'; an open metadata object for an attachment target.",
+			"x-source": "derived"
+		},
+		"source": {
+			"type": "string",
+			"description": "Attachment source for the singleton attachment form; defaults to 'manifest'.",
+			"x-source": "derived"
+		},
+		"audience": {
+			"type": "string",
+			"description": "Singleton attachment form: registers an absent namespace in this atomic call; never defaults.",
+			"x-source": "derived"
+		},
+		"description": {
+			"type": "string",
+			"description": "Singleton attachment form: optional description when this call registers the namespace.",
+			"x-source": "derived"
+		},
+		"updates": {
+			"type": "array",
+			"items": {
+				"anyOf": [
+					{
+						"type": "object",
+						"required": [
+							"target",
+							"key",
+							"value"
+						],
+						"properties": {
+							"target": {
+								"type": "string",
+								"const": "manifest",
+								"x-source": "derived"
+							},
+							"key": {
+								"type": "string",
+								"description": "Top-level [metadata] key to replace.",
+								"x-source": "derived"
+							},
+							"value": {
+								"description": "A JSON-compatible scalar, array, or object. Open metadata has no shared docs/UI schema.",
+								"x-source": "derived"
+							}
+						},
+						"additionalProperties": false
+					},
+					{
+						"type": "object",
+						"required": [
+							"target",
+							"key",
+							"value"
+						],
+						"properties": {
+							"target": {
+								"type": "string",
+								"const": "namespace",
+								"x-source": "derived"
+							},
+							"key": {
+								"type": "string",
+								"description": "Namespace to register, e.g. 'mymod.hints'.",
+								"x-source": "derived"
+							},
+							"value": {
+								"type": "object",
+								"required": [
+									"audience"
+								],
+								"properties": {
+									"audience": {
+										"type": "string",
+										"description": "Explicit namespace audience; no implicit default.",
+										"x-source": "derived"
+									},
+									"description": {
+										"type": "string",
+										"x-source": "derived"
+									},
+									"on_demand": {
+										"type": "boolean",
+										"description": "ADR-0130: reference content (rules text, creation data, docs) delivered only to a client that subscribes public_reference_metadata, never to a play session on connect. Defaults to false (kernel default) when omitted.",
+										"x-source": "derived"
+									}
+								},
+								"additionalProperties": false,
+								"x-source": "derived"
+							}
+						},
+						"additionalProperties": false
+					},
+					{
+						"type": "object",
+						"required": [
+							"target",
+							"key",
+							"value"
+						],
+						"properties": {
+							"target": {
+								"type": "object",
+								"required": [
+									"kind",
+									"ref"
+								],
+								"properties": {
+									"kind": {
+										"type": "string",
+										"description": "An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit.",
+										"x-source": "derived"
+									},
+									"ref": {
+										"type": "string",
+										"description": "The admitted target's stable id/ref.",
+										"x-source": "derived"
+									}
+								},
+								"additionalProperties": false,
+								"x-source": "derived"
+							},
+							"key": {
+								"type": "string",
+								"description": "Registered metadata namespace for this annotation.",
+								"x-source": "derived"
+							},
+							"value": {
+								"type": "object",
+								"patternProperties": {
+									"^.*$": {
+										"x-source": "derived"
+									}
+								},
+								"description": "An open JSON-compatible metadata object. Values are authored unchanged: this shared tool does not reserve a docs, UI, or ruleset schema.",
+								"x-source": "derived"
+							},
+							"source": {
+								"type": "string",
+								"description": "Attachment source; defaults to 'manifest'.",
+								"x-source": "derived"
+							},
+							"audience": {
+								"type": "string",
+								"description": "Registers an absent namespace in this atomic call; never defaults.",
+								"x-source": "derived"
+							},
+							"description": {
+								"type": "string",
+								"description": "Optional description when this call registers the namespace.",
+								"x-source": "derived"
+							}
+						},
+						"additionalProperties": false
+					}
+				],
+				"x-source": "derived"
+			},
+			"minItems": 1,
+			"description": "Explicit atomic batch. Do not combine with singleton target/key/value fields; every update is validated before anything persists.",
+			"x-source": "derived"
+		}
+	},
+	"additionalProperties": false,
+	"x-source": "derived"
+}

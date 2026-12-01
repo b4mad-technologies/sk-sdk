@@ -22,7 +22,7 @@ what order, smart defaults, stage-then-commit), see
 underlying TOML row shapes these verbs write, see
 [`manifest-format.md`](./manifest-format.md). For the PLAYER/DM tool surface —
 a different audience, not served through `spellkave_docs` — see
-[the PLAYER tool reference](../../spellkave-tool-player/docs/tool-reference.md).
+[the PLAYER tool reference](../../spellkave-session/docs/player/tool-reference.md).
 
 ## Tools, in registration order
 

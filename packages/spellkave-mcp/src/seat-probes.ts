@@ -2,7 +2,7 @@ import {
 	parseSeatClaim,
 	readWorldSeat,
 	worldIdentityFromAccessToken,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import { connect, type SpellkaveSession, snapshotDb } from "@spellkave/sdk";
 
 const IDLE_MS = 5 * 60_000;

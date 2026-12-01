@@ -768,7 +768,7 @@ declares the form a player fills before dispatching that template's action:
 "submit_label"? }`. An explicit empty `fields` array means "a complete
 invocation with no form". `channel` names the transport the world reads the
 value from: `"utterance"` — the actor says it (`spellkave_communicate`
-utterance, plain text for one field or a JSON object keyed by field name),
+`dispatch_text`, plain text for one field or a JSON object keyed by field name),
 `"args_json"` — the structured argument blob. The PLAYER tools refuse
 `args_json` values for an utterance-channel field before dispatch
 (`utterance_required`), so a fresh player does not learn the transport from a

@@ -15,11 +15,12 @@ import { statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import {
+	applyWorldManifestReducer,
 	connect,
 	enqueueAndWaitManifestApply,
-	type ManifestApplyHandle,
+	manifestApplyHandles,
 	type ManifestApplyResult,
-	subscribeManifestApplyWait,
+	subscribeLiveManifestApplyWait,
 } from "@spellkave/sdk";
 
 import { UsageError } from "./args.ts";
@@ -116,11 +117,6 @@ export interface SeedSession {
 	disconnect(): void;
 }
 
-function applyHandle(db: unknown, camel: string, snake: string): ManifestApplyHandle {
-	const tables = db as Record<string, ManifestApplyHandle>;
-	return tables[snake] ?? tables[camel];
-}
-
 /**
  * Build the seed target over a connected session whose cache already follows
  * the apply digest and outcome tables. The reducer only enqueues the apply;
@@ -130,14 +126,9 @@ export function seedTargetFromSession(session: SeedSession): SeedTarget {
 	return {
 		applyWorldManifest: (toml, options) =>
 			enqueueAndWaitManifestApply({
-				digestHandle: applyHandle(session.conn.db, "manifestApplyDigest", "manifest_apply_digest"),
-				outcomeHandle: applyHandle(
-					session.conn.db,
-					"manifestApplyOutcome",
-					"manifest_apply_outcome",
-				),
+				...manifestApplyHandles(session.conn),
 				enqueue: async () => {
-					await session.conn.reducers.rApplyWorldManifest({ toml });
+					await applyWorldManifestReducer(session.conn, { toml });
 				},
 				label: options.label,
 				tolerateAlreadyApplied: options.tolerateAlreadyApplied,
@@ -165,7 +156,7 @@ export const connectSeedTarget: ConnectSeed = async (resolved) => {
 	);
 	try {
 		await session.ready;
-		await subscribeManifestApplyWait(session.conn.subscriptionBuilder());
+		await subscribeLiveManifestApplyWait(session.conn);
 	} catch (error) {
 		session.disconnect();
 		throw error;

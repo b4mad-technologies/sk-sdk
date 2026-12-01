@@ -9,7 +9,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { parseWorldCatalog, probeWorldSeat } from "@spellkave/gateway-identity";
+import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import { type DaemonHandle, SessionDaemonClient, startDaemon } from "@spellkave/session/node";
 import {

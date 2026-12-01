@@ -51,7 +51,7 @@ import {
 	bindTool,
 	type FilesystemPort,
 	type NodeToolCapabilities,
-} from "@spellkave/tool-runtime";
+} from "@spellkave/tool-contracts/runtime";
 import {
 	authoringDocMetadata,
 	type Diagnostic,

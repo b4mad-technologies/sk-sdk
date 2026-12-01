@@ -180,9 +180,9 @@ function scenario(
 		},
 		async invoke() {
 			return toolByName(context, "spellkave_communicate").execute("communicate", {
-				target_id: communicate.targetId ?? `entity:${NPC_ENTITY_ID}`,
-				speech_act_id: communicate.speechActId ?? "core/greet",
-				utterance: "Hello?",
+				target_ref: communicate.targetId ?? `entity:${NPC_ENTITY_ID}`,
+				action_id: communicate.speechActId ?? "core/greet",
+				dispatch_text: "Hello?",
 			});
 		},
 		deliver(traceId = 1, row: Record<string, unknown> = {}) {
@@ -339,7 +339,7 @@ describe("client-selected conversation delivery", () => {
 
 /**
  * ADR-0137 (sk-men.4): an addressee-less direct communicate request
- * (`target_id = "world"`, e.g. `srd/speak-aloud`) must dispatch WITHOUT the bundled-reply
+ * (`target_ref = "world"`, e.g. `srd/speak-aloud`) must dispatch WITHOUT the bundled-reply
  * host-wiring precondition and WITHOUT ever opening `awaitConversationReply`'s
  * wait — there is no addressee to reply. The direct tool's target scope is
  * the only variable versus the entity-targeted suite above.

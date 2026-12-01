@@ -410,7 +410,7 @@ describe("consequences relay (sk-0m4.74)", () => {
 			},
 		} as never);
 		const result = await handler("spellkave_manipulate", {
-			target_id: "entity:2",
+			target_ref: "entity:2",
 			action_id: "test/open",
 		});
 		expect(result.isError).toBe(true);
@@ -429,9 +429,9 @@ describe("consequences relay (sk-0m4.74)", () => {
 		};
 		const handler = createSessionToolHandler(failing as never);
 		const result = await handler("spellkave_communicate", {
-			target_id: "entity:2",
-			speech_act_id: "test/speak-to",
-			utterance: "Hello",
+			target_ref: "entity:2",
+			action_id: "test/speak-to",
+			dispatch_text: "Hello",
 		});
 		expect(result.isError).toBeUndefined();
 		expect(result.structuredContent).toMatchObject({

@@ -13,7 +13,7 @@ import {
 	serveDaemon,
 } from "@spellkave/session/node";
 import { PLAYER_TOOL_NAMES as PLAYER_FACING_TOOL_NAMES } from "@spellkave/tool-contracts";
-import type { WorldEvent } from "@spellkave/tool-runtime";
+import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
 import { Type } from "typebox";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

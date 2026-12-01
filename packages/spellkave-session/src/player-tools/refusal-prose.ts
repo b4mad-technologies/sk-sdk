@@ -1,1 +1,1 @@
-export * from "@spellkave/tool-player";
+export * from "@spellkave/session/player";

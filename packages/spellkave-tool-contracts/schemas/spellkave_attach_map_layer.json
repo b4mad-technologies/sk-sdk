@@ -1,0 +1,116 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_attach_map_layer",
+	"type": "object",
+	"required": [
+		"place_graph_id",
+		"asset_path",
+		"asset_module",
+		"posture",
+		"source_kind"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"place_graph_id": {
+			"type": "string",
+			"description": "place_graph this backdrop belongs to.",
+			"x-source": "derived"
+		},
+		"asset_path": {
+			"type": "string",
+			"description": "Relative path under the asset module, e.g. \"maps/hamlet.jpg\".",
+			"x-source": "derived"
+		},
+		"asset_module": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Asset module id: the folder that holds the image. Resolves SPELLKAVE_MAP_ASSETS_ROOT/<module> and FVTT_DATA_ROOT/<module>. No default.",
+			"x-source": "derived"
+		},
+		"display_name": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"map_layer_id": {
+			"type": "string",
+			"description": "Defaults to <place_graph_id>/backdrop.",
+			"x-source": "derived"
+		},
+		"posture": {
+			"type": "string",
+			"minLength": 1,
+			"description": "License posture stamp of the image, e.g. \"cc-by-4.0\" or \"proprietary\". No default.",
+			"x-source": "derived"
+		},
+		"source_kind": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Where the image comes from, e.g. \"first-party\" or a named map source. No default.",
+			"x-source": "derived"
+		},
+		"grid_size_px": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"grid_distance_m": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"image_width_px": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"image_height_px": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"local_width_cells": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"local_height_cells": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"image_origin_x": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"image_origin_y": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"rotation_deg": {
+			"type": "number",
+			"x-source": "derived"
+		},
+		"state": {
+			"type": "string",
+			"description": "aligned | provisional | unmatched | template (default \"template\").",
+			"x-source": "derived"
+		},
+		"provenance": {
+			"type": "boolean",
+			"x-source": "derived"
+		},
+		"map_id": {
+			"type": "string",
+			"description": "Catalog map id for provenance payload.",
+			"x-source": "derived"
+		},
+		"license_url": {
+			"type": "string",
+			"description": "License text URL for the provenance payload. No default.",
+			"x-source": "derived"
+		},
+		"source_url": {
+			"type": "string",
+			"description": "Source page URL for the provenance payload. No default.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

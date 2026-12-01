@@ -1,0 +1,20 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_prepare_hand_over",
+	"type": "object",
+	"required": [
+		"binding_id",
+		"subject"
+	],
+	"properties": {
+		"binding_id": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"subject": {
+			"type": "string",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

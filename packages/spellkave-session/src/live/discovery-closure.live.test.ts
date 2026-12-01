@@ -16,7 +16,7 @@ import {
 } from "@spellkave/test-lab";
 import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/tool-authoring";
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
-import { nodeToolCapability } from "@spellkave/tool-node";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLiveAuthorTarget } from "../authoring";
 import {

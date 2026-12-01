@@ -15,7 +15,7 @@ import {
 	createLocalAuthorTarget,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
-} from "@spellkave/tool-node/authoring";
+} from "@spellkave/tool-authoring/node/authoring";
 import {
 	inspectManifest,
 	loadBundleChain,

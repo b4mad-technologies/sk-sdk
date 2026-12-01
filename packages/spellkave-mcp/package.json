@@ -15,6 +15,10 @@
 		".": {
 			"types": "./src/index.ts",
 			"default": "./src/index.ts"
+		},
+		"./identity": {
+			"types": "./src/identity/index.ts",
+			"default": "./src/identity/index.ts"
 		}
 	},
 	"files": [
@@ -29,7 +33,10 @@
 		"guide": "behaviour-docs guide",
 		"readme": "behaviour-docs readme",
 		"report": "behaviour-docs report",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"test:identity-behaviour": "vitest run --config vitest.identity-behaviour.config.ts",
+		"guide:identity": "behaviour-docs guide --scope identity",
+		"report:identity": "behaviour-docs report --scope identity"
 	},
 	"dependencies": {
 		"@modelcontextprotocol/node": "2.1.1",
@@ -42,8 +49,7 @@
 		"hono": "4.13.11",
 		"tsx": "^4.19.2",
 		"typebox": "1.1.38",
-		"@spellkave/world-map": "workspace:*",
-		"@spellkave/gateway-identity": "workspace:*"
+		"@spellkave/world-map": "workspace:*"
 	},
 	"devDependencies": {
 		"@mapbox/vector-tile": "2.0.4",

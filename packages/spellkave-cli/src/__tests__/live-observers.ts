@@ -1,3 +1,4 @@
+import { subscribeWorldTime } from "@spellkave/sdk";
 import type { TestWorld } from "@spellkave/test-lab";
 
 /**
@@ -8,14 +9,13 @@ import type { TestWorld } from "@spellkave/test-lab";
  */
 export async function settleObserver(world: TestWorld) {
 	await new Promise<void>((resolve, reject) => {
-		const subscription = world.conn
-			.subscriptionBuilder()
-			.onApplied(() => {
+		const subscription = subscribeWorldTime(world.conn, {
+			onApplied: () => {
 				subscription.unsubscribe();
 				resolve();
-			})
-			.onError(() => reject(new Error("observer subscription fence failed")))
-			.subscribe((tables) => tables.worldTime!.build());
+			},
+			onError: () => reject(new Error("observer subscription fence failed")),
+		});
 	});
 }
 

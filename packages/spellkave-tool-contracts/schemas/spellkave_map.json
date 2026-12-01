@@ -1,0 +1,96 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_map",
+	"type": "object",
+	"properties": {
+		"graph": {
+			"type": "string",
+			"description": "Optional map id — when set, draw that map restricted to places the connected actor has already seen. Omit and the map picks for you: while you are in a fight that opened a tactical grid, it draws THAT grid composed over the location you are fighting in (backdrop art plus the room's own layout, combat cells on top); otherwise it composes every known outdoor map. Naming a map explicitly always wins — pass the location's own id to see the region while a fight is open, or compose_parent=false for the bare grid.",
+			"x-source": "derived"
+		},
+		"slice": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "elevation_band"
+				},
+				{
+					"type": "string",
+					"const": "all_floors_offset"
+				},
+				{
+					"type": "string",
+					"const": "topology_only"
+				},
+				{
+					"type": "string",
+					"const": "metric"
+				},
+				{
+					"type": "string",
+					"const": "h3_world"
+				}
+			],
+			"description": "How to project multi-floor / unpositioned maps: elevation_band (one floor), all_floors_offset (floors side-by-side), topology_only (adjacency layout), metric (all z in one plane), h3_world (outdoor maps laid out geographically). Omit for auto.",
+			"x-source": "derived"
+		},
+		"compose_parent": {
+			"type": "boolean",
+			"description": "Default true. When the selected map is a battle grid (including an automatically selected one), the grid draws composed over its parent location's own known layout (and, for output_type='jpg', the parent's backdrop art too) — one picture, the battle grid in room context. Has no effect for a non-grid map. Set false for the grid alone when you specifically want just the battle grid with no surrounding room.",
+			"x-source": "derived"
+		},
+		"z": {
+			"type": "number",
+			"description": "Elevation for slice=elevation_band. Omit to use the anchor floor for a battle grid composed over its parent location; otherwise defaults to 0. An explicit z always wins.",
+			"x-source": "derived"
+		},
+		"z_tolerance": {
+			"type": "number",
+			"description": "Half-width of elevation_band in elevation units (default 0.5).",
+			"x-source": "derived"
+		},
+		"output_type": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "utf8"
+				},
+				{
+					"type": "string",
+					"const": "ascii"
+				},
+				{
+					"type": "string",
+					"const": "braille"
+				},
+				{
+					"type": "string",
+					"const": "inventory"
+				},
+				{
+					"type": "string",
+					"const": "svg"
+				},
+				{
+					"type": "string",
+					"const": "jpg"
+				}
+			],
+			"description": "Which single artifact to render — the engine computes ONLY this one. 'utf8' box-drawing text, 'ascii' 7-bit text, 'braille' dense-dot text — each returned in the like-named details field. 'inventory' skips the picture entirely, details.inventory only. 'svg' (default) returns the raw SVG string in details.svg (and, when the host renders tool-result images, an inline picture). 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response at all.",
+			"x-source": "derived"
+		},
+		"output_dir": {
+			"type": "string",
+			"minLength": 1,
+			"description": "output_type='jpg' only; ignored otherwise. Host-supplied directory to write the map-art JPEG into — absolute, or RELATIVE to the host process's own cwd. A relative value resolves against process.cwd() for the write, and is echoed back UNCHANGED — never resolved — in details.jpg_path, so a caller recording a portable artifact never leaks its own machine-local checkout path. Optional: omit for a fresh temp directory — a caller that just wants 'a JPEG, anywhere' does not have to invent a path. Backdrop art is drawn in full (the map on top stays scoped to places already seen, but the backdrop itself is NOT masked, so it may show rooms not yet discovered).",
+			"x-source": "derived"
+		},
+		"output_name": {
+			"type": "string",
+			"minLength": 1,
+			"description": "output_type='jpg' only; ignored otherwise. Base filename (no extension) for the JPEG written under output_dir, e.g. 'arrival'. Optional: omit for a name derived from graph, or 'map' when graph itself is also omitted.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

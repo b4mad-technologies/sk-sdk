@@ -15,10 +15,6 @@
 			"types": "./src/environment-ownership-fixture.ts",
 			"default": "./src/environment-ownership-fixture.ts"
 		},
-		"./privileged-acts-fixture": {
-			"types": "./src/privileged-acts-fixture.ts",
-			"default": "./src/privileged-acts-fixture.ts"
-		},
 		"./seal-break-evidence": {
 			"types": "./src/seal-break-evidence.ts",
 			"default": "./src/seal-break-evidence.ts"
@@ -31,13 +27,13 @@
 			"types": "./src/lanes.ts",
 			"default": "./src/lanes.ts"
 		},
-		"./reporter": {
-			"types": "./src/reporter.ts",
-			"default": "./src/reporter.ts"
+		"./live": {
+			"types": "./src/live.ts",
+			"default": "./src/live.ts"
 		},
-		"./vitest-setup": {
-			"types": "./src/vitest-setup.ts",
-			"default": "./src/vitest-setup.ts"
+		"./sql-snapshot": {
+			"types": "./src/sql-snapshot.ts",
+			"default": "./src/sql-snapshot.ts"
 		}
 	},
 	"files": [
@@ -45,13 +41,16 @@
 	],
 	"scripts": {
 		"test": "vitest run --config vitest.offline.config.ts",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"build": "tsc -p tsconfig.build.json"
 	},
 	"dependencies": {
-		"@spellkave/bindings": "2.1.0",
 		"@spellkave/sdk": "workspace:*",
 		"smol-toml": "^1.9.1",
 		"spacetimedb": "2.14.1"
+	},
+	"peerDependencies": {
+		"vitest": "^3.2.6"
 	},
 	"devDependencies": {
 		"@types/node": "^24.12.4",

@@ -1,0 +1,53 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_define_consequence",
+	"type": "object",
+	"required": [
+		"id"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id stamped on the consequence_templates row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"x-source": "derived"
+		},
+		"id": {
+			"type": "string",
+			"description": "Local consequence_template_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup/success' -> 'core/pickup/success').",
+			"x-source": "derived"
+		},
+		"effect_ref": {
+			"type": "string",
+			"description": "consequence_templates.effect_refs_csv — an already-authored effect_definitions id this consequence invokes (e.g. a scheduled-zone/summon effect). The corpus never joins more than one id here despite the column's '_csv' name — a single ref, not a real CSV list. Omit for a consequence with no effect_definitions reference.",
+			"x-source": "derived"
+		},
+		"description": {
+			"type": "string",
+			"description": "consequence_templates.description (#1968 first-class column).",
+			"x-source": "derived"
+		},
+		"frame_writes": {
+			"type": "array",
+			"items": {
+				"anyOf": [
+					{
+						"type": "object",
+						"patternProperties": {
+							"^.*$": {
+								"x-source": "derived"
+							}
+						}
+					},
+					{
+						"type": "string",
+						"const": "BreakPlaceSeal"
+					}
+				],
+				"x-source": "derived"
+			},
+			"description": "consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal (e.g. {Inscribe: {...}}, {ModifyResource: {...}}, {PickupTargetItem: {...}}), mirroring spellkave_write_rows' own untyped row shape (the closed Rust FrameWriteOp enum is never modeled in TypeBox here). `ordinal` (0-based) is derived from array position — never hand-specified.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

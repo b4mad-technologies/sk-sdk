@@ -107,7 +107,7 @@ describe("PLAYER documentation flow", () => {
 	it("pins summary-to-direct-attempt guidance in tool-player and authoring docs", () => {
 		const root = path.resolve(process.cwd(), "../..");
 		const sections = [
-			section(path.join(root, "packages/spellkave-tool-player/README.md"), "## PLAYER workflow"),
+			section(path.join(root, "packages/spellkave-session/docs/player/README.md"), "## PLAYER workflow"),
 			section(path.join(root, "packages/spellkave-sdk/README.md"), "## PLAYER projection flow"),
 			section(
 				path.join(root, "packages/spellkave-world-author/docs/running-an-authored-act.md"),

@@ -18,7 +18,7 @@ One geometry, three outputs — so a new map artefact never means touching two p
 ## Consumers
 
 - `@spellkave/player-mcp` — OSM API / Overpass / MVT gateway
-- `@spellkave/tool-player` — `spellkave_map` / `spellkave_map_graph` tools
+- `@spellkave/session/player` — `spellkave_map` / `spellkave_map_graph` tools
 - `@spellkave/cli` (`sk map-*`) — terminal + file map products
 - `@spellkave/srd-cc` — kavemouth render fixtures
 - `apps/maps` — MapLibre SPA (tiles via gateway; local demo may import export)
@@ -42,7 +42,7 @@ does not parse label text.
   `src/svg/__tests__/spatial-graph.test.ts`.
 
 The markup is written where the SVG is rendered. For `spellkave_map` that is
-the hosted player MCP (`@spellkave/tool-player`), a deployment separate from
+the hosted player MCP (`@spellkave/session/player`), a deployment separate from
 the Play app that inlines the result. Play shows the plain name only once that
 MCP runs a `@spellkave/world-map` with `tspan.label-floor`; against an older
 one the hide rule matches nothing and the card keeps the suffix. Either order

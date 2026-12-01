@@ -1,0 +1,71 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_move",
+	"type": "object",
+	"properties": {
+		"as_body_id": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Observed non-presence body to act as using frontier.impersonate; the server checks scope and consent.",
+			"x-source": "derived"
+		},
+		"control_token": {
+			"type": "object",
+			"required": [
+				"world_instance_id",
+				"generation",
+				"actor_id",
+				"body_entity_id"
+			],
+			"properties": {
+				"world_instance_id": {
+					"type": "string",
+					"minLength": 1,
+					"x-source": "derived"
+				},
+				"generation": {
+					"type": "string",
+					"pattern": "^[0-9]+$",
+					"x-source": "derived"
+				},
+				"actor_id": {
+					"type": "string",
+					"pattern": "^[0-9]+$",
+					"x-source": "derived"
+				},
+				"body_entity_id": {
+					"type": "string",
+					"pattern": "^[0-9]+$",
+					"x-source": "derived"
+				}
+			},
+			"x-source": "derived"
+		},
+		"rev": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Scene-handle mode: the exit's OWN rev, copied verbatim from its row in spellkave_scene — not the listing envelope's top-level rev. Required together with handle; omit both and pass edge_id instead for the adjacent-exit mode.",
+			"x-source": "derived"
+		},
+		"handle": {
+			"type": "string",
+			"minLength": 2,
+			"description": "Scene-handle mode: stable scene exit handle, e.g. s:exit:32, from spellkave_scene. Required together with rev; omit both and pass edge_id instead for the adjacent-exit mode.",
+			"x-source": "derived"
+		},
+		"edge_id": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Adjacent-exit mode: identifier of an adjacent exit from where you are. Prefer rev+handle instead — this mode exists when you do not have a scene handle.",
+			"x-source": "server:r_move.edge_id"
+		},
+		"wait_for_arrival_ms": {
+			"type": "number",
+			"minimum": 0,
+			"maximum": 30000,
+			"description": "Optional, scene-handle mode. A move longer than your reach becomes a journey of several ticks (outcome \"travelling\"). With this field the call waits up to that many milliseconds for the journey to end and then returns the arrival observation; journey says whether you arrived, were stopped elsewhere, or are still travelling (the host may cap the wait). Without it the call returns as soon as the journey starts.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

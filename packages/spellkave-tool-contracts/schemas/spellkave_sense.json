@@ -1,0 +1,62 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_sense",
+	"type": "object",
+	"required": [
+		"query_kind",
+		"visibility"
+	],
+	"properties": {
+		"as_body_id": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Observed non-presence body to act as using frontier.impersonate; the server checks scope and consent.",
+			"x-source": "derived"
+		},
+		"control_token": {
+			"type": "object",
+			"required": [
+				"world_instance_id",
+				"generation",
+				"actor_id",
+				"body_entity_id"
+			],
+			"properties": {
+				"world_instance_id": {
+					"type": "string",
+					"minLength": 1,
+					"x-source": "derived"
+				},
+				"generation": {
+					"type": "string",
+					"pattern": "^[0-9]+$",
+					"x-source": "derived"
+				},
+				"actor_id": {
+					"type": "string",
+					"pattern": "^[0-9]+$",
+					"x-source": "derived"
+				},
+				"body_entity_id": {
+					"type": "string",
+					"pattern": "^[0-9]+$",
+					"x-source": "derived"
+				}
+			},
+			"x-source": "derived"
+		},
+		"query_kind": {
+			"type": "string",
+			"description": "Authored sensing query identifier from spellkave_sense_context (for example 'look'). The server authoritatively selects and validates it.",
+			"minLength": 1,
+			"x-source": "derived"
+		},
+		"visibility": {
+			"type": "string",
+			"description": "Authored visibility class from spellkave_sense_context (for example 'Local').",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

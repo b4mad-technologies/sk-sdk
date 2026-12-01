@@ -1,0 +1,7 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_wake_up",
+	"type": "object",
+	"properties": {},
+	"x-source": "derived"
+}

@@ -1,0 +1,81 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_applyset_apply",
+	"type": "object",
+	"properties": {
+		"dir": {
+			"type": "string",
+			"description": "The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent.",
+			"x-source": "derived"
+		},
+		"source": {
+			"type": "object",
+			"required": [
+				"root_path",
+				"root_toml",
+				"fragments"
+			],
+			"properties": {
+				"root_path": {
+					"type": "string",
+					"description": "Stable logical relative root name recorded in applyset provenance; never a server file path.",
+					"x-source": "derived"
+				},
+				"root_toml": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"fragments": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": [
+							"path",
+							"toml"
+						],
+						"properties": {
+							"path": {
+								"type": "string",
+								"x-source": "derived"
+							},
+							"toml": {
+								"type": "string",
+								"x-source": "derived"
+							}
+						},
+						"additionalProperties": false,
+						"x-source": "derived"
+					},
+					"x-source": "derived"
+				}
+			},
+			"additionalProperties": false,
+			"x-source": "derived"
+		},
+		"dep": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"description": "Repeatable dependency root manifests (or their directories), loaded for validation only and never sent.",
+			"x-source": "derived"
+		},
+		"prune": {
+			"type": "boolean",
+			"description": "Also retract rows the applyset applied before and the files no longer name. Retracting an entity covers its authored containment, state, resource bound, equipment (the wearer side), actor, position, identity, and capability rows (those kinds cannot be removed alone); tag rows stay. Pruning an equipped item together with its slot row while the wearer stays is refused. A containment row the files replace with another containment for the same contained entity needs no retraction. Retracting an entity on which the world holds rows beyond what the files put there, or any entity prune when those rows cannot be read, is refused unless --force. Off by default.",
+			"x-source": "derived"
+		},
+		"dry_run": {
+			"type": "boolean",
+			"description": "Compute and report the difference; send nothing (same as diff).",
+			"x-source": "derived"
+		},
+		"force": {
+			"type": "boolean",
+			"description": "Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

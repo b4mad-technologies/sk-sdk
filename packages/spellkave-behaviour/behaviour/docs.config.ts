@@ -23,6 +23,19 @@ export default defineDocs({
 		},
 	],
 	verbOf: (command) => command.match(/^behaviour-docs (readme|guide)\b/)?.[1] ?? command,
+	readmeSections: () => [
+		{
+			title: "Install from npm",
+			lines: [
+				"Install `@spellkave/behaviour` for the docs generator and standalone helpers.",
+				"For a Gherkin suite, install its runner peers alongside it.",
+				"",
+				"```sh",
+				"npm install -D @spellkave/behaviour vitest@^3.2.6 @vitest/runner@^3.2.6 quickpickle@1.11.2 allure-vitest@3.13.0",
+				"```",
+			],
+		},
+	],
 	design: [
 		"src/cli.ts",
 		"src/endpoint.ts",

@@ -12,6 +12,15 @@
 | `behaviour-docs report [<package dir>] [--scope <suite>] [--open]` | Render the last behaviour run as an Allure 3 HTML report in behaviour/<scope>/.report (local, not committed); --open serves it. |
 | `behaviour-docs guide [<package dir>] [--scope <suite>]` | Write docs/guide.md and docs/scenarios.md from the last behaviour run in behaviour/.results. |
 
+## Install from npm
+
+Install `@spellkave/behaviour` for the docs generator and standalone helpers.
+For a Gherkin suite, install its runner peers alongside it.
+
+```sh
+npm install -D @spellkave/behaviour vitest@^3.2.6 @vitest/runner@^3.2.6 quickpickle@1.11.2 allure-vitest@3.13.0
+```
+
 ## What it promises
 
 No behaviour scenarios yet: the package is tested by its unit tests and by the suites that use it.
@@ -236,4 +245,5 @@ None.
 ```bash
 pnpm --filter @spellkave/behaviour test    # vitest run
 pnpm --filter @spellkave/behaviour readme  # tsx src/docs/main.ts readme
+pnpm --filter @spellkave/behaviour build   # tsc -p tsconfig.build.json
 ```

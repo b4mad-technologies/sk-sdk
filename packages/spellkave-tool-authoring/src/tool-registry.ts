@@ -4,7 +4,7 @@ import {
 	type NodeToolCapabilities,
 	type ToolDefinition as RuntimeToolDefinition,
 	type ToolExecutionDefinition as RuntimeToolExecutionDefinition,
-} from "@spellkave/tool-runtime";
+} from "@spellkave/tool-contracts/runtime";
 import type { TSchema } from "typebox";
 
 export interface ToolResult<R> {

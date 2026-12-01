@@ -66,8 +66,8 @@ import {
 	type VerbResult,
 	writeRowsToolDef,
 } from "@spellkave/tool-authoring";
-import { nodeToolCapability } from "@spellkave/tool-node";
-import { createLocalAuthorTarget } from "@spellkave/tool-node/authoring";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
+import { createLocalAuthorTarget } from "@spellkave/tool-authoring/node/authoring";
 import {
 	type ActorBehavior,
 	assertIdentityStable,

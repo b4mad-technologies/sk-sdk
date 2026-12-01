@@ -186,7 +186,7 @@ describe("slimActResultForPlayer — refused receipt", () => {
 		const slimmed = slimActResultForPlayer({
 			status: "rejected",
 			actor_id: "1",
-			target_id: "entity:10",
+			target_ref: "entity:10",
 			action_id: "srd/attack/melee",
 			reason: "r_manipulate rejected by server",
 			snapshot: null,

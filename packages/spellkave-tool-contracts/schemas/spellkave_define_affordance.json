@@ -1,0 +1,58 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_define_affordance",
+	"type": "object",
+	"required": [
+		"id",
+		"niche_id",
+		"capability_id"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"x-source": "derived"
+		},
+		"id": {
+			"type": "string",
+			"description": "Local affordance key stem — derives template_id '<bundle>/<id>/affordance' and outcome_template_id '<bundle>/<id>/outcome'.",
+			"x-source": "derived"
+		},
+		"niche_id": {
+			"type": "string",
+			"description": "affordance_templates.niche_id — an ALREADY-authored niche_definitions id (workspace, live, or the active target, e.g. via spellkave_define_niche) this call never creates — the trigger surface (a trap/trigger niche, e.g. a pressure plate).",
+			"x-source": "derived"
+		},
+		"capability_id": {
+			"type": "string",
+			"description": "affordance_templates.capability_id — an ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. 'core/walk') this call never creates — the pre-existing capability any qualifying actor already holds (no NEW grant is authored by this call).",
+			"x-source": "derived"
+		},
+		"display_name": {
+			"type": "string",
+			"description": "Overrides the derived title-cased `id` for BOTH the outcome and affordance rows.",
+			"x-source": "derived"
+		},
+		"predicate_source": {
+			"type": "string",
+			"description": "affordance_templates.predicate_source — the deterministic ELIGIBILITY gate for whether this affordance offers (e.g. a capability/state check like 'target.stat(\"srd/ac\") >= 1'). A stochastic comparison here (e.g. 'd20 >= 13') is treated as satisfied at materialise time and never gates offer (#1891) — author dice on the action's resolution_predicate_source (resolution_mode = 'Stochastic') instead. Omit for an ungated trigger (predicate_bool = true).",
+			"x-source": "derived"
+		},
+		"range_m": {
+			"type": "number",
+			"description": "affordance_templates.range_m (ADR-0053 metric embedding). Default 0.",
+			"x-source": "derived"
+		},
+		"outcome_expression_source": {
+			"type": "string",
+			"description": "outcome_templates.outcome_expression_source — invokes a pre-authored effect (e.g. \"invoke_outcome_graph('<bundle>/<id>/graph')\"). Exactly ONE of `outcome_expression_source`/`manipulation_action_id` is required — an affordance with neither would trigger nothing.",
+			"x-source": "derived"
+		},
+		"manipulation_action_id": {
+			"type": "string",
+			"description": "outcome_templates.manipulation_action_id — executes a pre-authored action_definitions row instead (the darkness-consumer idiom, packages/spellkave-srd/src/author/author-darkness.ts's `act_in_dark`). Exactly ONE of `outcome_expression_source`/`manipulation_action_id` is required.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

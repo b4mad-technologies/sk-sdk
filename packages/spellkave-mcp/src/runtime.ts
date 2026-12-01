@@ -25,7 +25,7 @@ import {
 	seatSessionKey,
 	type WorldCatalog,
 	type WorldRoute,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import type { SessionBinding } from "@spellkave/session";
 import {
 	attachSessionDaemon,
@@ -489,7 +489,7 @@ export function awaitingResponseCommunicationReceipt(args: unknown): PlayerToolR
 		typeof args === "object" && args !== null && !Array.isArray(args)
 			? (args as Record<string, unknown>)
 			: {};
-	const rawUtterance = typeof record.utterance === "string" ? record.utterance.trim() : "";
+	const rawUtterance = typeof record.dispatch_text === "string" ? record.dispatch_text.trim() : "";
 	const spoken = rawUtterance === "" ? null : rawUtterance;
 	const details = {
 		receipt: {

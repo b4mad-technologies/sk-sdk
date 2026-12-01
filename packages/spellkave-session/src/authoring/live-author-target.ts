@@ -7,7 +7,7 @@
 // This session adapter owns only `live`: it reads through the connected SDK
 // snapshot thunk and dispatches `applyBatch` through the optional
 // `r_apply_manifest_delta` port. The filesystem-backed `local` adapter is
-// exclusively `@spellkave/tool-node/authoring`.
+// exclusively `@spellkave/tool-authoring/node/authoring`.
 //
 // Dependency-direction note: `resolveRef`/`lookup` take a manifest ROW-KIND
 // name (a key of `@spellkave/world-author`'s `ROW_KIND_NATURAL_KEY`) — the

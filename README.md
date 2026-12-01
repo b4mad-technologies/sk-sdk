@@ -44,6 +44,19 @@ fails in CI when a generated page is out of date or a local link is broken;
 `pnpm docs:build` builds the viewer. Guides and READMEs are written by hand
 and explain the source; the viewer labels each page with its origin.
 
+## JSON Schema contracts
+
+`@spellkave/tool-contracts/schemas/<tool-name>.json` exposes the live tool
+parameter schemas. `@spellkave/world-events/schemas/world-event.json` and
+`@spellkave/world-events/schemas/act-player-result.json` describe the two
+player-facing unions.
+
+Run `pnpm contracts:generate` to update the schemas and field reference.
+The generator reads the TypeScript declarations at build tooling time so
+`@spellkave/world-events` keeps zero runtime dependencies. The workspace
+tests check the artifacts for drift.
+[Contract field sources](packages/spellkave-world-events/docs/contract-fields.md)
+
 ## Licence
 
 The SDK uses [PolyForm Shield 1.0.0](LICENSE). See [NOTICE](NOTICE) for the
@@ -58,14 +71,17 @@ declarations, including the generated authoring corpus. `@spellkave/world-author
 also ships its Markdown authoring docs, readable through the
 `@spellkave/world-author/docs/*` export.
 
-| Packages used directly by sk-content | Runtime dependencies shipped alongside them |
+| Published surface | Packages |
 | --- | --- |
-| `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-node`, `@spellkave/world-author`, `@spellkave/world-map` | `@spellkave/tool-contracts`, `@spellkave/tool-player`, `@spellkave/tool-runtime`, `@spellkave/world-events` |
+| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-events`, `@spellkave/world-map` |
+| CLI plugins | `@spellkave/cli-plugin` |
+| Test tooling | `@spellkave/behaviour`, `@spellkave/test-lab` |
 
 The SDK npm workflow builds and tests the workspace on pull requests and
 pushes. It installs each package separately in an empty project, using a
 local registry to resolve the unpublished tarballs. It imports the public
-entry points with plain Node and typechecks a consumer with TypeScript.
+entry points in plain Node or Vitest as appropriate and typechecks a consumer
+with TypeScript.
 The terminal entry is checked with its optional TUI peer installed. For
 TypeScript consumers, use `moduleResolution: "Bundler"` and `skipLibCheck: true`
 with the current SpacetimeDB declarations. A release tag publishes the

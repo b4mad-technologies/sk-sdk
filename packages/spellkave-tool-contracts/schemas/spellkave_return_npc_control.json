@@ -1,0 +1,42 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_return_npc_control",
+	"type": "object",
+	"required": [
+		"actor_id",
+		"world_instance_id",
+		"expected_generation",
+		"request_id",
+		"reason"
+	],
+	"properties": {
+		"actor_id": {
+			"type": "string",
+			"pattern": "^[0-9]+$",
+			"x-source": "derived"
+		},
+		"world_instance_id": {
+			"type": "string",
+			"minLength": 1,
+			"x-source": "derived"
+		},
+		"expected_generation": {
+			"type": "string",
+			"pattern": "^[0-9]+$",
+			"x-source": "derived"
+		},
+		"request_id": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 128,
+			"x-source": "derived"
+		},
+		"reason": {
+			"type": "string",
+			"minLength": 1,
+			"maxLength": 1024,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

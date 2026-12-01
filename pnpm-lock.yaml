@@ -99,12 +99,6 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/tool-node':
-        specifier: workspace:*
-        version: link:../spellkave-tool-node
-      '@spellkave/tool-runtime':
-        specifier: workspace:*
-        version: link:../spellkave-tool-runtime
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
@@ -133,9 +127,6 @@ importers:
       '@spellkave/behaviour':
         specifier: workspace:*
         version: link:../spellkave-behaviour
-      '@spellkave/bindings':
-        specifier: 2.1.0
-        version: 2.1.0(vue@3.5.46(typescript@5.9.3))
       '@spellkave/test-lab':
         specifier: workspace:*
         version: link:../spellkave-test-lab
@@ -180,34 +171,6 @@ importers:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/spellkave-gateway-identity:
-    dependencies:
-      '@modelcontextprotocol/server':
-        specifier: 2.3.0
-        version: 2.3.0
-      '@spellkave/sdk':
-        specifier: workspace:*
-        version: link:../spellkave-sdk
-    devDependencies:
-      '@spellkave/behaviour':
-        specifier: workspace:*
-        version: link:../spellkave-behaviour
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      allure-js-commons:
-        specifier: 3.13.0
-        version: 3.13.0
-      allure-vitest:
-        specifier: 3.13.0
-        version: 3.13.0(@vitest/runner@3.2.7)(vitest@3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      quickpickle:
-        specifier: 1.11.2
-        version: 1.11.2(vitest@3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
   packages/spellkave-mcp:
     dependencies:
       '@modelcontextprotocol/node':
@@ -219,9 +182,6 @@ importers:
       '@spellkave/agent-observability':
         specifier: workspace:*
         version: link:../spellkave-agent-observability
-      '@spellkave/gateway-identity':
-        specifier: workspace:*
-        version: link:../spellkave-gateway-identity
       '@spellkave/sdk':
         specifier: workspace:*
         version: link:../spellkave-sdk
@@ -329,9 +289,6 @@ importers:
       '@spellkave/agent-observability':
         specifier: workspace:*
         version: link:../spellkave-agent-observability
-      '@spellkave/bindings':
-        specifier: 2.1.0
-        version: 2.1.0(vue@3.5.46(typescript@5.9.3))
       '@spellkave/sdk':
         specifier: workspace:*
         version: link:../spellkave-sdk
@@ -341,21 +298,18 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/tool-node':
-        specifier: workspace:*
-        version: link:../spellkave-tool-node
-      '@spellkave/tool-player':
-        specifier: workspace:*
-        version: link:../spellkave-tool-player
-      '@spellkave/tool-runtime':
-        specifier: workspace:*
-        version: link:../spellkave-tool-runtime
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
+      '@spellkave/world-events':
+        specifier: workspace:*
+        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
+      typebox:
+        specifier: 1.1.38
+        version: 1.1.38
     devDependencies:
       '@spellkave/test-lab':
         specifier: workspace:*
@@ -369,36 +323,12 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.23.15
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-session-node-tests:
-    devDependencies:
-      '@spellkave/agent-observability':
-        specifier: workspace:*
-        version: link:../spellkave-agent-observability
-      '@spellkave/session':
-        specifier: workspace:*
-        version: link:../spellkave-session
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   packages/spellkave-test-lab:
     dependencies:
-      '@spellkave/bindings':
-        specifier: 2.1.0
-        version: 2.1.0(vue@3.5.46(typescript@5.9.3))
       '@spellkave/sdk':
         specifier: workspace:*
         version: link:../spellkave-sdk
@@ -419,36 +349,14 @@ importers:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/spellkave-tool-agent-adapter:
-    dependencies:
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
-      '@spellkave/tool-runtime':
-        specifier: workspace:*
-        version: link:../spellkave-tool-runtime
-    devDependencies:
-      '@earendil-works/pi-agent-core':
-        specifier: 1.5.2
-        version: 1.5.2(@aws-sdk/credential-provider-node@3.972.98)(@smithy/signature-v4@5.7.5)(ws@8.23.0)(zod@4.6.7)
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
   packages/spellkave-tool-authoring:
     dependencies:
+      '@spellkave/agent-observability':
+        specifier: workspace:*
+        version: link:../spellkave-agent-observability
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/tool-runtime':
-        specifier: workspace:*
-        version: link:../spellkave-tool-runtime
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
@@ -474,6 +382,9 @@ importers:
 
   packages/spellkave-tool-contracts:
     dependencies:
+      '@spellkave/world-events':
+        specifier: workspace:*
+        version: link:../spellkave-world-events
       typebox:
         specifier: 1.1.38
         version: 1.1.38
@@ -484,96 +395,6 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.23.15
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-tool-node:
-    dependencies:
-      '@spellkave/agent-observability':
-        specifier: workspace:*
-        version: link:../spellkave-agent-observability
-      '@spellkave/tool-authoring':
-        specifier: workspace:*
-        version: link:../spellkave-tool-authoring
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
-      '@spellkave/tool-runtime':
-        specifier: workspace:*
-        version: link:../spellkave-tool-runtime
-      '@spellkave/world-author':
-        specifier: workspace:*
-        version: link:../spellkave-world-author
-      '@spellkave/world-map':
-        specifier: workspace:*
-        version: link:../spellkave-world-map
-    devDependencies:
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-tool-player:
-    dependencies:
-      '@spellkave/sdk':
-        specifier: workspace:*
-        version: link:../spellkave-sdk
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
-      '@spellkave/tool-runtime':
-        specifier: workspace:*
-        version: link:../spellkave-tool-runtime
-      '@spellkave/world-author':
-        specifier: workspace:*
-        version: link:../spellkave-world-author
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
-      '@spellkave/world-map':
-        specifier: workspace:*
-        version: link:../spellkave-world-map
-      spacetimedb:
-        specifier: 2.14.1
-        version: 2.14.1(vue@3.5.46(typescript@5.9.3))
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
-    devDependencies:
-      '@spellkave/test-lab':
-        specifier: workspace:*
-        version: link:../spellkave-test-lab
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-tool-runtime:
-    dependencies:
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
-    devDependencies:
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)

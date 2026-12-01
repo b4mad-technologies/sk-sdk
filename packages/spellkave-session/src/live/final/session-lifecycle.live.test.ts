@@ -112,7 +112,7 @@ provenance = "person"
 			callTool<{ receipt: { manipulate: { status: string; failure_detail?: string } } }>(
 				tools,
 				SPELLKAVE_MANIPULATE_TOOL,
-				{ target_id: `entity:${foeId}`, action_id: ATTACK_ACTION },
+				{ target_ref: `entity:${foeId}`, action_id: ATTACK_ACTION },
 			);
 
 		// Precondition: the hero stands in this scene's arena.

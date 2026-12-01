@@ -12,7 +12,6 @@ export { recordActAsTransport } from "./act-as-capture";
 export { actAsFixtureCleanup } from "./act-as-cleanup";
 export { actAsCli } from "./act-as-cli";
 export { actAsFixture } from "./act-as-fixture";
-export { containerContentsFixture } from "./container-contents-fixture";
 export { rows as queryTestWorldRows } from "./environment-ownership-fixture";
 export * from "./live";
 // `luckTolerant` and its draw helpers stay out of the package entry until a

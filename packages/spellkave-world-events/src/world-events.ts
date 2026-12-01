@@ -6,7 +6,7 @@
  * exhaustive portable result/renderer shape.
  *
  * Zero runtime dependencies so both `@spellkave/sdk` and
- * `@spellkave/tool-runtime` can import it without inverting their graph.
+ * `@spellkave/tool-contracts/runtime` can import it without inverting their graph.
  */
 export interface SessionLifecycleEvent {
 	kind: "session_lifecycle";

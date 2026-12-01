@@ -43,11 +43,18 @@ describe("production dependency boundary", () => {
 		}
 		const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as {
 			dependencies?: Record<string, string>;
-			exports?: Record<string, { types?: string; default?: string }>;
+			exports?: Record<string, string | { types?: string; default?: string }>;
 		};
-		expect(manifest.dependencies).toEqual({ typebox: "1.1.38" });
-		for (const target of Object.values(manifest.exports ?? {}).flatMap(Object.values)) {
-			expect(target).toMatch(/^\.\/src\//);
+		expect(manifest.dependencies).toEqual({
+			"@spellkave/world-events": "workspace:*",
+			typebox: "1.1.38",
+		});
+		for (const entry of Object.values(manifest.exports ?? {})) {
+			if (typeof entry === "string") {
+				expect(entry).toMatch(/^\.\/schemas\/[^/]+\.json$/);
+			} else {
+				for (const target of Object.values(entry)) expect(target).toMatch(/^\.\/src\//);
+			}
 		}
 	});
 });

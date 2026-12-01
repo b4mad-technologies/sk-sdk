@@ -3,9 +3,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { snapshotDbFromFixture } from "@spellkave/sdk";
-import { nodeToolCapability } from "@spellkave/tool-node";
-import { createMapTool as createPortableMapTool } from "@spellkave/tool-player";
-import type { NodeMapPort } from "@spellkave/tool-runtime";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
+import { createMapTool as createPortableMapTool } from "@spellkave/session/player";
+import type { NodeMapPort } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import { createMapTool } from "../tools";
 
@@ -557,7 +557,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 
 // JPEG-with-backdrop mode (output_dir/output_name) — the second
 // spellkave_player_map call each srd-cc adventure story turn now records
-// (packages/spellkave-tool-player/docs/player-scoped-map-view.md,
+// (packages/spellkave-session/docs/player/player-scoped-map-view.md,
 // extended for map-art output). The ascii/terminal-mode tests above are
 // UNCHANGED by this mode's existence — proven again here by never setting
 // output_dir in them. The backdrop art itself renders UNMASKED/in full

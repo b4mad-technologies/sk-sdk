@@ -1,8 +1,9 @@
 // keep-file(K2): connection counts, caller-scoped row delivery and transport faults require an injected SDK transport.
-import { NO_SEAT_HINT, parseWorldCatalog, probeWorldSeat } from "@spellkave/gateway-identity";
+import { NO_SEAT_HINT, parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import {
 	buildSubscribeSet,
 	type connect,
+	readLiveSnapshot,
 	type SpellkaveSession,
 	subscribeSetForSurface,
 } from "@spellkave/sdk";
@@ -157,7 +158,8 @@ describe("retained caller-scoped routing connections", () => {
 			expect(tables).not.toContain("visible_manipulation_context");
 			expect(tables).not.toContain("visible_world_event");
 			expect(tables).not.toContain("visible_manifest_authored_entity");
-			Object.defineProperty(required(host.connections[0]).session.conn.db, "visible_capability", {
+			const db = readLiveSnapshot(required(host.connections[0]).session.conn);
+			Object.defineProperty(db, "visible_capability", {
 				get() {
 					throw new Error("routing must not scan a wide capability cache");
 				},

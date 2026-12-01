@@ -25,7 +25,7 @@ import {
 	NOTE_DOC_GAP_TOOL,
 	QUERY_TOOL,
 } from "@spellkave/tool-authoring";
-import { nodeToolCapability } from "@spellkave/tool-node";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { getAuthoringExample } from "@spellkave/world-author";
 import { describe, expect, it, vi } from "vitest";
 

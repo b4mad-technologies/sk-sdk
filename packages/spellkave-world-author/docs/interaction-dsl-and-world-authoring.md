@@ -523,12 +523,8 @@ the world event via `spellkave trace inspect`.
 Set `carry_dispatch_text = true` on an `Inscribe` write to fold the
 dispatching action's text into the trace's `payload_json`, under a `text` key,
 at dispatch time. The kernel reads the `dispatch_text` key of the dispatch's
-`args_json` (`ManipulationArgs.dispatch_text`); the shared tool runtime's
-`utterance` tool parameter (#1923) is folded to that kernel-wire key at the
-boundary, so the kernel never sees an `utterance` key
-(the world API,
-`extract_dispatch_text`, and the test there that fails a reader of the
-`utterance` key):
+`args_json` (`ManipulationArgs.dispatch_text`). The `spellkave_communicate`
+tool inserts its `dispatch_text` parameter into that JSON object:
 
 <!-- snippet: carry-dispatch-text-inscribe -->
 ```toml

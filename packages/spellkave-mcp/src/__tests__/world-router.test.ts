@@ -10,7 +10,7 @@ import {
 	NO_SEAT_HINT,
 	parseWorldCatalog,
 	resolveWorldRoute,
-} from "@spellkave/gateway-identity";
+} from "@spellkave/player-mcp/identity";
 import { SessionDaemonTransportError } from "@spellkave/session/node";
 import { describe, expect, it, vi } from "vitest";
 import { withRemoteMcpAccessToken, withRemoteMcpRequestSubject } from "../observability.ts";
@@ -625,9 +625,9 @@ describe("JwtBoundPlayerSessionClient — world reset notice (sk-uglp)", () => {
 		await expect(asSubject(() => client.invoke("see", {}))).resolves.not.toHaveProperty("notices");
 		const slow = await asSubject(() =>
 			client.invoke("spellkave_communicate", {
-				target_id: "entity:2",
-				speech_act_id: "test/speak-to",
-				utterance: "Ranger",
+				target_ref: "entity:2",
+				action_id: "test/speak-to",
+				dispatch_text: "Ranger",
 			}),
 		);
 		expect(slow).toMatchObject({

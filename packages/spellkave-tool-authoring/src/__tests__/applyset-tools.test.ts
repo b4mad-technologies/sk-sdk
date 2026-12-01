@@ -1,7 +1,7 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "applyset diff/apply proofs edit exact root and include texts to produce each row class"}
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "a schema-shaped live export stands in for r_export_manifest to prove drift reporting"}
-import type { FilesystemPort } from "@spellkave/tool-runtime";
-import { bindTool } from "@spellkave/tool-runtime";
+import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
+import { bindTool } from "@spellkave/tool-contracts/runtime";
 import type { ApplysetMemory, ScopedInstanceSnapshot } from "@spellkave/world-author/tooling";
 import { describe, expect, it, vi } from "vitest";
 import { type ApplyBundleCall, applysetApplyToolDef, applysetDiffToolDef } from "../applyset-tools";

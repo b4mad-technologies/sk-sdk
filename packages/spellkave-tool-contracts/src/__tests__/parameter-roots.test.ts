@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RAW_TOOL_CONTRACT_DATA } from "../contract-data";
 import { TOOL_CONTRACTS } from "../metadata";
 
 /**
@@ -24,16 +23,5 @@ describe("tool parameter roots", () => {
 				schema.allOf !== undefined,
 		);
 		expect(offenders.map(({ name }) => name)).toEqual([]);
-	});
-
-	it("keeps the serialised contract fixture on object roots too", () => {
-		const offenders = RAW_TOOL_CONTRACT_DATA.tools.filter(
-			(contract) =>
-				contract.parameters.type !== "object" ||
-				contract.parameters.anyOf !== undefined ||
-				contract.parameters.oneOf !== undefined ||
-				contract.parameters.allOf !== undefined,
-		);
-		expect(offenders.map((contract) => contract.name)).toEqual([]);
 	});
 });

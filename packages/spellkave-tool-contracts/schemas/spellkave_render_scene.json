@@ -1,0 +1,50 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_render_scene",
+	"type": "object",
+	"required": [
+		"package",
+		"values",
+		"setup_name",
+		"dependencies"
+	],
+	"properties": {
+		"package": {
+			"type": "object",
+			"patternProperties": {
+				"^.*$": {
+					"x-source": "derived"
+				}
+			},
+			"description": "Resolved spellkave-scene/v1 data package; no executable templates or filesystem paths.",
+			"x-source": "derived"
+		},
+		"values": {
+			"type": "object",
+			"patternProperties": {
+				"^.*$": {
+					"x-source": "derived"
+				}
+			},
+			"description": "Data values: anchor_id, optional bearing_deg and counts.",
+			"x-source": "derived"
+		},
+		"setup_name": {
+			"type": "string",
+			"pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+			"x-source": "derived"
+		},
+		"dependencies": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"maxItems": 32,
+			"description": "Resolved dependency TOML payloads for offline validation.",
+			"x-source": "derived"
+		}
+	},
+	"additionalProperties": false,
+	"x-source": "derived"
+}

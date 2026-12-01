@@ -46,7 +46,6 @@ const ALLOWED_SOURCES = new Set([
  * path so a new caller still has to be named here.
  */
 const ALLOWED_LIVE_TEST_SUPPORT = new Set([
-	"packages/spellkave-test-lab/src/scene-live/support.ts",
 	"packages/spellkave-world-author/src/test/live/support.ts",
 ]);
 

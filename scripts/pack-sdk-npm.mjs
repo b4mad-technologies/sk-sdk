@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepareEsmDirectory } from "./lib/npm-esm.mjs";
+import { assertPublishableDependencies, prepareEsmDirectory } from "./lib/npm-esm.mjs";
 import { sdkNpmPackages } from "./lib/sdk-npm-packages.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -38,6 +38,7 @@ try {
 		const staged = join(stagingRoot, name);
 		const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"));
 
+		assertPublishableDependencies(manifest);
 		manifest.version = version;
 		delete manifest.private;
 		delete manifest.devDependencies;
@@ -60,8 +61,8 @@ try {
 		}
 
 		mkdirSync(staged);
-		manifest.main = emittedPath(manifest.main);
-		manifest.types = emittedPath(manifest.types, ".d.ts");
+		if (manifest.main) manifest.main = emittedPath(manifest.main);
+		if (manifest.types) manifest.types = emittedPath(manifest.types, ".d.ts");
 		manifest.exports = Object.fromEntries(Object.entries(manifest.exports).map(([entry, value]) => {
 			// Non-code exports such as "./docs/*" ship their source files unchanged.
 			if (isAssetExport(value)) return [entry, value];
@@ -79,7 +80,8 @@ try {
 			recursive: true,
 			filter: (path) => {
 				const entry = basename(path);
-				return path !== join(buildOutput, "live") && entry !== "__tests__" && entry !== "test"
+				return !(name === "session" && path === join(buildOutput, "live"))
+					&& entry !== "__tests__" && entry !== "test"
 					&& !/\.(test|spec)\./.test(entry) && !entry.endsWith(".map");
 			},
 		});

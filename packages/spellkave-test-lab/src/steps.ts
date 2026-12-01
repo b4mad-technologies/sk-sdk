@@ -13,7 +13,7 @@
  * reaches the server.
  *
  * The counter is off until the test-lab Vitest setup file
- * (`@spellkave/test-lab/vitest-setup`, wired by `liveTestConfig`) starts a test
+ * (`vitest-setup.ts`, wired by `liveLaneTest`) starts a test
  * with {@link beginStepBudget}. Packages that have not migrated keep running
  * their long loops unchanged; the smoke lane runs with the counter off.
  *

@@ -2,7 +2,7 @@
 	"name": "@spellkave/tool-contracts",
 	"version": "0.1.3",
 	"private": true,
-	"description": "Browser-safe canonical contracts for every PLAYER, DM, and AUTHOR tool: names, labels, descriptions, TypeBox schemas, execution modes, prompt/CLI metadata, and role roster membership. Sole source; no SDK, SpacetimeDB, Node, Pi, MCP, filesystem, spatial shim, or runtime dependencies.",
+	"description": "Browser-safe canonical tool contracts and transport-neutral execution runtime.",
 	"type": "module",
 	"main": "./src/index.ts",
 	"types": "./src/index.ts",
@@ -30,10 +30,16 @@
 		"./snapshot-storage": {
 			"types": "./src/snapshot-storage.ts",
 			"default": "./src/snapshot-storage.ts"
+		},
+		"./schemas/*.json": "./schemas/*.json",
+		"./runtime": {
+			"types": "./src/runtime/index.ts",
+			"default": "./src/runtime/index.ts"
 		}
 	},
 	"files": [
-		"src"
+		"src",
+		"schemas"
 	],
 	"scripts": {
 		"clean": "rm -rf dist",
@@ -42,11 +48,12 @@
 		"test": "vitest run",
 		"test:drift": "vitest run src/__tests__/contract-drift.test.ts",
 		"test:browser-gate": "node scripts/check-browser-resolution.mjs",
-		"test:forbidden-imports": "vitest run src/__tests__/forbidden-imports.test.ts",
+		"test:forbidden-imports": "vitest run forbidden-imports.test.ts",
 		"capture-contracts": "tsx scripts/capture-contracts.ts",
 		"check-compat": "tsx scripts/check-contract-compat.ts"
 	},
 	"dependencies": {
+		"@spellkave/world-events": "workspace:*",
 		"typebox": "1.1.38"
 	},
 	"devDependencies": {

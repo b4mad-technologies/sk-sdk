@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_withdraw_control",
+	"type": "object",
+	"required": [
+		"identity"
+	],
+	"properties": {
+		"identity": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Login identity whose steering consent is withdrawn.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

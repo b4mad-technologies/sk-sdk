@@ -14,6 +14,14 @@
 		"./browser": {
 			"types": "./src/browser.ts",
 			"default": "./src/browser.ts"
+		},
+		"./node": {
+			"types": "./src/node/index.ts",
+			"default": "./src/node/index.ts"
+		},
+		"./node/authoring": {
+			"types": "./src/node/authoring/index.ts",
+			"default": "./src/node/authoring/index.ts"
 		}
 	},
 	"files": [
@@ -24,11 +32,11 @@
 		"build": "tsc",
 		"test": "vitest run",
 		"test:browser-gate": "node scripts/check-browser-resolution.mjs",
-		"test:forbidden-imports": "vitest run src/__tests__/forbidden-imports.test.ts"
+		"test:forbidden-imports": "vitest run forbidden-imports.test.ts"
 	},
 	"dependencies": {
+		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
-		"@spellkave/tool-runtime": "workspace:*",
 		"@spellkave/world-author": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
 		"h3-js": "^4.5.0",

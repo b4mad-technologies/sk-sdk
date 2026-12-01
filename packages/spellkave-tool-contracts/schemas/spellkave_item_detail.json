@@ -1,0 +1,26 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_item_detail",
+	"type": "object",
+	"properties": {
+		"rev": {
+			"type": "string",
+			"minLength": 1,
+			"description": "With handle: the item's OWN rev, copied verbatim from its row in spellkave_inventory — not the listing envelope's top-level rev (stable per-item handles, freshness gated per item). Omit when addressing by target_ref.",
+			"x-source": "derived"
+		},
+		"handle": {
+			"type": "string",
+			"minLength": 2,
+			"description": "Stable inventory item handle, e.g. i:42 — copied from spellkave_inventory. Pass with rev, or pass target_ref instead.",
+			"x-source": "derived"
+		},
+		"target_ref": {
+			"type": "string",
+			"minLength": 3,
+			"description": "Alternative addressing, the same typed reference spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_ref.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

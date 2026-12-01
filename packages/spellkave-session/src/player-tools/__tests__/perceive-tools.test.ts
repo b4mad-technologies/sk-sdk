@@ -40,7 +40,7 @@ describe("companion typed perception and action tools", () => {
 			},
 			"spellkave_manipulate",
 		);
-		const result = await tool.execute("act", { target_id: "entity:9", action_id: "core/inspect" });
+		const result = await tool.execute("act", { target_ref: "entity:9", action_id: "core/inspect" });
 		expect(result.details).toMatchObject({
 			receipt: { outcome: "accepted", verb_class: "manipulate" },
 		});
@@ -72,9 +72,9 @@ describe("companion typed perception and action tools", () => {
 			"spellkave_communicate",
 		);
 		const result = await tool.execute("say", {
-			target_id: "entity:7",
-			speech_act_id: "core/assert",
-			utterance: "Hello.",
+			target_ref: "entity:7",
+			action_id: "core/assert",
+			dispatch_text: "Hello.",
 		});
 		expect(result.details).toMatchObject({
 			receipt: { outcome: "accepted", verb_class: "communicate" },

@@ -170,7 +170,7 @@ describe("queryable inventory tool", () => {
 		expect((tool.parameters as { properties?: object }).properties).toEqual({
 			rev: expect.anything(),
 			handle: expect.anything(),
-			target_id: expect.anything(),
+			target_ref: expect.anything(),
 		});
 		const result = await tool.execute("weapon", {
 			rev: weapon?.rev ?? "",

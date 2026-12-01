@@ -5,7 +5,7 @@
 // network. Discovery, token refusals and key rotation: behaviour/login.feature.
 
 import { requireBearerAuth } from "@modelcontextprotocol/server";
-import { createPlayerJwtVerifier } from "@spellkave/gateway-identity";
+import { createPlayerJwtVerifier } from "@spellkave/player-mcp/identity";
 import { describe, expect, it } from "vitest";
 import { createTestSigner } from "./jwt-helpers.ts";
 

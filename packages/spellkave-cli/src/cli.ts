@@ -108,16 +108,17 @@ import {
 	connect,
 	defaultReaderManifest,
 	enqueueAndWaitManifestApply,
+	invokeLiveReducer,
 	isLocalNodeProfile,
 	localNodeProfileName,
 	type PersonaProfile,
 	type ProfileSource,
-	type ResolvedConnection,
 	readActorIdentityBindings,
 	readActorPrincipals,
 	readManifestExport,
+	type ResolvedConnection,
 	snapshotDb,
-	subscribeManifestApplyWait,
+	subscribeLiveManifestApplyWait,
 } from "@spellkave/sdk";
 import {
 	listProfileNames,
@@ -188,15 +189,15 @@ import {
 	GET_TOOL,
 	QUERY_TOOL,
 } from "@spellkave/tool-contracts";
-import { nodeToolCapability } from "@spellkave/tool-node";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import {
 	applysetRootPath,
 	createFileExplorationPort,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
-} from "@spellkave/tool-node/authoring";
-import type { WorldEvent } from "@spellkave/tool-runtime";
-import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-runtime";
+} from "@spellkave/tool-authoring/node/authoring";
+import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
+import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
 import {
 	createOwnerInstanceRead,
 	createScopedInstanceRead,
@@ -936,7 +937,7 @@ async function defaultConnectLive(resolved: {
 		// The export view is subscribed only when the module lists it
 		// (`visible_manifest_export_result`). `manifest_export` is no longer written.
 		liveAuthorProgress("manifest_subscription");
-		await subscribeManifestApplyWait(session.conn.subscriptionBuilder());
+		await subscribeLiveManifestApplyWait(session.conn);
 		const scopedSnapshot = createLiveScopedSnapshotPort({
 			session,
 			world: { url: resolved.url, db: resolved.db },
@@ -952,7 +953,7 @@ async function defaultConnectLive(resolved: {
 				outcomeHandle: db.manifest_apply_outcome,
 				enqueue: async () => {
 					liveAuthorProgress("enqueue");
-					await session.conn.reducers.rApplyManifestDelta({ toml });
+					await invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml });
 					liveAuthorProgress("manifest_result");
 				},
 				label: "sk applyDelta",
@@ -966,7 +967,7 @@ async function defaultConnectLive(resolved: {
 			const tickBefore = Number(
 				[...(db.worldTime?.iter() ?? db.world_time?.iter() ?? [])][0]?.tick ?? 0,
 			);
-			await session.conn.reducers.rExportManifest({ bundleId });
+			await invokeLiveReducer(session.conn, "rExportManifest", { bundleId });
 			const deadline = Date.now() + 5_000;
 			while (Date.now() < deadline) {
 				const row = readManifestExport(db, bundleId);
@@ -1294,7 +1295,7 @@ function sessionDaemonCommand(): DaemonCommand {
 
 /**
  * `--target`'s local `AuthorTarget` construction is `resolveLocalAuthorTarget`
- * (`@spellkave/tool-node/authoring`, #2004) — the seam shared with Pi's own
+ * (`@spellkave/tool-authoring/node/authoring`, #2004) — the seam shared with Pi's own
  * `SPELLKAVE_AUTHOR_LOCAL_TARGET` wiring (`.pi/extensions/spellkave/src/extension/main.ts`).
  * It resolves `--target`/`--fixtures-root` to absolute paths (this used to
  * happen here directly) and rejects a blank directory loudly — an explicit

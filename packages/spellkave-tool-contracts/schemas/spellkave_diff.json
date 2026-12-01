@@ -1,0 +1,59 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_diff",
+	"type": "object",
+	"required": [
+		"left",
+		"right"
+	],
+	"properties": {
+		"left": {
+			"type": "string",
+			"description": "Reference manifest TOML (only-left rows are gaps).",
+			"x-source": "derived"
+		},
+		"right": {
+			"type": "string",
+			"description": "Compared manifest TOML (only-right rows are snapshot/play).",
+			"x-source": "derived"
+		},
+		"ignore_fields": {
+			"type": "string",
+			"description": "Comma-separated extra field names to ignore on every kind (merged with the default snapshot/enrichment list).",
+			"x-source": "derived"
+		},
+		"kinds": {
+			"type": "string",
+			"description": "Comma-separated row kinds to compare (default: every array-valued kind).",
+			"x-source": "derived"
+		},
+		"only": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "gaps"
+				},
+				{
+					"type": "string",
+					"const": "snapshot"
+				},
+				{
+					"type": "string",
+					"const": "changed"
+				}
+			],
+			"description": "Restrict the report: gaps = only-left, snapshot = only-right, changed = same key with field diffs.",
+			"x-source": "derived"
+		},
+		"map_key": {
+			"type": "array",
+			"items": {
+				"type": "string",
+				"x-source": "derived"
+			},
+			"description": "Repeatable from=to key-prefix maps. Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

@@ -9,7 +9,7 @@ import {
 	createToolRuntime,
 	type NodeToolCapabilities,
 	type ToolDefinition,
-} from "@spellkave/tool-runtime";
+} from "@spellkave/tool-contracts/runtime";
 import type { TSchema } from "typebox";
 import { describe, expect, it } from "vitest";
 import { type SpellkaveToolContext, spellkaveToolDefinitions } from "../tools";

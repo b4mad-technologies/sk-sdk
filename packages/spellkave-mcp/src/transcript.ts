@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, chmodSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import type { WorldCatalog } from "@spellkave/gateway-identity";
+import type { WorldCatalog } from "@spellkave/player-mcp/identity";
 import { currentRemoteMcpRequestSubject } from "./observability.ts";
 
 /**
