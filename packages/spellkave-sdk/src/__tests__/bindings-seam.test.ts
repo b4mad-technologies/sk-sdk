@@ -14,6 +14,17 @@ const manifests = readdirSync(packagesDir, { withFileTypes: true })
 	.map((entry) => join(packagesDir, entry.name));
 const sdk = join(packagesDir, "spellkave-sdk");
 
+function namesBindings(specifier: string): boolean {
+	return /(?:^|\/)@spellkave\/bindings(?:\/|$)/.test(specifier);
+}
+
+test("the bindings guard recognizes direct imports through a filesystem path", () => {
+	expect(
+		namesBindings("../../spellkave-sdk/node_modules/@spellkave/bindings/dist/world/index.js"),
+	).toBe(true);
+	expect(namesBindings("@spellkave/bindings-fixture")).toBe(false);
+});
+
 test("only the SDK declares the generated bindings dependency", () => {
 	const violations: string[] = [];
 	for (const dir of [dirname(packagesDir), ...manifests]) {
@@ -88,7 +99,7 @@ test("workspace consumers access the generated bindings through the SDK", () => 
 			if (
 				ts.isStringLiteralLike(node) &&
 				!namesOnly.has(file) &&
-				(node.text === bindings || node.text.startsWith(`${bindings}/`))
+				namesBindings(node.text)
 			)
 				report(node);
 			if (
