@@ -1,17 +1,9 @@
-# @spellkave/world-map
+# `@spellkave/world-map`
 
-For map tool developers. Render a map from the graph rows returned by the player map graph tool.
+Place-graph export and rendering for OSM geometry, vector tiles, and SVG.
 
 ```sh
 npm install @spellkave/world-map
 ```
 
-```ts
-import { buildSpatialGraphSvgView } from "@spellkave/world-map/svg";
-
-export function mapSvg(rows: Parameters<typeof buildSpatialGraphSvgView>[0]) {
-  return buildSpatialGraphSvgView(rows).svg;
-}
-```
-
-[Generated reference](../../docs/reference/world-map.md) · [Guide](../../docs/guides/build-tools/world-map.md)
+[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/guides/build-tools/world-map.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/world-map.md)

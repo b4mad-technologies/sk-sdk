@@ -1,13 +1,11 @@
 # @spellkave/test-lab
 
-For SDK integrators on the Spellkave team and in sibling repositories. Set up isolated scenes in a disposable test world.
+Test helpers for TypeScript clients that exercise the Spellkave world API.
+Use `connectTestWorld` for test connections, `scene` for prefixed test data,
+and the helpers in `patterns.ts` to record before-and-after state.
 
-```ts
-import { newScenePrefix, scene } from "@spellkave/test-lab";
-
-export function createTestScene(world: Parameters<typeof scene>[0]) {
-  return scene(world, newScenePrefix());
-}
+```sh
+npm install -D @spellkave/test-lab
 ```
 
-[Generated reference](../../docs/reference/test-lab.md) · [Guide](../../docs/guides/run-and-test/test-lab.md)
+[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/guides/run-and-test/test-lab.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/test-lab.md)

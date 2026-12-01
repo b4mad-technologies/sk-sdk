@@ -1,15 +1,10 @@
 # @spellkave/tool-authoring
 
-For tool developers building an authoring host. Use the shared authoring tools to work with world manifests.
+Applyset diff and apply accept exactly one input mode: `dir` for a local host
+with a filesystem port, or `source` for an invocation-local payload.
 
 ```sh
 npm install @spellkave/tool-authoring
 ```
 
-```ts
-import { queryDocs } from "@spellkave/tool-authoring";
-
-console.log(queryDocs("container loot", { limit: 1 }));
-```
-
-[Generated reference](../../docs/reference/tool-authoring.md) · [Guide](../../docs/guides/build-tools/authoring-tools.md)
+[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/guides/build-tools/authoring-tools.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/tool-authoring.md)

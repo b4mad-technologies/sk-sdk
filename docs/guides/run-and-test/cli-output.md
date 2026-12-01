@@ -63,7 +63,7 @@ place-graph rows (the same model the registry tool `spellkave_map_graph` uses):
 - **`sk map-render`** — with `--out map.svg` writes the SVG/HTML file; **without
   `--out`**, human mode paints the same picture inline in the terminal.
   Optional `--graph <place_graph_id>` filters one graph.
-- **`sk map_graph`** — the connected player graph tool, rendered in human output when the result contains SVG.
+- **`sk map_graph`** — the author graph tool, using the query source (workspace, local target or live world). Human output can render its SVG.
 
 **Terminal image backends** (human mode, no `--out`):
 
