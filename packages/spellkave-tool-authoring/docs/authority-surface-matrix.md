@@ -110,7 +110,7 @@ mutation, publish/reset and module deployment. Hosted MCP offers no such lifecyc
 contract. Full-world export requires the local publisher port; scoped grant export
 is governed by its binding-specific policy and returns TOML without host files.
 
-Payload mode is documented in [shared authoring input](../README.md). Client tool
+Payload mode is documented in [shared authoring input](../../../docs/guides/build-tools/authoring-tools.md). Client tool
 lists can be cached: request tools/list again or reconnect after a grant. Every
 execution rechecks current authority, so a cached revoked tool cannot grant access.
 No universal push tool-list refresh is promised. Presence-only sessions have no
