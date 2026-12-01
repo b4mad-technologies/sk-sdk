@@ -4,7 +4,7 @@ Browser-safe canonical execution for the PLAYER tool roster and the DM extension
 
 - [`docs/tool-reference.md`](docs/tool-reference.md) lists the generated PLAYER and operator schemas.
 - [`docs/player-scoped-map-view.md`](docs/player-scoped-map-view.md) records the player-visible map contract.
-- Node hosts compose the same tools through `@spellkave/session/player-tools`; Pi conversion belongs to `@spellkave/tool-agent-adapter`.
+- Node hosts compose the same tools through `@spellkave/session/player-tools`.
 
 ## Portable product guidance
 
@@ -77,3 +77,7 @@ Status values and field names stay compatible; this changes uncertain prose and
 omits optional completion metadata when completion is unknown. Rollout and
 rollback require only the consuming tool host, with no module publish or world
 state migration.
+
+Tool-player accesses worlds through the SDK. It declares SpacetimeDB directly
+so TypeScript can name types inherited through the SDK in the public tool
+definition declarations.

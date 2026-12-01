@@ -4,6 +4,10 @@ Host-neutral TypeScript SDK over generated Spellkave bindings. Runtime reads use
 `SnapshotDb`; writes use typed `ActorClient` reducer methods. Server views and
 reducers remain the authority boundary.
 
+The SDK gets its SpacetimeDB client through `@spellkave/bindings`. The SDK
+also declares SpacetimeDB directly so TypeScript can name the types used in its
+public reader declarations, including `readControlTransitions`.
+
 ## PLAYER projection flow
 
 The SDK readers under `src/core/readers/` provide deterministic projections for
