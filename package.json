@@ -16,8 +16,8 @@
     "typecheck": "pnpm prepare:corpus && pnpm -r --if-present run typecheck",
     "test": "pnpm prepare:corpus && pnpm -r --workspace-concurrency=2 run test",
     "docs:build": "vitepress build",
-    "docs:generate": "pnpm prepare:corpus && node scripts/docs-check.mjs --update",
-    "docs:check": "pnpm prepare:corpus && node scripts/docs-check.mjs"
+    "docs:generate": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs --update",
+    "docs:check": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs"
   },
   "devDependencies": {
     "@spellkave/validate-wasm": "0.1.0",

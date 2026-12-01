@@ -90,7 +90,7 @@ Something broken? Troubleshooting repairs below, or \`sk docs --query "<symptom>
 
 The PLAYER/DM tool surface is a separate registry in a separate package, not
 part of this corpus — see
-[\`../../spellkave-session/docs/player/tool-reference.md\`](../../spellkave-session/docs/player/tool-reference.md).
+[the player and DM tool reference](../../../docs/reference/player-tools.md).
 
 ${sections}
 ### Worked examples (\`docs/examples/**\`)
