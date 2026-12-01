@@ -1,0 +1,63 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_session_close",
+	"type": "object",
+	"required": [
+		"session_id",
+		"outcome"
+	],
+	"properties": {
+		"control_tokens": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"required": [
+					"world_instance_id",
+					"generation",
+					"actor_id",
+					"body_entity_id"
+				],
+				"properties": {
+					"world_instance_id": {
+						"type": "string",
+						"minLength": 1,
+						"x-source": "derived"
+					},
+					"generation": {
+						"type": "string",
+						"pattern": "^[0-9]+$",
+						"x-source": "derived"
+					},
+					"actor_id": {
+						"type": "string",
+						"pattern": "^[0-9]+$",
+						"x-source": "derived"
+					},
+					"body_entity_id": {
+						"type": "string",
+						"pattern": "^[0-9]+$",
+						"x-source": "derived"
+					}
+				},
+				"x-source": "derived"
+			},
+			"minItems": 1,
+			"maxItems": 64,
+			"description": "Original control observations for every Service participant you directly drive. Copy the observations from the decision snapshot; stale, missing or held observations refuse the whole close before any effects.",
+			"x-source": "derived"
+		},
+		"session_id": {
+			"type": "number",
+			"description": "Session id to close.",
+			"minimum": 0,
+			"x-source": "derived"
+		},
+		"outcome": {
+			"type": "string",
+			"description": "Terminal session outcome: completed, abandoned, or failed.",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

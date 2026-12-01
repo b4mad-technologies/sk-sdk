@@ -1,11 +1,11 @@
 {
 	"name": "spellkave_manipulate",
 	"label": "Spellkave Manipulate",
-	"description": "Attempt one authored action against one typed target. Prefer action_id and target_id from spellkave_manipulation_context when it is ready; those facts support composition but never promise success. Direct typed attempts remain allowed and the world authoritatively validates fresh state. Args pass 1:1 and success is provenance-observed. For a prompt-bound dialog answer (a prompts[] row, dm/dialog/choice/N) or any free-text creation field use spellkave_communicate instead: it carries the utterance and returns the next open prompt row on its receipt; this tool does not. A field whose input.fields[].channel is \"utterance\" cannot be sent here: the attempt is refused as utterance_required and names the spellkave_communicate speech act to use.",
+	"description": "Attempt one authored action against one typed target. Prefer action_id and target_ref from spellkave_manipulation_context when it is ready; those facts support composition but never promise success. Direct typed attempts remain allowed and the world authoritatively validates fresh state. Args pass 1:1 and success is provenance-observed. For a prompt-bound dialog answer (a prompts[] row, dm/dialog/choice/N) or any free-text creation field use spellkave_communicate instead: it carries the utterance and returns the next open prompt row on its receipt; this tool does not. A field whose input.fields[].channel is \"utterance\" cannot be sent here: the attempt is refused as utterance_required and names the spellkave_communicate speech act to use.",
 	"parameters": {
 		"type": "object",
 		"required": [
-			"target_id",
+			"target_ref",
 			"action_id"
 		],
 		"properties": {
@@ -41,7 +41,7 @@
 					}
 				}
 			},
-			"target_id": {
+			"target_ref": {
 				"type": "string",
 				"description": "Typed target reference to manipulate — prefer target_ref from spellkave_manipulation_context when it is ready (e.g. 'entity:42', 'item:7'). Direct typed attempts remain allowed; the world authoritatively validates them. A bare numeric id is ambiguous (defaults to entity) and will misresolve a contained item's location, e.g. rejecting a self-targeted item use as out_of_range (#1838). A carried item is an item: target; the inventory handle 'i:7' is read as 'item:7'.",
 				"minLength": 1

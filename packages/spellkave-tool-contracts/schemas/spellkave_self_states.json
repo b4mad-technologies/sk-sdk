@@ -1,0 +1,69 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_self_states",
+	"type": "object",
+	"properties": {
+		"kind": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "state"
+				},
+				{
+					"type": "string",
+					"const": "condition"
+				},
+				{
+					"type": "string",
+					"const": "capability"
+				},
+				{
+					"type": "string",
+					"const": "evaluation"
+				},
+				{
+					"type": "string",
+					"const": "economy"
+				},
+				{
+					"type": "string",
+					"const": "economy_budget"
+				},
+				{
+					"type": "string",
+					"const": "identity"
+				}
+			],
+			"description": "Self-sheet row kind. Defaults to state.",
+			"x-source": "derived"
+		},
+		"state_prefix": {
+			"type": "string",
+			"description": "Exact state_id prefix filter; valid only for kind=state.",
+			"x-source": "derived"
+		},
+		"state_tag": {
+			"type": "string",
+			"description": "Exact authored resource tag filter; valid only for kind=state.",
+			"x-source": "derived"
+		},
+		"provenance_id": {
+			"type": "string",
+			"description": "Exact provenance_id filter; valid only for kind=evaluation. Returns matched 1 and the row, or matched 0.",
+			"x-source": "derived"
+		},
+		"limit": {
+			"type": "number",
+			"minimum": 1,
+			"maximum": 100,
+			"description": "Rows per page.",
+			"x-source": "derived"
+		},
+		"cursor": {
+			"type": "string",
+			"description": "Opaque next_cursor from the prior page.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

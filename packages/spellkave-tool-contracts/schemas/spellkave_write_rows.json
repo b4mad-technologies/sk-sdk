@@ -1,0 +1,36 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_write_rows",
+	"type": "object",
+	"required": [
+		"kind",
+		"rows"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id stamped on the scaffolded `[[bundles]]` header (self-scaffolds if new) and defaulted onto every row that doesn't already set its own `bundle_id` (only when the target kind's schema has that column). Omit to fall back to `context.defaultBundle` (#1968 smart default) — an error names `bundle` when neither is set.",
+			"x-source": "derived"
+		},
+		"kind": {
+			"type": "string",
+			"description": "The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against @spellkave/world-author's live schema surface (describeManifestSchema()), never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference.",
+			"x-source": "derived"
+		},
+		"rows": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"patternProperties": {
+					"^.*$": {
+						"x-source": "derived"
+					}
+				},
+				"x-source": "derived"
+			},
+			"description": "One or more row objects in this kind's own field shape (see the manifest-format reference doc). Each row is merged as-is into the scratch bundle and re-validated with everything else already authored — nothing is persisted unless the WHOLE merged manifest is clean.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

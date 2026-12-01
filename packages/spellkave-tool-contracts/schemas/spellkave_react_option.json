@@ -1,0 +1,37 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_react_option",
+	"type": "object",
+	"required": [
+		"rev",
+		"handle",
+		"response_intent"
+	],
+	"properties": {
+		"rev": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Current reaction-window or intervention-window revision (matches the handle's domain).",
+			"x-source": "derived"
+		},
+		"handle": {
+			"type": "string",
+			"minLength": 2,
+			"description": "A handle from spellkave_reaction_options (e.g. r2) or spellkave_intervention_windows (e.g. w0).",
+			"x-source": "derived"
+		},
+		"response_intent": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Authored or free-text response intent passed to the typed reaction reducer.",
+			"x-source": "server:r_react.response_intent"
+		},
+		"selected_draw_index": {
+			"type": "number",
+			"minimum": 0,
+			"description": "Intervention windows only: the index (into that window's `faces`) of the already-drawn face to replace. Omit to decline — the original result stands and nothing is spent. Providing an index accepts: it spends the window's fuel resource and replaces exactly that one face; the new roll must then be used. Ignored (and should be omitted) for a plain spellkave_reaction_options seat.",
+			"x-source": "server:r_react.selected_draw_index"
+		}
+	},
+	"x-source": "derived"
+}

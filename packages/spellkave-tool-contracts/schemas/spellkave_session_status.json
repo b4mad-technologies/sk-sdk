@@ -1,0 +1,31 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_session_status",
+	"type": "object",
+	"properties": {
+		"limit": {
+			"type": "integer",
+			"minimum": 1,
+			"maximum": 100,
+			"description": "Ongoing sessions per page; implies detail.",
+			"x-source": "derived"
+		},
+		"cursor": {
+			"type": "string",
+			"description": "Continuation from ongoing.next_cursor; implies detail. Restart without cursor if the list changes.",
+			"x-source": "derived"
+		},
+		"detail": {
+			"type": "boolean",
+			"description": "Include authorized operation details and world-tick timing, including initiated and external-wait phases.",
+			"x-source": "derived"
+		},
+		"session_id": {
+			"type": "string",
+			"pattern": "^[0-9]+$",
+			"description": "Read details for a previously observed session, including its terminal state. Requires participation; implies detail.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

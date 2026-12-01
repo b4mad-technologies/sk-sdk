@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_suggest_next_action",
+	"type": "object",
+	"required": [
+		"entity_ref"
+	],
+	"properties": {
+		"entity_ref": {
+			"type": "string",
+			"description": "EntityRef of the perceiver body to suggest for — not `Actor.actor_id` (the steering principal). Accepts a bare numeric entity id (`42`), `entity:42`, `item:42` (an item is still an entity row; same numeric id), or a manifest key suffix (`core/player`).",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

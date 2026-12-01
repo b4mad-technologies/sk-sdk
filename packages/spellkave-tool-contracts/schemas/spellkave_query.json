@@ -1,0 +1,302 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_query",
+	"type": "object",
+	"properties": {
+		"explore": {
+			"type": "object",
+			"required": [
+				"operation"
+			],
+			"properties": {
+				"operation": {
+					"anyOf": [
+						{
+							"type": "string",
+							"const": "summary"
+						},
+						{
+							"type": "string",
+							"const": "search"
+						},
+						{
+							"type": "string",
+							"const": "detail"
+						},
+						{
+							"type": "string",
+							"const": "neighbors"
+						},
+						{
+							"type": "string",
+							"const": "references"
+						},
+						{
+							"type": "string",
+							"const": "field"
+						}
+					],
+					"x-source": "derived"
+				},
+				"source": {
+					"anyOf": [
+						{
+							"type": "string",
+							"const": "live"
+						},
+						{
+							"type": "string",
+							"const": "workspace"
+						},
+						{
+							"type": "string",
+							"const": "local"
+						}
+					],
+					"x-source": "derived"
+				},
+				"source_id": {
+					"type": "string",
+					"maxLength": 64,
+					"description": "The `source.source_id` of the response that returned `ref`/`within`. Required with `ref` and `within`; another source, world or connection is refused.",
+					"x-source": "derived"
+				},
+				"collection": {
+					"anyOf": [
+						{
+							"type": "string",
+							"const": "places"
+						},
+						{
+							"type": "string",
+							"const": "definitions"
+						},
+						{
+							"type": "string",
+							"const": "instances"
+						}
+					],
+					"x-source": "derived"
+				},
+				"facets": {
+					"type": "boolean",
+					"description": "Summary only: include definition counts by kind and detailed authored tag facets. Default false; the compact summary offers this as a follow-up.",
+					"x-source": "derived"
+				},
+				"view": {
+					"anyOf": [
+						{
+							"type": "string",
+							"const": "objects"
+						},
+						{
+							"type": "string",
+							"const": "rows"
+						}
+					],
+					"description": "Summary/search/neighbors only. Default objects: instance bodies once, without tag rows. Explicit kind selects rows. Use rows for the technical inventory.",
+					"x-source": "derived"
+				},
+				"text": {
+					"type": "string",
+					"maxLength": 512,
+					"x-source": "derived"
+				},
+				"tags": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"maxLength": 256,
+						"x-source": "derived"
+					},
+					"maxItems": 16,
+					"description": "Summary: count these literal tags separately on definitions and distinct objects. Search: require all tags. Tags are never inherited from definitions.",
+					"x-source": "derived"
+				},
+				"kind": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"bundle": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"within": {
+					"type": "object",
+					"required": [
+						"kind",
+						"id"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"x-source": "derived"
+						},
+						"id": {
+							"type": "string",
+							"x-source": "derived"
+						},
+						"bundle": {
+							"type": "string",
+							"x-source": "derived"
+						}
+					},
+					"additionalProperties": false,
+					"x-source": "derived"
+				},
+				"ref": {
+					"type": "object",
+					"required": [
+						"kind",
+						"id"
+					],
+					"properties": {
+						"kind": {
+							"type": "string",
+							"x-source": "derived"
+						},
+						"id": {
+							"type": "string",
+							"x-source": "derived"
+						},
+						"bundle": {
+							"type": "string",
+							"x-source": "derived"
+						}
+					},
+					"additionalProperties": false,
+					"x-source": "derived"
+				},
+				"direction": {
+					"anyOf": [
+						{
+							"type": "string",
+							"const": "outbound"
+						},
+						{
+							"type": "string",
+							"const": "inbound"
+						}
+					],
+					"x-source": "derived"
+				},
+				"field": {
+					"type": "string",
+					"x-source": "derived"
+				},
+				"offset": {
+					"type": "integer",
+					"minimum": 0,
+					"x-source": "derived"
+				},
+				"fields": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"maxLength": 256,
+						"x-source": "derived"
+					},
+					"maxItems": 16,
+					"description": "search/detail only: scalar names from the collection schema for search, or the selected row kind's schema for detail; `label` is also selectable.",
+					"x-source": "derived"
+				},
+				"limit": {
+					"type": "integer",
+					"minimum": 1,
+					"maximum": 100,
+					"description": "Page size. Default 12 tag facets for summary, 5 for search (ranked: label equals, starts with, contains, then other text), 20 otherwise.",
+					"x-source": "derived"
+				},
+				"cursor": {
+					"type": "string",
+					"maxLength": 16384,
+					"x-source": "derived"
+				}
+			},
+			"additionalProperties": false,
+			"description": "Bounded admitted discovery. Summary inventories all three collections with coverage and per-kind counts (incomplete kinds are lower bounds). Instance summary/search count objects once by default; view rows preserves technical rows and explicit kind selects rows. Defaults to live; search collection follows kind, otherwise unrestricted text searches all collections and empty text defaults to places. An explicit collection must agree with kind. Explicit workspace/local source is never unioned. Follow exact returned references; no read grants write permission.",
+			"x-source": "derived"
+		},
+		"kind": {
+			"type": "string",
+			"description": "A manifest row-kind name (a ROW_KIND_NATURAL_KEY key — e.g. 'capability_definitions', 'affordance_templates', 'action_definitions', 'outcome_templates', 'entity_definitions', 'area_shape_definitions', 'resource_definitions'), the SAME vocabulary spellkave_write_rows and every define_* verb already use — not a closed enum. Also accepts a `*_tag` satellite kind (e.g. 'resource_definition_tag', 'capability_definition_tag') — these have a TWO-field composite key (parent id + tag) instead of a single natural key; see `schema: true` for the field order. Omit for a workspace/target summary (bundle ids + a row-kind -> count map) instead of listing one kind.",
+			"x-source": "derived"
+		},
+		"id": {
+			"type": "string",
+			"description": "An exact natural-key value within `kind` — returns the complete authored row (detail shape), its source, and (by default) its refs. For a composite-keyed `*_tag` satellite kind, this is its ordered key fields' values joined by '::' (e.g. 'srd/wis::ability_score' for resource_definition_tag's `{resource_definition_id, tag}` — get the exact ids from a `kind`-only list call first). Mutually exclusive with `pattern`; requires `kind`.",
+			"x-source": "derived"
+		},
+		"pattern": {
+			"type": "string",
+			"description": "A substring filter on `kind`'s ids (its natural-key value, or its '::'-joined composite-key value for a `*_tag` satellite kind) — returns a filtered list instead of the full catalog. Mutually exclusive with `id`; requires `kind`.",
+			"x-source": "derived"
+		},
+		"bundle": {
+			"type": "string",
+			"description": "Restrict to rows stamped with this bundle_id (summary/list shapes only).",
+			"x-source": "derived"
+		},
+		"fields": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "preferred"
+				},
+				{
+					"type": "array",
+					"items": {
+						"type": "string",
+						"minLength": 1,
+						"x-source": "derived"
+					},
+					"minItems": 1
+				}
+			],
+			"description": "List shape only (`kind` without `id`; ignored for detail/summary/schema). Default (omit): token-safe catalog — each item is only `{ id, bundle_id? }`. `preferred`: project a small kind-specific field set (e.g. entities → name, place_node_id, kind, entity_def_id) so one list call can answer who-is-where without N detail round-trips. Explicit string[]: project exactly those column names from each row (unknown/missing names omitted; nested values skipped). `id` is always present; `bundle_id` is included when the row has it.",
+			"x-source": "derived"
+		},
+		"refs": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "none"
+				},
+				{
+					"type": "string",
+					"const": "outbound"
+				},
+				{
+					"type": "string",
+					"const": "both"
+				}
+			],
+			"description": "Detail shape only (`kind`+`id`; ignored otherwise). 'outbound': fields on this row pointing elsewhere (already-computed string-ref heuristic). 'both' additionally computes inbound_refs — every OTHER row anywhere in the resolved source whose own outbound ref points AT this row, grouped by referencing kind — so a caller traverses a chain (e.g. capability -> affordance -> action -> outcome) by re-calling spellkave_query with a ref's own {kind, id}, no separate traversal tool needed. Default: 'both' when `id` is set.",
+			"x-source": "derived"
+		},
+		"target": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "workspace"
+				},
+				{
+					"type": "string",
+					"const": "local"
+				},
+				{
+					"type": "string",
+					"const": "live"
+				}
+			],
+			"description": "#1968 connection-level target override (READ-only — no write verb offers this): 'workspace' reads ONLY the workspace scratch manifest, ignoring any connection-level target/live db this call would otherwise consult. 'local' reads ONLY the active local folder target — errors if none is configured. 'live' reads ONLY the active live target (or the legacy live db when no target is wired at all) — errors if neither is available. Omit for the default union: workspace + whatever is configured (result.source says which).",
+			"x-source": "derived"
+		},
+		"schema": {
+			"type": "boolean",
+			"description": "Ask what a row of `kind` may CONTAIN instead of which rows exist (#1983): with `kind`, that row kind's required fields, field types, and natural/composite key; without `kind`, the row-kind vocabulary itself (every kind the manifest schema defines, flagged for whether this tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 `id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite kinds and `tag_capability_grant` with a two-field composite key (finding #9). Ignores `id`/`pattern`/`bundle`/`target`: a row kind's shape is the same everywhere, so no source is consulted.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

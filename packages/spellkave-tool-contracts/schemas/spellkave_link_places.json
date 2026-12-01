@@ -1,0 +1,67 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_link_places",
+	"type": "object",
+	"required": [
+		"from",
+		"to"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id stamped on generated edges. Omit to fall back to `context.defaultBundle`.",
+			"x-source": "derived"
+		},
+		"from": {
+			"type": "string",
+			"description": "Fully-qualified place_node id (must already exist in workspace/target).",
+			"x-source": "derived"
+		},
+		"to": {
+			"type": "string",
+			"description": "Fully-qualified place_node id (must already exist in workspace/target).",
+			"x-source": "derived"
+		},
+		"bidirectional": {
+			"type": "boolean",
+			"description": "Author reverse edge too (default true).",
+			"x-source": "derived"
+		},
+		"substrate_crossing": {
+			"type": "boolean",
+			"description": "Force substrate_crossing. Omit to auto: true when the two nodes' substrates differ, or when they belong to different place_graphs (cross-graph portal).",
+			"x-source": "derived"
+		},
+		"portal": {
+			"type": "boolean",
+			"description": "Attach a place_edge_affordance on each edge (default FALSE, ADR-0101 — ordinary edges inherit the bundle/graph movement_default instead, no per-edge row needed). Pass true only to attach a special affordance right at creation time; template defaults to core/affordance/traverse_open_portal unless affordance_template_id is set.",
+			"x-source": "derived"
+		},
+		"affordance_template_id": {
+			"type": "string",
+			"description": "place_edge_affordance.affordance_template_id when portal is true (portal defaults to false — see that field). Default \"core/affordance/traverse_open_portal\" when portal is true and this is omitted. Self-sufficient packs pass e.g. \"srd/affordance/step\".",
+			"x-source": "derived"
+		},
+		"bindings_json": {
+			"type": "string",
+			"description": "place_edge_affordance.bindings_json when portal is true (default \"\"). e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}' for srd Step.",
+			"x-source": "derived"
+		},
+		"door": {
+			"type": "boolean",
+			"description": "If true, attach metadata namespace place.door on each edge_key (inert; locks later).",
+			"x-source": "derived"
+		},
+		"description": {
+			"type": "string",
+			"description": "Optional edge description.",
+			"x-source": "derived"
+		},
+		"cell_anchor": {
+			"type": "string",
+			"description": "H3 res10 cell anchor as decimal u64 string for substrate_crossing edges (MF-VAL-102). Omit to use dummy 1 (legacy); outdoor portals should pass a real cell.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

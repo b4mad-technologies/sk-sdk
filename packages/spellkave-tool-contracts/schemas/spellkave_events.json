@@ -1,0 +1,15 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_events",
+	"type": "object",
+	"properties": {
+		"limit": {
+			"type": "number",
+			"description": "Maximum number of recent events to read.",
+			"minimum": 1,
+			"maximum": 100,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

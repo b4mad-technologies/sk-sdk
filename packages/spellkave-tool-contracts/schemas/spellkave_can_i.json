@@ -1,0 +1,94 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_can_i",
+	"type": "object",
+	"required": [
+		"action",
+		"as",
+		"target"
+	],
+	"properties": {
+		"action": {
+			"type": "string",
+			"description": "The action id.",
+			"x-source": "derived"
+		},
+		"as": {
+			"type": "string",
+			"description": "The body the question is about, as its authored entity key or its entity id.",
+			"x-source": "derived"
+		},
+		"target": {
+			"anyOf": [
+				{
+					"type": "string",
+					"description": "An authored entity key, entity id, or world."
+				},
+				{
+					"type": "object",
+					"required": [
+						"kind"
+					],
+					"properties": {
+						"kind": {
+							"anyOf": [
+								{
+									"type": "string",
+									"const": "entity"
+								},
+								{
+									"type": "string",
+									"const": "place_node"
+								},
+								{
+									"type": "string",
+									"const": "place_edge"
+								},
+								{
+									"type": "string",
+									"const": "location"
+								},
+								{
+									"type": "string",
+									"const": "world"
+								}
+							],
+							"x-source": "derived"
+						},
+						"id": {
+							"type": "string",
+							"x-source": "derived"
+						}
+					}
+				}
+			],
+			"description": "The target of the attempt, as an authored key, entity id, or target reference.",
+			"x-source": "derived"
+		},
+		"args": {
+			"type": "object",
+			"patternProperties": {
+				"^.*$": {
+					"x-source": "derived"
+				}
+			},
+			"description": "Literal manipulation arguments for the probe. Supply the same selected items and either fresh expected_participants or participant_context as the intended dispatch; can-i does not compose a participant context.",
+			"x-source": "derived"
+		},
+		"expect": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "admitted"
+				},
+				{
+					"type": "string",
+					"const": "refused"
+				}
+			],
+			"description": "Closed-door expectation. A differing answer is a rejection.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

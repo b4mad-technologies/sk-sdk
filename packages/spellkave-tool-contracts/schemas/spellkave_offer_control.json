@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_offer_control",
+	"type": "object",
+	"required": [
+		"identity"
+	],
+	"properties": {
+		"identity": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Login identity to consent to steering this primary body; authority is still required.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

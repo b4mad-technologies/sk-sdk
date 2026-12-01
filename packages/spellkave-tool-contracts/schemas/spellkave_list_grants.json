@@ -1,0 +1,20 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_list_grants",
+	"type": "object",
+	"properties": {
+		"subject": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"role": {
+			"type": "string",
+			"x-source": "derived"
+		},
+		"extent": {
+			"type": "string",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

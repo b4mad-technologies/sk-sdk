@@ -1,0 +1,16 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_declare_inexpressible",
+	"type": "object",
+	"required": [
+		"reason"
+	],
+	"properties": {
+		"reason": {
+			"type": "string",
+			"description": "Precisely why no documented row kind / DSL form can express this intent within the validator's surface.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

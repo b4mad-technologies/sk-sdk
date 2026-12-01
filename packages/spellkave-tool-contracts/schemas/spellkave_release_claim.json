@@ -1,0 +1,17 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_release_claim",
+	"type": "object",
+	"required": [
+		"target_id"
+	],
+	"properties": {
+		"target_id": {
+			"type": "string",
+			"description": "Target entity identifier whose claim/lock this actor releases (multiplayer contention).",
+			"minLength": 1,
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

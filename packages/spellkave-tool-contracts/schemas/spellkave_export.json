@@ -1,0 +1,31 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_export",
+	"type": "object",
+	"required": [
+		"bundle"
+	],
+	"properties": {
+		"bundle": {
+			"type": "string",
+			"description": "bundle_id to reconstruct via r_export_manifest (ADR-0086).",
+			"x-source": "derived"
+		},
+		"actor": {
+			"type": "string",
+			"description": "entity_key of the hero to keep. When set, only that actor and what hangs off it remain.",
+			"x-source": "derived"
+		},
+		"out": {
+			"type": "string",
+			"description": "Write the rendered TOML to this file path.",
+			"x-source": "derived"
+		},
+		"out_dir": {
+			"type": "string",
+			"description": "Write <slug>.toml into this directory (slug from --actor, else the bundle id).",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}

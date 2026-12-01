@@ -1,0 +1,40 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "spellkave_traces",
+	"type": "object",
+	"properties": {
+		"kind": {
+			"type": "string",
+			"description": "Optional exact authored trace kind.",
+			"x-source": "derived"
+		},
+		"kind_prefix": {
+			"type": "string",
+			"description": "Optional authored trace-kind prefix.",
+			"x-source": "derived"
+		},
+		"inscribed_by": {
+			"type": "string",
+			"description": "Optional exact inscriber id.",
+			"x-source": "derived"
+		},
+		"visibility": {
+			"type": "string",
+			"description": "Optional exact visibility class.",
+			"x-source": "derived"
+		},
+		"limit": {
+			"type": "number",
+			"minimum": 1,
+			"maximum": 100,
+			"description": "Rows per page.",
+			"x-source": "derived"
+		},
+		"cursor": {
+			"type": "string",
+			"description": "Opaque next_cursor from the prior page.",
+			"x-source": "derived"
+		}
+	},
+	"x-source": "derived"
+}
