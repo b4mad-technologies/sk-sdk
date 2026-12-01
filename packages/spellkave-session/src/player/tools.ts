@@ -794,6 +794,13 @@ function actOutcome(verbStatus: string): "accepted" | "rejected" | "unobserved" 
 	return "unobserved"; // unobserved_timeout / unobserved_no_provenance / unobservable
 }
 
+function actReceiptStatus(result: { status: string }) {
+	if (result.status === "rejected" && "host_code" in result && typeof result.host_code === "string") {
+		return { status: "rejected" as const, outcome: "rejected" as const, host_code: result.host_code };
+	}
+	return { status: "dispatched" as const, outcome: actOutcome(result.status) };
+}
+
 /** Insert the dedicated communicate text into the reducer argument blob.
  * Malformed caller JSON is treated as an empty base when text is supplied. */
 function withDispatchText(argsJson: string | undefined, utterance: string | undefined): string {
@@ -2093,10 +2100,7 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 			: {};
 		return toolResult({
 			receipt: {
-				status: "dispatched",
-				outcome: actOutcome(presented.status),
-				...(presented.status === "rejected" && presented.host_code !== undefined
-					? { host_code: presented.host_code } : {}),
+				...actReceiptStatus(presented),
 				rev,
 				handle: params.handle,
 				// U2: PLAYER register — see slimActResultForPlayer's doc comment.
@@ -2443,12 +2447,9 @@ async function dispatchMovementByEdge(
 	const slimMove = slimMoveResultForPlayer(moveResult);
 	return {
 		receipt: {
-			status: "dispatched" as const,
+			...actReceiptStatus(moveResult),
 			verb_class: "movement" as const,
 			handle,
-			outcome: actOutcome(moveResult.status),
-			...(moveResult.status === "rejected" && moveResult.host_code !== undefined
-				? { host_code: moveResult.host_code } : {}),
 			...(slimMove.provenance_id !== undefined ? { provenance_id: slimMove.provenance_id } : {}),
 			move: slimMove,
 		},
@@ -2853,11 +2854,8 @@ async function dispatchManipulationForPlayer(
 		: {};
 	return toolResult({
 		receipt: {
-			status: "dispatched" as const,
+			...actReceiptStatus(manipulateResult),
 			verb_class: "manipulate",
-			outcome: actOutcome(manipulateResult.status),
-			...(manipulateResult.status === "rejected" && manipulateResult.host_code !== undefined
-				? { host_code: manipulateResult.host_code } : {}),
 			...(slimmedManipulate.provenance_id !== undefined
 				? { provenance_id: slimmedManipulate.provenance_id }
 				: {}),
@@ -3156,11 +3154,8 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 				: {};
 		return toolResult({
 			receipt: {
-				status: "dispatched" as const,
+				...actReceiptStatus(communicateResult),
 				verb_class: "communicate",
-				outcome: actOutcome(communicateResult.status),
-				...(communicateResult.status === "rejected" && communicateResult.host_code !== undefined
-					? { host_code: communicateResult.host_code } : {}),
 				communicate: { ...slimActResultForPlayer(communicateResult), ...ignoredArgs },
 				...nextPrompt,
 			},
@@ -3201,11 +3196,8 @@ const senseToolDef = defineTool({
 			: {};
 		return toolResult({
 			receipt: {
-				status: "dispatched" as const,
+				...actReceiptStatus(senseResult),
 				verb_class: "sensing",
-				outcome: actOutcome(senseResult.status),
-				...(senseResult.status === "rejected" && senseResult.host_code !== undefined
-					? { host_code: senseResult.host_code } : {}),
 				sense: slimActResultForPlayer(senseResult),
 			},
 			...buildObservation(accepted, observation, "This action has no narrative of its own."),
