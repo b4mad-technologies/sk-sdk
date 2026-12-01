@@ -4,7 +4,6 @@ export const sdkNpmPackages = [
 	"session",
 	"tool-authoring",
 	"tool-contracts",
-	"tool-player",
 	"world-author",
 	"world-events",
 	"world-map",

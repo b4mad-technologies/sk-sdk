@@ -241,7 +241,7 @@ async function* journey() {
 		for (const world of worlds) world.disconnect();
 		const output = resolve(
 			process.env.SPELLKAVE_ACT_AS_EVIDENCE_DIR ??
-				resolve(import.meta.dirname, "../../../../.local/act-as-evidence"),
+				resolve(import.meta.dirname, "../../../../../.local/act-as-evidence"),
 		);
 		mkdirSync(output, { recursive: true });
 		const module = process.env.SPELLKAVE_SERVER_WASM_BIN;
@@ -403,7 +403,7 @@ provenance="service"
 			publisher.disconnect();
 			const output = resolve(
 				process.env.SPELLKAVE_ACT_AS_EVIDENCE_DIR ??
-					resolve(import.meta.dirname, "../../../../.local/act-as-evidence"),
+					resolve(import.meta.dirname, "../../../../../.local/act-as-evidence"),
 			);
 			mkdirSync(output, { recursive: true });
 			const module = process.env.SPELLKAVE_SERVER_WASM_BIN;

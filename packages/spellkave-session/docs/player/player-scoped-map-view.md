@@ -1,6 +1,6 @@
 # Player-scoped map view (`spellkave_map`, renamed 2026-08-13 from `spellkave_player_map` — bead sk-due)
 
-Status: **implemented**. Package: `@spellkave/tool-player` (+ one new
+Status: **implemented**. Package: `@spellkave/session/player` (+ one new
 `@spellkave/sdk` reader). Related: `spellkave_map_graph` (AUTHOR mode,
 `authoring-verbs.ts`), the world API.
 
@@ -38,7 +38,7 @@ path that reads live tables directly via `db.<table>().iter()`, bypassing the
 legitimate for AUTHOR tooling but not reusable for a PLAYER-facing tool: the
 PLAYER binding invariant is explicit — "NPC/companion code never
 reads raw SQL — Companion SDK subscriptions only" (`packages/
-spellkave-tool-player/README.md`). So this design adds one new reader,
+spellkave-session/docs/player/README.md`). So this design adds one new reader,
 `readPlaceTopology` (`packages/spellkave-sdk/src/core/readers/
 place_topology.ts`), returning the full node/edge/graph catalog in the same
 manifest-row (snake_case) shape `LIVE_TABLE_ACCESSORS` already uses — so a
@@ -167,7 +167,7 @@ required for this PR.
 
 - `packages/spellkave-sdk/src/core/readers/place_topology.ts` — new reader,
   `readPlaceTopology(db)`, unfiltered public catalog projection.
-- `packages/spellkave-tool-player/src/tools.ts` — `playerMapGraphToolDef`
+- `packages/spellkave-session/src/player/tools.ts` — `playerMapGraphToolDef`
   (tool name `spellkave_player_map`), registered in both
   `spellkaveToolDefinitions` and `playerFacingToolDefinitions`
   (`createPlayerFacingTools`/`createPlayerFacingToolMap`), plus the thin
@@ -181,7 +181,7 @@ required for this PR.
   map-tool.test.ts` (fog-of-war node filtering, known-known edge
   policy + the inventory-leak regression, per-observer scoping); SDK
   manifest-completeness coverage for the new reader.
-- Docs: `packages/spellkave-tool-player/docs/tool-reference.md`
+- Docs: `packages/spellkave-session/docs/player/tool-reference.md`
   regenerated (`npx tsx scripts/generate-player-tool-reference.ts`).
 
 ## Extension (2026-08-12/13) — map-art backdrop (unmasked) + JPEG output mode

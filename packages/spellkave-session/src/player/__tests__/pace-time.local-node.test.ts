@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "exact_text_oracle", "rationale": "The live pace-time proof seeds an exact authored world for its scheduler and turn assertions."}
 import { invokeLiveReducer, readLiveRows } from "@spellkave/sdk";
 /** Ordered AUTH-40 journey; each behavioral case retains Vitest's default ceiling. */
 import { execFileSync } from "node:child_process";
@@ -26,7 +27,7 @@ const required = (key: string) => {
 	if (!value) throw new Error(`${key} missing`);
 	return value;
 };
-const repo = resolve(import.meta.dirname, "../../../..");
+const repo = resolve(import.meta.dirname, "../../../../..");
 const sql = (query: string) =>
 	execFileSync(
 		"spacetime",

@@ -214,7 +214,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 			accounting.stop();
 			session?.disconnect();
 			for (const world of worlds.reverse()) world.disconnect();
-			const output = resolve(import.meta.dirname, "../../../../.local/seal-break-evidence");
+			const output = resolve(import.meta.dirname, "../../../../../.local/seal-break-evidence");
 			mkdirSync(output, { recursive: true });
 			writeFileSync(
 				resolve(output, "portable-tools-v1.json"),

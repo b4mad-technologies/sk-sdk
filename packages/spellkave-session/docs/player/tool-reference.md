@@ -12,7 +12,7 @@ otherwise).
 
 For the AUTHOR-facing verb surface (`spellkave_author_place`,
 `spellkave_place_entity`, `spellkave_place_actor`, `spellkave_define_behavior`, …), see
-[the world-author tool reference](../../spellkave-world-author/docs/tool-reference.md)
+[the world-author tool reference](../../../spellkave-world-author/docs/tool-reference.md)
 instead — a different registry, served to an authoring agent via
 `spellkave_docs`. This page covers the PLAYER perceive/act surface and the
 general/operator registry it's carved from, neither of which is served
@@ -20,9 +20,9 @@ through a docs-lookup tool today, so read this page as plain repo-browsable
 markdown.
 
 For the PLAYER role's own calling PATTERN (summary → list/targets → detail →
-action), see [`../README.md`](../README.md).
+action), see [`README.md`](README.md).
 
-## 1. Full registry — `spellkaveToolDefinitions` (`@spellkave/tool-player`)
+## 1. Full registry — `spellkaveToolDefinitions` (`@spellkave/session/player`)
 
 Every tool `createSpellkaveTools(context)` can register (issue #1380's single
 registration point). Entries marked **PLAYER-facing** also belong to the

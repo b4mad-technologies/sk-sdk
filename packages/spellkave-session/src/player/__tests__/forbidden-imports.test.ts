@@ -4,13 +4,14 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const sourceRoot = join(packageRoot, "src");
+const sourceRoot = join(packageRoot, "player");
 const forbidden = [
 	"node:",
 	"@spellkave/session",
 	"@spellkave/tool-authoring/node",
 	"@spellkave/companion-agent",
 	"@spellkave/mcp",
+	"@spellkave/player-mcp",
 	"@modelcontextprotocol/",
 	"@mariozechner/pi",
 	"@earendil-works/pi",
@@ -37,6 +38,7 @@ function importSpecifiers(source: string): string[] {
 describe("browser-safe production boundary", () => {
 	it("contains no Node, session, agent, or transport imports", () => {
 		const imports = productionSources(sourceRoot).flatMap(importSpecifiers);
+		expect(imports.some((specifier) => specifier.startsWith("../.."))).toBe(false);
 		for (const token of forbidden)
 			expect(imports.some((specifier) => specifier.includes(token))).toBe(false);
 	});

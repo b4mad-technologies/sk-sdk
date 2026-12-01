@@ -26,7 +26,7 @@ it("persona matrix preserves all task lenses and separates repository governance
 });
 it("PLAYER owns its loop and every named gameplay tool belongs to the canonical roster", () => {
 	const doc = getAuthoringDoc("player/workflows");
-	expect(doc?.source_path).toBe("packages/spellkave-tool-player/docs/player-loop.md");
+	expect(doc?.source_path).toBe("packages/spellkave-session/docs/player/player-loop.md");
 	const names = [...(doc?.body ?? "").matchAll(/`(spellkave_[a-z_]+)`/g)].map((match) => match[1]);
 	for (const name of names)
 		if (name !== "spellkave_docs") expect(PLAYER_TOOL_NAMES).toContain(name);

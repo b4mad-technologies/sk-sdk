@@ -50,7 +50,7 @@ Use the offered instance-read and gameplay tools. Scoped reads admit only the
 caller’s current read depths and extents. Selecting a presence does not turn
 public docs into a world reader. Mutation, time control, steering and consent
 retain the feature's server checks; tool discovery is not an authorization grant.
-The [player loop](../../spellkave-tool-player/docs/player-loop.md) explains
+The [player loop](../../spellkave-session/docs/player/player-loop.md) explains
 ordinary observation, attempt and refusal recovery.
 
 ## Evidence and limits

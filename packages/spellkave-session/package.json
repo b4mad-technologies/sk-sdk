@@ -26,6 +26,10 @@
 		"./authoring": {
 			"types": "./src/authoring/index.ts",
 			"default": "./src/authoring/index.ts"
+		},
+		"./player": {
+			"types": "./src/player/index.ts",
+			"default": "./src/player/index.ts"
 		}
 	},
 	"files": [
@@ -38,16 +42,18 @@
 		"dev": "tsc --watch",
 		"test": "vitest run",
 		"test:live": "vitest run --config vitest.live.config.ts",
-		"test:browser-gate": "node scripts/check-browser-resolution.mjs",
+		"test:browser-gate": "node scripts/check-browser-resolution.mjs && node scripts/check-player-browser-resolution.mjs",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/sdk": "workspace:*",
-		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
-		"@spellkave/tool-player": "workspace:*",
-		"@spellkave/world-author": "workspace:*"
+		"@spellkave/tool-contracts": "workspace:*",
+		"@spellkave/world-author": "workspace:*",
+		"@spellkave/world-events": "workspace:*",
+		"@spellkave/world-map": "workspace:*",
+		"typebox": "1.1.38"
 	},
 	"peerDependencies": {
 		"typebox": "*"

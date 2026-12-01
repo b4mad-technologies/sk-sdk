@@ -8,7 +8,7 @@ const forbiddenGlobals = {
 };
 
 const result = await build({
-	entryPoints: ["src/index.ts"],
+	stdin: { contents: 'export * from "@spellkave/session/player";', resolveDir: process.cwd() },
 	bundle: true,
 	platform: "browser",
 	format: "esm",
@@ -16,7 +16,9 @@ const result = await build({
 	metafile: true,
 });
 const forbidden = Object.keys(result.metafile.inputs).filter((path) =>
-	/(^|\/)(node:|node-adapter|spellkave-session|companion-agent|tool-node)(\/|$)/.test(path),
+	/(^|\/)(node:|node-adapter|companion-agent)(\/|$)/.test(path) ||
+	/(^|\/)src\/node\//.test(path) ||
+	/^src\/(?!player\/)/.test(path),
 );
 if (forbidden.length > 0) throw new Error(`browser bundle reaches forbidden inputs: ${forbidden.join(", ")}`);
 
@@ -28,7 +30,7 @@ function productionSources(directory) {
 	});
 }
 
-for (const path of productionSources("src")) {
+for (const path of productionSources("src/player")) {
 	const transformed = await transform(readFileSync(path, "utf8"), {
 		loader: "ts",
 		define: forbiddenGlobals,
@@ -40,4 +42,4 @@ for (const path of productionSources("src")) {
 	}
 }
 
-console.log("tool-player browser resolution: ok");
+console.log("session/player browser resolution: ok");

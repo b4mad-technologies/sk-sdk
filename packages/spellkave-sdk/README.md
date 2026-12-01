@@ -97,7 +97,7 @@ A deferred reaction admission may return only a Predicate receipt. Ending that
 observation promptly lets the caller answer the pending reaction; waiting for
 a terminal Affordance here can prevent that continuation from being answered.
 The portable consumer regression is
-[AUTH-48-01](../spellkave-tool-player/src/__tests__/seal-break.local-node.test.ts).
+[AUTH-48-01](../spellkave-session/src/player/__tests__/seal-break.local-node.test.ts).
 
 This tightens observation only: argument/reducer signatures and result variants
 stay compatible, server authority and persistent state are preserved, and no

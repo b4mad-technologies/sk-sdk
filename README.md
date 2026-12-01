@@ -54,7 +54,7 @@ also ships its Markdown authoring docs, readable through the
 
 | Packages used directly by sk-content | Runtime dependencies shipped alongside them |
 | --- | --- |
-| `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-authoring/node`, `@spellkave/world-author`, `@spellkave/world-map` | `@spellkave/tool-contracts`, `@spellkave/tool-player`, `@spellkave/tool-contracts/runtime`, `@spellkave/world-events` |
+| `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-authoring/node`, `@spellkave/world-author`, `@spellkave/world-map` | `@spellkave/tool-contracts`, `@spellkave/session/player`, `@spellkave/tool-contracts/runtime`, `@spellkave/world-events` |
 
 The SDK npm workflow builds and tests the workspace on pull requests and
 pushes. It installs each package separately in an empty project, using a

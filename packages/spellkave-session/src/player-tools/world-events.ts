@@ -1,6 +1,6 @@
 // sk-dms.16 — the hand-play player's EAR.
 //
-// The world already pushes: `@spellkave/tool-player`'s `push-events.ts`
+// The world already pushes: `@spellkave/session/player`'s `push-events.ts`
 // turns changes in the connected actor's own perception-gated views into a
 // closed `WorldEvent` union (ADR-0093 D-2) — session lifecycle, turn
 // transitions, damage taken, reaction windows, new advancements, and speech
@@ -54,7 +54,7 @@
 // headless"). An interactive session (one long-lived process) does not have
 // this gap today.
 
-import type { WorldEvent, WorldEventBuilder } from "@spellkave/tool-player";
+import type { WorldEvent, WorldEventBuilder } from "@spellkave/session/player";
 import { renderWorldEventLine } from "@spellkave/tool-contracts/runtime";
 
 export interface WorldEventFeedDeps {
