@@ -92,14 +92,7 @@
 					"x-source": "derived"
 				},
 				"outcome": {
-					"anyOf": [
-						{
-							"const": "accepted"
-						},
-						{
-							"const": "unobserved"
-						}
-					],
+					"const": "accepted",
 					"x-source": "derived"
 				},
 				"observation": {

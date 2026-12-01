@@ -675,20 +675,6 @@
 		},
 		{
 			"tool": "act-player-result",
-			"field": "happened.properties.outcome.anyOf",
-			"to": [
-				{
-					"const": "accepted"
-				},
-				{
-					"const": "unobserved"
-				}
-			],
-			"reason": "Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.",
-			"acknowledgedAt": "2026-12-01T22:11:01.538Z"
-		},
-		{
-			"tool": "act-player-result",
 			"field": "quiet.required.outcome",
 			"from": false,
 			"to": true,
