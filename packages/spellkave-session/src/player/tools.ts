@@ -3223,11 +3223,8 @@ const sessionOpenToolDef = defineTool({
 		// `SpellkaveActorContext.actorClient` (it opens a NEW session, so there is
 		// no existing session-scoped client method to prefer) — always the bare
 		// reducer callback.
-		if (act.callRSessionOpen === undefined) {
-			throw new Error("spellkave_session_open is not configured");
-		}
 		const client = createActorClient(currentDb(context), actorId, {
-			rSessionOpen: act.callRSessionOpen,
+			rSessionOpen: act.callRSessionOpen ?? notConfigured(SPELLKAVE_SESSION_OPEN_TOOL),
 		});
 		return toolResult({
 			session: await client.sessionOpen(params.session_def_id, params.participants_csv ?? ""),
@@ -3314,7 +3311,7 @@ const endTurnToolDef = defineTool({
 		// had to inspect `advance.status` with zero signal anything could fail.
 		return toolResult({
 			receipt: {
-				status: accepted ? ("dispatched" as const) : ("rejected" as const),
+				status: advance.status === "rejected" ? ("rejected" as const) : ("dispatched" as const),
 				outcome: actOutcome(advance.status),
 				...(advance.status === "rejected" && advance.host_code !== undefined
 					? { host_code: advance.host_code } : {}),
@@ -3442,11 +3439,8 @@ const wakeUpToolDef = defineTool({
 		const { act, actorId } = requireActorId(context);
 		// No host ActorClient carries a bindable `wakeUp` in
 		// `SpellkaveActorContext.actorClient` — always the bare reducer callback.
-		if (act.callRActorWakeUp === undefined) {
-			throw new Error("spellkave_wake_up is not configured");
-		}
 		const client = createActorClient(currentDb(context), actorId, {
-			rActorWakeUp: act.callRActorWakeUp,
+			rActorWakeUp: act.callRActorWakeUp ?? notConfigured(SPELLKAVE_WAKE_UP_TOOL),
 		});
 		return toolResult({ wake_up: await client.wakeUp() });
 	},
