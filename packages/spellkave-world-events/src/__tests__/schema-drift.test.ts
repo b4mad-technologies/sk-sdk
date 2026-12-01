@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
@@ -31,10 +31,12 @@ it("puts the existing contract field reference alongside the SDK reference pages
 
 it("indexes nested fields and their full server provenance in the terms page", () => {
 	const terms = readFileSync(new URL("../../../../docs/reference/terms.md", import.meta.url), "utf8");
-	expect(terms).toContain("## `tags`");
-	expect(terms).toContain(
-		"| [`ManipulationObservedTarget`](../../packages/spellkave-tool-contracts/schemas/manipulation-target-row.json) (`tags[]`) | `server:visible_entity_tag.tag`, `server:entity_definition_tag.tag` |",
-	);
+	const rows = terms.split("\n").filter((line) => line.startsWith("| `tags` |"));
+	expect(rows).toHaveLength(1);
+	expect(rows[0]).toContain("`server:entity_definition_tag.tag`, `server:visible_entity_tag.tag`");
+	expect(rows[0]).toContain("tags[] (server:visible_entity_tag.tag, server:entity_definition_tag.tag)");
+	expect(rows[0]).toContain("Derived: [`ManipulationObservedTarget`]");
+	expect(terms).not.toContain("| `^.*$` |");
 });
 
 it("keeps browser and default declarations on one page per export key", () => {
@@ -49,7 +51,11 @@ it("keeps browser and default declarations on one page per export key", () => {
 
 it("distinguishes removed contract fields from boolean schema values", () => {
 	const migration = readFileSync(new URL("../../../../docs/reference/migration.md", import.meta.url), "utf8");
-	expect(migration).toContain("### `spellkave_communicate` · `parameters.properties.target_id`");
+	const row = migration.split("\n").find((line) => line.startsWith("| `spellkave_communicate` |"));
+	expect(row).toContain("Rename `target_id` to `target_ref`");
+	expect(row).toContain("Rename `speech_act_id` to `action_id`");
+	expect(row).toContain("Supply `target_ref`, `action_id` (now required)");
+	expect(migration).toContain("<details>\n<summary><code>spellkave_communicate</code> · <code>parameters.properties.target_id</code></summary>");
 	expect(migration).toContain("**After** Absent.");
 	expect(migration).toContain("**Before** `false`");
 });
@@ -64,4 +70,32 @@ it("lists every tool exactly once per player or DM roster", () => {
 		const names = [...tools.matchAll(new RegExp(`^### (\\w+) \\(${role}\\)$`, "gm"))].map(([, name]) => name);
 		expect(names).toEqual(rosters[role]);
 	}
+});
+
+it("records a migration for every removed package from the npm package list", async ({ skip }) => {
+	const root = new URL("../../../../", import.meta.url);
+	const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+	if (git("rev-parse", "--is-shallow-repository") === "true") {
+		skip("npm package history requires a full checkout");
+		return;
+	}
+
+	const firstRelease = "01854635d7600c1af78812298c128eef96bea388"; // v0.1.0
+	const list = "scripts/lib/sdk-npm-packages.mjs";
+	const revisions = [firstRelease, ...git("log", "--format=%H", `${firstRelease}..HEAD`, "--", list).split("\n")];
+	const formerPackages = new Set<string>();
+	for (const revision of revisions.filter(Boolean)) {
+		const manifestList = git("show", `${revision}:${list}`);
+		const module = await import(`data:text/javascript;base64,${Buffer.from(manifestList).toString("base64")}`);
+		for (const name of module.sdkNpmPackages) {
+			if (!existsSync(new URL(`packages/spellkave-${name}/package.json`, root))) {
+				formerPackages.add(`@spellkave/${name}`);
+			}
+		}
+	}
+
+	const { imports } = JSON.parse(readFileSync(new URL("scripts/lib/reference-import-moves.json", root), "utf8"));
+	const documented = imports.map(([from]: [string, string[]]) => from);
+	expect(formerPackages.size).toBeGreaterThan(0);
+	expect(documented).toEqual(expect.arrayContaining([...formerPackages]));
 });

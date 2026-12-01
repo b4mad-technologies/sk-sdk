@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { contractFieldsPage, generatedFiles, publicDescription } from "../generate-contract-schemas.ts";
 import { TOOL_CONTRACTS, TOOL_ROLE_ROSTERS } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
 import acknowledgements from "../../packages/spellkave-tool-contracts/src/tool-contracts.breaking-acknowledged.json" with { type: "json" };
@@ -44,62 +45,160 @@ function playerToolsPage(schemas) {
 
 function termsPage(schemas) {
   const terms = new Map();
-  for (const { schema, title, file } of schemas) visit(schema, title, "", file);
-  function visit(node, context, path, file, term) {
+  for (const { schema, title, file } of schemas) visit(schema, { title, file }, "", "");
+  function visit(node, schema, context, path, term) {
     if (term && node["x-source"] !== undefined) {
-      const sources = [node["x-source"]].flat().map(code).join(", ");
-      const usages = terms.get(term) ?? new Map();
-      const usage = `[${code(context)}](../../${file})${path ? ` (${code(path)})` : ""}`;
-      usages.set(usage, sources);
+      const usages = terms.get(term) ?? [];
+      usages.push({ ...schema, context, path, sources: [node["x-source"]].flat() });
       terms.set(term, usages);
     }
     for (const [name, field] of Object.entries(node.properties ?? {})) {
-      visit(field, context, path ? `${path}.${name}` : name, file, name);
-    }
-    for (const [pattern, field] of Object.entries(node.patternProperties ?? {})) {
-      visit(field, context, `${path}{${pattern}}`, file, pattern);
+      visit(field, schema, context, path ? `${path}.${name}` : name, name);
     }
     if (typeof node.additionalProperties === "object") {
-      visit(node.additionalProperties, context, `${path}{*}`, file, term);
+      visit(node.additionalProperties, schema, context, `${path}{*}`, term);
     }
-    if (node.items) visit(node.items, context, `${path}[]`, file, term);
-    node.prefixItems?.forEach((item, index) => visit(item, context, `${path}[${index}]`, file, term));
+    if (node.items) visit(node.items, schema, context, `${path}[]`, term);
+    node.prefixItems?.forEach((item, index) => visit(item, schema, context, `${path}[${index}]`, term));
     for (const variant of [...node.oneOf ?? [], ...node.anyOf ?? [], ...node.allOf ?? []]) {
       const kind = variant.properties?.kind?.const;
-      visit(variant, typeof kind === "string" ? `${context} / ${kind}` : context, path, file);
+      const location = typeof kind === "string" ? [context, kind].filter(Boolean).join(" / ") : context;
+      visit(variant, schema, location, path);
+    }
+  }
+
+  function usageLinks(usages) {
+    const links = [...Map.groupBy(usages, ({ file }) => file)].map(([file, entries]) => {
+      const locations = new Set(entries.map(({ context, path, sources }) =>
+        `${[context, path].filter(Boolean).join(" / ")} (${sources.join(", ")})`));
+      const tooltip = [...locations].join("; ").replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("|", "&#124;");
+      return `[${code(entries[0].title)}](../../${file} "${tooltip}")`;
+    });
+    const visible = links.slice(0, 5).join(", ");
+    const more = links.slice(5);
+    return more.length
+      ? `${visible}<details><summary>${more.length} more schemas</summary>${more.join(", ")}</details>`
+      : visible;
+  }
+
+  const serverRows = [];
+  const derivedRows = [];
+  for (const term of [...terms.keys()].sort()) {
+    const usages = terms.get(term);
+    const server = usages.filter(({ sources }) => sources.some((source) => source.startsWith("server:")));
+    const derived = usages.filter(({ sources }) => sources.includes("derived"));
+    if (server.length) {
+      const sources = [...new Set(server.flatMap(({ sources }) => sources.filter((source) => source.startsWith("server:"))))].sort();
+      const mixed = derived.length ? ` · Derived: ${usageLinks(derived)}` : "";
+      serverRows.push(`| ${code(term)} | ${sources.map(code).join(", ")} | ${usageLinks(server)}${mixed} |`);
+    } else {
+      derivedRows.push(`| ${code(term)} | ${usageLinks(derived)} |`);
     }
   }
 
   return [
     "# Contract terms", "", generated(`${schemaSources} and their x-source annotations`), "",
-    "`server:` identifies a server column or reducer argument. `derived` identifies an SDK-owned value.", "",
-    ...[...terms.keys()].sort().flatMap((term) => [
-      `## ${code(term)}`, "", "| Used in | Source |", "| --- | --- |",
-      ...[...terms.get(term)].map(([usage, sources]) => `| ${usage} | ${sources} |`), "",
-    ]),
+    "Each link opens the schema. Its tooltip names the field paths and their sources.", "",
+    "## Server fields", "",
+    "`server:` identifies a server column or reducer argument. Some names also occur in SDK-derived fields.", "",
+    "| Term | Server source(s) | Used in |", "| --- | --- | --- |", ...serverRows, "",
+    "## SDK-derived fields", "",
+    "| Term | Used in |", "| --- | --- |", ...derivedRows, "",
   ].join("\n");
 }
 
-function migrationPage() {
+function migrationPage(schemas) {
+  const changes = Map.groupBy(acknowledgements.entries, ({ tool }) => tool);
+  const toolSchemas = new Map(schemas.map(({ title, schema }) => [title, schema]));
+  const renames = Map.groupBy(importMoves.parameterRenames, ([tool]) => tool);
+  for (const [tool, fields] of renames) {
+    const properties = toolSchemas.get(tool)?.properties ?? {};
+    const removed = changes.get(tool)?.filter(({ field, to }) =>
+      field.startsWith("parameters.properties.") && to == null) ?? [];
+    const oldNames = new Set();
+    const newNames = new Set();
+    for (const [, oldName, newName] of fields) {
+      const previous = removed.find(({ field }) => field === `parameters.properties.${oldName}`)?.from;
+      const next = properties[newName];
+      const sameDescription = Object.values(properties).some(({ description }) =>
+        previous?.description && description === previous.description);
+      const shape = ({ description, "x-source": source, ...constraints }) => constraints;
+      if (!previous || !next || Object.hasOwn(properties, oldName) ||
+          oldNames.has(oldName) || newNames.has(newName) ||
+          !isDeepStrictEqual(shape(previous), shape(next)) ||
+          (sameDescription && previous.description !== next.description)) {
+        throw new Error(`Invalid parameter rename for ${tool}: ${oldName} → ${newName}. Check the acknowledged removal and current schema.`);
+      }
+      oldNames.add(oldName);
+      newNames.add(newName);
+    }
+  }
+
+  function summarize(tool, entries) {
+    if (entries.some(({ field, to }) => field === "<tool>" && to == null)) {
+      return "Stop calling this removed tool.";
+    }
+    const fields = renames.get(tool) ?? [];
+    const actions = new Set(fields.map(([, from, to]) => `Rename ${code(from)} to ${code(to)}`));
+    const unionPaths = new Set(entries.filter(({ field }) => field.endsWith(".anyOf")).map(({ field }) => field.slice(0, -6)));
+    const union = (variants) => variants.map(({ type, const: literal }) => code(literal === undefined ? type : JSON.stringify(literal))).join(" or ");
+    const required = [];
+    const removed = [];
+
+    for (const { field, from, to, reason } of entries) {
+      const path = field.replace(/^parameters\./, "").replace(/(^|\.)properties\./g, "$1").replaceAll(".items", "[]");
+      if (field.startsWith("roles.") && to == null) {
+        const roles = TOOL_CONTRACTS.find(({ name }) => name === tool)?.roles ?? [];
+        actions.add(roles.length ? `Call from ${roles.map(code).join(" or ")}` : `Remove from the ${code(from)} roster`);
+      } else if (path.startsWith("required.") && from === false && to === true) {
+        required.push(code(path.slice("required.".length)));
+      } else if (field.startsWith("parameters.properties.") && !path.includes(".") && to == null) {
+        if (!fields.some(([, oldName]) => oldName === path)) removed.push(code(path));
+      } else if (field.endsWith(".type") && typeof to === "string") {
+        actions.add(`Use ${code(to)} instead of ${code(from)} for ${code(path.slice(0, -5))}`);
+      } else if (field.endsWith(".type") && unionPaths.has(field.slice(0, -5))) {
+        // The replacement union is documented in its own acknowledgement.
+      } else if (field.endsWith(".anyOf") && Array.isArray(to)) {
+        const name = code(path.slice(0, -6));
+        if (from && union(from) === union(to)) actions.add(publicDescription(reason).replace(/\.$/, ""));
+        else actions.add(from
+          ? `Read ${name} as ${union(to)} instead of ${union(from)}`
+          : `Accept ${union(to)} for ${name}`);
+      } else if (field.endsWith(".minimum") && typeof to === "number") {
+        actions.add(`Use ${code(path.slice(0, -8))} ≥ ${code(String(to))}`);
+      } else if (field.endsWith(".minLength") && to === 1) {
+        actions.add(`Use a nonempty ${code(path.slice(0, -10))}`);
+      } else {
+        actions.add(publicDescription(reason).replace(/\.$/, ""));
+      }
+    }
+    if (required.length) actions.add(`Supply ${required.join(", ")} (now required)`);
+    if (removed.length) actions.add(`Remove ${removed.join(", ")}`);
+    return [...actions].join(". ") + ".";
+  }
+
   function renderValue(label, value) {
     if (value === undefined) return [`**${label}** Absent.`, ""];
     if (value !== null && typeof value === "object") return [`**${label}**`, "", "```json", JSON.stringify(value, null, 2), "```", ""];
     return [`**${label}** ${code(JSON.stringify(value))}`, ""];
   }
+  const escapeHtml = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   return [
     "# Migration", "",
-    generated(`scripts/lib/reference-import-moves.json and ${toolDirectory}/src/tool-contracts.breaking-acknowledged.json`), "",
+    generated(`scripts/lib/reference-import-moves.json, ${toolDirectory}/src/tool-contracts.breaking-acknowledged.json and ${schemaSources}`), "",
+    "## Contract changes", "",
+    "| Tool or contract | What to change |", "| --- | --- |",
+    ...[...changes].map(([tool, entries]) => `| ${code(tool)} | ${summarize(tool, entries)} |`), "",
     "## Import paths", "",
     "Where a former entry point covered several responsibilities, choose the current entry point that owns the API you use. See [ADR-0125](../../adr/0125-tool-package-graph-migration-contract.md#decision) for those responsibilities.", "",
     "| Former import | Current import |", "| --- | --- |",
-    ...importMoves.map(([from, to]) => `| ${code(from)} | ${to.map(code).join(", ") || "No direct public replacement"} |`), "",
-    "## Acknowledged contract changes", "",
-    "Paths identify changed schema fields or roster entries.", "",
+    ...importMoves.imports.map(([from, to]) => `| ${code(from)} | ${to.map(code).join(", ") || "No direct public replacement"} |`), "",
+    "## Acknowledgement details", "",
     ...acknowledgements.entries.flatMap(({ tool, field, from, to, reason }) => [
-      `### ${code(tool)} · ${code(field)}`, "",
+      "<details>", `<summary><code>${escapeHtml(tool)}</code> · <code>${escapeHtml(field)}</code></summary>`, "",
       ...renderValue("Before", from),
       ...renderValue("After", to),
-      publicDescription(reason), "",
+      publicDescription(reason), "", "</details>", "",
     ]),
   ].join("\n");
 }
@@ -116,6 +215,6 @@ export function contractReferencePages() {
     [prefix + "contracts.md", contractsPage(schemas, toolNames)],
     [prefix + "player-tools.md", playerToolsPage(schemas)],
     [prefix + "terms.md", termsPage(schemas)],
-    [prefix + "migration.md", migrationPage()],
+    [prefix + "migration.md", migrationPage(schemas)],
   ]);
 }
