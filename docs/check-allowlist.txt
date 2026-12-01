@@ -69,3 +69,4 @@ docs/guides/run-and-test/cli-workflows.md:timg # External image renderer used by
 docs/guides/run-and-test/cli-workflows.md:inspect # CLI file command defined in cli.ts.
 docs/guides/run-and-test/cli-workflows.md:lint # CLI file command defined in cli.ts.
 docs/guides/run-and-test/cli-workflows.md:tool_result # CLI JSONL record discriminator.
+docs/guides/run-and-test/cli-workflows.md:spire # Optional CLI plugin group with a TOON preference in cli.ts.
