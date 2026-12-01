@@ -28,6 +28,7 @@ export interface SessionMoveResult {
 	moveTemplateId: string;
 	session: SessionMoveSnapshot | null;
 	reason?: string;
+	host_code?: string;
 	lagWarning: boolean;
 	observedAtTick: bigint;
 }
@@ -75,10 +76,11 @@ export async function rSessionMoveWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			sessionId,
 			moveTemplateId,
 			session: result.snapshot,
-			reason: "r_session_move rejected by server",
+			reason: result.reason ?? "r_session_move rejected by server",
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,
 		};

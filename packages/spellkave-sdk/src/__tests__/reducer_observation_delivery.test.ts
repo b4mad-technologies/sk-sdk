@@ -1,5 +1,5 @@
 // keep-file(K2): control reducer and cache delivery independently to prove wakeups and cleanup without clock races.
-import { DisconnectedError } from "spacetimedb";
+import { DisconnectedError, InternalError, SenderError, UnknownCallResultError } from "spacetimedb";
 import { afterEach, expect, it, vi } from "vitest";
 import { observeReducerAttempt } from "../provenance";
 import type { SnapshotDb } from "../replay";
@@ -282,20 +282,25 @@ it("retains the exact refusal code when failure provenance arrives before the ca
 	});
 });
 
-it("reports transport loss without matching provenance as unobserved", async () => {
+it.each([
+	[new SenderError("the reducer refused"), "rejected"],
+	[new InternalError("the reducer failed"), "rejected"],
+	[new UnknownCallResultError(), "unobservable"],
+	[new Error("WebSocket closed while suspended"), "unobservable"],
+])("classifies binding error %s by its source", async (error, status) => {
 	const c = cache();
 	const result = await observeReducerAttempt({
 		db: () => c.db,
 		subjectId: "1",
 		invoke: async () => {
-			throw new Error("WebSocket closed while suspended");
+			throw error;
 		},
 		successPredicate: () => false,
 		collectSnapshot: () => null,
 		timeoutMs: 100,
 		pollMs: 5,
 	});
-	expect(result.status).toBe("unobservable");
+	expect(result.status).toBe(status);
 	expect(result).not.toHaveProperty("refusal_code");
 });
 
@@ -310,6 +315,6 @@ it("reports a binding refusal before dispatch as a local connection error", asyn
 		collectSnapshot: () => null,
 		timeoutMs: 100,
 		pollMs: 5,
-	})).rejects.toMatchObject({ name: "ReducerPreDispatchError", host_code: "not_connected" });
+	})).resolves.toMatchObject({ status: "rejected", host_code: "not_connected", provenance: null });
 	expect(c.count()).toBe(0);
 });

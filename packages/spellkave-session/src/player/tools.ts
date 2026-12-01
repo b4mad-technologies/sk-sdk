@@ -2095,6 +2095,8 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 			receipt: {
 				status: "dispatched",
 				outcome: actOutcome(presented.status),
+				...(presented.status === "rejected" && presented.host_code !== undefined
+					? { host_code: presented.host_code } : {}),
 				rev,
 				handle: params.handle,
 				// U2: PLAYER register — see slimActResultForPlayer's doc comment.
@@ -2142,6 +2144,7 @@ async function dispatchRawEdgeMove(
 		to_node: string;
 		observed_at_tick: string;
 		reason?: string;
+		host_code?: string;
 		failure_detail?: string | null;
 		provenance_id?: string;
 	}>
@@ -2188,6 +2191,8 @@ async function dispatchRawEdgeMove(
 		return toolResult({
 			status: result.status,
 			outcome: actOutcome(result.status),
+			...(result.status === "rejected" && result.host_code !== undefined
+				? { host_code: result.host_code } : {}),
 			...(slim.failure_kind === undefined ? {} : { failure_kind: slim.failure_kind }),
 			...(result.status === "rejected" && result.refusal_code !== undefined
 				? { refusal_code: result.refusal_code } : {}),
@@ -2442,6 +2447,8 @@ async function dispatchMovementByEdge(
 			verb_class: "movement" as const,
 			handle,
 			outcome: actOutcome(moveResult.status),
+			...(moveResult.status === "rejected" && moveResult.host_code !== undefined
+				? { host_code: moveResult.host_code } : {}),
 			...(slimMove.provenance_id !== undefined ? { provenance_id: slimMove.provenance_id } : {}),
 			move: slimMove,
 		},
@@ -2849,6 +2856,8 @@ async function dispatchManipulationForPlayer(
 			status: "dispatched" as const,
 			verb_class: "manipulate",
 			outcome: actOutcome(manipulateResult.status),
+			...(manipulateResult.status === "rejected" && manipulateResult.host_code !== undefined
+				? { host_code: manipulateResult.host_code } : {}),
 			...(slimmedManipulate.provenance_id !== undefined
 				? { provenance_id: slimmedManipulate.provenance_id }
 				: {}),
@@ -3150,6 +3159,8 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 				status: "dispatched" as const,
 				verb_class: "communicate",
 				outcome: actOutcome(communicateResult.status),
+				...(communicateResult.status === "rejected" && communicateResult.host_code !== undefined
+					? { host_code: communicateResult.host_code } : {}),
 				communicate: { ...slimActResultForPlayer(communicateResult), ...ignoredArgs },
 				...nextPrompt,
 			},
@@ -3193,6 +3204,8 @@ const senseToolDef = defineTool({
 				status: "dispatched" as const,
 				verb_class: "sensing",
 				outcome: actOutcome(senseResult.status),
+				...(senseResult.status === "rejected" && senseResult.host_code !== undefined
+					? { host_code: senseResult.host_code } : {}),
 				sense: slimActResultForPlayer(senseResult),
 			},
 			...buildObservation(accepted, observation, "This action has no narrative of its own."),
@@ -3302,9 +3315,7 @@ const endTurnToolDef = defineTool({
 		return toolResult({
 			receipt: {
 				status: accepted ? ("dispatched" as const) : ("rejected" as const),
-				outcome: advance.status === "rejected" && advance.unobserved
-					? "unobserved"
-					: actOutcome(advance.status),
+				outcome: actOutcome(advance.status),
 				...(advance.status === "rejected" && advance.host_code !== undefined
 					? { host_code: advance.host_code } : {}),
 				advance,

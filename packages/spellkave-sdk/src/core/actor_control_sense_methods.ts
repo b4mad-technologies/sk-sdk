@@ -1,4 +1,5 @@
 import type { SnapshotDb } from "../connection";
+import { ReducerPreDispatchError } from "../provenance";
 import type { ActorClientReducers } from "./actor_control_source";
 import type { EntityId } from "./ids";
 import type { ProvenanceRingBuffer } from "./provenance_buffer";
@@ -28,13 +29,13 @@ export function createActorClientSenseMethods(context: ActorSenseMethodContext) 
 		context.options?.rSense ??
 		context.reducers?.rSense ??
 		(async () => {
-			throw new Error("rSense reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rSense reducer is not configured");
 		});
 	const rInscribeTrace: RInscribeTraceFn =
 		context.options?.rInscribeTrace ??
 		context.reducers?.rInscribeTrace ??
 		(async () => {
-			throw new Error("rInscribeTrace reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rInscribeTrace reducer is not configured");
 		});
 
 	return {

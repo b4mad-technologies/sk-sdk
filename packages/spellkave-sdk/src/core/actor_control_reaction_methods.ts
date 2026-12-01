@@ -1,4 +1,5 @@
 import type { SnapshotDb } from "../connection";
+import { ReducerPreDispatchError } from "../provenance";
 import type { ActorClientReducers } from "./actor_control_source";
 import type { EntityId } from "./ids";
 import type { ProvenanceRingBuffer } from "./provenance_buffer";
@@ -26,19 +27,19 @@ export function createActorClientReactionMethods(context: ActorReactionMethodCon
 		context.options?.rReact ??
 		context.reducers?.rReact ??
 		(async () => {
-			throw new Error("rReact reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rReact reducer is not configured");
 		});
 	const rReleaseClaim =
 		context.options?.rReleaseClaim ??
 		context.reducers?.rReleaseClaim ??
 		(async () => {
-			throw new Error("rReleaseClaim reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rReleaseClaim reducer is not configured");
 		});
 	const rActorWakeUp =
 		context.options?.rActorWakeUp ??
 		context.reducers?.rActorWakeUp ??
 		(async () => {
-			throw new Error("rActorWakeUp reducer is not configured");
+			throw new ReducerPreDispatchError("not_configured", "rActorWakeUp reducer is not configured");
 		});
 
 	return {

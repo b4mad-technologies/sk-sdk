@@ -48,11 +48,12 @@ export async function rSenseWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			query_kind: queryKind,
 			visibility_class: visibilityClass,
-			reason: "r_sense rejected by server",
+			reason: result.reason ?? "r_sense rejected by server",
 			provenance: result.provenance ?? undefined,
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,

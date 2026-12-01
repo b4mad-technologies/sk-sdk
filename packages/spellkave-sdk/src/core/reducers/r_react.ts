@@ -104,12 +104,13 @@ export async function rReactWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
 			actor_id: actorId,
 			pending_id: pendingId,
 			response_intent: responseIntent,
 			...selectedDrawIndexField,
-			reason: "r_react rejected by server",
+			reason: result.reason ?? "r_react rejected by server",
 			provenance: result.provenance ?? undefined,
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,

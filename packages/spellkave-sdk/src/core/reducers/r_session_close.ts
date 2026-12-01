@@ -29,6 +29,7 @@ export interface SessionCloseResult {
 	outcome: string;
 	session?: SessionCloseSnapshot;
 	reason?: string;
+	host_code?: string;
 	lagWarning: boolean;
 	observedAtTick: bigint;
 }
@@ -89,10 +90,11 @@ export async function rSessionCloseWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			sessionId,
 			outcome,
 			session: result.snapshot ?? undefined,
-			reason: "r_session_close rejected by server",
+			reason: result.reason ?? "r_session_close rejected by server",
 			lagWarning: result.lagWarning,
 			observedAtTick: result.observedAtTick,
 		};

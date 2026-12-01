@@ -34,7 +34,7 @@ export type ActPlayerResult =
 	  }
 	| {
 			kind: "happened";
-			outcome: "accepted" | "unobserved";
+			outcome: "accepted";
 			observation: string | null;
 			spoken_by_player: string | null;
 			reply: { speaker_name: string | null; text: string } | null;
@@ -116,7 +116,7 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 		const outcome = receipt.outcome;
 		if (outcome === "rejected" || outcome === "unobserved") {
 			const verb = nestedVerb(receipt);
-			const hostCode = outcome === "rejected" ? nonEmptyString(receipt.host_code) : null;
+			const hostCode = outcome === "rejected" ? nonEmptyString(receipt.host_code) ?? nonEmptyString(verb?.host_code) : null;
 			const serverRejected = outcome === "rejected" && hostCode === null;
 			const failureKind = serverRejected ? nonEmptyString(verb?.failure_kind) : null;
 			const refusalCode = serverRejected ? nonEmptyString(verb?.refusal_code) : null;
@@ -132,7 +132,7 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 			};
 		}
 		if (outcome === "travelling") {
-			return { kind: "happened", outcome: "unobserved", ...happenedFields(details, receipt) };
+			return { kind: "happened", outcome: "accepted", ...happenedFields(details, receipt) };
 		}
 		if (outcome === "accepted") {
 			const fields = happenedFields(details, receipt);

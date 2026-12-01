@@ -404,5 +404,5 @@ it("keeps the terminal outcome and each server code independent of derived prose
 	});
 	expect(classifyActResult({
 		receipt: { status: "dispatched", outcome: "travelling" },
-	})).toHaveProperty("outcome", "unobserved");
+	})).toHaveProperty("outcome", "accepted");
 });

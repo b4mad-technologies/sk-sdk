@@ -1,4 +1,3 @@
-import { DisconnectedError } from "spacetimedb";
 // Read-first SDK reader surface for evaluation_provenance rows.
 //
 // Reads from the live SpacetimeDB subscription cache. Never calls reducers.
@@ -7,6 +6,7 @@ import { DisconnectedError } from "spacetimedb";
 //
 // iter() output is camelCase per the generated bindings; no snake_case fallback.
 
+import { DisconnectedError, InternalError, SenderError, UnknownCallResultError } from "spacetimedb";
 import type { EvaluationProvenanceRow } from "./binding_rows";
 import type { ProvenanceRingBuffer } from "./core/provenance_buffer";
 import type { TickIntervalEstimator } from "./core/tick_cadence";
@@ -26,6 +26,8 @@ export interface ReducerAttemptResult<T> {
 		| "unobserved_no_provenance"
 		| "unobservable";
 	refusal_code?: string;
+	host_code?: string;
+	reason?: string;
 	snapshot: T | null;
 	provenance: ProvenanceRow | null;
 	lagWarning: boolean;
@@ -40,13 +42,6 @@ export class ReducerPreDispatchError extends Error {
 	}
 }
 
-export function reducerPreDispatchError(error: unknown): ReducerPreDispatchError | undefined {
-	if (error instanceof ReducerPreDispatchError) return error;
-	if (error instanceof DisconnectedError) {
-		return new ReducerPreDispatchError("not_connected", error.message, { cause: error });
-	}
-}
-
 /** Reads the structured refusal emitted in a reducer's rejected promise. */
 export function reducerRefusalCode(error: unknown): string | undefined {
 	if (!(error instanceof Error)) return undefined;
@@ -58,6 +53,25 @@ export function reducerRefusalCode(error: unknown): string | undefined {
 	} catch {
 		// Local and transport errors may have plain-text messages.
 	}
+	return undefined;
+}
+
+/** Classify a callback verdict using the binding's error types and the server envelope. */
+export function reducerRejection(error: unknown): {
+	refusal_code?: string;
+	host_code?: string;
+	reason?: string;
+} | undefined {
+	if (error instanceof ReducerPreDispatchError) {
+		return { host_code: error.host_code, reason: error.message };
+	}
+	if (error instanceof DisconnectedError) {
+		return { host_code: "not_connected", reason: error.message };
+	}
+	if (error instanceof UnknownCallResultError) return undefined;
+	const code = reducerRefusalCode(error);
+	if (code !== undefined) return { refusal_code: code };
+	if (error instanceof SenderError || error instanceof InternalError) return {};
 	return undefined;
 }
 
@@ -271,9 +285,8 @@ export async function observeReducerAttempt<T>(
 	}
 	addSpanEvent("baseline_captured", { "spellkave.baseline_count": baselineIds.size });
 	let invokeFailed = false;
-	let preDispatchError: ReducerPreDispatchError | undefined;
+	let rejection: ReturnType<typeof reducerRejection>;
 	let failedProvenance: ProvenanceRow | null = null;
-	let refusalCode: string | undefined;
 	let invokeSettled = false;
 	let pollCount = 0;
 	let lastObservedProvenanceId: string | undefined;
@@ -316,9 +329,9 @@ export async function observeReducerAttempt<T>(
 	function rejected(provenance: ProvenanceRow | null): ReducerAttemptResult<T> {
 		return complete({
 			status: "rejected",
-			snapshot: collectSnapshot(db()),
-			provenance,
-			...(refusalCode === undefined ? {} : { refusal_code: refusalCode }),
+			snapshot: rejection?.host_code === undefined ? collectSnapshot(db()) : null,
+			provenance: rejection?.host_code === undefined ? provenance : null,
+			...rejection,
 			lagWarning: false,
 			observedAtTick: currentWorldTickOrZero(db()),
 		});
@@ -336,8 +349,7 @@ export async function observeReducerAttempt<T>(
 			})
 			.catch((error: unknown) => {
 				if (Date.now() <= endAt) {
-					preDispatchError = reducerPreDispatchError(error);
-					refusalCode = reducerRefusalCode(error);
+					rejection = reducerRejection(error);
 					invokeFailed = true;
 				}
 			})
@@ -349,12 +361,11 @@ export async function observeReducerAttempt<T>(
 		while (Date.now() <= endAt) {
 			const seen = wakeups.revision;
 			pollCount += 1;
-			if (preDispatchError) throw preDispatchError;
 			const rows = readAttemptProvenance(baselineIds);
 			const latest = rows[rows.length - 1] ?? null;
 			recordProvenance(latest);
 			if (latest && isFailureStatus(latest.status)) failedProvenance = latest;
-			if (refusalCode !== undefined) return rejected(failedProvenance ?? latest);
+			if (rejection !== undefined) return rejected(failedProvenance ?? latest);
 			if (failedProvenance) {
 				if (invokeSettled || Date.now() >= endAt) return rejected(failedProvenance);
 				await wakeups.wait(seen, endAt - Date.now(), pollMs);
@@ -399,12 +410,11 @@ export async function observeReducerAttempt<T>(
 		//   visible to this identity within the observation window.
 		// - `unobserved_no_provenance` ≡ rows arrived but none reached a
 		//   success/failure status (caller has signal but not resolution).
-		if (preDispatchError) throw preDispatchError;
 		const rows = readAttemptProvenance(baselineIds);
 		const latest = rows[rows.length - 1] ?? null;
 		recordProvenance(latest);
 		if (latest && isFailureStatus(latest.status)) failedProvenance = latest;
-		if (failedProvenance || refusalCode !== undefined) return rejected(failedProvenance ?? latest);
+		if (failedProvenance || rejection !== undefined) return rejected(failedProvenance ?? latest);
 
 		if (successOnProvenance === true && latest && isSuccessStatus(latest.status)) {
 			return complete({
