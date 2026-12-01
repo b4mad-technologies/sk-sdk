@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { Type } from "typebox";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { SessionBinding } from "../../spellkave-session/src/binding.ts";
-import { sendSessionRequest } from "../../spellkave-session/src/node/client.ts";
+import type { SessionBinding } from "../../binding.ts";
+import { sendSessionRequest } from "../../node/client.ts";
 import {
 	DAEMON_REPLY_WINDOW_CAP_MS,
 	DEFAULT_IDLE_TIMEOUT_MS,
@@ -15,9 +15,9 @@ import {
 	resolveReplyWindowOptions,
 	SessionDispatcher,
 	serveDaemon,
-} from "../../spellkave-session/src/node/daemon.ts";
-import type { SessionRunObserver } from "../../spellkave-session/src/node/observability.ts";
-import type { Request } from "../../spellkave-session/src/node/protocol.ts";
+} from "../../node/daemon.ts";
+import type { SessionRunObserver } from "../../node/observability.ts";
+import type { Request } from "../../node/protocol.ts";
 
 const binding: SessionBinding = {
 	url: "http://127.0.0.1:3000",

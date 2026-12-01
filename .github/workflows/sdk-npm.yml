@@ -31,6 +31,7 @@ jobs:
           pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm test
+      - run: pnpm -r run test:browser-gate
       - name: Pack and test isolated npm installs
         id: pack
         shell: bash

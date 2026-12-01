@@ -50,7 +50,6 @@
 		"@spellkave/tool-player": "workspace:*",
 		"@spellkave/tool-runtime": "workspace:*",
 		"@spellkave/world-author": "workspace:*",
-		"@spellkave/world-map": "workspace:*",
 		"@spellkave/bindings": "2.1.0"
 	},
 	"peerDependencies": {

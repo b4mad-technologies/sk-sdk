@@ -4,7 +4,8 @@
 // curl; nothing under `src/` is imported. Scenarios share nothing (own ports,
 // own temp dir), so feature files run in parallel. Offline: no world, no
 // deployment, no credential, no outside network. The default `vitest run`
-// does not pick it up; scripts/ci/run-ci-js.sh runs it as its own step.
+// does not pick it up. Run it from the workspace with
+// `pnpm --filter @spellkave/player-mcp test:behaviour`.
 //
 // `pnpm guide` (`behaviour-docs guide`, from @spellkave/behaviour) turns the
 // last run into docs/guide.md and docs/scenarios.md.

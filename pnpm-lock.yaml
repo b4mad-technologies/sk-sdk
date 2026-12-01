@@ -124,9 +124,6 @@ importers:
       '@spellkave/behaviour':
         specifier: workspace:*
         version: link:../spellkave-behaviour
-      '@spellkave/bindings':
-        specifier: 2.1.0
-        version: 2.1.0
       '@spellkave/test-lab':
         specifier: workspace:*
         version: link:../spellkave-test-lab
@@ -344,9 +341,6 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
-      '@spellkave/world-map':
-        specifier: workspace:*
-        version: link:../spellkave-world-map
     devDependencies:
       '@spellkave/test-lab':
         specifier: workspace:*
@@ -360,24 +354,6 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.23.15
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-session-node-tests:
-    devDependencies:
-      '@spellkave/agent-observability':
-        specifier: workspace:*
-        version: link:../spellkave-agent-observability
-      '@spellkave/session':
-        specifier: workspace:*
-        version: link:../spellkave-session
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
       typebox:
         specifier: 1.1.38
         version: 1.1.38
@@ -406,28 +382,6 @@ importers:
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-tool-agent-adapter:
-    dependencies:
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
-      '@spellkave/tool-runtime':
-        specifier: workspace:*
-        version: link:../spellkave-tool-runtime
-    devDependencies:
-      '@earendil-works/pi-agent-core':
-        specifier: 1.5.2
-        version: 1.5.2(@aws-sdk/credential-provider-node@3.972.98)(@smithy/signature-v4@5.7.5)(ws@8.23.0)(zod@4.6.7)
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -487,9 +441,6 @@ importers:
       '@spellkave/tool-authoring':
         specifier: workspace:*
         version: link:../spellkave-tool-authoring
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
       '@spellkave/tool-runtime':
         specifier: workspace:*
         version: link:../spellkave-tool-runtime

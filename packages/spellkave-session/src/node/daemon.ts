@@ -353,7 +353,7 @@ export interface ServeDaemonOptions {
 /**
  * Bind `socketPath`, wire JSONL framing to a `SessionDispatcher`, and run the
  * idle-check loop. Takes an already-built tool list — the live-node-free
- * seam `@spellkave/session-node-tests` exercises with a fake registry.
+ * seam the offline Node tests exercise with a fake registry.
  */
 export function serveDaemon(options: ServeDaemonOptions): Promise<DaemonHandle> {
 	ensureParentDir(options.socketPath);

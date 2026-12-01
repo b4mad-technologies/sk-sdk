@@ -9,7 +9,7 @@ import {
 	JsonlFrameDecoder,
 	PROTOCOL_VERSION,
 	requestId,
-} from "../../spellkave-session/src/node/protocol.ts";
+} from "../../node/protocol.ts";
 
 describe("isRequest", () => {
 	it("accepts the control ops", () => {
