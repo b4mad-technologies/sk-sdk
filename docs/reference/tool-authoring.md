@@ -469,6 +469,501 @@ Entry point: `packages/spellkave-tool-authoring/src/browser.ts`
 - [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
 - [`writeRowsToolDef`](#export-writerowstooldef)
 
+## `@spellkave/tool-authoring/node`
+
+Entry point: `packages/spellkave-tool-authoring/src/node/index.ts`
+
+- [`ANNOTATE_PLACE_TOOL`](#export-annotate_place_tool)
+- [`APPLYSET_APPLY_TOOL`](#export-applyset_apply_tool)
+- [`APPLYSET_DEFINITION_TABLES`](#export-applyset_definition_tables)
+- [`APPLYSET_DIFF_TOOL`](#export-applyset_diff_tool)
+- [`APPLY_MANIFEST_DELTA_TOOL`](#export-apply_manifest_delta_tool)
+- [`ATTACH_MAP_LAYER_TOOL`](#export-attach_map_layer_tool)
+- [`AUTHORING_FACET_STEPS`](#export-authoring_facet_steps)
+- [`AUTHOR_CONNECTED_TOOL_NAMES`](#export-author_connected_tool_names)
+- [`AUTHOR_FACING_TOOL_NAMES`](#export-author_facing_tool_names)
+- [`AUTHOR_OFFLINE_TOOL_NAMES`](#export-author_offline_tool_names)
+- [`AUTHOR_PLACE_TOOL`](#export-author_place_tool)
+- [`ApplyBundleCall`](#export-applybundlecall)
+- [`ApplysetDefinitionTable`](#export-applysetdefinitiontable)
+- [`ApplysetPort`](#export-applysetport)
+- [`AuthorFacingBoundTool`](#export-authorfacingboundtool)
+- [`AuthorFacingToolDefinition`](#export-authorfacingtooldefinition)
+- [`AuthorFinding`](#export-authorfinding)
+- [`AuthorSnapshotDb`](#export-authorsnapshotdb)
+- [`AuthorTarget`](#export-authortarget)
+- [`AuthorTargetApplyResult`](#export-authortargetapplyresult)
+- [`AuthorTargetLookupFilter`](#export-authortargetlookupfilter)
+- [`AuthorTargetRef`](#export-authortargetref)
+- [`AuthorTargetRemoveResult`](#export-authortargetremoveresult)
+- [`AuthorToolContext`](#export-authortoolcontext)
+- [`AuthorToolResult`](#export-authortoolresult)
+- [`AuthorWorkspace`](#export-authorworkspace)
+- [`AuthoringFacetStep`](#export-authoringfacetstep)
+- [`BIND_ACTOR_TOOL`](#export-bind_actor_tool)
+- [`BIND_EDGE_AFFORDANCE_TOOL`](#export-bind_edge_affordance_tool)
+- [`CAN_I_TOOL`](#export-can_i_tool)
+- [`CanIPort`](#export-caniport)
+- [`CanIProbeAnswer`](#export-caniprobeanswer)
+- [`CanITarget`](#export-canitarget)
+- [`ConnectedAuthorAnswer`](#export-connectedauthoranswer)
+- [`DECLARE_INEXPRESSIBLE_TOOL`](#export-declare_inexpressible_tool)
+- [`DEFINE_ACTION_TOOL`](#export-define_action_tool)
+- [`DEFINE_ACTION_VERB_TOOL`](#export-define_action_verb_tool)
+- [`DEFINE_AFFORDANCE_TOOL`](#export-define_affordance_tool)
+- [`DEFINE_BEHAVIOR_TOOL`](#export-define_behavior_tool)
+- [`DEFINE_BUNDLE_TOOL`](#export-define_bundle_tool)
+- [`DEFINE_CAPABILITY_TOOL`](#export-define_capability_tool)
+- [`DEFINE_CONDITION_TOOL`](#export-define_condition_tool)
+- [`DEFINE_CONSEQUENCE_TOOL`](#export-define_consequence_tool)
+- [`DEFINE_ENTITY_TYPE_TOOL`](#export-define_entity_type_tool)
+- [`DEFINE_NICHE_TOOL`](#export-define_niche_tool)
+- [`DEFINE_RESOURCE_TOOL`](#export-define_resource_tool)
+- [`DEFINE_ROLL_TABLE_TOOL`](#export-define_roll_table_tool)
+- [`DEFINE_SESSION_TOOL`](#export-define_session_tool)
+- [`DEFINE_TRACE_KIND_TOOL`](#export-define_trace_kind_tool)
+- [`DIFF_MANIFEST_TOOL`](#export-diff_manifest_tool)
+- [`DOCS_TOOL`](#export-docs_tool)
+- [`DOC_EXCERPT_CHARS`](#export-doc_excerpt_chars)
+- [`DOC_OVERSIZE_CHARS`](#export-doc_oversize_chars)
+- [`DefinitionSeeds`](#export-definitionseeds)
+- [`Diagnostic`](#export-diagnostic)
+- [`DocFetchResult`](#export-docfetchresult)
+- [`DocIndexEntry`](#export-docindexentry)
+- [`DocQueryHit`](#export-docqueryhit)
+- [`DocQueryOptions`](#export-docqueryoptions)
+- [`DocsResult`](#export-docsresult)
+- [`EQUIP_ITEM_TOOL`](#export-equip_item_tool)
+- [`EVAL_TOOL`](#export-eval_tool)
+- [`EXPLAIN_VOCABULARY_TABLES`](#export-explain_vocabulary_tables)
+- [`EXPLORATION_ARGUMENT_REASONS`](#export-exploration_argument_reasons)
+- [`EXPLORATION_BYTE_LIMIT`](#export-exploration_byte_limit)
+- [`EXPLORATION_EXAMINED_ROW_LIMIT`](#export-exploration_examined_row_limit)
+- [`EXPLORATION_MANIFEST_KINDS`](#export-exploration_manifest_kinds)
+- [`EXPLORATION_PAGE_LIMIT`](#export-exploration_page_limit)
+- [`EXPLORATION_SEARCH_LIMIT`](#export-exploration_search_limit)
+- [`EXPORT_MANIFEST_TOOL`](#export-export_manifest_tool)
+- [`ExplorationIdentity`](#export-explorationidentity)
+- [`ExplorationPort`](#export-explorationport)
+- [`ExplorationRelation`](#export-explorationrelation)
+- [`ExplorationRow`](#export-explorationrow)
+- [`ExplorationSnapshot`](#export-explorationsnapshot)
+- [`ExplorationSourceError`](#export-explorationsourceerror)
+- [`GrantArtifact`](#export-grantartifact)
+- [`GrantExtent`](#export-grantextent)
+- [`GrantSnapshot`](#export-grantsnapshot)
+- [`GrantsPort`](#export-grantsport)
+- [`HandOverInput`](#export-handoverinput)
+- [`HandOverPreview`](#export-handoverpreview)
+- [`HandOverReceipt`](#export-handoverreceipt)
+- [`LINK_PLACES_TOOL`](#export-link_places_tool)
+- [`LivePlace`](#export-liveplace)
+- [`LocalAuthorDependencyError`](#export-localauthordependencyerror)
+- [`LocalAuthorTargetDirectoryError`](#export-localauthortargetdirectoryerror)
+- [`LocalAuthorTargetOptions`](#export-localauthortargetoptions)
+- [`MAP_GRAPH_TOOL`](#export-map_graph_tool)
+- [`ManifestExportRow`](#export-manifestexportrow)
+- [`ManifestRow`](#export-manifestrow)
+- [`MappedDiagnostic`](#export-mappeddiagnostic)
+- [`MemoryEntityView`](#export-memoryentityview)
+- [`MemoryEntry`](#export-memoryentry)
+- [`NOTE_DOC_GAP_TOOL`](#export-note_doc_gap_tool)
+- [`NodeRunEmitter`](#export-noderunemitter)
+- [`PLACED_INSTANCE_READ_TOOLS`](#export-placed_instance_read_tools)
+- [`PLACE_ACTOR_TOOL`](#export-place_actor_tool)
+- [`PLACE_ENTITY_TOOL`](#export-place_entity_tool)
+- [`QUERY_LIST_PREFERRED_FIELDS`](#export-query_list_preferred_fields)
+- [`QUERY_TOOL`](#export-query_tool)
+- [`QueryDetailResult`](#export-querydetailresult)
+- [`QueryListItem`](#export-querylistitem)
+- [`QueryListResult`](#export-querylistresult)
+- [`QueryNotFoundResult`](#export-querynotfoundresult)
+- [`QueryResult`](#export-queryresult)
+- [`QuerySchemaIndexResult`](#export-queryschemaindexresult)
+- [`QuerySchemaKindResult`](#export-queryschemakindresult)
+- [`QuerySchemaNotFoundResult`](#export-queryschemanotfoundresult)
+- [`QuerySummaryResult`](#export-querysummaryresult)
+- [`RefTagFamily`](#export-reftagfamily)
+- [`ResolveLocalAuthorTargetOptions`](#export-resolvelocalauthortargetoptions)
+- [`ResolvedLocalAuthorTarget`](#export-resolvedlocalauthortarget)
+- [`RestorePreview`](#export-restorepreview)
+- [`ReviewedScenePlan`](#export-reviewedsceneplan)
+- [`SET_METADATA_TOOL`](#export-set_metadata_tool)
+- [`SET_MOVEMENT_DEFAULT_TOOL`](#export-set_movement_default_tool)
+- [`STOW_ITEM_TOOL`](#export-stow_item_tool)
+- [`ScenePackage`](#export-scenepackage)
+- [`ScenePlan`](#export-sceneplan)
+- [`SceneReceipt`](#export-scenereceipt)
+- [`SceneSourceSnapshot`](#export-scenesourcesnapshot)
+- [`SceneValues`](#export-scenevalues)
+- [`ScenesPort`](#export-scenesport)
+- [`SetMetadataParams`](#export-setmetadataparams)
+- [`SetMetadataUpdate`](#export-setmetadataupdate)
+- [`SnapshotHandle`](#export-snapshothandle)
+- [`SnapshotLike`](#export-snapshotlike)
+- [`TAG_ENTITY_TOOL`](#export-tag_entity_tool)
+- [`VerbCall`](#export-verbcall)
+- [`VerbExecutionError`](#export-verbexecutionerror)
+- [`VerbResult`](#export-verbresult)
+- [`VerbRunnerError`](#export-verbrunnererror)
+- [`WRITE_ROWS_TOOL`](#export-write_rows_tool)
+- [`WorldAddedHeading`](#export-worldaddedheading)
+- [`WorldAddedOnEntity`](#export-worldaddedonentity)
+- [`WorldAddedRow`](#export-worldaddedrow)
+- [`WorldRowRef`](#export-worldrowref)
+- [`WorldRowsOnEntity`](#export-worldrowsonentity)
+- [`WriteRowsExtra`](#export-writerowsextra)
+- [`annotatePlaceToolDef`](#export-annotateplacetooldef)
+- [`applysetRootPath`](#export-applysetrootpath)
+- [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
+- [`authorFacingToolDefinitions`](#export-authorfacingtooldefinitions)
+- [`authorPlaceToolDef`](#export-authorplacetooldef)
+- [`bindActorToolDef`](#export-bindactortooldef)
+- [`bindEdgeAffordanceToolDef`](#export-bindedgeaffordancetooldef)
+- [`canonicalSceneJson`](#export-canonicalscenejson)
+- [`classifyWorldAdded`](#export-classifyworldadded)
+- [`collectLivePlaces`](#export-collectliveplaces)
+- [`collectWorldRows`](#export-collectworldrows)
+- [`compareExplorationKeys`](#export-compareexplorationkeys)
+- [`connectedAuthorAnswer`](#export-connectedauthoranswer-2)
+- [`createAuthorFacingBoundTools`](#export-createauthorfacingboundtools)
+- [`createDocsTool`](#export-createdocstool)
+- [`createFileExplorationPort`](#export-createfileexplorationport)
+- [`createLocalAuthorTarget`](#export-createlocalauthortarget)
+- [`createNodeMemoryRunEmitter`](#export-createnodememoryrunemitter)
+- [`defineActionToolDef`](#export-defineactiontooldef)
+- [`defineActionVerbToolDef`](#export-defineactionverbtooldef)
+- [`defineAffordanceToolDef`](#export-defineaffordancetooldef)
+- [`defineBehaviorToolDef`](#export-definebehaviortooldef)
+- [`defineBundleToolDef`](#export-definebundletooldef)
+- [`defineCapabilityToolDef`](#export-definecapabilitytooldef)
+- [`defineConditionToolDef`](#export-defineconditiontooldef)
+- [`defineConsequenceToolDef`](#export-defineconsequencetooldef)
+- [`defineEntityTypeToolDef`](#export-defineentitytypetooldef)
+- [`defineNicheToolDef`](#export-definenichetooldef)
+- [`defineResourceToolDef`](#export-defineresourcetooldef)
+- [`defineRollTableToolDef`](#export-definerolltabletooldef)
+- [`defineSessionToolDef`](#export-definesessiontooldef)
+- [`defineTraceKindToolDef`](#export-definetracekindtooldef)
+- [`discoverDocs`](#export-discoverdocs)
+- [`docIndex`](#export-docindex)
+- [`driveManifestScene`](#export-drivemanifestscene)
+- [`equipItemToolDef`](#export-equipitemtooldef)
+- [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
+- [`evalToolDef`](#export-evaltooldef)
+- [`excerptDocBody`](#export-excerptdocbody)
+- [`explorationDigest`](#export-explorationdigest)
+- [`explorationIdentityKey`](#export-explorationidentitykey)
+- [`explorationSourceId`](#export-explorationsourceid)
+- [`explore`](#export-explore)
+- [`exportGrants`](#export-exportgrants)
+- [`exportGrantsToolDef`](#export-exportgrantstooldef)
+- [`fetchDoc`](#export-fetchdoc)
+- [`grantRole`](#export-grantrole)
+- [`grantRoleToolDef`](#export-grantroletooldef)
+- [`grantSnapshot`](#export-grantsnapshot-2)
+- [`handOverRole`](#export-handoverrole)
+- [`handOverRoleToolDef`](#export-handoverroletooldef)
+- [`linkPlacesToolDef`](#export-linkplacestooldef)
+- [`listGrantsToolDef`](#export-listgrantstooldef)
+- [`liveNodeToken`](#export-livenodetoken)
+- [`loadAuthoringDocs`](#export-loadauthoringdocs)
+- [`mapGraphToolDef`](#export-mapgraphtooldef)
+- [`memoryViewFromEntries`](#export-memoryviewfromentries)
+- [`nodeFilesystem`](#export-nodefilesystem)
+- [`nodeMapPort`](#export-nodemapport)
+- [`nodeTelemetryPort`](#export-nodetelemetryport)
+- [`nodeToolCapability`](#export-nodetoolcapability)
+- [`offeredGrantTools`](#export-offeredgranttools)
+- [`parseToolReferenceCatalog`](#export-parsetoolreferencecatalog)
+- [`placeActorToolDef`](#export-placeactortooldef)
+- [`placeEntityToolDef`](#export-placeentitytooldef)
+- [`prepareHandOver`](#export-preparehandover)
+- [`prepareHandOverToolDef`](#export-preparehandovertooldef)
+- [`previewRestore`](#export-previewrestore)
+- [`previewScene`](#export-previewscene)
+- [`projectExplorationManifest`](#export-projectexplorationmanifest)
+- [`queryDocs`](#export-querydocs)
+- [`queryToolDef`](#export-querytooldef)
+- [`refTagOutboundRefs`](#export-reftagoutboundrefs)
+- [`renderDocIndex`](#export-renderdocindex)
+- [`renderManifestInclude`](#export-rendermanifestinclude)
+- [`renderManifestIncludeRoot`](#export-rendermanifestincluderoot)
+- [`renderScene`](#export-renderscene)
+- [`renderSceneToolDef`](#export-renderscenetooldef)
+- [`repoRoot`](#export-reporoot)
+- [`resolveAuthorTarget`](#export-resolveauthortarget)
+- [`resolveAuthoredEntityId`](#export-resolveauthoredentityid)
+- [`resolveDocsResult`](#export-resolvedocsresult)
+- [`resolveLocalAuthorTarget`](#export-resolvelocalauthortarget)
+- [`resolveRefTagValue`](#export-resolvereftagvalue)
+- [`restoreGrants`](#export-restoregrants)
+- [`revokeRole`](#export-revokerole)
+- [`revokeRoleToolDef`](#export-revokeroletooldef)
+- [`routeDamage`](#export-routedamage)
+- [`routeDamageMagnitude`](#export-routedamagemagnitude)
+- [`sceneDigest`](#export-scenedigest)
+- [`sceneTextDigest`](#export-scenetextdigest)
+- [`seedsFromCollected`](#export-seedsfromcollected)
+- [`setMetadataToolDef`](#export-setmetadatatooldef)
+- [`setMovementDefaultToolDef`](#export-setmovementdefaulttooldef)
+- [`snapshotAccessorName`](#export-snapshotaccessorname)
+- [`snapshotFromTables`](#export-snapshotfromtables)
+- [`splitIncludedManifestMetadata`](#export-splitincludedmanifestmetadata)
+- [`stageScene`](#export-stagescene)
+- [`stageSceneToolDef`](#export-stagescenetooldef)
+- [`stowItemToolDef`](#export-stowitemtooldef)
+- [`stripManifestHeaders`](#export-stripmanifestheaders)
+- [`tagEntityToolDef`](#export-tagentitytooldef)
+- [`validateManifestToml`](#export-validatemanifesttoml)
+- [`withoutRedundantScaffoldBundles`](#export-withoutredundantscaffoldbundles)
+- [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
+- [`writeRowsToolDef`](#export-writerowstooldef)
+
+## `@spellkave/tool-authoring/node/authoring`
+
+Entry point: `packages/spellkave-tool-authoring/src/node/authoring/index.ts`
+
+- [`ANNOTATE_PLACE_TOOL`](#export-annotate_place_tool)
+- [`APPLYSET_APPLY_TOOL`](#export-applyset_apply_tool)
+- [`APPLYSET_DEFINITION_TABLES`](#export-applyset_definition_tables)
+- [`APPLYSET_DIFF_TOOL`](#export-applyset_diff_tool)
+- [`APPLY_MANIFEST_DELTA_TOOL`](#export-apply_manifest_delta_tool)
+- [`ATTACH_MAP_LAYER_TOOL`](#export-attach_map_layer_tool)
+- [`AUTHORING_FACET_STEPS`](#export-authoring_facet_steps)
+- [`AUTHOR_CONNECTED_TOOL_NAMES`](#export-author_connected_tool_names)
+- [`AUTHOR_FACING_TOOL_NAMES`](#export-author_facing_tool_names)
+- [`AUTHOR_OFFLINE_TOOL_NAMES`](#export-author_offline_tool_names)
+- [`AUTHOR_PLACE_TOOL`](#export-author_place_tool)
+- [`ApplyBundleCall`](#export-applybundlecall)
+- [`ApplysetDefinitionTable`](#export-applysetdefinitiontable)
+- [`ApplysetPort`](#export-applysetport)
+- [`AuthorFacingBoundTool`](#export-authorfacingboundtool)
+- [`AuthorFacingToolDefinition`](#export-authorfacingtooldefinition)
+- [`AuthorFinding`](#export-authorfinding)
+- [`AuthorSnapshotDb`](#export-authorsnapshotdb)
+- [`AuthorTarget`](#export-authortarget)
+- [`AuthorTargetApplyResult`](#export-authortargetapplyresult)
+- [`AuthorTargetLookupFilter`](#export-authortargetlookupfilter)
+- [`AuthorTargetRef`](#export-authortargetref)
+- [`AuthorTargetRemoveResult`](#export-authortargetremoveresult)
+- [`AuthorToolContext`](#export-authortoolcontext)
+- [`AuthorToolResult`](#export-authortoolresult)
+- [`AuthorWorkspace`](#export-authorworkspace)
+- [`AuthoringFacetStep`](#export-authoringfacetstep)
+- [`BIND_ACTOR_TOOL`](#export-bind_actor_tool)
+- [`BIND_EDGE_AFFORDANCE_TOOL`](#export-bind_edge_affordance_tool)
+- [`CAN_I_TOOL`](#export-can_i_tool)
+- [`CanIPort`](#export-caniport)
+- [`CanIProbeAnswer`](#export-caniprobeanswer)
+- [`CanITarget`](#export-canitarget)
+- [`ConnectedAuthorAnswer`](#export-connectedauthoranswer)
+- [`DECLARE_INEXPRESSIBLE_TOOL`](#export-declare_inexpressible_tool)
+- [`DEFINE_ACTION_TOOL`](#export-define_action_tool)
+- [`DEFINE_ACTION_VERB_TOOL`](#export-define_action_verb_tool)
+- [`DEFINE_AFFORDANCE_TOOL`](#export-define_affordance_tool)
+- [`DEFINE_BEHAVIOR_TOOL`](#export-define_behavior_tool)
+- [`DEFINE_BUNDLE_TOOL`](#export-define_bundle_tool)
+- [`DEFINE_CAPABILITY_TOOL`](#export-define_capability_tool)
+- [`DEFINE_CONDITION_TOOL`](#export-define_condition_tool)
+- [`DEFINE_CONSEQUENCE_TOOL`](#export-define_consequence_tool)
+- [`DEFINE_ENTITY_TYPE_TOOL`](#export-define_entity_type_tool)
+- [`DEFINE_NICHE_TOOL`](#export-define_niche_tool)
+- [`DEFINE_RESOURCE_TOOL`](#export-define_resource_tool)
+- [`DEFINE_ROLL_TABLE_TOOL`](#export-define_roll_table_tool)
+- [`DEFINE_SESSION_TOOL`](#export-define_session_tool)
+- [`DEFINE_TRACE_KIND_TOOL`](#export-define_trace_kind_tool)
+- [`DIFF_MANIFEST_TOOL`](#export-diff_manifest_tool)
+- [`DOCS_TOOL`](#export-docs_tool)
+- [`DOC_EXCERPT_CHARS`](#export-doc_excerpt_chars)
+- [`DOC_OVERSIZE_CHARS`](#export-doc_oversize_chars)
+- [`DefinitionSeeds`](#export-definitionseeds)
+- [`Diagnostic`](#export-diagnostic)
+- [`DocFetchResult`](#export-docfetchresult)
+- [`DocIndexEntry`](#export-docindexentry)
+- [`DocQueryHit`](#export-docqueryhit)
+- [`DocQueryOptions`](#export-docqueryoptions)
+- [`DocsResult`](#export-docsresult)
+- [`EQUIP_ITEM_TOOL`](#export-equip_item_tool)
+- [`EVAL_TOOL`](#export-eval_tool)
+- [`EXPLAIN_VOCABULARY_TABLES`](#export-explain_vocabulary_tables)
+- [`EXPLORATION_ARGUMENT_REASONS`](#export-exploration_argument_reasons)
+- [`EXPLORATION_BYTE_LIMIT`](#export-exploration_byte_limit)
+- [`EXPLORATION_EXAMINED_ROW_LIMIT`](#export-exploration_examined_row_limit)
+- [`EXPLORATION_MANIFEST_KINDS`](#export-exploration_manifest_kinds)
+- [`EXPLORATION_PAGE_LIMIT`](#export-exploration_page_limit)
+- [`EXPLORATION_SEARCH_LIMIT`](#export-exploration_search_limit)
+- [`EXPORT_MANIFEST_TOOL`](#export-export_manifest_tool)
+- [`ExplorationIdentity`](#export-explorationidentity)
+- [`ExplorationPort`](#export-explorationport)
+- [`ExplorationRelation`](#export-explorationrelation)
+- [`ExplorationRow`](#export-explorationrow)
+- [`ExplorationSnapshot`](#export-explorationsnapshot)
+- [`ExplorationSourceError`](#export-explorationsourceerror)
+- [`GrantArtifact`](#export-grantartifact)
+- [`GrantExtent`](#export-grantextent)
+- [`GrantSnapshot`](#export-grantsnapshot)
+- [`GrantsPort`](#export-grantsport)
+- [`HandOverInput`](#export-handoverinput)
+- [`HandOverPreview`](#export-handoverpreview)
+- [`HandOverReceipt`](#export-handoverreceipt)
+- [`LINK_PLACES_TOOL`](#export-link_places_tool)
+- [`LivePlace`](#export-liveplace)
+- [`LocalAuthorDependencyError`](#export-localauthordependencyerror)
+- [`LocalAuthorTargetDirectoryError`](#export-localauthortargetdirectoryerror)
+- [`LocalAuthorTargetOptions`](#export-localauthortargetoptions)
+- [`MAP_GRAPH_TOOL`](#export-map_graph_tool)
+- [`ManifestExportRow`](#export-manifestexportrow)
+- [`ManifestRow`](#export-manifestrow)
+- [`MappedDiagnostic`](#export-mappeddiagnostic)
+- [`MemoryEntityView`](#export-memoryentityview)
+- [`MemoryEntry`](#export-memoryentry)
+- [`NOTE_DOC_GAP_TOOL`](#export-note_doc_gap_tool)
+- [`PLACED_INSTANCE_READ_TOOLS`](#export-placed_instance_read_tools)
+- [`PLACE_ACTOR_TOOL`](#export-place_actor_tool)
+- [`PLACE_ENTITY_TOOL`](#export-place_entity_tool)
+- [`QUERY_LIST_PREFERRED_FIELDS`](#export-query_list_preferred_fields)
+- [`QUERY_TOOL`](#export-query_tool)
+- [`QueryDetailResult`](#export-querydetailresult)
+- [`QueryListItem`](#export-querylistitem)
+- [`QueryListResult`](#export-querylistresult)
+- [`QueryNotFoundResult`](#export-querynotfoundresult)
+- [`QueryResult`](#export-queryresult)
+- [`QuerySchemaIndexResult`](#export-queryschemaindexresult)
+- [`QuerySchemaKindResult`](#export-queryschemakindresult)
+- [`QuerySchemaNotFoundResult`](#export-queryschemanotfoundresult)
+- [`QuerySummaryResult`](#export-querysummaryresult)
+- [`RefTagFamily`](#export-reftagfamily)
+- [`ResolveLocalAuthorTargetOptions`](#export-resolvelocalauthortargetoptions)
+- [`ResolvedLocalAuthorTarget`](#export-resolvedlocalauthortarget)
+- [`RestorePreview`](#export-restorepreview)
+- [`ReviewedScenePlan`](#export-reviewedsceneplan)
+- [`SET_METADATA_TOOL`](#export-set_metadata_tool)
+- [`SET_MOVEMENT_DEFAULT_TOOL`](#export-set_movement_default_tool)
+- [`STOW_ITEM_TOOL`](#export-stow_item_tool)
+- [`ScenePackage`](#export-scenepackage)
+- [`ScenePlan`](#export-sceneplan)
+- [`SceneReceipt`](#export-scenereceipt)
+- [`SceneSourceSnapshot`](#export-scenesourcesnapshot)
+- [`SceneValues`](#export-scenevalues)
+- [`ScenesPort`](#export-scenesport)
+- [`SetMetadataParams`](#export-setmetadataparams)
+- [`SetMetadataUpdate`](#export-setmetadataupdate)
+- [`SnapshotHandle`](#export-snapshothandle)
+- [`SnapshotLike`](#export-snapshotlike)
+- [`TAG_ENTITY_TOOL`](#export-tag_entity_tool)
+- [`VerbCall`](#export-verbcall)
+- [`VerbExecutionError`](#export-verbexecutionerror)
+- [`VerbResult`](#export-verbresult)
+- [`VerbRunnerError`](#export-verbrunnererror)
+- [`WRITE_ROWS_TOOL`](#export-write_rows_tool)
+- [`WorldAddedHeading`](#export-worldaddedheading)
+- [`WorldAddedOnEntity`](#export-worldaddedonentity)
+- [`WorldAddedRow`](#export-worldaddedrow)
+- [`WorldRowRef`](#export-worldrowref)
+- [`WorldRowsOnEntity`](#export-worldrowsonentity)
+- [`WriteRowsExtra`](#export-writerowsextra)
+- [`annotatePlaceToolDef`](#export-annotateplacetooldef)
+- [`applysetRootPath`](#export-applysetrootpath)
+- [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
+- [`authorFacingToolDefinitions`](#export-authorfacingtooldefinitions)
+- [`authorPlaceToolDef`](#export-authorplacetooldef)
+- [`bindActorToolDef`](#export-bindactortooldef)
+- [`bindEdgeAffordanceToolDef`](#export-bindedgeaffordancetooldef)
+- [`canonicalSceneJson`](#export-canonicalscenejson)
+- [`classifyWorldAdded`](#export-classifyworldadded)
+- [`collectLivePlaces`](#export-collectliveplaces)
+- [`collectWorldRows`](#export-collectworldrows)
+- [`compareExplorationKeys`](#export-compareexplorationkeys)
+- [`connectedAuthorAnswer`](#export-connectedauthoranswer-2)
+- [`createAuthorFacingBoundTools`](#export-createauthorfacingboundtools)
+- [`createDocsTool`](#export-createdocstool)
+- [`createFileExplorationPort`](#export-createfileexplorationport)
+- [`createLocalAuthorTarget`](#export-createlocalauthortarget)
+- [`defineActionToolDef`](#export-defineactiontooldef)
+- [`defineActionVerbToolDef`](#export-defineactionverbtooldef)
+- [`defineAffordanceToolDef`](#export-defineaffordancetooldef)
+- [`defineBehaviorToolDef`](#export-definebehaviortooldef)
+- [`defineBundleToolDef`](#export-definebundletooldef)
+- [`defineCapabilityToolDef`](#export-definecapabilitytooldef)
+- [`defineConditionToolDef`](#export-defineconditiontooldef)
+- [`defineConsequenceToolDef`](#export-defineconsequencetooldef)
+- [`defineEntityTypeToolDef`](#export-defineentitytypetooldef)
+- [`defineNicheToolDef`](#export-definenichetooldef)
+- [`defineResourceToolDef`](#export-defineresourcetooldef)
+- [`defineRollTableToolDef`](#export-definerolltabletooldef)
+- [`defineSessionToolDef`](#export-definesessiontooldef)
+- [`defineTraceKindToolDef`](#export-definetracekindtooldef)
+- [`discoverDocs`](#export-discoverdocs)
+- [`docIndex`](#export-docindex)
+- [`driveManifestScene`](#export-drivemanifestscene)
+- [`equipItemToolDef`](#export-equipitemtooldef)
+- [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
+- [`evalToolDef`](#export-evaltooldef)
+- [`excerptDocBody`](#export-excerptdocbody)
+- [`explorationDigest`](#export-explorationdigest)
+- [`explorationIdentityKey`](#export-explorationidentitykey)
+- [`explorationSourceId`](#export-explorationsourceid)
+- [`explore`](#export-explore)
+- [`exportGrants`](#export-exportgrants)
+- [`exportGrantsToolDef`](#export-exportgrantstooldef)
+- [`fetchDoc`](#export-fetchdoc)
+- [`grantRole`](#export-grantrole)
+- [`grantRoleToolDef`](#export-grantroletooldef)
+- [`grantSnapshot`](#export-grantsnapshot-2)
+- [`handOverRole`](#export-handoverrole)
+- [`handOverRoleToolDef`](#export-handoverroletooldef)
+- [`linkPlacesToolDef`](#export-linkplacestooldef)
+- [`listGrantsToolDef`](#export-listgrantstooldef)
+- [`loadAuthoringDocs`](#export-loadauthoringdocs)
+- [`mapGraphToolDef`](#export-mapgraphtooldef)
+- [`memoryViewFromEntries`](#export-memoryviewfromentries)
+- [`offeredGrantTools`](#export-offeredgranttools)
+- [`parseToolReferenceCatalog`](#export-parsetoolreferencecatalog)
+- [`placeActorToolDef`](#export-placeactortooldef)
+- [`placeEntityToolDef`](#export-placeentitytooldef)
+- [`prepareHandOver`](#export-preparehandover)
+- [`prepareHandOverToolDef`](#export-preparehandovertooldef)
+- [`previewRestore`](#export-previewrestore)
+- [`previewScene`](#export-previewscene)
+- [`projectExplorationManifest`](#export-projectexplorationmanifest)
+- [`queryDocs`](#export-querydocs)
+- [`queryToolDef`](#export-querytooldef)
+- [`refTagOutboundRefs`](#export-reftagoutboundrefs)
+- [`renderDocIndex`](#export-renderdocindex)
+- [`renderManifestInclude`](#export-rendermanifestinclude)
+- [`renderManifestIncludeRoot`](#export-rendermanifestincluderoot)
+- [`renderScene`](#export-renderscene)
+- [`renderSceneToolDef`](#export-renderscenetooldef)
+- [`repoRoot`](#export-reporoot)
+- [`resolveAuthorTarget`](#export-resolveauthortarget)
+- [`resolveAuthoredEntityId`](#export-resolveauthoredentityid)
+- [`resolveDocsResult`](#export-resolvedocsresult)
+- [`resolveLocalAuthorTarget`](#export-resolvelocalauthortarget)
+- [`resolveRefTagValue`](#export-resolvereftagvalue)
+- [`restoreGrants`](#export-restoregrants)
+- [`revokeRole`](#export-revokerole)
+- [`revokeRoleToolDef`](#export-revokeroletooldef)
+- [`routeDamage`](#export-routedamage)
+- [`routeDamageMagnitude`](#export-routedamagemagnitude)
+- [`sceneDigest`](#export-scenedigest)
+- [`sceneTextDigest`](#export-scenetextdigest)
+- [`seedsFromCollected`](#export-seedsfromcollected)
+- [`setMetadataToolDef`](#export-setmetadatatooldef)
+- [`setMovementDefaultToolDef`](#export-setmovementdefaulttooldef)
+- [`snapshotAccessorName`](#export-snapshotaccessorname)
+- [`snapshotFromTables`](#export-snapshotfromtables)
+- [`splitIncludedManifestMetadata`](#export-splitincludedmanifestmetadata)
+- [`stageScene`](#export-stagescene)
+- [`stageSceneToolDef`](#export-stagescenetooldef)
+- [`stowItemToolDef`](#export-stowitemtooldef)
+- [`stripManifestHeaders`](#export-stripmanifestheaders)
+- [`tagEntityToolDef`](#export-tagentitytooldef)
+- [`validateManifestToml`](#export-validatemanifesttoml)
+- [`withoutRedundantScaffoldBundles`](#export-withoutredundantscaffoldbundles)
+- [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
+- [`writeRowsToolDef`](#export-writerowstooldef)
+
 ## Export declarations
 
 <a id="export-annotate_place_tool"></a>
@@ -2613,7 +3108,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
 }>, {
     ok: boolean;
     reconciled: boolean;
-    receipt: import("@spellkave/tool-node").HandOverReceipt;
+    receipt: import("@spellkave/session/authoring").HandOverReceipt;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     role: import("typebox").TString;
     subject: import("typebox").TString;
@@ -2660,7 +3155,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     out: import("typebox").TOptional<import("typebox").TString>;
 }>, {
     ok: boolean;
-    artifact: import("@spellkave/tool-node").GrantArtifact;
+    artifact: import("@spellkave/session/authoring").GrantArtifact;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     package: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
     values: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
@@ -2668,11 +3163,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     dependencies: import("typebox").TArray<import("typebox").TString>;
 }>, {
     ok: boolean;
-    plan: import("@spellkave/tool-node").ReviewedScenePlan;
+    plan: import("@spellkave/session/authoring").ReviewedScenePlan;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
     expected_world_instance_id: import("typebox").TString;
-}>, import("@spellkave/tool-node").SceneReceipt, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").SceneReceipt, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     dir: import("typebox").TOptional<import("typebox").TString>;
     source: import("typebox").TOptional<import("typebox").TObject<{
         root_path: import("typebox").TString;
@@ -2735,7 +3230,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     refs: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"outbound">, import("typebox").TLiteral<"both">]>>;
     target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
     schema: import("typebox").TOptional<import("typebox").TBoolean>;
-}>, import("@spellkave/tool-contracts").ExplorationResult | import("@spellkave/tool-node").QueryResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/tool-contracts").ExplorationResult | import("@spellkave/session/authoring").QueryResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     expression: import("typebox").TString;
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"predicate">, import("typebox").TLiteral<"int">, import("typebox").TLiteral<"text">]>;
     facts: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
@@ -2771,7 +3266,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     }>>;
     edges: import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>;
     description: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
     entity_def: import("typebox").TOptional<import("typebox").TString>;
@@ -2802,7 +3297,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     name: import("typebox").TOptional<import("typebox").TString>;
     name_prefix: import("typebox").TOptional<import("typebox").TString>;
     quantity: import("typebox").TOptional<import("typebox").TInteger>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     from: import("typebox").TString;
     to: import("typebox").TString;
@@ -2814,7 +3309,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     door: import("typebox").TOptional<import("typebox").TBoolean>;
     description: import("typebox").TOptional<import("typebox").TString>;
     cell_anchor: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     from: import("typebox").TString;
     to: import("typebox").TString;
     affordance_template_id: import("typebox").TString;
@@ -2822,13 +3317,13 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     mode_id: import("typebox").TOptional<import("typebox").TString>;
     bidirectional: import("typebox").TOptional<import("typebox").TBoolean>;
     inherit_movement_default: import("typebox").TOptional<import("typebox").TBoolean>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     place_graph_id: import("typebox").TOptional<import("typebox").TString>;
     mode_id: import("typebox").TOptional<import("typebox").TString>;
     affordance_template_id: import("typebox").TString;
     bindings_json: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     place_graph_id: import("typebox").TString;
     asset_path: import("typebox").TString;
@@ -2859,7 +3354,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     payload: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
     namespace: import("typebox").TOptional<import("typebox").TString>;
     h3_origin_res10: import("typebox").TOptional<import("typebox").TNumber>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
@@ -2871,24 +3366,24 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         extent_ref: import("typebox").TOptional<import("typebox").TString>;
         extent_kind_ref: import("typebox").TOptional<import("typebox").TString>;
     }>>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
     tags: import("typebox").TArray<import("typebox").TString>;
     mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"add">, import("typebox").TLiteral<"replace">]>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     actor_entity_key: import("typebox").TString;
     item_entity_key: import("typebox").TString;
     slot_id: import("typebox").TString;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     actor_entity_key: import("typebox").TOptional<import("typebox").TString>;
     item_entity_key: import("typebox").TString;
     container_entity_key: import("typebox").TOptional<import("typebox").TString>;
     slot_id: import("typebox").TOptional<import("typebox").TString>;
     direction: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
@@ -2899,7 +3394,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     value_kind: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     capability_id: import("typebox").TOptional<import("typebox").TString>;
@@ -2986,7 +3481,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         name: import("typebox").TString;
         node: import("typebox").TOptional<import("typebox").TString>;
     }>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
@@ -3023,7 +3518,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         equipped_entity_def_id: import("typebox").TString;
         slot_id: import("typebox").TString;
     }>>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
@@ -3035,7 +3530,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         weight: import("typebox").TOptional<import("typebox").TNumber>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     }>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
@@ -3076,7 +3571,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         replace_template_id: import("typebox").TOptional<import("typebox").TString>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     }>>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
@@ -3090,7 +3585,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         condition_bool: import("typebox").TOptional<import("typebox").TBoolean>;
         ecological_invariant: import("typebox").TOptional<import("typebox").TBoolean>;
     }>>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     niche_id: import("typebox").TString;
@@ -3100,7 +3595,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     manipulation_action_id: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     actor_kind: import("typebox").TString;
@@ -3108,13 +3603,13 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TString;
     default_visibility: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     effect_ref: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     frame_writes: import("typebox").TOptional<import("typebox").TArray<import("typebox").TUnion<[import("typebox").TRecord<"^.*$", import("typebox").TUnknown>, import("typebox").TLiteral<"BreakPlaceSeal">]>>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     required_capability: import("typebox").TString;
@@ -3136,7 +3631,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     turn_rule: import("typebox").TOptional<import("typebox").TString>;
@@ -3158,7 +3653,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     grid_edge_affordance_bindings_json: import("typebox").TOptional<import("typebox").TString>;
     turn_eligibility_pred: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     required_capability: import("typebox").TOptional<import("typebox").TString>;
@@ -3194,7 +3689,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     spends_channel_placement: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"affordance">, import("typebox").TLiteral<"action">, import("typebox").TLiteral<"both">]>>;
     composes: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     communication_speech_act_id: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"manifest">, import("typebox").TLiteral<"namespace">, import("typebox").TObject<{
         kind: import("typebox").TString;
@@ -3228,11 +3723,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         audience: import("typebox").TOptional<import("typebox").TString>;
         description: import("typebox").TOptional<import("typebox").TString>;
     }>]>>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     kind: import("typebox").TString;
     rows: import("typebox").TArray<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle_id: import("typebox").TString;
     depends_on: import("typebox").TArray<import("typebox").TString>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
@@ -3241,7 +3736,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     description: import("typebox").TOptional<import("typebox").TString>;
     default_extent_shape_id: import("typebox").TOptional<import("typebox").TString>;
     default_extent_params_json: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     location_kinds: import("typebox").TOptional<import("typebox").TString>;
@@ -3251,7 +3746,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;
-}>, import("@spellkave/tool-node").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     action: import("typebox").TString;
     as: import("typebox").TString;
     target: import("typebox").TUnion<[import("typebox").TString, import("typebox").TObject<{
@@ -4115,7 +4610,7 @@ const exportGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolCo
 }>, {
     ok: boolean;
     artifact: GrantArtifact;
-}, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-fetchdoc"></a>
@@ -4203,7 +4698,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     detail?: string;
     scripted?: undefined;
     authority?: undefined;
-}, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-grantsnapshot-2"></a>
@@ -4250,7 +4745,7 @@ const handOverRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolCo
     ok: boolean;
     reconciled: boolean;
     receipt: HandOverReceipt;
-}, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-linkplacestooldef"></a>
@@ -4290,7 +4785,7 @@ const listGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolCont
     ok: boolean;
     bindings: GrantRow[];
     coverage: string;
-}, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-loadauthoringdocs"></a>
@@ -4496,7 +4991,7 @@ const prepareHandOverToolDef: import("./tool-registry").ToolDefinition<AuthorToo
     expected_revision: string;
     source_tick: string;
     context: Record<string, unknown>;
-}, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-previewrestore"></a>
@@ -4701,7 +5196,7 @@ const renderSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolCon
 }>, {
     ok: boolean;
     plan: ReviewedScenePlan;
-}, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-reporoot"></a>
@@ -4802,7 +5297,7 @@ const revokeRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolCont
     binding_ids: string[];
     ok: boolean;
     detail?: string;
-}, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-routedamage"></a>
@@ -4986,7 +5481,7 @@ function stageScene(context: AuthorToolContext, input: {
 const stageSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
     expected_world_instance_id: import("typebox").TString;
-}>, SceneReceipt, import("@spellkave/tool-runtime").NodeToolCapabilities>;
+}>, SceneReceipt, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
 <a id="export-stowitemtooldef"></a>
@@ -5126,4 +5621,267 @@ Initialize the web wasm owned by world-author behind the tool-authoring boundary
 
 ```ts
 const initializeBrowserAuthorTools: typeof loadBrowserAuthorTooling;
+```
+
+<a id="export-localauthordependencyerror"></a>
+
+### `LocalAuthorDependencyError`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/local-target.ts)
+
+A dependency path could not be resolved; callers can offer configuration recovery.
+
+```ts
+class LocalAuthorDependencyError extends Error {
+    readonly bundleId: string;
+    readonly manifestPath: string;
+    constructor(bundleId: string, manifestPath: string, message: string, options?: ErrorOptions);
+}
+```
+
+<a id="export-localauthortargetdirectoryerror"></a>
+
+### `LocalAuthorTargetDirectoryError`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/local-target.ts)
+
+```ts
+class LocalAuthorTargetDirectoryError extends Error {
+    constructor(message: string);
+}
+```
+
+<a id="export-localauthortargetoptions"></a>
+
+### `LocalAuthorTargetOptions`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/local-target.ts)
+
+```ts
+interface LocalAuthorTargetOptions {
+    fixturesRoot?: string;
+    /** Scratch TOML supplies bundle dependencies until the root is first written. */
+    readPendingManifest?: () => string | null;
+    /** Explicit bundle-ID to manifest paths; unlisted IDs use the fixture-root layout. */
+    dependencyManifests?: Readonly<Record<string, string>>;
+    warn?: (warning: string) => void;
+    filesystem?: FilesystemPort;
+}
+```
+
+<a id="export-noderunemitter"></a>
+
+### `NodeRunEmitter`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/telemetry.ts)
+
+```ts
+type NodeRunEmitter = RunEmitter;
+```
+
+<a id="export-resolvelocalauthortargetoptions"></a>
+
+### `ResolveLocalAuthorTargetOptions`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/local-target.ts)
+
+```ts
+interface ResolveLocalAuthorTargetOptions extends LocalAuthorTargetOptions {
+}
+```
+
+<a id="export-resolvedlocalauthortarget"></a>
+
+### `ResolvedLocalAuthorTarget`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/local-target.ts)
+
+```ts
+interface ResolvedLocalAuthorTarget {
+    target: AuthorTarget;
+    dir: string;
+}
+```
+
+<a id="export-verbcall"></a>
+
+### `VerbCall`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/scene-driver.ts)
+
+A pending call against one of the AUTHOR-facing verb tools.
+
+```ts
+interface VerbCall {
+    /** e.g. `spellkave_define_resource` / `spellkave_define_capability` / `spellkave_write_rows`. */
+    toolName: string;
+    params: Record<string, unknown>;
+    /** For error reporting only. */
+    label: string;
+}
+```
+
+<a id="export-verbexecutionerror"></a>
+
+### `VerbExecutionError`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/scene-driver.ts)
+
+Execution failed before a structured authoring verdict was returned.
+
+```ts
+class VerbExecutionError extends Error {
+    readonly step: string;
+    readonly toolName: string;
+    constructor(step: string, toolName: string, cause: unknown);
+}
+```
+
+<a id="export-verbrunnererror"></a>
+
+### `VerbRunnerError`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/scene-driver.ts)
+
+Structured authoring rejection for host telemetry.
+
+```ts
+class VerbRunnerError extends Error {
+    readonly step: string;
+    readonly toolName: string;
+    readonly failureClass = "authoring_rejected";
+    readonly errorCode: string | undefined;
+    constructor(step: string, toolName: string, diagnostics: unknown);
+}
+```
+
+<a id="export-applysetrootpath"></a>
+
+### `applysetRootPath`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/applyset-root-path.ts)
+
+Relative to the git worktree root; the absolute path outside a worktree.
+
+```ts
+function applysetRootPath(absoluteRootFile: string): string;
+```
+
+<a id="export-createfileexplorationport"></a>
+
+### `createFileExplorationPort`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/exploration.ts)
+
+```ts
+function createFileExplorationPort(options: {
+    workspace: AuthorWorkspace;
+    workspacePath: string;
+    localPath?: string;
+    fixturesRoot?: string;
+    dependencyManifests?: Readonly<Record<string, string>>;
+}): ExplorationPort;
+```
+
+<a id="export-createlocalauthortarget"></a>
+
+### `createLocalAuthorTarget`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/local-target.ts)
+
+```ts
+function createLocalAuthorTarget(dir: string, options?: LocalAuthorTargetOptions): AuthorTarget;
+```
+
+<a id="export-createnodememoryrunemitter"></a>
+
+### `createNodeMemoryRunEmitter`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/telemetry.ts)
+
+Create a throwaway in-memory observability stream for nested Node tool calls.
+
+```ts
+function createNodeMemoryRunEmitter(input: Parameters<typeof createRunEmitter>[0]): RunEmitter;
+```
+
+<a id="export-drivemanifestscene"></a>
+
+### `driveManifestScene`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/scene-driver.ts)
+
+Drive a sequence of verb calls against one shared workspace, returning the
+accumulated manifest TOML.
+
+```ts
+function driveManifestScene(calls: readonly VerbCall[], target?: AuthorTarget): Promise<string>;
+```
+
+<a id="export-livenodetoken"></a>
+
+### `liveNodeToken`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/local-node-credentials.ts)
+
+Resolve the local SpacetimeDB author credential for Node hosts.
+
+```ts
+function liveNodeToken(): string | undefined;
+```
+
+<a id="export-nodefilesystem"></a>
+
+### `nodeFilesystem`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/filesystem.ts)
+
+Node implementation of the runtime's narrow filesystem/path capability.
+
+```ts
+const nodeFilesystem: FilesystemPort;
+```
+
+<a id="export-nodemapport"></a>
+
+### `nodeMapPort`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/raster.ts)
+
+Node raster persistence adapter; geometry and SVG generation stay in world-map.
+
+```ts
+const nodeMapPort: NodeMapPort;
+```
+
+<a id="export-nodetelemetryport"></a>
+
+### `nodeTelemetryPort`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/telemetry.ts)
+
+```ts
+const nodeTelemetryPort: ToolTelemetryPort;
+```
+
+<a id="export-nodetoolcapability"></a>
+
+### `nodeToolCapability`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/capability.ts)
+
+The single explicit Node opt-in consumed by host composition.
+
+```ts
+const nodeToolCapability: NodeToolCapability;
+```
+
+<a id="export-resolvelocalauthortarget"></a>
+
+### `resolveLocalAuthorTarget`
+
+[Source](../../packages/spellkave-tool-authoring/src/node/authoring/local-target.ts)
+
+```ts
+function resolveLocalAuthorTarget(dir: string, options?: ResolveLocalAuthorTargetOptions): ResolvedLocalAuthorTarget;
 ```

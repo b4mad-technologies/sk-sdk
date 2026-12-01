@@ -5,13 +5,13 @@
 TypeScript exports from the packages published to npm.
 
 - [`@spellkave/agent-observability`](agent-observability.md)
+- [`@spellkave/behaviour`](behaviour.md)
+- [`@spellkave/cli-plugin`](cli-plugin.md)
 - [`@spellkave/sdk`](sdk.md)
 - [`@spellkave/session`](session.md)
+- [`@spellkave/test-lab`](test-lab.md)
 - [`@spellkave/tool-authoring`](tool-authoring.md)
 - [`@spellkave/tool-contracts`](tool-contracts.md)
-- [`@spellkave/tool-node`](tool-node.md)
-- [`@spellkave/tool-player`](tool-player.md)
-- [`@spellkave/tool-runtime`](tool-runtime.md)
 - [`@spellkave/world-author`](world-author.md)
 - [`@spellkave/world-events`](world-events.md)
 - [`@spellkave/world-map`](world-map.md)

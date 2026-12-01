@@ -10,20 +10,14 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | --- | --- |
 | [`@spellkave/agent-observability`](../packages/spellkave-agent-observability/package.json) | — |
 | [`@spellkave/behaviour`](../packages/spellkave-behaviour/package.json) | — |
-| [`@spellkave/cli`](../packages/spellkave-cli/package.json) | `2.1.0` (`devDependencies`) |
+| [`@spellkave/cli`](../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../packages/spellkave-cli-plugin/package.json) | — |
-| [`@spellkave/gateway-identity`](../packages/spellkave-gateway-identity/package.json) | — |
 | [`@spellkave/player-mcp`](../packages/spellkave-mcp/package.json) | — |
 | [`@spellkave/sdk`](../packages/spellkave-sdk/package.json) | `2.1.0` (`dependencies`) |
-| [`@spellkave/session`](../packages/spellkave-session/package.json) | `2.1.0` (`dependencies`) |
-| [`@spellkave/session-node-tests`](../packages/spellkave-session-node-tests/package.json) | — |
-| [`@spellkave/test-lab`](../packages/spellkave-test-lab/package.json) | `2.1.0` (`dependencies`) |
-| [`@spellkave/tool-agent-adapter`](../packages/spellkave-tool-agent-adapter/package.json) | — |
+| [`@spellkave/session`](../packages/spellkave-session/package.json) | — |
+| [`@spellkave/test-lab`](../packages/spellkave-test-lab/package.json) | — |
 | [`@spellkave/tool-authoring`](../packages/spellkave-tool-authoring/package.json) | — |
 | [`@spellkave/tool-contracts`](../packages/spellkave-tool-contracts/package.json) | — |
-| [`@spellkave/tool-node`](../packages/spellkave-tool-node/package.json) | — |
-| [`@spellkave/tool-player`](../packages/spellkave-tool-player/package.json) | — |
-| [`@spellkave/tool-runtime`](../packages/spellkave-tool-runtime/package.json) | — |
 | [`@spellkave/world-author`](../packages/spellkave-world-author/package.json) | — |
 | [`@spellkave/world-events`](../packages/spellkave-world-events/package.json) | — |
 | [`@spellkave/world-map`](../packages/spellkave-world-map/package.json) | — |
@@ -36,20 +30,14 @@ Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `2.1.0`.
 
 Types, reducers, tables and other names declared in `@spellkave/bindings` that the source of each package refers to, with the number of files that do so. The list covers the source that the package entry points reach, so tests are not counted. A bindings release that removes or changes a name reaches the files counted here.
 
-### `@spellkave/cli`
-
-| Bindings name | Files |
-| --- | ---: |
-| `DbConnection.subscriptionBuilder` | 2 |
-
 ### `@spellkave/sdk`
 
 | Bindings name | Files |
 | --- | ---: |
-| `DbConnection` | 14 |
-| `DbConnection.builder` | 1 |
-| `DbConnection.db` | 1 |
-| `DbConnection.subscriptionBuilder` | 1 |
+| `DbConnection` | 15 |
+| `DbConnection.builder` | 2 |
+| `DbConnection.db` | 2 |
+| `DbConnection.subscriptionBuilder` | 2 |
 | `SubscriptionHandle` | 1 |
 | `affordanceTemplateId` | 1 |
 | `drawIndex` | 1 |
@@ -63,46 +51,25 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 
 | Bindings name | Files |
 | --- | ---: |
-| `"grant_inventory"` | 1 |
-| `"role_binding_hand_over_context"` | 1 |
-| `"scene_source"` | 1 |
-| `"visible_role_binding"` | 1 |
-| `"visible_role_binding_transfer"` | 1 |
-| `DbConnection` | 1 |
-| `DbConnection.builder` | 1 |
-| `DbConnection.db` | 5 |
-| `DbConnection.subscriptionBuilder` | 5 |
-| `SubscriptionHandle` | 1 |
+| `actorId` | 1 |
 | `bindingId` | 1 |
+| `bodyEntityId` | 1 |
 | `bundleId` | 1 |
 | `description` | 1 |
 | `expiresAtTick` | 1 |
 | `extentKindRef` | 1 |
 | `extentRef` | 1 |
+| `generation` | 1 |
 | `handoverNote` | 1 |
 | `incarnation` | 1 |
 | `revision` | 1 |
 | `roleId` | 1 |
 | `subject` | 1 |
-| `subscriptionBuilder` | 1 |
+| `worldInstanceId` | 1 |
 
 ### `@spellkave/test-lab`
 
 | Bindings name | Files |
 | --- | ---: |
 | `DbConnection` | 1 |
-| `DbConnection.db` | 2 |
-| `DbConnection.subscriptionBuilder` | 1 |
-| `ErrorContext` | 1 |
-| `SubscriptionEventContext` | 1 |
 | `bodyEntityId` | 1 |
-
-### `@spellkave/tool-player`
-
-| Bindings name | Files |
-| --- | ---: |
-| `DbConnection.db` | 2 |
-| `actorId` | 1 |
-| `bodyEntityId` | 1 |
-| `generation` | 1 |
-| `worldInstanceId` | 1 |

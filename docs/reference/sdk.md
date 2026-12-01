@@ -76,6 +76,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`CurrentTraceProjection`](#export-currenttraceprojection)
 - [`DEFAULT_OBSERVATION_POLL_MS`](#export-default_observation_poll_ms)
 - [`DEFAULT_OBSERVATION_TIMEOUT_MS`](#export-default_observation_timeout_ms)
+- [`DbConnection`](#export-dbconnection)
 - [`DialogueGuide`](#export-dialogueguide)
 - [`DialogueGuideAnswer`](#export-dialogueguideanswer)
 - [`DialogueGuideEntry`](#export-dialogueguideentry)
@@ -109,6 +110,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`LastRejection`](#export-lastrejection)
 - [`LiveActorReader`](#export-liveactorreader)
 - [`LiveMovementReader`](#export-livemovementreader)
+- [`LiveSubscription`](#export-livesubscription)
 - [`LocationOutgoingEdge`](#export-locationoutgoingedge)
 - [`LocationSnapshot`](#export-locationsnapshot)
 - [`MANIFEST_APPLY_WAIT_QUERIES`](#export-manifest_apply_wait_queries)
@@ -230,6 +232,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`advanceTurns`](#export-advanceturns)
 - [`appConfigFile`](#export-appconfigfile)
 - [`applyManifestDeltaOrThrow`](#export-applymanifestdeltaorthrow)
+- [`applyWorldManifestReducer`](#export-applyworldmanifestreducer)
 - [`asActorId`](#export-asactorid)
 - [`asEntityId`](#export-asentityid)
 - [`asEntityRef`](#export-asentityref)
@@ -245,6 +248,8 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`compareServedShape`](#export-compareservedshape)
 - [`composeFactoredManipulationAttempt`](#export-composefactoredmanipulationattempt)
 - [`connect`](#export-connect)
+- [`connectionIdentity`](#export-connectionidentity)
+- [`connectionIsActive`](#export-connectionisactive)
 - [`createActorClient`](#export-createactorclient)
 - [`createAttempt`](#export-createattempt)
 - [`createManifestApplyLane`](#export-createmanifestapplylane)
@@ -253,6 +258,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`defaultReaderManifest`](#export-defaultreadermanifest)
 - [`descriptorValue`](#export-descriptorvalue)
 - [`digestSetFromHandle`](#export-digestsetfromhandle)
+- [`disconnectConnection`](#export-disconnectconnection)
 - [`emptyManipulationArgs`](#export-emptymanipulationargs)
 - [`enqueueAndWaitManifestApply`](#export-enqueueandwaitmanifestapply)
 - [`enqueueManifestApplyObserved`](#export-enqueuemanifestapplyobserved)
@@ -267,21 +273,26 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`hasOversightGrant`](#export-hasoversightgrant)
 - [`inputValuesToText`](#export-inputvaluestotext)
 - [`installRefreshHooks`](#export-installrefreshhooks)
+- [`invokeLiveReducer`](#export-invokelivereducer)
 - [`isLocalNodeProfile`](#export-islocalnodeprofile)
 - [`isManifestAlreadyApplied`](#export-ismanifestalreadyapplied)
 - [`isManifestApplyInFlight`](#export-ismanifestapplyinflight)
 - [`lastUsedProfileFile`](#export-lastusedprofilefile)
 - [`listAdjacentMoves`](#export-listadjacentmoves)
 - [`listProfileNames`](#export-listprofilenames)
+- [`liveReducerPorts`](#export-livereducerports)
 - [`loadAppConfigFromDisk`](#export-loadappconfigfromdisk)
 - [`loadProfileFromDisk`](#export-loadprofilefromdisk)
 - [`localNodeProfileName`](#export-localnodeprofilename)
+- [`manifestApplyHandles`](#export-manifestapplyhandles)
 - [`manifestExportAvailable`](#export-manifestexportavailable)
 - [`manipulationArgsFromJson`](#export-manipulationargsfromjson)
 - [`maxProvenanceWatermark`](#export-maxprovenancewatermark)
 - [`nextContextGeneration`](#export-nextcontextgeneration)
 - [`observationEpoch`](#export-observationepoch-2)
 - [`observeReducerAttempt`](#export-observereducerattempt)
+- [`onManifestApplyInsert`](#export-onmanifestapplyinsert)
+- [`openIsolatedConnection`](#export-openisolatedconnection)
 - [`outcomesFromHandle`](#export-outcomesfromhandle)
 - [`parseAppConfig`](#export-parseappconfig)
 - [`parseDialogueGuide`](#export-parsedialogueguide)
@@ -320,6 +331,8 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`readEventApplyConsequences`](#export-readeventapplyconsequences)
 - [`readItem`](#export-readitem)
 - [`readLastUsedProfile`](#export-readlastusedprofile)
+- [`readLiveRows`](#export-readliverows)
+- [`readLiveSnapshot`](#export-readlivesnapshot)
 - [`readLocationSnapshot`](#export-readlocationsnapshot)
 - [`readManifestApplyProvenance`](#export-readmanifestapplyprovenance)
 - [`readManifestExport`](#export-readmanifestexport)
@@ -335,6 +348,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`readRecentEvents`](#export-readrecentevents)
 - [`readRecentProvenance`](#export-readrecentprovenance)
 - [`readResourceDefinition`](#export-readresourcedefinition)
+- [`readScopedTableRows`](#export-readscopedtablerows)
 - [`readSeats`](#export-readseats)
 - [`readSenseContext`](#export-readsensecontext)
 - [`readSession`](#export-readsession)
@@ -377,8 +391,14 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`snapshotDbFromFixture`](#export-snapshotdbfromfixture)
 - [`snapshotFromDb`](#export-snapshotfromdb)
 - [`spacetimeClientCredentialKey`](#export-spacetimeclientcredentialkey)
+- [`subscribeGrantHandover`](#export-subscribegranthandover)
+- [`subscribeGrantInventory`](#export-subscribegrantinventory)
+- [`subscribeLiveManifestApplyWait`](#export-subscribelivemanifestapplywait)
+- [`subscribeLiveQueries`](#export-subscribelivequeries)
 - [`subscribeManifestApplyWait`](#export-subscribemanifestapplywait)
+- [`subscribeSceneSource`](#export-subscribescenesource)
 - [`subscribeSetForSurface`](#export-subscribesetforsurface)
+- [`subscribeWorldTime`](#export-subscribeworldtime)
 - [`suggestNextAction`](#export-suggestnextaction)
 - [`tableRows`](#export-tablerows)
 - [`targetRefFromString`](#export-targetreffromstring)
@@ -2148,6 +2168,14 @@ instead of hand-rolling a second hard-coded latency.
 const DEFAULT_OBSERVATION_TIMEOUT_MS = 2000;
 ```
 
+<a id="export-dbconnection"></a>
+
+### `DbConnection`
+
+The typed database connection to manage connections to the remote SpacetimeDB instance. This class has type information specific to the generated module.
+
+Re-exported from `@spellkave/bindings`.
+
 <a id="export-dialogueguide"></a>
 
 ### `DialogueGuide`
@@ -2730,6 +2758,21 @@ interface LiveActorReader {
 interface LiveMovementReader {
     edges(): Iterable<PlaceEdgeRow>;
     nodes(): Iterable<PlaceNodeRow>;
+}
+```
+
+<a id="export-livesubscription"></a>
+
+### `LiveSubscription`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+interface LiveSubscription {
+    isActive(): boolean;
+    isEnded(): boolean;
+    unsubscribe(): void;
+    unsubscribeThen(callback: () => void): void;
 }
 ```
 
@@ -4715,6 +4758,22 @@ Throwing convenience over `enqueueAndWaitManifestApply`. Keeps the MF-* code.
 function applyManifestDeltaOrThrow(port: ManifestApplyDeltaPort, toml: string, opts?: Omit<EnqueueAndWaitManifestApplyArgs, "digestHandle" | "outcomeHandle" | "enqueue">): Promise<void>;
 ```
 
+<a id="export-applyworldmanifestreducer"></a>
+
+### `applyWorldManifestReducer`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function applyWorldManifestReducer(connection: {
+    reducers: {
+        rApplyWorldManifest(args: {
+            toml: string;
+        }): Promise<unknown>;
+    };
+}, args: Parameters<ReducerPorts["rApplyWorldManifest"]>[0]): Promise<unknown>;
+```
+
 <a id="export-asactorid"></a>
 
 ### `asActorId`
@@ -4948,6 +5007,26 @@ function connect(args: ConnectArgs, callbacks: {
 }): Promise<SpellkaveSession>;
 ```
 
+<a id="export-connectionidentity"></a>
+
+### `connectionIdentity`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function connectionIdentity(connection: DbConnection): import("spacetimedb").Identity | undefined;
+```
+
+<a id="export-connectionisactive"></a>
+
+### `connectionIsActive`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function connectionIsActive(connection: DbConnection): boolean;
+```
+
 <a id="export-createactorclient"></a>
 
 ### `createActorClient`
@@ -5059,6 +5138,16 @@ function descriptorValue(descriptor: string): string;
 
 ```ts
 function digestSetFromHandle(handle: ManifestApplyHandle): Set<string>;
+```
+
+<a id="export-disconnectconnection"></a>
+
+### `disconnectConnection`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function disconnectConnection(connection: DbConnection): void;
 ```
 
 <a id="export-emptymanipulationargs"></a>
@@ -5243,6 +5332,18 @@ invoke with `(ctx, row)`, which must not leak into `onUpdate`'s table arg.
 function installRefreshHooks(conn: DbConnection, onUpdate: (table: string) => void): void;
 ```
 
+<a id="export-invokelivereducer"></a>
+
+### `invokeLiveReducer`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+Invoke a reducer on the supplied caller connection.
+
+```ts
+function invokeLiveReducer<K extends keyof ReducerPorts>(connection: DbConnection, name: K, args: Parameters<ReducerPorts[K]>[0]): Promise<void>;
+```
+
 <a id="export-islocalnodeprofile"></a>
 
 ### `isLocalNodeProfile`
@@ -5319,6 +5420,20 @@ function listProfileNames(paths: CliPaths, io?: {
 }): string[];
 ```
 
+<a id="export-livereducerports"></a>
+
+### `liveReducerPorts`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+Reducer ports for adapters that accept a caller-bound set of operations.
+
+```ts
+function liveReducerPorts<Reducers>(connection: {
+    reducers: Reducers;
+}): Reducers;
+```
+
 <a id="export-loadappconfigfromdisk"></a>
 
 ### `loadAppConfigFromDisk`
@@ -5351,6 +5466,23 @@ so the hash keeps two clones with the same directory name apart.
 
 ```ts
 function localNodeProfileName(worktreeRoot: string): string;
+```
+
+<a id="export-manifestapplyhandles"></a>
+
+### `manifestApplyHandles`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+The structural input supports caller ports and in-memory apply tests.
+
+```ts
+function manifestApplyHandles(connection: {
+    db: unknown;
+}): {
+    digestHandle: ManifestApplyHandle;
+    outcomeHandle: ManifestApplyHandle;
+};
 ```
 
 <a id="export-manifestexportavailable"></a>
@@ -5444,6 +5576,33 @@ Contains ZERO argument validation — caller payload goes 1:1 to invoke().
 
 ```ts
 function observeReducerAttempt<T>(opts: ObserveReducerAttemptOpts<T>): Promise<ReducerAttemptResult<T>>;
+```
+
+<a id="export-onmanifestapplyinsert"></a>
+
+### `onManifestApplyInsert`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function onManifestApplyInsert(connection: DbConnection, notify: () => void): () => void;
+```
+
+<a id="export-openisolatedconnection"></a>
+
+### `openIsolatedConnection`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function openIsolatedConnection(endpoint: {
+    url: string;
+    db: string;
+}, token: string, callbacks: {
+    onConnect(identity: NonNullable<DbConnection["identity"]>): void;
+    onConnectError(error: Error): void;
+    onDisconnect(): void;
+}): DbConnection;
 ```
 
 <a id="export-outcomesfromhandle"></a>
@@ -5938,6 +6097,26 @@ function readLastUsedProfile(paths: CliPaths, io?: {
 }, worktreeRoot?: string): string | undefined;
 ```
 
+<a id="export-readliverows"></a>
+
+### `readLiveRows`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function readLiveRows<K extends LiveTableName>(connection: DbConnection, table: K): LiveRow<K>[];
+```
+
+<a id="export-readlivesnapshot"></a>
+
+### `readLiveSnapshot`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function readLiveSnapshot(connection: DbConnection): SnapshotDb;
+```
+
 <a id="export-readlocationsnapshot"></a>
 
 ### `readLocationSnapshot`
@@ -6129,6 +6308,18 @@ function readRecentProvenance(db: SnapshotDb, opts?: ReadRecentProvenanceOpts, b
 
 ```ts
 function readResourceDefinition(db: SnapshotDb, resourceDefinitionId: string): BundleResourceDefinitionRow | null;
+```
+
+<a id="export-readscopedtablerows"></a>
+
+### `readScopedTableRows`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+Read a named scoped projection, failing closed when the accessor is absent.
+
+```ts
+function readScopedTableRows(connection: DbConnection, table: string): Record<string, unknown>[];
 ```
 
 <a id="export-readseats"></a>
@@ -6692,6 +6883,46 @@ function snapshotFromDb(db: SnapshotDb): {
 function spacetimeClientCredentialKey(url: string, db: string): string;
 ```
 
+<a id="export-subscribegranthandover"></a>
+
+### `subscribeGrantHandover`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function subscribeGrantHandover(connection: DbConnection, callbacks: SubscriptionCallbacks): LiveSubscription;
+```
+
+<a id="export-subscribegrantinventory"></a>
+
+### `subscribeGrantInventory`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function subscribeGrantInventory(connection: DbConnection, callbacks: SubscriptionCallbacks): LiveSubscription;
+```
+
+<a id="export-subscribelivemanifestapplywait"></a>
+
+### `subscribeLiveManifestApplyWait`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function subscribeLiveManifestApplyWait(connection: DbConnection): Promise<void>;
+```
+
+<a id="export-subscribelivequeries"></a>
+
+### `subscribeLiveQueries`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function subscribeLiveQueries(connection: DbConnection, queries: string[], callbacks: SubscriptionCallbacks): LiveSubscription;
+```
+
 <a id="export-subscribemanifestapplywait"></a>
 
 ### `subscribeManifestApplyWait`
@@ -6708,6 +6939,16 @@ function subscribeManifestApplyWait(subscriptionBuilder: {
 }): Promise<void>;
 ```
 
+<a id="export-subscribescenesource"></a>
+
+### `subscribeSceneSource`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function subscribeSceneSource(connection: DbConnection, blueprintId: string, callbacks: SubscriptionCallbacks): LiveSubscription;
+```
+
 <a id="export-subscribesetforsurface"></a>
 
 ### `subscribeSetForSurface`
@@ -6718,6 +6959,16 @@ function subscribeManifestApplyWait(subscriptionBuilder: {
 function subscribeSetForSurface(serverSurface: {
     tables: readonly string[];
 }, manifests?: readonly ReaderManifest[]): string[];
+```
+
+<a id="export-subscribeworldtime"></a>
+
+### `subscribeWorldTime`
+
+[Source](../../packages/spellkave-sdk/src/live-connection.ts)
+
+```ts
+function subscribeWorldTime(connection: DbConnection, callbacks: SubscriptionCallbacks): LiveSubscription;
 ```
 
 <a id="export-suggestnextaction"></a>
@@ -8571,7 +8822,7 @@ own honest gap rather than treating "" as a valid observation.
 
 Interpolation and epistemic composition (which data resolves each
 placeholder) is a shared tool runtime concern
-(`packages/spellkave-tool-player/src/observation.ts`), not this reader
+(`packages/spellkave-session/src/player/observation.ts`), not this reader
 — SDK readers stay pure reads, no business logic.
 
 ```ts
@@ -9791,7 +10042,7 @@ responsible for perception and row admission, while this package owns one
 exhaustive portable result/renderer shape.
 
 Zero runtime dependencies so both `@spellkave/sdk` and
-`@spellkave/tool-runtime` can import it without inverting their graph.
+`@spellkave/tool-contracts/runtime` can import it without inverting their graph.
 
 ```ts
 interface SessionLifecycleEvent {
