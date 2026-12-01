@@ -1,6 +1,6 @@
 # ADR-0123: OSM Projection of the Place Graph
 
-**Status:** Proposed
+**Status:** Active
 **Date:** 2026-08-22
 **Author:** Marcel Hild + sk-maps lead session (epic sk-adr8, bead sk-adr8.12)
 **Amends:** ADR-0029
@@ -435,3 +435,9 @@ This is not an amendment. D-1 stands. The parenthetical at `:64-65`
 on the TypeScript world bindings. The gateway's read through the views is
 kept by the source pin that forbids `ownerTables` outside `sk` and the SDK
 definition, not by the absence of the tables from the bindings.
+
+## Postscript — 2026-12-01 — SDK package layout
+
+The SDK map geometry and rendering surfaces are in
+[`@spellkave/world-map`](../docs/reference/world-map.md). The earlier
+package names describe the layout at the time of this decision.

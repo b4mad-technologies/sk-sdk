@@ -418,3 +418,9 @@ to a laptop is an accepted capability loss. Backup, disaster recovery and
 retention remain separate deferred work (`sk-jay0.6.15.47`, ADR-0128).
 This postscript does not supersede the ADR; its command-structure decisions
 stand intact.
+
+## Postscript — 2026-12-01 — SDK package layout
+
+The Node adapters referred to as `@spellkave/tool-node` above are now
+exported by `@spellkave/tool-authoring/node` and
+`@spellkave/tool-authoring/node/authoring`. See [ADR-0125](0125-tool-package-graph-migration-contract.md#decision).

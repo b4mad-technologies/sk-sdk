@@ -485,3 +485,9 @@ and the seventeen decision-input names already on the list; no summary,
 utterance, intent arguments or candidate list crosses. The decision-input
 census stays 17. A Rust test pins the host's field set to the TypeScript list
 (`crates/spellkave-npc-host/tests/decision_export_boundary.rs`).
+
+## Postscript — 2026-12-01 — SDK package layout
+
+The standalone agent runtime and companion packages are historical in this
+SDK. Agent observability remains in `@spellkave/agent-observability`. For
+the current registry and execution package ownership, see [ADR-0125](0125-tool-package-graph-migration-contract.md#decision).
