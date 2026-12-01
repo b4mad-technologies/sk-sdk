@@ -23,7 +23,10 @@
 | `spellkave_scene_detail` | Rename `target_id` to `target_ref`. |
 | `spellkave_item_detail` | Rename `target_id` to `target_ref`. |
 | `spellkave_release_claim` | Rename `target_id` to `target_ref`. Supply `target_ref` (now required). |
-| `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. |
+| `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. Publish decimal-string constraints for the existing shared world-event IDs. |
+| `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
+| `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
+| `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `happened.outcome`. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. |
 
 ## Import paths
 
@@ -880,5 +883,214 @@ Publish exact u64 IDs as decimal strings in world events and player replies. Cli
 **After** `"string"`
 
 Publish exact u64 IDs as decimal strings in world events and player replies. Clients must read mover and addressee as strings to preserve IDs beyond the JavaScript safe integer range.
+
+</details>
+
+<details>
+<summary><code>spellkave_session_close</code> · <code>parameters.properties.session_id.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"string"`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>spellkave_session_close</code> · <code>parameters.properties.session_id.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"^[0-9]+$"`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>spellkave_session_close</code> · <code>parameters.properties.session_id.minimum</code></summary>
+
+**Before** `0`
+
+**After** Absent.
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>spellkave_session_move</code> · <code>parameters.properties.session_id.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"string"`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>spellkave_session_move</code> · <code>parameters.properties.session_id.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"^[0-9]+$"`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>spellkave_session_move</code> · <code>parameters.properties.session_id.minimum</code></summary>
+
+**Before** `0`
+
+**After** Absent.
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>act-player-result</code> · <code>rejected.required.outcome</code></summary>
+
+**Before** `false`
+
+**After** `true`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>act-player-result</code> · <code>happened.required.outcome</code></summary>
+
+**Before** `false`
+
+**After** `true`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>act-player-result</code> · <code>happened.properties.outcome.anyOf</code></summary>
+
+**Before** Absent.
+
+**After**
+
+```json
+[
+  {
+    "const": "accepted"
+  },
+  {
+    "const": "unobserved"
+  }
+]
+```
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>act-player-result</code> · <code>quiet.required.outcome</code></summary>
+
+**Before** `false`
+
+**After** `true`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>act-player-result</code> · <code>undescribable.required.outcome</code></summary>
+
+**Before** `false`
+
+**After** `true`
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>act-player-result</code> · <code>undescribable.properties.outcome.anyOf</code></summary>
+
+**Before** Absent.
+
+**After**
+
+```json
+[
+  {
+    "const": "accepted"
+  },
+  {
+    "const": "unobserved"
+  }
+]
+```
+
+Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>reaction_window.properties.pending_id.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"^[0-9]+$"`
+
+Publish decimal-string constraints for the existing shared world-event IDs.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>speech_heard.properties.trace_id.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"^[0-9]+$"`
+
+Publish decimal-string constraints for the existing shared world-event IDs.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>trace_addressed.properties.trace_id.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"^[0-9]+$"`
+
+Publish decimal-string constraints for the existing shared world-event IDs.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>trace_departure.properties.trace_id.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"^[0-9]+$"`
+
+Publish decimal-string constraints for the existing shared world-event IDs.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>trace_departure.properties.via_place_edge_id.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"^[0-9]+$"`
+
+Publish decimal-string constraints for the existing shared world-event IDs.
 
 </details>

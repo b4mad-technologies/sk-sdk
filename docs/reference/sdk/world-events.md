@@ -86,6 +86,7 @@ interface ReactionWindowEvent {
     kind: "reaction_window";
     window_kind: "reaction" | "intervention";
     phase: "opened" | "closed";
+    /** @pattern ^[0-9]+$ */
     pending_id: string;
     originating_action_id: string;
     originating_actor: string;
@@ -191,6 +192,7 @@ interface SessionLifecycleEvent {
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
+    /** @pattern ^[0-9]+$ */
     trace_id: string;
     trace_kind: string;
     text: string;

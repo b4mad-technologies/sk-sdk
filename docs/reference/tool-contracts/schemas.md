@@ -2582,7 +2582,7 @@ const SESSION_CLOSE_PARAMS: Type.TObject<{
         actor_id: Type.TString;
         body_entity_id: Type.TString;
     }>>>;
-    session_id: Type.TNumber;
+    session_id: Type.TString;
     outcome: Type.TString;
 }>;
 ```
@@ -2595,7 +2595,7 @@ const SESSION_CLOSE_PARAMS: Type.TObject<{
 
 ```ts
 const SESSION_MOVE_PARAMS: Type.TObject<{
-    session_id: Type.TNumber;
+    session_id: Type.TString;
     move_template_id: Type.TString;
 }>;
 ```
@@ -3448,11 +3448,11 @@ const TOOL_SCHEMAS: {
             actor_id: Type.TString;
             body_entity_id: Type.TString;
         }>>>;
-        session_id: Type.TNumber;
+        session_id: Type.TString;
         outcome: Type.TString;
     }>;
     readonly spellkave_session_move: Type.TObject<{
-        session_id: Type.TNumber;
+        session_id: Type.TString;
         move_template_id: Type.TString;
     }>;
     readonly spellkave_end_turn: Type.TObject<{}>;

@@ -669,6 +669,7 @@ interface ReactionWindowEvent {
     kind: "reaction_window";
     window_kind: "reaction" | "intervention";
     phase: "opened" | "closed";
+    /** @pattern ^[0-9]+$ */
     pending_id: string;
     originating_action_id: string;
     originating_actor: string;
@@ -888,6 +889,7 @@ interface SpawnedCreatureRef {
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
+    /** @pattern ^[0-9]+$ */
     trace_id: string;
     trace_kind: string;
     text: string;
@@ -1801,9 +1803,10 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         session?: SessionTurnState | undefined;
         receipt: {
             reason?: string | undefined;
+            advance: AdvanceTurnResult;
+            host_code?: string | undefined;
             status: "rejected" | "dispatched";
             outcome: "rejected" | "unobserved" | "accepted" | "travelling";
-            advance: AdvanceTurnResult;
         };
     }>;
     readonly manipulationContext: PlayerBoundTool<import("typebox").TObject<{
@@ -2673,12 +2676,12 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         actor_id: import("typebox").TString;
         body_entity_id: import("typebox").TString;
     }>>>;
-    session_id: import("typebox").TNumber;
+    session_id: import("typebox").TString;
     outcome: import("typebox").TString;
 }>, {
     session: import("@spellkave/sdk").SessionCloseResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
-    session_id: import("typebox").TNumber;
+    session_id: import("typebox").TString;
     move_template_id: import("typebox").TString;
 }>, {
     session: import("@spellkave/sdk").SessionMoveResult;
@@ -2688,9 +2691,10 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     session?: SessionTurnState | undefined;
     receipt: {
         reason?: string | undefined;
+        advance: AdvanceTurnResult;
+        host_code?: string | undefined;
         status: "rejected" | "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
-        advance: AdvanceTurnResult;
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     target_ref: import("typebox").TString;
@@ -3316,12 +3320,12 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         actor_id: import("typebox").TString;
         body_entity_id: import("typebox").TString;
     }>>>;
-    session_id: import("typebox").TNumber;
+    session_id: import("typebox").TString;
     outcome: import("typebox").TString;
 }>, {
     session: import("@spellkave/sdk").SessionCloseResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
-    session_id: import("typebox").TNumber;
+    session_id: import("typebox").TString;
     move_template_id: import("typebox").TString;
 }>, {
     session: import("@spellkave/sdk").SessionMoveResult;
@@ -3331,9 +3335,10 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     session?: SessionTurnState | undefined;
     receipt: {
         reason?: string | undefined;
+        advance: AdvanceTurnResult;
+        host_code?: string | undefined;
         status: "rejected" | "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
-        advance: AdvanceTurnResult;
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     target_ref: import("typebox").TString;
@@ -3895,12 +3900,12 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         actor_id: import("typebox").TString;
         body_entity_id: import("typebox").TString;
     }>>>;
-    session_id: import("typebox").TNumber;
+    session_id: import("typebox").TString;
     outcome: import("typebox").TString;
 }>, {
     session: import("@spellkave/sdk").SessionCloseResult;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
-    session_id: import("typebox").TNumber;
+    session_id: import("typebox").TString;
     move_template_id: import("typebox").TString;
 }>, {
     session: import("@spellkave/sdk").SessionMoveResult;
@@ -3910,9 +3915,10 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     session?: SessionTurnState | undefined;
     receipt: {
         reason?: string | undefined;
+        advance: AdvanceTurnResult;
+        host_code?: string | undefined;
         status: "rejected" | "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
-        advance: AdvanceTurnResult;
     };
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     target_ref: import("typebox").TString;

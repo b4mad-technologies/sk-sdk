@@ -4154,10 +4154,10 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
                 actor_id: import("typebox").TString;
                 body_entity_id: import("typebox").TString;
             }>>>;
-            session_id: import("typebox").TNumber;
+            session_id: import("typebox").TString;
             outcome: import("typebox").TString;
         }> | import("typebox").TObject<{
-            session_id: import("typebox").TNumber;
+            session_id: import("typebox").TString;
             move_template_id: import("typebox").TString;
         }> | import("typebox").TObject<{}> | import("typebox").TObject<{
             target_ref: import("typebox").TString;

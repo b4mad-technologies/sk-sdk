@@ -182,6 +182,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`ReducerAttemptTelemetry`](#export-reducerattempttelemetry)
 - [`ReducerAttemptTelemetryAttributes`](#export-reducerattempttelemetryattributes)
 - [`ReducerAttemptTelemetrySpan`](#export-reducerattempttelemetryspan)
+- [`ReducerPreDispatchError`](#export-reducerpredispatcherror)
 - [`RejectionLedger`](#export-rejectionledger)
 - [`RequiredTables`](#export-requiredtables)
 - [`ResolutionInputs`](#export-resolutioninputs)
@@ -363,6 +364,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`readWatchOwnBodies`](#export-readwatchownbodies)
 - [`readWatchTick`](#export-readwatchtick)
 - [`readWorldStatus`](#export-readworldstatus)
+- [`reducerPreDispatchError`](#export-reducerpredispatcherror-2)
 - [`reducerRefusalCode`](#export-reducerrefusalcode)
 - [`registerReaderManifest`](#export-registerreadermanifest)
 - [`requiredTables`](#export-requiredtables-2)
@@ -1149,6 +1151,7 @@ type AdvanceTurnResult = {
     sessionId: bigint;
     reason: string;
     refusal_code?: string;
+    host_code?: string;
     failure_kind?: string;
     unobserved?: true;
 };
@@ -3455,6 +3458,21 @@ type ReducerAttemptTelemetryAttributes = Partial<Record<ReducerAttemptSafeTeleme
 interface ReducerAttemptTelemetrySpan {
     addEvent(name: string, attributes?: Record<string, unknown>): void;
     end(status?: "unset" | "ok" | "error"): void;
+}
+```
+
+<a id="export-reducerpredispatcherror"></a>
+
+### `ReducerPreDispatchError`
+
+[Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+A local admission failure that prevented dispatch.
+
+```ts
+class ReducerPreDispatchError extends Error {
+    readonly host_code: string;
+    constructor(host_code: string, message: string, options?: ErrorOptions);
 }
 ```
 
@@ -6041,6 +6059,16 @@ nor `config` have applied yet — callers should treat that as "still connecting
 
 ```ts
 function readWorldStatus(db: SnapshotDb): WorldStatus | null;
+```
+
+<a id="export-reducerpredispatcherror-2"></a>
+
+### `reducerPreDispatchError`
+
+[Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+```ts
+function reducerPreDispatchError(error: unknown): ReducerPreDispatchError | undefined;
 ```
 
 <a id="export-reducerrefusalcode"></a>
