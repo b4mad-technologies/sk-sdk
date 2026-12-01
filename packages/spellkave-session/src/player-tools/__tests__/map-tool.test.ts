@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { snapshotDbFromFixture } from "@spellkave/sdk";
-import { nodeToolCapability } from "@spellkave/tool-node";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { createMapTool as createPortableMapTool } from "@spellkave/tool-player";
 import type { NodeMapPort } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";

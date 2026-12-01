@@ -1,3 +1,5 @@
+// embedded-manifest: {"category": "exact_text_oracle", "rationale": "Literal local bundle content exercises filesystem parsing and round-trip persistence."}
+// embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed row envelopes isolate the target adapter’s staging, dependency and failure semantics."}
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

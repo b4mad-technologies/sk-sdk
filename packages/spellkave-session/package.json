@@ -46,7 +46,6 @@
 		"@spellkave/sdk": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
-		"@spellkave/tool-node": "workspace:*",
 		"@spellkave/tool-player": "workspace:*",
 		"@spellkave/world-author": "workspace:*"
 	},

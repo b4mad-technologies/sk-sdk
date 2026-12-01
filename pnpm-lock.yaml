@@ -90,9 +90,6 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/tool-node':
-        specifier: workspace:*
-        version: link:../spellkave-tool-node
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
@@ -323,9 +320,6 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/tool-node':
-        specifier: workspace:*
-        version: link:../spellkave-tool-node
       '@spellkave/tool-player':
         specifier: workspace:*
         version: link:../spellkave-tool-player
@@ -376,6 +370,9 @@ importers:
 
   packages/spellkave-tool-authoring:
     dependencies:
+      '@spellkave/agent-observability':
+        specifier: workspace:*
+        version: link:../spellkave-agent-observability
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
@@ -417,34 +414,6 @@ importers:
       tsx:
         specifier: ^4.19.2
         version: 4.23.15
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-tool-node:
-    dependencies:
-      '@spellkave/agent-observability':
-        specifier: workspace:*
-        version: link:../spellkave-agent-observability
-      '@spellkave/tool-authoring':
-        specifier: workspace:*
-        version: link:../spellkave-tool-authoring
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
-      '@spellkave/world-author':
-        specifier: workspace:*
-        version: link:../spellkave-world-author
-      '@spellkave/world-map':
-        specifier: workspace:*
-        version: link:../spellkave-world-map
-    devDependencies:
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)

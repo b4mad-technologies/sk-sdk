@@ -2,10 +2,10 @@ import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 
 describe("Node package boundary", () => {
-	it("is rejected by the browser resolver specifically for a Node-only import", async () => {
+	it.each(["node", "node/authoring"])("rejects %s in browsers because of a Node-only import", async (entry) => {
 		try {
 			await build({
-				entryPoints: ["src/index.ts"],
+				stdin: { contents: `export * from "@spellkave/tool-authoring/${entry}";`, resolveDir: process.cwd() },
 				bundle: true,
 				platform: "browser",
 				write: false,

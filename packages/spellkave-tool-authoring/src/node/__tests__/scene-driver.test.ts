@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "exact_text_oracle", "rationale": "A fixed empty manifest pins the scene driver’s output after composing authoring calls."}
 import type { AuthorToolContext } from "@spellkave/tool-authoring";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

@@ -107,7 +107,7 @@ export type ApplysetPortSession = Session;
 /**
  * `session` is a value or a thunk (a host whose connection comes and goes
  * wires a thunk); `rootPathFor` is the host's root-path rule
- * (`applysetRootPath` in `@spellkave/tool-node/authoring`).
+ * (`applysetRootPath` in `@spellkave/tool-authoring/node/authoring`).
  */
 export function createLiveApplysetPort(deps: {
 	session: Session | (() => Session);

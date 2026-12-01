@@ -1,4 +1,4 @@
-import { nodeToolCapability } from "@spellkave/tool-node";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import type { NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 
 /**

@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "schema_object_oracle", "rationale": "Minimal typed entities and attachments prove deletion and file pruning on the local target."}
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

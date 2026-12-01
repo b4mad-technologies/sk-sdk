@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "production_manifest_constructor", "rationale": "Local persistence constructs schema envelopes for bundle headers, fragments and empty workspaces."}
 /** Node-owned local-folder implementation of the transport-neutral AUTHOR target. */
 import { isDeepStrictEqual } from "node:util";
 import type { AuthorTarget, ManifestRow } from "@spellkave/tool-authoring";

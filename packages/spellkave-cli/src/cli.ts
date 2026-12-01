@@ -189,13 +189,13 @@ import {
 	GET_TOOL,
 	QUERY_TOOL,
 } from "@spellkave/tool-contracts";
-import { nodeToolCapability } from "@spellkave/tool-node";
+import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import {
 	applysetRootPath,
 	createFileExplorationPort,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
-} from "@spellkave/tool-node/authoring";
+} from "@spellkave/tool-authoring/node/authoring";
 import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
 import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
 import {
@@ -1295,7 +1295,7 @@ function sessionDaemonCommand(): DaemonCommand {
 
 /**
  * `--target`'s local `AuthorTarget` construction is `resolveLocalAuthorTarget`
- * (`@spellkave/tool-node/authoring`, #2004) — the seam shared with Pi's own
+ * (`@spellkave/tool-authoring/node/authoring`, #2004) — the seam shared with Pi's own
  * `SPELLKAVE_AUTHOR_LOCAL_TARGET` wiring (`.pi/extensions/spellkave/src/extension/main.ts`).
  * It resolves `--target`/`--fixtures-root` to absolute paths (this used to
  * happen here directly) and rejects a blank directory loudly — an explicit

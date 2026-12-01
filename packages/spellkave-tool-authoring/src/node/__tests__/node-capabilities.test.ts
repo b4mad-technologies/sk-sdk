@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "exact_text_oracle", "rationale": "An exact schema header proves the filesystem capability round-trips the caller’s bytes."}
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

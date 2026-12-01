@@ -199,7 +199,7 @@ describe("sk exit codes", () => {
 
 	// #2004: `--target ""` used to fall through to `resolve("")` — silently the
 	// CURRENT WORKING DIRECTORY, with no diagnostic. The shared
-	// `resolveLocalAuthorTarget` helper (`@spellkave/tool-node/authoring`) now
+	// `resolveLocalAuthorTarget` helper (`@spellkave/tool-authoring/node/authoring`) now
 	// rejects a blank directory loudly instead.
 	it("reports --target '' as usage instead of silently targeting the cwd", async () => {
 		const io = collect();

@@ -1,3 +1,5 @@
+// embedded-manifest: {"category": "exact_text_oracle", "rationale": "Exact local bundle headers exercise include and dependency traversal from files."}
+// embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed row envelopes pin the shape of the data that the local exploration adapter reads."}
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

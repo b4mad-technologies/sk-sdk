@@ -8,7 +8,7 @@ const sourceRoot = join(packageRoot, "src");
 const forbidden = [
 	"node:",
 	"@spellkave/session",
-	"@spellkave/tool-node",
+	"@spellkave/tool-authoring/node",
 	"@spellkave/companion-agent",
 	"@spellkave/mcp",
 	"@modelcontextprotocol/",
