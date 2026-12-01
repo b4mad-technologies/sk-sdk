@@ -557,7 +557,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 
 // JPEG-with-backdrop mode (output_dir/output_name) — the second
 // spellkave_player_map call each srd-cc adventure story turn now records
-// (packages/spellkave-session/docs/player/player-scoped-map-view.md,
+// (docs/maintainers/player-scoped-map-view.md,
 // extended for map-art output). The ascii/terminal-mode tests above are
 // UNCHANGED by this mode's existence — proven again here by never setting
 // output_dir in them. The backdrop art itself renders UNMASKED/in full

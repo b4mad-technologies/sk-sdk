@@ -20,7 +20,7 @@ Both modes use the existing parser, classifier and applyset safety checks.
 Scoped comparison coverage still limits prospective writes; `force` cannot
 supply unreadable state. A successful offline diff is not a server grant.
 
-[Authority surface matrix](docs/authority-surface-matrix.md) lists every registry verb,
+[Authority surface matrix](../../../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md) lists every registry verb,
 capability alternatives, required ports and hosted disposition. Discovery is a
 conservative hint; exact role, extent, arguments and fresh authority remain
 server decisions. Presentation presets and documentary personas grant nothing.

@@ -55,7 +55,7 @@ Persona/access routing is `sk docs personas/access`; the PLAYER-owned loop is
 `sk docs player/workflows`. Hosted consumers use the offered `spellkave_docs`
 operation with those same IDs.
 
-The [historical installed-candidate evidence](docs/installed-cli-evidence.md)
+The [historical installed-candidate evidence](../../maintainers/installed-cli-evidence.md)
 is retrievable as `sk docs evidence/auth-56-installed-cli --full`. It identifies
 the tested artifact; current release, hosted and live acceptance remain separate.
 Guidance and adapter updates require no persistent-world reset or credential
@@ -402,7 +402,7 @@ file command whose name collides with one (`src/__tests__/file-commands.test.ts`
 `sk seed <root>...` is the one file command that connects: it reads manifest
 roots off disk like its siblings, then loads them into a running world over
 the websocket connection (the HTTP call route refuses a large ruleset
-manifest). See [Seed a running world](docs/seed.md) for the command sequence,
+manifest). See [Seed a running world](seed.md) for the command sequence,
 exit codes and the current world API epoch gap.
 
 Before committing a content delta, run
@@ -445,7 +445,7 @@ edit that fragment explicitly. It also refuses surviving rows that place another
 entity, assign ownership to it, or otherwise reference it. Remove its contents or
 revise those references first. A refusal leaves both files unchanged. Persistence
 failures attempt to restore the original bytes and report any restoration error.
-[Local adapter regression tests](../spellkave-tool-authoring/src/node/__tests__/remove-entity.test.ts)
+[Local adapter regression tests](../../../packages/spellkave-tool-authoring/src/node/__tests__/remove-entity.test.ts)
 cover both write-failure paths.
 
 This command requires a local target and sends nothing to the world. For a root
@@ -466,7 +466,7 @@ Exactly one of two mutually exclusive destinations:
   an include stays there. A changed row whose natural key belongs to an include is refused with its
   fragment path; edit that file and validate the bundle before applying.
   Refusal leaves both the root and fragments unchanged. The
-  [session regression tests](../spellkave-session/src/player-tools/__tests__/author-target.test.ts)
+  [session regression tests](../../../packages/spellkave-session/src/player-tools/__tests__/author-target.test.ts)
   prove this ownership rule across both files.
 - **`--live`** — a one-shot SDK connection, opened for this one `sk`
   invocation and closed once the tool's result is in hand. `sk` never holds
@@ -609,7 +609,7 @@ The three-way rules follow kubectl client-side apply:
   name every part holding a block (`MF-APPLYSET-SPLIT-SET`) so the author
   knows the template is not confined to one file.
 
-Scoped get/describe retains the eight kinds in [reading a world](../spellkave-world-author/docs/reading-a-world.md).
+Scoped get/describe retains the eight kinds in [reading a world](../../../packages/spellkave-world-author/docs/reading-a-world.md).
 Binding-only direct deltas retain their separate admission lane. Publisher
 comparison and server admission remain optimistic against later changes.
 

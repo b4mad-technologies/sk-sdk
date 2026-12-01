@@ -2,7 +2,7 @@
 
 Typed world-manifest authoring surface: builds manifest rows → a single-file
 world manifest (TOML) for agent and code authors. The authoring counterpart to
-[`@spellkave/sdk`](../spellkave-sdk)'s runtime actor surface.
+[`@spellkave/sdk`](../../../packages/spellkave-sdk)'s runtime actor surface.
 
 ## Boundary (same as the SDK, sdk CLAUDE §1/§3)
 
