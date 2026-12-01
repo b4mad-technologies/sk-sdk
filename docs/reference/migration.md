@@ -26,7 +26,7 @@
 | `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. Publish decimal-string constraints for the existing shared world-event IDs. |
 | `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
 | `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
-| `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `happened.outcome`. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. |
+| `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. |
 
 ## Import paths
 
@@ -969,28 +969,6 @@ Use lossless decimal strings for DM session IDs and publish the required act out
 **Before** `false`
 
 **After** `true`
-
-Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
-
-</details>
-
-<details>
-<summary><code>act-player-result</code> · <code>happened.properties.outcome.anyOf</code></summary>
-
-**Before** Absent.
-
-**After**
-
-```json
-[
-  {
-    "const": "accepted"
-  },
-  {
-    "const": "unobserved"
-  }
-]
-```
 
 Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive.
 

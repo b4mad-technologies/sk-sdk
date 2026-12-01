@@ -264,6 +264,7 @@ type ActorClientSource = SpellkaveSession | DbConnection | SnapshotDb;
 interface ActorManipulateRejected<T> {
     status: "rejected";
     refusal_code?: string;
+    host_code?: string;
     actor_id: EntityRef;
     target_id: string;
     action_id: string;
@@ -377,6 +378,7 @@ interface ActorMoveCall {
 interface ActorMoveRejected {
     status: "rejected";
     refusal_code?: string;
+    host_code?: string;
     actor_id: EntityRef;
     edge_id: string;
     from_node?: string;
@@ -483,6 +485,7 @@ interface ActorReleaseClaimResult {
     actor_id: EntityRef;
     target_id: string;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -498,6 +501,7 @@ interface ActorReleaseClaimResult {
 interface ActorSenseRejected {
     status: "rejected";
     refusal_code?: string;
+    host_code?: string;
     actor_id: EntityRef;
     query_kind: string;
     visibility_class: string;
@@ -582,9 +586,11 @@ interface ActorSenseUnobservedTimeout {
 
 ```ts
 interface ActorWakeUpResult {
-    status: "submitted" | "rejected";
+    status: "submitted" | "rejected" | "unobservable";
     actor_id: EntityRef;
     reason?: string;
+    host_code?: string;
+    refusal_code?: string;
 }
 ```
 
@@ -607,7 +613,7 @@ interface AdjacentMove {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
-Result of r_advance_turn: fire-and-await (no state-observed snapshot).
+Result of r_advance_turn, including when a turn change cannot be observed.
 
 ```ts
 type AdvanceTurnResult = {
@@ -620,7 +626,10 @@ type AdvanceTurnResult = {
     refusal_code?: string;
     host_code?: string;
     failure_kind?: string;
-    unobserved?: true;
+} | {
+    status: "unobservable" | "unobserved_timeout" | "unobserved_no_provenance";
+    sessionId: bigint;
+    reason: string;
 };
 ```
 
@@ -684,6 +693,7 @@ interface InscribeTraceResult {
     /** trace_id of the inscribed row, if observable. */
     trace_id?: bigint;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -812,6 +822,7 @@ interface SessionCloseResult {
     outcome: string;
     session?: SessionCloseSnapshot;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -830,6 +841,7 @@ interface SessionMoveResult {
     moveTemplateId: string;
     session: SessionMoveSnapshot | null;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -848,6 +860,7 @@ interface SessionOpenResult {
     /** Session id from the session table row, if observable. */
     sessionId?: bigint;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }

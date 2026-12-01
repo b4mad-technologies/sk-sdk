@@ -2030,9 +2030,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         observation: string | null;
         observation_gap?: string;
         receipt: {
-            status: "dispatched";
             verb_class: string;
-            outcome: "rejected" | "unobserved" | "accepted" | "travelling";
             sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
@@ -2040,6 +2038,21 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
                 tool_hint?: string;
                 provenance_id?: string;
             };
+            status: "rejected";
+            outcome: "rejected";
+            host_code: string;
+        } | {
+            verb_class: string;
+            sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
+                failure_detail?: string;
+                player_message?: string;
+                failure_kind?: string;
+                tool_hint?: string;
+                provenance_id?: string;
+            };
+            status: "dispatched";
+            outcome: "rejected" | "unobserved" | "accepted" | "travelling";
+            host_code?: undefined;
         };
     }>>;
 };
@@ -2210,9 +2223,7 @@ function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import(
     observation: string | null;
     observation_gap?: string;
     receipt: {
-        status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -2220,6 +2231,21 @@ function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import(
             tool_hint?: string;
             provenance_id?: string;
         };
+        status: "rejected";
+        outcome: "rejected";
+        host_code: string;
+    } | {
+        verb_class: string;
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
+            failure_detail?: string;
+            player_message?: string;
+            failure_kind?: string;
+            tool_hint?: string;
+            provenance_id?: string;
+        };
+        status: "dispatched";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
+        host_code?: undefined;
     };
 }>;
 ```
@@ -2785,9 +2811,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     observation: string | null;
     observation_gap?: string;
     receipt: {
-        status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -2795,6 +2819,21 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
             tool_hint?: string;
             provenance_id?: string;
         };
+        status: "rejected";
+        outcome: "rejected";
+        host_code: string;
+    } | {
+        verb_class: string;
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
+            failure_detail?: string;
+            player_message?: string;
+            failure_kind?: string;
+            tool_hint?: string;
+            provenance_id?: string;
+        };
+        status: "dispatched";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
+        host_code?: undefined;
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     session_def_id: import("typebox").TString;
@@ -3429,9 +3468,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     observation: string | null;
     observation_gap?: string;
     receipt: {
-        status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -3439,6 +3476,21 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
             tool_hint?: string;
             provenance_id?: string;
         };
+        status: "rejected";
+        outcome: "rejected";
+        host_code: string;
+    } | {
+        verb_class: string;
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
+            failure_detail?: string;
+            player_message?: string;
+            failure_kind?: string;
+            tool_hint?: string;
+            provenance_id?: string;
+        };
+        status: "dispatched";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
+        host_code?: undefined;
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     session_def_id: import("typebox").TString;
@@ -4024,9 +4076,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     observation: string | null;
     observation_gap?: string;
     receipt: {
-        status: "dispatched";
         verb_class: string;
-        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
@@ -4034,6 +4084,21 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
             tool_hint?: string;
             provenance_id?: string;
         };
+        status: "rejected";
+        outcome: "rejected";
+        host_code: string;
+    } | {
+        verb_class: string;
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
+            failure_detail?: string;
+            player_message?: string;
+            failure_kind?: string;
+            tool_hint?: string;
+            provenance_id?: string;
+        };
+        status: "dispatched";
+        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
+        host_code?: undefined;
     };
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     session_def_id: import("typebox").TString;

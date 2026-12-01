@@ -364,8 +364,8 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`readWatchOwnBodies`](#export-readwatchownbodies)
 - [`readWatchTick`](#export-readwatchtick)
 - [`readWorldStatus`](#export-readworldstatus)
-- [`reducerPreDispatchError`](#export-reducerpredispatcherror-2)
 - [`reducerRefusalCode`](#export-reducerrefusalcode)
+- [`reducerRejection`](#export-reducerrejection)
 - [`registerReaderManifest`](#export-registerreadermanifest)
 - [`requiredTables`](#export-requiredtables-2)
 - [`resetReportedShapeMismatches`](#export-resetreportedshapemismatches)
@@ -732,6 +732,7 @@ interface ActorIdentityBindingRow {
 interface ActorManipulateRejected<T> {
     status: "rejected";
     refusal_code?: string;
+    host_code?: string;
     actor_id: EntityRef;
     target_id: string;
     action_id: string;
@@ -845,6 +846,7 @@ interface ActorMoveCall {
 interface ActorMoveRejected {
     status: "rejected";
     refusal_code?: string;
+    host_code?: string;
     actor_id: EntityRef;
     edge_id: string;
     from_node?: string;
@@ -966,6 +968,7 @@ interface ActorReleaseClaimResult {
     actor_id: EntityRef;
     target_id: string;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -981,6 +984,7 @@ interface ActorReleaseClaimResult {
 interface ActorSenseRejected {
     status: "rejected";
     refusal_code?: string;
+    host_code?: string;
     actor_id: EntityRef;
     query_kind: string;
     visibility_class: string;
@@ -1115,9 +1119,11 @@ interface ActorSpatialLocationRow {
 
 ```ts
 interface ActorWakeUpResult {
-    status: "submitted" | "rejected";
+    status: "submitted" | "rejected" | "unobservable";
     actor_id: EntityRef;
     reason?: string;
+    host_code?: string;
+    refusal_code?: string;
 }
 ```
 
@@ -1140,7 +1146,7 @@ interface AdjacentMove {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
-Result of r_advance_turn: fire-and-await (no state-observed snapshot).
+Result of r_advance_turn, including when a turn change cannot be observed.
 
 ```ts
 type AdvanceTurnResult = {
@@ -1153,7 +1159,10 @@ type AdvanceTurnResult = {
     refusal_code?: string;
     host_code?: string;
     failure_kind?: string;
-    unobserved?: true;
+} | {
+    status: "unobservable" | "unobserved_timeout" | "unobserved_no_provenance";
+    sessionId: bigint;
+    reason: string;
 };
 ```
 
@@ -2186,6 +2195,7 @@ interface InscribeTraceResult {
     /** trace_id of the inscribed row, if observable. */
     trace_id?: bigint;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -3406,6 +3416,8 @@ interface ReaderManifest {
 interface ReducerAttemptResult<T> {
     status: "success" | "rejected" | "unobserved_timeout" | "unobserved_no_provenance" | "unobservable";
     refusal_code?: string;
+    host_code?: string;
+    reason?: string;
     snapshot: T | null;
     provenance: ProvenanceRow | null;
     lagWarning: boolean;
@@ -3684,6 +3696,7 @@ interface SessionCloseResult {
     outcome: string;
     session?: SessionCloseSnapshot;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -3702,6 +3715,7 @@ interface SessionMoveResult {
     moveTemplateId: string;
     session: SessionMoveSnapshot | null;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -3720,6 +3734,7 @@ interface SessionOpenResult {
     /** Session id from the session table row, if observable. */
     sessionId?: bigint;
     reason?: string;
+    host_code?: string;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -6061,16 +6076,6 @@ nor `config` have applied yet — callers should treat that as "still connecting
 function readWorldStatus(db: SnapshotDb): WorldStatus | null;
 ```
 
-<a id="export-reducerpredispatcherror-2"></a>
-
-### `reducerPreDispatchError`
-
-[Source](../../../packages/spellkave-sdk/src/provenance.ts)
-
-```ts
-function reducerPreDispatchError(error: unknown): ReducerPreDispatchError | undefined;
-```
-
 <a id="export-reducerrefusalcode"></a>
 
 ### `reducerRefusalCode`
@@ -6081,6 +6086,22 @@ Reads the structured refusal emitted in a reducer's rejected promise.
 
 ```ts
 function reducerRefusalCode(error: unknown): string | undefined;
+```
+
+<a id="export-reducerrejection"></a>
+
+### `reducerRejection`
+
+[Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+Classify a callback verdict using the binding's error types and the server envelope.
+
+```ts
+function reducerRejection(error: unknown): {
+    refusal_code?: string;
+    host_code?: string;
+    reason?: string;
+} | undefined;
 ```
 
 <a id="export-registerreadermanifest"></a>

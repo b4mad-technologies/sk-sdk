@@ -66,7 +66,7 @@ type ActPlayerResult = {
     reason: string | null;
 } | {
     kind: "happened";
-    outcome: "accepted" | "unobserved";
+    outcome: "accepted";
     observation: string | null;
     spoken_by_player: string | null;
     reply: {
