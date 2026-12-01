@@ -17,12 +17,19 @@ import { STRICT_TABLES } from "../src/reader-manifest.ts";
 const SDK = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const OUTPUT = join(SDK, "src/core/kernel_contract.generated.ts");
 
+const snapshotUrl = new URL(import.meta.resolve("@spellkave/bindings/world.schema.json"));
+
+export function readBindingsSnapshot(): SchemaSnapshot {
+	return JSON.parse(readFileSync(snapshotUrl, "utf8")) as SchemaSnapshot;
+}
+
+export function readBindingsExports(): string[] {
+	const manifest = JSON.parse(readFileSync(new URL("./package.json", snapshotUrl), "utf8"));
+	return Object.keys(manifest.exports).map((key) => manifest.name + key.slice(1));
+}
+
 export function render(): string {
-	const snapshot = JSON.parse(
-		readFileSync(new URL(import.meta.resolve("@spellkave/bindings/world.schema.json")), "utf8"),
-	) as SchemaSnapshot & {
-		$comment?: string;
-	};
+	const snapshot = readBindingsSnapshot();
 	const epoch = (
 		JSON.parse(readFileSync(new URL(import.meta.resolve("@spellkave/bindings/epoch.json")), "utf8")) as { world?: unknown }
 	).world;

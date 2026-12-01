@@ -50,7 +50,7 @@ control, capabilities, or gameplay predicates.
 
 `@spellkave/sdk/readers` and `@spellkave/sdk/schema-surface` are the names and
 HTTP schema helpers used at process start. They do not import `connection.ts`
-or generated world `module_bindings`. Live `connect()` stays on the package
+or the generated world bindings. Live `connect()` stays on the package
 root (`src/index.ts`).
 
 ## Live tests live in `@spellkave/test-lab`

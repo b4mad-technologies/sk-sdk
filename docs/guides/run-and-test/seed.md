@@ -80,7 +80,7 @@ outcome with its `MF-*` code (refusal). A large ruleset can take a while.
 One `seed_root` record per root, then one `seed_result` record
 (`--format jsonl` for scripts):
 
-```json
+```json output
 {"kind":"seed_root","root":"rules","includes":12,"bytes":48211,"sha256":"…","status":"applied","digest":"…"}
 {"kind":"seed_result","ok":true,"db":"my-world","roots":1,"applied":1,"already_applied":0}
 ```

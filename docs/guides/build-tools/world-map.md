@@ -4,7 +4,7 @@ One geometry, three outputs — so a new map artefact never means touching two p
 
 | Subpath | What it is |
 |---|---|
-| `.` | Place-graph → OSM geometry (`coords`, ids, tags, model), `exportWorld`, writers (XML / Overpass JSON / GeoJSON), `normalizeWorldOsmInput` |
+| `.` | Place-graph → OSM geometry (coordinates, IDs, tags, model), `exportWorld`, writers (XML / Overpass JSON / GeoJSON), `normalizeWorldOsmInput` |
 | `./tiles` | MVT layer split, geojson-vt indexes, `encodeMvtTile`, TileJSON, MapLibre style, backdrop URL helpers |
 | `./svg` | Spatial-graph layout + SVG / ASCII / braille / inventory (browser-safe except termdot braille) |
 | `./node` | Node-only raster (no pi-tui): resvg PNG, JPEG write, backdrop file resolve, timg — safe for `pnpm deploy --prod` hosts |
@@ -20,10 +20,9 @@ One geometry, three outputs — so a new map artefact never means touching two p
 - `@spellkave/player-mcp` — OSM API / Overpass / MVT gateway
 - `@spellkave/session/player` — `spellkave_map` / `spellkave_map_graph` tools
 - `@spellkave/cli` (`sk map-*`) — terminal + file map products
-- `@spellkave/srd-cc` — kavemouth render fixtures
 - `apps/maps` — MapLibre SPA (tiles via gateway; local demo may import export)
 
-Import spatial products directly from `@spellkave/world-map/{svg,node}`. Terminal/TUI hosts that need pi-tui capability detection import `@spellkave/world-map/node/terminal` — never pull those helpers through `./node` (hosted PLAYER MCP loads `./node` under prod deploys without pi-tui).
+Import spatial products directly from `@spellkave/world-map/svg` or `@spellkave/world-map/node`. Terminal/TUI hosts that need pi-tui capability detection import `@spellkave/world-map/node/terminal` — never pull those helpers through `./node` (hosted PLAYER MCP loads `./node` under prod deploys without pi-tui).
 
 ## SVG class hooks
 

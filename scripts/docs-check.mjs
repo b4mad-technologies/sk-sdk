@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
+import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -48,10 +49,13 @@ const markdown = await createMarkdownRenderer(root, {
   highlight: () => "",
 });
 problems.push(...checkLinks(root, pages, markdown));
+if (!update) problems.push(...checkHandwritten(root, pages, markdown));
 
 if (problems.length) {
   console.error(problems.join("\n"));
   process.exitCode = 1;
 } else {
-  console.log(`Generated documentation and local links are consistent across ${pages.size} pages.`);
+  console.log(update
+    ? `Generated reference updated and links checked across ${pages.size} pages.`
+    : `Generated docs, links, and hand-written names and TypeScript examples passed checks across ${pages.size} pages.`);
 }
