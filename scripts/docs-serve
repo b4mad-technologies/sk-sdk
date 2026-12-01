@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
-# Serve the local SDK documentation. Extra arguments go to VitePress.
+# Serve the local SDK documentation with live reload. Arguments go to
+# `vitepress dev`, for example: scripts/docs-serve --port 5180
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-exec direnv exec . pnpm exec vitepress dev "$@"
+
+# pnpm comes from PATH or, with a plain Node.js install, from Corepack.
+pnpm=(pnpm)
+command -v pnpm >/dev/null || pnpm=(corepack pnpm)
+
+if [[ ! -e node_modules/vitepress ]]; then
+    echo "The documentation viewer is not installed. Run: ${pnpm[*]} install --frozen-lockfile" >&2
+    exit 1
+fi
+
+exec "${pnpm[@]}" exec vitepress dev "$@"
