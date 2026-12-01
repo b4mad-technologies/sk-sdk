@@ -1,9 +1,11 @@
 # Get started
 
-This example connects a TypeScript client to a running Spellkave world. Get
-the server URL, database name, access token, and the entity ID of a body
-your identity controls from the world operator. Use a body that is already
-in a place with an exit.
+This example connects a TypeScript client to a running Spellkave world.
+
+There is no public world to sign up to yet. You need an invitation from
+someone who runs a world, the world operator. Ask the operator for the
+server URL, the database name, an access token, and the entity ID of a body
+your identity controls. Use a body that is already in a place with an exit.
 
 Install the SDK in your project.
 
