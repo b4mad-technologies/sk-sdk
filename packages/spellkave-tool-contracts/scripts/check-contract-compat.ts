@@ -7,12 +7,8 @@
 // comparison would compare new against new and always pass; the merge base
 // is the only state neither side of the diff can silently update.
 //
-// Invoked as `pnpm --filter @spellkave/tool-contracts run check-compat`
-// (manual/local use). The authoritative PR gate is the `tool-contract-compat`
-// registry gate (ADR-0135, `packages/spellkave-gates/src/gates/
-// tool-contract-compat.ts`), which reimplements this comparison directly
-// against `ctx.git.showFiles`/`ctx.fs.readFile` instead of shelling out here
-// — this CLI stays for ad hoc local runs against an explicit `--base-commit`.
+// The SDK npm workflow supplies the base commit. For local checks, invoke
+// `pnpm --filter @spellkave/tool-contracts run check-compat --base-commit <sha>`.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

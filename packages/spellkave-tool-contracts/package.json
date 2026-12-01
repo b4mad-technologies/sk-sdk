@@ -30,10 +30,12 @@
 		"./snapshot-storage": {
 			"types": "./src/snapshot-storage.ts",
 			"default": "./src/snapshot-storage.ts"
-		}
+		},
+		"./schemas/*.json": "./schemas/*.json"
 	},
 	"files": [
-		"src"
+		"src",
+		"schemas"
 	],
 	"scripts": {
 		"clean": "rm -rf dist",

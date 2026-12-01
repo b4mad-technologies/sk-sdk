@@ -29,7 +29,7 @@ export interface ToolContractData {
 
 export interface ToolContractDataFile {
 	format: "spellkave-tool-contracts/v1";
-	tools: readonly ToolContractData[];
+	tools: readonly Omit<ToolContractData, "parameters">[];
 	rosters: Readonly<Record<ToolRole, readonly string[]>>;
 }
 
