@@ -1,6 +1,14 @@
 # Spellkave SDK docs
 
-Use the Spellkave SDK to connect to a world, build a player or NPC client, write world content, or build tools.
+For developers building a player or non-player character (NPC) client, a tool,
+or world content. Choose the guide for the task you want to do. For connected
+tasks, first get access to a world and an actor from your host.
+
+For example, if you have the CLI, open the player workflow before you connect.
+
+```sh
+sk docs player/workflows
+```
 
 ## Start here
 
@@ -11,26 +19,26 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 
 ## Build a player or NPC client
 
-- [TypeScript SDK](guides/player-and-npc/typescript-sdk.md) covers world reads and actions.
-- [Player tools](guides/player-and-npc/README.md) explains how to call the player tool set.
+- [TypeScript SDK](guides/player-and-npc/typescript-sdk.md) reads status from a live connection.
+- [Player tools](guides/player-and-npc/README.md) binds player tools to a host.
 - [Player loop](guides/player-and-npc/player-loop.md) shows how to observe, act, and handle a refusal.
 
 ## Write worlds
 
 - [Authoring corpus](../packages/spellkave-world-author/docs/index.md) lists guides, examples, and troubleshooting.
 - [Write your first verb](../packages/spellkave-world-author/docs/getting-started-with-verbs.md) walks through an action you can add to a world.
-- [World author library](guides/write-worlds/world-author.md) covers bundles and manifest rows.
+- [World author library](guides/write-worlds/world-author.md) renders a world manifest in TypeScript.
 - [DM oversight example](../packages/spellkave-world-author/docs/examples/dm-oversight.md) walks through an oversight grant.
 
 ## Build tools
 
 - [Authoring tools](guides/build-tools/authoring-tools.md) shows how tools accept world content.
-- [Node adapters](guides/build-tools/node-adapters.md) lists the ports available to Node hosts.
-- [World maps](guides/build-tools/world-map.md) covers map export and rendering.
+- [Node adapters](guides/build-tools/node-adapters.md) shows how a Node host supplies filesystem access.
+- [World maps](guides/build-tools/world-map.md) renders a graph as SVG.
 
 ## Run and test
 
-- [CLI workflows](guides/run-and-test/cli-workflows.md) shows how to use the installed CLI.
+- [CLI workflows](guides/run-and-test/cli-workflows.md) finds and checks an authoring pattern in the installed CLI.
 - [CLI commands](guides/run-and-test/cli.md) covers invocation and configuration.
 - [Seed a world](guides/run-and-test/seed.md) loads world content into a running world.
 - [Test helpers](guides/run-and-test/test-lab.md) sets up tests against a world.
