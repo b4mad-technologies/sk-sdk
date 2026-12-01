@@ -202,6 +202,8 @@ function arrayField(raw: Record<string, unknown>, camelKey: string, snakeKey: st
 }
 
 function u64FromUnknown(value: unknown): bigint {
+	if (typeof value === "number" && !Number.isSafeInteger(value))
+		throw new Error("Use a decimal string for IDs outside the safe integer range");
 	return typeof value === "bigint" ? value : BigInt(String(value));
 }
 
