@@ -41,6 +41,9 @@ Entry point: `packages/spellkave-session/src/node/observability.ts`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Selects sinks and a session binding for the daemon-lifetime observer. Tests can supply a
+clock and explicit sinks instead of using the environment.
+
 ```ts
 interface CreateSessionRunObserverOptions {
     mode: RunEventsMode;
@@ -124,6 +127,8 @@ const RUN_EVENTS_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Enumerates the sink selections accepted by the daemon's run-events environment setting.
+
 ```ts
 const RUN_EVENTS_MODES: readonly ["off", "jsonl", "otlp", "jsonl+otlp"];
 ```
@@ -160,6 +165,8 @@ const RUN_EVENTS_ROOT_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_ROOT_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Selects local JSONL recording, OTLP projection, both sinks, or disabled run recording.
+
 ```ts
 type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
 ```
@@ -182,6 +189,8 @@ const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
 ### `SESSION_RUN_DRIVER`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Identifies session daemon runs in emitted agent run records.
 
 ```ts
 const SESSION_RUN_DRIVER = "sk-daemon";
@@ -236,6 +245,9 @@ interface SessionRunObserver {
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Exposes the observer's recording mode and configured telemetry projections for daemon
+status. The artifact path is optional, and projection states report configuration only.
+
 ```ts
 interface SessionRunObserverStatus {
     mode: RunEventsMode;
@@ -255,6 +267,10 @@ interface SessionRunObserverStatus {
 ### `createSessionCausalTelemetry`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Wraps a tracer so spans started during a scoped tool invocation inherit its normalized
+correlation attributes. The scope follows asynchronous work and the wrapper forwards
+flushes to the original tracer.
 
 ```ts
 function createSessionCausalTelemetry(tracer: WorldActorTracer): SessionCausalTelemetry;

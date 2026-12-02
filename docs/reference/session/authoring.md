@@ -468,6 +468,9 @@ interface ApplysetPort {
 
 [Source](../../../packages/spellkave-session/src/authoring/live-applyset-port.ts)
 
+Defines the connection operations and snapshot access required to apply scoped bundles
+and read their resulting apply state.
+
 ```ts
 type ApplysetPortSession = Session;
 ```
@@ -1649,6 +1652,10 @@ const LINK_PLACES_TOOL = "spellkave_link_places";
 
 [Source](../../../packages/spellkave-session/src/authoring/live-author-target.ts)
 
+Supplies the live author's snapshot reader, caller scope, and optional manifest apply
+driver. Row caching is intended for a single read-only traversal and never refreshes its
+entries.
+
 ```ts
 interface LiveAuthorTargetDeps {
     readsAsPublisher?: () => boolean;
@@ -2250,6 +2257,9 @@ interface ScenesPort {
 ### `SessionLiveAuthorTargetDeps`
 
 [Source](../../../packages/spellkave-session/src/authoring/index.ts)
+
+Supplies session authoring with a snapshot or a callback that can return a fresh
+snapshot after a connection change.
 
 ```ts
 interface SessionLiveAuthorTargetDeps extends Omit<LiveAuthorTargetDeps, "db"> {
@@ -3403,6 +3413,10 @@ function createAuthorFacingBoundTools(context: AuthorToolContext, capabilities?:
 
 [Source](../../../packages/spellkave-session/src/authoring/caller-tools.ts)
 
+Builds the daemon's player and authoring tools on the caller's authenticated session.
+The returned tool list reflects current authority, and execution rechecks it before
+dispatch. Close the returned handle to release the scoped snapshot connection.
+
 ```ts
 function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext): {
     tools: () => ({
@@ -4331,6 +4345,9 @@ function createLiveApplysetPort(deps: {
 
 [Source](../../../packages/spellkave-session/src/authoring/index.ts)
 
+Builds a live authoring target for reference resolution, inventory lookup, and manifest
+application. Apply operations reject when no apply driver is supplied.
+
 ```ts
 function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps): import("@spellkave/tool-authoring").AuthorTarget;
 ```
@@ -4340,6 +4357,10 @@ function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps): import("@spe
 ### `createLiveCanIPort`
 
 [Source](../../../packages/spellkave-session/src/authoring/live-can-i-port.ts)
+
+Binds a manipulation probe and authored-entity resolver to the caller's session. When no
+custom resolver is supplied, entity lookup returns null for an absent key and throws if
+the visible mapping lacks complete coverage.
 
 ```ts
 function createLiveCanIPort(session: {
@@ -4392,6 +4413,10 @@ function createLiveCanIPort(session: {
 
 [Source](../../../packages/spellkave-session/src/authoring/live-exploration-port.ts)
 
+Creates a closable reader for exploration snapshots assembled from the caller's admitted
+world scope and public catalogs. Reads reject when the source is not live, the caller
+has no authorized scope, or the world instance is missing.
+
 ```ts
 function createLiveExplorationPort(deps: {
     session: SpellkaveSession | (() => SpellkaveSession);
@@ -4413,6 +4438,10 @@ function createLiveExplorationPort(deps: {
 
 [Source](../../../packages/spellkave-session/src/authoring/live-grants-port.ts)
 
+Binds grant inventory, handover reads, and manifest application to the selected caller's
+session. Snapshot reads reject if the grant protocol is unavailable or the inventory is
+missing or inconsistent.
+
 ```ts
 function createLiveGrantsPort(deps: {
     session(): SpellkaveSession;
@@ -4431,6 +4460,10 @@ function createLiveGrantsPort(deps: {
 
 [Source](../../../packages/spellkave-session/src/authoring/live-scenes-port.ts)
 
+Binds scene source reads and writes to the selected caller. Snapshot reads reject if the
+connection changes or disconnects, or if the server does not supply a complete source
+row.
+
 ```ts
 function createLiveScenesPort(deps: {
     session(): SpellkaveSession;
@@ -4447,6 +4480,11 @@ function createLiveScenesPort(deps: {
 ### `createLiveScopedSnapshotPort`
 
 [Source](../../../packages/spellkave-session/src/authoring/live-scoped-instance-port.ts)
+
+Creates a reader that captures caller-scoped rows through an isolated connection
+authenticated as the parent session. Construction rejects duplicate family names in
+extra tables, and reads fail when the parent connection or its authentication is
+unavailable.
 
 ```ts
 function createLiveScopedSnapshotPort(deps: {
@@ -5301,6 +5339,9 @@ const mapGraphToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCon
 ### `mapProcedureResult`
 
 [Source](../../../packages/spellkave-session/src/authoring/live-can-i-port.ts)
+
+Converts a tagged manipulation probe response into a caller refusal or a verdict with
+check and draw details. Throws if the response is missing its tag.
 
 ```ts
 function mapProcedureResult(raw: unknown): CanIProbeAnswer;
