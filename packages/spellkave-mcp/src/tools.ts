@@ -25,11 +25,22 @@ import {
 
 // GHSA-46jr-4wx8-v453: count array entries and object members before schema validation.
 // PLAYER/feedback: twice the 32 KiB diagnostic section's maximum JSON element density.
+/**
+ * Bounds the aggregate number of array entries and object members in player and feedback
+ * tool arguments.
+ */
 export const PLAYER_MCP_MAX_INPUT_ELEMENTS = 32_768;
 // 10x the largest parsed manifest in the 1,921-file SRD/adventure corpus (27,503).
 // Portable-source TOML stays a string; 128 fragments add only 387 source elements.
+/**
+ * Bounds the number of array entries and object members in authoring tool arguments before
+ * schema validation.
+ */
 export const AUTHOR_MCP_MAX_INPUT_ELEMENTS = 275_030;
 
+/**
+ * Supplies the player MCP server name and the fallback version sent during initialization.
+ */
 export const PLAYER_MCP_SERVER_INFO = {
 	name: "spellkave-player",
 	version: "0.0.0",
@@ -50,7 +61,15 @@ export function playerMcpServerInfo(env: NodeJS.ProcessEnv = process.env): {
 	return { name: PLAYER_MCP_SERVER_INFO.name, version: tag || PLAYER_MCP_SERVER_INFO.version };
 }
 
+/**
+ * Names the MCP tool metadata field that carries a short prompt snippet from the canonical
+ * contract.
+ */
 export const PLAYER_MCP_PROMPT_SNIPPET_META_KEY = "spellkave/promptSnippet";
+/**
+ * Names the MCP tool metadata field that carries prompt guidelines from the canonical
+ * contract.
+ */
 export const PLAYER_MCP_PROMPT_GUIDELINES_META_KEY = "spellkave/promptGuidelines";
 
 /**
@@ -67,6 +86,10 @@ export const PLAYER_MCP_INITIALIZE_INSTRUCTIONS = [
 	"spellkave_feedback records player bug/confusing/idea notes. Always ask the player before attaching the diagnostic report (include_report).",
 ].join("\n");
 
+/**
+ * Dispatches an MCP tool name and its supplied arguments to a synchronous or asynchronous
+ * tool result.
+ */
 export type PlayerMcpToolHandler = (
 	toolName: string,
 	args: unknown,
@@ -94,10 +117,17 @@ export function mcpToolDescriptors(contracts: readonly ToolContract[]) {
 	}));
 }
 
+/**
+ * Projects the canonical player contracts into MCP tool metadata and input schemas.
+ */
 export const playerMcpToolDescriptors = mcpToolDescriptors(PLAYER_TOOL_CONTRACTS);
 
 // Product help is offered independently of world/character/authority ports.
 // Reuse the AUTHOR contract without offering any of its mutation operations.
+/**
+ * Projects the public documentation tool for clients without a bound character or author
+ * grant.
+ */
 export const publicDocsMcpToolDescriptors = AUTHOR_TOOL_CONTRACTS.filter(
 	(definition) => definition.name === DOCS_TOOL,
 ).map((definition) => ({

@@ -30,12 +30,31 @@ import {
 
 import { hashTranscriptSubject } from "./transcript.ts";
 
+/**
+ * Identifies the remote MCP gateway as the producer of a run.
+ */
 export const REMOTE_MCP_RUN_DRIVER = "remote-mcp";
+/**
+ * Names the environment variable used to override the local run-events path.
+ */
 export const MCP_RUN_EVENTS_PATH_ENV = gatewayEnvironment.runEventsPath.name;
+/**
+ * Names the environment variable used to override the gateway status snapshot path.
+ */
 export const MCP_STATUS_PATH_ENV = gatewayEnvironment.statusPath.name;
+/**
+ * Identifies the version of operation records emitted to gateway log sinks.
+ */
 export const PLAYER_MCP_OPERATION_LOG_VERSION = "player-mcp-operations/v1";
+/**
+ * Sets the default number of recent run events kept in memory for diagnostics.
+ */
 export const DEFAULT_RUN_EVENTS_BUFFER_SIZE = 100;
 
+/**
+ * Retains recent events and lets diagnostic collectors read all retained events or only
+ * those with a given run ID.
+ */
 export interface RunEventsRingBufferSink extends AgentRunSink {
 	readonly events: readonly AgentRunEvent[];
 	getEvents(runId?: string): AgentRunEvent[];
@@ -99,14 +118,24 @@ export function withRemoteMcpAccessToken<T>(token: string, operation: () => T): 
 	return requestAccessToken.run(token, operation);
 }
 
+/**
+ * Returns the bearer token scoped to the current authorized request, or undefined outside
+ * that scope.
+ */
 export function currentRemoteMcpAccessToken(): string | undefined {
 	return requestAccessToken.getStore();
 }
 
+/**
+ * Creates a UUID for linking logs, tool calls, and other evidence from a request.
+ */
 export function createRequestCorrelationId(): string {
 	return randomUUID();
 }
 
+/**
+ * Runs an asynchronous operation with a correlation ID that its nested work can read.
+ */
 export function withRemoteMcpRequestContext<T>(
 	correlationId: string,
 	operation: () => Promise<T>,
@@ -114,6 +143,10 @@ export function withRemoteMcpRequestContext<T>(
 	return requestContext.run({ correlationId }, operation);
 }
 
+/**
+ * Returns the current request correlation ID or generates a fresh ID when no request
+ * context is active.
+ */
 export function currentRemoteMcpCorrelationId(): string {
 	return requestContext.getStore()?.correlationId ?? createRequestCorrelationId();
 }
@@ -134,6 +167,9 @@ export function emitOnCurrentRemoteMcpRun(
 	}
 }
 
+/**
+ * Carries the bounded fields emitted for an HTTP request, tool call, or account operation.
+ */
 export type PlayerMcpOperationLog =
 	| {
 			kind: "http_request";
@@ -165,16 +201,29 @@ export type PlayerMcpOperationLog =
 			outcome: string;
 	  };
 
+/**
+ * Receives a versioned gateway operation record with its emission timestamp.
+ */
 export type PlayerMcpOperationLogger = (
 	event: PlayerMcpOperationLog & { v: typeof PLAYER_MCP_OPERATION_LOG_VERSION; ts: string },
 ) => void;
 
+/**
+ * Discards operation records for callers that disable gateway operation logging.
+ */
 export const NOOP_PLAYER_MCP_OPERATION_LOGGER: PlayerMcpOperationLogger = () => {};
 
+/**
+ * Writes gateway operation records to stderr as one JSON record per line.
+ */
 export const STDERR_PLAYER_MCP_OPERATION_LOGGER: PlayerMcpOperationLogger = (event) => {
 	process.stderr.write(`${JSON.stringify(event)}\n`);
 };
 
+/**
+ * Adds a version and timestamp before giving the operation record to the sink. Logger
+ * failures do not affect the request result.
+ */
 export function emitPlayerMcpOperationLog(
 	logger: PlayerMcpOperationLogger,
 	event: PlayerMcpOperationLog,
@@ -212,6 +261,10 @@ export const GATEWAY_LIFECYCLE_RUN_KIND = "mcp_gateway_lifecycle";
  * call's `mcp-<correlation_id>`, so the two join by run_id AND correlation_id. */
 export const GATEWAY_HTTP_RUN_KIND = "mcp_http_request";
 
+/**
+ * Wraps tool execution with request correlation and optional run recording, and can emit
+ * lifecycle and HTTP evidence.
+ */
 export interface RemoteMcpRunObserver {
 	readonly status?: {
 		mode: string;
@@ -228,6 +281,10 @@ export interface RemoteMcpRunObserver {
 	emitHttpRequest?: (data: HttpRequestData) => void;
 }
 
+/**
+ * Passes tool execution through with its correlation context while disabling telemetry
+ * emission.
+ */
 export const OFF_REMOTE_MCP_RUN_OBSERVER: RemoteMcpRunObserver = {
 	status: { mode: "off", logsProjection: "disabled" },
 	observeToolCall: (_toolName, operation) =>
@@ -314,11 +371,18 @@ function resultErrorCategory(
 		: "internal";
 }
 
+/**
+ * Identifies the actor and optional routed world that should appear on a run event.
+ */
 export type ResolvedMcpRunActor = {
 	actorId: string;
 	worldSlug?: string;
 };
 
+/**
+ * Supplies run event sinks and the actor attribution, clock, and log settings used when
+ * wrapping tool calls.
+ */
 export interface CreateRemoteMcpRunObserverOptions {
 	/** Static fallback when `resolveActor` is absent or returns nothing. */
 	actorId?: string;
@@ -542,6 +606,10 @@ function defaultStateRoot(env: NodeJS.ProcessEnv): string {
 	return env[gatewayEnvironment.stateHome.name] ?? join(homedir(), ".local", "state");
 }
 
+/**
+ * Returns the environment override for event JSONL or the default gateway path beneath the
+ * user's state directory.
+ */
 export function defaultMcpRunEventsPath(env: NodeJS.ProcessEnv = process.env): string {
 	return (
 		env[MCP_RUN_EVENTS_PATH_ENV] ??
@@ -549,6 +617,10 @@ export function defaultMcpRunEventsPath(env: NodeJS.ProcessEnv = process.env): s
 	);
 }
 
+/**
+ * Returns the environment override for the status snapshot or the default gateway path
+ * beneath the user's state directory.
+ */
 export function defaultMcpStatusPath(env: NodeJS.ProcessEnv = process.env): string {
 	return (
 		env[MCP_STATUS_PATH_ENV] ??
@@ -556,6 +628,10 @@ export function defaultMcpStatusPath(env: NodeJS.ProcessEnv = process.env): stri
 	);
 }
 
+/**
+ * Builds a gateway observer from the run-event settings, including an in-memory buffer and
+ * the selected local or OTLP sinks. An invalid recording mode fails during setup.
+ */
 export function createRemoteMcpRunObserverFromEnv(options: {
 	actorId?: string;
 	resolveActor?: CreateRemoteMcpRunObserverOptions["resolveActor"];
@@ -623,6 +699,9 @@ export function otlpHeadersFromEnv(env: NodeJS.ProcessEnv): Record<string, strin
 	return otlpLogsHeadersFromEnv(env);
 }
 
+/**
+ * Persists one gateway status snapshot asynchronously for an operator status reader.
+ */
 export type PlayerMcpStatusWriter<T> = (status: T) => Promise<void>;
 
 /**

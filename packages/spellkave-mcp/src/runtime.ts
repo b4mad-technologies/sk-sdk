@@ -73,8 +73,16 @@ export {
  * one: the origin allowlist refuses a hostname with a colon. */
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost"]);
 
+/**
+ * Selects the deployment policy applied when validating listener and upstream world
+ * addresses.
+ */
 export type PlayerMcpTrustBoundary = "loopback" | "network-policy";
 
+/**
+ * Holds the listener, OAuth resource, catalog, and optional transcript and map settings
+ * for starting the gateway.
+ */
 export interface PlayerMcpRuntimeConfig {
 	trustBoundary: PlayerMcpTrustBoundary;
 	listenHost: string;
@@ -96,6 +104,10 @@ export interface PlayerMcpRuntimeConfig {
 	mapsBaseUrl?: string;
 }
 
+/**
+ * Returns the running HTTP server and gateway along with their resolved configuration and
+ * an asynchronous shutdown method.
+ */
 export interface RunningPlayerMcpRuntime {
 	readonly config: PlayerMcpRuntimeConfig;
 	readonly gateway: PlayerMcpGatewayService;
@@ -214,6 +226,11 @@ function parseApiOrigin(raw: string | undefined): string {
 	return origin;
 }
 
+/**
+ * Parses gateway environment settings and validates them against the selected deployment
+ * policy. Throws for missing required values or incompatible origins, listeners, or
+ * upstream settings.
+ */
 export function loadPlayerMcpRuntimeConfig(
 	env: NodeJS.ProcessEnv = process.env,
 ): PlayerMcpRuntimeConfig {
@@ -297,6 +314,10 @@ export function loadPlayerMcpRuntimeConfig(
 	};
 }
 
+/**
+ * Reads and trims a secret from a regular file. Rejects files without mode 0600, missing
+ * paths, and empty values.
+ */
 export async function readMode600Secret(path: string, name: string): Promise<string> {
 	const metadata = await lstat(path);
 	if (!metadata.isFile()) throw new Error(`${name} must be a regular file`);
@@ -919,6 +940,11 @@ export function createIssuerReadiness(
 	};
 }
 
+/**
+ * Loads the world catalog, attaches the gateway, and starts the configured HTTP listener.
+ * Returns a runtime handle once the server is listening, or rejects if setup or binding
+ * fails.
+ */
 export async function startPlayerMcpRuntime(
 	config: PlayerMcpRuntimeConfig = loadPlayerMcpRuntimeConfig(),
 ): Promise<RunningPlayerMcpRuntime> {

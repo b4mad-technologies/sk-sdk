@@ -6,6 +6,10 @@
 
 import { decodeJwtUnverified } from "./jwt.ts";
 
+/**
+ * Reports when a token cannot supply the issuer and subject required to derive a world
+ * identity.
+ */
 export class WorldIdentityError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -13,6 +17,9 @@ export class WorldIdentityError extends Error {
 	}
 }
 
+/**
+ * Carries the issuer, subject, and combined preimage used by the world identity mapping.
+ */
 export interface WorldIdentity {
 	iss: string;
 	sub: string;
@@ -20,6 +27,10 @@ export interface WorldIdentity {
 	key: string;
 }
 
+/**
+ * Extracts the issuer and subject used to derive a world identity from a token. Throws for
+ * malformed JWTs or missing claims; callers must authenticate tokens separately.
+ */
 export function worldIdentityFromAccessToken(token: string): WorldIdentity {
 	let payload: Record<string, unknown>;
 	try {

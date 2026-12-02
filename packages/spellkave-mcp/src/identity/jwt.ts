@@ -16,6 +16,10 @@ export const ACCESS_TOKEN_CLOCK_SKEW_MS = 60_000;
  */
 export const UNKNOWN_KID_CODE = "unknown_kid";
 
+/**
+ * Carries a stable token validation code so the verifier can distinguish an unknown
+ * signing key from other credential errors.
+ */
 export class TokenError extends Error {
 	readonly code: string;
 
@@ -42,6 +46,10 @@ export class JwksUnavailableError extends Error {
 	}
 }
 
+/**
+ * Represents a JSON Web Key with the optional key ID and RSA fields used to locate and
+ * verify a token signature.
+ */
 export type JsonWebKeyWithKid = {
 	kid?: string;
 	alg?: string;
@@ -61,6 +69,10 @@ function decodeJsonPart(part: string): Record<string, unknown> {
 	return JSON.parse(Buffer.from(b64urlToBytes(part)).toString("utf8")) as Record<string, unknown>;
 }
 
+/**
+ * Decodes JWT header, claims, and signature for subsequent verification. Rejects malformed
+ * tokens and performs no authentication.
+ */
 export function decodeJwtUnverified(token: string): {
 	header: Record<string, unknown>;
 	payload: Record<string, unknown>;
@@ -90,6 +102,10 @@ export function decodeJwtUnverified(token: string): {
 	}
 }
 
+/**
+ * Normalizes the audience claim to a list of strings, returning an empty list for an
+ * absent or unsupported claim.
+ */
 export function audienceList(aud: unknown): string[] {
 	if (aud === undefined || aud === null) return [];
 	if (typeof aud === "string") return [aud];
@@ -97,6 +113,10 @@ export function audienceList(aud: unknown): string[] {
 	return [];
 }
 
+/**
+ * Selects the claims used in validation diagnostics and shortens the subject to its
+ * prefix.
+ */
 export function redactClaims(payload: Record<string, unknown>): Record<string, unknown> {
 	return {
 		iss: payload.iss ?? null,
@@ -118,6 +138,10 @@ async function importRsaJwk(jwk: JsonWebKeyWithKid) {
 	);
 }
 
+/**
+ * Fetches the configured signing key set. Reports transport, HTTP, invalid JSON, and empty
+ * key set failures as issuer infrastructure errors.
+ */
 export async function fetchJwks(jwksUri: string): Promise<JsonWebKeyWithKid[]> {
 	let response: Response;
 	try {
@@ -140,6 +164,10 @@ export async function fetchJwks(jwksUri: string): Promise<JsonWebKeyWithKid[]> {
 	return body.keys;
 }
 
+/**
+ * Validates a token's signature and applicable identity claims against the verifier
+ * configuration. Returns its claims on success and rejects invalid credentials.
+ */
 export async function verifyAccessToken(
 	token: string,
 	options: {

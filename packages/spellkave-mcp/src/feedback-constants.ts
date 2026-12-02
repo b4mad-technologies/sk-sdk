@@ -19,8 +19,16 @@ export const FEEDBACK_RATE_LIMIT_MAX = 3;
 /** Sliding window for the per-seat rate limit (one hour). */
 export const FEEDBACK_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 
+/**
+ * Classifies a feedback submission as a defect report, confusing interaction, or
+ * suggestion.
+ */
 export type FeedbackCategory = "bug" | "confusing" | "idea";
 
+/**
+ * Supplies the feedback tool's user-facing description when registering the gateway-local
+ * tool.
+ */
 export const FEEDBACK_TOOL_DESCRIPTION = [
 	"Submit player feedback about the live game or this connector (bug, confusing moment, or idea).",
 	"ALWAYS ask the player for explicit consent before setting include_report=true (the default):",
@@ -118,6 +126,9 @@ const FEEDBACK_CLIENT_SECTION_SCHEMA = {
 	additionalProperties: false,
 };
 
+/**
+ * Defines the arguments and optional diagnostic report accepted by the feedback tool.
+ */
 export const FEEDBACK_TOOL_INPUT_SCHEMA = {
 	type: "object",
 	properties: {

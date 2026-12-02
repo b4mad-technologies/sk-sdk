@@ -113,9 +113,16 @@ async function bearerRejectionReason(response: Response): Promise<string> {
 	return "invalid_token";
 }
 
+/**
+ * Tags gateway status records with the schema version used by status consumers.
+ */
 export const PLAYER_MCP_STATUS_VERSION = "player-mcp-status/v1";
 export const DEFAULT_WORLD_URL = "http://127.0.0.1:3000";
 
+/**
+ * Supplies an attached session client, OAuth resource configuration, and optional HTTP
+ * limits and operations ports to the gateway.
+ */
 export interface PlayerMcpGatewayOptions {
 	resourceConfig: PlayerResourceServerConfig;
 	client: PlayerSessionClient;
@@ -174,6 +181,10 @@ export interface PlayerMcpGatewayOptions {
 	};
 }
 
+/**
+ * Supplies the binding and optional client factory used to attach the gateway before
+ * handling requests. Inherits gateway options that apply after attachment.
+ */
 export interface AttachedPlayerMcpGatewayOptions extends Omit<PlayerMcpGatewayOptions, "client"> {
 	binding: SessionBinding;
 	attach?: (binding: SessionBinding) => Promise<PlayerSessionClient>;
@@ -184,6 +195,10 @@ export interface AttachedPlayerMcpGatewayOptions extends Omit<PlayerMcpGatewayOp
 	imageTag?: string;
 }
 
+/**
+ * Reports transport readiness, session reachability, and active request counts for the
+ * gateway. Exporter states report their configuration and unknown readings remain unknown.
+ */
 export interface PlayerMcpGatewayStatus {
 	v: typeof PLAYER_MCP_STATUS_VERSION;
 	kind: "player_mcp_status";
@@ -209,6 +224,10 @@ export interface PlayerMcpGatewayStatus {
 	last_auth_rejection?: { ts: string; correlation_id: string };
 }
 
+/**
+ * Provides the gateway's resource URL, request handler, status reader, and shutdown
+ * method.
+ */
 export interface PlayerMcpGatewayService {
 	readonly resource: string;
 	fetch(request: Request): Promise<Response>;

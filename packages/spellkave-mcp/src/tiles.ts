@@ -24,6 +24,10 @@ import {
 
 import type { TilesModelStore } from "./osm-model.ts";
 
+/**
+ * Represents a recognized map route with its world slug and any tile coordinates or static
+ * asset path.
+ */
 export type WorldTilesPath =
 	| { kind: "root"; slug: string }
 	| { kind: "tiles_json"; slug: string }
@@ -35,6 +39,10 @@ export type WorldTilesPath =
 	| { kind: "asset"; slug: string; assetPath: string }
 	| { kind: "font"; slug: string; fontPath: string };
 
+/**
+ * Recognizes supported world tile and asset paths and extracts their parameters. Returns
+ * null for unmatched paths or unsupported tile coordinates.
+ */
 export function parseWorldTilesPath(pathname: string): WorldTilesPath | null {
 	// Decode %20 etc. so asset/font paths with spaces match after Request URL round-trips.
 	let decoded = pathname;
@@ -81,6 +89,9 @@ export function openTilesCorsHeaders(request: Request): Record<string, string> {
 	return headers;
 }
 
+/**
+ * Returns the empty, non-cacheable response for a map route CORS preflight.
+ */
 export function tilesPreflightResponse(request: Request): Response {
 	return new Response(null, {
 		status: 204,
@@ -141,6 +152,10 @@ export function resolveWorldAsset(
 	return resolveAssetOnDisk(assetModule, assetPath, overlayRoot);
 }
 
+/**
+ * Splits an asset URL suffix into its module and relative asset path. Returns null when
+ * either part is missing.
+ */
 export function parseAssetUrlPath(assetPath: string): { module: string; path: string } | null {
 	const parts = assetPath.split("/").filter((p) => p !== "");
 	if (parts.length < 2) return null;
@@ -221,6 +236,10 @@ export {
 	validateMapLibreStyle,
 } from "@spellkave/world-map/tiles";
 
+/**
+ * Supplies admitted world slugs, tile cache loading, local assets, and the optional public
+ * origin used when constructing map links.
+ */
 export interface WorldTilesHandlerOptions {
 	store: TilesModelStore;
 	/** Resolve / refresh cache for a catalog slug. */
@@ -371,14 +390,24 @@ async function serveSatelliteArchive(request: Request, path: string): Promise<Re
 	return withCors(request, { status: 206, headers }, body);
 }
 
+/**
+ * Returns the package-relative directory used for map font assets by default.
+ */
 export function defaultFontsRoot(): string {
 	return resolve(packageDir(), "static/fonts");
 }
 
+/**
+ * Returns the package's bundled map demonstration HTML path.
+ */
 export function defaultMapsDemoPath(): string {
 	return resolve(packageDir(), "static/maps-demo.html");
 }
 
+/**
+ * Serves map metadata, tiles, and static assets for a recognized world route. Returns HTTP
+ * errors for unknown slugs, unsupported methods, and unavailable resources.
+ */
 export async function handleWorldTilesRequest(
 	request: Request,
 	parsed: WorldTilesPath,

@@ -27,11 +27,22 @@ export const PLAYER_OAUTH_SCOPES_SUPPORTED = [
 	"offline_access",
 ] as const;
 
+/**
+ * Names the canonical protected-resource metadata route served by the gateway.
+ */
 export const PRM_PATH = programRoutes.metadata.path;
+/**
+ * Names the equivalent metadata route scoped to the MCP resource path.
+ */
 export const PRM_MCP_PATH = programRoutes.mcpMetadata.path;
 /** AuthKit JWKS path: `{issuer}/oauth2/jwks`. */
 export const AUTHKIT_JWKS_PATH = "/oauth2/jwks";
 
+/**
+ * Supplies the canonical resource origin and trusted issuer for discovery and token
+ * verification. Optional hooks supply verification keys, logging, and logout cutoff
+ * checks.
+ */
 export interface PlayerResourceServerConfig {
 	canonicalOrigin: string;
 	issuer: string;
@@ -51,18 +62,33 @@ export interface PlayerResourceServerConfig {
 	logoutCutoff?: LogoutCutoff;
 }
 
+/**
+ * Returns the protected MCP resource URL at the canonical origin. Invalid origin URLs
+ * throw.
+ */
 export function mcpResourceUrl(canonicalOrigin: string): string {
 	return `${new URL(canonicalOrigin).origin}/mcp`;
 }
 
+/**
+ * Returns the canonical endpoint URL advertised for resource metadata.
+ */
 export function protectedResourceMetadataUrl(canonicalOrigin: string): string {
 	return `${new URL(canonicalOrigin).origin}${PRM_PATH}`;
 }
 
+/**
+ * Formats the bearer challenge with the protected-resource metadata URL for the canonical
+ * origin.
+ */
 export function wwwAuthenticate(canonicalOrigin: string): string {
 	return `Bearer realm="mcp", resource_metadata="${protectedResourceMetadataUrl(canonicalOrigin)}"`;
 }
 
+/**
+ * Returns OAuth resource discovery data including the MCP audience, trusted issuer, and
+ * advertised scopes.
+ */
 export function protectedResourceMetadata(
 	config: PlayerResourceServerConfig,
 ): Record<string, unknown> {
@@ -74,6 +100,9 @@ export function protectedResourceMetadata(
 	};
 }
 
+/**
+ * Creates a non-cacheable invalid-token response with the canonical bearer challenge.
+ */
 export function unauthorizedResponse(canonicalOrigin: string, description: string): Response {
 	return new Response(JSON.stringify({ error: "invalid_token", error_description: description }), {
 		status: 401,
@@ -85,10 +114,19 @@ export function unauthorizedResponse(canonicalOrigin: string, description: strin
 	});
 }
 
+/**
+ * Verifies a bearer token for the player resource and returns the verified principal and
+ * authorization information.
+ */
 export interface PlayerJwtVerifier {
 	verifyAccessToken(token: string): Promise<AuthInfo>;
 }
 
+/**
+ * Creates the player resource verifier bound to its issuer and audience. Verification
+ * rejects invalid or revoked credentials and reports signing-key infrastructure failures
+ * separately.
+ */
 export function createPlayerJwtVerifier(config: PlayerResourceServerConfig): PlayerJwtVerifier {
 	const issuer = config.issuer.replace(/\/$/, "");
 	const audience = mcpResourceUrl(config.canonicalOrigin);
@@ -201,6 +239,10 @@ export function createPlayerJwtVerifier(config: PlayerResourceServerConfig): Pla
 	};
 }
 
+/**
+ * Handles the resource server's metadata discovery requests on either supported path.
+ * Returns undefined for other paths and a method error for methods outside GET and HEAD.
+ */
 export function resourceServerFetch(
 	config: PlayerResourceServerConfig,
 	request: Request,

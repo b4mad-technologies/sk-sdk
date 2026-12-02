@@ -1,3 +1,7 @@
+/**
+ * Defines the capability strings used to project account navigation destinations for
+ * eligible users.
+ */
 export const ACCOUNT_NAVIGATION_CAPABILITY = {
 	WORLD_JOIN: "world.join",
 	WORLD_OBSERVE: "world.observe",
@@ -7,6 +11,10 @@ export const ACCOUNT_NAVIGATION_CAPABILITY = {
 	SYSTEM_MANAGE: "system.manage",
 } as const;
 
+/**
+ * Supplies caller-visible capability and extent facts that can make the oversight
+ * destination relevant while a seat is current.
+ */
 export interface NavigationSelfCapability {
 	capabilityId?: string;
 	extentRef?: string;
@@ -60,6 +68,10 @@ export function accountWorldNavigationCapabilities(options: {
 	return capabilities;
 }
 
+/**
+ * Returns the system management destination for an operator or an empty list for other
+ * accounts.
+ */
 export function accountGlobalNavigationCapabilities(isOperator: boolean): string[] {
 	return isOperator ? [ACCOUNT_NAVIGATION_CAPABILITY.SYSTEM_MANAGE] : [];
 }

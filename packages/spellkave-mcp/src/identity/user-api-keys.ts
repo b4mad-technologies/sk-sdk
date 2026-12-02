@@ -15,12 +15,26 @@
 
 import { DEFAULT_WORKOS_API_BASE_URL } from "./api-key-auth.ts";
 
+/**
+ * Builds the provider path for creating or listing a user's API keys, encoding the user
+ * identifier.
+ */
 export const WORKOS_USER_API_KEYS_PATH = (userId: string): string =>
 	`/user_management/users/${encodeURIComponent(userId)}/api_keys`;
+/**
+ * Builds the provider path for an individual API key, encoding its identifier.
+ */
 export const WORKOS_API_KEY_PATH = (id: string): string => `/api_keys/${encodeURIComponent(id)}`;
 
+/**
+ * Supplies the default account permission attached when creating a user key.
+ */
 export const ACCOUNT_TOKEN_PERMISSION = "account:manage";
 
+/**
+ * Carries a stable failure code and HTTP status for rejected or unavailable key management
+ * operations.
+ */
 export class UserApiKeyClientError extends Error {
 	readonly httpStatus: 400 | 404 | 503;
 	readonly code: "bad_request" | "not_found" | "unavailable";
@@ -37,12 +51,19 @@ export class UserApiKeyClientError extends Error {
 	}
 }
 
+/**
+ * Returns the new key's identifier and name together with the one-time credential value.
+ */
 export interface CreatedUserApiKey {
 	id: string;
 	name: string;
 	value: string;
 }
 
+/**
+ * Returns key metadata for listing without a credential value, with last use when
+ * available.
+ */
 export interface ListedUserApiKey {
 	id: string;
 	name: string;
@@ -50,6 +71,10 @@ export interface ListedUserApiKey {
 	last_used_at: string | null;
 }
 
+/**
+ * Supplies provider credentials and an optional default organization, origin, or request
+ * implementation.
+ */
 export interface UserApiKeyClientOptions {
 	/** Server-side WorkOS API key (sk_…). Absent/empty → feature disabled. */
 	workosApiKey?: string;
@@ -61,6 +86,10 @@ export interface UserApiKeyClientOptions {
 	fetchImpl?: typeof fetch;
 }
 
+/**
+ * Exposes user API key creation, listing, and deletion, along with configuration
+ * availability.
+ */
 export interface UserApiKeyClient {
 	readonly enabled: boolean;
 	readonly defaultOrganizationId: string | undefined;
@@ -128,6 +157,11 @@ function listedFromWorkos(row: unknown): ListedUserApiKey | undefined {
 	return { id, name, created_at: createdAt, last_used_at: lastUsed };
 }
 
+/**
+ * Creates a provider-backed API key management client. Operations reject when the provider
+ * is unavailable or rejects the request, and creation rejects if the provider omits the
+ * one-time value.
+ */
 export function createUserApiKeyClient(options: UserApiKeyClientOptions = {}): UserApiKeyClient {
 	const workosApiKey = options.workosApiKey?.trim() ?? "";
 	const enabled = workosApiKey !== "";

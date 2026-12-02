@@ -1,7 +1,24 @@
+/**
+ * Supplies the listener host used when the gateway environment has no override.
+ */
 export const PLAYER_MCP_DEFAULT_HOST = "127.0.0.1";
+/**
+ * Supplies the default gateway listener port and the required port for a non-loopback
+ * canonical origin.
+ */
 export const PLAYER_MCP_DEFAULT_PORT = 8080;
+/**
+ * Sets the gateway's default idle interval before a keepalive when the environment does
+ * not supply an override.
+ */
 export const PLAYER_MCP_DEFAULT_KEEPALIVE_MS = 60_000;
+/**
+ * Names the upstream world URL accepted by the gateway in loopback mode.
+ */
 export const PLAYER_MCP_WORLD_URL = "http://127.0.0.1:3000";
+/**
+ * Supplies the API origin when the runtime environment has no override.
+ */
 export const PLAYER_MCP_DEFAULT_API_ORIGIN = "https://api.spellkave.com";
 
 function setting<const Name extends string>(name: Name, description: string) {

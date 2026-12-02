@@ -26,8 +26,16 @@ import {
 	verifyAccessToken,
 } from "./jwt.ts";
 
+/**
+ * Supplies the default provider origin for deriving a User Management issuer and signing-
+ * key endpoint.
+ */
 export const WORKOS_API_BASE_URL = "https://api.workos.com";
 
+/**
+ * Returns the verified subject, session identifier and expiry, with issue time and
+ * organization when available.
+ */
 export interface UserManagementTokenClaims {
 	sub: string;
 	sid: string;
@@ -36,6 +44,10 @@ export interface UserManagementTokenClaims {
 	org_id?: string;
 }
 
+/**
+ * Exposes the configured issuer and key endpoint and verifies a User Management token into
+ * login session claims.
+ */
 export interface UserManagementTokenVerifier {
 	readonly issuer: string;
 	readonly jwksUri: string;
@@ -43,6 +55,10 @@ export interface UserManagementTokenVerifier {
 	verify(token: string): Promise<UserManagementTokenClaims>;
 }
 
+/**
+ * Supplies the provider client ID and optional origin, signing keys, key reader, and
+ * clock.
+ */
 export interface UserManagementTokenVerifierOptions {
 	clientId: string;
 	apiBaseUrl?: string;
@@ -51,14 +67,26 @@ export interface UserManagementTokenVerifierOptions {
 	now?: () => number;
 }
 
+/**
+ * Derives the expected User Management issuer for a client at the selected provider
+ * origin.
+ */
 export function userManagementIssuer(clientId: string, apiBaseUrl = WORKOS_API_BASE_URL): string {
 	return `${apiBaseUrl.replace(/\/$/, "")}/user_management/${clientId}`;
 }
 
+/**
+ * Derives the signing-key endpoint for the configured User Management client.
+ */
 export function userManagementJwksUri(clientId: string, apiBaseUrl = WORKOS_API_BASE_URL): string {
 	return `${apiBaseUrl.replace(/\/$/, "")}/sso/jwks/${clientId}`;
 }
 
+/**
+ * Creates a verifier for User Management sessions. Rejects invalid client identifiers at
+ * construction and rejects invalid credentials or unavailable signing keys during
+ * verification.
+ */
 export function createUserManagementTokenVerifier(
 	options: UserManagementTokenVerifierOptions,
 ): UserManagementTokenVerifier {

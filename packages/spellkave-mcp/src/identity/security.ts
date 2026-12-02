@@ -1,3 +1,7 @@
+/**
+ * Supplies the number of requests allowed per key and the duration before its fixed window
+ * resets.
+ */
 export interface FixedWindowLimit {
 	maxRequests: number;
 	windowMs: number;
@@ -41,7 +45,14 @@ export const DEFAULT_AUTHORIZATION_ATTEMPT_LIMIT: FixedWindowLimit = {
 	maxRequests: 10,
 	windowMs: 15 * 60_000,
 };
+/**
+ * Caps the gateway's default number of requests in flight across the service.
+ */
 export const DEFAULT_MAX_CONCURRENT_REQUESTS = 16;
+/**
+ * Caps the default number of requests in flight for one authenticated subject before
+ * queueing.
+ */
 export const DEFAULT_MAX_CONCURRENT_REQUESTS_PER_SUBJECT = 2;
 /**
  * How many of a subject's own requests may WAIT for an in-flight slot before
@@ -54,6 +65,10 @@ export const DEFAULT_SUBJECT_QUEUE_DEPTH = 8;
 /** Longest a queued request waits for a slot before it gets the 429 instead. */
 export const DEFAULT_SUBJECT_QUEUE_WAIT_MS = 5_000;
 
+/**
+ * Configures the per-subject in-flight allowance, waiting queue capacity, and maximum wait
+ * for a slot.
+ */
 export interface SubjectConcurrencyLimits {
 	/** In-flight requests allowed per subject at once. */
 	maxConcurrent: number;
@@ -155,6 +170,10 @@ export class SubjectConcurrencyQueue {
 	}
 }
 
+/**
+ * Checks that per-subject concurrency and queue settings are safe integers. Throws for
+ * concurrency below one or negative queue depth or wait.
+ */
 export function validateSubjectConcurrencyLimits(limits: SubjectConcurrencyLimits): void {
 	for (const [name, value, minimum] of [
 		["maxConcurrentRequestsPerSubject", limits.maxConcurrent, 1],
@@ -167,6 +186,10 @@ export function validateSubjectConcurrencyLimits(limits: SubjectConcurrencyLimit
 	}
 }
 
+/**
+ * Checks a named rate limit for a positive request count and a window of at least one
+ * second. Throws on an invalid setting.
+ */
 export function validateFixedWindowLimit(name: string, limit: FixedWindowLimit): void {
 	if (!Number.isSafeInteger(limit.maxRequests) || limit.maxRequests < 1) {
 		throw new Error(`${name} maxRequests must be a positive integer`);
@@ -176,6 +199,10 @@ export function validateFixedWindowLimit(name: string, limit: FixedWindowLimit):
 	}
 }
 
+/**
+ * Counts requests independently by key and reports whether a request fits its current
+ * window. The result includes the time until the window resets.
+ */
 export class FixedWindowRateLimiter {
 	private readonly windows = new Map<string, { startedAt: number; count: number }>();
 
@@ -205,6 +232,10 @@ export class FixedWindowRateLimiter {
 	}
 }
 
+/**
+ * Creates a non-cacheable 429 response with the rounded retry delay in its error and
+ * Retry-After header.
+ */
 export function rateLimitedResponse(retryAfterSeconds: number): Response {
 	const seconds = Math.max(1, Math.ceil(retryAfterSeconds));
 	return Response.json(
@@ -232,6 +263,10 @@ const FORWARDED_HEADERS = [
 	"x-forwarded-proto",
 ] as const;
 
+/**
+ * Normalizes a single forwarded host for configured host comparison and returns undefined
+ * for unsupported host forms.
+ */
 export function normalizeForwardedHost(value: string): string | undefined {
 	const normalized = value.trim().toLowerCase();
 	if (normalized.includes(",") || normalized.includes("/") || normalized.includes("@")) {
@@ -281,6 +316,10 @@ export function forwardedHeaderValidationResponse(
 	return undefined;
 }
 
+/**
+ * Checks declared and received request body size against a positive byte limit. Reads a
+ * clone so the accepted request body is still available to the handler.
+ */
 export async function requestBodyTooLarge(
 	request: Request,
 	maxBodyBytes: number,
