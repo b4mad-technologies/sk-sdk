@@ -37,6 +37,10 @@ function isPlainModuleName(module: string): boolean {
 	return module !== "" && module !== "." && module !== ".." && !/[\\/]/.test(module);
 }
 
+/**
+ * Returns the configured Foundry data root or a discovered repository sibling. Returns
+ * null when neither is available.
+ */
 export function resolveFvttDataRoot(env: NodeJS.ProcessEnv = process.env): string | null {
 	if (env.FVTT_DATA_ROOT?.trim()) return env.FVTT_DATA_ROOT.trim();
 	return gitSibling("foundry-data");
@@ -56,6 +60,10 @@ export function readPngSize(path: string): { width: number; height: number } | n
 	}
 }
 
+/**
+ * Searches configured asset and Foundry roots for the file referenced by a map layer.
+ * Returns null if the row has no asset path or no candidate resolves.
+ */
 export function resolveMapLayerAssetPath(
 	row: Record<string, unknown>,
 	env: NodeJS.ProcessEnv = process.env,

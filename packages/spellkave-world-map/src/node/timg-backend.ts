@@ -15,10 +15,17 @@ const PIXEL_FLAG: Record<TimgPixelation, string> = {
 	sixel: "s",
 };
 
+/**
+ * Recognizes mode names handled by the timg renderer for terminal block or sixel output.
+ */
 export function isTimgPixelation(mode: string): mode is TimgPixelation {
 	return mode in PIXEL_FLAG;
 }
 
+/**
+ * Finds the configured timg executable or checks the binary available on PATH. Returns
+ * null if no working PATH candidate is found and none is configured.
+ */
 export function findTimgBinary(env: NodeJS.ProcessEnv = process.env): string | null {
 	const override = env.SPELLKAVE_TIMG?.trim();
 	if (override) return override;

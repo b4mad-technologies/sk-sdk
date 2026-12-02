@@ -111,6 +111,10 @@ async function readIncludes(
 	return { bodies, included };
 }
 
+/**
+ * Returns the spatial rows selected from a manifest and its readable includes, with the
+ * resolved source path and included file list.
+ */
 export interface LoadedBundle {
 	rows: WorldOsmInput;
 	manifestPath: string;

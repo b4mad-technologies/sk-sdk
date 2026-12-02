@@ -50,17 +50,27 @@ export interface SpatialGraphNodeExtent {
 	depthMetres: number;
 }
 
+/**
+ * Links two drawn nodes and records the graph that owns the connection.
+ */
 export interface SpatialGraphEdge {
 	from: string;
 	to: string;
 	graphId: string;
 }
 
+/**
+ * Counts visible actors at one node for occupancy rendering.
+ */
 export interface SpatialGraphActorCluster {
 	placeNodeId: string;
 	count: number;
 }
 
+/**
+ * Captures a drawn graph's coordinate metadata, including scale and optional composition
+ * parent, anchor, and bearing.
+ */
 export interface SpatialGraphMeta {
 	graphId: string;
 	/** place_graph.metres_per_unit: one graph unit → metres (ADR-0029). Default 1. */
@@ -76,6 +86,10 @@ export interface SpatialGraphMeta {
 	anchorNodeId?: string | null;
 }
 
+/**
+ * Collects the selected map nodes, links, actor counts, and graph metadata together with
+ * reachability and floor context.
+ */
 export interface SpatialGraphModel {
 	nodes: SpatialGraphNode[];
 	edges: SpatialGraphEdge[];
@@ -100,6 +114,10 @@ export interface SpatialGraphNotableScope {
 	extent: SpatialGraphNodeExtent;
 }
 
+/**
+ * Defines an optional map backdrop and its bounds and orientation in the target graph's
+ * local cell coordinates.
+ */
 export interface SpatialGraphBackdrop {
 	graph_id: string;
 	scene: string;
@@ -120,6 +138,10 @@ export interface SpatialGraphHexFootprint {
 	fillKind?: "root" | "settlement" | "wilderness" | "default";
 }
 
+/**
+ * Holds the positioned nodes and edges for rendering, with graph offsets and optional
+ * floor panels and H3 footprints.
+ */
 export interface SpatialGraphLayout {
 	nodes: SpatialGraphNode[];
 	edges: SpatialGraphEdge[];
@@ -139,6 +161,10 @@ export interface SpatialGraphLayout {
 	hexes?: SpatialGraphHexFootprint[];
 }
 
+/**
+ * Supplies the admitted topology, actor, and optional map layer rows that a host passes to
+ * graph projection.
+ */
 export interface SpatialGraphToolRows {
 	place_graphs?: readonly Record<string, unknown>[];
 	place_nodes?: readonly Record<string, unknown>[];
@@ -175,8 +201,15 @@ export type SpatialSliceMode =
 	/** Outdoor multi-graph compose from cell_res10 (h3-js), same idea as web WorldMapView. */
 	| "h3_world";
 
+/**
+ * Selects structural rooms alone or includes occupancy and other drawn scene detail.
+ */
 export type SpatialLod = "structure" | "furnished";
 
+/**
+ * Selects the graph, floor slice, level of detail, and coordinate composition settings for
+ * building a spatial view.
+ */
 export interface SpatialViewOptions {
 	graphId?: string;
 	/** Slice mode; auto-picked when omitted. */
@@ -214,6 +247,9 @@ export interface SpatialViewOptions {
 	composeParent?: boolean;
 }
 
+/**
+ * Controls SVG dimensions, padding, and how the renderer resolves backdrop images.
+ */
 export interface RenderSvgOptions {
 	width?: number;
 	height?: number;

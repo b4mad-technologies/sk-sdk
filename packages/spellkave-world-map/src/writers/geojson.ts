@@ -11,11 +11,17 @@
 
 import type { OsmDocument, OsmNode, OsmWay } from "../model.ts";
 
+/**
+ * Groups the geographic features derived from an OSM export for the tile pipeline.
+ */
 export interface GeoJsonFeatureCollection {
 	type: "FeatureCollection";
 	features: GeoJsonFeature[];
 }
 
+/**
+ * Carries a point, line, or polygon with its original string OSM ID and scalar properties.
+ */
 export interface GeoJsonFeature {
 	type: "Feature";
 	id: string;
@@ -76,6 +82,10 @@ function wayToFeature(w: OsmWay, nodesById: Map<string, OsmNode>): GeoJsonFeatur
 	};
 }
 
+/**
+ * Projects tagged nodes and resolvable ways into GeoJSON with original string IDs. Skips
+ * untagged corner nodes and ways with incomplete geometry.
+ */
 export function renderGeoJson(doc: OsmDocument): GeoJsonFeatureCollection {
 	const nodesById = new Map(doc.nodes.map((n) => [n.id, n]));
 	const features: GeoJsonFeature[] = [];

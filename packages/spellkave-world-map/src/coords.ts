@@ -24,6 +24,9 @@ import { buildCoordinateKindMap, spatialClassOf } from "./tags.ts";
 
 // ─── Projection math ─────────────────────────────────────────────────────────
 
+/**
+ * Carries east and north displacement in metres for projecting graph-local geometry.
+ */
 export interface WorldOffset {
 	east_m: number;
 	north_m: number;
@@ -68,6 +71,10 @@ export function composeProjection(parent: WorldOffset, child: WorldOffset): Worl
 /** Mean metres per degree of latitude (WGS84 equirectangular; ADR-0123 G-3). */
 export const METRES_PER_DEG_LAT = 111_320;
 
+/**
+ * Converts metre offsets to latitude and longitude around the supplied origin using an
+ * equirectangular approximation.
+ */
 export function worldOffsetToLatLng(
 	off: WorldOffset,
 	lat0: number,
@@ -92,6 +99,9 @@ export function latLngToPlane(
 	return { x: east, y: -north };
 }
 
+/**
+ * Returns east-right, south-down plane coordinates relative to the optional offset origin.
+ */
 export function worldOffsetToPlane(
 	off: WorldOffset,
 	originEast = 0,
@@ -173,6 +183,10 @@ export function sheetToLocal(
 
 // ─── Full-world composition ──────────────────────────────────────────────────
 
+/**
+ * A node that could be located in the shared map frame, with metre offsets, geographic
+ * coordinates, and its composed bearing.
+ */
 export interface PlacedNode {
 	node: NodeRow;
 	east_m: number;
@@ -183,6 +197,10 @@ export interface PlacedNode {
 	composed_bearing_deg: number;
 }
 
+/**
+ * Position maps for placeable nodes, plus diagnostics and the graphs that could not be
+ * placed. The root geographic origin is null when no origin was resolved.
+ */
 export interface ProjectWorldResult {
 	/** node_id → WGS84 */
 	positions: Map<string, { lat: number; lon: number }>;
@@ -194,6 +212,9 @@ export interface ProjectWorldResult {
 	origin: { lat: number; lon: number; hex: string } | null;
 }
 
+/**
+ * Carries loader diagnostics to prepend to the notes produced by coordinate projection.
+ */
 export interface ProjectWorldOpts {
 	/** Extra diagnostics to prepend (e.g. loader notes). */
 	diagnostics?: string[];

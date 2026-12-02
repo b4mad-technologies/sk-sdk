@@ -86,10 +86,18 @@ function stableRowFingerprint(rows: readonly Record<string, unknown>[]): string 
 	);
 }
 
+/**
+ * Computes the stable fingerprint of authored backdrop rows used to decide whether JPEG
+ * output needs to be refreshed.
+ */
 export function mapLayerFingerprint(layerRows: readonly Record<string, unknown>[]): string {
 	return stableRowFingerprint(layerRows);
 }
 
+/**
+ * Hashes SVG, width, and backdrop row identity for the JPEG cache. Normalizes host-
+ * dependent backdrop links so equivalent renders can share the same provenance.
+ */
 export function provenanceHash(svg: string, width: number, layerFingerprint = ""): string {
 	const assetIndependentSvg = svg.replace(HOST_DEPENDENT_BACKDROP_HREF, 'href="[backdrop]"');
 	return createHash("sha256")
@@ -135,6 +143,10 @@ function canSkipRewrite(
 	return oldProvenance[filename] === hash;
 }
 
+/**
+ * Returns the absolute JPEG path and whether this call generated new bytes or reused the
+ * existing file.
+ */
 export interface WriteJpegResult {
 	/** Absolute path the JPEG was (or already was) written to. */
 	path: string;
@@ -226,6 +238,10 @@ function defaultMapName(graph: string | undefined): string {
 	return slug.length > 0 ? slug : "map";
 }
 
+/**
+ * Carries the resolved output directory and base name plus the original directory string
+ * to echo in tool output.
+ */
 export interface MapJpegOutputTarget {
 	/** Absolute directory to actually write into. */
 	dir: string;

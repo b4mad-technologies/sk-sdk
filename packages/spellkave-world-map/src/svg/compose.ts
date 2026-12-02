@@ -8,6 +8,10 @@ import { projectLocalPosition } from "../coords.ts";
 
 const SESSION_GRID_ID_PREFIX = "session_grid_";
 
+/**
+ * Checks an explicit ephemeral-instance flag, falling back to the session-grid ID pattern
+ * when no flag is provided.
+ */
 export function isEphemeralInstanceGraph(row: Record<string, unknown>, graphId: string): boolean {
 	const explicit = row.is_ephemeral_instance;
 	if (typeof explicit === "boolean") return explicit;
@@ -61,6 +65,9 @@ export function resolveGraphAncestorChain(
 // here again, the value you are holding is in the wrong unit at its source —
 // fix it there.
 
+/**
+ * Carries a coordinate pair in the local frame used by graph composition.
+ */
 export interface Point2D {
 	x: number;
 	y: number;
@@ -132,6 +139,10 @@ export function localBoundsCenter(nodes: readonly Point2D[]): Point2D {
 	return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
 }
 
+/**
+ * Supplies parent and child unit scales, bearing, and center and anchor coordinates for
+ * composing a nested graph.
+ */
 export interface AnchorComposeParams {
 	/** Child graph-local units -> world METRES. For a session grid this is
 	 * `place_graph_definition.metres_per_unit`, which the SERVER sets to
@@ -164,6 +175,10 @@ export interface AnchorComposeParams {
 	center: Point2D;
 }
 
+/**
+ * Centers and rotates a child point, scales it into the parent's units, and offsets it
+ * from the parent anchor. Uses unit scale if either graph scale is nonpositive.
+ */
 export function composeChildLocalToParentFrame(
 	localX: number,
 	localY: number,

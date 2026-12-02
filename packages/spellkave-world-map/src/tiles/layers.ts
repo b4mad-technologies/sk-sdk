@@ -18,6 +18,9 @@ import {
 
 type GeoJSONVT = ReturnType<typeof geojsonvt>;
 
+/**
+ * Lists the map vector layers that the exporter indexes and the tile encoder emits.
+ */
 export const TILE_LAYER_NAMES = [
 	"spellkave_node",
 	"spellkave_room",
@@ -26,8 +29,15 @@ export const TILE_LAYER_NAMES = [
 	"spellkave_backdrop_frame",
 ] as const;
 
+/**
+ * Identifies one indexed layer of nodes, rooms, corridors, buildings, or backdrop frames.
+ */
 export type TileLayerName = (typeof TILE_LAYER_NAMES)[number];
 
+/**
+ * Supplies the shared spatial index configuration used to create each layer's vector
+ * tiles.
+ */
 export const GEOJSON_VT_OPTIONS = {
 	maxZoom: 22,
 	tolerance: 3,
@@ -39,12 +49,19 @@ export const GEOJSON_VT_OPTIONS = {
 	generateId: false,
 } as const;
 
+/**
+ * Describes a vector layer's ID, property types, and description for TileJSON clients.
+ */
 export interface TileLayerFields {
 	id: string;
 	fields: Record<string, "String" | "Number" | "Boolean">;
 	description: string;
 }
 
+/**
+ * Holds a world's export, split feature collections, vector tile indexes, bounds, and
+ * tick-based cache metadata.
+ */
 export interface WorldTilesCache {
 	slug: string;
 	tick: number;
@@ -277,6 +294,10 @@ function fieldCatalog(layers: Record<TileLayerName, GeoJsonFeatureCollection>): 
 	return out;
 }
 
+/**
+ * Builds per-layer vector tile indexes and geographic bounds from an existing world export
+ * so callers can reuse the same snapshot.
+ */
 export function buildWorldTilesCacheFromExport(
 	slug: string,
 	result: { doc: OsmDocument; backdrops: readonly BackdropEntry[]; manifest: ExportManifest },
@@ -325,6 +346,9 @@ export function buildWorldTilesCache(
 	return buildWorldTilesCacheFromExport(slug, result);
 }
 
+/**
+ * Returns the field catalogue for the cache's vector layers, for use in TileJSON.
+ */
 export function vectorLayerFields(cache: WorldTilesCache): TileLayerFields[] {
 	return fieldCatalog(cache.layers);
 }
@@ -333,6 +357,9 @@ export function manifestOf(cache: WorldTilesCache): ExportManifest {
 	return cache.export.manifest;
 }
 
+/**
+ * Returns the backdrop entries attached to the export used by this tile cache.
+ */
 export function backdropsOf(cache: WorldTilesCache): BackdropEntry[] {
 	return cache.export.backdrops;
 }

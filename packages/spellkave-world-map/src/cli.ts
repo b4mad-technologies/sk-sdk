@@ -105,6 +105,11 @@ async function ensureParent(path: string): Promise<void> {
 	await mkdir(dirname(resolve(path)), { recursive: true });
 }
 
+/**
+ * Runs the map export command against a bundle or serialized rows and writes the selected
+ * artifacts. Returns an exit status and prints a diagnostic for invalid arguments or
+ * failed exports.
+ */
 export async function runCli(argv: string[]): Promise<number> {
 	let args: ReturnType<typeof parseArgs>;
 	try {

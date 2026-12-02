@@ -7,6 +7,10 @@
 
 import type { OsmDocument, OsmNode, OsmRelation, OsmWay } from "../model.ts";
 
+/**
+ * Carries OSM 0.6 JSON elements and export metadata in the format returned by the JSON
+ * writer.
+ */
 export interface OsmJsonDocument {
 	version: number;
 	generator: string;
@@ -15,6 +19,10 @@ export interface OsmJsonDocument {
 	elements: OsmJsonElement[];
 }
 
+/**
+ * Represents a serialized node, way, or relation with decimal string IDs preserved in
+ * elements and references.
+ */
 export type OsmJsonElement =
 	| {
 			type: "node";
@@ -106,6 +114,10 @@ function relEl(r: OsmRelation): OsmJsonElement {
 	return el;
 }
 
+/**
+ * Returns the OSM JSON projection with nodes, ways, and relations in order and IDs intact
+ * as decimal strings.
+ */
 export function renderOsmJson(doc: OsmDocument): OsmJsonDocument {
 	const elements: OsmJsonElement[] = [
 		...doc.nodes.map(nodeEl),

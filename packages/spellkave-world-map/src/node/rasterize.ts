@@ -8,6 +8,10 @@ export interface RasterizeSvgResult {
 	mimeType: "image/png";
 }
 
+/**
+ * Renders SVG to PNG bytes with an optional target width through the Node rasterizer.
+ * Rendering and module loading failures reject.
+ */
 export async function rasterizeSvgToPng(
 	svg: string,
 	options: { width?: number } = {},
