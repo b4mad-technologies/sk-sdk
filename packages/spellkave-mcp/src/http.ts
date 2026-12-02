@@ -38,9 +38,18 @@ import type { PublicTranscriptRecorder } from "./transcript.ts";
 
 // JSON escaping can expand a 1 MiB decoded source by up to six times.
 // The portable source adapter still enforces the separate decoded 1 MiB cap.
+/**
+ * Default transport body limit in bytes for HTTP MCP requests.
+ */
 export const DEFAULT_MCP_MAX_BODY_BYTES = 8 * 1024 * 1024;
+/**
+ * Default time in milliseconds the HTTP service waits before returning a gateway timeout.
+ */
 export const DEFAULT_MCP_REQUEST_TIMEOUT_MS = 15_000;
 
+/**
+ * Configure the session client, allowed hosts and origins, request limits, and optional readiness and world-data providers for an HTTP service.
+ */
 export interface PlayerMcpHttpOptions {
 	client: PlayerSessionClient;
 	/** Optional verdict from an already-authorized host context; docs never obtains it. */
@@ -63,6 +72,10 @@ export interface PlayerMcpHttpOptions {
 	mapLink?: MapDeepLinkOptions;
 }
 
+/**
+ * Fetch-style MCP service that returns an HTTP response for each request.
+ * Close it to release the underlying MCP handler.
+ */
 export interface PlayerMcpHttpService {
 	fetch(request: Request, options?: McpHandlerRequestOptions): Promise<Response>;
 	close(): Promise<void>;
@@ -119,6 +132,10 @@ async function healthResponse(
 }
 
 /** Stateless fetch-shaped Remote MCP service, suitable for Node and fetch-native hosts. */
+/**
+ * Build a stateless HTTP service for an already selected session client.
+ * It handles MCP calls and readiness probes, and applies request size and timeout limits.
+ */
 export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): PlayerMcpHttpService {
 	const allowedHostnames = options.allowedHostnames ?? localhostAllowedHostnames();
 	const allowedOriginHostnames = options.allowedOriginHostnames ?? localhostAllowedOrigins();

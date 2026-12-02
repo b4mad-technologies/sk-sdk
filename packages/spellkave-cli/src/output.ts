@@ -3,6 +3,10 @@ import { Markdown, type MarkdownTheme } from "@earendil-works/pi-tui";
 import type { OutputSink } from "@spellkave/cli-plugin";
 import { encode as encodeToonDocument } from "@toon-format/toon";
 
+/**
+ * Select terminal rendering, newline-delimited JSON, or TOON for CLI records.
+ * Auto uses the invocation’s output context to choose a presentation, and json aliases jsonl.
+ */
 export type OutputFormat = "auto" | "human" | "jsonl" | "json" | "toon";
 export function isOutputFormat(value: unknown): value is OutputFormat {
 	return (
@@ -15,6 +19,10 @@ export function isOutputFormat(value: unknown): value is OutputFormat {
 }
 /** What a sink resolved `OutputFormat` to: the three presentations a record can take. */
 export type ResolvedOutputFormat = "human" | "jsonl" | "toon";
+/**
+ * A CLI output object that can be serialized or rendered for people.
+ * A string kind supplies the heading in the human renderer.
+ */
 export type StructuredRecord = Record<string, unknown>;
 
 interface LineIo {
@@ -642,6 +650,10 @@ export function withoutDuplicateText(record: StructuredRecord): StructuredRecord
 	}
 }
 
+/**
+ * Project a structured record into lines for terminal display at the requested width, with a minimum width of 40 columns.
+ * Omits terminal color sequences unless color is enabled.
+ */
 export function renderHumanRecord(
 	record: StructuredRecord,
 	options: { width: number; color?: boolean },

@@ -14,6 +14,10 @@ import { asNumber, asString, kindToString, optString, rows } from "./_helpers";
 export const requiredTables: RequiredTables<["visible_world_event"]> = ["visible_world_event"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible event header with its ID, world tick, and kind.
+ * The server-supplied summary may be absent.
+ */
 export interface WorldEventRow {
 	id: string;
 	tick: number;

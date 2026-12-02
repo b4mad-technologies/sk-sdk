@@ -20,6 +20,10 @@ import {
 
 import { readMergedManifest } from "./bundle.ts";
 
+/**
+ * Read a manifest or bundle closure and return graph, place, route, actor, and backdrop information with display output.
+ * File reads and manifest parsing can reject.
+ */
 export async function mapInspect(
 	manifestPath: string,
 	depPaths: string[],
@@ -77,6 +81,10 @@ export async function mapInspect(
 	};
 }
 
+/**
+ * Render a manifest’s place graph as SVG or HTML, write it to the requested file, and return a map summary.
+ * Rejects unsupported formats and propagates read, parse, and write failures.
+ */
 export async function renderAuthorMap(
 	manifestPath: string,
 	depPaths: string[],

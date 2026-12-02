@@ -26,21 +26,34 @@ export type EnsureDaemon = (
 	options?: EnsureDaemonOptions,
 ) => Promise<DaemonAttachment>;
 
+/**
+ * Override how long a single socket request can wait for its response before failing.
+ */
 export interface SendSessionRequestOptions {
 	timeoutMs?: number;
 }
 
+/**
+ * Configure daemon discovery or startup and the request timeout used by the resulting client.
+ * Hosts may inject their own attachment function.
+ */
 export interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
 	/** Injectable attach/spawn seam for tests and hosts with their own process supervisor. */
 	ensureDaemonFn?: EnsureDaemon;
 	requestTimeoutMs?: number;
 }
 
+/**
+ * Binding and protocol version echoed by the daemon when a client sends a hello request.
+ */
 export interface SessionDaemonHello {
 	protocol: number;
 	binding: SessionBinding;
 }
 
+/**
+ * Reports the daemon’s binding, uptime, subscription readiness, and active run-event output configuration.
+ */
 export interface SessionDaemonStatus {
 	binding: SessionBinding;
 	uptimeMs: number;
@@ -54,6 +67,9 @@ export interface SessionDaemonStatus {
 	};
 }
 
+/**
+ * Wrap a failure sent by the daemon while preserving its request ID and optional application error code.
+ */
 export class SessionDaemonResponseError extends Error {
 	readonly code: string | undefined;
 	readonly requestId: number;
@@ -66,6 +82,9 @@ export class SessionDaemonResponseError extends Error {
 	}
 }
 
+/**
+ * Indicates that a daemon response failed validation or carried a different request ID.
+ */
 export class SessionDaemonProtocolError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -73,6 +92,10 @@ export class SessionDaemonProtocolError extends Error {
 	}
 }
 
+/**
+ * Indicates that a daemon socket could not complete its request.
+ * Preserves the socket path and any error code supplied by the underlying transport.
+ */
 export class SessionDaemonTransportError extends Error {
 	readonly socketPath: string;
 	readonly transportCode: string | undefined;
@@ -151,6 +174,10 @@ export function sendSessionRequest<R = unknown>(
 	});
 }
 
+/**
+ * Unwrap the successful payload from a daemon response.
+ * Throws SessionDaemonResponseError on an error response.
+ */
 export function requireSessionResult<R>(response: Response<R>): R {
 	if (isOkResponse(response)) return response.result as R;
 	throw new SessionDaemonResponseError(response);

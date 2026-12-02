@@ -11,6 +11,9 @@ import { asString, rows } from "./_helpers";
 export const requiredTables: RequiredTables<["seat"]> = ["seat"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Identifies a playable actor and its associated body and claim state without exposing the claimant’s credentials.
+ */
 export interface SeatRow {
 	actor_id: ActorId;
 	entity_id: EntityId;
@@ -20,6 +23,10 @@ export interface SeatRow {
 	claimed: boolean;
 }
 
+/**
+ * List the playable seats from the snapshot in numeric actor ID order.
+ * Returns an empty array when the seat view contains no rows.
+ */
 export function readSeats(db: SnapshotDb): SeatRow[] {
 	return rows<DbSeatRow>(db, "seat")
 		.map((row) => ({

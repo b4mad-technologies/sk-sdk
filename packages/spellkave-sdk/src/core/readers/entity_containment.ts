@@ -41,6 +41,10 @@ registerReaderManifest({ requiredTables });
 
 const EMPTY_SUMMARY = { name: "", entity_def_id: "", kind: "", quantity: 0 };
 
+/**
+ * Describes an entity’s placement in a container and, when applicable, the occupied slot and attach direction.
+ * Includes available display and quantity information for the contained entity.
+ */
 export interface EntityContainmentRow {
 	entity_id: string;
 	container_id: string;

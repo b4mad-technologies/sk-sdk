@@ -10,6 +10,10 @@ import { createActingContextSelector } from "../acting-context.ts";
 import type { ActiveConnection, ConnectionController } from "../node/connection-controller.ts";
 import { createWorldEventFeed, type WorldEventFeed } from "./world-events.ts";
 
+/**
+ * Connection-following ports for a host that binds player tools, including actor selection and world events.
+ * Access that requires an active connection fails when disconnected, and disposal detaches the host’s disconnect listener.
+ */
 export interface PlayerHost {
 	context: SpellkaveToolContext;
 	actingContext(): ReturnType<typeof createActingContextSelector>;

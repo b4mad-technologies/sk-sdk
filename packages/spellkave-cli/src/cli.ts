@@ -2571,6 +2571,9 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 	},
 };
 
+/**
+ * Names owned by the CLI’s file command registry, including the packaged skill entry point.
+ */
 export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMANDS);
 
 function unknownTool(io: RecordIo, name: string): number {
@@ -3630,6 +3633,10 @@ export interface CliExtras {
 	connectSeed?: ConnectSeed;
 }
 
+/**
+ * Run one CLI invocation with arguments excluding the executable and write through the supplied I/O adapter.
+ * Resolves to the command’s shell exit code for success, a usage or infrastructure failure, a rejection, or reported findings.
+ */
 export async function runCli(
 	argv: string[],
 	io: CliIo = processIo,

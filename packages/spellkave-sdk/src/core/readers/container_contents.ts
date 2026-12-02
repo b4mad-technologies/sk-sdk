@@ -23,6 +23,9 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible direct child of the inspected container, addressed through an item reference and enriched with its name, quantity, and definition ID.
+ */
 export interface ObservedContainerItem {
 	target_ref: string;
 	parent_ref: string;
@@ -31,6 +34,10 @@ export interface ObservedContainerItem {
 	entity_def_id: string;
 }
 
+/**
+ * The directly visible contents of one container at a reported projection revision.
+ * Treat truncated results as partial and unavailable results as lacking coverage.
+ */
 export interface ObservedContainerContents {
 	container_ref: string;
 	scope: "direct";

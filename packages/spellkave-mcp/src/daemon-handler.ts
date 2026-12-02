@@ -24,6 +24,10 @@ import { NOOP_PUBLIC_TRANSCRIPT_RECORDER, type PublicTranscriptRecorder } from "
 /** Hosted MCP gateway tool name that may carry a maps.spellkave.com deep link. */
 export const SPELLKAVE_MAP_TOOL = "spellkave_map";
 
+/**
+ * Configure the interactive map base URL and a resolver for the current seat’s world slug.
+ * Successful map results get a link when both values are present.
+ */
 export interface MapDeepLinkOptions {
 	/** Base URL for apps/maps (e.g. https://maps.spellkave.com). Trailing slash stripped. */
 	readonly mapsBaseUrl?: string;
@@ -72,11 +76,17 @@ interface PlayerToolImageContent {
 	mimeType: string;
 }
 
+/**
+ * The session’s tool result before the MCP host projects it, with text or image content and optional structured details.
+ */
 export interface PlayerToolResult {
 	content: Array<PlayerToolTextContent | PlayerToolImageContent>;
 	details?: unknown;
 }
 
+/**
+ * Port for invoking tools against the attached session and optionally querying its advertised roster and readiness.
+ */
 export interface PlayerSessionClient {
 	invoke(
 		tool: string,
