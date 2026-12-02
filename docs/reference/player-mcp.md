@@ -32,7 +32,29 @@ Both transports also register these tools:
 | `/transcripts/<slug>` | GET or HEAD a recorded public-world transcript. Requires sign-in. |
 | `/w/<slug>/api/0.6/…` | Read-only OSM API 0.6 for a world snapshot. Requires sign-in. |
 | `/w/<slug>/api/interpreter` | GET or POST an Overpass query against a world snapshot. Requires sign-in. |
-| `/w/<slug>[/…]` | GET or HEAD world tiles and map assets, including MapLibre style and tile metadata. Requires sign-in. |
+| `/w/<slug>` | GET or HEAD world metadata. World map resources below also require sign-in. |
+
+### OSM resources
+
+- `/w/<slug>/api/0.6/capabilities`
+- `/w/<slug>/api/0.6/map?bbox=<left>,<bottom>,<right>,<top>`
+- `/w/<slug>/api/0.6/nodes?nodes=<ids>`
+- `/w/<slug>/api/0.6/ways?ways=<ids>`
+- `/w/<slug>/api/0.6/relations?relations=<ids>`
+- `/w/<slug>/api/0.6/node/<id>`
+- `/w/<slug>/api/0.6/way/<id>[/full]`
+- `/w/<slug>/api/0.6/relation/<id>[/full]`
+
+### World map resources
+
+- `/w/<slug>/tiles.json`
+- `/w/<slug>/backdrops.json`
+- `/w/<slug>/style.json`
+- `/w/<slug>/satellite.pmtiles`
+- `/w/<slug>/maps-demo`
+- `/w/<slug>/tiles/<z>/<x>/<y>.<pbf or mvt>`
+- `/w/<slug>/assets/<path>`
+- `/w/<slug>/fonts/<fontstack>/<range>.pbf`
 
 ## HTTP gateway environment
 
