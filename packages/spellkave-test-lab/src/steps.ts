@@ -26,8 +26,15 @@ import { FINAL_PHASE_MARKER } from "./markers";
 
 export { FINAL_PHASE_MARKER } from "./markers";
 
+/**
+ * Maximum chargeable world steps during a test with an active step budget.
+ */
 export const MAX_STEPS = 10;
 
+/**
+ * Names used to count world steps by operation. A pattern action initially charges the act
+ * counter, then yields that charge to its first counted helper.
+ */
 export type StepKind =
 	| "manualTick"
 	| "manualTicks"

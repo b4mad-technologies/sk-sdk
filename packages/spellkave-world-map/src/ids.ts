@@ -47,6 +47,10 @@ export function fnv1a63String(key: string): string {
 	return fnv1a63(key).toString(10);
 }
 
+/**
+ * Convert a stable primitive key into a decimal OSM ID. A registry can use a supplied
+ * hasher to test collisions.
+ */
 export type IdHasher = (key: string) => string;
 
 /**

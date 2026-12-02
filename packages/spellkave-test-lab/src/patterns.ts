@@ -35,6 +35,10 @@ import { countedStep, MAX_STEPS, requireFinalPhase } from "./steps";
  * such as `ManifestApplyError`. A refusal the action reports as data (a
  * PLAYER tool's `rejected` status) is an `ok: true` value.
  */
+/**
+ * Result of an action observed by a test pattern. Carries the action value on success or
+ * the reducer refusal on rejection.
+ */
 export type Verdict<T> = { ok: true; value: T } | { ok: false; error: Error };
 
 export interface EntityChange {
@@ -122,14 +126,22 @@ async function syncAll(worlds: readonly TestWorld[]): Promise<void> {
 
 // --- probe ----------------------------------------------------------------
 
+/**
+ * Choose the scene, one action to invoke, and any observer connections to synchronize
+ * before reading the result.
+ */
 export interface ProbeOptions<T> {
 	scene: Scene;
-	/** The one action under test. A rejected promise is a refusal verdict, not a test error. */
+	/** The action under test. A reducer refusal becomes a verdict, while other failures propagate. */
 	act: () => Promise<T>;
 	/** Connections to sync before returning. Default: the scene owner and every hero. */
 	observe?: readonly TestWorld[];
 }
 
+/**
+ * The outcome of one action and the difference between the scene reads taken before and
+ * after the synchronized invocation.
+ */
 export interface ProbeResult<T> {
 	verdict: Verdict<T>;
 	diff: SceneDiff;

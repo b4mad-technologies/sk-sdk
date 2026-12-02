@@ -6,6 +6,10 @@ import {
 	validateManifestToml,
 } from "@spellkave/world-author/tooling";
 
+/**
+ * The versioned blueprint and dependency declaration for a scene, with permitted figure
+ * groups and their default and maximum counts.
+ */
 export interface ScenePackage {
 	format: "spellkave-scene/v1";
 	id: string;
@@ -23,11 +27,19 @@ export interface ScenePackage {
 		max_count: number;
 	}>;
 }
+/**
+ * Values supplied by the caller when placing a scene, including the anchor and optional
+ * bearing and figure-count overrides.
+ */
 export interface SceneValues {
 	anchor_id: string;
 	bearing_deg?: number;
 	counts?: Record<string, number>;
 }
+/**
+ * Validated setup output with generated IDs, dependency digests, graph and population
+ * manifests, and a digest over the plan.
+ */
 export interface ScenePlan {
 	format: "spellkave-scene-plan/v1";
 	package: ScenePackage;
@@ -58,6 +70,10 @@ function count(value: unknown, path: string): asserts value is number {
 	if (!Number.isInteger(value) || Number(value) < 0 || Number(value) > 128)
 		fail(path, "expected an integer in [0, 128]");
 }
+/**
+ * Format a JSON-compatible value with recursively sorted object keys for stable scene
+ * hashing. Preserves array order.
+ */
 export function canonicalSceneJson(value: unknown): string {
 	if (Array.isArray(value)) return `[${value.map(canonicalSceneJson).join(",")}]`;
 	if (value && typeof value === "object")
@@ -67,14 +83,27 @@ export function canonicalSceneJson(value: unknown): string {
 			.join(",")}}`;
 	return JSON.stringify(value);
 }
+/**
+ * Hash the canonical JSON representation of a scene value using SHA-256. Returns a
+ * lowercase hexadecimal digest.
+ */
 export async function sceneDigest(value: unknown): Promise<string> {
 	return sceneTextDigest(canonicalSceneJson(value));
 }
+/**
+ * Return the lowercase hexadecimal SHA-256 digest of the supplied UTF-8 text. Use it for
+ * serialized inputs whose exact text is part of the digest.
+ */
 export async function sceneTextDigest(value: string): Promise<string> {
 	const bytes = new TextEncoder().encode(value);
 	const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
 	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+/**
+ * Build and validate a deterministic two-phase scene plan from a blueprint, setup values,
+ * and resolved dependency TOML. Rejects invalid fields, unresolved references, generated
+ * ID conflicts, and invalid manifests.
+ */
 export async function renderScene(input: {
 	package: ScenePackage;
 	values: SceneValues;

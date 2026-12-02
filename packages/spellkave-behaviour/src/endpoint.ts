@@ -3,6 +3,10 @@
 // starting the real listener. Logs remain available after readiness and failure.
 import { type SpawnOptionsWithoutStdio, spawn } from "node:child_process";
 
+/**
+ * A ready loopback process with the bound URL, a reader for captured output, and a stop
+ * method that waits for the child to exit.
+ */
 export interface EndpointProcess {
 	readonly port: number;
 	readonly url: string;
@@ -10,6 +14,11 @@ export interface EndpointProcess {
 	stop(): Promise<void>;
 }
 
+/**
+ * Start a child and wait for its readiness output to identify the bound loopback port.
+ * Returns the endpoint and its capture and cleanup handles, or stops the child and rejects
+ * when readiness fails.
+ */
 export async function startEndpointProcess(options: {
 	command: string;
 	args: string[];

@@ -3,6 +3,9 @@
 // links to the authoritative world row that caused it without pretending to
 // be an in-process child call.
 
+/**
+ * Allowed keys copied from normalized causal context into run events and trace attributes.
+ */
 export const WORLD_ACTOR_CAUSAL_FIELDS = [
 	"correlation_id",
 	"world_slug",
@@ -16,8 +19,16 @@ export const WORLD_ACTOR_CAUSAL_FIELDS = [
 	"failure_class",
 ] as const;
 
+/**
+ * A key accepted by the world-actor causal-context normalizer and eligible for both event
+ * and trace projection.
+ */
 export type WorldActorCausalField = (typeof WORLD_ACTOR_CAUSAL_FIELDS)[number];
 
+/**
+ * Optional request and world-event attribution carried with actor evidence. The normalizer
+ * retains an asynchronous cause only when both kind and ID are supplied.
+ */
 export interface WorldActorCausalContext {
 	/** Fresh non-secret identifier for one synchronous host request. */
 	correlation_id?: string;
