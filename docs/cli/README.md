@@ -15,7 +15,8 @@ into shell workflows.
 
 ## Reference
 
-- [Generated reference index](../reference/index.md)
+- [CLI program reference](../reference/cli.md)
+- [CLI commands and flags](../reference/cli/commands.md)
 - [CLI package README](../../packages/spellkave-cli/README.md)
 - [CLI plugin API](../reference/cli-plugin.md)
 - [CLI plugin package README](../../packages/spellkave-cli-plugin/README.md)

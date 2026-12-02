@@ -90,9 +90,4 @@ export SPELLKAVE_TERMINAL_IMAGES=quarter   # durable default
 
 ### Exit codes
 
-| Code | Meaning |
-|---|---|
-| `0` | success |
-| `1` | usage or infrastructure error — bad flags, unresolvable connection, a tool that *threw* |
-| `2` | in-world rejection — a tool that ran correctly and reported `ok: false` (an invalid manifest, a refused delta, a validator diagnostic) |
-| `3` | `sk lint --strict`: root-bundle findings present (lint itself always exits `0` without `--strict`); `sk diff -k` (and `sk apply -k --dry-run`): differences found. Unlike `kubectl diff`, which exits `1` on differences, `1` stays usage/infrastructure here |
+See the [generated exit codes](../reference/cli/commands.md#exit-codes) for the status each command can return.
