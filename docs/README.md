@@ -12,19 +12,21 @@ sk docs player/workflows
 
 ## Start here
 
-- [Authoring quick start](../packages/spellkave-world-author/docs/README.md) introduces the tools and walks through a first task.
-- [Roles and access](guides/player-and-npc/persona-routes.md) explains the roles you can work in and the access each task needs.
-- [Bindings versions](reference/bindings.md) shows which bindings the packages use.
+- [Get started](get-started.md) connects a client and attempts one move.
+- [Concepts](concepts.md) introduces the terms used in the guides.
+- [Versions](versions.md) explains how the SDK, bindings, and world fit together.
 - [Migration](reference/migration.md) lists changed import paths and tool contracts.
 
 ## Build a player or NPC client
 
+- [Roles and access](guides/player-and-npc/persona-routes.md) explains the access each task needs.
 - [TypeScript SDK](guides/player-and-npc/typescript-sdk.md) reads status from a live connection.
 - [Player tools](guides/player-and-npc/README.md) binds player tools to a host.
 - [Player loop](guides/player-and-npc/player-loop.md) shows how to observe, act, and handle a refusal.
 
 ## Write worlds
 
+- [Authoring quick start](../packages/spellkave-world-author/docs/README.md) walks through a first authoring task.
 - [Authoring corpus](../packages/spellkave-world-author/docs/index.md) lists guides, examples, and troubleshooting.
 - [Write your first verb](../packages/spellkave-world-author/docs/getting-started-with-verbs.md) walks through an action you can add to a world.
 - [World author library](guides/write-worlds/world-author.md) renders a world manifest in TypeScript.
@@ -40,10 +42,10 @@ sk docs player/workflows
 
 - [CLI workflows](guides/run-and-test/cli-workflows.md) finds and checks an authoring pattern in the installed CLI.
 - [CLI commands](guides/run-and-test/cli.md) covers invocation and configuration.
-- [CLI configuration](guides/run-and-test/cli-connection.md)
-- [CLI authoring](guides/run-and-test/cli-authoring.md)
-- [CLI player sessions](guides/run-and-test/cli-player.md)
-- [CLI output and exit codes](guides/run-and-test/cli-output.md)
+- [CLI configuration](guides/run-and-test/cli-connection.md) shows how the CLI picks a world, a profile, and an actor.
+- [CLI authoring](guides/run-and-test/cli-authoring.md) edits, compares, and applies world content.
+- [CLI player sessions](guides/run-and-test/cli-player.md) acts in a world through a connected session.
+- [CLI output and exit codes](guides/run-and-test/cli-output.md) explains output formats and exit codes for scripts.
 - [Seed a world](guides/run-and-test/seed.md) loads world content into a running world.
 - [Test helpers](guides/run-and-test/test-lab.md) sets up tests against a world.
 - [NPC memory diagnosis](guides/run-and-test/npc-memory.md) explains how to read host memory samples.
