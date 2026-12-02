@@ -64,6 +64,10 @@ const DEFAULT_SHARED_BUNDLE_ID = "test_srd_runner_lab";
 // apply-drain bookkeeping, not a domain reader's dependency, so their
 // `TableName` home is `REPLAY_PANEL_TABLES` (reader-manifest.ts), not
 // `READER_SCOPED_TABLES`.
+/**
+ * Keeps the manifest apply digest and outcome subscribed so fixture setup can wait for its
+ * result.
+ */
 export const MANIFEST_SETUP_READER_MANIFEST: ReaderManifest = {
 	requiredTables: ["manifest_apply_digest", "manifest_apply_outcome"],
 };
@@ -98,6 +102,11 @@ function defaultTestWorldReaderManifests(): readonly ReaderManifest[] {
 	];
 }
 
+/**
+ * Overrides the test endpoint, acting provenance key, credential, initial table reads, and
+ * connection deadline. Custom reader manifests still include the apply bookkeeping
+ * subscription.
+ */
 export interface ConnectTestWorldOptions {
 	url?: string;
 	db?: string;
@@ -123,6 +132,10 @@ export interface ConnectTestWorldOptions {
 /// never end up without the table this file's own drain-wait machinery needs.
 /// Exported as a pure function so its behavior is unit-testable without a
 /// live node (see `live.subscriptions.test.ts`).
+/**
+ * Returns the default test-world readers when no overrides are supplied. Appends the
+ * manifest apply subscription to caller-supplied readers.
+ */
 export function resolveInitialReaderManifests(
 	readerManifests?: readonly ReaderManifest[],
 ): readonly ReaderManifest[] {
@@ -160,6 +173,10 @@ export function operatorScopeManifest(name: string, tables: readonly string[]): 
 /// healthy local-node connect + subscribe.
 const DEFAULT_CONNECT_TIMEOUT_MS = 45_000;
 
+/**
+ * Provides the test connection, authenticated identity and token when available, current
+ * table snapshot, and helpers for additional subscriptions and teardown.
+ */
 export interface TestWorld {
 	conn: DbConnection;
 	identity?: string;
@@ -169,10 +186,18 @@ export interface TestWorld {
 	disconnect(): void;
 }
 
+/**
+ * Exposes subscribed test tables by accessor, with an iterable handle for each available
+ * table.
+ */
 export interface SnapshotDb {
 	[accessor: string]: { iter(): Iterable<unknown> } | undefined;
 }
 
+/**
+ * Overrides the content dependencies, bodies, capabilities, and placement of a test scene.
+ * Additional state and equipment can be seeded on its caster.
+ */
 export interface IsolatedWorldOptions {
 	bundleId?: string;
 	capabilityIds?: readonly string[];
@@ -214,11 +239,18 @@ export interface IsolatedWorldOptions {
 	}[];
 }
 
+/**
+ * Names one isolated scene and supplies its optional fixture overrides for a batch apply.
+ */
 export interface IsolatedWorldSpec {
 	slug: string;
 	options?: IsolatedWorldOptions;
 }
 
+/**
+ * Returns the manifest receipt and resolved instance, entity, actor, and traversal
+ * identifiers for an applied test scene.
+ */
 export interface WorldHandle {
 	manifestReceipt: ManifestProbeReceipt;
 	slug: string;
@@ -241,6 +273,10 @@ export interface WorldHandle {
 	dispose(): Promise<void>;
 }
 
+/**
+ * Returns the observed identity, definition, and source of a condition, with a nullable
+ * parent row for nested conditions.
+ */
 export interface ConditionRow {
 	rowId: bigint;
 	conditionDefinitionId: string;
@@ -248,6 +284,9 @@ export interface ConditionRow {
 	parentRowId: bigint | null;
 }
 
+/**
+ * Carries a visible capability ID and its grant source for snapshot assertions.
+ */
 export interface CapabilityRow {
 	capabilityId: string;
 	source: string;
@@ -260,6 +299,10 @@ export interface ActionDefinitionRow {
 	selfEligible: boolean;
 }
 
+/**
+ * Connects to a test world and waits for the initial table subscription. Rejects
+ * connection, subscription, and timeout failures and closes abandoned connections.
+ */
 export async function connectTestWorld(options: ConnectTestWorldOptions = {}): Promise<TestWorld> {
 	const ready = promiseWithResolvers<void>();
 	let session: SpellkaveSession | undefined;
@@ -327,6 +370,10 @@ export async function connectTestWorld(options: ConnectTestWorldOptions = {}): P
 	}
 }
 
+/**
+ * Loads a fixture's manifest and includes and applies them through the publisher setup
+ * connection. Read and apply failures propagate to the caller.
+ */
 export async function applyManifestFixture(
 	world: TestWorld,
 	fixturePath: string,
@@ -339,6 +386,10 @@ export async function applyManifestFixture(
 	);
 }
 
+/**
+ * Applies one test scene with a dedicated fixture key space and returns its resolved live
+ * identifiers. Rejects if the scene cannot be applied or resolved.
+ */
 export async function isolatedWorld(
 	world: TestWorld,
 	slug: string,
@@ -376,6 +427,10 @@ export function isolatedWorldManifestSource(specs: readonly IsolatedWorldSpec[])
 	return renderIsolatedWorldManifest(models);
 }
 
+/**
+ * Applies multiple test scenes in one manifest and resolves their handles in input order.
+ * An empty specification list returns immediately without applying.
+ */
 export async function isolatedWorlds(
 	world: TestWorld,
 	specs: readonly IsolatedWorldSpec[],
@@ -467,6 +522,10 @@ async function resolveIsolatedWorld(
 	};
 }
 
+/**
+ * Claims an actor for the test connection and waits for the identity binding to become
+ * visible. Rejects if the server refuses the claim or the read times out.
+ */
 export async function bindActor(
 	world: TestWorld,
 	actorId: bigint,
@@ -522,6 +581,10 @@ export async function assignDriver(
 	});
 }
 
+/**
+ * Connects using a dedicated test identity derived from the world and optional credential
+ * slot. When the connection creates a new credential, stores it for the next run.
+ */
 export async function connectDedicatedClaimWorld(
 	options: ConnectTestWorldOptions = {},
 	credentialSlot?: string,
@@ -673,6 +736,10 @@ export function captureTestDriverTokens(world: TestWorld, bodies: readonly bigin
 	});
 }
 
+/**
+ * Dispatches an action from an actor body to a target entity with empty arguments and the
+ * actor's current driver binding. Reducer errors propagate.
+ */
 export async function manipulateAction(
 	world: TestWorld,
 	actorEntityId: bigint,
@@ -709,6 +776,10 @@ export async function manipulateTargetRef(
 	});
 }
 
+/**
+ * Sets a deterministic seed through the test-only reducer. Pass null to clear the seed;
+ * the call rejects if the reducer is unavailable.
+ */
 export async function setTestRng(world: TestWorld, seed: bigint | number | null): Promise<void> {
 	await requireTestReducer<{ seed: bigint | undefined }>(world, "debugSetRngSeed")({
 		seed: seed === null ? undefined : BigInt(seed),
@@ -759,11 +830,19 @@ export async function syncConnection(world: TestWorld, timeoutMs = 5_000): Promi
 	}
 }
 
+/**
+ * Pauses automatic ticks through the test world's clock reducer. The lane guard rejects
+ * use outside the final phase when phase enforcement applies.
+ */
 export async function pauseTicks(world: TestWorld): Promise<void> {
 	requireFinalPhase("pauseTicks");
 	await invokeLiveReducer(world.conn, "pauseTick", {});
 }
 
+/**
+ * Resumes automatic ticks through the test world's clock reducer. The lane guard rejects
+ * use outside the final phase when phase enforcement applies.
+ */
 export async function resumeTicks(world: TestWorld): Promise<void> {
 	requireFinalPhase("resumeTicks");
 	await invokeLiveReducer(world.conn, "resumeTick", {});
@@ -791,6 +870,10 @@ export async function manualTicks(world: TestWorld, options: { ticks: number }):
 // (moved there by #1968 slice 5, absorbing the old `@spellkave/srd-runner`
 // shim) — the SDK exposes only the generic, caller-parameterized `intState`
 // below.
+/**
+ * Returns an integer object-state value for an entity from the visible snapshot, or null
+ * when no matching integer state is available.
+ */
 export function intState(db: SnapshotDb, entityId: bigint, stateId: string): number | null {
 	const handle = table(db, "visibleObjectState", "visible_object_state");
 	for (const raw of handle?.iter() ?? []) {
@@ -862,6 +945,10 @@ export function autonomyJobDisabled(db: SnapshotDb, jobIdIncludes: string): bool
 	return false;
 }
 
+/**
+ * Resolves an authored edge key to the live edge ID. Throws if the edge is absent from the
+ * visible snapshot.
+ */
 export function placeEdgeId(db: SnapshotDb, edgeKey: string): bigint {
 	const handle = table(db, "visiblePlaceEdge", "visible_place_edge");
 	for (const raw of handle?.iter() ?? []) {
@@ -904,6 +991,9 @@ export function actorNodeId(db: SnapshotDb, entityId: bigint): string | null {
 	return null;
 }
 
+/**
+ * Returns the observed entity IDs matching a definition in the subscribed entity table.
+ */
 export function entityIdsByDefinition(db: SnapshotDb, entityDefId: string): bigint[] {
 	const handle = table(db, "entity");
 	const ids: bigint[] = [];
@@ -917,6 +1007,10 @@ export function entityIdsByDefinition(db: SnapshotDb, entityDefId: string): bigi
 }
 
 /// Read a committed fixture's manifest source (with includes resolved).
+/**
+ * Reads the named repository fixture with its include fragments resolved into the manifest
+ * source.
+ */
 export function readFixtureSource(fixturePath: string): string {
 	return readManifestWithIncludes(findRepoPath(fixturePath));
 }
@@ -1048,6 +1142,9 @@ export async function waitForEntityByDef(
 	throw new Error(`no entity with definition '${entityDefId}' within ${timeoutMs}ms`);
 }
 
+/**
+ * Returns the first subscribed entity ID with the exact name, or null when none matches.
+ */
 export function entityIdByName(db: SnapshotDb, name: string): bigint | null {
 	const handle = table(db, "entity");
 	for (const raw of handle?.iter() ?? []) {
@@ -1105,6 +1202,10 @@ export function entityNodeId(db: SnapshotDb, entityId: bigint): string | null {
 	return null;
 }
 
+/**
+ * Finds the actor whose current body is the supplied entity and returns its actor ID, or
+ * null if not observed.
+ */
 export function actorIdForBody(db: SnapshotDb, bodyEntityId: bigint): bigint | null {
 	const handle = table(db, "actor");
 	for (const raw of handle?.iter() ?? []) {
@@ -1127,6 +1228,10 @@ export function effectDefinitionParams(db: SnapshotDb, effectDefId: string): str
 	return null;
 }
 
+/**
+ * Dispatches a manipulation action against a place node using empty arguments. The
+ * returned promise rejects when reducer dispatch fails.
+ */
 export async function manipulatePlaceNodeAction(
 	world: TestWorld,
 	actorEntityId: bigint,
@@ -1230,6 +1335,10 @@ export async function manipulatePlaceNodeActionWithArgs(
 	});
 }
 
+/**
+ * Carries normalized provenance status and failure details with the count of terminal
+ * events for a subject.
+ */
 export interface FailureProvenanceRow {
 	subjectId: string;
 	status: string;
@@ -1247,6 +1356,10 @@ function terminalEventIdCount(value: unknown): number {
 /// proof these back (#1219 stream B) is "a rejected no-state-change reducer
 /// branch writes a Failed provenance row" — the SDK can read this table
 /// directly, so the assertion ports cleanly from the deleted Rust twins.
+/**
+ * Collects visible evaluation provenance for the given subject, normalizing failure
+ * details and terminal event counts. Returns an empty list when no rows match.
+ */
 export function failureProvenanceFor(
 	db: SnapshotDb,
 	subjectId: bigint | string,
@@ -1291,6 +1404,10 @@ export async function waitForFailureProvenance(
 /// Resolve a manifest-authored entity by its `bundle:entity_key` manifest key
 /// (the `visible_manifest_authored_entity` projection). Runtime-spawned entities are not
 /// authored, so resolve those via `entityIdsByDefinition` instead.
+/**
+ * Resolves an authored entity from its bundle-qualified key in the current snapshot.
+ * Returns null when the mapping is absent.
+ */
 export function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigint | null {
 	// The pinned privileged-namespace predecessor predates admitted views. This
 	// branch is restricted to its disposable before-stage client; current clients
@@ -1383,6 +1500,10 @@ function provenanceStatusTag(value: unknown): string {
 	return "";
 }
 
+/**
+ * Returns the visible conditions on the given target entity, or an empty list when no
+ * conditions are observed.
+ */
 export function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[] {
 	const handle = table(db, "visibleTargetCondition", "visible_target_condition");
 	const rows: ConditionRow[] = [];
@@ -1399,6 +1520,9 @@ export function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[] 
 	return rows;
 }
 
+/**
+ * Reports whether the target entity has a visible condition with the given definition.
+ */
 export function hasCondition(
 	db: SnapshotDb,
 	entityId: bigint,
@@ -1409,6 +1533,10 @@ export function hasCondition(
 	);
 }
 
+/**
+ * Returns the visible capability IDs and sources on a given body. An absent handle or
+ * unmatched entity yields an empty list.
+ */
 export function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow[] {
 	const handle = table(db, "visibleCapability", "visible_capability");
 	const rows: CapabilityRow[] = [];
@@ -1428,6 +1556,10 @@ export function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow
 /// projected to callers the see-as broadening admits, so this distinguishes a DM
 /// inside a grant's extent (sees the foreign body's Hidden capability) from a
 /// passive player outside it (does not). The SDK enum lands as `{ tag: "Hidden" }`.
+/**
+ * Reports whether the caller's visible projection contains a hidden-visibility capability
+ * for the given body.
+ */
 export function hasHiddenCapability(db: SnapshotDb, entityId: bigint): boolean {
 	const handle = table(db, "visibleCapability", "visible_capability");
 	for (const raw of handle?.iter() ?? []) {
@@ -2016,6 +2148,10 @@ function readManifestWithIncludes(root: string): string {
 	return `${source}\n${fragments.map((fragment) => `${fragment}\n\n`).join("")}`;
 }
 
+/**
+ * Enables already-applied manifests to count as successful no-ops and supplies a label for
+ * apply diagnostics.
+ */
 export interface ApplyManifestOptions {
 	/// Tolerate `MF-APPLY-012` ("manifest already applied" — the server's
 	/// digest check rejected this exact byte-identical TOML because it is
@@ -2088,6 +2224,10 @@ async function synchronizeManifestSnapshot(world: TestWorld): Promise<void> {
 	}
 }
 
+/**
+ * Returns the exact submitted TOML and its SHA-256 alongside the observed server digest. A
+ * tolerated reapply can complete without a new digest.
+ */
 export interface ManifestProbeReceipt {
 	/** Exact submitted bytes, including expanded includes when supplied by the caller. */
 	toml: string;
@@ -2121,6 +2261,10 @@ export async function applyManifestSourceWithReceipt(
 
 /// Whole-bundle apply. Thin throwing wrapper over the production primitive
 /// (ADR-0103 D-2); see `runManifestApply`.
+/**
+ * Submits complete manifest TOML and waits for its apply result. Refused or unobserved
+ * applies throw, with optional tolerance for an already-applied manifest.
+ */
 export async function applyManifestSource(
 	world: TestWorld,
 	toml: string,
@@ -2160,6 +2304,11 @@ export async function applyWorldManifestAsPublisherWithReceipt(
 	}
 }
 
+/**
+ * Applies whole-world fixture TOML using the test's publisher credential, resolving sender
+ * macros for the receiving test identity. Rejects when either identity or apply authority
+ * is unavailable.
+ */
 export async function applyWorldManifestAsPublisher(
 	world: TestWorld,
 	toml: string,
@@ -2177,6 +2326,10 @@ export async function applyWorldManifestAsPublisher(
 /// `packages/spellkave-srd-cc/ledger/findings.md`); each package's own
 /// `src/test/live-self-seeding/live-self-seeding.ts` now delegates here instead of
 /// re-deriving the drain-wait/tolerance plumbing.
+/**
+ * Submits manifest TOML as an upsert delta and waits for the apply result. Rejects refused
+ * or unobserved changes.
+ */
 export async function applyManifestDelta(
 	world: TestWorld,
 	toml: string,
@@ -2312,6 +2465,10 @@ function srdRunnerTimings(): (label: string, started: number) => number {
 // workflows for the full list), and `just srd-cc-live` defaults to the same,
 // so a stalled wait names itself after 60 s (PR #3625 post-mortem, 2026-09-24).
 const LIVE_WAIT_TIMEOUT_ENV = "SPELLKAVE_LIVE_WAIT_TIMEOUT_MS";
+/**
+ * Captures an optional process-wide positive timeout override for live waits. Invalid
+ * configured values throw when the module loads.
+ */
 export const LIVE_WAIT_TIMEOUT_MS = (() => {
 	const configured = process.env[LIVE_WAIT_TIMEOUT_ENV];
 	if (configured === undefined) return undefined;
@@ -2322,6 +2479,9 @@ export const LIVE_WAIT_TIMEOUT_MS = (() => {
 	return timeoutMs;
 })();
 
+/**
+ * Signals that a live state predicate stayed false until its deadline.
+ */
 export class WaitForTimeoutError extends Error {}
 
 type SubscriptionTableHandle = {
@@ -2468,6 +2628,10 @@ export function iterVisibleSessionRows<T>(db: {
 	return Array.from((db.visible_session ?? db.session)?.iter() ?? []);
 }
 
+/**
+ * Reads the current participant rows with the visible table preferred when both handles
+ * exist. Returns an empty list when neither table is subscribed.
+ */
 export function iterVisibleSessionParticipantRows<T>(db: {
 	visible_session_participant?: { iter(): Iterable<T> };
 	session_participant?: { iter(): Iterable<T> };
@@ -3050,6 +3214,10 @@ export function modifierTemplate(db: SnapshotDb, templateId: string): ModifierTe
 	return null;
 }
 
+/**
+ * Attempts to cascade-delete a test fixture bundle during cleanup. Ignores failures so
+ * cleanup cannot replace the original test error.
+ */
 export async function bestEffortDeleteBundle(world: TestWorld, bundleId: string): Promise<void> {
 	try {
 		await invokeLiveReducer(world.conn, "bundleDelete", { bundleId, cascade: true });

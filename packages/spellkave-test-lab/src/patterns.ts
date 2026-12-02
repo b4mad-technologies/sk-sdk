@@ -35,8 +35,16 @@ import { countedStep, MAX_STEPS, requireFinalPhase } from "./steps";
  * such as `ManifestApplyError`. A refusal the action reports as data (a
  * PLAYER tool's `rejected` status) is an `ok: true` value.
  */
+/**
+ * Result of an action observed by a test pattern. Carries the action value on success or
+ * the reducer refusal on rejection.
+ */
 export type Verdict<T> = { ok: true; value: T } | { ok: false; error: Error };
 
+/**
+ * Describes an entity's before and after place nodes, with null on a side where the entity
+ * has no observed location.
+ */
 export interface EntityChange {
 	entityId: bigint;
 	/** Place node before / after; `null` when the entity had no location. */
@@ -122,14 +130,22 @@ async function syncAll(worlds: readonly TestWorld[]): Promise<void> {
 
 // --- probe ----------------------------------------------------------------
 
+/**
+ * Choose the scene, one action to invoke, and any observer connections to synchronize
+ * before reading the result.
+ */
 export interface ProbeOptions<T> {
 	scene: Scene;
-	/** The one action under test. A rejected promise is a refusal verdict, not a test error. */
+	/** The action under test. A reducer refusal becomes a verdict, while other failures propagate. */
 	act: () => Promise<T>;
 	/** Connections to sync before returning. Default: the scene owner and every hero. */
 	observe?: readonly TestWorld[];
 }
 
+/**
+ * The outcome of one action and the difference between the scene reads taken before and
+ * after the synchronized invocation.
+ */
 export interface ProbeResult<T> {
 	verdict: Verdict<T>;
 	diff: SceneDiff;
@@ -271,6 +287,10 @@ export async function luckTolerant<T>(options: LuckTolerantOptions<T>): Promise<
 
 // --- timeStep -------------------------------------------------------------
 
+/**
+ * Selects the scene clock, bounded number of manual ticks, and optional observers. A
+ * callback can read state on either side while the clock is paused.
+ */
 export interface TimeStepOptions {
 	scene: Scene;
 	/** Connection that holds the timekeeper authority (usually the scene owner). */
@@ -315,6 +335,10 @@ export async function timeStep(options: TimeStepOptions): Promise<SceneDiff> {
 
 // --- applyRoundTrip -------------------------------------------------------
 
+/**
+ * Supplies the scene and a delta under its prefix, with optional apply overrides and a
+ * second apply to check idempotence.
+ */
 export interface ApplyRoundTripOptions {
 	scene: Scene;
 	/** A manifest delta whose rows sit under the scene prefix. */
@@ -324,6 +348,10 @@ export interface ApplyRoundTripOptions {
 	applyOptions?: ApplyManifestOptions;
 }
 
+/**
+ * Returns the scene diff for the first apply and, when requested, the diff from reapplying
+ * the same delta.
+ */
 export interface ApplyRoundTripResult {
 	/** Scene change of the first apply. */
 	diff: SceneDiff;
@@ -364,6 +392,10 @@ export interface SteppableActor {
 	step(): Promise<void>;
 }
 
+/**
+ * Selects the number of external actor steps to run and the connections to synchronize
+ * afterward.
+ */
 export interface AgentStepOptions {
 	/** Number of actor steps; each counts against the step budget. */
 	steps?: number;

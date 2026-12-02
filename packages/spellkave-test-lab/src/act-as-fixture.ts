@@ -1,5 +1,9 @@
 /** Synthetic AUTH-41 definitions shared by substrate and real tool consumers. */
 import { header } from "./environment-ownership-fixture";
+/**
+ * Builds manifest TOML for a scene with person and NPC actors and separate test identities
+ * for control and authority assertions.
+ */
 export function actAsFixture(
 	b: string,
 	identities: { person: string; dm: string; peer: string; host: string },

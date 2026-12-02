@@ -1,4 +1,8 @@
 // Publisher SQL snapshots retain every selected schema and row through single-statement reads.
+/**
+ * Reads the complete selected test tables in order with the supplied query function.
+ * Returns the response for each table and propagates read failures.
+ */
 export async function sqlSnapshot(
 	tables: readonly string[],
 	query: (sql: string) => Promise<string>,
@@ -9,6 +13,11 @@ export async function sqlSnapshot(
 	return snapshots;
 }
 
+/**
+ * Creates an authenticated test SQL reader that returns a statement's schema and rows with
+ * exact numeric literals. Rejects missing credentials, refused requests, and malformed
+ * results.
+ */
 export function publisherSqlReader(url: string, db: string, token: string) {
 	if (!token) throw new Error("snapshot requires the isolated publisher credential");
 	const endpoint = `${url.replace(/\/$/, "")}/v1/database/${db}/sql`;

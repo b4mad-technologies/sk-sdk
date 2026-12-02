@@ -19,15 +19,25 @@
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+/**
+ * Selects the standard step-budgeted live suite or the separately tagged serial smoke
+ * suite.
+ */
 export type LiveLane = "live" | "smoke";
 
 /** The lane selector. Not an exemption: smoke files still follow the wait and dice rules. */
 export const SMOKE_LANE_MARKER = /^\s*\/\/\s*live-lane:[ \t]*smoke[ \t]*$/m;
 
+/**
+ * Reports whether a test source declares the smoke lane using its lane marker.
+ */
 export function isSmokeFile(source: string): boolean {
 	return SMOKE_LANE_MARKER.test(source);
 }
 
+/**
+ * Returns disjoint lists of relative test paths for the standard live and smoke lanes.
+ */
 export interface LiveFilePartition {
 	live: string[];
 	smoke: string[];
@@ -48,6 +58,10 @@ export function partitionLiveFiles(
 	return { live, smoke };
 }
 
+/**
+ * Supplies test file globs relative to a package root and can override the lane selected
+ * by the environment.
+ */
 export interface LiveLaneOptions {
 	/** Package root; `include` globs are relative to it. */
 	root: string;
@@ -92,6 +106,10 @@ export function liveLaneTest(options: LiveLaneOptions) {
 	};
 }
 
+/**
+ * Parses the configured live lane, defaulting to live when unset or empty. Rejects values
+ * outside the supported lanes.
+ */
 export function laneFromEnv(value: string | undefined): LiveLane {
 	if (value === undefined || value === "" || value === "live") return "live";
 	if (value === "smoke") return "smoke";

@@ -1,10 +1,18 @@
 // embedded-manifest: {"category": "dynamic_authoring_proof", "rationale": "Per-run bundles and independent presence/other/bare identities prove privileged frame landing and actual authored act state changes."}
 /** Shared authored setup for the SDK journey and real NPC presence seam. */
 import { stringify } from "smol-toml";
+/**
+ * Provides the schema directive and version prefix reused when rendering test fixture
+ * deltas.
+ */
 export const header = `#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
 schema_version = "1.0.0"
 `;
 
+/**
+ * Renders the roles, graph, and actor data used by privileged action tests with a separate
+ * observer identity.
+ */
 export function fixture(b: string, dm: string, other: string): string {
 	let source = `${header}[[bundles]]\nbundle_id="${b}"\ndisplay_name="Privileged act proof"\nauthor="spellkave-test"\nversion="1.0.0"\ndepends_on=["core"]\n`;
 	for (const graph of ["forest", "village"]) {

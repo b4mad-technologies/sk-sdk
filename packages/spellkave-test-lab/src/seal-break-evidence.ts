@@ -3,6 +3,11 @@ import { Buffer } from "node:buffer";
 
 const bytes = (value: unknown) =>
 	Buffer.byteLength(JSON.stringify(value, (_, v) => (typeof v === "bigint" ? String(v) : v)) ?? "");
+/**
+ * Starts counting synthetic test connections, subscriptions, reducer calls, and HTTP
+ * traffic. Returns instrumentation and reporting functions plus a stop method that
+ * restores fetch.
+ */
 export function startSealBreakEvidence() {
 	const originalFetch = globalThis.fetch;
 	const counts = {

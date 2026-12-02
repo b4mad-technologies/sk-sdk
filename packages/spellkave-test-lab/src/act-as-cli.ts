@@ -7,6 +7,11 @@ import { promisify } from "node:util";
 import type { TestWorld } from "./live";
 
 const execute = promisify(execFile);
+/**
+ * Runs the installed CLI with the supplied synthetic test principal and returns its
+ * arguments, exit code, and output. Missing setup or process failures without an exit code
+ * reject.
+ */
 export async function actAsCli(world: TestWorld, publisherToken: string, command: string[]) {
 	const temporary = mkdtempSync(resolve(tmpdir(), "act-as-cli-"));
 	try {

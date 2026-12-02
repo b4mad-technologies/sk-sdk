@@ -12,6 +12,10 @@ export async function acknowledgeAttributionSnapshot(world: TestWorld): Promise<
 		});
 	});
 }
+/**
+ * Wraps the test world's reducer calls to record their order, principal, arguments,
+ * result, and elapsed time. The wrapper returns successful results and propagates errors.
+ */
 export function recordActAsTransport(
 	world: TestWorld,
 	principal: string,
