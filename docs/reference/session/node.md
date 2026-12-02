@@ -165,6 +165,9 @@ interface ApplyLiveDeltaOptions {
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Configure daemon discovery or startup and the request timeout used by the resulting client.
+Hosts may inject their own attachment function.
+
 ```ts
 interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
     /** Injectable attach/spawn seam for tests and hosts with their own process supervisor. */
@@ -868,6 +871,8 @@ const SESSION_RUN_DRIVER = "sk-daemon";
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Override how long a single socket request can wait for its response before failing.
+
 ```ts
 interface SendSessionRequestOptions {
     timeoutMs?: number;
@@ -951,6 +956,8 @@ class SessionDaemonClient {
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Binding and protocol version echoed by the daemon when a client sends a hello request.
+
 ```ts
 interface SessionDaemonHello {
     protocol: number;
@@ -964,6 +971,8 @@ interface SessionDaemonHello {
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Indicates that a daemon response failed validation or carried a different request ID.
+
 ```ts
 class SessionDaemonProtocolError extends Error {
     constructor(message: string);
@@ -975,6 +984,8 @@ class SessionDaemonProtocolError extends Error {
 ### `SessionDaemonResponseError`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Wrap a failure sent by the daemon while preserving its request ID and optional application error code.
 
 ```ts
 class SessionDaemonResponseError extends Error {
@@ -989,6 +1000,8 @@ class SessionDaemonResponseError extends Error {
 ### `SessionDaemonStatus`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Reports the daemon’s binding, uptime, subscription readiness, and active run-event output configuration.
 
 ```ts
 interface SessionDaemonStatus {
@@ -1010,6 +1023,9 @@ interface SessionDaemonStatus {
 ### `SessionDaemonTransportError`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Indicates that a daemon socket could not complete its request.
+Preserves the socket path and any error code supplied by the underlying transport.
 
 ```ts
 class SessionDaemonTransportError extends Error {
@@ -1652,6 +1668,9 @@ function requestId(value: unknown): number | undefined;
 ### `requireSessionResult`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Unwrap the successful payload from a daemon response.
+Throws SessionDaemonResponseError on an error response.
 
 ```ts
 function requireSessionResult<R>(response: Response<R>): R;

@@ -145,6 +145,8 @@ const EXIT_USAGE = 1;
 
 [Source](../../../packages/spellkave-cli/src/cli.ts)
 
+Names owned by the CLI’s file command registry, including the packaged skill entry point.
+
 ```ts
 const FILE_COMMAND_NAMES: readonly string[];
 ```
@@ -166,6 +168,9 @@ type FlagKind = "string" | "string-or-json" | "number" | "integer" | "boolean" |
 ### `FlagSpec`
 
 [Source](../../../packages/spellkave-cli/src/args.ts)
+
+One schema-derived parameter description used for both help and argument parsing.
+It records the flag spelling, value kind, requiredness, and any literal choices.
 
 ```ts
 interface FlagSpec {
@@ -211,6 +216,8 @@ interface FlattenedSeedRoot {
 
 [Source](../../../packages/spellkave-cli/src/bundle.ts)
 
+Summary of the bundle IDs and row counts found in a manifest or its bundle closure, with paths to loaded and missing includes.
+
 ```ts
 interface InspectResult {
     path: string;
@@ -227,6 +234,9 @@ interface InspectResult {
 ### `LintResult`
 
 [Source](../../../packages/spellkave-cli/src/bundle.ts)
+
+Authoring findings and source paths for a lint run.
+The clean flag tracks findings on root-owned rows.
 
 ```ts
 interface LintResult {
@@ -247,6 +257,9 @@ interface LintResult {
 ### `OutputFormat`
 
 [Source](../../../packages/spellkave-cli/src/output.ts)
+
+Select terminal rendering, newline-delimited JSON, or TOON for CLI records.
+Auto uses the invocation’s output context to choose a presentation, and json aliases jsonl.
 
 ```ts
 type OutputFormat = "auto" | "human" | "jsonl" | "json" | "toon";
@@ -302,6 +315,9 @@ const SK_SCRATCH_DIR: string;
 
 [Source](../../../packages/spellkave-cli/src/seed.ts)
 
+Progress or completion record for one flattened root, with its size and checksum.
+A server verdict may add a digest or refusal details.
+
 ```ts
 interface SeedRootRecord {
     kind: "seed_root";
@@ -322,6 +338,9 @@ interface SeedRootRecord {
 ### `SeedRunResult`
 
 [Source](../../../packages/spellkave-cli/src/seed.ts)
+
+Aggregate result of applying roots in order.
+A refusal sets ok to false and the records end at the refused root.
 
 ```ts
 interface SeedRunResult {
@@ -373,6 +392,9 @@ interface SeedTarget {
 
 [Source](../../../packages/spellkave-cli/src/output.ts)
 
+A CLI output object that can be serialized or rendered for people.
+A string kind supplies the heading in the human renderer.
+
 ```ts
 type StructuredRecord = Record<string, unknown>;
 ```
@@ -395,6 +417,9 @@ class UsageError extends Error {
 ### `ValidateResult`
 
 [Source](../../../packages/spellkave-cli/src/bundle.ts)
+
+Manifest validation verdict with diagnostics and source paths.
+Warnings can be present in a valid result.
 
 ```ts
 interface ValidateResult {
@@ -538,6 +563,9 @@ function lintBundle(manifestPath: string, depPaths: string[], bundle: boolean): 
 
 [Source](../../../packages/spellkave-cli/src/map.ts)
 
+Read a manifest or bundle closure and return graph, place, route, actor, and backdrop information with display output.
+File reads and manifest parsing can reject.
+
 ```ts
 function mapInspect(manifestPath: string, depPaths: string[], bundle: boolean, options?: {
     graphId?: string;
@@ -631,6 +659,9 @@ function readMergedManifest(manifestPath: string, depPaths: string[], bundle: bo
 
 [Source](../../../packages/spellkave-cli/src/map.ts)
 
+Render a manifest’s place graph as SVG or HTML, write it to the requested file, and return a map summary.
+Rejects unsupported formats and propagates read, parse, and write failures.
+
 ```ts
 function renderAuthorMap(manifestPath: string, depPaths: string[], bundle: boolean, outPath: string, format: string, graphId: string | undefined, assetRoot: string | undefined): Promise<Record<string, unknown>>;
 ```
@@ -640,6 +671,9 @@ function renderAuthorMap(manifestPath: string, depPaths: string[], bundle: boole
 ### `renderHumanRecord`
 
 [Source](../../../packages/spellkave-cli/src/output.ts)
+
+Project a structured record into lines for terminal display at the requested width, with a minimum width of 40 columns.
+Omits terminal color sequences unless color is enabled.
 
 ```ts
 function renderHumanRecord(record: StructuredRecord, options: {
@@ -667,6 +701,9 @@ function resolveOutputFormat(format: OutputFormat, stdoutIsTTY: boolean, preferr
 ### `runCli`
 
 [Source](../../../packages/spellkave-cli/src/cli.ts)
+
+Run one CLI invocation with arguments excluding the executable and write through the supplied I/O adapter.
+Resolves to the command’s shell exit code for success, a usage or infrastructure failure, a rejection, or reported findings.
 
 ```ts
 function runCli(argv: string[], io?: CliIo, connectLive?: ConnectLive, ensureDaemonFn?: EnsureDaemon, extras?: CliExtras): Promise<number>;
@@ -707,6 +744,9 @@ function stripRootOnlyHeader(toml: string): string;
 ### `validateBundle`
 
 [Source](../../../packages/spellkave-cli/src/bundle.ts)
+
+Validate the manifest alone or its assembled bundle and report diagnostics, included files, and missing includes.
+Fatal diagnostics make the returned verdict invalid, and file read failures reject.
 
 ```ts
 function validateBundle(manifestPath: string, depPaths: string[], bundle: boolean): Promise<ValidateResult>;

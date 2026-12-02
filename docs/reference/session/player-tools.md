@@ -548,6 +548,9 @@ type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
 
 [Source](../../../packages/spellkave-session/src/player-tools/player-host.ts)
 
+Connection-following ports for a host that binds player tools, including actor selection and world events.
+Access that requires an active connection fails when disconnected, and disposal detaches the host’s disconnect listener.
+
 ```ts
 interface PlayerHost {
     context: SpellkaveToolContext;

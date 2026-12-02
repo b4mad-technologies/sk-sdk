@@ -816,6 +816,8 @@ const DEFAULT_MAX_RUN_EVENTS = 50;
 
 [Source](../../../packages/spellkave-mcp/src/http.ts)
 
+Default transport body limit in bytes for HTTP MCP requests.
+
 ```ts
 const DEFAULT_MCP_MAX_BODY_BYTES: number;
 ```
@@ -825,6 +827,8 @@ const DEFAULT_MCP_MAX_BODY_BYTES: number;
 ### `DEFAULT_MCP_REQUEST_TIMEOUT_MS`
 
 [Source](../../../packages/spellkave-mcp/src/http.ts)
+
+Default time in milliseconds the HTTP service waits before returning a gateway timeout.
 
 ```ts
 const DEFAULT_MCP_REQUEST_TIMEOUT_MS = 15000;
@@ -1739,6 +1743,9 @@ interface MachineUserRecord {
 
 [Source](../../../packages/spellkave-mcp/src/daemon-handler.ts)
 
+Configure the interactive map base URL and a resolver for the current seat’s world slug.
+Successful map results get a link when both values are present.
+
 ```ts
 interface MapDeepLinkOptions {
     /** Base URL for apps/maps (e.g. https://maps.spellkave.com). Trailing slash stripped. */
@@ -2410,6 +2417,8 @@ interface PlayerMcpGatewayStatus {
 
 [Source](../../../packages/spellkave-mcp/src/http.ts)
 
+Configure the session client, allowed hosts and origins, request limits, and optional readiness and world-data providers for an HTTP service.
+
 ```ts
 interface PlayerMcpHttpOptions {
     client: PlayerSessionClient;
@@ -2439,6 +2448,9 @@ interface PlayerMcpHttpOptions {
 ### `PlayerMcpHttpService`
 
 [Source](../../../packages/spellkave-mcp/src/http.ts)
+
+Fetch-style MCP service that returns an HTTP response for each request.
+Close it to release the underlying MCP handler.
 
 ```ts
 interface PlayerMcpHttpService {
@@ -2600,6 +2612,8 @@ interface PlayerResourceServerConfig {
 
 [Source](../../../packages/spellkave-mcp/src/daemon-handler.ts)
 
+Port for invoking tools against the attached session and optionally querying its advertised roster and readiness.
+
 ```ts
 interface PlayerSessionClient {
     invoke(tool: string, args: unknown, causalContext?: WorldActorCausalContext): Promise<Response<PlayerToolResult>>;
@@ -2617,6 +2631,8 @@ interface PlayerSessionClient {
 ### `PlayerToolResult`
 
 [Source](../../../packages/spellkave-mcp/src/daemon-handler.ts)
+
+The session’s tool result before the MCP host projects it, with text or image content and optional structured details.
 
 ```ts
 interface PlayerToolResult {
@@ -4027,7 +4043,8 @@ function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): PlayerMcpGate
 
 [Source](../../../packages/spellkave-mcp/src/http.ts)
 
-Stateless fetch-shaped Remote MCP service, suitable for Node and fetch-native hosts.
+Build a stateless HTTP service for an already selected session client.
+It handles MCP calls and readiness probes, and applies request size and timeout limits.
 
 ```ts
 function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): PlayerMcpHttpService;

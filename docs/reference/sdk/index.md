@@ -455,6 +455,9 @@ type ActorAttemptStatus = "success" | "rejected" | "unobserved_timeout" | "unobs
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_body_swaps.ts)
 
+Records a visible change of body for an actor, with the old and new entity IDs and the consequence that made the change.
+When the event header is absent, its tick and kind are returned as zero and an empty string.
+
 ```ts
 interface ActorBodySwapEventRow {
     event_id: string;
@@ -1945,6 +1948,9 @@ interface EntityBodyRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/entity_containment.ts)
 
+Describes an entity’s placement in a container and, when applicable, the occupied slot and attach direction.
+Includes available display and quantity information for the contained entity.
+
 ```ts
 interface EntityContainmentRow {
     entity_id: string;
@@ -2025,6 +2031,9 @@ type EntityRef = string & {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/equipment.ts)
 
+A visible equipped slot with compatibility metadata and item identity.
+The item’s authored key is null when no authored mapping is available.
+
 ```ts
 interface EquipmentSlotRow {
     slot_id: string;
@@ -2044,6 +2053,9 @@ interface EquipmentSlotRow {
 ### `EquipmentSnapshot`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/equipment.ts)
+
+The resolved actor and its visible occupied slots.
+Keeps the caller’s original actor reference alongside the entity ID.
 
 ```ts
 interface EquipmentSnapshot {
@@ -2987,6 +2999,9 @@ interface ObserveReducerAttemptOpts<T> {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/container_contents.ts)
 
+The directly visible contents of one container at a reported projection revision.
+Treat truncated results as partial and unavailable results as lacking coverage.
+
 ```ts
 interface ObservedContainerContents {
     container_ref: string;
@@ -3002,6 +3017,8 @@ interface ObservedContainerContents {
 ### `ObservedContainerItem`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/container_contents.ts)
+
+A visible direct child of the inspected container, addressed through an item reference and enriched with its name, quantity, and definition ID.
 
 ```ts
 interface ObservedContainerItem {
@@ -3681,6 +3698,8 @@ interface SchemaSurface {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/seats.ts)
 
+Identifies a playable actor and its associated body and claim state without exposing the claimant’s credentials.
+
 ```ts
 interface SeatRow {
     actor_id: ActorId;
@@ -4261,6 +4280,9 @@ interface WatchItem {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/world_events.ts)
 
+A visible event header with its ID, world tick, and kind.
+The server-supplied summary may be absent.
+
 ```ts
 interface WorldEventRow {
     id: string;
@@ -4275,6 +4297,8 @@ interface WorldEventRow {
 ### `WorldStatus`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/world_status.ts)
+
+The latest cached world tick and whichever server configuration fields are available, such as the display name, retention limit, and tick interval.
 
 ```ts
 interface WorldStatus {
@@ -5675,6 +5699,9 @@ function readEntityTags(db: SnapshotDb, entityId: string | bigint): string[];
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/equipment.ts)
 
+Read the actor’s visible equipment slots and join their definitions and equipped item details.
+Returns null when the actor reference cannot resolve and an empty slot list when no slots are visible.
+
 ```ts
 function readEquipment(db: SnapshotDb, actorKey: EntityRef): EquipmentSnapshot | null;
 ```
@@ -5955,6 +5982,9 @@ function readScopedTableRows(connection: DbConnection, table: string): Record<st
 ### `readSeats`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/seats.ts)
+
+List the playable seats from the snapshot in numeric actor ID order.
+Returns an empty array when the seat view contains no rows.
 
 ```ts
 function readSeats(db: SnapshotDb): SeatRow[];
