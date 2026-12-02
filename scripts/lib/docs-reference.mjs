@@ -32,15 +32,22 @@ export function publicComment(text) {
 
 // The prose of a TSDoc comment. Inline {@link} tags become code, and block
 // tags such as @deprecated or @param follow as a list.
-function documentation(symbol, checker) {
-  const inline = (parts) => ts.displayPartsToString(parts)
+function inlineComment(parts) {
+  return publicComment(ts.displayPartsToString(parts)
     .replace(/\{@link(?:code|plain)?\s+([^}|\s]+)(?:\s*\|\s*|\s+)?([^}]*)\}/g, (_tag, target, label) => "`" + (label.trim() || target) + "`")
-    .trim();
+    .trim());
+}
+
+function description(symbol, checker) {
+  return inlineComment(symbol.getDocumentationComment(checker));
+}
+
+function documentation(symbol, checker) {
   const lines = [];
-  const text = publicComment(inline(symbol.getDocumentationComment(checker)));
+  const text = description(symbol, checker);
   if (text) lines.push(text, "");
   const tags = symbol.getJsDocTags(checker).map(({ name, text: parts }) => {
-    const body = publicComment(inline(parts ?? [])).replace(/\s*\n\s*/g, " ");
+    const body = inlineComment(parts ?? []).replace(/\s*\n\s*/g, " ");
     return `- \`@${name}\`${body ? " " + body : ""}`;
   });
   if (tags.length) lines.push(...tags, "");
@@ -92,6 +99,20 @@ function exportDeclarations(program) {
   });
 }
 
+function entryExports(root, program, entry) {
+  const checker = program.getTypeChecker();
+  const source = program.getSourceFile(entry.file);
+  const module = source && checker.getSymbolAtLocation(source);
+  if (!module) throw new Error(`Cannot resolve ${entry.label} from ${relative(root, entry.file)}`);
+  return checker.getExportsOfModule(module)
+    .sort((a, b) => a.name < b.name ? -1 : Number(a.name > b.name))
+    .map((alias) => {
+      const symbol = alias.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(alias) : alias;
+      if (!symbol.declarations?.length) throw new Error(`Cannot resolve ${entry.specifier} export ${alias.name}`);
+      return { alias, symbol };
+    });
+}
+
 function renderEntry(root, manifest, entryPoint, back, program, declarationText) {
   const checker = program.getTypeChecker();
   const sections = [];
@@ -99,14 +120,8 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
   const ids = new Set();
 
   for (const entry of entryPoint.variants) {
-    const source = program.getSourceFile(entry.file);
-    const module = source && checker.getSymbolAtLocation(source);
-    if (!module) throw new Error(`Cannot resolve ${entry.label} from ${relative(root, entry.file)}`);
-    const exported = checker.getExportsOfModule(module).sort((a, b) => a.name < b.name ? -1 : Number(a.name > b.name));
     sections.push(`## \`${entry.label}\``, "", `Entry point: \`${relative(root, entry.file)}\``, "");
-    for (const alias of exported) {
-      const symbol = alias.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(alias) : alias;
-      if (!symbol.declarations?.length) throw new Error(`Cannot resolve ${entry.specifier} export ${alias.name}`);
+    for (const { alias, symbol } of entryExports(root, program, entry)) {
       if (!symbols.has(symbol)) {
         const base = `export-${githubSlug(alias.name)}`;
         let id = base;
@@ -183,6 +198,29 @@ export function workspaceAnalysis(root) {
   const result = { manifests, entries, program };
   analyses.set(root, result);
   return result;
+}
+
+export function exportCoverage(root) {
+  const { manifests, entries, program } = workspaceAnalysis(root);
+  const checker = program.getTypeChecker();
+  const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
+  return new Map(manifests
+    .filter(({ name }) => published.has(name) || Object.hasOwn(programDetails, name))
+    .map(({ name, directory }) => {
+      const symbols = new Set();
+      for (const { variants } of entries.get(name)) {
+        for (const entry of variants) {
+          for (const { symbol } of entryExports(root, program, entry)) {
+            if (symbol.declarations.some((node) => {
+              const file = relative(root, node.getSourceFile().fileName);
+              return file.startsWith(directory + "/src/");
+            })) symbols.add(symbol);
+          }
+        }
+      }
+      const documented = [...symbols].filter((symbol) => description(symbol, checker)).length;
+      return [name, { documented, total: symbols.size }];
+    }));
 }
 
 export function referencePages(root) {

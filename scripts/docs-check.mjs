@@ -6,6 +6,7 @@ import { createMarkdownRenderer } from "vitepress";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
 import { cliReferencePage } from "./lib/docs-cli-reference.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
+import { checkExportCoverage } from "./lib/docs-coverage.mjs";
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
 
@@ -25,7 +26,8 @@ const retired = new Set([
   "packages/spellkave-world-events/docs/contract-fields.md",
   "packages/spellkave-session/docs/player/tool-reference.md",
 ]);
-const problems = [];
+const problems = checkExportCoverage(root, update);
+if (update && problems.length) throw new Error(problems.join("\n"));
 for (const [file, content] of expected) {
   const path = join(root, file);
   if (update) {
