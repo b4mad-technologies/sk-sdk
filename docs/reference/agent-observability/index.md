@@ -162,6 +162,9 @@ interface AgentRunEvent extends AgentRunEnvelope {
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
 
+Lists event discriminants known to the emitter. Readers of persisted envelopes can also
+encounter newer discriminants.
+
 ```ts
 type AgentRunEventType = "run_start" | "run_end" | "turn_start" | "turn_end" | "tool_call" | "budget_tick" | "terminal" | "gap_report" | "brain_decision" | "world_event" | "world_table_event" | "cycle_error" | "contract_shape_mismatch" | "cycle_wake" | "subscription_transition" | "sink_truncated" | "player_feedback" | "http_request" | "gateway_start" | "session_attach" | "subscription_lost" | "session_resubscribed" | "session_detach" | "session_token_refreshed" | "daemon_exit" | "world_lifecycle";
 ```
@@ -228,6 +231,8 @@ interface BudgetTickData {
 ### `CYCLE_WAKE_OUTCOMES`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Lists the wake outcomes accepted as explicit metric dimensions.
 
 ```ts
 const CYCLE_WAKE_OUTCOMES: readonly CycleWakeOutcome[];
@@ -297,6 +302,9 @@ interface CycleWakeData {
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
 
+Classifies whether a scheduled actor wake ran, was skipped, or was coalesced with
+another wake.
+
 ```ts
 type CycleWakeOutcome = "run" | "skip_baseline" | "skip_revision" | "skip_fingerprint" | "skip_parked" | "coalesced";
 ```
@@ -318,6 +326,8 @@ const DETERMINISTIC_TS_EPOCH_MS: number;
 ### `DaemonExitData`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Reports the terminal reason for the daemon's shutdown in the run stream.
 
 ```ts
 interface DaemonExitData {
@@ -366,6 +376,9 @@ interface GatewayStartData {
 ### `HostMemorySample`
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
+
+Captures process and main-isolate memory in bytes with optional container usage, peak,
+and limit.
 
 ```ts
 interface HostMemorySample {
@@ -453,6 +466,8 @@ const OTEL_DECISION_INPUT_FIELDS: readonly ["quest", "intendedRule", "viewKind",
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
 
+Supplies the default OpenTelemetry service name for exported world-actor metrics.
+
 ```ts
 const OTEL_METRICS_SERVICE_NAME = "spellkave-world-actors";
 ```
@@ -508,6 +523,8 @@ const OTEL_STREAM_NAME = "world_actor_run_events";
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
 
+Supplies the default service name for world-actor traces.
+
 ```ts
 const OTEL_TRACE_SERVICE_NAME = "spellkave-world-actors";
 ```
@@ -517,6 +534,8 @@ const OTEL_TRACE_SERVICE_NAME = "spellkave-world-actors";
 ### `OTEL_TRACE_STREAM_NAME`
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
+
+Identifies the collector stream used by world-actor span exports.
 
 ```ts
 const OTEL_TRACE_STREAM_NAME = "world_actor_traces";
@@ -551,6 +570,8 @@ const OTLP_LOG_SAFE_RESOURCE_ATTRIBUTE_KEYS: Set<string>;
 
 [Source](../../../packages/spellkave-agent-observability/src/otel.ts)
 
+Identifies one event payload field allowed through the OTLP log projection.
+
 ```ts
 type OtelSafeEventDataField = (typeof OTEL_SAFE_EVENT_DATA_FIELDS)[number];
 ```
@@ -561,6 +582,8 @@ type OtelSafeEventDataField = (typeof OTEL_SAFE_EVENT_DATA_FIELDS)[number];
 
 [Source](../../../packages/spellkave-agent-observability/src/otel.ts)
 
+Represents the scalar value types accepted as projected OTLP event attributes.
+
 ```ts
 type OtelSafeScalar = string | number | boolean;
 ```
@@ -570,6 +593,9 @@ type OtelSafeScalar = string | number | boolean;
 ### `OtelSinkOptions`
 
 [Source](../../../packages/spellkave-agent-observability/src/otel.ts)
+
+Supplies the host callback that receives projected events with their resource and stream
+identifiers.
 
 ```ts
 interface OtelSinkOptions {
@@ -587,6 +613,9 @@ interface OtelSinkOptions {
 ### `OtlpHttpMetricsOptions`
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
+
+Supplies the OTLP metrics endpoint and resource metadata, with overrides for transport,
+queue bounds, clocks, and admitted metric labels.
 
 ```ts
 interface OtlpHttpMetricsOptions {
@@ -619,6 +648,9 @@ interface OtlpHttpMetricsOptions {
 
 [Source](../../../packages/spellkave-agent-observability/src/otel.ts)
 
+Writes run events to OTLP logs and exposes local counts for pending, dropped, timed-out,
+and failed exports.
+
 ```ts
 interface OtlpHttpSink extends AgentRunSink {
     /** Local snapshot for a separate metrics transport; never emits another log. */
@@ -631,6 +663,9 @@ interface OtlpHttpSink extends AgentRunSink {
 ### `OtlpHttpSinkOptions`
 
 [Source](../../../packages/spellkave-agent-observability/src/otel.ts)
+
+Configures the collector endpoint, resource attributes, and transport settings for a
+bounded, batched log exporter.
 
 ```ts
 interface OtlpHttpSinkOptions {
@@ -674,6 +709,9 @@ interface OtlpHttpSinkOptions {
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
 
+Supplies the trace collector, resource attributes, and optional HTTP, batching, clock,
+and error settings.
+
 ```ts
 interface OtlpHttpTracerOptions {
     endpoint: string;
@@ -697,6 +735,9 @@ interface OtlpHttpTracerOptions {
 ### `OtlpResourceOptions`
 
 [Source](../../../packages/spellkave-agent-observability/src/otel.ts)
+
+Supplies the deployed service version and allowed resource attributes for an OTLP log
+payload.
 
 ```ts
 interface OtlpResourceOptions {
@@ -778,6 +819,9 @@ interface PlayerFeedbackData {
 
 [Source](../../../packages/spellkave-agent-observability/src/emit.ts)
 
+Stamps events with one run's fixed envelope and writes them to the registered sinks.
+Close drains the sinks on a best-effort basis.
+
 ```ts
 interface RunEmitter {
     /** The frozen envelope this emitter stamps (without `ts`). */
@@ -834,6 +878,9 @@ interface RunEmitterOptions {
 ### `RunEndData`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Carries final run counters and elapsed time when the host recorded them, plus the
+terminal classification when available.
 
 ```ts
 interface RunEndData {
@@ -900,6 +947,8 @@ interface RunTotals {
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
 
+Lists the admitted span and span-event fields retained by the trace exporter.
+
 ```ts
 const SAFE_TRACE_ATTRIBUTE_KEYS: Set<string>;
 ```
@@ -910,6 +959,8 @@ const SAFE_TRACE_ATTRIBUTE_KEYS: Set<string>;
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
 
+Classifies the reason for a seat respawn so the recovery metric uses bounded labels.
+
 ```ts
 type SeatRecoveryReason = "transport_down" | "open_cycle" | "stale" | "other";
 ```
@@ -919,6 +970,9 @@ type SeatRecoveryReason = "transport_down" | "open_cycle" | "stale" | "other";
 ### `SessionAttachData`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Records whether attaching to a session started a new daemon or joined an existing
+daemon.
 
 ```ts
 interface SessionAttachData {
@@ -932,6 +986,8 @@ interface SessionAttachData {
 ### `SessionDetachData`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Records why the gateway ended its attached session route.
 
 ```ts
 interface SessionDetachData {
@@ -961,6 +1017,8 @@ interface SinkTruncatedData {
 ### `SubscriptionLostData`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Records the cause label emitted when a run loses its world subscription.
 
 ```ts
 interface SubscriptionLostData {
@@ -994,6 +1052,9 @@ interface TerminalClassification {
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
 
+Records a run's terminal classification and any more specific reason supplied by its
+host.
+
 ```ts
 interface TerminalData {
     /** Terminal classification, e.g. "explored_enough" | "converged" |
@@ -1008,6 +1069,9 @@ interface TerminalData {
 ### `ToolCallData`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Records the tool name and available status, elapsed time, and compact outcome summary
+for a call.
 
 ```ts
 interface ToolCallData {
@@ -1025,6 +1089,8 @@ interface ToolCallData {
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
 
+Records a completed turn and any observed token or tool-call counts for that turn.
+
 ```ts
 interface TurnEndData {
     turn?: number;
@@ -1039,6 +1105,8 @@ interface TurnEndData {
 ### `WORLD_ACTOR_CAUSAL_FIELDS`
 
 [Source](../../../packages/spellkave-agent-observability/src/correlation.ts)
+
+Allowed keys copied from normalized causal context into run events and trace attributes.
 
 ```ts
 const WORLD_ACTOR_CAUSAL_FIELDS: readonly ["correlation_id", "world_slug", "cause_kind", "cause_id", "action_id", "target_ref", "provenance_id", "provenance_status", "provenance_kind", "failure_class"];
@@ -1094,6 +1162,9 @@ const WORLD_LIFECYCLE_PHASES: readonly ["load_requested", "job_created", "job_ru
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
 
+Records a named actor worker's heap usage and available isolate memory fields for per-
+seat gauges.
+
 ```ts
 interface WorkerMemorySample {
     actorEntityKey: string;
@@ -1109,6 +1180,9 @@ interface WorkerMemorySample {
 ### `WorldActorCausalContext`
 
 [Source](../../../packages/spellkave-agent-observability/src/correlation.ts)
+
+Optional request and world-event attribution carried with actor evidence. The normalizer
+retains an asynchronous cause only when both kind and ID are supplied.
 
 ```ts
 interface WorldActorCausalContext {
@@ -1135,6 +1209,9 @@ interface WorldActorCausalContext {
 
 [Source](../../../packages/spellkave-agent-observability/src/correlation.ts)
 
+A key accepted by the world-actor causal-context normalizer and eligible for both event
+and trace projection.
+
 ```ts
 type WorldActorCausalField = (typeof WORLD_ACTOR_CAUSAL_FIELDS)[number];
 ```
@@ -1144,6 +1221,9 @@ type WorldActorCausalField = (typeof WORLD_ACTOR_CAUSAL_FIELDS)[number];
 ### `WorldActorMetrics`
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
+
+Records request, cycle, and memory observations and flushes accumulated metrics through
+the host's exporter.
 
 ```ts
 interface WorldActorMetrics {
@@ -1225,6 +1305,8 @@ interface WorldActorMetrics {
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
 
+Classifies each observed request for success and failure metric aggregation.
+
 ```ts
 type WorldActorRequestStatus = "ok" | "error";
 ```
@@ -1234,6 +1316,8 @@ type WorldActorRequestStatus = "ok" | "error";
 ### `WorldActorSpan`
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
+
+Records timestamped span events and ends the span with an optional observed outcome.
 
 ```ts
 interface WorldActorSpan {
@@ -1248,6 +1332,9 @@ interface WorldActorSpan {
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
 
+Selects the recorded status when ending a span, including an unset status for
+unclassified work.
+
 ```ts
 type WorldActorSpanStatus = "unset" | "ok" | "error";
 ```
@@ -1257,6 +1344,8 @@ type WorldActorSpanStatus = "unset" | "ok" | "error";
 ### `WorldActorTracer`
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
+
+Starts attributed work spans and flushes completed spans to the configured tracer.
 
 ```ts
 interface WorldActorTracer {
@@ -1309,6 +1398,8 @@ interface WorldLifecycleData {
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
 
+Enumerates recognized boot failure classes used to group world lifecycle events.
+
 ```ts
 type WorldLifecycleFailureClass = (typeof WORLD_LIFECYCLE_FAILURE_CLASSES)[number];
 ```
@@ -1318,6 +1409,9 @@ type WorldLifecycleFailureClass = (typeof WORLD_LIFECYCLE_FAILURE_CLASSES)[numbe
 ### `WorldLifecyclePhase`
 
 [Source](../../../packages/spellkave-agent-observability/src/events.ts)
+
+Identifies the world boot, readiness, route probe, or shutdown phase reported by a
+lifecycle event.
 
 ```ts
 type WorldLifecyclePhase = (typeof WORLD_LIFECYCLE_PHASES)[number];
@@ -1409,6 +1503,10 @@ function createOtelProjectionSink(options: OtelSinkOptions): AgentRunSink;
 
 [Source](../../../packages/spellkave-agent-observability/src/metrics.ts)
 
+Creates a world-actor metrics recorder that aggregates observations until flush and
+exports them over OTLP HTTP. Reports transport timeouts and saturation through the
+configured error callback.
+
 ```ts
 function createOtlpHttpMetrics(options: OtlpHttpMetricsOptions): WorldActorMetrics;
 ```
@@ -1443,6 +1541,10 @@ function createOtlpHttpSink(options: OtlpHttpSinkOptions): OtlpHttpSink;
 ### `createOtlpHttpTracer`
 
 [Source](../../../packages/spellkave-agent-observability/src/traces.ts)
+
+Creates a tracer that sanitizes and batches completed world-actor spans for OTLP HTTP.
+Its flush drains pending sends, and failed exports are reported through the optional
+error callback.
 
 ```ts
 function createOtlpHttpTracer(options: OtlpHttpTracerOptions): WorldActorTracer;
