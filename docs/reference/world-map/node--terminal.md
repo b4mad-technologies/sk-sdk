@@ -22,6 +22,9 @@ Entry point: `packages/spellkave-world-map/src/node/terminal.ts`
 
 [Source](../../../packages/spellkave-world-map/src/node/terminal-capabilities.ts)
 
+Selects detected terminal image support, an explicit graphics protocol, or disabled
+terminal images.
+
 ```ts
 type TerminalImagesMode = "auto" | "kitty" | "iterm2" | "off";
 ```
@@ -45,6 +48,9 @@ function ensureSpellkaveTerminalImageCapabilities(imagesMode?: TerminalImagesMod
 ### `parseImagesModeFlag`
 
 [Source](../../../packages/spellkave-world-map/src/node/terminal-capabilities.ts)
+
+Normalizes a terminal images mode string, returning undefined for missing input or an
+unsupported mode.
 
 ```ts
 function parseImagesModeFlag(raw: string | undefined): TerminalImagesMode | undefined;
@@ -70,6 +76,9 @@ function resolveTerminalImageCapabilities(imagesMode?: TerminalImagesMode, expli
 ### `stdoutIsTerminal`
 
 [Source](../../../packages/spellkave-world-map/src/node/terminal-capabilities.ts)
+
+Checks whether standard output is attached to a terminal, falling back to the process
+stream when the file descriptor check throws.
 
 ```ts
 function stdoutIsTerminal(): boolean;

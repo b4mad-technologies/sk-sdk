@@ -1480,6 +1480,9 @@ const GATEWAY_LIFECYCLE_RUN_KIND = "mcp_gateway_lifecycle";
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Supplies the shared spatial index configuration used to create each layer's vector
+tiles.
+
 ```ts
 const GEOJSON_VT_OPTIONS: {
     readonly maxZoom: 22;
@@ -3377,6 +3380,8 @@ interface SubjectSlot {
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Lists the map vector layers that the exporter indexes and the tile encoder emits.
+
 ```ts
 const TILE_LAYER_NAMES: readonly ["spellkave_node", "spellkave_room", "spellkave_corridor", "spellkave_building", "spellkave_backdrop_frame"];
 ```
@@ -3386,6 +3391,8 @@ const TILE_LAYER_NAMES: readonly ["spellkave_node", "spellkave_room", "spellkave
 ### `TileLayerFields`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
+
+Describes a vector layer's ID, property types, and description for TileJSON clients.
 
 ```ts
 interface TileLayerFields {
@@ -3400,6 +3407,8 @@ interface TileLayerFields {
 ### `TileLayerName`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
+
+Identifies one indexed layer of nodes, rooms, corridors, buildings, or backdrop frames.
 
 ```ts
 type TileLayerName = (typeof TILE_LAYER_NAMES)[number];
@@ -3873,6 +3882,9 @@ interface WorldSelfCapability {
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Holds a world's export, split feature collections, vector tile indexes, bounds, and
+tick-based cache metadata.
+
 ```ts
 interface WorldTilesCache {
     slug: string;
@@ -4107,6 +4119,8 @@ function awaitingResponseCommunicationReceipt(args: unknown): PlayerToolResult;
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Returns the backdrop entries attached to the export used by this tile cache.
+
 ```ts
 function backdropsOf(cache: WorldTilesCache): BackdropEntry[];
 ```
@@ -4196,6 +4210,9 @@ function buildRefreshForm(input: MachineUserRecord): URLSearchParams;
 
 [Source](../../../packages/spellkave-world-map/src/tiles/style.ts)
 
+Builds TileJSON for a world cache, including XYZ URL templates, geographic bounds,
+attribution, and the vector layer catalogue.
+
 ```ts
 function buildTileJson(cache: WorldTilesCache, baseUrl: string): Record<string, unknown>;
 ```
@@ -4220,6 +4237,9 @@ function buildWorldTilesCache(slug: string, input: WorldOsmInput, opts?: {
 ### `buildWorldTilesCacheFromExport`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
+
+Builds per-layer vector tile indexes and geographic bounds from an existing world export
+so callers can reuse the same snapshot.
 
 ```ts
 function buildWorldTilesCacheFromExport(slug: string, result: {
@@ -4872,6 +4892,9 @@ function emitPlayerMcpOperationLog(logger: PlayerMcpOperationLogger, event: Play
 ### `encodeMvtTile`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/encode.ts)
+
+Encodes the populated layers of an addressed vector tile as Mapbox Vector Tile bytes.
+Returns null when no layer has features at that coordinate.
 
 ```ts
 function encodeMvtTile(cache: WorldTilesCache, z: number, x: number, y: number): Uint8Array | null;
@@ -5653,6 +5676,9 @@ function resolveAssetOnDisk(assetModule: string, assetPath: string, assetsRoot: 
 
 [Source](../../../packages/spellkave-world-map/src/tiles/style.ts)
 
+Returns backdrop copies with public asset URLs resolved against the given origin and
+world slug.
+
 ```ts
 function resolveBackdropUrls(backdrops: readonly BackdropEntry[], baseUrl: string, slug: string): Array<BackdropEntry & {
     url: string;
@@ -5962,6 +5988,8 @@ function validateSubjectConcurrencyLimits(limits: SubjectConcurrencyLimits): voi
 ### `vectorLayerFields`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
+
+Returns the field catalogue for the cache's vector layers, for use in TileJSON.
 
 ```ts
 function vectorLayerFields(cache: WorldTilesCache): TileLayerFields[];
