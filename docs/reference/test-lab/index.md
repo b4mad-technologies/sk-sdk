@@ -1040,8 +1040,10 @@ interface TimeStepOptions {
 
 [Source](../../../packages/spellkave-test-lab/src/patterns.ts)
 
-Result of an action observed by a test pattern. Carries the action value on success or
-the reducer refusal on rejection.
+The outcome of an action. `ok: false` is a server refusal only: the reducer
+returned an error (`SenderError`), directly or as the cause of a wrapper
+such as `ManifestApplyError`. A refusal the action reports as data (a
+PLAYER tool's `rejected` status) is an `ok: true` value.
 
 ```ts
 type Verdict<T> = {

@@ -4466,8 +4466,9 @@ function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): PlayerMcpGate
 
 [Source](../../../packages/spellkave-mcp/src/http.ts)
 
-Build a stateless HTTP service for an already selected session client.
-It handles MCP calls and readiness probes, and applies request size and timeout limits.
+Stateless fetch-shaped Remote MCP service, suitable for Node and fetch-native hosts.
+It handles MCP calls and readiness probes for an already selected session client,
+and applies request size and timeout limits.
 
 ```ts
 function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): PlayerMcpHttpService;
