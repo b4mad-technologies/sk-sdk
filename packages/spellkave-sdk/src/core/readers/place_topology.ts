@@ -7,11 +7,19 @@ import {
 } from "../../reader-manifest";
 import { asString, rows } from "./_helpers";
 
+/**
+ * Subscribe to the caller-visible graph definitions, nodes, and edges used to project map
+ * topology.
+ */
 export const requiredTables: RequiredTables<
 	["visible_place_node", "visible_place_edge", "visible_place_graph_definition"]
 > = ["visible_place_node", "visible_place_edge", "visible_place_graph_definition"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Visible graphs, nodes, and directed edges in manifest row shape for map and authoring
+ * consumers.
+ */
 export interface PlaceTopology {
 	place_graphs: Record<string, unknown>[];
 	place_nodes: Record<string, unknown>[];

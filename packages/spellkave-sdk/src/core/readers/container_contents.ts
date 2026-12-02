@@ -8,6 +8,10 @@ import {
 import type { EntityRef } from "../ids";
 import { asString, resolveEntityId, rows } from "./_helpers";
 
+/**
+ * Include observed child rows and their coverage records to distinguish a known-empty
+ * container from unavailable contents.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_observed_container_content",

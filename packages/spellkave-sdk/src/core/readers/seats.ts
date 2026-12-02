@@ -8,6 +8,9 @@ import {
 import { type ActorId, asActorId, asEntityId, type EntityId } from "../ids";
 import { asString, rows } from "./_helpers";
 
+/**
+ * Include the seat view when listing playable actors and their claim status.
+ */
 export const requiredTables: RequiredTables<["seat"]> = ["seat"];
 registerReaderManifest({ requiredTables });
 

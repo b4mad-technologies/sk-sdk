@@ -11,6 +11,10 @@ import { readTraceResponse, type TraceResponse } from "./trace_response";
 // `trace` is private (ADR-0120, #915); subscribe + read the per-caller
 // `visible_trace` view — a body sees only the traces it has perceived
 // (bounded by observer_trace_knowledge). Raw god-view → operator `just sql`.
+/**
+ * Include the visible trace and response context tables when rendering trace payloads with
+ * available dialogue links.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"action_definition_tag",
@@ -28,6 +32,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Caller-visible trace with its payload, location, inscription and expiry, and known
+ * inscriber. A visible response link may accompany the payload.
+ */
 export interface TraceRow {
 	trace_id: string;
 	kind: string;
@@ -46,11 +54,19 @@ export interface TraceRow {
 	bundle_id: string;
 }
 
+/**
+ * Filter a location’s traces by exact trace kind or by the inscriber’s ID.
+ */
 export interface ReadTracesAtOpts {
 	kind?: string;
 	inscribedBy?: string;
 }
 
+/**
+ * List visible traces at a specified location, oldest first with numeric trace IDs
+ * breaking ties. Optional filters can narrow the list, which is empty when nothing
+ * matches.
+ */
 export function readTracesAt(
 	db: SnapshotDb,
 	locationKind: string,

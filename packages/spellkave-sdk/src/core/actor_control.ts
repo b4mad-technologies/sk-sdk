@@ -65,6 +65,10 @@ import type { ActorClient, ActorClientOptions } from "./types";
  * module can reuse the SAME default a fresh `ActorClient` would compute,
  * instead of hand-rolling a second hard-coded latency. */
 export const DEFAULT_OBSERVATION_TIMEOUT_MS = 2_000;
+/**
+ * Fallback cache polling interval in milliseconds for actor clients when no observation
+ * poll override is supplied.
+ */
 export const DEFAULT_OBSERVATION_POLL_MS = 40;
 const TIMEOUT_MULTIPLIER = 2;
 const TIMEOUT_MIN_MS = 200;
@@ -119,6 +123,11 @@ function authoredTickIntervalMs(db: SnapshotDb): number | undefined {
 	return secs * 1000;
 }
 
+/**
+ * Bind an actor reference to snapshot queries and observable reducer attempts. Callers
+ * with a snapshot fixture can provide reducer overrides, and operations that need a live
+ * actor or an unavailable reducer can fail.
+ */
 export function createActorClient(
 	source: ActorClientSource,
 	actorId: string,

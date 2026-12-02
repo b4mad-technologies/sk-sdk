@@ -10,6 +10,10 @@ import { asNumber, asString, rows } from "./_helpers";
 // read the per-caller `visible_observer_knowledge` view — a body sees only
 // its own perception rows (own bodies + ADR-0007 D-4 extent grants). Raw
 // god-view → operator `just sql`.
+/**
+ * Include the observer-specific knowledge view when reading the entities an observer has
+ * learned about.
+ */
 export const requiredTables: RequiredTables<["visible_observer_knowledge"]> = [
 	"visible_observer_knowledge",
 ];

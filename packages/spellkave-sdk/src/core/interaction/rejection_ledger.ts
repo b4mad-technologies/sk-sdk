@@ -37,6 +37,10 @@ export interface LastRejection {
 	facts_revision: number | null;
 }
 
+/**
+ * Tracks rejection counts and the last reason per attempted intent and epoch, with a
+ * revision-specific suppression check.
+ */
 export interface RejectionLedger {
 	/** Records a `"rejected"` outcome. Every other `Outcome` status —
 	 * `"unobserved"` and an accepted miss included — is not a confirmed
@@ -58,6 +62,10 @@ export interface RejectionLedger {
 	resetEpoch(epoch: ObservationEpoch): void;
 }
 
+/**
+ * Create an in-memory ledger for confirmed refusals keyed by observation epoch and attempt
+ * fingerprint. Its suppression check allows a new attempt once the facts revision changes.
+ */
 export function createRejectionLedger(): RejectionLedger {
 	const byEpoch = new Map<ObservationEpoch, Map<string, RejectionEntry>>();
 

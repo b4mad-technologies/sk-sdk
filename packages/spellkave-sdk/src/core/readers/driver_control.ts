@@ -13,6 +13,10 @@ export const requiredTables = [
 registerReaderManifest({ requiredTables });
 type RowOf<T> = T extends { iter(): Iterable<infer R> } ? R : never;
 export type DriverControlRow = RowOf<DbConnection["db"]["visibleActorDriverControl"]>;
+/**
+ * Return visible actor driver-control rows, optionally limited to a body entity reference.
+ * An unmatched body yields no rows.
+ */
 export function readDriverControl(db: SnapshotDb, body?: string | bigint): DriverControlRow[] {
 	return rows<DriverControlRow>(
 		db,
@@ -34,6 +38,10 @@ export function captureDriverToken(db: SnapshotDb, body: string | bigint): Drive
 		generation: row.generation,
 	});
 }
+/**
+ * Return the current visible steering event projection, or an empty list when the cache
+ * has no such rows.
+ */
 export function readSteeringEvents(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["visibleEventSteering"]>>(
 		db,
@@ -41,6 +49,10 @@ export function readSteeringEvents(db: SnapshotDb) {
 		"visible_event_steering",
 	);
 }
+/**
+ * Return visible actor control transitions recorded in the cache. Returns an empty list
+ * when none are visible.
+ */
 export function readControlTransitions(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["visibleActorControlTransition"]>>(
 		db,
@@ -48,6 +60,10 @@ export function readControlTransitions(db: SnapshotDb) {
 		"visible_actor_control_transition",
 	);
 }
+/**
+ * Return visible control continuation records currently in the cache. Returns an empty
+ * list when none are visible.
+ */
 export function readControlContinuations(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["visibleControlContinuation"]>>(
 		db,
@@ -55,6 +71,10 @@ export function readControlContinuations(db: SnapshotDb) {
 		"visible_control_continuation",
 	);
 }
+/**
+ * Return visible refusals of control continuation from the cache. Returns an empty list
+ * when none are visible.
+ */
 export function readControlContinuationRefusals(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["visibleControlContinuationRefusal"]>>(
 		db,

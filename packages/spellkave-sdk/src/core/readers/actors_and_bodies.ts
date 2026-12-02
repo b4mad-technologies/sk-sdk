@@ -23,6 +23,10 @@ import {
 // visible_manifest_authored_entity backs resolveEntityId (manifest-key refs). #504 L1.
 // `actor_identity` is private (#915 PR-5); `visible_actor_identity` is its
 // self-only view (ADR-0084 D-5 Family 1 shape) — see `readActorIdentityBindings`.
+/**
+ * Include the actor principal and visible identity and state views needed to read the
+ * relationship between an actor and its current body.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"actor",
@@ -56,6 +60,10 @@ function connectionIdHex(value: unknown): string | null {
 	return s.length > 0 && s !== "[object Object]" ? s : null;
 }
 
+/**
+ * A steering principal identified by its actor ID, with the entity ID of the body it
+ * currently controls.
+ */
 export interface ActorPrincipalRow {
 	actor_id: ActorId;
 	name: string;
@@ -63,6 +71,10 @@ export interface ActorPrincipalRow {
 	created_at_tick: number;
 }
 
+/**
+ * A caller-visible binding between a login identity and a steering principal, including
+ * the role and how the binding was assigned.
+ */
 export interface ActorIdentityBindingRow {
 	/** ADR-0146 storage key: `[actor_id, identity hex]`. */
 	key: string;
@@ -76,6 +88,10 @@ export interface ActorIdentityBindingRow {
 	connection_id: string | null;
 }
 
+/**
+ * The resolved body’s display information, definition, quantity, ownership, and creation
+ * tick.
+ */
 export interface EntityBodyRow {
 	entity_id: EntityId;
 	entity_def_id: string;
@@ -86,6 +102,10 @@ export interface EntityBodyRow {
 	created_at_tick: number;
 }
 
+/**
+ * A visible state value on an entity, with its source template, bundle provenance, and
+ * timing.
+ */
 export interface EntityObjectStateRow {
 	/** ADR-0146 storage key: `[target_kind, target_id, state_id]`. */
 	key: string;
@@ -133,6 +153,10 @@ export function readActorIdentityBindings(db: SnapshotDb): ActorIdentityBindingR
 	}));
 }
 
+/**
+ * Resolve an entity reference and return the entity row’s identity, definition, and
+ * ownership details. Returns null when the reference or entity row is missing.
+ */
 export function readEntityBody(db: SnapshotDb, entityId: EntityRef): EntityBodyRow | null {
 	const id = resolveEntityId(db, entityId);
 	if (id === undefined) return null;
@@ -149,6 +173,10 @@ export function readEntityBody(db: SnapshotDb, entityId: EntityRef): EntityBodyR
 	};
 }
 
+/**
+ * Read visible state rows for a resolved entity, with values rendered as strings. Returns
+ * an empty list when the entity cannot be resolved or has no visible state.
+ */
 export function readObjectStatesForEntity(
 	db: SnapshotDb,
 	entityId: EntityRef,

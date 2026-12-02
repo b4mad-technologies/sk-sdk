@@ -7,11 +7,19 @@ export type ManipulationArgsArg = RManipulateParams["args"];
 export type FrameItemDestinationArg = NonNullable<ManipulationArgsArg["destination"]>;
 export type FrameSpatialRefArg = NonNullable<ManipulationArgsArg["buildTarget"]>;
 
+/**
+ * Convert a numeric entity reference into the bigint used for an actor reducer argument.
+ * Accepts an entity prefix and throws when conversion to bigint fails.
+ */
 export function actorEntityId(value: string | bigint): ReducerActorId {
 	if (typeof value === "bigint") return value;
 	return BigInt(stripEntityPrefix(value));
 }
 
+/**
+ * Parse a tool target reference into the tagged value expected by generated reducers.
+ * Throws for unsupported target kinds, malformed place-node sets, or invalid integer IDs.
+ */
 export function targetRefFromString(value: string): TargetRefArg {
 	const trimmed = value.trim();
 	if (trimmed === "world") return { tag: "World" } as TargetRefArg;

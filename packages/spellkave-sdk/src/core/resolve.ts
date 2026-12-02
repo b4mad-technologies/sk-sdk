@@ -36,9 +36,21 @@ import {
 import type { AppConfig, PersonaProfile } from "./profile";
 import { loadAppConfigFromDisk, loadProfileFromDisk } from "./profile";
 
+/**
+ * Records whether an endpoint field came from an invocation override, a loaded profile, or
+ * the built-in value.
+ */
 export type Source = "flag" | "profile" | "built_in";
+/**
+ * Distinguishes explicit, remembered, and configured default persona selections and the
+ * absence of a selected profile.
+ */
 export type ProfileSource = "flag" | "last_used" | "app_config_default" | "none";
 
+/**
+ * The chosen endpoint and database with the selected persona, if any, and where each
+ * choice came from.
+ */
 export interface ResolvedConnection {
 	url: string;
 	db: string;
@@ -48,6 +60,10 @@ export interface ResolvedConnection {
 	profile_source: ProfileSource;
 }
 
+/**
+ * Optional endpoint, database, and persona choices supplied by an invocation. Explicit
+ * endpoint fields take precedence over profile values.
+ */
 export interface CliOverrides {
 	url?: string;
 	db?: string;
@@ -58,6 +74,10 @@ export interface CliOverrides {
 	profile?: string;
 }
 
+/**
+ * Paths, fallback endpoint values, remembered profile state, and the filesystem reader
+ * needed to resolve a connection.
+ */
 export interface ResolutionInputs {
 	paths: CliPaths;
 	built_in_url: string;
@@ -73,6 +93,11 @@ export interface ResolutionInputs {
 	io?: { readFileSync?: (path: string) => string };
 }
 
+/**
+ * Resolve an endpoint, database, and optional persona from overrides, stored
+ * configuration, and defaults. Returns the source of each selection, skips an unreadable
+ * remembered profile, and propagates errors for an explicit or configured default profile.
+ */
 export function resolveConnection(
 	overrides: CliOverrides,
 	inputs: ResolutionInputs,

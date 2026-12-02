@@ -10,6 +10,10 @@ import {
 } from "../../reader-manifest";
 import { asString, rows } from "./_helpers";
 
+/**
+ * Include the public substrate catalog when interpreting how a graph is positioned in a
+ * world map.
+ */
 export const requiredTables: RequiredTables<["substrate_definition"]> = ["substrate_definition"];
 registerReaderManifest({ requiredTables });
 

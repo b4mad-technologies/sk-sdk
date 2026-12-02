@@ -12,6 +12,10 @@ import type { EntityRef } from "../ids";
 import { targetRefToString } from "../reducers/transport";
 import { asNumber, asString, buildEntityFactionMap, resolveEntityId, rows } from "./_helpers";
 
+/**
+ * Include visible pending windows, reactor seats, and the target and tag facts used to
+ * present reaction options.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_pending_resolution",

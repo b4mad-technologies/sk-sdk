@@ -7,6 +7,10 @@ import {
 import type { EntityRef } from "../ids";
 import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
 
+/**
+ * Include pending resolutions, frozen draw data, and authored actor mappings when reading
+ * intervention windows.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_pending_resolution",

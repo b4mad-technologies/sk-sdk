@@ -9,6 +9,9 @@ import {
 } from "../../reader-manifest";
 import { asNumber, optNumber, optString, rows } from "./_helpers";
 
+/**
+ * Include the world clock and configuration rows for status reads and the current tick.
+ */
 export const requiredTables: RequiredTables<["world_time", "config"]> = ["world_time", "config"];
 registerReaderManifest({ requiredTables });
 

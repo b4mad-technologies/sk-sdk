@@ -10,11 +10,19 @@ import {
 	type UncheckedItem,
 } from "./world-contract/index.ts";
 
+/**
+ * Names of tables and reducers discovered in a module or expected by the client’s strict
+ * connection check.
+ */
 export interface SchemaSurface {
 	tables: string[];
 	reducers: string[];
 }
 
+/**
+ * Indicates that schema discovery could not obtain or interpret the required module
+ * inventory.
+ */
 export class SchemaInventoryError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -22,6 +30,10 @@ export class SchemaInventoryError extends Error {
 	}
 }
 
+/**
+ * Reports a mismatch between the consumed client surface and the served schema, carrying
+ * both inventories and the mismatch category.
+ */
 export class BindingDriftError extends Error {
 	readonly expected: SchemaSurface;
 	readonly actual: SchemaSurface;
@@ -227,6 +239,10 @@ export class BindingShapeError extends BindingDriftError {
 	}
 }
 
+/**
+ * Separates incompatible consumed shapes, diagnostic differences, and served items that
+ * could not be inspected.
+ */
 export interface ShapeComparison {
 	readonly breaking: readonly RuntimeChange[];
 	readonly diagnostics: readonly RuntimeChange[];

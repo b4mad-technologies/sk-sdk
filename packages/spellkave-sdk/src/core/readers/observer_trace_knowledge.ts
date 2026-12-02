@@ -11,6 +11,10 @@ import { asNumber, asString, rows } from "./_helpers";
 // NOT to be confused with `visible_trace` (traces.ts), which reads this
 // table server-internally to gate delivery of the (also private) `trace`
 // row itself.
+/**
+ * Include the visible trace-knowledge view to read perceived trace payloads and their
+ * discovery ticks.
+ */
 export const requiredTables: RequiredTables<["visible_observer_trace_knowledge"]> = [
 	"visible_observer_trace_knowledge",
 ];

@@ -18,6 +18,9 @@
 // Happy path has no 60s/120s/240s timeout — a long watchdog fires only when
 // neither signal arrives (scheduler dead or a mid-commit wedge).
 
+/**
+ * Tables observed together to confirm a new manifest seal or a terminal apply outcome.
+ */
 export const MANIFEST_APPLY_WAIT_TABLES = [
 	"manifest_apply_digest",
 	"manifest_apply_outcome",
@@ -38,13 +41,25 @@ const POLL_MAX_MS = 300;
 /** Notify after the subscribed cache mutation is readable. */
 export type ManifestApplyUpdateSource = (listener: (table?: string) => void) => () => void;
 
+/**
+ * Optional snapshot iterator for one manifest apply table. An absent handle contributes no
+ * observed rows.
+ */
 export type ManifestApplyHandle = { iter(): Iterable<unknown> } | undefined;
 
+/**
+ * Observation state for an apply before or after a terminal record arrives. A failure
+ * carries the refusal code and message.
+ */
 export type ManifestApplyVerdict =
 	| { status: "pending" }
 	| { status: "sealed"; digest?: string }
 	| { status: "failed"; code: string; message: string; outcome?: ManifestApplyOutcomeSnap };
 
+/**
+ * Snapshot of a server apply outcome, correlated by apply ID. A successful outcome can
+ * confirm a repeated apply whose digest already exists.
+ */
 export interface ManifestApplyOutcomeSnap {
 	/** A new successful outcome seals a repeat apply whose digest already exists. */
 	ok?: boolean;
@@ -55,6 +70,10 @@ export interface ManifestApplyOutcomeSnap {
 	message: string;
 }
 
+/**
+ * Successful seal or accepted repeat, or a failure with diagnostic detail. Refusals can
+ * include their outcome row and transport failures can carry the underlying exception.
+ */
 export type ManifestApplyResult =
 	| { ok: true; alreadyApplied?: true; digest?: string }
 	| { ok: false; detail: string; outcome?: ManifestApplyOutcomeSnap; cause?: unknown };
@@ -74,16 +93,26 @@ export class ManifestApplyError extends Error {
 	}
 }
 
+/**
+ * Serializes apply tasks over one caller’s shared cache observation ports.
+ */
 export interface ManifestApplyLane {
 	run<T>(task: () => Promise<T>): Promise<T>;
 }
 
+/**
+ * Supplies both observation table handles and the function that submits a manifest delta.
+ */
 export interface ManifestApplyDeltaPort {
 	digestHandle: ManifestApplyHandle;
 	outcomeHandle: ManifestApplyHandle;
 	enqueueDelta: (toml: string) => Promise<void>;
 }
 
+/**
+ * Provide the enqueue callback, digest and outcome readers, and optional settings for
+ * retries, observation, and serialization.
+ */
 export interface EnqueueAndWaitManifestApplyArgs {
 	digestHandle: ManifestApplyHandle;
 	outcomeHandle: ManifestApplyHandle;
@@ -105,6 +134,11 @@ export interface EnqueueAndWaitManifestApplyArgs {
 	lane?: ManifestApplyLane;
 }
 
+/**
+ * Compare current manifest apply records with a pre-dispatch baseline. Returns a seal for
+ * a new digest or successful outcome, a failure for a new refusing outcome, or pending
+ * while neither is visible.
+ */
 export function verdictFromManifestApplySnapshots(input: {
 	beforeDigests: ReadonlySet<string>;
 	currentDigests: Iterable<string>;
@@ -123,15 +157,27 @@ export function verdictFromManifestApplySnapshots(input: {
 	return { status: "pending" };
 }
 
+/**
+ * Compose a diagnostic string from a manifest refusal code and message so callers can
+ * retain the code in their error reporting.
+ */
 export function formatManifestApplyFailure(code: string, message: string): string {
 	return `${code}: ${message}`;
 }
 
+/**
+ * Check whether a supplied error or message identifies a manifest already applied by code
+ * or message text.
+ */
 export function isManifestAlreadyApplied(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error);
 	return message.includes("MF-APPLY-012") || message.includes("already applied");
 }
 
+/**
+ * Check whether the supplied error or message reports an apply already in progress, using
+ * the known in-flight codes.
+ */
 export function isManifestApplyInFlight(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error);
 	return message.includes("MANIFEST_APPLY_IN_FLIGHT") || message.includes("MF-APPLY-013");
@@ -152,6 +198,10 @@ export function createManifestApplyLane(): ManifestApplyLane {
 	};
 }
 
+/**
+ * Wait for a cache observer or polling reader to return a terminal manifest apply verdict.
+ * Rejects if the watchdog expires while the verdict is pending.
+ */
 export async function waitForManifestApplyVerdict(
 	read: () => ManifestApplyVerdict,
 	options: { watchdogMs?: number; label?: string; onUpdate?: ManifestApplyUpdateSource } = {},
@@ -193,6 +243,10 @@ function rowString(row: Record<string, unknown>, camel: string, snake: string): 
 	return String(row[camel] ?? row[snake] ?? "");
 }
 
+/**
+ * Collect nonempty manifest digests from the current cache. Returns an empty set when the
+ * table handle is unavailable.
+ */
 export function digestSetFromHandle(handle: ManifestApplyHandle): Set<string> {
 	const out = new Set<string>();
 	if (handle === undefined) return out;
@@ -204,6 +258,10 @@ export function digestSetFromHandle(handle: ManifestApplyHandle): Set<string> {
 	return out;
 }
 
+/**
+ * Project manifest outcome rows from a cache handle for verdict comparison. Accepts camel-
+ * case and snake-case apply IDs and returns an empty list for an absent handle.
+ */
 export function outcomesFromHandle(handle: ManifestApplyHandle): ManifestApplyOutcomeSnap[] {
 	if (handle === undefined) return [];
 	return Array.from(handle.iter(), (raw) => {
@@ -218,6 +276,10 @@ export function outcomesFromHandle(handle: ManifestApplyHandle): ManifestApplyOu
 	});
 }
 
+/**
+ * Request subscriptions to the manifest digest and outcome tables. The promise resolves on
+ * application or rejects if the subscription is refused.
+ */
 export function subscribeManifestApplyWait(subscriptionBuilder: {
 	onApplied(cb: () => void): {
 		onError(cb: () => void): { subscribe(queries: string[]): unknown };
@@ -305,6 +367,11 @@ async function enqueueAndWaitManifestApplyOnce(
 	return { ok: false, detail: "manifest apply exhausted in-flight retries" };
 }
 
+/**
+ * Submit one apply and observe its seal or failure using the supplied cache ports. Returns
+ * a result envelope, with optional serialization, retries for an in-flight apply, and
+ * acceptance of a repeat.
+ */
 export async function enqueueAndWaitManifestApply(
 	args: EnqueueAndWaitManifestApplyArgs,
 ): Promise<ManifestApplyResult> {
@@ -343,6 +410,10 @@ const APPLY_WAIT_TABLES: ReadonlySet<string> = new Set([
 	"__applied",
 ]);
 
+/**
+ * Configure ticket-based submission with a cache update listener that fires after
+ * mutations become readable.
+ */
 export interface ManifestApplyObserveArgs extends EnqueueAndWaitManifestApplyArgs {
 	/** Post-mutation cache updates. Silent cache changes violate this port's contract. */
 	onUpdate: ManifestApplyUpdateSource;

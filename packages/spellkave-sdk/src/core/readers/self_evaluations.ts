@@ -8,6 +8,10 @@ import type { EntityRef } from "../ids";
 import { asNumber, asString, resolveEntityId, rows, tagString } from "./_helpers";
 import { isDirectlyControlled } from "./self";
 
+/**
+ * Subscribe to visible evaluation provenance and body resolution views before querying a
+ * directly controlled body’s recent evaluations.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_evaluation_provenance",
@@ -29,12 +33,20 @@ registerReaderManifest({ requiredTables });
  * bounded-collection slicing, most-recent-first. */
 const SELF_EVALUATION_HISTORY_CAP = 50;
 
+/**
+ * One observed draw from an evaluation, carrying the source, draw index, and resolved
+ * value.
+ */
 export interface CompactSelfEvaluationDraw {
 	source_id: string;
 	draw_index: number;
 	value: number;
 }
 
+/**
+ * A compact self evaluation containing available failure detail, selected templates, and
+ * observed random draws.
+ */
 export interface CompactSelfEvaluation {
 	provenance_id: string;
 	created_at_tick: number;

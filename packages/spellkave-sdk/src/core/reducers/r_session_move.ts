@@ -17,6 +17,11 @@ export interface SessionMoveSnapshot {
 	lastAdvancedAt: bigint;
 }
 
+/**
+ * Observed result of attempting a session move template. Carries the requested session and
+ * template, available session state, and any reason the result remains uncertain or
+ * refused.
+ */
 export interface SessionMoveResult {
 	status:
 		| "success"

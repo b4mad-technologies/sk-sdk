@@ -18,6 +18,10 @@ export interface SessionCloseSnapshot {
 	lastAdvancedAt: bigint;
 }
 
+/**
+ * Result of requesting a session’s terminal lifecycle. Includes the session snapshot when
+ * still observable or failure detail when closing could not be confirmed.
+ */
 export interface SessionCloseResult {
 	status:
 		| "success"

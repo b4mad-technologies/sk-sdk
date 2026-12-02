@@ -17,6 +17,10 @@ import { asNumber, asString, rows } from "./_helpers";
 import { type EntityArt, readPublicEntityArt } from "./entity_art";
 import { readInventoryProjection } from "./inventory_query";
 
+/**
+ * Include inventory, equipment, owned state, and description sources for the authorized
+ * item-detail projection.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_entity_containment",
@@ -50,6 +54,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An owned item state with its display value, source template, and set and expiry ticks.
+ * Authored resource text can be absent.
+ */
 export interface ItemStateSlice {
 	state_id: string;
 	display_name?: string;
@@ -62,6 +70,10 @@ export interface ItemStateSlice {
 	bundle_id: string;
 }
 
+/**
+ * Equipment context for an inventory item currently slotted on the root body, with its
+ * display label and equip tick.
+ */
 export interface ItemEquipmentRole {
 	owner_entity_id: string;
 	slot_id: string;
@@ -69,6 +81,10 @@ export interface ItemEquipmentRole {
 	equipped_at_tick: number;
 }
 
+/**
+ * Detailed view of an item already admitted by the actor’s inventory projection, including
+ * its containment path, state pools, and any equipment slot.
+ */
 export interface ItemDetailProjection {
 	entity_id: string;
 	art?: EntityArt;

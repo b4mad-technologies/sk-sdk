@@ -19,6 +19,10 @@ import {
 } from "../../reader-manifest";
 import { rows, tagString } from "./_helpers";
 
+/**
+ * Include the visible spatial state view to resolve effective authored state on place
+ * nodes.
+ */
 export const requiredTables: RequiredTables<["visible_spatial_environment_state"]> = [
 	"visible_spatial_environment_state",
 ];
@@ -44,6 +48,10 @@ export type EnvironmentStateCandidate = Partial<
 	>
 >;
 
+/**
+ * Select an environment-state value by the place node and authored state ID used in
+ * effective state resolution.
+ */
 export interface SpatialNodeStateRef {
 	placeNodeId: string;
 	stateId: string;

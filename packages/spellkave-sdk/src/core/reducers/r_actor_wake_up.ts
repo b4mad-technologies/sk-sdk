@@ -14,6 +14,10 @@ import { actorEntityId } from "./transport";
 
 type RActorWakeUpFn = DbConnection["reducers"]["rActorWakeUp"];
 
+/**
+ * Result of submitting a wake-up request for one actor. Carries the refusal or host reason
+ * when the request is rejected or cannot be observed.
+ */
 export interface ActorWakeUpResult {
 	status: "submitted" | "rejected" | "unobservable";
 	actor_id: EntityRef;

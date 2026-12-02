@@ -167,6 +167,9 @@ export function nextContextGeneration(
 		: previous.generation;
 }
 
+/**
+ * Syntax the draft checker can ask the caller to supply before attempting an action.
+ */
 export type DraftMissingPart = "action" | "target" | "required_input";
 
 /** Syntax completeness only. Never an eligibility claim — a "complete" draft

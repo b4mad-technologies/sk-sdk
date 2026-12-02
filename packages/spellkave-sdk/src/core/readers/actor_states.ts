@@ -30,6 +30,10 @@ import {
 import type { EntityRef } from "../ids";
 import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
 
+/**
+ * Subscribe to owned state, resource definitions and tags, and the mapping needed for
+ * resolving authored actor references.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"owned_object_state",
@@ -47,6 +51,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An owned state pool’s display value and available resource metadata. Non-integer values
+ * have a null integer projection.
+ */
 export interface ActorStateEntry {
 	/** Pool id, e.g. `srd/hp` or `phandelver/escort_stage`. */
 	state_id: string;
@@ -64,6 +72,10 @@ export interface ActorStateEntry {
 	tags: string[];
 }
 
+/**
+ * Limit or filter owned state pools by ID prefix or authored resource tag. A positive
+ * limit keeps the most recently written matches.
+ */
 export interface ReadActorStatesOptions {
 	/**
 	 * Cap on returned rows, keeping the most-recently-written ones

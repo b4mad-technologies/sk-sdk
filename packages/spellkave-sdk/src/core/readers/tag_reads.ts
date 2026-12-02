@@ -20,6 +20,10 @@ import { rows } from "./_helpers";
 // These readers expose admitted instance rows and public action tag rows; a host that needs the
 // def-tag union should gate through an affordance predicate, not re-derive it.
 
+/**
+ * Include both visible entity tags and their coverage view so readers can distinguish what
+ * the snapshot discloses.
+ */
 export const entityTagTables: RequiredTables<
 	["visible_entity_tag", "visible_entity_tag_coverage"]
 > = ["visible_entity_tag", "visible_entity_tag_coverage"];

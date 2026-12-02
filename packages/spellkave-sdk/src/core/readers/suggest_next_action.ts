@@ -49,6 +49,9 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A read-only movement suggestion identifying one outgoing edge and its destination.
+ */
 export type SuggestedNextAction = { kind: "move"; edge_id: string; to_node_id: string };
 
 /**

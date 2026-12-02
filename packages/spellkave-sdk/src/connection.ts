@@ -142,6 +142,10 @@ export const OWNER_SUBSCRIPTION_TABLES = [
  */
 export const ownerSubscriptionTestProbe = { appendBogusTable: false };
 
+/**
+ * Raw tables omitted from the general SELECT subscription because their data is scoped
+ * separately or projected through visible views.
+ */
 export const FILTERED_SUBSCRIPTION_TABLES = [
 	"manifest_applyset",
 	"manifest_applyset_part",
@@ -294,6 +298,10 @@ export class ShapeCheckConfigError extends Error {
 	}
 }
 
+/**
+ * A connected client with a live cache, readiness barriers, and per-connection provenance
+ * and event observation. Disconnect the session when the host no longer needs it.
+ */
 export interface SpellkaveSession {
 	readonly grantProtocolSupported?: boolean;
 	readonly handOverProtocolSupported?: boolean;

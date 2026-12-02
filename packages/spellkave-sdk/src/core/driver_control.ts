@@ -1,4 +1,8 @@
 import type { DbConnection } from "@spellkave/bindings";
+/**
+ * Captured world, actor, body, and control generation used to dispatch against the same
+ * authority that was observed when making a decision.
+ */
 export type DriverToken = NonNullable<
 	Parameters<DbConnection["reducers"]["rMove"]>[0]["driverToken"]
 >;
@@ -41,6 +45,10 @@ export function freezeDriverReducers<T extends object>(reducers: T, observed?: D
 	return result as T;
 }
 
+/**
+ * Connection reducer subset for consent and control transfer, actor preparation, and the
+ * movement, interaction, and sensing calls that follow.
+ */
 export type ControlReducerPort = Pick<
 	DbConnection["reducers"],
 	| "rOfferControl"

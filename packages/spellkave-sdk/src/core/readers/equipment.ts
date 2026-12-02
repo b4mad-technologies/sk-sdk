@@ -11,6 +11,10 @@ import {
 import type { EntityRef } from "../ids";
 import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
 
+/**
+ * Include the visible equipped slots and catalog rows needed to display the items
+ * occupying them.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_entity_equipment_slot",

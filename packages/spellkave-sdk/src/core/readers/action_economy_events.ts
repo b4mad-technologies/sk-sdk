@@ -12,17 +12,34 @@ import {
 } from "../../reader-manifest";
 import { asString, rows } from "./_helpers";
 
+/**
+ * Add the channel-spend event source to a scoped subscription before reading recent
+ * charges.
+ */
 export const channelSpendRequiredTables: RequiredTables<["event_channel_spend"]> = [
 	"event_channel_spend",
 ];
+/**
+ * Add the source of boundary firing events to a scoped subscription.
+ */
 export const boundaryFiredRequiredTables: RequiredTables<["event_boundary_fired"]> = [
 	"event_boundary_fired",
 ];
+/**
+ * Include the channel-window refresh event source to observe when budgets refresh.
+ */
 export const channelWindowRefreshRequiredTables: RequiredTables<["event_channel_window_refresh"]> =
 	["event_channel_window_refresh"];
+/**
+ * Include the action recharge event source to observe affordances recharged by boundaries.
+ */
 export const actionRechargeFiredRequiredTables: RequiredTables<["event_action_recharge_fired"]> = [
 	"event_action_recharge_fired",
 ];
+/**
+ * Subscribe to the caller-visible expiry arms when reading conditions tied to action-
+ * economy boundaries.
+ */
 export const conditionBoundaryExpiryRequiredTables: RequiredTables<
 	["visible_condition_boundary_expiry"]
 > = ["visible_condition_boundary_expiry"];
@@ -32,6 +49,10 @@ registerReaderManifest({ requiredTables: channelWindowRefreshRequiredTables });
 registerReaderManifest({ requiredTables: actionRechargeFiredRequiredTables });
 registerReaderManifest({ requiredTables: conditionBoundaryExpiryRequiredTables });
 
+/**
+ * Records a channel charge, the owner and window it belongs to, and the remaining budget
+ * after the charge.
+ */
 export interface ChannelSpendEventRow {
 	event_id: string;
 	actor: string;
@@ -41,6 +62,9 @@ export interface ChannelSpendEventRow {
 	window: string;
 }
 
+/**
+ * Records an action-economy boundary firing, including its owner, source, and window.
+ */
 export interface BoundaryFiredEventRow {
 	event_id: string;
 	boundary: string;
@@ -49,6 +73,9 @@ export interface BoundaryFiredEventRow {
 	window: string;
 }
 
+/**
+ * Records the actor and window refreshed by an action-economy boundary.
+ */
 export interface ChannelWindowRefreshEventRow {
 	event_id: string;
 	actor: string;
@@ -56,6 +83,9 @@ export interface ChannelWindowRefreshEventRow {
 	window: string;
 }
 
+/**
+ * Records an affordance recharged for an actor on a specific boundary.
+ */
 export interface ActionRechargeFiredEventRow {
 	event_id: string;
 	actor: string;
@@ -63,6 +93,10 @@ export interface ActionRechargeFiredEventRow {
 	boundary: string;
 }
 
+/**
+ * An armed condition expiry, with the owner, boundary, and fallback due tick outside a
+ * session.
+ */
 export interface ConditionBoundaryExpiryRow {
 	target_condition_row_id: string;
 	owner_actor: string;
@@ -77,6 +111,10 @@ function newestFirst<T extends { event_id: string }>(values: T[], n: number): T[
 	return values.slice(0, n);
 }
 
+/**
+ * Read at most the requested number of channel spends in descending numeric event ID
+ * order. A nonpositive limit or missing table yields an empty list.
+ */
 export function readRecentChannelSpends(db: SnapshotDb, n: number): ChannelSpendEventRow[] {
 	const values = rows<DbEventChannelSpendRow>(db, "event_channel_spend").map((row) => ({
 		event_id: asString(row.eventId),
@@ -89,6 +127,10 @@ export function readRecentChannelSpends(db: SnapshotDb, n: number): ChannelSpend
 	return newestFirst(values, n);
 }
 
+/**
+ * Read the most recent boundary firings by numeric event ID, up to the supplied limit.
+ * Returns no entries for a nonpositive limit.
+ */
 export function readRecentBoundaryFirings(db: SnapshotDb, n: number): BoundaryFiredEventRow[] {
 	const values = rows<DbEventBoundaryFiredRow>(db, "event_boundary_fired").map((row) => ({
 		event_id: asString(row.eventId),
@@ -100,6 +142,10 @@ export function readRecentBoundaryFirings(db: SnapshotDb, n: number): BoundaryFi
 	return newestFirst(values, n);
 }
 
+/**
+ * Return the newest cached channel-window refreshes up to the supplied limit. Entries are
+ * ordered by numeric event ID, newest first.
+ */
 export function readRecentChannelWindowRefreshes(
 	db: SnapshotDb,
 	n: number,
@@ -115,6 +161,10 @@ export function readRecentChannelWindowRefreshes(
 	return newestFirst(values, n);
 }
 
+/**
+ * Return the newest cached action recharges up to the supplied limit. Entries are ordered
+ * by numeric event ID, newest first.
+ */
 export function readRecentActionRechargeFirings(
 	db: SnapshotDb,
 	n: number,

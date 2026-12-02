@@ -7,6 +7,9 @@ import {
 } from "../../reader-manifest";
 import { asString, rows } from "./_helpers";
 
+/**
+ * Include the visible map layer view when the caller needs authored backdrop data.
+ */
 export const requiredTables: RequiredTables<["visible_map_layer"]> = ["visible_map_layer"];
 registerReaderManifest({ requiredTables });
 

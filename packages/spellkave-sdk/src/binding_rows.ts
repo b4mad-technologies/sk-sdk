@@ -31,6 +31,10 @@ export type PendingResolutionReactorRow = IterRow<
 // The frozen stochastic-draw extension row for a parked pending_resolution
 // (post-roll intervention windows, #2058) — sibling of PendingResolutionRow,
 // joined by pending_id. Present only for a stochastically-resolved action.
+/**
+ * A visible pending resolution’s frozen stochastic draw data, joined to the pending window
+ * by its ID.
+ */
 export type PendingStochasticResolutionRow = IterRow<
 	DbConnection["db"]["visible_pending_stochastic_resolution"]
 >;
@@ -75,6 +79,10 @@ export type SubstrateDefinitionRow = IterRow<DbConnection["db"]["substrate_defin
 export type VisibleSpatialNicheAttachmentRow = IterRow<
 	DbConnection["db"]["visible_spatial_niche_attachment"]
 >;
+/**
+ * Generated cache row containing the server’s visible evaluation evidence before the SDK
+ * projects it to reader fields.
+ */
 export type EvaluationProvenanceRow = IterRow<DbConnection["db"]["visible_evaluation_provenance"]>;
 export type ConfigRow = IterRow<DbConnection["db"]["config"]>;
 export type WorldTimeRow = IterRow<DbConnection["db"]["world_time"]>;
@@ -155,6 +163,10 @@ export type ResourceDefinitionTagRow = IterRow<DbConnection["db"]["resource_defi
 // `spatial_environment_state` is private (ADR-0120, #915 sweep PR-4); the row
 // shape is read through the per-caller `visible_spatial_environment_state`
 // view (identical columns).
+/**
+ * Generated row of caller-visible spatial environment state used to resolve effective
+ * values at places.
+ */
 export type SpatialEnvironmentStateRow = IterRow<
 	DbConnection["db"]["visible_spatial_environment_state"]
 >;

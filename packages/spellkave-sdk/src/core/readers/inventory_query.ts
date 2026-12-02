@@ -14,6 +14,10 @@ import {
 	rows,
 } from "./_helpers";
 
+/**
+ * Include visible containment and entity lookup data when subscribing for recursive
+ * inventory reads.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_entity_containment",
@@ -29,6 +33,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible contained entity with its parent, depth, and full containment path back to the
+ * inventory root.
+ */
 export interface InventoryQueryItem {
 	entity_id: string;
 	container_id: string;
@@ -45,6 +53,10 @@ export interface InventoryQueryItem {
 	quantity: number;
 }
 
+/**
+ * Bounded recursive inventory rooted at a resolved entity. Reports the effective limits
+ * and whether visible descendants were omitted.
+ */
 export interface InventoryProjection {
 	root_entity_id: string;
 	items: InventoryQueryItem[];
@@ -53,6 +65,10 @@ export interface InventoryProjection {
 	max_items: number;
 }
 
+/**
+ * Set the recursion depth and maximum item count of an inventory traversal. Depth zero
+ * includes only direct children.
+ */
 export interface ReadInventoryProjectionOptions {
 	maxDepth?: number;
 	maxItems?: number;

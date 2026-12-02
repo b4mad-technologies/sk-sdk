@@ -15,12 +15,23 @@ interface TableHandle {
 	removeOnUpdate?: (cb: () => void) => void;
 }
 
+/**
+ * Read-side table accessors shared by live caches and snapshot fixtures. A missing
+ * accessor represents an unavailable table.
+ */
 export interface SnapshotDb {
 	[accessor: string]: TableHandle | undefined;
 }
 
+/**
+ * Iterable fixture rows keyed by the table accessor the reader expects.
+ */
 export type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 
+/**
+ * A versioned checkpoint carrying the world tick and copies of the captured table rows for
+ * replay.
+ */
 export interface SnapshotCaptureFrame {
 	kind: "spellkave.snapshot_frame";
 	version: 1;
@@ -30,6 +41,9 @@ export interface SnapshotCaptureFrame {
 	tables: Record<string, Record<string, unknown>[]>;
 }
 
+/**
+ * An event header projected for replay with its ID, tick, kind, and optional summary.
+ */
 export interface WorldEventRow {
 	id: string;
 	tick: number;
@@ -45,11 +59,25 @@ export interface WorldEventRow {
  * retention, cursor semantics, JSON safety and the outer version marker.
  */
 export const RECORDING_ENVELOPE_KIND = "spellkave.recording" as const;
+/**
+ * Format version written for exports of retained recordings with stable recording and
+ * frame identifiers.
+ */
 export const RECORDING_ENVELOPE_VERSION = 2 as const;
 
+/**
+ * A scalar usable in a recording payload without a custom serialization step.
+ */
 export type JsonPrimitive = string | number | boolean | null;
+/**
+ * Recursively serializable value accepted by the recording envelope, with arrays and
+ * string-keyed objects.
+ */
 export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
+/**
+ * One captured payload with a stable frame reference, insertion order, and capture time.
+ */
 export interface RecordingFrame<T extends JsonValue> {
 	/** Stable reference for authored scenario transitions. */
 	id: string;
@@ -67,8 +95,15 @@ export interface RecordingProvenance {
 	title?: string;
 }
 
+/**
+ * Select the live end of a timeline or pause at a retained insertion sequence.
+ */
 export type RecordingCursor = { kind: "live" } | { kind: "paused"; sequence: number };
 
+/**
+ * Portable versioned recording carrying a surface identifier, optional capture
+ * information, and ordered frames.
+ */
 export interface RecordingEnvelope<T extends JsonValue> {
 	kind: typeof RECORDING_ENVELOPE_KIND;
 	version: typeof RECORDING_ENVELOPE_VERSION;
@@ -80,6 +115,10 @@ export interface RecordingEnvelope<T extends JsonValue> {
 	frames: RecordingFrame<T>[];
 }
 
+/**
+ * Choose the frame cap, optional age window and clock, and recording identity for a
+ * retained timeline.
+ */
 export interface BoundedRecordingOptions {
 	/** Maximum retained frames. Must be a positive integer. */
 	limit: number;
@@ -91,6 +130,10 @@ export interface BoundedRecordingOptions {
 	id?: string;
 }
 
+/**
+ * Attach allowed capture metadata or establish a stable ID on export when the timeline has
+ * none.
+ */
 export interface RecordingExportOptions {
 	/** Pins the recording identity when the buffer was constructed without one. */
 	id?: string;
@@ -416,6 +459,11 @@ export function snapshotDbFromFixture(tables: SnapshotFixtureTables): SnapshotDb
 	return db;
 }
 
+/**
+ * Copy selected table rows into a versioned frame for the supplied world tick. Missing
+ * handles produce empty arrays and integer values are converted to fixture-compatible
+ * values.
+ */
 export function captureSnapshotFrame(
 	db: SnapshotDb,
 	args: { tick: number; tables: readonly string[] },
@@ -434,10 +482,18 @@ export function captureSnapshotFrame(
 	};
 }
 
+/**
+ * Expose a captured frame’s table arrays through read-only snapshot iterators for replay.
+ */
 export function snapshotDbFromCaptureFrame(frame: SnapshotCaptureFrame): SnapshotDb {
 	return snapshotDbFromFixture(frame.tables);
 }
 
+/**
+ * Read up to the requested number of event headers in newest-first order. Accepts the
+ * legacy capture table name and returns an empty list for a nonpositive limit or missing
+ * table.
+ */
 export function readRecentEvents(db: SnapshotDb, n: number): WorldEventRow[] {
 	if (n <= 0) return [];
 	// `world_event` is private (#915 PR-8); a live connection populates the

@@ -8,6 +8,10 @@ import type { EntityRef } from "../ids";
 import { asString, resolveEntityId, rows } from "./_helpers";
 import { isDirectlyControlled } from "./self";
 
+/**
+ * Include the visible budget projection, clock, and controlled-body resolution rows to
+ * read current channel balances.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_economy_channel_budget",
@@ -25,8 +29,16 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Indicates whether current channel budgets are readable, waiting for a boundary, or
+ * unavailable with the current cache.
+ */
 export type EconomyBudgetEnvelopeStatus = "ok" | "pending_boundary" | "unavailable";
 
+/**
+ * One action-economy channel’s budget and spend for the current window. Effective and
+ * remaining quantities appear only when the server discloses them and the status is ready.
+ */
 export interface CompactEconomyBudgetChannel {
 	actor_id: string;
 	channel_id: string;
@@ -41,6 +53,10 @@ export interface CompactEconomyBudgetChannel {
 	status: string;
 }
 
+/**
+ * The current action-economy channels for a directly controlled body and the overall
+ * availability of the read.
+ */
 export interface CompactEconomyBudget {
 	status: EconomyBudgetEnvelopeStatus;
 	reason?: "world_time";

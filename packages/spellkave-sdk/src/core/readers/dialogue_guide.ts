@@ -14,6 +14,10 @@ export interface DialogueGuideAnswer {
 	ref?: string;
 }
 
+/**
+ * One entry in the question outline, with the step’s display title, progress state, and
+ * any answers.
+ */
 export interface DialogueGuideEntry {
 	/** Opaque step id. Several entries share it when a step asks several questions. */
 	step: string;
@@ -22,6 +26,10 @@ export interface DialogueGuideEntry {
 	answers: DialogueGuideAnswer[];
 }
 
+/**
+ * Versioned presentation data for a guided question, including the outline and any
+ * remaining picks or per-option descriptions.
+ */
 export interface DialogueGuide {
 	/** Version of this shape. */
 	guide: 1;

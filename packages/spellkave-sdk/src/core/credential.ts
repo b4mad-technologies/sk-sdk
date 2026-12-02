@@ -33,6 +33,9 @@ function joinPath(...segments: string[]): string {
 		.replace(/\/{2,}/g, "/");
 }
 
+/**
+ * Select a secret supplied inline, by an environment variable, or by reading a file.
+ */
 export type CredentialRef =
 	| { kind: "env_var"; name: string }
 	| { kind: "file"; path: string }
@@ -47,6 +50,10 @@ export type CredentialValidation =
 	| { kind: "empty" }
 	| { kind: "missing_path"; path: string };
 
+/**
+ * Check that a credential reference supplies a nonempty name, path, or value. Returns a
+ * result without opening files or reading secrets.
+ */
 export function validateCredentialRef(ref: CredentialRef): CredentialValidation {
 	switch (ref.kind) {
 		case "env_var":
@@ -58,6 +65,10 @@ export function validateCredentialRef(ref: CredentialRef): CredentialValidation 
 	}
 }
 
+/**
+ * Host inputs for resolving explicit credentials or a saved login token, including
+ * injected environment and file access.
+ */
 export interface CredentialResolveEnv {
 	env?: NodeJS.ProcessEnv;
 	/** Override fs reader; tests inject. */
@@ -68,6 +79,10 @@ export interface CredentialResolveEnv {
 	home?: string;
 }
 
+/**
+ * Supply the environment, home directory, and text or binary file readers used by the
+ * SpacetimeDB credential stores.
+ */
 export interface SpacetimeConfigTokenResolveEnv {
 	env?: NodeJS.ProcessEnv;
 	/** Override fs reader; tests inject. */
@@ -179,6 +194,10 @@ export function resolveSpacetimeConfigPathToken(
 	}
 }
 
+/**
+ * Derive the stored credential filename from a world URL and database, replacing
+ * characters outside the filename alphabet with underscores.
+ */
 export function spacetimeClientCredentialKey(url: string, db: string): string {
 	let key = "spellkave-";
 	for (const ch of `${url}-${db}`) {
@@ -217,6 +236,10 @@ export function resolveSpacetimeClientCredentialToken(
 	}
 }
 
+/**
+ * Read the UTF-8 token from a length-prefixed Rust client credential record. Returns
+ * undefined for missing, empty, or truncated payloads.
+ */
 export function decodeRustSdkCredentialToken(bytes: Uint8Array): string | undefined {
 	if (bytes.length < 4) return undefined;
 	// biome-ignore lint/style/noNonNullAssertion: pre-existing debt from #1368 biome onboarding, tracked in #1455

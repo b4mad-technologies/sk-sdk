@@ -13,6 +13,10 @@ export const requiredTables: RequiredTables<
 > = ["visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Compact status of the selected active session, including participant count, ordered
+ * roster, and whether it is the queried actor’s turn.
+ */
 export interface ParticipantSessionStatus {
 	/** Explicitly distinguishes an active session from the `null` no-session result.
 	 * PLAYER orientation consumes this field directly, rather than inferring it

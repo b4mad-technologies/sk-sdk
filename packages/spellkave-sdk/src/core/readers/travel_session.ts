@@ -3,6 +3,10 @@ import type { SnapshotDb } from "../../reader-manifest";
 import { rows } from "./_helpers";
 import { isLiveSessionLifecycle, readSessionParticipants } from "./session";
 
+/**
+ * An admitted journey’s session ID and timing, including its original duration, predicted
+ * arrival tick, and ticks remaining.
+ */
 export interface TravelSession {
 	/** The session walking this actor. */
 	sessionId: bigint;
@@ -40,6 +44,11 @@ function visibleWorldTick(db: SnapshotDb): bigint {
 	return 0n;
 }
 
+/**
+ * Return the newest visible open movement session that includes the actor. Calculates
+ * arrival relative to the supplied or cached tick and returns null when no promoted
+ * movement session is visible.
+ */
 export function travelSessionForActor(
 	db: SnapshotDb,
 	actorId: string,
