@@ -23,6 +23,10 @@ interface Source extends Row {
 	quests: Row[];
 	givers: Row[];
 }
+/**
+ * Identifies a quest giver and the actor document and catalog needed to mount its
+ * configuration.
+ */
 export interface NpcQuestMount {
 	actor_key: string;
 	npc_kind: "quest-giver";
@@ -42,6 +46,10 @@ export interface NpcQuestArtifact {
 	mounts: NpcQuestMount[];
 	reference_diagnostics: NpcQuestReferenceDiagnostic[];
 }
+/**
+ * Reports an unresolved quest reference, distinguishing an error from a declared known
+ * missing reference.
+ */
 export interface NpcQuestReferenceDiagnostic {
 	severity: "error" | "known-missing";
 	code: string;
@@ -49,6 +57,10 @@ export interface NpcQuestReferenceDiagnostic {
 	reference_id: string;
 	bead?: string;
 }
+/**
+ * Carries the compiled quest artifact together with legacy loader inputs generated from
+ * the same source.
+ */
 export interface CompiledNpcQuests {
 	artifact: NpcQuestArtifact;
 	/** Static loader input for existing TS consumers, generated from the SAME source. */

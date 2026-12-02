@@ -1,5 +1,9 @@
 import type { compose_grant_json, grant_delta_json } from "@spellkave/authoring-wasm";
 
+/**
+ * Represents a role binding that can be rendered into a manifest delta, including its
+ * subject, extent, expiration, and optional handover note.
+ */
 export interface GrantRow {
 	binding_id: string;
 	bundle_id: string;
@@ -11,6 +15,10 @@ export interface GrantRow {
 	description: string;
 	handover_note?: string | null;
 }
+/**
+ * Supplies the role, subject, and scoped extent for grant composition. Optional fields
+ * provide a bundle, expiry, or description.
+ */
 export interface GrantInput {
 	role: string;
 	subject: string;

@@ -86,16 +86,26 @@ function widenBigInts(value: unknown): unknown {
 	return value;
 }
 
+/**
+ * Adds global or table-specific field names to omit from row comparisons.
+ */
 export type DiffIgnoreFields = {
 	global?: readonly string[];
 	byKind?: Readonly<Record<string, readonly string[]>>;
 };
 
+/**
+ * Rewrites an authored entity or actor key prefix on either side before comparison,
+ * including fields that reference those keys.
+ */
 export type KeyMap = {
 	from: string;
 	to: string;
 };
 
+/**
+ * Scopes a comparison to selected row kinds, extra ignored fields, or key-prefix rewrites.
+ */
 export type DiffManifestsOpts = {
 	/** Extra ignores, merged with the default snapshot/enrichment list. */
 	ignoreFields?: DiffIgnoreFields;
@@ -105,12 +115,19 @@ export type DiffManifestsOpts = {
 	mapKeys?: readonly KeyMap[];
 };
 
+/**
+ * Carries the values from both sides for one field that changed within a matched row.
+ */
 export type FieldChange = {
 	field: string;
 	left: unknown;
 	right: unknown;
 };
 
+/**
+ * Groups rows present on one side only and field changes for rows with matching identities
+ * within one table.
+ */
 export type KindDiff = {
 	kind: string;
 	onlyLeft: Array<{ key: string; row: Record<string, unknown> }>;
@@ -118,6 +135,10 @@ export type KindDiff = {
 	changed: Array<{ key: string; fields: FieldChange[] }>;
 };
 
+/**
+ * Returns table differences alongside the kinds whose rows could not be compared because
+ * they have no registered identity.
+ */
 export type ManifestDiff = {
 	kinds: KindDiff[];
 	/** Array-valued kinds present in either side with no registered identity. */
@@ -178,6 +199,10 @@ export function identityFieldsOf(kind: string): readonly string[] | undefined {
 	return DIFF_JUNCTION_IDENTITY[kind];
 }
 
+/**
+ * Reads identity fields in schema order and joins their values into the comparison key.
+ * Returns undefined for unkeyed kinds.
+ */
 export function rowIdentityKey(kind: string, row: Record<string, unknown>): string | undefined {
 	const fields = identityFieldsOf(kind);
 	if (fields === undefined) return undefined;
@@ -324,6 +349,10 @@ export function diffManifests(
 	return { kinds, unkeyedKinds };
 }
 
+/**
+ * Limits the flattened report to left-only rows, right-only snapshot rows, or changes
+ * within matched rows.
+ */
 export type DiffOnlyFilter = "gaps" | "snapshot" | "changed";
 
 /** Flatten a ManifestDiff into the compact tables `sk diff` prints. */

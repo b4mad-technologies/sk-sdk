@@ -23,6 +23,10 @@ import { bundleScope, resolveTagPrefixFamily, visibleRefTagFamilies } from "./ta
 
 const SPELL_CATALOG_PREFIX = "srd/spell/";
 
+/**
+ * Identifies the lint check that emitted a warning so consumers can group and filter
+ * findings.
+ */
 export type LintRule =
 	| "twin-action"
 	| "dangling-required-capability"
@@ -34,6 +38,10 @@ export type LintRule =
 	| "ambiguous-ref-tag"
 	| "duplicate-exit-label";
 
+/**
+ * Reports a non-fatal authoring warning for a row, with the originating rule and owning
+ * bundle when available.
+ */
 export interface LintFinding {
 	rule: LintRule;
 	severity: "warning";
@@ -487,6 +495,10 @@ function lintDuplicateExitLabels(manifest: Record<string, unknown>): LintFinding
 	return findings;
 }
 
+/**
+ * Supplies caller-defined reference tag families. Reference tag checks run only for
+ * families provided by the caller.
+ */
 export interface LintManifestOptions {
 	/**
 	 * The `dangling-ref-tag` rule's (R9) vocabulary of ref-typed `*_tag` value

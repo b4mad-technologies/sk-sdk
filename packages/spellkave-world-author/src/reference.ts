@@ -4,11 +4,18 @@ import {
 	observation_placeholder_tokens_json,
 } from "@spellkave/validate-wasm";
 
+/**
+ * Names an operator argument and records the argument shape in the validator's reference.
+ */
 export interface DslArgReference {
 	name: string;
 	shape: string;
 }
 
+/**
+ * Describes an operator's accepted argument shapes, result kind, and authoring form, with
+ * notes and examples when provided.
+ */
 export interface DslOperatorReference {
 	operator: string;
 	expression_kind: string;
@@ -20,16 +27,29 @@ export interface DslOperatorReference {
 	authoring: "expression" | "frame_write";
 }
 
+/**
+ * Holds the validator's operator inventory for expression and frame-write authoring.
+ */
 export interface DslReference {
 	operators: DslOperatorReference[];
 }
 
+/**
+ * Holds the parsed manifest JSON schema as an object keyed by JSON Schema properties.
+ */
 export type ManifestSchema = Record<string, unknown>;
 
+/**
+ * Returns the manifest JSON schema exported by the validator so documentation and
+ * authoring clients can consume the same field definitions.
+ */
 export function describeManifestSchema(): ManifestSchema {
 	return JSON.parse(manifest_schema_json()) as ManifestSchema;
 }
 
+/**
+ * Returns the operator and frame-write reference exported by the validator.
+ */
 export function describeDsl(): DslReference {
 	return JSON.parse(dsl_reference_json()) as DslReference;
 }

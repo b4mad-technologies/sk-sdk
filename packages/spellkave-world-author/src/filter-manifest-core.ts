@@ -1,6 +1,10 @@
 // Browser-safe actor-export selection. Filesystem output remains in
 // filter-manifest.ts; this module only transforms manifest data.
 
+/**
+ * Represents schema-shaped manifest rows, with typed instance tables used when filtering a
+ * bundle export by actor.
+ */
 export interface SchemaManifest {
 	bundles?: Array<{ bundle_id: string; [key: string]: unknown }>;
 	entities?: Array<{
@@ -27,6 +31,11 @@ export interface SchemaManifest {
 	[key: string]: unknown;
 }
 
+/**
+ * Returns the selected actor's rows and transitively owned or contained entities,
+ * including their associated equipment, tags, and state. Throws if the actor key is absent
+ * from both entities and actors.
+ */
 export function filterManifestForActor(src: SchemaManifest, actorKey: string): SchemaManifest {
 	const entities = src.entities ?? [];
 	const actors = src.actors ?? [];
@@ -78,8 +87,15 @@ export const INSTANCE_ROW_KINDS = [
 	"object_state",
 ] as const;
 
+/**
+ * Identifies a live instance table supported by actor export filtering and instance
+ * projection.
+ */
 export type InstanceRowKind = (typeof INSTANCE_ROW_KINDS)[number];
 
+/**
+ * Counts bundle and supported instance rows in an actor export.
+ */
 export function filteredRowCount(manifest: SchemaManifest): number {
 	let n = manifest.bundles?.length ?? 0;
 	for (const kind of INSTANCE_ROW_KINDS) {

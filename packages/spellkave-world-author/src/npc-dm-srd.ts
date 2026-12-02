@@ -2,6 +2,10 @@
 /** Offline data compilation only. No runtime authority or publication grant. */
 import { validate_dm_srd_tables_json } from "@spellkave/validate-wasm";
 
+/**
+ * Carries validated versioned rules tables and their content hash for publish-time
+ * rederivation.
+ */
 export interface DmSrdData {
 	schema_version: 1;
 	tables: Record<string, unknown>;

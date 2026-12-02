@@ -1,6 +1,10 @@
 
 import { ROW_KIND_NATURAL_KEY } from "./row-kinds";
 
+/**
+ * Maps row kinds with server-assigned IDs to their live camel-case and raw snake-case ID
+ * fields.
+ */
 export const SURROGATE_ID_FIELDS: Readonly<Record<string, { camel: string; snake: string }>> = {
 	entities: { camel: "entityId", snake: "entity_id" },
 	actors: { camel: "actorId", snake: "actor_id" },

@@ -24,6 +24,10 @@ import {
 
 // ── Row types ────────────────────────────────────────────────────────────────
 
+/**
+ * Supplies the owning bundle identity, version, dependency IDs, and display metadata
+ * written to the manifest's bundle row.
+ */
 export interface BundleHeader {
 	bundleId: string;
 	displayName: string;
@@ -33,6 +37,10 @@ export interface BundleHeader {
 	dependsOn: string[];
 }
 
+/**
+ * Defines a keyed entity and its initial place node; the renderer assigns it to the
+ * manifest's owning bundle.
+ */
 export interface EntityRow {
 	entityKey: string;
 	name: string;
@@ -40,17 +48,28 @@ export interface EntityRow {
 	placeNodeId: string;
 }
 
+/**
+ * Declares an actor backed by an entity key in the authored manifest.
+ */
 export interface ActorRow {
 	entityKey: string;
 	name: string;
 }
 
+/**
+ * Assigns an actor entity to an initial place node and records the path used to select
+ * that location.
+ */
 export interface ActorSpatialLocationRow {
 	entityKey: string;
 	placeNodeId: string;
 	selectionPath: string;
 }
 
+/**
+ * Declares a flag for entities or items. Rendering defaults its visibility to public when
+ * none is specified.
+ */
 export interface ObjectStateDefinitionRow {
 	stateId: string;
 	/** What the flag attaches to: "entity" | "item". */
@@ -59,18 +78,30 @@ export interface ObjectStateDefinitionRow {
 	defaultVisibility?: string;
 }
 
+/**
+ * Declares a capability and the actor kind it applies to. The renderer uses its display
+ * name as the initial description.
+ */
 export interface CapabilityDefinitionRow {
 	capabilityId: string;
 	actorKind: string;
 	displayName: string;
 }
 
+/**
+ * Declares whether an authored capability extent resolves through a place graph or a
+ * party.
+ */
 export interface ExtentKindDefinitionRow {
 	kindId: string;
 	resolutionShape: "PlaceGraph" | "Party";
 	description: string;
 }
 
+/**
+ * Registers a niche that can be attached to a location and referenced by affordance
+ * templates.
+ */
 export interface NicheDefinitionRow {
 	nicheId: string;
 	displayName: string;
@@ -91,6 +122,10 @@ export interface SpatialNicheAttachmentRow {
 	onEntryTargetEntityKey?: string;
 }
 
+/**
+ * Associates an outcome with its manipulation action and, when supplied, the consequence
+ * template to apply.
+ */
 export interface OutcomeTemplateRow {
 	outcomeTemplateId: string;
 	displayName: string;
@@ -100,6 +135,10 @@ export interface OutcomeTemplateRow {
 	consequenceTemplateId?: string;
 }
 
+/**
+ * Connects a niche and capability to an outcome template, with an optional range for the
+ * affordance.
+ */
 export interface AffordanceTemplateRow {
 	templateId: string;
 	nicheId: string;
@@ -109,6 +148,10 @@ export interface AffordanceTemplateRow {
 	rangeM?: number;
 }
 
+/**
+ * Declares a manipulation action, its required capability, and the behavior to use on
+ * success.
+ */
 export interface ActionDefinitionRow {
 	actionId: string;
 	requiredCapability: string;
@@ -125,11 +168,18 @@ export interface SetEntityFlagWrite {
 	value: boolean;
 }
 
+/**
+ * Groups entity flag writes under one consequence template identity.
+ */
 export interface ConsequenceRow {
 	templateId: string;
 	writes: SetEntityFlagWrite[];
 }
 
+/**
+ * Grants a capability from a named source to an authored actor body, optionally within a
+ * specified extent. A cross-bundle body key must be qualified.
+ */
 export interface ActorCapabilityGrant {
 	/**
 	 * Manifest key of the actor body. Cross-bundle grants (to a base actor) must
@@ -173,6 +223,10 @@ function withRows<T>(target: SchemaManifest, key: string, rows: T[] | undefined)
 	if (rows && rows.length > 0) target[key] = rows;
 }
 
+/**
+ * Convert a typed world manifest to the schema-shaped object used by the TOML renderer.
+ * Builds the root bundle header and omits row arrays that have no entries.
+ */
 export function toSchemaManifest(manifest: WorldManifest): SchemaManifest {
 	const b = manifest.header;
 	const schema: SchemaManifest = {

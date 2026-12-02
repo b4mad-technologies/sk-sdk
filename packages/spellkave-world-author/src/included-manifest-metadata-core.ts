@@ -1,3 +1,7 @@
+/**
+ * Carries the metadata authored by an include and its remaining TOML for use when
+ * flattening the root manifest.
+ */
 export interface IncludedManifestMetadata {
 	/** The exact JSON-safe `[metadata]` tree authored by this include file. */
 	metadata: Record<string, unknown>;
@@ -5,6 +9,10 @@ export interface IncludedManifestMetadata {
 	rowsToml: string;
 }
 
+/**
+ * Controls whether a standalone manifest's metadata should stay with the rendered include
+ * fragment.
+ */
 export interface RenderManifestIncludeOptions {
 	/** Keep an authored `[metadata]` table in the include. Defaults to false. */
 	retainMetadata?: boolean;

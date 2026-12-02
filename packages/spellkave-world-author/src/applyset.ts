@@ -17,12 +17,19 @@ import type {
 
 export type * from "./applyset-diff-types";
 
+/**
+ * Supplies the TOML of one applyset file and its path relative to the root's directory.
+ */
 export interface ApplysetPartSource {
 	/** Path relative to the root's directory; the root's own file name for the root. */
 	path: string;
 	toml: string;
 }
 
+/**
+ * Records a row's semantic identity and hash, with its owning bundle and exported hash
+ * where available.
+ */
 export interface ApplysetPartEntry {
 	kind: string;
 	key: string;
@@ -31,6 +38,10 @@ export interface ApplysetPartEntry {
 	export_hash?: string;
 }
 
+/**
+ * Reports the tracked rows in each file along with duplicated identities, untrackable
+ * rows, and sets split across files.
+ */
 export interface ApplysetParts {
 	applyset: string;
 	root_path: string;
@@ -41,6 +52,10 @@ export interface ApplysetParts {
 	split_sets: Array<{ kind: string; key: string; parts: string[] }>;
 }
 
+/**
+ * Reports identified and hashed rows from a manifest, with counts for row kinds that have
+ * no registered identity.
+ */
 export interface ManifestRowIdentities {
 	rows: ApplysetPartEntry[];
 	/** `[kind, count]` for kinds without a registered key. */

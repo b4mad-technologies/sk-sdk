@@ -77,6 +77,10 @@ import { assertSpellCatalogBinding } from "./spell";
 
 // One actor's full behavior slice. The builder turns a list of these into the
 // combined row tables; nothing here is spell- or monster-specific to the kernel.
+/**
+ * Declares one behavior for the composer, including its action identity, eligibility and
+ * effect shape, and optional capability and live wiring.
+ */
 export interface ActorBehavior {
 	// capability `srd/<capPrefix>/<key>` + action `srd/<actionPrefix><key>` derive from this.
 	key: string;
@@ -441,6 +445,10 @@ export interface ActorBehavior {
 
 // One sub-attack of a Multiattack. The full damage-or-nothing Int expression
 // (`cond(<roll> >= AC, 0 - <dice+bonus>, 0)`) is the frame_write's delta_source.
+/**
+ * Supplies one sub-attack's integer expression for the damage or other resource delta
+ * written by its frame operation.
+ */
 export interface MultiAttack {
 	deltaSource: string;
 	label?: string; // human tag for the report (e.g. "Rend")
@@ -462,6 +470,10 @@ export interface MultiAttack {
 // Exactly one of `predicate`/`delta` must be set at the CALLER layer (this type
 // itself allows either or both — `predicate` set makes `delta` the increment amount
 // rather than the whole expression).
+/**
+ * Defines a resource change in a clock behavior. With a predicate, the delta is applied
+ * only when it holds and defaults to one.
+ */
 export interface ClockTally {
 	resource: string;
 	predicate?: string;
@@ -476,6 +488,9 @@ export interface ClockTally {
 // every `clockTallies` ordinal) — e.g. `"actor.stat('death_save_failures') >= 3"`, or
 // an OR-branched short-circuit like death-saves.toml's nat-20 stable-immediately
 // check. Exactly one of `applyStatus`/`removeCondition` must be set.
+/**
+ * Defines a post-tally guard and the condition to apply or remove when the guard holds.
+ */
 export interface ClockThreshold {
 	when: string;
 	applyStatus?: string;
@@ -494,6 +509,11 @@ export interface ClockThreshold {
 // bindings (only dice + world-tick), guards branch on a ROLL (`d20 >= AC`,
 // `roll_under(d20, DC)`) — and the last branch is a `"1 == 1"` fallthrough. A single
 // d20 is rolled by the first guard; on a miss it falls through.
+/**
+ * Defines an ordered guard and a terminal resource change for an outcome graph. The
+ * selected branch defaults to modifying the target actor's hit points unless subject or
+ * resource is supplied.
+ */
 export interface OutcomeBranch {
 	node: string; // graph node id (e.g. "hit" / "miss"); also the outcome/consequence id stem.
 	guard: string; // edge guard predicate (dice/world-tick only); "1 == 1" = fallthrough.
@@ -506,6 +526,11 @@ export interface OutcomeBranch {
 	resource?: string; // default "srd/hp"
 }
 
+/**
+ * Supplies the owning bundle, ID derivation prefixes, and default caster placement for
+ * behavior composition. The optional namespace replaces the default namespace in generated
+ * identifiers.
+ */
 export interface BehaviorConfig {
 	bundleId: string;
 	manifestPath: string;
@@ -528,6 +553,10 @@ export interface BehaviorConfig {
 	idNamespace?: string; // default "srd"
 }
 
+/**
+ * Supplies an initial authored object-state value and its source template for a behavior's
+ * live wiring.
+ */
 export interface ObjectStateSeed {
 	entityKey: string;
 	stateId: string;
@@ -546,6 +575,10 @@ export interface ObjectStateSeed {
 // `archive/world-fixtures/srd/base/*.toml`. `clusterRows` emits several of them (the live-wiring
 // rows that let a behavior fire); a split driver (see author-persuasion.ts) partitions
 // them out into the proof fragment by this exact set.
+/**
+ * Identifies tables of concrete world instances emitted by composition so callers can
+ * separate them from reusable definitions.
+ */
 export const INSTANCE_ROW_TABLES: ReadonlySet<string> = new Set([
 	"entities",
 	"actors",
@@ -563,6 +596,11 @@ export const INSTANCE_ROW_TABLES: ReadonlySet<string> = new Set([
 // single-target, aoe, attacks/resourceCost, zone/env-state/scheduled-zone,
 // summon, outcome-graph, clock). See that module's own doc comment for the
 // full per-row provenance this function used to carry directly.
+/**
+ * Expands each behavior declaration into manifest row tables for its capability, action,
+ * consequences, and live bindings. Returns the assembled rows from the shared authoring
+ * compiler.
+ */
 export function clusterRows(
 	behaviors: ActorBehavior[],
 	cfg: BehaviorConfig,
@@ -575,6 +613,10 @@ export function clusterRows(
 
 // Concat-merge a set of row-table maps (later sets append after earlier ones),
 // preserving the per-table array shape clusterRows / extraRows use.
+/**
+ * Combines row-table maps by appending each map's rows to the same table in argument
+ * order. Undefined maps contribute no rows.
+ */
 export function mergeRowTables(
 	...sets: (Record<string, unknown[]> | Record<string, unknown> | undefined)[]
 ): Record<string, unknown[]> {
@@ -600,6 +642,10 @@ export { stripManifestHeaders } from "./manifest-text";
 // Render a header-stripped [[include]] fragment off the real manifest header, from an
 // explicit set of row tables (already merged). Goes through the SAME author SDK render
 // path (renderSchemaManifestJson) — never hand-rolled TOML.
+/**
+ * Overlays row tables on a copy of the base manifest, drops its include list, and renders
+ * only the body needed by an include fragment.
+ */
 export function renderFragmentFromRows(
 	baseManifest: Record<string, unknown>,
 	rows: Record<string, unknown[]>,

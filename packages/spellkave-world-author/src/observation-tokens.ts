@@ -22,6 +22,10 @@
 // `./reference.ts` accessor.
 import { observationPlaceholderTokens as observationPlaceholderTokensSync } from "./reference";
 
+/**
+ * Returns the validator's fixed list of allowed observation placeholders through the async
+ * interface used by player tools.
+ */
 export async function observationPlaceholderTokens(): Promise<string[]> {
 	return observationPlaceholderTokensSync();
 }

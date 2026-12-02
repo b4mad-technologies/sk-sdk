@@ -1,3 +1,7 @@
+/**
+ * Records the state of a scenario capture used to decide whether it can support verified
+ * guide output.
+ */
 export type DocEvidenceState =
 	| "proven"
 	| "reproduced"
@@ -77,6 +81,10 @@ export function sanitizeScenarioText(
 		.replace(/\/(?:Users|home|private|tmp|var)\/[^\s"']+/g, "<private-path>");
 }
 
+/**
+ * Copies argument strings for publication while redacting recognized credential values and
+ * applying the scenario's text aliases.
+ */
 export function sanitizeScenarioArgv(
 	argv: readonly string[],
 	aliases: Readonly<Record<string, string>>,

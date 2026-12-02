@@ -42,10 +42,16 @@ export function memoryWorkspace(): HarnessWorkspace & { current(): string | null
 	};
 }
 
+/**
+ * Supplies the rows for one manifest table when rendering an include file.
+ */
 export interface KindGroup {
 	kind: string;
 	rows: Record<string, unknown>[];
 }
+/**
+ * Describes an include file's relative output path and the manifest tables written there.
+ */
 export interface FileEntry {
 	relPath: string;
 	groups: KindGroup[];
@@ -149,6 +155,10 @@ function mergeManifestRowsInto(
 	}
 }
 
+/**
+ * Identifies one flattened root by its declared bundles and absolute path. Retains root
+ * and include metadata separately from merged gameplay rows.
+ */
 export interface BundleManifestSource {
 	/** Every authored `[[bundles]].bundle_id` in the flattened source, never inferred from a directory name. */
 	bundleIds: string[];
@@ -168,6 +178,10 @@ export interface BundleManifestSource {
 	fragments: Array<{ path: string; resolvedPath: string; metadata: Record<string, unknown> }>;
 }
 
+/**
+ * Supplies the root path, optional replacement text, and a dependency resolver. The root
+ * path still anchors includes when the text has not been written to disk.
+ */
 export interface LoadBundleChainDetailedOptions {
 	/** Any root name is valid, including an adventure descriptor such as adventure.manifest.toml. */
 	rootManifestPath: string;
@@ -180,6 +194,10 @@ export interface LoadBundleChainDetailedOptions {
 	resolveDependency: (bundleId: string, from: BundleManifestSource) => string | undefined;
 }
 
+/**
+ * Returns merged manifest rows and a source inventory in dependency-first order. The
+ * inventory preserves the metadata from each root and include.
+ */
 export interface LoadedBundleChain {
 	/** Canonical row projection: only top-level array row kinds are merged. */
 	manifest: Record<string, unknown>;
@@ -360,6 +378,11 @@ export function loadBundleChainDetailed(
 	return { manifest, sources };
 }
 
+/**
+ * Loads a directory's root manifest and merges its include and dependency rows. Resolves
+ * dependency bundle IDs relative to the fixture root and throws when a dependency cannot
+ * be loaded or resolved consistently.
+ */
 export function loadBundleChain(
 	dir: string,
 	fixturesRoot: string = dirname(dir),

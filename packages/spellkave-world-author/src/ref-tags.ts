@@ -65,6 +65,10 @@
 // unimplemented) is a SEPARATE, larger change proposed via OpenSpec — this
 // module is deliberately NOT that: it is the smallest mechanism a caller can
 // drive today with a hand-written family list.
+/**
+ * Declares how the suffix after a tag prefix resolves against one field of a target
+ * manifest table.
+ */
 export interface RefTagFamily {
 	/** e.g. "srd.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
 	readonly prefix: string;
@@ -93,6 +97,11 @@ export type RefTagResolution =
 	| { readonly kind: "unresolved" }
 	| { readonly kind: "ambiguous"; readonly candidates: readonly string[] };
 
+/**
+ * Resolves a reference tag by full tag, value, then final path segment, optionally within
+ * visible bundles. Returns an unresolved or ambiguous outcome when it cannot select one
+ * identity.
+ */
 export function resolveRefTagValueOutcome(
 	manifest: Record<string, unknown>,
 	targetKind: string,

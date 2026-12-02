@@ -15,14 +15,27 @@ import {
 import { INSTANCE_ROW_KINDS } from "./filter-manifest-core";
 import { createInstanceProjector, type OwnerSnapshot } from "./owner-instance-read";
 
+/**
+ * Pairs a detached snapshot with admission and coverage facts identifying what the caller
+ * was able to read.
+ */
 export interface ScopedInstanceSnapshot {
 	snapshot: OwnerSnapshot;
 	source: ScopedReadSource;
 }
+/**
+ * Lets a scoped reader request a fresh caller-visible snapshot and gives the host a way to
+ * release its capture resources.
+ */
 export interface ScopedSnapshotPort {
 	read(): Promise<ScopedInstanceSnapshot>;
 	close(): void;
 }
+/**
+ * Builds instance get and describe operations over caller-scoped snapshots. Results
+ * distinguish unsupported requests, unavailable snapshots, and keys absent from the
+ * admitted scope.
+ */
 export function createScopedInstanceRead(port: ScopedSnapshotPort): ScopedInstanceRead {
 	return {
 		async get(input) {

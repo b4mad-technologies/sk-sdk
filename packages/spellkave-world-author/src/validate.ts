@@ -39,6 +39,10 @@ interface SchemaNicheDefinitionRow {
 	provider?: string;
 }
 
+/**
+ * Reports later grants that repeat the same actor body and capability pair. Those rows
+ * replace an earlier grant during apply, even when their extents differ.
+ */
 export function validateActorCapabilityRows(
 	rows: SchemaActorCapabilityRow[] | undefined,
 	pathPrefix = "actor_capabilities",
