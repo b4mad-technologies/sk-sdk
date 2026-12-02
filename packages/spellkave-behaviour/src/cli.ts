@@ -13,8 +13,15 @@ import * as allure from "allure-js-commons";
  * The runner reports -1 when the child provides no usable exit status.
  */
 export type Run = { argv: string[]; stdout: string; stderr: string; exit: number };
+/**
+ * Overrides the string environment values used by one CLI invocation and shown in its
+ * transcript.
+ */
 export type Env = Record<string, string>;
 
+/**
+ * Overrides a command's environment, working directory, and optional timeout.
+ */
 export interface RunOptions {
 	readonly env?: Env;
 	/** Working directory; the runner's default when absent. */
@@ -28,6 +35,10 @@ export interface RunOptions {
 	readonly timeout?: number;
 }
 
+/**
+ * Runs a tool as a subprocess and captures output, provides redacted transcript
+ * formatting, and can attach the result to the behaviour report.
+ */
 export interface CliRunner {
 	/** How a person types the tool: the transcript prefix and attachment name (`sk`, `skgate`). */
 	readonly name: string;

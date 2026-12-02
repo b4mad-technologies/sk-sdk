@@ -10,12 +10,18 @@ import { basename, dirname, join } from "node:path";
 
 import { buildSync } from "esbuild";
 
+/**
+ * Records the tested commit and whether the watched paths had local changes at run start.
+ */
 export interface RunRecord {
 	readonly commit: string;
 	readonly dirty: boolean;
 }
 
 /**
+ * Starts a fresh results directory and records the tested commit and whether watched paths
+ * had local changes. Returns the same run record written to disk.
+ *
  * @param results the package's results directory (cleared)
  * @param repo the repository root
  * @param watched repository paths whose local changes make the run "dirty"

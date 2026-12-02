@@ -10,6 +10,10 @@
 import * as allure from "allure-js-commons";
 import { Before, Given as QpGiven, Then as QpThen, When as QpWhen } from "quickpickle";
 
+/**
+ * Supplies the QuickPickle scenario, step, and tag context used to build Allure labels and
+ * step names.
+ */
 export type NarratedWorld = {
 	info: { feature: string; scenario: string; tags: string[]; step?: string };
 	context: { task: { suite?: { name: string } }; skip: () => void };
@@ -58,6 +62,15 @@ function register(keyword: string, define: typeof QpGiven) {
 
 // Capitalised on purpose: a module exporting `then` is a thenable, and
 // `await import()` of it never settles.
+/**
+ * Registers a Gherkin setup step whose sentence and any data table appear in Allure.
+ */
 export const Given = register("Given", QpGiven);
+/**
+ * Registers a Gherkin action step and captures its sentence and data table in the report.
+ */
 export const When = register("When", QpWhen);
+/**
+ * Registers a Gherkin assertion step wrapped in the report narration.
+ */
 export const Then = register("Then", QpThen);

@@ -199,6 +199,11 @@ function homeShortened(path: string, home: string): string {
 	return path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
 }
 
+/**
+ * Builds the command guide and scenario evidence from a suite's results, feature sources,
+ * and configuration. Writes the Markdown files and reports the line counts of both
+ * outputs.
+ */
 export function generateGuide(
 	pkg: string,
 	config: DocsConfig,

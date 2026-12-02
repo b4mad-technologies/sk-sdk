@@ -10,6 +10,10 @@
  */
 export type WorldBaseline = "wiped" | "seeded";
 
+/**
+ * Provides the current leased database address and credential for scenario reads. Read
+ * these fields again after resetting to a baseline.
+ */
 export interface WorldSource {
 	readonly url: string;
 	readonly db: string;

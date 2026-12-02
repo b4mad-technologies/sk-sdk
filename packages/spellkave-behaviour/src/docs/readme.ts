@@ -20,6 +20,9 @@ import { join } from "node:path";
 import type { DocsConfig } from "./config.ts";
 import { featureOutlines, headerComment, type UnitTest, unitTests } from "./sources.ts";
 
+/**
+ * Maps kept-unit-test marker IDs to the reasons shown in the generated README.
+ */
 export const K_RULES: Record<string, string> = {
 	K1: "one of several cases over a pure function",
 	K2: "a branch the public surface cannot provoke without an injected host, process, fault or TTY",
@@ -29,6 +32,9 @@ export const K_RULES: Record<string, string> = {
 };
 
 // GitHub's heading anchors: lowercase, drop punctuation except - and _, spaces to -.
+/**
+ * Converts a heading to the anchor used for links into generated scenario evidence.
+ */
 export const anchor = (text: string) =>
 	text
 		.toLowerCase()
@@ -140,6 +146,10 @@ function running(pkg: string): string[] {
 	];
 }
 
+/**
+ * Returns the package README assembled from suite config, command inventory, feature
+ * outlines, design headers, and test evidence.
+ */
 export function renderReadme(pkg: string, config: DocsConfig): string {
 	const json = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
 	const lines = [

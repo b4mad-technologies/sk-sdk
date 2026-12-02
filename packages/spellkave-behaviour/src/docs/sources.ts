@@ -61,6 +61,10 @@ export function featuresHash(pkg: string, scope?: string): string {
 	return hash.digest("hex").slice(0, 12);
 }
 
+/**
+ * Records a Gherkin file's title, rules, scenarios, and tagged code and spec references
+ * for publication and drift checks.
+ */
 export interface FeatureOutline {
 	readonly file: string;
 	readonly title: string;
@@ -71,6 +75,10 @@ export interface FeatureOutline {
 	readonly specTags: readonly string[];
 }
 
+/**
+ * Reads Gherkin feature summaries for the selected suite in configured order, with
+ * unlisted files sorted by path.
+ */
 export function featureOutlines(
 	pkg: string,
 	order: readonly string[] = [],
@@ -164,6 +172,10 @@ export function specScenarioIds(specFile: string): string[] {
 	return [...read(specFile).matchAll(/^#### Scenario: ([A-Z]+-\d+) /gm)].map((m) => m[1] ?? "");
 }
 
+/**
+ * Describes a discovered test and the reason it is kept as a unit test or marked for
+ * replacement. The scope distinguishes file-level from test-level annotations.
+ */
 export interface UnitTest {
 	readonly file: string;
 	readonly name: string;
