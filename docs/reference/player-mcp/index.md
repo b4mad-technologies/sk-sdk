@@ -385,6 +385,9 @@ const ACCESS_TOKEN_CLOCK_SKEW_MS = 60000;
 
 [Source](../../../packages/spellkave-mcp/src/identity/navigation-capabilities.ts)
 
+Defines the capability strings used to project account navigation destinations for
+eligible users.
+
 ```ts
 const ACCOUNT_NAVIGATION_CAPABILITY: {
     readonly WORLD_JOIN: "world.join";
@@ -401,6 +404,8 @@ const ACCOUNT_NAVIGATION_CAPABILITY: {
 ### `ACCOUNT_TOKEN_PERMISSION`
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
+
+Supplies the default account permission attached when creating a user key.
 
 ```ts
 const ACCOUNT_TOKEN_PERMISSION = "account:manage";
@@ -436,6 +441,9 @@ const AUTHKIT_JWKS_PATH = "/oauth2/jwks";
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
 
+Bounds the number of array entries and object members in authoring tool arguments before
+schema validation.
+
 ```ts
 const AUTHOR_MCP_MAX_INPUT_ELEMENTS = 275030;
 ```
@@ -445,6 +453,9 @@ const AUTHOR_MCP_MAX_INPUT_ELEMENTS = 275030;
 ### `AmbiguousAuthorityWorldError`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
+
+Reports when more than one world has a matching authority context and routing cannot
+select one safely.
 
 ```ts
 class AmbiguousAuthorityWorldError extends Error {
@@ -458,6 +469,9 @@ class AmbiguousAuthorityWorldError extends Error {
 ### `ApiKeyAuthError`
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
+
+Carries a failed validation outcome and its HTTP status so callers can distinguish
+rejected credentials from provider outages.
 
 ```ts
 class ApiKeyAuthError extends Error {
@@ -473,6 +487,9 @@ class ApiKeyAuthError extends Error {
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
 
+Distinguishes successful authentication, invalid keys, unsupported owners, disabled
+configuration, and unavailable validation.
+
 ```ts
 type ApiKeyAuthOutcome = "ok" | "invalid" | "disabled" | "network_error" | "rejected_owner";
 ```
@@ -482,6 +499,9 @@ type ApiKeyAuthOutcome = "ok" | "invalid" | "disabled" | "network_error" | "reje
 ### `ApiKeyValidationResult`
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
+
+Returns the validated user's subject and permission list, with the key ID when the
+provider supplies it.
 
 ```ts
 interface ApiKeyValidationResult {
@@ -497,6 +517,9 @@ interface ApiKeyValidationResult {
 ### `ApiKeyValidator`
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
+
+Reports whether provider-backed key validation is configured and exposes an operation
+that resolves a valid user key to its subject and permissions.
 
 ```ts
 interface ApiKeyValidator {
@@ -515,6 +538,9 @@ interface ApiKeyValidator {
 ### `ApiKeyValidatorOptions`
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
+
+Supplies the provider credentials and optional service, clock, and cache overrides for
+validating user keys.
 
 ```ts
 interface ApiKeyValidatorOptions {
@@ -537,6 +563,9 @@ interface ApiKeyValidatorOptions {
 
 [Source](../../../packages/spellkave-mcp/src/gateway.ts)
 
+Supplies the binding and optional client factory used to attach the gateway before
+handling requests. Inherits gateway options that apply after attachment.
+
 ```ts
 interface AttachedPlayerMcpGatewayOptions extends Omit<PlayerMcpGatewayOptions, "client"> {
     binding: SessionBinding;
@@ -555,6 +584,9 @@ interface AttachedPlayerMcpGatewayOptions extends Omit<PlayerMcpGatewayOptions, 
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
 
+Reports a refresh configuration or exchange failure, with the HTTP status when the token
+service supplied one.
+
 ```ts
 class AuthKitRefreshAuthError extends Error {
     readonly httpStatus: number;
@@ -567,6 +599,9 @@ class AuthKitRefreshAuthError extends Error {
 ### `AuthKitRefreshResult`
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
+
+Returns the access token, derived world identity, and updated record. The rotation flag
+indicates whether the provider supplied a different refresh token.
 
 ```ts
 interface AuthKitRefreshResult {
@@ -614,6 +649,9 @@ const COMMUNICATE_TOOL = "spellkave_communicate";
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
 
+Describes a named world, its database, lifecycle status, visibility, owner and members,
+and seat join policy.
+
 ```ts
 interface CatalogWorld {
     slug: string;
@@ -637,6 +675,8 @@ interface CatalogWorld {
 
 [Source](../../../packages/spellkave-mcp/src/identity/seat-claim.ts)
 
+Dispatches the caller's request to claim an offered actor in the selected world.
+
 ```ts
 type ClaimSeat = (world: CatalogWorld, token: string, actorId: string) => Promise<void>;
 ```
@@ -646,6 +686,9 @@ type ClaimSeat = (world: CatalogWorld, token: string, actorId: string) => Promis
 ### `ClaimedSeatPorts`
 
 [Source](../../../packages/spellkave-mcp/src/identity/seat-claim.ts)
+
+Supplies the world reads and claim operation required to verify or establish a selected
+seat.
 
 ```ts
 interface ClaimedSeatPorts {
@@ -661,6 +704,9 @@ interface ClaimedSeatPorts {
 
 [Source](../../../packages/spellkave-mcp/src/feedback.ts)
 
+Overrides the submission quota, sliding-window duration, or time source for the in-
+memory feedback limiter.
+
 ```ts
 interface CreateFeedbackRateLimiterOptions {
     readonly max?: number;
@@ -675,6 +721,9 @@ interface CreateFeedbackRateLimiterOptions {
 
 [Source](../../../packages/spellkave-mcp/src/feedback.ts)
 
+Lets a host provide deterministic reference IDs for captured feedback instead of using
+the sink's counter.
+
 ```ts
 interface CreateMemoryFeedbackSinkOptions {
     /** Deterministic id factory for snapshot tests. */
@@ -687,6 +736,9 @@ interface CreateMemoryFeedbackSinkOptions {
 ### `CreatePublicTranscriptRecorderOptions`
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
+
+Supplies the transcript root, public-world allowlist, and resolver for the current
+subject's route. Tests can supply a clock and append function.
 
 ```ts
 interface CreatePublicTranscriptRecorderOptions {
@@ -706,6 +758,9 @@ interface CreatePublicTranscriptRecorderOptions {
 ### `CreateRemoteMcpRunObserverOptions`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Supplies run event sinks and the actor attribution, clock, and log settings used when
+wrapping tool calls.
 
 ```ts
 interface CreateRemoteMcpRunObserverOptions {
@@ -732,6 +787,8 @@ interface CreateRemoteMcpRunObserverOptions {
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
 
+Returns the new key's identifier and name together with the one-time credential value.
+
 ```ts
 interface CreatedUserApiKey {
     id: string;
@@ -745,6 +802,9 @@ interface CreatedUserApiKey {
 ### `DEDUP_WINDOW_MS`
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
+
+Defines the default period during which a repeated feedback payload reuses its previous
+issue reference.
 
 ```ts
 const DEDUP_WINDOW_MS: number;
@@ -766,6 +826,8 @@ const DEFAULT_AUTHORIZATION_ATTEMPT_LIMIT: FixedWindowLimit;
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
 
+Caps the gateway's default number of requests in flight across the service.
+
 ```ts
 const DEFAULT_MAX_CONCURRENT_REQUESTS = 16;
 ```
@@ -775,6 +837,9 @@ const DEFAULT_MAX_CONCURRENT_REQUESTS = 16;
 ### `DEFAULT_MAX_CONCURRENT_REQUESTS_PER_SUBJECT`
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
+
+Caps the default number of requests in flight for one authenticated subject before
+queueing.
 
 ```ts
 const DEFAULT_MAX_CONCURRENT_REQUESTS_PER_SUBJECT = 2;
@@ -786,6 +851,8 @@ const DEFAULT_MAX_CONCURRENT_REQUESTS_PER_SUBJECT = 2;
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
 
+Supplies the default serialized byte budget used when truncating a diagnostic bundle.
+
 ```ts
 const DEFAULT_MAX_MUST_GATHER_BYTES: number;
 ```
@@ -796,6 +863,8 @@ const DEFAULT_MAX_MUST_GATHER_BYTES: number;
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
 
+Limits how many recent tool failures are derived from run events by default.
+
 ```ts
 const DEFAULT_MAX_RECENT_TOOL_ERRORS = 10;
 ```
@@ -805,6 +874,8 @@ const DEFAULT_MAX_RECENT_TOOL_ERRORS = 10;
 ### `DEFAULT_MAX_RUN_EVENTS`
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
+
+Limits the number of recent run events selected for a diagnostic bundle by default.
 
 ```ts
 const DEFAULT_MAX_RUN_EVENTS = 50;
@@ -872,6 +943,8 @@ const DEFAULT_PUBLIC_REQUEST_LIMIT: FixedWindowLimit;
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Sets the default number of recent run events kept in memory for diagnostics.
+
 ```ts
 const DEFAULT_RUN_EVENTS_BUFFER_SIZE = 100;
 ```
@@ -935,6 +1008,8 @@ const DEFAULT_TRANSCRIPT_REQUEST_LIMIT: FixedWindowLimit;
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
 
+Selects the WorkOS API origin when the caller provides no override.
+
 ```ts
 const DEFAULT_WORKOS_API_BASE_URL = "https://api.workos.com";
 ```
@@ -969,6 +1044,9 @@ const FEEDBACK_CLIENT_SECTION_MAX_BYTES: number;
 ### `FEEDBACK_ISSUE_LABEL`
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
+
+Labels issues created from player feedback so downstream triage can identify their
+source.
 
 ```ts
 const FEEDBACK_ISSUE_LABEL: "feedback";
@@ -1016,6 +1094,9 @@ const FEEDBACK_RATE_LIMIT_WINDOW_MS: number;
 
 [Source](../../../packages/spellkave-mcp/src/feedback-constants.ts)
 
+Supplies the feedback tool's user-facing description when registering the gateway-local
+tool.
+
 ```ts
 const FEEDBACK_TOOL_DESCRIPTION: string;
 ```
@@ -1025,6 +1106,8 @@ const FEEDBACK_TOOL_DESCRIPTION: string;
 ### `FEEDBACK_TOOL_INPUT_SCHEMA`
 
 [Source](../../../packages/spellkave-mcp/src/feedback-constants.ts)
+
+Defines the arguments and optional diagnostic report accepted by the feedback tool.
 
 ```ts
 const FEEDBACK_TOOL_INPUT_SCHEMA: {
@@ -1178,6 +1261,9 @@ const FEEDBACK_TOOL_INPUT_SCHEMA: {
 
 [Source](../../../packages/spellkave-mcp/src/feedback-constants.ts)
 
+Classifies a feedback submission as a defect report, confusing interaction, or
+suggestion.
+
 ```ts
 type FeedbackCategory = "bug" | "confusing" | "idea";
 ```
@@ -1187,6 +1273,9 @@ type FeedbackCategory = "bug" | "confusing" | "idea";
 ### `FeedbackRateLimiter`
 
 [Source](../../../packages/spellkave-mcp/src/feedback.ts)
+
+Records an actor's submission attempt and returns whether it was allowed or how long to
+wait.
 
 ```ts
 interface FeedbackRateLimiter {
@@ -1240,6 +1329,9 @@ class FeedbackSinkError extends Error {
 
 [Source](../../../packages/spellkave-mcp/src/feedback.ts)
 
+Carries a player's feedback with seat attribution and the submission time. An optional
+diagnostic bundle is included when requested.
+
 ```ts
 interface FeedbackSubmission {
     readonly message: string;
@@ -1259,6 +1351,9 @@ interface FeedbackSubmission {
 ### `FeedbackToolOptions`
 
 [Source](../../../packages/spellkave-mcp/src/feedback.ts)
+
+Injects feedback storage, rate limiting, seat resolution, and diagnostic context for the
+gateway feedback tool.
 
 ```ts
 interface FeedbackToolOptions {
@@ -1282,6 +1377,9 @@ interface FeedbackToolOptions {
 
 [Source](../../../packages/spellkave-mcp/src/identity/seat-claim.ts)
 
+Looks for the caller's existing claim on a particular actor and returns the observed
+binding or null.
+
 ```ts
 type FindClaimedSeat = (world: CatalogWorld, token: string, actorId: string) => Promise<{
     actorId: string;
@@ -1297,6 +1395,9 @@ type FindClaimedSeat = (world: CatalogWorld, token: string, actorId: string) => 
 ### `FindWorldSeat`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
+
+Probes one candidate world and returns the observed seat for the credential, or null
+when no seat is found.
 
 ```ts
 type FindWorldSeat = (world: CatalogWorld, token: string) => Promise<{
@@ -1314,6 +1415,9 @@ type FindWorldSeat = (world: CatalogWorld, token: string) => Promise<{
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
 
+Supplies the number of requests allowed per key and the duration before its fixed window
+resets.
+
 ```ts
 interface FixedWindowLimit {
     maxRequests: number;
@@ -1326,6 +1430,9 @@ interface FixedWindowLimit {
 ### `FixedWindowRateLimiter`
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
+
+Counts requests independently by key and reports whether a request fits its current
+window. The result includes the time until the window resets.
 
 ```ts
 class FixedWindowRateLimiter {
@@ -1392,6 +1499,9 @@ const GEOJSON_VT_OPTIONS: {
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
 
+Supplies the default GitHub API origin for installation authentication and issue
+creation.
+
 ```ts
 const GITHUB_API_BASE = "https://api.github.com";
 ```
@@ -1401,6 +1511,9 @@ const GITHUB_API_BASE = "https://api.github.com";
 ### `GitHubFeedbackAppConfig`
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
+
+Supplies the target repository and GitHub App installation credentials used to publish
+feedback issues.
 
 ```ts
 interface GitHubFeedbackAppConfig {
@@ -1417,6 +1530,9 @@ interface GitHubFeedbackAppConfig {
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
 
+Accepts feedback submissions and reports how many issue creation requests have
+succeeded.
+
 ```ts
 interface GitHubFeedbackSink extends FeedbackSink {
     /** Test/inspection: how many create-issue HTTP calls succeeded. */
@@ -1429,6 +1545,9 @@ interface GitHubFeedbackSink extends FeedbackSink {
 ### `GitHubFeedbackSinkOptions`
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
+
+Configures the GitHub feedback destination and optional request, clock, logging, and
+duplicate-detection overrides.
 
 ```ts
 interface GitHubFeedbackSinkOptions {
@@ -1478,6 +1597,9 @@ type IsOfferedFreeSeat = (world: CatalogWorld, token: string, actorId: string) =
 ### `JsonWebKeyWithKid`
 
 [Source](../../../packages/spellkave-mcp/src/identity/jwt.ts)
+
+Represents a JSON Web Key with the optional key ID and RSA fields used to locate and
+verify a token signature.
 
 ```ts
 type JsonWebKeyWithKid = {
@@ -1630,6 +1752,8 @@ const LOGOUT_CUTOFF_SKEW_S = 5;
 
 [Source](../../../packages/spellkave-mcp/src/identity/logout-cutoff.ts)
 
+Defines the default lifetime of a cached per-subject logout cutoff lookup.
+
 ```ts
 const LOGOUT_CUTOFF_TTL_MS = 30000;
 ```
@@ -1639,6 +1763,9 @@ const LOGOUT_CUTOFF_TTL_MS = 30000;
 ### `ListedUserApiKey`
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
+
+Returns key metadata for listing without a credential value, with last use when
+available.
 
 ```ts
 interface ListedUserApiKey {
@@ -1654,6 +1781,9 @@ interface ListedUserApiKey {
 ### `LiveWorldOsmCacheOptions`
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
+
+Supplies the world connection and catalog used for live map export, with optional
+credential, debounce, and connection overrides.
 
 ```ts
 interface LiveWorldOsmCacheOptions {
@@ -1672,6 +1802,9 @@ interface LiveWorldOsmCacheOptions {
 ### `LogoutCutoff`
 
 [Source](../../../packages/spellkave-mcp/src/identity/logout-cutoff.ts)
+
+Reads a subject's logout cutoff in Unix seconds and lets the writer invalidate a cached
+value after a change.
 
 ```ts
 interface LogoutCutoff {
@@ -1698,6 +1831,8 @@ const MCP_RESOURCE = "https://mcp.spellkave.com/mcp";
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Names the environment variable used to override the local run-events path.
+
 ```ts
 const MCP_RUN_EVENTS_PATH_ENV: "SPELLKAVE_MCP_RUN_EVENTS_PATH";
 ```
@@ -1707,6 +1842,8 @@ const MCP_RUN_EVENTS_PATH_ENV: "SPELLKAVE_MCP_RUN_EVENTS_PATH";
 ### `MCP_STATUS_PATH_ENV`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Names the environment variable used to override the gateway status snapshot path.
 
 ```ts
 const MCP_STATUS_PATH_ENV: "SPELLKAVE_MCP_STATUS_PATH";
@@ -1718,6 +1855,8 @@ const MCP_STATUS_PATH_ENV: "SPELLKAVE_MCP_STATUS_PATH";
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
 
+Identifies the diagnostic bundle schema attached to feedback.
+
 ```ts
 const MUST_GATHER_BUNDLE_VERSION: "spellkave-must-gather/v1";
 ```
@@ -1727,6 +1866,9 @@ const MUST_GATHER_BUNDLE_VERSION: "spellkave-must-gather/v1";
 ### `MachineUserRecord`
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
+
+Supplies the stored refresh credential and the client, issuer, and resource for which it
+can be exchanged.
 
 ```ts
 interface MachineUserRecord {
@@ -1761,6 +1903,9 @@ interface MapDeepLinkOptions {
 
 [Source](../../../packages/spellkave-mcp/src/feedback.ts)
 
+Provides local feedback submission and exposes a copy of the captured submissions for
+inspection or test cleanup.
+
 ```ts
 interface MemoryFeedbackSink extends FeedbackSink {
     readonly submissions: readonly FeedbackSubmission[];
@@ -1773,6 +1918,9 @@ interface MemoryFeedbackSink extends FeedbackSink {
 ### `MustGatherBundle`
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
+
+Carries the versioned diagnostic snapshot attached to a feedback report, including
+redacted run evidence and size and truncation metadata.
 
 ```ts
 interface MustGatherBundle {
@@ -1821,6 +1969,9 @@ interface MustGatherBundle {
 ### `MustGatherContext`
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
+
+Provides the optional session, run, trace, and version evidence to collect in a
+diagnostic bundle. Callers can override the event and byte budgets.
 
 ```ts
 interface MustGatherContext {
@@ -1872,6 +2023,9 @@ interface MustGatherContext {
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
 
+Describes a recent tool failure with the available error, correlation, and timing
+fields.
+
 ```ts
 interface MustGatherToolError {
     readonly toolName?: string;
@@ -1890,6 +2044,9 @@ interface MustGatherToolError {
 ### `MustGatherTraceSummary`
 
 [Source](../../../packages/spellkave-mcp/src/must-gather.ts)
+
+Supplies trace and span information for the diagnostic bundle, with additional
+provenance or failure context when available.
 
 ```ts
 interface MustGatherTraceSummary {
@@ -1915,6 +2072,8 @@ interface MustGatherTraceSummary {
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Discards operation records for callers that disable gateway operation logging.
+
 ```ts
 const NOOP_PLAYER_MCP_OPERATION_LOGGER: PlayerMcpOperationLogger;
 ```
@@ -1924,6 +2083,8 @@ const NOOP_PLAYER_MCP_OPERATION_LOGGER: PlayerMcpOperationLogger;
 ### `NOOP_PUBLIC_TRANSCRIPT_RECORDER`
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
+
+Discards tool calls when public transcript recording is disabled.
 
 ```ts
 const NOOP_PUBLIC_TRANSCRIPT_RECORDER: PublicTranscriptRecorder;
@@ -1935,6 +2096,9 @@ const NOOP_PUBLIC_TRANSCRIPT_RECORDER: PublicTranscriptRecorder;
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
 
+Supplies the player-facing guidance returned when the router cannot find a currently
+claimed hero.
+
 ```ts
 const NO_SEAT_HINT = "No hero claimed on any Spellkave server. Choose a server and hero at https://spellkave.com";
 ```
@@ -1945,6 +2109,8 @@ const NO_SEAT_HINT = "No hero claimed on any Spellkave server. Choose a server a
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
 
+Defines how long an unsuccessful seat lookup can be reused before routing probes again.
+
 ```ts
 const NO_SEAT_TTL_MS = 30000;
 ```
@@ -1954,6 +2120,9 @@ const NO_SEAT_TTL_MS = 30000;
 ### `NavigationSelfCapability`
 
 [Source](../../../packages/spellkave-mcp/src/identity/navigation-capabilities.ts)
+
+Supplies caller-visible capability and extent facts that can make the oversight
+destination relevant while a seat is current.
 
 ```ts
 interface NavigationSelfCapability {
@@ -1970,6 +2139,9 @@ interface NavigationSelfCapability {
 ### `OFF_REMOTE_MCP_RUN_OBSERVER`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Passes tool execution through with its correlation context while disabling telemetry
+emission.
 
 ```ts
 const OFF_REMOTE_MCP_RUN_OBSERVER: RemoteMcpRunObserver;
@@ -1993,6 +2165,8 @@ const OSM_AREA_MAXIMUM_DEG2 = 0.25;
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
 
+Sets the default delay for coalescing world changes before rebuilding the map snapshot.
+
 ```ts
 const OSM_REFRESH_DEBOUNCE_MS = 1000;
 ```
@@ -2003,6 +2177,8 @@ const OSM_REFRESH_DEBOUNCE_MS = 1000;
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
 
+Names the maximum supported count of node references in an OSM way.
+
 ```ts
 const OSM_WAYNODES_MAXIMUM = 2000;
 ```
@@ -2012,6 +2188,8 @@ const OSM_WAYNODES_MAXIMUM = 2000;
 ### `OsmElementSet`
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
+
+Groups the nodes, ways, and relations returned by an OSM bounding-box query.
 
 ```ts
 interface OsmElementSet {
@@ -2027,6 +2205,8 @@ interface OsmElementSet {
 
 [Source](../../../packages/spellkave-mcp/src/program-config.ts)
 
+Supplies the API origin when the runtime environment has no override.
+
 ```ts
 const PLAYER_MCP_DEFAULT_API_ORIGIN = "https://api.spellkave.com";
 ```
@@ -2036,6 +2216,8 @@ const PLAYER_MCP_DEFAULT_API_ORIGIN = "https://api.spellkave.com";
 ### `PLAYER_MCP_DEFAULT_HOST`
 
 [Source](../../../packages/spellkave-mcp/src/program-config.ts)
+
+Supplies the listener host used when the gateway environment has no override.
 
 ```ts
 const PLAYER_MCP_DEFAULT_HOST = "127.0.0.1";
@@ -2047,6 +2229,9 @@ const PLAYER_MCP_DEFAULT_HOST = "127.0.0.1";
 
 [Source](../../../packages/spellkave-mcp/src/program-config.ts)
 
+Sets the gateway's default idle interval before a keepalive when the environment does
+not supply an override.
+
 ```ts
 const PLAYER_MCP_DEFAULT_KEEPALIVE_MS = 60000;
 ```
@@ -2056,6 +2241,9 @@ const PLAYER_MCP_DEFAULT_KEEPALIVE_MS = 60000;
 ### `PLAYER_MCP_DEFAULT_PORT`
 
 [Source](../../../packages/spellkave-mcp/src/program-config.ts)
+
+Supplies the default gateway listener port and the required port for a non-loopback
+canonical origin.
 
 ```ts
 const PLAYER_MCP_DEFAULT_PORT = 8080;
@@ -2080,6 +2268,9 @@ const PLAYER_MCP_INITIALIZE_INSTRUCTIONS: string;
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
 
+Bounds the aggregate number of array entries and object members in player and feedback
+tool arguments.
+
 ```ts
 const PLAYER_MCP_MAX_INPUT_ELEMENTS = 32768;
 ```
@@ -2089,6 +2280,8 @@ const PLAYER_MCP_MAX_INPUT_ELEMENTS = 32768;
 ### `PLAYER_MCP_OPERATION_LOG_VERSION`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Identifies the version of operation records emitted to gateway log sinks.
 
 ```ts
 const PLAYER_MCP_OPERATION_LOG_VERSION = "player-mcp-operations/v1";
@@ -2100,6 +2293,9 @@ const PLAYER_MCP_OPERATION_LOG_VERSION = "player-mcp-operations/v1";
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
 
+Names the MCP tool metadata field that carries prompt guidelines from the canonical
+contract.
+
 ```ts
 const PLAYER_MCP_PROMPT_GUIDELINES_META_KEY = "spellkave/promptGuidelines";
 ```
@@ -2110,6 +2306,9 @@ const PLAYER_MCP_PROMPT_GUIDELINES_META_KEY = "spellkave/promptGuidelines";
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
 
+Names the MCP tool metadata field that carries a short prompt snippet from the canonical
+contract.
+
 ```ts
 const PLAYER_MCP_PROMPT_SNIPPET_META_KEY = "spellkave/promptSnippet";
 ```
@@ -2119,6 +2318,8 @@ const PLAYER_MCP_PROMPT_SNIPPET_META_KEY = "spellkave/promptSnippet";
 ### `PLAYER_MCP_SERVER_INFO`
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
+
+Supplies the player MCP server name and the fallback version sent during initialization.
 
 ```ts
 const PLAYER_MCP_SERVER_INFO: {
@@ -2132,6 +2333,8 @@ const PLAYER_MCP_SERVER_INFO: {
 ### `PLAYER_MCP_STATUS_VERSION`
 
 [Source](../../../packages/spellkave-mcp/src/gateway.ts)
+
+Tags gateway status records with the schema version used by status consumers.
 
 ```ts
 const PLAYER_MCP_STATUS_VERSION = "player-mcp-status/v1";
@@ -2152,6 +2355,8 @@ const PLAYER_MCP_WEBSITE_ORIGIN = "https://spellkave.com";
 ### `PLAYER_MCP_WORLD_URL`
 
 [Source](../../../packages/spellkave-mcp/src/program-config.ts)
+
+Names the upstream world URL accepted by the gateway in loopback mode.
 
 ```ts
 const PLAYER_MCP_WORLD_URL = "http://127.0.0.1:3000";
@@ -2190,6 +2395,8 @@ const PLAYER_TOOLS_SCOPE = "player:tools";
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
 
+Identifies the catalog envelope accepted by the gateway's world loader.
+
 ```ts
 const PLAYER_WORLD_CATALOG_VERSION = "player-world-catalog/v1";
 ```
@@ -2200,6 +2407,8 @@ const PLAYER_WORLD_CATALOG_VERSION = "player-world-catalog/v1";
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
 
+Names the equivalent metadata route scoped to the MCP resource path.
+
 ```ts
 const PRM_MCP_PATH: "/.well-known/oauth-protected-resource/mcp";
 ```
@@ -2209,6 +2418,8 @@ const PRM_MCP_PATH: "/.well-known/oauth-protected-resource/mcp";
 ### `PRM_PATH`
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
+
+Names the canonical protected-resource metadata route served by the gateway.
 
 ```ts
 const PRM_PATH: "/.well-known/oauth-protected-resource";
@@ -2246,6 +2457,8 @@ const PUBLIC_TRANSCRIPT_DIR_ENV = "SPELLKAVE_MCP_PUBLIC_TRANSCRIPT_DIR";
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
 
+Identifies the event schema used for the public JSONL transcript.
+
 ```ts
 const PUBLIC_TRANSCRIPT_EVENTS_VERSION = "agent-run-events/v1";
 ```
@@ -2255,6 +2468,8 @@ const PUBLIC_TRANSCRIPT_EVENTS_VERSION = "agent-run-events/v1";
 ### `PUBLIC_TRANSCRIPT_FILENAME`
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
+
+Names the JSONL file written inside each public world's transcript directory.
 
 ```ts
 const PUBLIC_TRANSCRIPT_FILENAME = "agent-run-events.jsonl";
@@ -2278,6 +2493,8 @@ const PUBLIC_TRANSCRIPT_MAX_TEXT_CHARS = 16000;
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
 
+Marks transcript rows as part of a public transcript run.
+
 ```ts
 const PUBLIC_TRANSCRIPT_RUN_KIND = "public_transcript";
 ```
@@ -2287,6 +2504,9 @@ const PUBLIC_TRANSCRIPT_RUN_KIND = "public_transcript";
 ### `PlayerJwtVerifier`
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
+
+Verifies a bearer token for the player resource and returns the verified principal and
+authorization information.
 
 ```ts
 interface PlayerJwtVerifier {
@@ -2299,6 +2519,9 @@ interface PlayerJwtVerifier {
 ### `PlayerMcpGatewayOptions`
 
 [Source](../../../packages/spellkave-mcp/src/gateway.ts)
+
+Supplies an attached session client, OAuth resource configuration, and optional HTTP
+limits and operations ports to the gateway.
 
 ```ts
 interface PlayerMcpGatewayOptions {
@@ -2366,6 +2589,9 @@ interface PlayerMcpGatewayOptions {
 
 [Source](../../../packages/spellkave-mcp/src/gateway.ts)
 
+Provides the gateway's resource URL, request handler, status reader, and shutdown
+method.
+
 ```ts
 interface PlayerMcpGatewayService {
     readonly resource: string;
@@ -2380,6 +2606,9 @@ interface PlayerMcpGatewayService {
 ### `PlayerMcpGatewayStatus`
 
 [Source](../../../packages/spellkave-mcp/src/gateway.ts)
+
+Reports transport readiness, session reachability, and active request counts for the
+gateway. Exporter states report their configuration and unknown readings remain unknown.
 
 ```ts
 interface PlayerMcpGatewayStatus {
@@ -2465,6 +2694,8 @@ interface PlayerMcpHttpService {
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Carries the bounded fields emitted for an HTTP request, tool call, or account operation.
+
 ```ts
 type PlayerMcpOperationLog = {
     kind: "http_request";
@@ -2501,6 +2732,8 @@ type PlayerMcpOperationLog = {
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Receives a versioned gateway operation record with its emission timestamp.
+
 ```ts
 type PlayerMcpOperationLogger = (event: PlayerMcpOperationLog & {
     v: typeof PLAYER_MCP_OPERATION_LOG_VERSION;
@@ -2513,6 +2746,9 @@ type PlayerMcpOperationLogger = (event: PlayerMcpOperationLog & {
 ### `PlayerMcpRuntimeConfig`
 
 [Source](../../../packages/spellkave-mcp/src/runtime.ts)
+
+Holds the listener, OAuth resource, catalog, and optional transcript and map settings
+for starting the gateway.
 
 ```ts
 interface PlayerMcpRuntimeConfig {
@@ -2543,6 +2779,8 @@ interface PlayerMcpRuntimeConfig {
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Persists one gateway status snapshot asynchronously for an operator status reader.
+
 ```ts
 type PlayerMcpStatusWriter<T> = (status: T) => Promise<void>;
 ```
@@ -2553,6 +2791,9 @@ type PlayerMcpStatusWriter<T> = (status: T) => Promise<void>;
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
 
+Dispatches an MCP tool name and its supplied arguments to a synchronous or asynchronous
+tool result.
+
 ```ts
 type PlayerMcpToolHandler = (toolName: string, args: unknown) => CallToolResult | Promise<CallToolResult>;
 ```
@@ -2562,6 +2803,9 @@ type PlayerMcpToolHandler = (toolName: string, args: unknown) => CallToolResult 
 ### `PlayerMcpTrustBoundary`
 
 [Source](../../../packages/spellkave-mcp/src/runtime.ts)
+
+Selects the deployment policy applied when validating listener and upstream world
+addresses.
 
 ```ts
 type PlayerMcpTrustBoundary = "loopback" | "network-policy";
@@ -2584,6 +2828,10 @@ type PlayerOAuthConfig = import("@spellkave/player-mcp/identity").PlayerResource
 ### `PlayerResourceServerConfig`
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
+
+Supplies the canonical resource origin and trusted issuer for discovery and token
+verification. Optional hooks supply verification keys, logging, and logout cutoff
+checks.
 
 ```ts
 interface PlayerResourceServerConfig {
@@ -2647,6 +2895,9 @@ interface PlayerToolResult {
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
 
+Returns the actor and binding tick observed in a world, with role and current authority
+facts when requested and available.
+
 ```ts
 interface ProbeWorldSeat {
     actorId: string;
@@ -2663,6 +2914,9 @@ interface ProbeWorldSeat {
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
 
+Receives completed tool calls so a configured recorder can project them to a public
+transcript.
+
 ```ts
 interface PublicTranscriptRecorder {
     record(call: PublicTranscriptToolCall): void;
@@ -2674,6 +2928,9 @@ interface PublicTranscriptRecorder {
 ### `PublicTranscriptToolCall`
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
+
+Supplies the MCP tool, its parameters and result, and the timing and correlation fields
+needed for transcript projection.
 
 ```ts
 interface PublicTranscriptToolCall {
@@ -2691,6 +2948,8 @@ interface PublicTranscriptToolCall {
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
 
+Identifies the routed world and actor for a transcript entry.
+
 ```ts
 interface PublicTranscriptWorld {
     slug: string;
@@ -2703,6 +2962,8 @@ interface PublicTranscriptWorld {
 ### `REMOTE_MCP_RUN_DRIVER`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Identifies the remote MCP gateway as the producer of a run.
 
 ```ts
 const REMOTE_MCP_RUN_DRIVER = "remote-mcp";
@@ -2753,6 +3014,9 @@ type RemoteMcpLifecycleEmit = (type: AgentRunEventType, data?: Record<string, un
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Wraps tool execution with request correlation and optional run recording, and can emit
+lifecycle and HTTP evidence.
+
 ```ts
 interface RemoteMcpRunObserver {
     readonly status?: {
@@ -2774,6 +3038,8 @@ interface RemoteMcpRunObserver {
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Identifies the actor and optional routed world that should appear on a run event.
+
 ```ts
 type ResolvedMcpRunActor = {
     actorId: string;
@@ -2786,6 +3052,9 @@ type ResolvedMcpRunActor = {
 ### `RunEventsRingBufferSink`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Retains recent events and lets diagnostic collectors read all retained events or only
+those with a given run ID.
 
 ```ts
 interface RunEventsRingBufferSink extends AgentRunSink {
@@ -2800,6 +3069,9 @@ interface RunEventsRingBufferSink extends AgentRunSink {
 ### `RunningPlayerMcpRuntime`
 
 [Source](../../../packages/spellkave-mcp/src/runtime.ts)
+
+Returns the running HTTP server and gateway along with their resolved configuration and
+an asynchronous shutdown method.
 
 ```ts
 interface RunningPlayerMcpRuntime {
@@ -2830,6 +3102,8 @@ const SEAT_BUSY_HINT = "Your seat is still busy with earlier tool calls. The wor
 
 [Source](../../../packages/spellkave-mcp/src/identity/seat-claim.ts)
 
+Identifies the verified token claim that carries the player's chosen world and actor.
+
 ```ts
 const SEAT_CLAIM = "urn:spellkave:seat";
 ```
@@ -2839,6 +3113,8 @@ const SEAT_CLAIM = "urn:spellkave:seat";
 ### `SEAT_UNAVAILABLE_HINT`
 
 [Source](../../../packages/spellkave-mcp/src/identity/seat-claim.ts)
+
+Supplies recovery guidance when the chosen actor cannot be claimed or routed.
 
 ```ts
 const SEAT_UNAVAILABLE_HINT = "The hero picked for this connection is not available (held by someone else, not in this world, or over the seat limit). Pick another hero at https://spellkave.com, then reconnect.";
@@ -2929,6 +3205,8 @@ const SPELLKAVE_MAP_TOOL = "spellkave_map";
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Writes gateway operation records to stderr as one JSON record per line.
+
 ```ts
 const STDERR_PLAYER_MCP_OPERATION_LOGGER: PlayerMcpOperationLogger;
 ```
@@ -2938,6 +3216,8 @@ const STDERR_PLAYER_MCP_OPERATION_LOGGER: PlayerMcpOperationLogger;
 ### `SeatClaim`
 
 [Source](../../../packages/spellkave-mcp/src/identity/seat-claim.ts)
+
+Identifies the world and actor selected during authorization for this connection.
 
 ```ts
 interface SeatClaim {
@@ -2966,6 +3246,9 @@ class SeatClaimProbeError extends Error {
 ### `SeatClaimUnavailableError`
 
 [Source](../../../packages/spellkave-mcp/src/identity/seat-claim.ts)
+
+Reports a chosen seat that cannot be routed or claimed, with the attempted selection
+when available.
 
 ```ts
 class SeatClaimUnavailableError extends Error {
@@ -3029,6 +3312,9 @@ interface SessionLifecycleContext {
 ### `SubjectConcurrencyLimits`
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
+
+Configures the per-subject in-flight allowance, waiting queue capacity, and maximum wait
+for a slot.
 
 ```ts
 interface SubjectConcurrencyLimits {
@@ -3143,6 +3429,9 @@ class TilesModelStore {
 
 [Source](../../../packages/spellkave-mcp/src/identity/jwt.ts)
 
+Carries a stable token validation code so the verifier can distinguish an unknown
+signing key from other credential errors.
+
 ```ts
 class TokenError extends Error {
     readonly code: string;
@@ -3170,6 +3459,9 @@ const UNKNOWN_KID_CODE = "unknown_kid";
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
 
+Exposes user API key creation, listing, and deletion, along with configuration
+availability.
+
 ```ts
 interface UserApiKeyClient {
     readonly enabled: boolean;
@@ -3192,6 +3484,9 @@ interface UserApiKeyClient {
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
 
+Carries a stable failure code and HTTP status for rejected or unavailable key management
+operations.
+
 ```ts
 class UserApiKeyClientError extends Error {
     readonly httpStatus: 400 | 404 | 503;
@@ -3205,6 +3500,9 @@ class UserApiKeyClientError extends Error {
 ### `UserApiKeyClientOptions`
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
+
+Supplies provider credentials and an optional default organization, origin, or request
+implementation.
 
 ```ts
 interface UserApiKeyClientOptions {
@@ -3225,6 +3523,9 @@ interface UserApiKeyClientOptions {
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-management-token.ts)
 
+Returns the verified subject, session identifier and expiry, with issue time and
+organization when available.
+
 ```ts
 interface UserManagementTokenClaims {
     sub: string;
@@ -3241,6 +3542,9 @@ interface UserManagementTokenClaims {
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-management-token.ts)
 
+Exposes the configured issuer and key endpoint and verifies a User Management token into
+login session claims.
+
 ```ts
 interface UserManagementTokenVerifier {
     readonly issuer: string;
@@ -3255,6 +3559,9 @@ interface UserManagementTokenVerifier {
 ### `UserManagementTokenVerifierOptions`
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-management-token.ts)
+
+Supplies the provider client ID and optional origin, signing keys, key reader, and
+clock.
 
 ```ts
 interface UserManagementTokenVerifierOptions {
@@ -3272,6 +3579,9 @@ interface UserManagementTokenVerifierOptions {
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-management-token.ts)
 
+Supplies the default provider origin for deriving a User Management issuer and signing-
+key endpoint.
+
 ```ts
 const WORKOS_API_BASE_URL = "https://api.workos.com";
 ```
@@ -3281,6 +3591,8 @@ const WORKOS_API_BASE_URL = "https://api.workos.com";
 ### `WORKOS_API_KEYS_VALIDATIONS_PATH`
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
+
+Identifies the provider endpoint called by the user API key validator.
 
 ```ts
 const WORKOS_API_KEYS_VALIDATIONS_PATH = "/api_keys/validations";
@@ -3292,6 +3604,8 @@ const WORKOS_API_KEYS_VALIDATIONS_PATH = "/api_keys/validations";
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
 
+Builds the provider path for an individual API key, encoding its identifier.
+
 ```ts
 const WORKOS_API_KEY_PATH: (id: string) => string;
 ```
@@ -3301,6 +3615,9 @@ const WORKOS_API_KEY_PATH: (id: string) => string;
 ### `WORKOS_USER_API_KEYS_PATH`
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
+
+Builds the provider path for creating or listing a user's API keys, encoding the user
+identifier.
 
 ```ts
 const WORKOS_USER_API_KEYS_PATH: (userId: string) => string;
@@ -3338,6 +3655,8 @@ const WORLD_RESET_OR_RESTARTING_HINT = "The world was reset or is restarting. Ev
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
 
+Describes the key record from which validation reads the owner, permissions, and key ID.
+
 ```ts
 interface WorkOsApiKeyObject {
     object?: string;
@@ -3355,6 +3674,8 @@ interface WorkOsApiKeyObject {
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
 
+Represents the provider's key owner record; validation requires a user owner with an ID.
+
 ```ts
 interface WorkOsApiKeyOwner {
     type: string;
@@ -3369,6 +3690,8 @@ interface WorkOsApiKeyOwner {
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
 
+Carries the provider's validation result. A null key indicates a rejected credential.
+
 ```ts
 interface WorkOsValidateApiKeyResponse {
     api_key: WorkOsApiKeyObject | null;
@@ -3381,6 +3704,9 @@ interface WorkOsValidateApiKeyResponse {
 ### `WorkosLogoutCutoffOptions`
 
 [Source](../../../packages/spellkave-mcp/src/identity/logout-cutoff.ts)
+
+Supplies the provider credentials and optional service, time, cache, timeout, and
+logging overrides for logout cutoff reads.
 
 ```ts
 interface WorkosLogoutCutoffOptions {
@@ -3400,6 +3726,8 @@ interface WorkosLogoutCutoffOptions {
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
 
+Stores the versioned world list used during routing and seat admission.
+
 ```ts
 interface WorldCatalog {
     v: typeof PLAYER_WORLD_CATALOG_VERSION;
@@ -3413,6 +3741,8 @@ interface WorldCatalog {
 ### `WorldIdentity`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-identity.ts)
+
+Carries the issuer, subject, and combined preimage used by the world identity mapping.
 
 ```ts
 interface WorldIdentity {
@@ -3429,6 +3759,9 @@ interface WorldIdentity {
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-identity.ts)
 
+Reports when a token cannot supply the issuer and subject required to derive a world
+identity.
+
 ```ts
 class WorldIdentityError extends Error {
     constructor(message: string);
@@ -3440,6 +3773,9 @@ class WorldIdentityError extends Error {
 ### `WorldOsmCache`
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
+
+Loads and serves world snapshots and tile caches by catalog slug. Reads can return
+undefined before a world is loaded.
 
 ```ts
 interface WorldOsmCache {
@@ -3459,6 +3795,9 @@ interface WorldOsmCache {
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
 
+Holds one world export's OSM document, backdrops, manifest, and build time. Its tile
+cache is populated on demand.
+
 ```ts
 interface WorldOsmSnapshot {
     doc: OsmDocument;
@@ -3477,6 +3816,8 @@ interface WorldOsmSnapshot {
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
 
+Represents a selected world seat with any other matches or the absence of a seat.
+
 ```ts
 type WorldRoute = {
     kind: "seat";
@@ -3492,6 +3833,9 @@ type WorldRoute = {
 ### `WorldSeatHit`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
+
+Pairs a catalog world with its observed actor binding and optional caller-visible
+authority facts.
 
 ```ts
 interface WorldSeatHit {
@@ -3509,6 +3853,9 @@ interface WorldSeatHit {
 ### `WorldSelfCapability`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
+
+Carries a visible capability's identity, extent, elevation, and optional expiry for a
+routed seat.
 
 ```ts
 interface WorldSelfCapability {
@@ -3552,6 +3899,9 @@ interface WorldTilesCache {
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
 
+Supplies admitted world slugs, tile cache loading, local assets, and the optional public
+origin used when constructing map links.
+
 ```ts
 interface WorldTilesHandlerOptions {
     store: TilesModelStore;
@@ -3582,6 +3932,9 @@ interface WorldTilesHandlerOptions {
 ### `WorldTilesPath`
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
+
+Represents a recognized map route with its world slug and any tile coordinates or static
+asset path.
 
 ```ts
 type WorldTilesPath = {
@@ -3624,6 +3977,9 @@ type WorldTilesPath = {
 ### `accountGlobalNavigationCapabilities`
 
 [Source](../../../packages/spellkave-mcp/src/identity/navigation-capabilities.ts)
+
+Returns the system management destination for an operator or an empty list for other
+accounts.
 
 ```ts
 function accountGlobalNavigationCapabilities(isOperator: boolean): string[];
@@ -3696,6 +4052,9 @@ function apiKeyAuthInfo(token: string, validation: ApiKeyValidationResult, resou
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
 
+Returns a non-cacheable API key error response, adding a bearer challenge for a rejected
+credential and reporting temporary unavailability for provider failures.
+
 ```ts
 function apiKeyUnauthorizedResponse(canonicalOrigin: string, description: string, status?: 401 | 503): Response;
 ```
@@ -3706,6 +4065,9 @@ function apiKeyUnauthorizedResponse(canonicalOrigin: string, description: string
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
 
+Normalizes the configured issuer and rejects empty, non-HTTPS, and WorkOS User
+Management issuer values.
+
 ```ts
 function assertAuthKitIssuer(issuer: string): string;
 ```
@@ -3715,6 +4077,9 @@ function assertAuthKitIssuer(issuer: string): string;
 ### `audienceList`
 
 [Source](../../../packages/spellkave-mcp/src/identity/jwt.ts)
+
+Normalizes the audience claim to a list of strings, returning an empty list for an
+absent or unsupported claim.
 
 ```ts
 function audienceList(aud: unknown): string[];
@@ -3752,6 +4117,9 @@ function backdropsOf(cache: WorldTilesCache): BackdropEntry[];
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
 
+Computes the unsigned rectangular area in square degrees from the longitude and latitude
+bounds.
+
 ```ts
 function bboxAreaDeg2(left: number, bottom: number, right: number, top: number): number;
 ```
@@ -3762,6 +4130,9 @@ function bboxAreaDeg2(left: number, bottom: number, right: number, top: number):
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
 
+Formats a Markdown feedback issue with attribution, message, and optional diagnostic
+report. Uses a hashed subject prefix in the attribution.
+
 ```ts
 function buildFeedbackIssueBody(feedback: FeedbackSubmission): string;
 ```
@@ -3771,6 +4142,9 @@ function buildFeedbackIssueBody(feedback: FeedbackSubmission): string;
 ### `buildFeedbackIssueTitle`
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
+
+Formats a title with the reported world and an excerpt of the message. Uses an unknown
+world label when neither the seat nor bundle identifies one.
 
 ```ts
 function buildFeedbackIssueTitle(feedback: FeedbackSubmission): string;
@@ -3808,6 +4182,9 @@ function buildMustGather(ctx: MustGatherContext): MustGatherBundle;
 ### `buildRefreshForm`
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
+
+Encodes the stored credential and resource into form parameters for the AuthKit refresh
+grant.
 
 ```ts
 function buildRefreshForm(input: MachineUserRecord): URLSearchParams;
@@ -3858,6 +4235,9 @@ function buildWorldTilesCacheFromExport(slug: string, result: {
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
 
+Builds a world's vector tile cache from its OSM document, backdrops, and exported
+manifest.
+
 ```ts
 function buildWorldTilesCacheFromSnapshot(slug: string, snap: WorldOsmSnapshot): WorldTilesCache;
 ```
@@ -3868,6 +4248,9 @@ function buildWorldTilesCacheFromSnapshot(slug: string, snap: WorldOsmSnapshot):
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
 
+Hashes the diagnostic bundle when attached, otherwise the message, category, and seat.
+The sink uses the result to recognize repeated reports.
+
 ```ts
 function bundleDedupHash(feedback: FeedbackSubmission): string;
 ```
@@ -3877,6 +4260,9 @@ function bundleDedupHash(feedback: FeedbackSubmission): string;
 ### `canClaimSeat`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
+
+Reports whether the catalog permits a subject to request a seat, based on the world join
+policy, owner, and membership.
 
 ```ts
 function canClaimSeat(world: CatalogWorld, sub: string): boolean;
@@ -3911,6 +4297,10 @@ function compareActorIds(left: string, right: string): number;
 ### `createApiKeyValidator`
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
+
+Creates a validator for account API keys and caches successful provider lookups for the
+configured interval. Validation rejects invalid credentials, unsupported owners, and
+unavailable provider calls.
 
 ```ts
 function createApiKeyValidator(options?: ApiKeyValidatorOptions): ApiKeyValidator;
@@ -3947,6 +4337,9 @@ function createFeedbackSinkFromEnv(env?: NodeJS.ProcessEnv, options?: Omit<GitHu
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
 
+Creates an issue-backed feedback sink that reuses recent issue references for duplicate
+payloads. Submission rejects if installation authentication or issue creation fails.
+
 ```ts
 function createGitHubFeedbackSink(options: GitHubFeedbackSinkOptions): GitHubFeedbackSink;
 ```
@@ -3956,6 +4349,9 @@ function createGitHubFeedbackSink(options: GitHubFeedbackSinkOptions): GitHubFee
 ### `createGitHubFeedbackSinkFromAppEnvFile`
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
+
+Loads app credentials from the configured environment file and builds the GitHub issue
+sink. Configuration errors reject before submission.
 
 ```ts
 function createGitHubFeedbackSinkFromAppEnvFile(appEnvPath: string, options?: Omit<GitHubFeedbackSinkOptions, "config">): Promise<GitHubFeedbackSink>;
@@ -4011,6 +4407,9 @@ function createLiveWorldOsmCache(options: LiveWorldOsmCacheOptions): WorldOsmCac
 
 [Source](../../../packages/spellkave-mcp/src/feedback.ts)
 
+Creates an in-process sink that captures feedback and returns a reference for each
+submission. Clearing it discards captured feedback and restarts the default sequence.
+
 ```ts
 function createMemoryFeedbackSink(options?: CreateMemoryFeedbackSinkOptions): MemoryFeedbackSink;
 ```
@@ -4020,6 +4419,10 @@ function createMemoryFeedbackSink(options?: CreateMemoryFeedbackSinkOptions): Me
 ### `createPlayerJwtVerifier`
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
+
+Creates the player resource verifier bound to its issuer and audience. Verification
+rejects invalid or revoked credentials and reports signing-key infrastructure failures
+separately.
 
 ```ts
 function createPlayerJwtVerifier(config: PlayerResourceServerConfig): PlayerJwtVerifier;
@@ -4123,6 +4526,9 @@ function createRemoteMcpRunObserver(options: CreateRemoteMcpRunObserverOptions):
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Builds a gateway observer from the run-event settings, including an in-memory buffer and
+the selected local or OTLP sinks. An invalid recording mode fails during setup.
+
 ```ts
 function createRemoteMcpRunObserverFromEnv(options: {
     actorId?: string;
@@ -4139,6 +4545,8 @@ function createRemoteMcpRunObserverFromEnv(options: {
 ### `createRequestCorrelationId`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Creates a UUID for linking logs, tool calls, and other evidence from a request.
 
 ```ts
 function createRequestCorrelationId(): string;
@@ -4186,6 +4594,10 @@ function createStaticWorldOsmCache(bySlug: Record<string, WorldOsmSnapshot>): Wo
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-api-keys.ts)
 
+Creates a provider-backed API key management client. Operations reject when the provider
+is unavailable or rejects the request, and creation rejects if the provider omits the
+one-time value.
+
 ```ts
 function createUserApiKeyClient(options?: UserApiKeyClientOptions): UserApiKeyClient;
 ```
@@ -4195,6 +4607,10 @@ function createUserApiKeyClient(options?: UserApiKeyClientOptions): UserApiKeyCl
 ### `createUserManagementTokenVerifier`
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-management-token.ts)
+
+Creates a verifier for User Management sessions. Rejects invalid client identifiers at
+construction and rejects invalid credentials or unavailable signing keys during
+verification.
 
 ```ts
 function createUserManagementTokenVerifier(options: UserManagementTokenVerifierOptions): UserManagementTokenVerifier;
@@ -4206,6 +4622,9 @@ function createUserManagementTokenVerifier(options: UserManagementTokenVerifierO
 
 [Source](../../../packages/spellkave-mcp/src/identity/logout-cutoff.ts)
 
+Creates a cached reader for the subject's most recent sign-out time. Rejects empty
+provider credentials and logs provider errors while retaining the last known value.
+
 ```ts
 function createWorkosLogoutCutoff(options: WorkosLogoutCutoffOptions): LogoutCutoff;
 ```
@@ -4216,6 +4635,9 @@ function createWorkosLogoutCutoff(options: WorkosLogoutCutoffOptions): LogoutCut
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Returns the bearer token scoped to the current authorized request, or undefined outside
+that scope.
+
 ```ts
 function currentRemoteMcpAccessToken(): string | undefined;
 ```
@@ -4225,6 +4647,9 @@ function currentRemoteMcpAccessToken(): string | undefined;
 ### `currentRemoteMcpCorrelationId`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Returns the current request correlation ID or generates a fresh ID when no request
+context is active.
 
 ```ts
 function currentRemoteMcpCorrelationId(): string;
@@ -4248,6 +4673,9 @@ function currentRemoteMcpRequestSubject(): string | undefined;
 
 [Source](../../../packages/spellkave-mcp/src/identity/jwt.ts)
 
+Decodes JWT header, claims, and signature for subsequent verification. Rejects malformed
+tokens and performs no authentication.
+
 ```ts
 function decodeJwtUnverified(token: string): {
     header: Record<string, unknown>;
@@ -4263,6 +4691,8 @@ function decodeJwtUnverified(token: string): {
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
 
+Returns the package-relative directory used for map font assets by default.
+
 ```ts
 function defaultFontsRoot(): string;
 ```
@@ -4272,6 +4702,8 @@ function defaultFontsRoot(): string;
 ### `defaultMapsDemoPath`
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
+
+Returns the package's bundled map demonstration HTML path.
 
 ```ts
 function defaultMapsDemoPath(): string;
@@ -4283,6 +4715,9 @@ function defaultMapsDemoPath(): string;
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Returns the environment override for event JSONL or the default gateway path beneath the
+user's state directory.
+
 ```ts
 function defaultMcpRunEventsPath(env?: NodeJS.ProcessEnv): string;
 ```
@@ -4292,6 +4727,9 @@ function defaultMcpRunEventsPath(env?: NodeJS.ProcessEnv): string;
 ### `defaultMcpStatusPath`
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
+
+Returns the environment override for the status snapshot or the default gateway path
+beneath the user's state directory.
 
 ```ts
 function defaultMcpStatusPath(env?: NodeJS.ProcessEnv): string;
@@ -4331,6 +4769,8 @@ function defaultMustGatherContext(input: {
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
 
+Returns the location of the per-player record that holds the latest refresh state.
+
 ```ts
 function defaultRuntimePath(player: string): string;
 ```
@@ -4340,6 +4780,9 @@ function defaultRuntimePath(player: string): string;
 ### `defaultSeedPath`
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
+
+Returns the location of the per-player provisioning record used before a runtime record
+exists.
 
 ```ts
 function defaultSeedPath(player: string): string;
@@ -4417,6 +4860,9 @@ function emitOnCurrentRemoteMcpRun(type: AgentRunEventType, data?: Record<string
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Adds a version and timestamp before giving the operation record to the sink. Logger
+failures do not affect the request result.
+
 ```ts
 function emitPlayerMcpOperationLog(logger: PlayerMcpOperationLogger, event: PlayerMcpOperationLog, now?: () => Date): void;
 ```
@@ -4449,6 +4895,8 @@ function extractBearerToken(request: Request): string | undefined;
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
 
+Returns a feedback label plus world and seat labels when those identities are known.
+
 ```ts
 function feedbackIssueLabels(feedback: FeedbackSubmission): string[];
 ```
@@ -4458,6 +4906,9 @@ function feedbackIssueLabels(feedback: FeedbackSubmission): string[];
 ### `fetchJwks`
 
 [Source](../../../packages/spellkave-mcp/src/identity/jwt.ts)
+
+Fetches the configured signing key set. Reports transport, HTTP, invalid JSON, and empty
+key set failures as issuer infrastructure errors.
 
 ```ts
 function fetchJwks(jwksUri: string): Promise<JsonWebKeyWithKid[]>;
@@ -4496,6 +4947,9 @@ function handleSpellkaveFeedback(args: unknown, client: PlayerSessionClient, opt
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
 
+Serves map metadata, tiles, and static assets for a recognized world route. Returns HTTP
+errors for unknown slugs, unsupported methods, and unavailable resources.
+
 ```ts
 function handleWorldTilesRequest(request: Request, parsed: WorldTilesPath, options: WorldTilesHandlerOptions): Promise<Response>;
 ```
@@ -4518,6 +4972,9 @@ function hashTranscriptSubject(subject: string): string;
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-router.ts)
 
+Joins primary identity bindings to current actor bodies, omitting bindings with no
+matching principal. Returns seats newest first, with actor ID breaking ties.
+
 ```ts
 function heldSeatsFromRows(bindings: readonly {
     actor_id: string | number;
@@ -4534,6 +4991,9 @@ function heldSeatsFromRows(bindings: readonly {
 ### `isApiKeyCredential`
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
+
+Reports whether the authenticated request used an API key according to the credential
+kind attached by the verifier.
 
 ```ts
 function isApiKeyCredential(authInfo: AuthInfo): boolean;
@@ -4609,6 +5069,9 @@ Re-exported from `@types/node`.
 
 [Source](../../../packages/spellkave-mcp/src/identity/api-key-auth.ts)
 
+Returns a non-cacheable forbidden response for account operations that require an
+interactive access token.
+
 ```ts
 function jwtRequiredResponse(description?: string): Response;
 ```
@@ -4618,6 +5081,9 @@ function jwtRequiredResponse(description?: string): Response;
 ### `loadGitHubFeedbackAppConfig`
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
+
+Loads the repository and app configuration and reads the referenced private key. Rejects
+unreadable files, missing settings, or a key without a PEM marker.
 
 ```ts
 function loadGitHubFeedbackAppConfig(appEnvPath: string): Promise<GitHubFeedbackAppConfig>;
@@ -4629,6 +5095,10 @@ function loadGitHubFeedbackAppConfig(appEnvPath: string): Promise<GitHubFeedback
 
 [Source](../../../packages/spellkave-mcp/src/runtime.ts)
 
+Parses gateway environment settings and validates them against the selected deployment
+policy. Throws for missing required values or incompatible origins, listeners, or
+upstream settings.
+
 ```ts
 function loadPlayerMcpRuntimeConfig(env?: NodeJS.ProcessEnv): PlayerMcpRuntimeConfig;
 ```
@@ -4638,6 +5108,9 @@ function loadPlayerMcpRuntimeConfig(env?: NodeJS.ProcessEnv): PlayerMcpRuntimeCo
 ### `loadWorldCatalog`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
+
+Reads a JSON catalog from disk and validates its contents. Filesystem, JSON, and catalog
+validation errors propagate.
 
 ```ts
 function loadWorldCatalog(path: string): WorldCatalog;
@@ -4671,6 +5144,9 @@ function manifestOf(cache: WorldTilesCache): ExportManifest;
 ### `mcpResourceUrl`
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
+
+Returns the protected MCP resource URL at the canonical origin. Invalid origin URLs
+throw.
 
 ```ts
 function mcpResourceUrl(canonicalOrigin: string): string;
@@ -4717,6 +5193,9 @@ function mintGitHubAppJwt(appId: string, privateKeyPem: string, nowSec?: number)
 
 [Source](../../../packages/spellkave-mcp/src/github-feedback-sink.ts)
 
+Authenticates as the configured GitHub App installation and returns its access token.
+Rejects failed requests and responses with no usable token.
+
 ```ts
 function mintInstallationToken(config: GitHubFeedbackAppConfig, options?: {
     fetch?: typeof fetch;
@@ -4730,6 +5209,10 @@ function mintInstallationToken(config: GitHubFeedbackAppConfig, options?: {
 ### `mintMachineAccessToken`
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
+
+Uses the current runtime record or the provisioned seed to refresh a player's access
+token. Persists the refreshed runtime record before returning and rejects when no usable
+record is available.
 
 ```ts
 function mintMachineAccessToken(options: {
@@ -4745,6 +5228,9 @@ function mintMachineAccessToken(options: {
 ### `normalizeForwardedHost`
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
+
+Normalizes a single forwarded host for configured host comparison and returns undefined
+for unsupported host forms.
 
 ```ts
 function normalizeForwardedHost(value: string): string | undefined;
@@ -4810,6 +5296,9 @@ function parseAppEnvFile(content: string): Record<string, string>;
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
 
+Splits an asset URL suffix into its module and relative asset path. Returns null when
+either part is missing.
+
 ```ts
 function parseAssetUrlPath(assetPath: string): {
     module: string;
@@ -4835,6 +5324,9 @@ function parseLogoutAfter(value: unknown): number | undefined;
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
 
+Validates the required string fields in a persisted machine-user record and normalizes
+its issuer. Throws for incomplete or invalid records.
+
 ```ts
 function parseMachineUserRecord(value: unknown): MachineUserRecord;
 ```
@@ -4858,6 +5350,10 @@ function parseSeatClaim(verifiedToken: string): SeatClaim | "invalid" | undefine
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
 
+Validates the catalog envelope and required world fields, preserving other fields.
+Defaults missing members to an empty list, missing join policy to invite, and missing
+paused state to false.
+
 ```ts
 function parseWorldCatalog(raw: unknown): WorldCatalog;
 ```
@@ -4867,6 +5363,9 @@ function parseWorldCatalog(raw: unknown): WorldCatalog;
 ### `parseWorldTilesPath`
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
+
+Recognizes supported world tile and asset paths and extracts their parameters. Returns
+null for unmatched paths or unsupported tile coordinates.
 
 ```ts
 function parseWorldTilesPath(pathname: string): WorldTilesPath | null;
@@ -4917,6 +5416,8 @@ function playerMcpServerInfo(env?: NodeJS.ProcessEnv): {
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
 
+Projects the canonical player contracts into MCP tool metadata and input schemas.
+
 ```ts
 const playerMcpToolDescriptors: {
     name: string;
@@ -4962,6 +5463,9 @@ function probeWorldSeat(url: string, db: string, token: string, actorId?: string
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
 
+Returns OAuth resource discovery data including the MCP audience, trusted issuer, and
+advertised scopes.
+
 ```ts
 function protectedResourceMetadata(config: PlayerResourceServerConfig): Record<string, unknown>;
 ```
@@ -4972,6 +5476,8 @@ function protectedResourceMetadata(config: PlayerResourceServerConfig): Record<s
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
 
+Returns the canonical endpoint URL advertised for resource metadata.
+
 ```ts
 function protectedResourceMetadataUrl(canonicalOrigin: string): string;
 ```
@@ -4981,6 +5487,9 @@ function protectedResourceMetadataUrl(canonicalOrigin: string): string;
 ### `publicDocsMcpToolDescriptors`
 
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
+
+Projects the public documentation tool for clients without a bound character or author
+grant.
 
 ```ts
 const publicDocsMcpToolDescriptors: {
@@ -4997,6 +5506,8 @@ const publicDocsMcpToolDescriptors: {
 
 [Source](../../../packages/spellkave-mcp/src/transcript.ts)
 
+Returns the slugs of catalog worlds marked public for transcript recording and reads.
+
 ```ts
 function publicWorldSlugs(catalog: WorldCatalog): Set<string>;
 ```
@@ -5006,6 +5517,9 @@ function publicWorldSlugs(catalog: WorldCatalog): Set<string>;
 ### `rateLimitedResponse`
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
+
+Creates a non-cacheable 429 response with the rounded retry delay in its error and
+Retry-After header.
 
 ```ts
 function rateLimitedResponse(retryAfterSeconds: number): Response;
@@ -5017,6 +5531,9 @@ function rateLimitedResponse(retryAfterSeconds: number): Response;
 
 [Source](../../../packages/spellkave-mcp/src/runtime.ts)
 
+Reads and trims a secret from a regular file. Rejects files without mode 0600, missing
+paths, and empty values.
+
 ```ts
 function readMode600Secret(path: string, name: string): Promise<string>;
 ```
@@ -5026,6 +5543,9 @@ function readMode600Secret(path: string, name: string): Promise<string>;
 ### `readRecordFile`
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
+
+Reads and validates a stored machine-user record. Returns undefined for unreadable files
+or invalid JSON and records.
 
 ```ts
 function readRecordFile(path: string): MachineUserRecord | undefined;
@@ -5050,6 +5570,9 @@ function readWorldSeat(snap: SnapshotDb, actorId?: string, options?: {
 ### `redactClaims`
 
 [Source](../../../packages/spellkave-mcp/src/identity/jwt.ts)
+
+Selects the claims used in validation diagnostics and shortens the subject to its
+prefix.
 
 ```ts
 function redactClaims(payload: Record<string, unknown>): Record<string, unknown>;
@@ -5086,6 +5609,10 @@ function redactString(input: string): string;
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
 
+Exchanges a machine-user refresh token with AuthKit and returns an access token and any
+rotated refresh record. Rejects provider failures, missing access tokens, and issuer
+mismatches.
+
 ```ts
 function refreshAccessToken(record: MachineUserRecord, options?: {
     fetchImpl?: typeof fetch;
@@ -5098,6 +5625,9 @@ function refreshAccessToken(record: MachineUserRecord, options?: {
 ### `requestBodyTooLarge`
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
+
+Checks declared and received request body size against a positive byte limit. Reads a
+clone so the accepted request body is still available to the handler.
 
 ```ts
 function requestBodyTooLarge(request: Request, maxBodyBytes: number): Promise<boolean>;
@@ -5207,6 +5737,9 @@ onProbeError?: (world: CatalogWorld, error: unknown) => void): Promise<WorldRout
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
 
+Handles the resource server's metadata discovery requests on either supported path.
+Returns undefined for other paths and a method error for methods outside GET and HEAD.
+
 ```ts
 function resourceServerFetch(config: PlayerResourceServerConfig, request: Request): Response | undefined;
 ```
@@ -5231,6 +5764,9 @@ function rolesFromAuthInfo(authInfo: {
 ### `runningWorlds`
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
+
+Returns only catalog entries marked running, which are always candidates for a seat
+probe.
 
 ```ts
 function runningWorlds(catalog: WorldCatalog): CatalogWorld[];
@@ -5266,6 +5802,9 @@ function satelliteArchivePath(worldAssetsRoot: string | undefined, slug: string)
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
 
+Writes a catalog with mode 0600 and renames it into place. Attempts to clean up its
+temporary file if writing fails.
+
 ```ts
 function saveWorldCatalog(path: string, catalog: WorldCatalog): void;
 ```
@@ -5287,6 +5826,9 @@ function seatSessionKey(subject: string, claim: SeatClaim | undefined): string;
 ### `snapshotFromExport`
 
 [Source](../../../packages/spellkave-mcp/src/osm-model.ts)
+
+Wraps an existing world export as a timestamped OSM snapshot. The tick defaults to the
+export's manifest tick.
 
 ```ts
 function snapshotFromExport(result: ReturnType<typeof exportWorld>, tick?: number): WorldOsmSnapshot;
@@ -5310,6 +5852,10 @@ function splitTileLayers(doc: OsmDocument, geojson: GeoJsonFeatureCollection, ba
 
 [Source](../../../packages/spellkave-mcp/src/runtime.ts)
 
+Loads the world catalog, attaches the gateway, and starts the configured HTTP listener.
+Returns a runtime handle once the server is listening, or rejects if setup or binding
+fails.
+
 ```ts
 function startPlayerMcpRuntime(config?: PlayerMcpRuntimeConfig): Promise<RunningPlayerMcpRuntime>;
 ```
@@ -5319,6 +5865,8 @@ function startPlayerMcpRuntime(config?: PlayerMcpRuntimeConfig): Promise<Running
 ### `tilesPreflightResponse`
 
 [Source](../../../packages/spellkave-mcp/src/tiles.ts)
+
+Returns the empty, non-cacheable response for a map route CORS preflight.
 
 ```ts
 function tilesPreflightResponse(request: Request): Response;
@@ -5340,6 +5888,8 @@ function tokenUnavailableResponse(description: string): Response;
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
 
+Creates a non-cacheable invalid-token response with the canonical bearer challenge.
+
 ```ts
 function unauthorizedResponse(canonicalOrigin: string, description: string): Response;
 ```
@@ -5349,6 +5899,9 @@ function unauthorizedResponse(canonicalOrigin: string, description: string): Res
 ### `userManagementIssuer`
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-management-token.ts)
+
+Derives the expected User Management issuer for a client at the selected provider
+origin.
 
 ```ts
 function userManagementIssuer(clientId: string, apiBaseUrl?: string): string;
@@ -5360,6 +5913,8 @@ function userManagementIssuer(clientId: string, apiBaseUrl?: string): string;
 
 [Source](../../../packages/spellkave-mcp/src/identity/user-management-token.ts)
 
+Derives the signing-key endpoint for the configured User Management client.
+
 ```ts
 function userManagementJwksUri(clientId: string, apiBaseUrl?: string): string;
 ```
@@ -5369,6 +5924,9 @@ function userManagementJwksUri(clientId: string, apiBaseUrl?: string): string;
 ### `validateFixedWindowLimit`
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
+
+Checks a named rate limit for a positive request count and a window of at least one
+second. Throws on an invalid setting.
 
 ```ts
 function validateFixedWindowLimit(name: string, limit: FixedWindowLimit): void;
@@ -5392,6 +5950,9 @@ function validateMapLibreStyle(style: unknown): string[];
 
 [Source](../../../packages/spellkave-mcp/src/identity/security.ts)
 
+Checks that per-subject concurrency and queue settings are safe integers. Throws for
+concurrency below one or negative queue depth or wait.
+
 ```ts
 function validateSubjectConcurrencyLimits(limits: SubjectConcurrencyLimits): void;
 ```
@@ -5411,6 +5972,9 @@ function vectorLayerFields(cache: WorldTilesCache): TileLayerFields[];
 ### `verifyAccessToken`
 
 [Source](../../../packages/spellkave-mcp/src/identity/jwt.ts)
+
+Validates a token's signature and applicable identity claims against the verifier
+configuration. Returns its claims on success and rejects invalid credentials.
 
 ```ts
 function verifyAccessToken(token: string, options: {
@@ -5457,6 +6021,8 @@ function withRemoteMcpAccessToken<T>(token: string, operation: () => T): T;
 
 [Source](../../../packages/spellkave-mcp/src/observability.ts)
 
+Runs an asynchronous operation with a correlation ID that its nested work can read.
+
 ```ts
 function withRemoteMcpRequestContext<T>(correlationId: string, operation: () => Promise<T>): Promise<T>;
 ```
@@ -5492,6 +6058,9 @@ function worldAssetsLoaded(worldAssetsRoot: string | undefined, slug: string): b
 
 [Source](../../../packages/spellkave-mcp/src/identity/world-identity.ts)
 
+Extracts the issuer and subject used to derive a world identity from a token. Throws for
+malformed JWTs or missing claims; callers must authenticate tokens separately.
+
 ```ts
 function worldIdentityFromAccessToken(token: string): WorldIdentity;
 ```
@@ -5522,6 +6091,9 @@ function worldsToProbeForSeat(catalog: WorldCatalog, sub: string): CatalogWorld[
 
 [Source](../../../packages/spellkave-mcp/src/identity/refresh-auth.ts)
 
+Replaces a runtime record through a temporary file using mode 0600. Filesystem failures
+propagate to the caller.
+
 ```ts
 function writeRecordFile(path: string, record: MachineUserRecord): void;
 ```
@@ -5531,6 +6103,9 @@ function writeRecordFile(path: string, record: MachineUserRecord): void;
 ### `wwwAuthenticate`
 
 [Source](../../../packages/spellkave-mcp/src/identity/resource-server.ts)
+
+Formats the bearer challenge with the protected-resource metadata URL for the canonical
+origin.
 
 ```ts
 function wwwAuthenticate(canonicalOrigin: string): string;
