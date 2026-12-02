@@ -1,3 +1,4 @@
+import { feedbackAppSettings } from "./program-config.ts";
 /**
  * GitHub Issues FeedbackSink (sk-rax8.6).
  *
@@ -171,10 +172,10 @@ export async function loadGitHubFeedbackAppConfig(
 		throw new FeedbackSinkError(`feedback App env unreadable at ${basename(appEnvPath)}`, cause);
 	}
 	const env = parseAppEnvFile(content);
-	const repo = (env.GITHUB_REPO ?? "").trim();
-	const appId = (env.APP_ID ?? "").trim();
-	const installationId = (env.APP_INSTALLATION_ID ?? "").trim();
-	const keyFile = (env.APP_PRIVATE_KEY_FILE ?? "").trim();
+	const repo = (env[feedbackAppSettings.repository.name] ?? "").trim();
+	const appId = (env[feedbackAppSettings.appId.name] ?? "").trim();
+	const installationId = (env[feedbackAppSettings.installationId.name] ?? "").trim();
+	const keyFile = (env[feedbackAppSettings.privateKeyFile.name] ?? "").trim();
 	if (repo === "" || !repo.includes("/")) {
 		throw new FeedbackSinkError("feedback App env missing GITHUB_REPO=owner/name");
 	}

@@ -1,3 +1,4 @@
+import { programRoutes } from "./program-routes.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type NodeMcpRequestHandler, toNodeHandler } from "@modelcontextprotocol/node";
 import {
@@ -166,7 +167,7 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 				(worldApi !== null ? undefined : originValidationResponse(request, allowedOriginHostnames));
 			if (rejected !== undefined) return rejected;
 
-			if (pathname === "/healthz") {
+			if (pathname === programRoutes.health.path) {
 				if (request.method !== "GET") return new Response("Method not allowed.", { status: 405 });
 				return healthResponse(options.readiness);
 			}
@@ -190,7 +191,7 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 					catalogHasSlug,
 				});
 			}
-			if (pathname !== "/mcp") return new Response("Not found.", { status: 404 });
+			if (pathname !== programRoutes.mcp.path) return new Response("Not found.", { status: 404 });
 			if (request.method === "POST") {
 				if (!isJsonContentType(request.headers.get("content-type"))) {
 					return jsonRpcError(415, -32_600, "Content-Type must be application/json.");

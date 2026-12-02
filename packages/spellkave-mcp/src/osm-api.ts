@@ -1,3 +1,4 @@
+import { isOverpassPath, worldApiPathPattern } from "./program-routes.ts";
 /**
  * OSM API 0.6 read subset under `/w/<slug>/api/0.6/` (ADR-0123 / sk-adr8.13).
  *
@@ -27,15 +28,14 @@ import {
 export const OSM_API_GENERATOR = "Spellkave OSM API 0.6";
 
 /** Path: `/w/<slug>/api/0.6/...` or `/w/<slug>/api/interpreter`. */
-const WORLD_API_PATH = /^\/w\/([a-z][a-z0-9-]{0,63})\/api(?:\/0\.6(\/.*)?|\/interpreter\/?)$/;
 
 export function parseWorldApiPath(
 	pathname: string,
 ): { slug: string; kind: "osm06" | "interpreter"; rest: string } | null {
-	const match = WORLD_API_PATH.exec(pathname);
+	const match = worldApiPathPattern.exec(pathname);
 	if (match === null) return null;
 	const slug = match[1] ?? "";
-	if (pathname.includes("/api/interpreter")) {
+	if (isOverpassPath(pathname)) {
 		return { slug, kind: "interpreter", rest: "" };
 	}
 	return { slug, kind: "osm06", rest: match[2] ?? "/" };

@@ -1,3 +1,5 @@
+import { worldTilesPathPattern } from "./program-routes.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 /**
  * MVT tiles + TileJSON + backdrops.json + MapLibre style + asset/font routes
  * under `/w/<slug>/…` (ADR-0123 D-2 sidecar, bead sk-adr8.14).
@@ -22,10 +24,6 @@ import {
 
 import type { TilesModelStore } from "./osm-model.ts";
 
-/** `/w/<slug>/…` path parser. */
-const WORLD_PATH =
-	/^\/w\/([a-z][a-z0-9-]{0,63})(?:\/(tiles\.json|backdrops\.json|style\.json|satellite\.pmtiles|maps-demo|tiles\/(\d+)\/(\d+)\/(\d+)\.(?:pbf|mvt)|assets\/(.+)|fonts\/(.+)))?$/;
-
 export type WorldTilesPath =
 	| { kind: "root"; slug: string }
 	| { kind: "tiles_json"; slug: string }
@@ -45,7 +43,7 @@ export function parseWorldTilesPath(pathname: string): WorldTilesPath | null {
 	} catch {
 		/* keep raw */
 	}
-	const match = WORLD_PATH.exec(decoded);
+	const match = worldTilesPathPattern.exec(decoded);
 	if (!match) return null;
 	const slug = match[1]!;
 	const rest = match[2];
@@ -252,7 +250,7 @@ function packageDir(): string {
 
 /** Loaded-bundle art overlay (`SPELLKAVE_MCP_WORLD_ASSETS_ROOT/<slug>/`). */
 export function defaultWorldAssetsRoot(): string | undefined {
-	const fromEnv = process.env.SPELLKAVE_MCP_WORLD_ASSETS_ROOT?.trim();
+	const fromEnv = process.env[gatewayEnvironment.worldAssets.name]?.trim();
 	return fromEnv === undefined || fromEnv === "" ? undefined : fromEnv;
 }
 

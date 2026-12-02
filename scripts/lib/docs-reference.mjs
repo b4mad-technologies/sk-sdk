@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { githubSlug } from "./docs-links.mjs";
+import { binaryReference, programDetails } from "./docs-program-reference.mjs";
 import { sdkNpmPackages } from "./sdk-npm-packages.mjs";
 
 // Every generated page names the sources it is rendered from. The comment is
@@ -190,7 +191,9 @@ export function referencePages(root) {
   const declarations = exportDeclarations(program);
   const pages = new Map();
   const packages = [];
-  for (const manifest of manifests.filter(({ name }) => published.has(name))) {
+  const programs = [];
+  for (const manifest of manifests.filter(({ name }) => published.has(name) || Object.hasOwn(programDetails, name))) {
+    const details = programDetails[manifest.name];
     const name = manifest.name.split("/").at(-1);
     const file = `${name}.md`;
     const links = [];
@@ -206,19 +209,27 @@ export function referencePages(root) {
       links.push(`- [\`${entry.specifier}\`](${entryFile})`);
     }
     pages.set(`docs/reference/${file}`, [
-      `# ${manifest.name} API reference`, "",
-      generated(`the export map in ${manifest.directory}/package.json`), "",
+      `# ${manifest.name} ${details ? "program" : "API"} reference`, "",
+      generated(details
+        ? `${manifest.directory}/package.json and its bin launchers${details.sources}`
+        : `the export map in ${manifest.directory}/package.json`), "",
       "[Reference index](index.md)", "",
+      ...(details ? [
+        "## Binaries", "",
+        "| Command | Launcher | Purpose |", "| --- | --- | --- |",
+        ...binaryReference(root, manifest), "",
+        ...details.lines,
+      ] : []),
       "## Entry points", "", ...links, "",
     ].join("\n"));
-    packages.push(`- [\`${manifest.name}\`](${file})`);
+    (details ? programs : packages).push(`- [\`${manifest.name}\`](${file})`);
   }
 
   pages.set("docs/reference/index.md", [
     "# SDK reference", "",
     generated("scripts/lib/sdk-npm-packages.mjs, the package export maps, and the reference page list in scripts/lib/docs-reference.mjs"), "",
     "## Packages on npm", "", ...packages, "",
-    "- [sk command and flag reference](cli/commands.md)", "",
+    "## Programs", "", ...programs, "",
     "## Contracts and compatibility", "",
     "- [Schemas](contracts.md)",
     "- [Contract field sources](contract-fields.md)",
@@ -328,11 +339,12 @@ export function packagesPage(root, pages) {
   const table = manifests.map((manifest) => {
     const { name, directory } = manifest;
     const readme = pages.has(`${directory}/README.md`) ? `[\`${name}\`](../../${directory}/README.md)` : `\`${name}\``;
-    const reference = published.has(name) ? `[yes](${short(name)}.md)` : "no";
+    const onNpm = published.has(name) ? "yes" : "no";
+    const reference = published.has(name) || Object.hasOwn(programDetails, name) ? `[Reference](${short(name)}.md)` : "—";
     const reach = direct.has(name) ? `direct \`${manifest.dependencies[bindings]}\`` : via(name) ? "indirect" : "—";
     const commands = Object.keys(typeof manifest.bin === "string" ? { [short(name)]: 1 } : manifest.bin ?? {});
     const guides = [...pages].filter((file) => file.startsWith(directory + "/") && file !== `${directory}/README.md`).length;
-    return `| ${readme} | ${reference} | ${reach} | ${list(runtime.get(name))} | ${list(users.get(name).sort())} | ${list(needs(manifest, "devDependencies"))} | ${commands.map((command) => `\`${command}\``).join(", ") || "—"} | ${guides} |`;
+    return `| ${readme} | ${onNpm} | ${reference} | ${reach} | ${list(runtime.get(name))} | ${list(users.get(name).sort())} | ${list(needs(manifest, "devDependencies"))} | ${commands.map((command) => `\`${command}\``).join(", ") || "—"} | ${guides} |`;
   });
 
   const exportsTable = manifests.map(({ name, exports }) =>
@@ -346,8 +358,8 @@ export function packagesPage(root, pages) {
     ...graph, "",
     "## Workspace packages", "",
     "`Bindings` says whether a change to `@spellkave/bindings` reaches the package through its own dependency (`direct`) or through a workspace package it needs (`indirect`). `Guides` counts the Markdown pages of the package besides its README.", "",
-    "| Package | On npm, API reference | Bindings | Needs | Needed by | Needs for tests | Commands | Guides |",
-    "| --- | --- | --- | --- | --- | --- | --- | ---: |",
+    "| Package | On npm | Reference | Bindings | Needs | Needed by | Needs for tests | Commands | Guides |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | ---: |",
     ...table, "",
     "## Export keys", "",
     "| Package | Export keys |", "| --- | --- |", ...exportsTable, "",

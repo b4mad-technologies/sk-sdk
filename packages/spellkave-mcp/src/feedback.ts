@@ -1,3 +1,4 @@
+import { gatewayEnvironment } from "./program-config.ts";
 import { createHash } from "node:crypto";
 
 import type { CallToolResult } from "@modelcontextprotocol/server";
@@ -106,7 +107,7 @@ export async function createFeedbackSinkFromEnv(
 	env: NodeJS.ProcessEnv = process.env,
 	options: Omit<GitHubFeedbackSinkOptions, "config"> = {},
 ): Promise<FeedbackSink> {
-	const appEnvPath = env.SPELLKAVE_FEEDBACK_APP_ENV?.trim() ?? "";
+	const appEnvPath = env[gatewayEnvironment.feedbackApp.name]?.trim() ?? "";
 	if (appEnvPath === "") return createMemoryFeedbackSink();
 	return createGitHubFeedbackSinkFromAppEnvFile(appEnvPath, options);
 }
