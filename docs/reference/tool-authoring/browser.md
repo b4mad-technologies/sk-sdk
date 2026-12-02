@@ -406,6 +406,9 @@ interface ApplyBundleCall {
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-definition-tables.ts)
 
+Identifies the initial-definition tables consulted when separating definition-seeded
+rows from live additions.
+
 ```ts
 type ApplysetDefinitionTable = (typeof APPLYSET_DEFINITION_TABLES)[number];
 ```
@@ -459,6 +462,9 @@ interface ApplysetPort {
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
 
+Represents one author tool bound to a host context for execution through its parameter
+schema.
+
 ```ts
 type AuthorFacingBoundTool = BoundTool<AuthorFacingToolDefinition["parameters"], unknown>;
 ```
@@ -468,6 +474,8 @@ type AuthorFacingBoundTool = BoundTool<AuthorFacingToolDefinition["parameters"],
 ### `AuthorFacingToolDefinition`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+
+Represents an author tool's unbound executable definition in the canonical registry.
 
 ```ts
 type AuthorFacingToolDefinition = (typeof authorFacingToolDefinitions)[number];
@@ -541,6 +549,9 @@ interface AuthorTarget {
 
 [Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
 
+Reports whether a manifest batch was accepted and any diagnostic detail. Local targets
+can also return the applyset created with a new root.
+
 ```ts
 interface AuthorTargetApplyResult {
     ok: boolean;
@@ -555,6 +566,8 @@ interface AuthorTargetApplyResult {
 ### `AuthorTargetLookupFilter`
 
 [Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+
+Limits target lookup to rows owned by a selected bundle.
 
 ```ts
 interface AuthorTargetLookupFilter {
@@ -579,6 +592,9 @@ type AuthorTargetRef = AuthorTarget | (() => AuthorTarget | undefined);
 ### `AuthorTargetRemoveResult`
 
 [Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+
+Reports the outcome of an entity removal and counts of rows pruned from the root and
+staged workspace when available.
 
 ```ts
 interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
@@ -702,6 +718,8 @@ interface AuthorToolContext {
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
 
+Wraps structured author tool details with the content blocks handed to a tool consumer.
+
 ```ts
 type AuthorToolResult<T> = ToolResult<T>;
 ```
@@ -711,6 +729,9 @@ type AuthorToolResult<T> = ToolResult<T>;
 ### `AuthorWorkspace`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+
+Supplies the scratch TOML storage used by authoring tools. Reading yields null before
+the first write, and a successful write returns the host's location descriptor.
 
 ```ts
 interface AuthorWorkspace {
@@ -733,6 +754,9 @@ interface AuthorWorkspace {
 ### `AuthoringFacetStep`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+
+Identifies one step in the documented authoring flow, from orientation through
+validation and apply.
 
 ```ts
 type AuthoringFacetStep = (typeof AUTHORING_FACET_STEPS)[number];
@@ -792,6 +816,9 @@ const CAN_I_TOOL = "spellkave_can_i";
 
 [Source](../../../packages/spellkave-tool-authoring/src/can-i-tools.ts)
 
+Supplies authored entity resolution and a live manipulation probe to the tool. A missing
+authored key is represented by null.
+
 ```ts
 interface CanIPort {
     resolveAuthoredEntity(key: string): Promise<string | null>;
@@ -810,6 +837,9 @@ interface CanIPort {
 
 [Source](../../../packages/spellkave-tool-authoring/src/can-i-tools.ts)
 
+Distinguishes refusal of the caller's authority from a completed manipulation probe
+verdict.
+
 ```ts
 type CanIProbeAnswer = {
     kind: "refused_caller";
@@ -825,6 +855,8 @@ type CanIProbeAnswer = {
 
 [Source](../../../packages/spellkave-tool-authoring/src/can-i-tools.ts)
 
+Selects the kind and optional identifier of the target sent to the manipulation probe.
+
 ```ts
 interface CanITarget {
     kind: "entity" | "place_node" | "place_edge" | "location" | "world";
@@ -837,6 +869,9 @@ interface CanITarget {
 ### `ConnectedAuthorAnswer`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+
+Identifies the connected caller and publisher scope reported on live authoring
+responses, with a scope note when available.
 
 ```ts
 interface ConnectedAuthorAnswer {
@@ -1081,6 +1116,9 @@ const DOC_OVERSIZE_CHARS = 8000;
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Describes the definition-seeded rows treated as expected when reviewing live additions
+to an entity.
+
 ```ts
 type DefinitionSeeds = {
     states?: string[];
@@ -1232,6 +1270,9 @@ interface DocQueryHit {
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
 
+Bounds documentation search results and optionally filters them to corpus IDs matching
+the supplied path fragments.
+
 ```ts
 interface DocQueryOptions {
     /** Optional corpus-id filter (substring match). Narrows the packaged set. */
@@ -1331,6 +1372,8 @@ const EXPLORATION_ARGUMENT_REASONS: ReadonlySet<string>;
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
 
+Sets the maximum serialized result size the exploration engine targets.
+
 ```ts
 const EXPLORATION_BYTE_LIMIT = 16384;
 ```
@@ -1340,6 +1383,8 @@ const EXPLORATION_BYTE_LIMIT = 16384;
 ### `EXPLORATION_EXAMINED_ROW_LIMIT`
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration-manifest.ts)
+
+Caps the number of source rows examined per family in the exploration projection.
 
 ```ts
 const EXPLORATION_EXAMINED_ROW_LIMIT = 50000;
@@ -1351,6 +1396,8 @@ const EXPLORATION_EXAMINED_ROW_LIMIT = 50000;
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration-manifest.ts)
 
+Lists the declared manifest families that can contribute to the exploration projection.
+
 ```ts
 const EXPLORATION_MANIFEST_KINDS: string[];
 ```
@@ -1360,6 +1407,8 @@ const EXPLORATION_MANIFEST_KINDS: string[];
 ### `EXPLORATION_PAGE_LIMIT`
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+
+Caps the number of items an exploration page may return.
 
 ```ts
 const EXPLORATION_PAGE_LIMIT = 20;
@@ -1395,6 +1444,9 @@ const EXPORT_MANIFEST_TOOL = "spellkave_export";
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
 
+Identifies one projected row within its collection and kind, with a bundle when
+ownership is available.
+
 ```ts
 interface ExplorationIdentity {
     collection: ExplorationCollection;
@@ -1410,6 +1462,8 @@ interface ExplorationIdentity {
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
 
+Loads a snapshot for the requested exploration source before a query can be resolved.
+
 ```ts
 interface ExplorationPort {
     snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
@@ -1421,6 +1475,9 @@ interface ExplorationPort {
 ### `ExplorationRelation`
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+
+Connects two projected identities and identifies the query route through which callers
+can traverse the relationship.
 
 ```ts
 interface ExplorationRelation {
@@ -1438,6 +1495,9 @@ interface ExplorationRelation {
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
 
+Adds display text, tags, scalar fields, and context references to a projected
+exploration identity.
+
 ```ts
 interface ExplorationRow extends ExplorationIdentity {
     label?: string;
@@ -1453,6 +1513,9 @@ interface ExplorationRow extends ExplorationIdentity {
 ### `ExplorationSnapshot`
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+
+Supplies the admitted source, rows, relations, and declared schema needed to answer
+exploration queries, including coverage when a family has no visible matches.
 
 ```ts
 interface ExplorationSnapshot {
@@ -1505,6 +1568,9 @@ class ExplorationSourceError extends Error {
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Carries exported grant TOML, its source world and expiry receipt, and digests for
+detecting modifications before restore.
+
 ```ts
 interface GrantArtifact {
     format: "spellkave-grants/v1";
@@ -1530,6 +1596,9 @@ interface GrantArtifact {
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Describes a role and extent observed in the caller's grant inventory, including whether
+the caller can bind it and whether expansion coverage is complete.
+
 ```ts
 interface GrantExtent {
     role: string;
@@ -1546,6 +1615,9 @@ interface GrantExtent {
 ### `GrantSnapshot`
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+
+Captures the caller's grant inventory and visible bindings together with the world
+instance and observed tick.
 
 ```ts
 interface GrantSnapshot {
@@ -1568,6 +1640,9 @@ interface GrantSnapshot {
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Supplies caller-authenticated grant reads and apply, with optional handover and artifact
+writing operations.
+
 ```ts
 interface GrantsPort {
     prepareHandOver?(bindingId: string): Promise<import("./hand-over-tools").HandOverPreview | undefined>;
@@ -1587,6 +1662,9 @@ interface GrantsPort {
 
 [Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
 
+Supplies the desired holder and the preview's expected binding state together with the
+request ID used to reconcile retries.
+
 ```ts
 type HandOverInput = Static<typeof HAND_OVER_ROLE_PARAMS>;
 ```
@@ -1596,6 +1674,9 @@ type HandOverInput = Static<typeof HAND_OVER_ROLE_PARAMS>;
 ### `HandOverPreview`
 
 [Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+
+Supplies the current binding and the authority digests, incarnation, revision, and world
+context used to prepare a guarded handover.
 
 ```ts
 interface HandOverPreview {
@@ -1614,6 +1695,9 @@ interface HandOverPreview {
 ### `HandOverReceipt`
 
 [Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+
+Identifies a committed binding transfer by binding, request, and receipt key with any
+additional server fields.
 
 ```ts
 interface HandOverReceipt {
@@ -1641,6 +1725,9 @@ const LINK_PLACES_TOOL = "spellkave_link_places";
 ### `LivePlace`
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+
+Reports a live place node for an entity or actor so pruning can reconstruct its
+placement.
 
 ```ts
 type LivePlace = {
@@ -1686,6 +1773,8 @@ interface ManifestExportRow {
 
 [Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
 
+Represents one schema-shaped row returned by a local or live authoring target lookup.
+
 ```ts
 type ManifestRow = Record<string, unknown>;
 ```
@@ -1710,6 +1799,9 @@ interface MappedDiagnostic extends Diagnostic {
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Projects tracked applyset state about an entity into the expected placement,
+attachments, and equipment used for comparison.
+
 ```ts
 type MemoryEntityView = {
     entityKey: string;
@@ -1731,6 +1823,8 @@ type MemoryEntityView = {
 ### `MemoryEntry`
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+
+Supplies an applyset memory row's kind and key with its owning bundle when available.
 
 ```ts
 type MemoryEntry = {
@@ -1820,6 +1914,9 @@ const QUERY_TOOL = "spellkave_query";
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Returns the matched row, its source, and requested references where supported. The
+workspace takes precedence over an extra source.
+
 ```ts
 interface QueryDetailResult {
     shape: "detail";
@@ -1841,6 +1938,8 @@ interface QueryDetailResult {
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Reports one matched row identity with its bundle and any requested scalar projections.
+
 ```ts
 interface QueryListItem {
     id: string;
@@ -1855,6 +1954,9 @@ interface QueryListItem {
 ### `QueryListResult`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Returns row identities and requested fields for one queried kind. Reports which sources
+contributed to the list.
 
 ```ts
 interface QueryListResult {
@@ -1878,6 +1980,8 @@ interface QueryListResult {
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Reports that a supported detail query found no row for its kind and ID.
+
 ```ts
 interface QueryNotFoundResult {
     shape: "detail";
@@ -1892,6 +1996,9 @@ interface QueryNotFoundResult {
 ### `QueryResult`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Represents the summary, list, detail, and schema outcomes returned by workspace and
+target queries.
 
 ```ts
 type QueryResult = QuerySummaryResult | QueryListResult | QueryDetailResult | QueryNotFoundResult | QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult;
@@ -1951,6 +2058,9 @@ interface QuerySchemaKindResult {
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Reports an unknown schema kind and returns the available kinds to help the caller
+correct it.
+
 ```ts
 interface QuerySchemaNotFoundResult {
     shape: "schema";
@@ -1967,6 +2077,9 @@ interface QuerySchemaNotFoundResult {
 ### `QuerySummaryResult`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Reports bundle IDs and row counts grouped by kind, together with the sources available
+for the query.
 
 ```ts
 interface QuerySummaryResult {
@@ -2011,6 +2124,9 @@ interface RefTagFamily {
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Captures verified grant rows and source, destination, and plan digests used by the
+restore commit.
+
 ```ts
 interface RestorePreview {
     artifact: GrantArtifact;
@@ -2027,6 +2143,9 @@ interface RestorePreview {
 ### `ReviewedScenePlan`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+
+Adds the dependency payloads and optional live source review needed to revalidate a
+rendered scene before staging.
 
 ```ts
 interface ReviewedScenePlan extends ScenePlan {
@@ -2077,6 +2196,9 @@ const STOW_ITEM_TOOL = "spellkave_stow_item";
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
 
+The versioned blueprint and dependency declaration for a scene, with permitted figure
+groups and their default and maximum counts.
+
 ```ts
 interface ScenePackage {
     format: "spellkave-scene/v1";
@@ -2102,6 +2224,9 @@ interface ScenePackage {
 ### `ScenePlan`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+
+Validated setup output with generated IDs, dependency digests, graph and population
+manifests, and a digest over the plan.
 
 ```ts
 interface ScenePlan {
@@ -2135,6 +2260,9 @@ interface ScenePlan {
 ### `SceneReceipt`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+
+Reports the outcomes of graph and population staging, along with generated identities
+and whether the resulting figures were observed.
 
 ```ts
 interface SceneReceipt {
@@ -2171,6 +2299,9 @@ interface SceneReceipt {
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
 
+Carries the caller's admitted scene blueprint snapshot and its digest, bound to the
+endpoint and world instance used for review.
+
 ```ts
 interface SceneSourceSnapshot {
     protocol_version: 1;
@@ -2189,6 +2320,9 @@ interface SceneSourceSnapshot {
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
 
+Values supplied by the caller when placing a scene, including the anchor and optional
+bearing and figure-count overrides.
+
 ```ts
 interface SceneValues {
     anchor_id: string;
@@ -2202,6 +2336,9 @@ interface SceneValues {
 ### `ScenesPort`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+
+Provides scene blueprint source reads and manifest apply on the current caller
+connection.
 
 ```ts
 interface ScenesPort {
@@ -2241,6 +2378,9 @@ type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Iterates one cached table so the world-row reader can work with live handles or test
+arrays.
+
 ```ts
 type SnapshotHandle = {
     iter(): Iterable<unknown>;
@@ -2252,6 +2392,9 @@ type SnapshotHandle = {
 ### `SnapshotLike`
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+
+Exposes the snapshot tables by accessor, with an undefined handle for an unavailable
+table.
 
 ```ts
 type SnapshotLike = Record<string, SnapshotHandle | undefined>;
@@ -2274,6 +2417,9 @@ const TAG_ENTITY_TOOL = "spellkave_tag_entity";
 ### `VerbResult`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Returns an authoring edit's success, row counts, and mapped validation diagnostics. A
+successful update can include the destination written by the host.
 
 ```ts
 interface VerbResult {
@@ -2319,6 +2465,9 @@ const WRITE_ROWS_TOOL = "spellkave_write_rows";
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Identifies whether a world-added row moves with an entity or remains behind when it
+moves.
+
 ```ts
 type WorldAddedHeading = "taken" | "left_behind";
 ```
@@ -2328,6 +2477,9 @@ type WorldAddedHeading = "taken" | "left_behind";
 ### `WorldAddedOnEntity`
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+
+Groups a moved entity's unexpected live rows by what goes with it and what remains
+behind.
 
 ```ts
 type WorldAddedOnEntity = {
@@ -2343,6 +2495,8 @@ type WorldAddedOnEntity = {
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Reports an unexpected live row with the heading under which a move preview groups it.
+
 ```ts
 type WorldAddedRow = WorldRowRef & {
     heading: WorldAddedHeading;
@@ -2354,6 +2508,8 @@ type WorldAddedRow = WorldRowRef & {
 ### `WorldRowRef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+
+Identifies an observed row attached to an entity by its table and normalized key.
 
 ```ts
 type WorldRowRef = {
@@ -2368,6 +2524,9 @@ type WorldRowRef = {
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Groups one live entity's observed rows with the entity and definition IDs needed to
+check expected rows.
+
 ```ts
 type WorldRowsOnEntity = {
     entityId: string;
@@ -2381,6 +2540,9 @@ type WorldRowsOnEntity = {
 ### `WriteRowsExtra`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Adds the written kind, its description support, and any missing-niche-attachment
+warnings to the generic write receipt.
 
 ```ts
 interface WriteRowsExtra {
@@ -2404,6 +2566,9 @@ interface WriteRowsExtra {
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Updates place annotation rows in the workspace and checks that the target graph or node
+exists before applying the annotation.
+
 ```ts
 const annotatePlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -2421,6 +2586,9 @@ const annotatePlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
 ### `attachMapLayerToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Uses the host map capability to validate and stage the layer for an authored graph.
+Returns the workspace write result or rejects when map capability is unavailable.
 
 ```ts
 const attachMapLayerToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -2454,6 +2622,9 @@ const attachMapLayerToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
 ### `authorFacingToolDefinitions`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+
+Orders author execution definitions by the canonical contract registry. Initialization
+fails when a contract has no executable definition.
 
 ```ts
 const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3192,6 +3363,9 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Builds graph, node, and edge rows together in the selected workspace. Rejects an empty
+node set or an edge whose endpoint is not among the declared places.
+
 ```ts
 const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3223,6 +3397,9 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages an actor identity binding and optional capability grants for the resolved actor
+body. Execution rejects references that cannot be resolved.
+
 ```ts
 const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3245,6 +3422,9 @@ const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Adds traversal affordance bindings to existing edge rows, looking for the requested
+directions in the workspace or current target.
+
 ```ts
 const bindEdgeAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     from: import("typebox").TString;
@@ -3262,6 +3442,9 @@ const bindEdgeAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Aut
 ### `canonicalSceneJson`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+
+Format a JSON-compatible value with recursively sorted object keys for stable scene
+hashing. Preserves array order.
 
 ```ts
 function canonicalSceneJson(value: unknown): string;
@@ -3320,6 +3503,9 @@ function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsOnEntity
 ### `compareExplorationKeys`
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+
+Compares ordered key parts by UTF-8 bytes and then tuple length. The query engine uses
+the same order to sort pages and resume cursors.
 
 ```ts
 function compareExplorationKeys(a: readonly string[], b: readonly string[]): number;
@@ -3386,6 +3572,9 @@ function createDocsTool(root?: string): BoundTool<typeof DOCS_PARAMS, AuthorTool
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages a bundle-qualified action and checks that its required capability resolves before
+writing the action and its tags.
+
 ```ts
 const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3417,6 +3606,9 @@ const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
 ### `defineActionVerbToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Builds the authored row group for a manipulation verb and checks its referenced
+definitions before committing the workspace edit.
 
 ```ts
 const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3464,6 +3656,9 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages an affordance and its generated outcome, checking the referenced niche and
+capability and the supplied outcome form.
+
 ```ts
 const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3483,6 +3678,9 @@ const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 ### `defineBehaviorToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Compiles a behavior declaration into manifest rows and reports the workspace write or
+validation result for the resulting behavior chain.
 
 ```ts
 const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3581,6 +3779,9 @@ const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages a bundle declaration, replacing an existing workspace row with the same bundle
+ID.
+
 ```ts
 const defineBundleToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle_id: import("typebox").TString;
@@ -3600,6 +3801,9 @@ const defineBundleToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages a capability definition and its tag rows under the selected bundle and returns
+the write report.
+
 ```ts
 const defineCapabilityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3617,6 +3821,8 @@ const defineCapabilityToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 ### `defineConditionToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Stages a condition definition and its associated remove policies in the selected bundle.
 
 ```ts
 const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3669,6 +3875,8 @@ const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<Author
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages a consequence template and assigns frame write ordinals in the supplied order.
+
 ```ts
 const defineConsequenceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3684,6 +3892,9 @@ const defineConsequenceToolDef: import("./tool-registry.ts").ToolDefinition<Auth
 ### `defineEntityTypeToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Builds a bundle-qualified entity definition and associated seed rows in the current
+authoring workspace.
 
 ```ts
 const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3732,6 +3943,9 @@ const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages a bundle-qualified niche together with its tags and provided attachments,
+validating the target shape of each attachment.
+
 ```ts
 const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3756,6 +3970,9 @@ const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Builds the bundle-qualified resource row and tag rows and returns the workspace write or
+validation result.
+
 ```ts
 const defineResourceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3776,6 +3993,9 @@ const defineResourceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
 ### `defineRollTableToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Builds a roll table and its entry and tag rows together. Rejects a table with no
+entries.
 
 ```ts
 const defineRollTableToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3798,6 +4018,9 @@ const defineRollTableToolDef: import("./tool-registry.ts").ToolDefinition<Author
 ### `defineSessionToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Stages the session definition rows and reports replacement of an existing definition
+with the same authored identity.
 
 ```ts
 const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3830,6 +4053,8 @@ const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
 ### `defineTraceKindToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Stages a trace kind and requested place-node trace rows under the same bundle.
 
 ```ts
 const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3879,6 +4104,9 @@ function docIndex(_root?: string): DocIndexEntry[];
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages an actor's equipment slot assignment after checking that its referenced rows can
+be resolved and the slot can be used.
+
 ```ts
 const equipItemToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3908,6 +4136,9 @@ function equipmentSlotsFromEntries(entries: readonly MemoryEntry[], bundleId?: s
 ### `evalToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Runs the evaluator with the author workspace's manifest context when available and
+returns the structured diagnostic or evaluation result from the DSL engine.
 
 ```ts
 const evalToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3948,6 +4179,9 @@ function explorationDigest(value: unknown): Promise<string>;
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
 
+Encodes a row's collection, kind, bundle, and ID into the stable lookup key used by
+exploration projections.
+
 ```ts
 function explorationIdentityKey(ref: ExplorationIdentity): string;
 ```
@@ -3972,6 +4206,10 @@ function explorationSourceId(source: ExplorationSource): Promise<string>;
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
 
+Runs an exploration query against the requested source and returns a bounded result with
+source identity and coverage. Unavailable readers, invalid input, and stale references
+are returned as structured outcomes.
+
 ```ts
 function explore(port: ExplorationPort | undefined, request: ExploreRequest): Promise<ExplorationResult>;
 ```
@@ -3982,6 +4220,9 @@ function explore(port: ExplorationPort | undefined, request: ExploreRequest): Pr
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Exports visible live grants with their expiry and source instance receipt and can write
+the artifact if the host supplies a writer. Rejects placeholder subjects.
+
 ```ts
 function exportGrants(context: AuthorToolContext, out?: string): Promise<GrantArtifact>;
 ```
@@ -3991,6 +4232,9 @@ function exportGrants(context: AuthorToolContext, out?: string): Promise<GrantAr
 ### `exportGrantsToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+
+Returns the computed grant export as a tool result and delegates optional writing to the
+host artifact port.
 
 ```ts
 const exportGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4006,6 +4250,9 @@ const exportGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolCo
 ### `fetchDoc`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+
+Fetches a packaged document or a selected section by ID. Returns undefined for an
+unknown document and an error with available headings for an unknown section.
 
 ```ts
 function fetchDoc(id: string, opts?: {
@@ -4026,6 +4273,9 @@ function fetchDoc(id: string, opts?: {
 ### `grantRole`
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+
+Creates role bindings in the selected workspace or live world. Whole-world requests
+require a complete live inventory, and results identify the planned binding IDs.
 
 ```ts
 function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
@@ -4056,6 +4306,9 @@ function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
 ### `grantRoleToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+
+Binds the grant contract to workspace or live apply and returns structured binding and
+coverage details.
 
 ```ts
 const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4095,6 +4348,9 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Reads the current connected caller's grant state. Throws if the host lacks the protocol
+port, the module version is unsupported, or caller or world identity is missing.
+
 ```ts
 function grantSnapshot(context: AuthorToolContext): Promise<GrantSnapshot>;
 ```
@@ -4104,6 +4360,10 @@ function grantSnapshot(context: AuthorToolContext): Promise<GrantSnapshot>;
 ### `handOverRole`
 
 [Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+
+Applies a guarded role binding transfer and returns the committed receipt. A retry can
+reconcile a matching receipt, while a conflicting request ID or unconfirmed transfer
+rejects.
 
 ```ts
 function handOverRole(context: AuthorToolContext, input: HandOverInput): Promise<{
@@ -4118,6 +4378,9 @@ function handOverRole(context: AuthorToolContext, input: HandOverInput): Promise
 ### `handOverRoleToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+
+Runs the guarded handover and returns the committed or reconciled receipt as structured
+tool details.
 
 ```ts
 const handOverRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4154,6 +4417,9 @@ const initializeBrowserAuthorTools: typeof loadBrowserAuthorTooling;
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Writes directed edges between existing places and can add the reverse direction.
+Execution rejects identical endpoints and places missing from the workspace.
+
 ```ts
 const linkPlacesToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -4175,6 +4441,8 @@ const linkPlacesToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
 ### `listGrantsToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+
+Wraps the current caller's observed grant inventory and bindings as a tool result.
 
 ```ts
 const listGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4206,6 +4474,9 @@ function loadAuthoringDocs(_root?: string): string;
 ### `mapGraphToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Projects authoring rows into a spatial graph view and hands rendering to the host's map
+capability. Execution rejects hosts without that capability.
 
 ```ts
 const mapGraphToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4269,6 +4540,9 @@ function parseToolReferenceCatalog(body: string): Array<{
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Binds body placement with actor and actor-location rows. Execution returns the authored
+entity keys alongside the workspace write report.
+
 ```ts
 const placeActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -4309,6 +4583,9 @@ const placeActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
 ### `placeEntityToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Binds placement without adding actor rows. Execution returns the authored entity keys
+alongside the workspace write report.
 
 ```ts
 const placeEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4351,6 +4628,9 @@ const placeEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 [Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
 
+Reads a binding as the connected caller and resolves its proposed holder for review.
+Rejects an unavailable binding or a proposed holder who already holds it.
+
 ```ts
 function prepareHandOver(context: AuthorToolContext, bindingId: string, subject: string): Promise<{
     binding_id: string;
@@ -4373,6 +4653,9 @@ function prepareHandOver(context: AuthorToolContext, bindingId: string, subject:
 ### `prepareHandOverToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+
+Wraps a caller's observed binding, proposed holder, and current guard values as the
+handover review tool result.
 
 ```ts
 const prepareHandOverToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4400,6 +4683,9 @@ const prepareHandOverToolDef: import("./tool-registry").ToolDefinition<AuthorToo
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Validates a grant export and prepares a restore for the current destination. Rejects
+modified or expired grants and requires explicit rebasing across world instances.
+
 ```ts
 function previewRestore(context: AuthorToolContext, artifact: GrantArtifact, rebase: boolean): Promise<RestorePreview>;
 ```
@@ -4409,6 +4695,9 @@ function previewRestore(context: AuthorToolContext, artifact: GrantArtifact, reb
 ### `previewScene`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+
+Renders a scene from authored values and dependencies. When a live scene port is
+available, validates the installed source digest and geometry and attaches the review.
 
 ```ts
 function previewScene(context: AuthorToolContext, input: {
@@ -4424,6 +4713,10 @@ function previewScene(context: AuthorToolContext, input: {
 ### `projectExplorationManifest`
 
 [Source](../../../packages/spellkave-tool-authoring/src/exploration-manifest.ts)
+
+Builds an exploration snapshot with searchable rows, declared fields, relationships, and
+coverage from an admitted manifest. Rejects row budget overrides outside the supported
+range.
 
 ```ts
 function projectExplorationManifest(manifest: Record<string, unknown>, identity: Omit<ExplorationSource, "source_epoch" | "coverage" | "projection_version">, options?: {
@@ -4456,6 +4749,9 @@ function queryDocs(query: string, opts?: DocQueryOptions): DocQueryHit[];
 ### `queryToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Binds the query contract to workspace, schema, and exploration reads. The execution body
+rejects incompatible argument combinations before choosing a result shape.
 
 ```ts
 const queryToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4574,6 +4870,10 @@ function renderManifestIncludeRoot(includePaths: readonly string[]): string;
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
 
+Build and validate a deterministic two-phase scene plan from a blueprint, setup values,
+and resolved dependency TOML. Rejects invalid fields, unresolved references, generated
+ID conflicts, and invalid manifests.
+
 ```ts
 function renderScene(input: {
     package: ScenePackage;
@@ -4589,6 +4889,9 @@ function renderScene(input: {
 ### `renderSceneToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+
+Returns a rendered scene plan, including live blueprint review when the host can supply
+it.
 
 ```ts
 const renderSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4669,6 +4972,9 @@ function resolveRefTagValue(manifest: Record<string, unknown>, targetKind: strin
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
 
+Rechecks a reviewed restore's source, plan digest, and destination before applying its
+rows. Throws if either the artifact or the plan changed.
+
 ```ts
 function restoreGrants(context: AuthorToolContext, prepared: RestorePreview): Promise<{
     ok: boolean;
@@ -4681,6 +4987,9 @@ function restoreGrants(context: AuthorToolContext, prepared: RestorePreview): Pr
 ### `revokeRole`
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+
+Applies a retraction for an observed eligible binding against the selected world
+instance. Throws when the binding or the caller's grant authority cannot be confirmed.
 
 ```ts
 function revokeRole(context: AuthorToolContext, id: string): Promise<{
@@ -4695,6 +5004,8 @@ function revokeRole(context: AuthorToolContext, id: string): Promise<{
 ### `revokeRoleToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+
+Runs caller-scoped binding revocation and wraps its apply result for tool consumers.
 
 ```ts
 const revokeRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4748,6 +5059,9 @@ function routeDamageMagnitude(amountExpr: string, damageType: string, opts?: Rou
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
 
+Hash the canonical JSON representation of a scene value using SHA-256. Returns a
+lowercase hexadecimal digest.
+
 ```ts
 function sceneDigest(value: unknown): Promise<string>;
 ```
@@ -4757,6 +5071,9 @@ function sceneDigest(value: unknown): Promise<string>;
 ### `sceneTextDigest`
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+
+Return the lowercase hexadecimal SHA-256 digest of the supplied UTF-8 text. Use it for
+serialized inputs whose exact text is part of the digest.
 
 ```ts
 function sceneTextDigest(value: string): Promise<string>;
@@ -4768,6 +5085,9 @@ function sceneTextDigest(value: string): Promise<string>;
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Extracts expected initial states, capabilities, conditions, containment, and equipment
+from an entity's collected definition rows.
+
 ```ts
 function seedsFromCollected(collected: WorldRowsOnEntity): DefinitionSeeds;
 ```
@@ -4777,6 +5097,9 @@ function seedsFromCollected(collected: WorldRowsOnEntity): DefinitionSeeds;
 ### `setMetadataToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Validates the batch of root, namespace, and attachment edits before writing metadata,
+including repeated targets within the same request.
 
 ```ts
 const setMetadataToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4822,6 +5145,9 @@ const setMetadataToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Stages a movement default for the selected bundle or graph and reports when it replaces
+an earlier workspace row.
+
 ```ts
 const setMovementDefaultToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -4850,6 +5176,8 @@ function snapshotAccessorName(table: string): string;
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
+Wraps arrays of table rows as iterable snapshot handles for a detached read or test.
+
 ```ts
 function snapshotFromTables(tables: Record<string, Record<string, unknown>[]>): SnapshotLike;
 ```
@@ -4873,6 +5201,10 @@ function splitIncludedManifestMetadata(fragmentToml: string): import("./included
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
 
+Revalidates a reviewed scene against the current caller and world instance before
+applying graph and population phases. Returns a receipt that records committed, refused,
+or unknown phase outcomes.
+
 ```ts
 function stageScene(context: AuthorToolContext, input: {
     plan: ReviewedScenePlan;
@@ -4886,6 +5218,9 @@ function stageScene(context: AuthorToolContext, input: {
 
 [Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
 
+Runs the reviewed staging plan against the expected world and wraps the resulting phase
+receipt.
+
 ```ts
 const stageSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
@@ -4898,6 +5233,9 @@ const stageSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolCont
 ### `stowItemToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Stages the authored containment and placement edits for stowing an item. Execution
+validates the involved references before writing.
 
 ```ts
 const stowItemToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4927,6 +5265,9 @@ function stripManifestHeaders(rendered: string): string;
 ### `tagEntityToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Applies the requested tag operation to an entity in the selected bundle. The default add
+operation skips tags already present.
 
 ```ts
 const tagEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4963,6 +5304,10 @@ function validateManifestToml(toml: string, containmentContextJson?: string): Di
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
 
+Removes generated bundle scaffold rows that already resolve in the authoring target
+before applying scratch TOML. Unparseable input and TOML with no redundant scaffolds are
+passed through.
+
 ```ts
 function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): string;
 ```
@@ -4987,6 +5332,9 @@ function worldRowSnapshotAccessors(ownerSubscription: readonly string[]): string
 ### `writeRowsToolDef`
 
 [Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Looks up the manifest schema for a requested row kind before staging its rows. Rejects
+unsupported kinds and empty writes, and reports applicable attachment warnings.
 
 ```ts
 const writeRowsToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
