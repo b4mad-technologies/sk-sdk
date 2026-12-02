@@ -3,21 +3,21 @@
 For SDK integrators on the Spellkave team and in sibling repositories. Use
 this page to inspect the command surface and check which world the CLI
 would use. Start with the workspace CLI on your PATH or use the checkout
-invocation in the [repository README](../../../README.md#build-and-test).
+invocation in the [repository README](../../README.md#build-and-test).
 
 ## Invocation
 
 Place global options before the command. Run `sk help` for command groups
 and `sk help <command>` for one command's syntax. Registry tools accept
 schema-derived flags or a JSON argument object with `--json`. Their
-contracts live in the [tool reference](../../reference/contracts.md).
+contracts live in the [tool reference](../reference/contracts.md).
 
 ## Tasks
 
-1. [Configure the CLI and select a world](cli-connection.md).
-2. [Author content with the CLI](cli-authoring.md).
-3. [Play through a CLI session](cli-player.md).
-4. [Read output and exit codes](cli-output.md).
+1. [Configure the CLI and select a world](configure.md).
+2. [Author content with the CLI](author.md).
+3. [Play through a CLI session](play.md).
+4. [Read output and exit codes](output.md).
 
 AUTHOR commands edit world content. PLAYER commands perceive and act as
 one connected actor. File commands operate on manifests. Run `sk list` to
@@ -35,7 +35,7 @@ To load a plugin installed in another workspace, set
 `SPELLKAVE_PLUGIN_MANIFEST` to that workspace's package.json. Under the
 `sk.plugins` key, list its package name and the root group it mounts.
 Run `sk plugin list` to inspect the loaded groups, then
-`sk help <group> <verb>` for one command. See the [plugin entry point](../../reference/cli-plugin/index.md)
+`sk help <group> <verb>` for one command. See the [plugin entry point](../reference/cli-plugin/index.md)
 for the plugin contract.
 
 ## Prepare and test the CLI in a checkout
@@ -57,7 +57,7 @@ pnpm --filter @spellkave/cli run test:portable /tmp/cli.tar.gz /tmp/cli-proof.js
 
 The optional portable bundle script collects a clean candidate, proof,
 installation steps and checksums for handoff. Its inputs and checks live in
-[the bundle script](../../../packages/spellkave-cli/scripts/bundle-portable.mjs).
+[the bundle script](../../packages/spellkave-cli/scripts/bundle-portable.mjs).
 
 ## Global options reference
 

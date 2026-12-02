@@ -26,41 +26,41 @@ docs/maintainers/player-scoped-map-view.md:mapJpegStep # Historical test helper 
 docs/maintainers/player-scoped-map-view.md:mapStep # Historical test helper discussed in the design.
 
 # Verified CLI and guide vocabulary
-docs/guides/build-tools/world-map.md:textContent # DOM property used to describe rendered SVG.
-docs/guides/build-tools/world-map.md:tspan # SVG element rendered by the map package.
-docs/guides/run-and-test/cli-connection.md:spacetimedb_token # Key in the SpacetimeDB client configuration.
-docs/guides/run-and-test/cli-output.md:skill_path # CLI JSONL record discriminator.
-docs/guides/run-and-test/cli-output.md:timg # CLI image-mode alias for quarter.
-docs/guides/run-and-test/cli-output.md:tool_list # CLI JSONL record discriminator.
-docs/guides/run-and-test/cli-output.md:tool_result # CLI JSONL record discriminator.
-docs/guides/run-and-test/cli-output.md:validate_result # CLI JSONL record discriminator.
-docs/guides/run-and-test/cli-player.md:tool_result # CLI JSONL record discriminator.
-docs/guides/run-and-test/npc-memory.md:By # OpenTelemetry unit for bytes.
-docs/guides/run-and-test/npc-memory.md:cgroup_current_bytes # NPC host cgroup metric.
-docs/guides/run-and-test/npc-memory.md:cgroup_limit_bytes # NPC host cgroup metric.
-docs/guides/run-and-test/npc-memory.md:cgroup_peak_bytes # NPC host cgroup metric.
-docs/guides/run-and-test/npc-memory.md:main_array_buffers_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:main_external_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:main_heap_total_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:main_heap_used_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:process_rss_bytes # NPC host process metric.
-docs/guides/run-and-test/npc-memory.md:worker_array_buffers_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_external_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_heap_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_heap_total_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_memory_sample_age_ms # NPC host worker metric.
-docs/guides/run-and-test/seed.md:seed_result # CLI JSONL record discriminator.
-docs/guides/write-worlds/world-author.md:entity_ids # Manifest metadata key interpreted by the Wasm validator.
-docs/guides/write-worlds/world-author.md:fk_refs # Manifest metadata key interpreted by the Wasm validator.
-docs/guides/write-worlds/world-author.md:inf # TOML literal discussed in metadata validation.
-docs/guides/write-worlds/world-author.md:nan # TOML literal discussed in metadata validation.
-docs/guides/build-tools/world-map.md:display # CSS property used to hide a floor label in SVG.
-docs/guides/run-and-test/npc-memory.md:TypeError # JavaScript error class shown in exporter diagnostics.
+docs/authoring/world-map.md:textContent # DOM property used to describe rendered SVG.
+docs/authoring/world-map.md:tspan # SVG element rendered by the map package.
+docs/cli/configure.md:spacetimedb_token # Key in the SpacetimeDB client configuration.
+docs/cli/output.md:skill_path # CLI JSONL record discriminator.
+docs/cli/output.md:timg # CLI image-mode alias for quarter.
+docs/cli/output.md:tool_list # CLI JSONL record discriminator.
+docs/cli/output.md:tool_result # CLI JSONL record discriminator.
+docs/cli/output.md:validate_result # CLI JSONL record discriminator.
+docs/cli/play.md:tool_result # CLI JSONL record discriminator.
+docs/sdk/npc-memory.md:By # OpenTelemetry unit for bytes.
+docs/sdk/npc-memory.md:cgroup_current_bytes # NPC host cgroup metric.
+docs/sdk/npc-memory.md:cgroup_limit_bytes # NPC host cgroup metric.
+docs/sdk/npc-memory.md:cgroup_peak_bytes # NPC host cgroup metric.
+docs/sdk/npc-memory.md:main_array_buffers_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:main_external_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:main_heap_total_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:main_heap_used_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:process_rss_bytes # NPC host process metric.
+docs/sdk/npc-memory.md:worker_array_buffers_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_external_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_heap_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_heap_total_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_memory_sample_age_ms # NPC host worker metric.
+docs/cli/seed.md:seed_result # CLI JSONL record discriminator.
+docs/authoring/render-manifest.md:entity_ids # Manifest metadata key interpreted by the Wasm validator.
+docs/authoring/render-manifest.md:fk_refs # Manifest metadata key interpreted by the Wasm validator.
+docs/authoring/render-manifest.md:inf # TOML literal discussed in metadata validation.
+docs/authoring/render-manifest.md:nan # TOML literal discussed in metadata validation.
+docs/authoring/world-map.md:display # CSS property used to hide a floor label in SVG.
+docs/sdk/npc-memory.md:TypeError # JavaScript error class shown in exporter diagnostics.
 docs/maintainers/npm-releases.md:moduleResolution # TypeScript compiler option checked for package consumers.
 docs/maintainers/npm-releases.md:skipLibCheck # TypeScript compiler option checked for package consumers.
 
 # Installed guide and player tool vocabulary
-docs/guides/player-and-npc/README.md:window_key # Reaction and intervention listing output emitted by session/player/tools.ts.
+docs/sdk/bind-player-tools.md:window_key # Reaction and intervention listing output emitted by session/player/tools.ts.
 docs/guides/run-and-test/cli-workflows.md:dispatch # Internal operation dispatcher named in the patch command help.
 docs/guides/run-and-test/cli-workflows.md:counts_by_kind # TOON output from the CLI exploration formatter.
 docs/guides/run-and-test/cli-workflows.md:examined_row_bound # Exploration coverage reason, not a request field.

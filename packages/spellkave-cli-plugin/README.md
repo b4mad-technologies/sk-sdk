@@ -15,4 +15,4 @@ export default definePlugin({
 });
 ```
 
-[Generated reference](../../docs/reference/cli-plugin.md) · [Guide](../../docs/guides/run-and-test/cli.md)
+[Generated reference](../../docs/reference/cli-plugin.md) · [Guide](../../docs/cli/commands.md)

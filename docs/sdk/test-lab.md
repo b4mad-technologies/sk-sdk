@@ -19,5 +19,5 @@ export function createTestScene(world: Parameters<typeof scene>[0]) {
 }
 ```
 
-See the [test-lab reference](../../reference/test-lab.md) for connections,
+See the [test-lab reference](../reference/test-lab.md) for connections,
 fixtures and synchronization helpers.

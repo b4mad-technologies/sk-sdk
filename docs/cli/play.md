@@ -11,7 +11,7 @@ Every PLAYER tool call dispatches through a **binding-keyed background
 daemon** (`@spellkave/session`), not a connection `sk` itself holds:
 
 1. `sk` resolves the `(url, db, identity, actor)` binding this invocation
-   needs (see [connection resolution](cli-connection.md#player-connection-resolution)).
+   needs (see [connection resolution](configure.md#player-connection-resolution)).
 2. `sk` calls `ensureDaemon(binding)`: attach to the ONE daemon already
    listening for that exact binding, or spawn one if none is. A stale
    socket file (a crashed daemon's leftover) is detected and unlinked
@@ -64,7 +64,7 @@ The PLAYER session daemon emits `agent-run-events/v1` events for its own
 lifetime — one run per daemon session (spawn through shutdown or idle
 timeout), one `tool_call` event per dispatched `invoke` frame — plus
 reducer-attempt tracing.
-Controlled entirely by `$SPELLKAVE_RUN_EVENTS` (see the [environment table](cli-connection.md#environment-variables-reference));
+Controlled entirely by `$SPELLKAVE_RUN_EVENTS` (see the [environment table](configure.md#environment-variables-reference));
 `sk session list`'s `status` frame reports the active mode for a running
 daemon, so ambient observability configuration is never invisible.
 

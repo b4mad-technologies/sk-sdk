@@ -12,4 +12,4 @@ import { getToolParameters, SPELLKAVE_ORIENT_TOOL } from "@spellkave/tool-contra
 console.log(getToolParameters(SPELLKAVE_ORIENT_TOOL));
 ```
 
-[Generated reference](../../docs/reference/tool-contracts.md) · [Guide](../../docs/guides/build-tools/node-adapters.md)
+[Generated reference](../../docs/reference/tool-contracts.md) · [Guide](../../docs/authoring/node-adapters.md)

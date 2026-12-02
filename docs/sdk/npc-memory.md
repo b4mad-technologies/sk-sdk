@@ -22,7 +22,7 @@ import { sampleHostMemory } from "@spellkave/agent-observability/node";
 console.log(await sampleHostMemory());
 ```
 
-See the [Node observability reference](../../reference/agent-observability/node.md)
+See the [Node observability reference](../reference/agent-observability/node.md)
 for the sampler and exporter APIs.
 
 ## Interpret recorded metrics
@@ -31,8 +31,8 @@ The worker-thread host samples memory independently of gameplay completion.
 Host samples are taken every ten seconds with at most one pending read. A
 failed read omits unavailable cgroup fields; it does not report zero bytes.
 The host stops sampling on close and discards a pending result after close.
-The implementation is [node-memory.ts](../../../packages/spellkave-agent-observability/src/node-memory.ts); lifecycle and projection checks
-are in [node-memory.test.ts](../../../packages/spellkave-agent-observability/src/__tests__/node-memory.test.ts).
+The implementation is [node-memory.ts](../../packages/spellkave-agent-observability/src/node-memory.ts); lifecycle and projection checks
+are in [node-memory.test.ts](../../packages/spellkave-agent-observability/src/__tests__/node-memory.test.ts).
 
 Metrics use the `spellkave.world_actor.` prefix, world/revision resource
 attributes, and bytes (`By`) unless stated otherwise:

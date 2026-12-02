@@ -77,7 +77,7 @@ Exactly one of two mutually exclusive destinations:
   an include stays there. A changed row whose natural key belongs to an include is refused with its
   fragment path; edit that file and validate the bundle before applying.
   Refusal leaves both the root and fragments unchanged. The
-  [session regression tests](../../../packages/spellkave-session/src/player-tools/__tests__/author-target.test.ts)
+  [session regression tests](../../packages/spellkave-session/src/player-tools/__tests__/author-target.test.ts)
   prove this ownership rule across both files.
 - **`--live`** — a one-shot SDK connection, opened for this one `sk`
   invocation and closed once the tool's result is in hand. The PLAYER
@@ -115,7 +115,7 @@ connection.
 For environment-selected connections, resolve the token through the override,
 the credential file for that URL and database, then the SpacetimeDB client
 config. A profile can supply its own credential reference. Inspect the
-[profile API](../../reference/sdk/profiles.md) for credential resolution.
+[profile API](../reference/sdk/profiles.md) for credential resolution.
 
 ## Player connection resolution
 
@@ -169,7 +169,7 @@ name = "SPELLKAVE_TOKEN"
 
 A local-node profile can select a loopback world for this worktree. When its
 name, URL and database match the local-node configuration, the resolver can
-read the local client token. See the [profile API](../../reference/sdk/profiles.md)
+read the local client token. See the [profile API](../reference/sdk/profiles.md)
 for the profile and credential types.
 
 `identity.in_world_self` is passed to PLAYER tools **unchanged** as the

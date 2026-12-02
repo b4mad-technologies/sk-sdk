@@ -12,4 +12,4 @@ import { sampleHostMemory } from "@spellkave/agent-observability/node";
 console.log(await sampleHostMemory());
 ```
 
-[Generated reference](../../docs/reference/agent-observability.md) · [Guide](../../docs/guides/run-and-test/npc-memory.md)
+[Generated reference](../../docs/reference/agent-observability.md) · [Guide](../../docs/sdk/npc-memory.md)

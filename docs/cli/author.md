@@ -7,7 +7,7 @@ your identity can read or apply the content.
 
 AUTHOR tools edit manifest content. File commands such as `sk validate`,
 `sk lint`, `sk patch` and `sk render` take a path. See
-[Installed CLI workflows](cli-workflows.md) for inspecting and validating a
+[Installed CLI workflows](../guides/run-and-test/cli-workflows.md) for inspecting and validating a
 bundle. Run `sk help delta` for offline comparison against dependency roots.
 
 ## Offline rule evaluation bench: `sk eval`
@@ -42,7 +42,7 @@ edit that fragment explicitly. It also refuses surviving rows that place another
 entity, assign ownership to it, or otherwise reference it. Remove its contents or
 revise those references first. A refusal leaves both files unchanged. Persistence
 failures attempt to restore the original bytes and report any restoration error.
-[Local adapter regression tests](../../../packages/spellkave-tool-authoring/src/node/__tests__/remove-entity.test.ts)
+[Local adapter regression tests](../../packages/spellkave-tool-authoring/src/node/__tests__/remove-entity.test.ts)
 cover both write-failure paths.
 
 This command requires a local target and sends nothing to the world. For a root
@@ -57,7 +57,7 @@ other prune admission rules still apply.
 perform the action now, and which check decides. It connects on its own.
 An answered question exits 0, including a refusal. `--expect refused` exits
 2 when the answer differs. No reachable world exits 1. See
-[Can I](../../../packages/spellkave-world-author/docs/can-i.md).
+[Can I](../../packages/spellkave-world-author/docs/can-i.md).
 
 ## Read authored instances: `sk get` / `sk describe`
 
@@ -71,7 +71,7 @@ authored key appears in several bundles.
 A row or listing exits 0, including an empty listing. An unknown or
 out-of-scope key, ambiguous bundle, or unavailable reader exits 2.
 Usage errors and unreachable worlds exit 1. See
-[Reading a world](../../../packages/spellkave-world-author/docs/reading-a-world.md)
+[Reading a world](../../packages/spellkave-world-author/docs/reading-a-world.md)
 for the supported kinds and limits.
 
 ## Applyset diff and apply: `sk diff -k` / `sk apply -k`
@@ -82,7 +82,7 @@ includes with what the world remembers applying from that root (the
 compare a kustomization with the cluster. They are projections of the
 registry tools `spellkave_applyset_diff` and `spellkave_applyset_apply`, so a
 Pi or chat author gets the same result through the tools. Both connect on
-their own (no `--live` needed) through the [author connection](cli-connection.md#author-flush-destinations). `<dir>` is the
+their own (no `--live` needed) through the [author connection](configure.md#author-flush-destinations). `<dir>` is the
 directory holding `manifest.toml` or the root file itself; the root must name
 its applyset (`applyset = "<name>"`). Plain `sk diff <left> <right>` is still
 the offline two-file diff.
@@ -106,7 +106,7 @@ Run the preview first. A diff requires a readable baseline and sends no
 changes. It reports file changes separately from drift in the world. The
 publisher can read the stored applyset; scoped comparisons require readable
 instance data. If a reader is unavailable, choose an authorized connection and
-diff again. For the parameter contracts, see the [tool schemas](../../reference/contracts.md).
+diff again. For the parameter contracts, see the [tool schemas](../reference/contracts.md).
 
 ```sh
 sk diff -k ./world --prune
@@ -136,5 +136,5 @@ hashes, so an unavailable live value cannot produce a field-by-field diff.
 
 Set `SK_EXTERNAL_DIFF` to a comparator if you need a custom view. It receives
 temporary directories containing the live and file row values. See the
-[applyset tool tests](../../../packages/spellkave-tool-authoring/src/__tests__/applyset-tools.test.ts)
+[applyset tool tests](../../packages/spellkave-tool-authoring/src/__tests__/applyset-tools.test.ts)
 for coverage of preview, classification and refusal paths.
