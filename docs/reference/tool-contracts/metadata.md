@@ -41,6 +41,8 @@ const TOOL_CONTRACTS: readonly ToolContract[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Lists the scheduling declarations accepted by a canonical tool contract.
+
 ```ts
 const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ```
@@ -50,6 +52,8 @@ const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ### `TOOL_ROLES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Lists the roles with canonical tool rosters.
 
 ```ts
 const TOOL_ROLES: readonly ["PLAYER", "DM", "AUTHOR"];
@@ -72,6 +76,8 @@ const TOOL_ROLE_ROSTERS: Readonly<Record<"PLAYER" | "DM" | "AUTHOR", readonly st
 ### `ToolCliMetadata`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Supplies positional argument names and worked examples for CLI command projection.
 
 ```ts
 interface ToolCliMetadata {
@@ -103,6 +109,9 @@ interface ToolContract extends Omit<ToolContractData, "parameters"> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Combines a tool's metadata, serialized parameters, admission rules, and roster
+membership as shared contract data.
+
 ```ts
 interface ToolContractData {
     name: string;
@@ -128,6 +137,8 @@ interface ToolContractData {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Declares whether a tool can be presented as parallel or sequential work.
+
 ```ts
 type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 ```
@@ -137,6 +148,8 @@ type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 ### `ToolRole`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Selects the player, DM, or author roster used to present tools to a host.
 
 ```ts
 type ToolRole = (typeof TOOL_ROLES)[number];

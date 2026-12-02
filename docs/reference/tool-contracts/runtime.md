@@ -236,6 +236,9 @@ type DeltaDomain = "scene" | "affordance" | "inventory" | "trace";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Advances the observation cursor and returns changes attributable to the current receipt,
+or null when none can be reported.
+
 ```ts
 interface DeltaTracker {
     diffAndAdvance(options?: DiffAndAdvanceOptions): WorldDeltas | null;
@@ -247,6 +250,9 @@ interface DeltaTracker {
 ### `DiffAndAdvanceOptions`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Controls whether an observation is attributable to the current receipt and whether to
+omit scene removals implied by the receipt's own movement.
 
 ```ts
 interface DiffAndAdvanceOptions {
@@ -265,6 +271,9 @@ interface DiffAndAdvanceOptions {
 ### `DomainDeltaNote`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Reports a bounded list of additions and removals from one world domain and counts
+omitted changes.
 
 ```ts
 interface DomainDeltaNote {
@@ -330,6 +339,9 @@ interface NodeMapPort extends RasterOutputPort {
 ### `NodeToolCapabilities`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+
+Holds the optional Node host ports that tools can request when binding filesystem, map,
+or telemetry operations.
 
 ```ts
 interface NodeToolCapabilities {
@@ -473,6 +485,9 @@ interface SelfResourceSpentEvent {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Reports a self-state value and its prior value, which is null when it was previously
+absent.
+
 ```ts
 interface SelfStateDelta {
     state_id: string;
@@ -583,6 +598,8 @@ const TOOL_CAPABILITY_UNAVAILABLE = "tool_capability_unavailable";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
 
+Describes one invalid input location and validation message in a tool argument error.
+
 ```ts
 interface ToolArgumentIssue {
     path: string;
@@ -611,6 +628,8 @@ class ToolArgumentValidationError extends Error {
 ### `ToolCapabilityUnavailableError`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+
+Identifies a tool and a required capability the selected host does not supply.
 
 ```ts
 class ToolCapabilityUnavailableError extends Error {
@@ -665,6 +684,9 @@ interface ToolExecutionDefinition<TContext, P extends TSchema, TResult, TCapabil
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
 
+Provides the tool contract, host context, capabilities, and call identity to a result
+hook.
+
 ```ts
 interface ToolResultInvocation<TContext, TCapabilities> {
     contract: ToolContract;
@@ -680,6 +702,8 @@ interface ToolResultInvocation<TContext, TCapabilities> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
 
+Accepts a named event with structured payload from a nested tool operation.
+
 ```ts
 interface ToolRunEmitter {
     emit(kind: string, payload: Record<string, unknown>): void;
@@ -691,6 +715,9 @@ interface ToolRunEmitter {
 ### `ToolRuntimeComposition`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+
+Supplies the definitions and host ports for composing tools under a role preset or
+current live authority.
 
 ```ts
 interface ToolRuntimeComposition<TContext, TCapabilities extends object> {
@@ -711,6 +738,9 @@ interface ToolRuntimeComposition<TContext, TCapabilities extends object> {
 ### `ToolRuntimePorts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+
+Supplies the host context and capabilities used when binding a single tool, with
+optional post-execution observation and validation settings.
 
 ```ts
 interface ToolRuntimePorts<TContext, TCapabilities extends object, TResult> {
@@ -736,6 +766,8 @@ interface ToolRuntimePorts<TContext, TCapabilities extends object, TResult> {
 ### `ToolTelemetryPort`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+
+Supplies the emitter factory a host provides to tools that record execution telemetry.
 
 ```ts
 interface ToolTelemetryPort {
@@ -768,6 +800,8 @@ interface TurnTransitionEvent {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Renders a structured world delta into the content format used by the host.
+
 ```ts
 interface WorldDeltaContentPort<TContent> {
     contentFor(deltas: WorldDeltas): TContent;
@@ -779,6 +813,9 @@ interface WorldDeltaContentPort<TContent> {
 ### `WorldDeltaItem`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Pairs an observed item's stable semantic fingerprint with the display name used in a
+delta summary.
 
 ```ts
 interface WorldDeltaItem {
@@ -811,6 +848,9 @@ interface WorldDeltaProjection {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Pairs a world delta tracker with the host's content renderer for attaching observed
+changes to tool results.
+
 ```ts
 interface WorldDeltaResultCoordinator<TContent> extends WorldDeltaContentPort<TContent> {
     tracker: DeltaTracker;
@@ -836,6 +876,9 @@ interface WorldDeltaSource {
 ### `WorldDeltas`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Carries the attributable changes observed in world and self-state domains for one tool
+receipt.
 
 ```ts
 interface WorldDeltas {
@@ -987,6 +1030,8 @@ interface WorldProjectionPort<TSession, TProjection> {
 ### `WorldSelfStateProjection`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Records one visible self-state value in the form compared by the delta tracker.
 
 ```ts
 interface WorldSelfStateProjection {
@@ -1212,6 +1257,9 @@ function shapeConsequences<TResult extends object>(result: TResult, port: WorldE
 ### `truncateSceneNodePathPrefix`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Removes the leading path component from a destination if it matches the current node's
+leading component. Returns the destination unchanged when the prefixes differ.
 
 ```ts
 function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): string;

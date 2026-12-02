@@ -2368,6 +2368,9 @@ type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Types one target-specific update in a metadata write. The authoring execution body
+checks the target-dependent shape before applying a batch.
+
 ```ts
 type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 ```

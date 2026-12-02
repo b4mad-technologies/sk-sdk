@@ -1351,6 +1351,9 @@ interface IncludedManifestMetadata {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Accepts either the synchronous owner snapshot port or the asynchronous caller-scoped
+instance reader.
+
 ```ts
 type InstanceRead = OwnerInstanceRead | ScopedInstanceRead;
 ```
@@ -1862,6 +1865,9 @@ interface OutcomeTemplateRow {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Returns an entity and the observed rows related to its placement and belongings, or a
+structured lookup failure. The container chain records why traversal ended.
+
 ```ts
 type OwnerDescribeAnswer = {
     ok: true;
@@ -1908,6 +1914,9 @@ type OwnerDescribeAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Selects an entity by key for description with an optional bundle disambiguator and
+result limit.
+
 ```ts
 type OwnerDescribeInput = {
     kind: string;
@@ -1922,6 +1931,9 @@ type OwnerDescribeInput = {
 ### `OwnerGetAnswer`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Returns a row or listing with scope and observation metadata, or a structured error for
+a missing key, ambiguous match, or unavailable reader.
 
 ```ts
 type OwnerGetAnswer = {
@@ -1949,6 +1961,9 @@ type OwnerGetAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Selects a table and optionally a key, bundle, pattern, field projection, or result limit
+for an instance lookup.
+
 ```ts
 type OwnerGetInput = {
     kind: string;
@@ -1965,6 +1980,8 @@ type OwnerGetInput = {
 ### `OwnerInstanceRead`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Provides synchronous get and describe operations over an available owner snapshot.
 
 ```ts
 interface OwnerInstanceRead {

@@ -492,6 +492,9 @@ const AUTHOR_PLACE_TOOL = "spellkave_author_place";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates one existing capability and its optional source or extent when staging an
+actor binding.
+
 ```ts
 const BIND_ACTOR_CAPABILITY_PARAMS: Type.TObject<{
     capability_id: Type.TString;
@@ -626,6 +629,9 @@ const COMMUNICATE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates a condition's event subscription along with the optional DSL filter used to
+select matching events.
+
 ```ts
 const CONDITION_HOOK_PARAMS: Type.TObject<{
     event_kind: Type.TString;
@@ -639,6 +645,9 @@ const CONDITION_HOOK_PARAMS: Type.TObject<{
 ### `CONTROL_TOKEN_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Validates the control generation and actor and body references attached to a world
+instance for a guarded dispatch.
 
 ```ts
 const CONTROL_TOKEN_PARAMS: Type.TObject<{
@@ -654,6 +663,8 @@ const CONTROL_TOKEN_PARAMS: Type.TObject<{
 ### `COST_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Specifies a resource pool and the amount charged by a behavior cast.
 
 ```ts
 const COST_PARAMS: Type.TObject<{
@@ -725,6 +736,9 @@ const DEFINE_ACTION_TOOL = "spellkave_define_action";
 ### `DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Supplies one outcome path's optional effect reference and authored writes when defining
+a complete action verb.
 
 ```ts
 const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS: Type.TObject<{
@@ -1343,6 +1357,9 @@ const DEFINE_TRACE_KIND_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the existing place node reference used to seed a trace while defining its
+kind.
+
 ```ts
 const DEFINE_TRACE_KIND_PLACE_PARAMS: Type.TObject<{
     node: Type.TString;
@@ -1475,6 +1492,9 @@ const DOC_GAP_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the area-of-effect operation used to apply a behavior effect to actors inside
+a declared shape.
+
 ```ts
 const EFFECT_PARAMS: Type.TObject<{
     primitive: Type.TUnion<[Type.TLiteral<"ForEachActorInRadius">]>;
@@ -1542,6 +1562,8 @@ const EFFECT_PARAMS: Type.TObject<{
 ### `END_TURN_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Defines the empty input object for ending the bound actor's turn in its current session.
 
 ```ts
 const END_TURN_PARAMS: Type.TObject<{}>;
@@ -1860,6 +1882,9 @@ const INEXPRESSIBLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the seed fields for granting an existing capability to instances of an entity
+definition.
+
 ```ts
 const INITIAL_CAPABILITY_PARAMS: Type.TObject<{
     capability: Type.TString;
@@ -1874,6 +1899,8 @@ const INITIAL_CAPABILITY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates one condition seeded by an entity definition, with an optional duration.
+
 ```ts
 const INITIAL_CONDITION_PARAMS: Type.TObject<{
     condition: Type.TString;
@@ -1886,6 +1913,8 @@ const INITIAL_CONDITION_PARAMS: Type.TObject<{
 ### `INITIAL_CONTAINMENT_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates a contained child definition seeded when its parent is placed or spawned.
 
 ```ts
 const INITIAL_CONTAINMENT_PARAMS: Type.TObject<{
@@ -1900,6 +1929,9 @@ const INITIAL_CONTAINMENT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the child definition and slot for one equipment seed on a spawned or placed
+parent.
+
 ```ts
 const INITIAL_EQUIPMENT_PARAMS: Type.TObject<{
     equipped_entity_def_id: Type.TString;
@@ -1912,6 +1944,9 @@ const INITIAL_EQUIPMENT_PARAMS: Type.TObject<{
 ### `INITIAL_STATE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates the source fields for seeding one state or resource on instances of an entity
+definition.
 
 ```ts
 const INITIAL_STATE_PARAMS: Type.TObject<{
@@ -2138,6 +2173,9 @@ const MAP_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Supplies a bundle-local modifier template ID and the fields for configuring its
+application and delta.
+
 ```ts
 const MODIFIER_PARAMS: Type.TObject<{
     id: Type.TString;
@@ -2181,6 +2219,8 @@ const MOVE_PARAMS: Type.TObject<{
 ### `NICHE_ATTACHMENT_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Supplies a node or edge reference and attachment options when defining a niche.
 
 ```ts
 const NICHE_ATTACHMENT_PARAMS: Type.TObject<{
@@ -2297,6 +2337,9 @@ const PACE_TIME_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Groups instances placed at a single authored node and carries any per-placement state
+overrides.
+
 ```ts
 const PLACEMENT_PARAMS: Type.TObject<{
     at: Type.TString;
@@ -2343,6 +2386,9 @@ const PLACE_ENTITY_TOOL = "spellkave_place_entity";
 ### `PLACE_NODE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates one node declaration in a place graph, including its qualified ID and optional
+display and geometry fields.
 
 ```ts
 const PLACE_NODE_PARAMS: Type.TObject<{
@@ -2408,6 +2454,8 @@ const PLACE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Selects the default substrate for authoring place nodes that supply no substrate.
+
 ```ts
 const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 ```
@@ -2417,6 +2465,9 @@ const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 ### `PORTABLE_SOURCE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Shares the in-memory manifest source schema between applyset preview and apply. Keeps
+logical include paths and TOML together for hosts without filesystem access.
 
 ```ts
 const PORTABLE_SOURCE_PARAMS: Type.TObject<{
@@ -2523,6 +2574,8 @@ const QUERY_TOOL = "spellkave_query";
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
+Accepts a page size and an opaque continuation cursor for a reaction options listing.
+
 ```ts
 const REACTION_OPTIONS_PARAMS: Type.TObject<{
     limit: Type.TOptional<Type.TNumber>;
@@ -2552,6 +2605,8 @@ const REACT_OPTION_PARAMS: Type.TObject<{
 ### `READ_ONLY_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Enumerates the registered tools classified as read-only by the player schema catalogue.
 
 ```ts
 const READ_ONLY_TOOL_NAMES: readonly ["spellkave_status", "spellkave_events", "spellkave_suggest_next_action", "spellkave_manipulation_context", "spellkave_sense_context", "spellkave_entity_container", "spellkave_observer_knowledge", "spellkave_observer_place_knowledge", "spellkave_observer_trace_knowledge", "spellkave_traces", "spellkave_trace_detail", "spellkave_session_status", "spellkave_reaction_options", "spellkave_intervention_windows", "spellkave_entity_body", "spellkave_actor_principals"];
@@ -2603,6 +2658,9 @@ const REMOVE_ENTITY_TOOL = "spellkave_remove_entity";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Supplies the qualified remove-policy identity and optional fields when defining a
+condition's removal behavior.
+
 ```ts
 const REMOVE_POLICY_PARAMS: Type.TObject<{
     id: Type.TString;
@@ -2645,6 +2703,9 @@ const RENDER_SCENE_TOOL = "spellkave_render_scene";
 ### `RESOURCE_SEED_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Associates a placement's instance state or resource with the initial integer value it
+should receive.
 
 ```ts
 const RESOURCE_SEED_PARAMS: Type.TObject<{
@@ -2702,6 +2763,9 @@ const REVOKE_ROLE_TOOL = "spellkave_revoke_role";
 ### `ROLL_TABLE_ENTRY_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Supplies the drawn reference, optional weight, and per-entry tags for one authored roll
+table entry.
 
 ```ts
 const ROLL_TABLE_ENTRY_PARAMS: Type.TObject<{
@@ -2768,6 +2832,9 @@ const SELF_STATES_PARAMS: Type.TObject<{
 ### `SELF_SUMMARY_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Defines the empty input object for the self-summary tool, which reads the host's current
+actor.
 
 ```ts
 const SELF_SUMMARY_PARAMS: Type.TObject<{}>;
@@ -3007,6 +3074,9 @@ const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
 ### `SHAPE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Selects the area primitive and radius shared by behavior effect schemas. Node balls use
+graph hops and spheres use metres.
 
 ```ts
 const SHAPE_PARAMS: Type.TObject<{
@@ -3513,6 +3583,9 @@ const SPELLKAVE_WITHDRAW_CONTROL_TOOL = "spellkave_withdraw_control";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Supplies the qualified discipline and its fields for authoring how repeated conditions
+stack.
+
 ```ts
 const STACKING_PARAMS: Type.TObject<{
     id: Type.TString;
@@ -3554,6 +3627,9 @@ const STAGE_SCENE_TOOL = "spellkave_stage_scene";
 ### `STATUS_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Defines the empty input object for the player status tool, which resolves its context
+from the host.
 
 ```ts
 const STATUS_PARAMS: Type.TObject<{}>;
@@ -3622,6 +3698,9 @@ type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Types one target-specific update in a metadata write. The authoring execution body
+checks the target-dependent shape before applying a batch.
+
 ```ts
 type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 ```
@@ -3631,6 +3710,8 @@ type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 ### `TAGS_PARAM`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Shares instance tag arguments between actor and entity placement schemas.
 
 ```ts
 const TAGS_PARAM: Type.TArray<Type.TString>;
@@ -3689,6 +3770,9 @@ const TAKE_NPC_CONTROL_PARAMS: Type.TObject<{
 ### `TOOL_SCHEMAS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Indexes player and DM parameter schemas by tool name so the registry can join schemas to
+metadata.
 
 ```ts
 const TOOL_SCHEMAS: {
@@ -3866,6 +3950,8 @@ const TRACE_ENTRIES_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
+Defines the empty input object for requesting wake-up through the host's actor context.
+
 ```ts
 const WAKE_UP_PARAMS: Type.TObject<{}>;
 ```
@@ -3889,6 +3975,9 @@ const WITHDRAW_CONTROL_PARAMS: Type.TObject<{
 ### `WRITE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates a behavior's selected primitive or composition preset before authoring expands
+it into manifest rows.
 
 ```ts
 const WRITE_PARAMS: Type.TObject<{

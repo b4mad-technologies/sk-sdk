@@ -368,6 +368,9 @@ type DeltaDomain = "scene" | "affordance" | "inventory" | "trace";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Advances the observation cursor and returns changes attributable to the current receipt,
+or null when none can be reported.
+
 ```ts
 interface DeltaTracker {
     diffAndAdvance(options?: DiffAndAdvanceOptions): WorldDeltas | null;
@@ -379,6 +382,9 @@ interface DeltaTracker {
 ### `DiffAndAdvanceOptions`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Controls whether an observation is attributable to the current receipt and whether to
+omit scene removals implied by the receipt's own movement.
 
 ```ts
 interface DiffAndAdvanceOptions {
@@ -409,6 +415,9 @@ type DmExtensionToolDefinition = (typeof dmExtensionToolDefinitions)[number];
 ### `DomainDeltaNote`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Reports a bounded list of additions and removals from one world domain and counts
+omitted changes.
 
 ```ts
 interface DomainDeltaNote {
@@ -844,6 +853,9 @@ interface SelfResourceSpentEvent {
 ### `SelfStateDelta`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Reports a self-state value and its prior value, which is null when it was previously
+absent.
 
 ```ts
 interface SelfStateDelta {
@@ -1311,6 +1323,9 @@ interface WorldDeltaSource {
 ### `WorldDeltas`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Carries the attributable changes observed in world and self-state domains for one tool
+receipt.
 
 ```ts
 interface WorldDeltas {
@@ -4245,6 +4260,9 @@ function stableHandle(domain: QueryDomain, id: string): string;
 ### `truncateSceneNodePathPrefix`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Removes the leading path component from a destination if it matches the current node's
+leading component. Returns the destination unchanged when the prefixes differ.
 
 ```ts
 function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): string;

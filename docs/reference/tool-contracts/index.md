@@ -584,6 +584,9 @@ const AUTHOR_TOOL_NAMES: string[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates one existing capability and its optional source or extent when staging an
+actor binding.
+
 ```ts
 const BIND_ACTOR_CAPABILITY_PARAMS: Type.TObject<{
     capability_id: Type.TString;
@@ -718,6 +721,9 @@ const COMMUNICATE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates a condition's event subscription along with the optional DSL filter used to
+select matching events.
+
 ```ts
 const CONDITION_HOOK_PARAMS: Type.TObject<{
     event_kind: Type.TString;
@@ -731,6 +737,9 @@ const CONDITION_HOOK_PARAMS: Type.TObject<{
 ### `CONTROL_TOKEN_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Validates the control generation and actor and body references attached to a world
+instance for a guarded dispatch.
 
 ```ts
 const CONTROL_TOKEN_PARAMS: Type.TObject<{
@@ -746,6 +755,8 @@ const CONTROL_TOKEN_PARAMS: Type.TObject<{
 ### `COST_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Specifies a resource pool and the amount charged by a behavior cast.
 
 ```ts
 const COST_PARAMS: Type.TObject<{
@@ -845,6 +856,9 @@ const DEFINE_ACTION_TOOL = "spellkave_define_action";
 ### `DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Supplies one outcome path's optional effect reference and authored writes when defining
+a complete action verb.
 
 ```ts
 const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS: Type.TObject<{
@@ -1463,6 +1477,9 @@ const DEFINE_TRACE_KIND_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the existing place node reference used to seed a trace while defining its
+kind.
+
 ```ts
 const DEFINE_TRACE_KIND_PLACE_PARAMS: Type.TObject<{
     node: Type.TString;
@@ -1669,6 +1686,9 @@ interface DocsVersionEvidence {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the area-of-effect operation used to apply a behavior effect to actors inside
+a declared shape.
+
 ```ts
 const EFFECT_PARAMS: Type.TObject<{
     primitive: Type.TUnion<[Type.TLiteral<"ForEachActorInRadius">]>;
@@ -1736,6 +1756,8 @@ const EFFECT_PARAMS: Type.TObject<{
 ### `END_TURN_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Defines the empty input object for ending the bound actor's turn in its current session.
 
 ```ts
 const END_TURN_PARAMS: Type.TObject<{}>;
@@ -1907,6 +1929,9 @@ const EXPLORATION_REF: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
+Validates the nested exploration request on the query tool, including the operation,
+source, filters, and continuation fields.
+
 ```ts
 const EXPLORE_PARAMS: Type.TObject<{
     operation: Type.TUnion<[Type.TLiteral<"summary">, Type.TLiteral<"search">, Type.TLiteral<"detail">, Type.TLiteral<"neighbors">, Type.TLiteral<"references">, Type.TLiteral<"field">]>;
@@ -1999,6 +2024,8 @@ const EXPORT_MANIFEST_TOOL = "spellkave_export";
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
+Selects place, definition, or instance rows for an exploration operation.
+
 ```ts
 type ExplorationCollection = Static<typeof collections>;
 ```
@@ -2025,6 +2052,9 @@ interface ExplorationCoverageGroup {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
+Distinguishes usage, in-world, and infrastructure failures for callers handling an
+unsuccessful result.
+
 ```ts
 type ExplorationErrorClass = "usage" | "in_world" | "infra";
 ```
@@ -2034,6 +2064,9 @@ type ExplorationErrorClass = "usage" | "in_world" | "infra";
 ### `ExplorationItem`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
+
+Returns a projected reference with available display text, selected fields, and relation
+context. A truncation entry records fields shortened for the response.
 
 ```ts
 interface ExplorationItem {
@@ -2071,6 +2104,9 @@ interface ExplorationItem {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
+Names an item by kind and ID, with a defining bundle when needed. Use it with the source
+token supplied by the containing response.
+
 ```ts
 type ExplorationRef = Static<typeof EXPLORATION_REF>;
 ```
@@ -2080,6 +2116,9 @@ type ExplorationRef = Static<typeof EXPLORATION_REF>;
 ### `ExplorationResult`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
+
+Carries a source-bound exploration answer with coverage and operation-specific data.
+Failure results report a reason and can include recovery hints.
 
 ```ts
 interface ExplorationResult {
@@ -2220,6 +2259,9 @@ interface ExplorationResult {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
+Reports the source token and whether the reader families required by an operation are
+complete.
+
 ```ts
 interface ExplorationResultSource {
     source: ExplorationSourceKind;
@@ -2239,6 +2281,8 @@ interface ExplorationResultSource {
 ### `ExplorationScalar`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
+
+Represents a value that can be returned from one selected exploration field.
 
 ```ts
 type ExplorationScalar = string | number | boolean | null;
@@ -2275,6 +2319,8 @@ interface ExplorationSource {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
+Selects a live world, scratch workspace, or local target for exploration.
+
 ```ts
 type ExplorationSourceKind = Static<typeof sources>;
 ```
@@ -2284,6 +2330,8 @@ type ExplorationSourceKind = Static<typeof sources>;
 ### `ExploreRequest`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
+
+Selects an exploration operation and its source, filters, and continuation options.
 
 ```ts
 type ExploreRequest = Static<typeof EXPLORE_PARAMS>;
@@ -2405,6 +2453,9 @@ const INEXPRESSIBLE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the seed fields for granting an existing capability to instances of an entity
+definition.
+
 ```ts
 const INITIAL_CAPABILITY_PARAMS: Type.TObject<{
     capability: Type.TString;
@@ -2419,6 +2470,8 @@ const INITIAL_CAPABILITY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates one condition seeded by an entity definition, with an optional duration.
+
 ```ts
 const INITIAL_CONDITION_PARAMS: Type.TObject<{
     condition: Type.TString;
@@ -2431,6 +2484,8 @@ const INITIAL_CONDITION_PARAMS: Type.TObject<{
 ### `INITIAL_CONTAINMENT_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates a contained child definition seeded when its parent is placed or spawned.
 
 ```ts
 const INITIAL_CONTAINMENT_PARAMS: Type.TObject<{
@@ -2445,6 +2500,9 @@ const INITIAL_CONTAINMENT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Validates the child definition and slot for one equipment seed on a spawned or placed
+parent.
+
 ```ts
 const INITIAL_EQUIPMENT_PARAMS: Type.TObject<{
     equipped_entity_def_id: Type.TString;
@@ -2457,6 +2515,9 @@ const INITIAL_EQUIPMENT_PARAMS: Type.TObject<{
 ### `INITIAL_STATE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates the source fields for seeding one state or resource on instances of an entity
+definition.
 
 ```ts
 const INITIAL_STATE_PARAMS: Type.TObject<{
@@ -2521,6 +2582,9 @@ const ITEM_DETAIL_PARAMS: Type.TObject<{
 ### `InstanceRead`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Accepts either the synchronous owner snapshot port or the asynchronous caller-scoped
+instance reader.
 
 ```ts
 type InstanceRead = OwnerInstanceRead | ScopedInstanceRead;
@@ -2596,6 +2660,9 @@ const LIST_GRANTS_TOOL = "spellkave_list_grants";
 ### `LiveToolAuthority`
 
 [Source](../../../packages/spellkave-tool-contracts/src/admission.ts)
+
+Supplies caller capabilities, roles, and body-specific capability sets when computing
+the tools a live host can offer.
 
 ```ts
 interface LiveToolAuthority {
@@ -2715,6 +2782,9 @@ const MAP_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Supplies a bundle-local modifier template ID and the fields for configuring its
+application and delta.
+
 ```ts
 const MODIFIER_PARAMS: Type.TObject<{
     id: Type.TString;
@@ -2758,6 +2828,8 @@ const MOVE_PARAMS: Type.TObject<{
 ### `NICHE_ATTACHMENT_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Supplies a node or edge reference and attachment options when defining a niche.
 
 ```ts
 const NICHE_ATTACHMENT_PARAMS: Type.TObject<{
@@ -2858,6 +2930,9 @@ const ORIENT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Returns an entity and the observed rows related to its placement and belongings, or a
+structured lookup failure. The container chain records why traversal ended.
+
 ```ts
 type OwnerDescribeAnswer = {
     ok: true;
@@ -2904,6 +2979,9 @@ type OwnerDescribeAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Selects an entity by key for description with an optional bundle disambiguator and
+result limit.
+
 ```ts
 type OwnerDescribeInput = {
     kind: string;
@@ -2918,6 +2996,9 @@ type OwnerDescribeInput = {
 ### `OwnerGetAnswer`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Returns a row or listing with scope and observation metadata, or a structured error for
+a missing key, ambiguous match, or unavailable reader.
 
 ```ts
 type OwnerGetAnswer = {
@@ -2945,6 +3026,9 @@ type OwnerGetAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Selects a table and optionally a key, bundle, pattern, field projection, or result limit
+for an instance lookup.
+
 ```ts
 type OwnerGetInput = {
     kind: string;
@@ -2962,6 +3046,8 @@ type OwnerGetInput = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Provides synchronous get and describe operations over an available owner snapshot.
+
 ```ts
 interface OwnerInstanceRead {
     get(input: OwnerGetInput): OwnerGetAnswer;
@@ -2974,6 +3060,8 @@ interface OwnerInstanceRead {
 ### `OwnerInstanceRowKind`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Identifies an instance table supported by the owner and caller-scoped readers.
 
 ```ts
 type OwnerInstanceRowKind = "entities" | "actors" | "actor_spatial_locations" | "actor_capabilities" | "actor_equipment_slots" | "entity_containment" | "entity_tag" | "object_state";
@@ -3011,6 +3099,8 @@ const PERSONA_DOCUMENTATION_VERSION: string;
 
 [Source](../../../packages/spellkave-tool-contracts/src/personas.ts)
 
+Provides generated persona descriptions for the documentary persona lookup.
+
 ```ts
 const PERSONA_MAPPINGS: {
     id: string;
@@ -3026,6 +3116,9 @@ const PERSONA_MAPPINGS: {
 ### `PLACEMENT_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Groups instances placed at a single authored node and carries any per-placement state
+overrides.
 
 ```ts
 const PLACEMENT_PARAMS: Type.TObject<{
@@ -3073,6 +3166,9 @@ const PLACE_ENTITY_TOOL = "spellkave_place_entity";
 ### `PLACE_NODE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates one node declaration in a place graph, including its qualified ID and optional
+display and geometry fields.
 
 ```ts
 const PLACE_NODE_PARAMS: Type.TObject<{
@@ -3138,6 +3234,8 @@ const PLACE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Selects the default substrate for authoring place nodes that supply no substrate.
+
 ```ts
 const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 ```
@@ -3171,6 +3269,9 @@ const PLAYER_TOOL_NAMES: string[];
 ### `PORTABLE_SOURCE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Shares the in-memory manifest source schema between applyset preview and apply. Keeps
+logical include paths and TOML together for hosts without filesystem access.
 
 ```ts
 const PORTABLE_SOURCE_PARAMS: Type.TObject<{
@@ -3289,6 +3390,8 @@ const RAW_TOOL_CONTRACT_DATA: ToolContractDataFile;
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
+Accepts a page size and an opaque continuation cursor for a reaction options listing.
+
 ```ts
 const REACTION_OPTIONS_PARAMS: Type.TObject<{
     limit: Type.TOptional<Type.TNumber>;
@@ -3318,6 +3421,8 @@ const REACT_OPTION_PARAMS: Type.TObject<{
 ### `READ_ONLY_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Enumerates the registered tools classified as read-only by the player schema catalogue.
 
 ```ts
 const READ_ONLY_TOOL_NAMES: readonly ["spellkave_status", "spellkave_events", "spellkave_suggest_next_action", "spellkave_manipulation_context", "spellkave_sense_context", "spellkave_entity_container", "spellkave_observer_knowledge", "spellkave_observer_place_knowledge", "spellkave_observer_trace_knowledge", "spellkave_traces", "spellkave_trace_detail", "spellkave_session_status", "spellkave_reaction_options", "spellkave_intervention_windows", "spellkave_entity_body", "spellkave_actor_principals"];
@@ -3369,6 +3474,9 @@ const REMOVE_ENTITY_TOOL = "spellkave_remove_entity";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Supplies the qualified remove-policy identity and optional fields when defining a
+condition's removal behavior.
+
 ```ts
 const REMOVE_POLICY_PARAMS: Type.TObject<{
     id: Type.TString;
@@ -3411,6 +3519,9 @@ const RENDER_SCENE_TOOL = "spellkave_render_scene";
 ### `RESOURCE_SEED_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Associates a placement's instance state or resource with the initial integer value it
+should receive.
 
 ```ts
 const RESOURCE_SEED_PARAMS: Type.TObject<{
@@ -3468,6 +3579,9 @@ const REVOKE_ROLE_TOOL = "spellkave_revoke_role";
 ### `ROLL_TABLE_ENTRY_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Supplies the drawn reference, optional weight, and per-entry tags for one authored roll
+table entry.
 
 ```ts
 const ROLL_TABLE_ENTRY_PARAMS: Type.TObject<{
@@ -3534,6 +3648,9 @@ const SELF_STATES_PARAMS: Type.TObject<{
 ### `SELF_SUMMARY_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Defines the empty input object for the self-summary tool, which reads the host's current
+actor.
 
 ```ts
 const SELF_SUMMARY_PARAMS: Type.TObject<{}>;
@@ -3773,6 +3890,9 @@ const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
 ### `SHAPE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Selects the area primitive and radius shared by behavior effect schemas. Node balls use
+graph hops and spheres use metres.
 
 ```ts
 const SHAPE_PARAMS: Type.TObject<{
@@ -4279,6 +4399,9 @@ const SPELLKAVE_WITHDRAW_CONTROL_TOOL = "spellkave_withdraw_control";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Supplies the qualified discipline and its fields for authoring how repeated conditions
+stack.
+
 ```ts
 const STACKING_PARAMS: Type.TObject<{
     id: Type.TString;
@@ -4320,6 +4443,9 @@ const STAGE_SCENE_TOOL = "spellkave_stage_scene";
 ### `STATUS_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Defines the empty input object for the player status tool, which resolves its context
+from the host.
 
 ```ts
 const STATUS_PARAMS: Type.TObject<{}>;
@@ -4376,6 +4502,8 @@ const SUGGEST_NEXT_ACTION_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Provides asynchronous get and describe operations over a caller-scoped snapshot.
+
 ```ts
 interface ScopedInstanceRead {
     get(input: OwnerGetInput): Promise<OwnerGetAnswer>;
@@ -4388,6 +4516,9 @@ interface ScopedInstanceRead {
 ### `ScopedReadSource`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Reports a non-publisher read's caller, connection and snapshot epochs, authorized
+scopes, and table coverage.
 
 ```ts
 interface ScopedReadSource {
@@ -4415,6 +4546,9 @@ interface ScopedReadSource {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Carries a plain JSON Schema object when contract parameters are serialized for
+comparison or delivery.
+
 ```ts
 type SerializedToolSchema = Record<string, unknown>;
 ```
@@ -4437,6 +4571,9 @@ type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
+Types one target-specific update in a metadata write. The authoring execution body
+checks the target-dependent shape before applying a batch.
+
 ```ts
 type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 ```
@@ -4446,6 +4583,8 @@ type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 ### `TAGS_PARAM`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Shares instance tag arguments between actor and entity placement schemas.
 
 ```ts
 const TAGS_PARAM: Type.TArray<Type.TString>;
@@ -4517,6 +4656,8 @@ const TOOL_CONTRACTS: readonly ToolContract[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Lists the scheduling declarations accepted by a canonical tool contract.
+
 ```ts
 const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ```
@@ -4526,6 +4667,8 @@ const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ### `TOOL_ROLES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Lists the roles with canonical tool rosters.
 
 ```ts
 const TOOL_ROLES: readonly ["PLAYER", "DM", "AUTHOR"];
@@ -4548,6 +4691,9 @@ const TOOL_ROLE_ROSTERS: Readonly<Record<"PLAYER" | "DM" | "AUTHOR", readonly st
 ### `TOOL_SCHEMAS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Indexes player and DM parameter schemas by tool name so the registry can join schemas to
+metadata.
 
 ```ts
 const TOOL_SCHEMAS: {
@@ -4725,6 +4871,9 @@ const TRACE_ENTRIES_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/admission.ts)
 
+Describes the available capability alternatives and required host ports for discovering
+a tool. Argument gates and limitations can provide additional guidance to callers.
+
 ```ts
 interface ToolAdmission {
     anyOf: readonly CapabilityAlternative[];
@@ -4740,6 +4889,8 @@ interface ToolAdmission {
 ### `ToolCliMetadata`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Supplies positional argument names and worked examples for CLI command projection.
 
 ```ts
 interface ToolCliMetadata {
@@ -4771,6 +4922,9 @@ interface ToolContract extends Omit<ToolContractData, "parameters"> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Combines a tool's metadata, serialized parameters, admission rules, and roster
+membership as shared contract data.
+
 ```ts
 interface ToolContractData {
     name: string;
@@ -4796,6 +4950,9 @@ interface ToolContractData {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Defines the format of the checked-in contract metadata before parameter schemas are
+joined to its tool entries.
+
 ```ts
 interface ToolContractDataFile {
     format: "spellkave-tool-contracts/v1";
@@ -4810,6 +4967,8 @@ interface ToolContractDataFile {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Declares whether a tool can be presented as parallel or sequential work.
+
 ```ts
 type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 ```
@@ -4820,6 +4979,8 @@ type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Selects the player, DM, or author roster used to present tools to a host.
+
 ```ts
 type ToolRole = (typeof TOOL_ROLES)[number];
 ```
@@ -4829,6 +4990,8 @@ type ToolRole = (typeof TOOL_ROLES)[number];
 ### `WAKE_UP_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Defines the empty input object for requesting wake-up through the host's actor context.
 
 ```ts
 const WAKE_UP_PARAMS: Type.TObject<{}>;
@@ -4853,6 +5016,9 @@ const WITHDRAW_CONTROL_PARAMS: Type.TObject<{
 ### `WRITE_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Validates a behavior's selected primitive or composition preset before authoring expands
+it into manifest rows.
 
 ```ts
 const WRITE_PARAMS: Type.TObject<{
@@ -4941,6 +5107,10 @@ const WRITE_ROWS_TOOL = "spellkave_write_rows";
 ### `admitsTool`
 
 [Source](../../../packages/spellkave-tool-contracts/src/admission.ts)
+
+Returns whether a caller satisfies any declared admission alternative and the host
+supplies every required port. Argument-specific authority remains the execution layer's
+responsibility.
 
 ```ts
 function admitsTool(admission: ToolAdmission, authority: LiveToolAuthority, ports: readonly string[]): boolean;
