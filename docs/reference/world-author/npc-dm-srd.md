@@ -20,6 +20,9 @@ Entry point: `packages/spellkave-world-author/src/npc-dm-srd.ts`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-srd.ts)
 
+Carries validated versioned rules tables and their content hash for publish-time
+rederivation.
+
 ```ts
 interface DmSrdData {
     schema_version: 1;

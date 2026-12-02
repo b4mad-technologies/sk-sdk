@@ -24,6 +24,9 @@ Entry point: `packages/spellkave-world-author/src/observation-tokens.browser.ts`
 
 [Source](../../../packages/spellkave-world-author/src/observation-tokens.ts)
 
+Returns the validator's fixed list of allowed observation placeholders through the async
+interface used by player tools.
+
 ```ts
 function observationPlaceholderTokens(): Promise<string[]>;
 ```
@@ -33,6 +36,9 @@ function observationPlaceholderTokens(): Promise<string[]>;
 ### `observationPlaceholderTokens`
 
 [Source](../../../packages/spellkave-world-author/src/observation-tokens.browser.ts)
+
+Initializes the browser validator when needed and returns its allowed observation
+placeholders. Initialization errors reject the promise.
 
 ```ts
 function observationPlaceholderTokens(): Promise<string[]>;

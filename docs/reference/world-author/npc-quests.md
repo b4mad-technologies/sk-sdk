@@ -25,6 +25,9 @@ Entry point: `packages/spellkave-world-author/src/npc-quests.ts`
 
 [Source](../../../packages/spellkave-world-author/src/npc-quests.ts)
 
+Carries the compiled quest artifact together with legacy loader inputs generated from
+the same source.
+
 ```ts
 interface CompiledNpcQuests {
     artifact: NpcQuestArtifact;
@@ -66,6 +69,9 @@ interface NpcQuestArtifact {
 
 [Source](../../../packages/spellkave-world-author/src/npc-quests.ts)
 
+Identifies a quest giver and the actor document and catalog needed to mount its
+configuration.
+
 ```ts
 interface NpcQuestMount {
     actor_key: string;
@@ -82,6 +88,9 @@ interface NpcQuestMount {
 ### `NpcQuestReferenceDiagnostic`
 
 [Source](../../../packages/spellkave-world-author/src/npc-quests.ts)
+
+Reports an unresolved quest reference, distinguishing an error from a declared known
+missing reference.
 
 ```ts
 interface NpcQuestReferenceDiagnostic {

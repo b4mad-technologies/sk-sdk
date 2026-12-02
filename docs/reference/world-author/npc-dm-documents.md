@@ -110,6 +110,8 @@ Entry point: `packages/spellkave-world-author/src/npc-dm-documents.ts`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Declares a role binding and the extent to which its authority applies.
+
 ```ts
 interface DmBinding {
     binding_id: string;
@@ -125,6 +127,9 @@ interface DmBinding {
 ### `DmDutyAbilityState`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Associates an ability and its accepted aliases with the state where its observed value
+is read.
 
 ```ts
 interface DmDutyAbilityState {
@@ -173,6 +178,9 @@ interface DmDutyAdvancement {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Records a class feature tag for a level and the capability definitions still missing for
+that tag.
+
 ```ts
 interface DmDutyAdvancementTag {
     level: number;
@@ -186,6 +194,9 @@ interface DmDutyAdvancementTag {
 ### `DmDutyBond`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Connects the companion and bonding item to the states, condition, and actions used to
+record a bond.
 
 ```ts
 interface DmDutyBond {
@@ -206,6 +217,9 @@ interface DmDutyBond {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Defines a feature choice quota, eligible capabilities, and guidance for initial and
+revised choices.
+
 ```ts
 interface DmDutyChoiceGroup {
     choiceGroup: string;
@@ -223,6 +237,9 @@ interface DmDutyChoiceGroup {
 ### `DmDutyClass`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Associates a class selection with its entity definition, sheet and advancement actions,
+and character creation choices.
 
 ```ts
 interface DmDutyClass {
@@ -242,6 +259,9 @@ interface DmDutyClass {
 ### `DmDutyClassCatalog`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Describes the skill, feature, spell, and equipment selections offered when creating a
+character of one class.
 
 ```ts
 interface DmDutyClassCatalog {
@@ -297,6 +317,9 @@ interface DmDutyCompanions {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Groups the actions, states, choices, and dialogue used during character creation. The
+kit type distinguishes the authored item lists from the reduced published kit data.
+
 ```ts
 interface DmDutyCreation<K> {
     open_seat_action_id: string;
@@ -334,6 +357,8 @@ interface DmDutyCreation<K> {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies the empty-list text and separators for formatting lists of choices in dialogue.
+
 ```ts
 interface DmDutyCreationListVocabulary {
     empty: string;
@@ -348,6 +373,8 @@ interface DmDutyCreationListVocabulary {
 ### `DmDutyCreationMenuLabels`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Supplies the display labels used to present the available menus during guided creation.
 
 ```ts
 interface DmDutyCreationMenuLabels {
@@ -370,6 +397,9 @@ interface DmDutyCreationMenuLabels {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies the phrases used to name missing creation choices when summarizing draft
+progress.
+
 ```ts
 interface DmDutyCreationMissingPhrases {
     class: string;
@@ -386,6 +416,9 @@ interface DmDutyCreationMissingPhrases {
 ### `DmDutyCreationPresentationTemplates`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Supplies text patterns for option lists, page continuations, draft adoption,
+confirmation, and remaining choices.
 
 ```ts
 interface DmDutyCreationPresentationTemplates {
@@ -408,6 +441,9 @@ interface DmDutyCreationPresentationTemplates {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Collects creation menu labels, list syntax, progress phrases, and spoken aliases used by
+guided dialogue.
+
 ```ts
 interface DmDutyCreationPresentationVocabulary {
     menu_labels: DmDutyCreationMenuLabels;
@@ -426,6 +462,8 @@ interface DmDutyCreationPresentationVocabulary {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Lists the alternate spoken names recognized for the draft's text fields.
+
 ```ts
 interface DmDutyCreationTextFieldAliases {
     name: string[];
@@ -439,6 +477,9 @@ interface DmDutyCreationTextFieldAliases {
 ### `DmDutyDialog`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Maps dialogue state and numeric menu or prompt selectors to the actions that emit speech
+and process choices.
 
 ```ts
 interface DmDutyDialog {
@@ -460,6 +501,9 @@ interface DmDutyDialog {
 ### `DmDutyDocument`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Published duty configuration with references and hashes tying it to the quest catalog
+and presentation documents. Published kits carry only runtime data.
 
 ```ts
 interface DmDutyDocument {
@@ -493,6 +537,9 @@ interface DmDutyDocument {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Describes one lettered equipment choice and whether it uses a tool proficiency, with the
+available item options.
+
 ```ts
 interface DmDutyEquipmentMenu {
     letter: string;
@@ -507,6 +554,9 @@ interface DmDutyEquipmentMenu {
 ### `DmDutyEquipmentOption`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Names an item definition offered during creation and the optional proficiency capability
+that accompanies it.
 
 ```ts
 interface DmDutyEquipmentOption {
@@ -535,6 +585,9 @@ interface DmDutyGuide {
 ### `DmDutyGuideStep`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Defines a question in the guided creation flow, with its input or choices and optional
+rules for when it appears.
 
 ```ts
 interface DmDutyGuideStep {
@@ -571,6 +624,9 @@ interface DmDutyGuideStep {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Maps class, species, and background selections to their respective identification
+actions.
+
 ```ts
 interface DmDutyIdentify {
     class_action_id: string;
@@ -584,6 +640,9 @@ interface DmDutyIdentify {
 ### `DmDutyInitiative`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Defines the binding, action, and session definition for calling initiative, with tags
+and capabilities used to identify participants and triggers.
 
 ```ts
 interface DmDutyInitiative {
@@ -604,6 +663,9 @@ interface DmDutyInitiative {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Defines a selectable class kit with both the runtime action and the item list omitted
+from the compiled duty document.
+
 ```ts
 interface DmDutyJobKit {
     class_slug: string;
@@ -619,6 +681,9 @@ interface DmDutyJobKit {
 ### `DmDutyKillXp`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Names the death condition and experience states used by the kill watch, plus its spend
+and award actions.
 
 ```ts
 interface DmDutyKillXp {
@@ -637,6 +702,9 @@ interface DmDutyKillXp {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Associates the text shown for a class kit choice with the item definition that
+implements it.
+
 ```ts
 interface DmDutyKitChoice {
     source_text: string;
@@ -649,6 +717,9 @@ interface DmDutyKitChoice {
 ### `DmDutyKitItem`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Supplies an item definition and quantity inside an authored kit, with optional parent
+and equipment slot placement.
 
 ```ts
 interface DmDutyKitItem {
@@ -665,6 +736,8 @@ interface DmDutyKitItem {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Presents lettered starting kit choices alongside the source wording for those choices.
+
 ```ts
 interface DmDutyKitMenu {
     options: DmDutyKitOption[];
@@ -678,6 +751,9 @@ interface DmDutyKitMenu {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Labels one starting kit choice with the selector used by the creation menu and the text
+the player sees.
+
 ```ts
 interface DmDutyKitOption {
     letter: string;
@@ -690,6 +766,9 @@ interface DmDutyKitOption {
 ### `DmDutyLayerTopology`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Declares layer order and the relationship between companion offers and the quest board,
+including which layers suppress companion offers.
 
 ```ts
 interface DmDutyLayerTopology {
@@ -705,6 +784,9 @@ interface DmDutyLayerTopology {
 ### `DmDutyLimits`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Supplies the point-buy bounds and budget plus length limits for character creation text
+fields.
 
 ```ts
 interface DmDutyLimits {
@@ -759,6 +841,9 @@ interface DmDutyMenuTokens {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Declares the trace, token, condition, and state vocabulary used to interpret
+observations during guided creation.
+
 ```ts
 interface DmDutyObservationVocabulary {
     class_tag_prefix: string;
@@ -781,6 +866,9 @@ interface DmDutyObservationVocabulary {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Connects a species or background selection token to its identity tag and authored
+definition.
+
 ```ts
 interface DmDutyOrigin {
     slug: string;
@@ -796,6 +884,9 @@ interface DmDutyOrigin {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Collects the per-field state and actions used while ability scores or creation text
+await an answer.
+
 ```ts
 interface DmDutyPending {
     scores: DmDutyPendingField;
@@ -810,6 +901,9 @@ interface DmDutyPending {
 ### `DmDutyPendingField`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Associates a pending condition with actions that open and close entry for one creation
+field.
 
 ```ts
 interface DmDutyPendingField {
@@ -840,6 +934,8 @@ interface DmDutyPersona {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Lists the quest references configured for the DM's quest board.
+
 ```ts
 interface DmDutyQuestBoard {
     quest_refs: string[];
@@ -851,6 +947,9 @@ interface DmDutyQuestBoard {
 ### `DmDutyQuestPrerequisite`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Links a quest to quests whose rewards must already have been granted before it is
+eligible.
 
 ```ts
 interface DmDutyQuestPrerequisite {
@@ -864,6 +963,9 @@ interface DmDutyQuestPrerequisite {
 ### `DmDutyQuestXp`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Selects the quests whose completion contributes experience and the policy used to select
+its recipients.
 
 ```ts
 interface DmDutyQuestXp {
@@ -898,6 +1000,9 @@ interface DmDutyRogue {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Links regional, character creation, advancement, and authoring duties to the principal's
+declared role bindings.
+
 ```ts
 interface DmDutyRoutes {
     region_binding_id: string;
@@ -914,6 +1019,8 @@ interface DmDutyRoutes {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Publishes a class kit selection and its action without the authored item creation rows.
+
 ```ts
 interface DmDutyRuntimeKit {
     class_slug: string;
@@ -929,6 +1036,8 @@ interface DmDutyRuntimeKit {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Associates a character sheet state with the actions used to set and clear it.
+
 ```ts
 interface DmDutySheetSet {
     state_id: string;
@@ -942,6 +1051,9 @@ interface DmDutySheetSet {
 ### `DmDutySkills`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Defines how many skill proficiencies a character chooses and which capabilities
+correspond to the listed skills.
 
 ```ts
 interface DmDutySkills {
@@ -986,6 +1098,9 @@ interface DmDutySource {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Describes a selectable spell capability and its display label, with a spell definition
+reference when available.
+
 ```ts
 interface DmDutySpellOption {
     slug: string;
@@ -1000,6 +1115,9 @@ interface DmDutySpellOption {
 ### `DmDutyStarterKit`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Identifies the base equipment definitions and weapon slot used for the default starting
+loadout.
 
 ```ts
 interface DmDutyStarterKit {
@@ -1017,6 +1135,9 @@ interface DmDutyStarterKit {
 ### `DmDutyTextActions`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Maps the authored name, appearance, and backstory fields to the actions that record
+those values.
 
 ```ts
 interface DmDutyTextActions {
@@ -1044,6 +1165,9 @@ interface DmDutyThreshold {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Groups the action mappings for creation-time skills, feature choices, spells,
+proficiencies, and origin feats.
+
 ```ts
 interface DmDutyTraining {
     skill: DmDutyTrainingKind;
@@ -1061,6 +1185,9 @@ interface DmDutyTraining {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Associates a kind of training with its members and with a dispatch action when one is
+configured.
+
 ```ts
 interface DmDutyTrainingKind {
     action_id: string | null;
@@ -1073,6 +1200,8 @@ interface DmDutyTrainingKind {
 ### `DmDutyTrainingMember`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Associates a training capability with its feature tag and authored availability value.
 
 ```ts
 interface DmDutyTrainingMember {
@@ -1087,6 +1216,8 @@ interface DmDutyTrainingMember {
 ### `DmDutyValueAction`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Associates a numeric selector with an action in a phase or dialogue dispatch table.
 
 ```ts
 interface DmDutyValueAction {
@@ -1118,6 +1249,9 @@ interface DmDutyVessels {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies the log prefix and handles used to identify the configured watches in
+diagnostics.
+
 ```ts
 interface DmDutyWatchLabels {
     log_prefix: string;
@@ -1134,6 +1268,9 @@ interface DmDutyWatchLabels {
 ### `DmDutyWatches`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Groups the authored configuration for initiative, experience awards, bonding, and
+advancement threshold watches.
 
 ```ts
 interface DmDutyWatches {
@@ -1152,6 +1289,9 @@ interface DmDutyWatches {
 ### `DmDutyWizard`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Configures the actions and tracked phases for editing, confirming, discarding, and
+navigating a creation draft.
 
 ```ts
 interface DmDutyWizard {
@@ -1178,6 +1318,9 @@ interface DmDutyWizard {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies the source phrases used to recognize instrument and artisan equipment
+categories.
+
 ```ts
 interface DmLocatorEquipmentCategoryPhrases {
     instrument: string;
@@ -1191,6 +1334,8 @@ interface DmLocatorEquipmentCategoryPhrases {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Identifies the ruleset tags that locate instrument and artisan equipment choices.
+
 ```ts
 interface DmLocatorEquipmentCategoryTags {
     instrument: string;
@@ -1203,6 +1348,9 @@ interface DmLocatorEquipmentCategoryTags {
 ### `DmLocatorReferenceLocators`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Supplies the compiler with the table names, namespaces, and tag conventions it needs to
+validate references into the ruleset.
 
 ```ts
 interface DmLocatorReferenceLocators {
@@ -1239,6 +1387,8 @@ interface DmLocatorReferenceLocators {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Associates a spell level with the tag used to find definitions of that level.
+
 ```ts
 interface DmLocatorSpellLevelTag {
     level: number;
@@ -1252,6 +1402,8 @@ interface DmLocatorSpellLevelTag {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Associates a ruleset class with the tag that locates its spell list.
+
 ```ts
 interface DmLocatorSpellListTag {
     class_slug: string;
@@ -1264,6 +1416,9 @@ interface DmLocatorSpellListTag {
 ### `DmPresentationCompanionOffer`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Provides the lines and rule labels used during companion offers, responses, and
+agreement handling.
 
 ```ts
 interface DmPresentationCompanionOffer {
@@ -1288,6 +1443,9 @@ interface DmPresentationCompanionOffer {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies the authored voice and dialogue for the DM presentation document, including
+creation, advancement, companion offers, and quest responses.
+
 ```ts
 interface DmPresentationContent {
     schema_version: number;
@@ -1307,6 +1465,9 @@ interface DmPresentationContent {
 ### `DmPresentationCreation`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Provides conversation lines and templates for eliciting and confirming creation choices,
+including responses to unparseable or incomplete input.
 
 ```ts
 interface DmPresentationCreation {
@@ -1341,6 +1502,8 @@ interface DmPresentationCreation {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Associates a presentation rule with its human-readable summary.
+
 ```ts
 interface DmPresentationLabel {
     rule: string;
@@ -1353,6 +1516,9 @@ interface DmPresentationLabel {
 ### `DmPresentationLevelUp`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Provides the dialogue and interpolation templates used to present advancement offers and
+close the conversation.
 
 ```ts
 interface DmPresentationLevelUp {
@@ -1372,6 +1538,9 @@ interface DmPresentationLevelUp {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies quest-specific lines for greeting, acceptance, and refusal, with an optional
+completion line.
+
 ```ts
 interface DmPresentationQuestLines {
     greeting: string;
@@ -1387,6 +1556,8 @@ interface DmPresentationQuestLines {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Associates a presentation rule and summary with the line spoken when it applies.
+
 ```ts
 interface DmPresentationSpeech {
     rule: string;
@@ -1400,6 +1571,9 @@ interface DmPresentationSpeech {
 ### `DmPresentationTemplate`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Stores literal text and named interpolation slots in rendering order for an authored
+dialogue line.
 
 ```ts
 type DmPresentationTemplate = ({
@@ -1417,6 +1591,9 @@ type DmPresentationTemplate = ({
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies the forms of the persona's name and the named return destination for rendering
+conversation.
+
 ```ts
 interface DmPresentationVoice {
     display_name: string;
@@ -1433,6 +1610,9 @@ interface DmPresentationVoice {
 ### `DmPrincipalPlan`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Declares the DM body's active and retired role bindings, sight grants, and capability
+assignments used as input to authority derivation.
 
 ```ts
 interface DmPrincipalPlan {
@@ -1454,6 +1634,9 @@ interface DmPrincipalPlan {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Supplies the reader role and binding and the separate capabilities used to read catalog,
+duty, and presentation documents.
+
 ```ts
 interface DmReads {
     reader_role_id: string;
@@ -1470,6 +1653,9 @@ interface DmReads {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Declares an individual view capability with its extent and elevation class for the
+principal plan.
+
 ```ts
 interface DmSightGrant {
     capability_id: string;
@@ -1485,6 +1671,9 @@ interface DmSightGrant {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Provides a selectable background with the skill capabilities and origin feat it
+supplies.
+
 ```ts
 interface DmSrdBackground {
     slug: string;
@@ -1499,6 +1688,9 @@ interface DmSrdBackground {
 ### `DmSrdCasterPayload`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Carries a class's spellcasting ability and feature along with prepared spell and
+optional cantrip counts by level.
 
 ```ts
 interface DmSrdCasterPayload {
@@ -1516,6 +1708,9 @@ interface DmSrdCasterPayload {
 ### `DmSrdCasterProfile`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Identifies a class's spellcasting ability and feature, with references to source text
+and the ritual-casting flag.
 
 ```ts
 interface DmSrdCasterProfile {
@@ -1535,6 +1730,9 @@ interface DmSrdCasterProfile {
 ### `DmSrdClass`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Provides class source text and mechanical defaults for initial ability scores, hit
+points, and class-specific defense.
 
 ```ts
 interface DmSrdClass {
@@ -1571,6 +1769,8 @@ interface DmSrdSkill {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Records how many spell slots of one tier a class receives at a particular class level.
+
 ```ts
 interface DmSrdSlotGrant {
     classSlug: string;
@@ -1586,6 +1786,8 @@ interface DmSrdSlotGrant {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
 
+Provides a species' selection identity and movement speed in cells.
+
 ```ts
 interface DmSrdSpecies {
     slug: string;
@@ -1599,6 +1801,9 @@ interface DmSrdSpecies {
 ### `DmSrdTables`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-types.ts)
+
+Bundles rules tables for character origins and classes, skill choices, experience
+thresholds, point buy, and spellcasting progression.
 
 ```ts
 interface DmSrdTables {
@@ -1619,6 +1824,9 @@ interface DmSrdTables {
 ### `NpcDmArtifact`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-documents.ts)
+
+Contains the canonical source and its rederived manifest, authority plan, locator, and
+read grants. Parsing checks these against the artifact digest and source.
 
 ```ts
 interface NpcDmArtifact {
@@ -1641,6 +1849,8 @@ interface NpcDmArtifact {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-documents.ts)
 
+Identifies the catalog namespace and reader binding exposed by the compiled artifact.
+
 ```ts
 interface NpcDmLocator {
     catalog_namespace: string;
@@ -1653,6 +1863,9 @@ interface NpcDmLocator {
 ### `NpcDmManifest`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-documents.ts)
+
+Contains the compiler-derived namespaces, document attachments, and narrow read
+authority rows for a DM publication.
 
 ```ts
 interface NpcDmManifest {
@@ -1706,6 +1919,8 @@ interface NpcDmManifest {
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-documents.ts)
 
+Stores one compiled DM document as a canonical JSON payload on its bundle or body.
+
 ```ts
 interface NpcDmMetadataAttachment {
     bundle_id: string;
@@ -1722,6 +1937,9 @@ interface NpcDmMetadataAttachment {
 ### `NpcDmReadGrant`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-documents.ts)
+
+Describes which principal or body reads a published document and provides the target,
+capability, and hashes needed to locate and verify it.
 
 ```ts
 interface NpcDmReadGrant {
@@ -1740,6 +1958,9 @@ interface NpcDmReadGrant {
 ### `NpcDmSource`
 
 [Source](../../../packages/spellkave-world-author/src/npc-dm-documents.ts)
+
+Supplies the DM bundle and body, authority declarations, quest catalog, presentation,
+duty configuration, and reference locators used to derive a publication.
 
 ```ts
 interface NpcDmSource {

@@ -1989,6 +1989,9 @@ interface QuerySummaryResult {
 
 [Source](../../../packages/spellkave-world-author/src/ref-tags.ts)
 
+Declares how the suffix after a tag prefix resolves against one field of a target
+manifest table.
+
 ```ts
 interface RefTagFamily {
     /** e.g. "srd.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
@@ -4544,6 +4547,9 @@ function renderDocIndex(root?: string): string;
 
 [Source](../../../packages/spellkave-world-author/src/included-manifest-metadata.ts)
 
+Renders standalone manifest TOML as an include fragment with root-owned fields removed.
+Pass retainMetadata to keep its authored metadata.
+
 ```ts
 function renderManifestInclude(rendered: string, options?: RenderManifestIncludeOptions): string;
 ```
@@ -4853,6 +4859,9 @@ function snapshotFromTables(tables: Record<string, Record<string, unknown>[]>): 
 ### `splitIncludedManifestMetadata`
 
 [Source](../../../packages/spellkave-world-author/src/included-manifest-metadata.ts)
+
+Returns an include's local metadata and row TOML as separate values. Throws when the
+Rust formatter cannot parse the fragment.
 
 ```ts
 function splitIncludedManifestMetadata(fragmentToml: string): import("./included-manifest-metadata-core").IncludedManifestMetadata;
