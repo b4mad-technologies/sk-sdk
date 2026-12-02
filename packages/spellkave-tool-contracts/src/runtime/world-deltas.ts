@@ -13,11 +13,18 @@
  */
 export type DeltaDomain = "scene" | "affordance" | "inventory" | "trace";
 
+/**
+ * Pairs an observed item's stable semantic fingerprint with the display name used in a
+ * delta summary.
+ */
 export interface WorldDeltaItem {
 	fingerprint: string;
 	name: string;
 }
 
+/**
+ * Records one visible self-state value in the form compared by the delta tracker.
+ */
 export interface WorldSelfStateProjection {
 	state_id: string;
 	value: string;
@@ -47,18 +54,30 @@ export interface WorldDeltaSource {
 	sample(): WorldDeltaProjection;
 }
 
+/**
+ * Reports a bounded list of additions and removals from one world domain and counts
+ * omitted changes.
+ */
 export interface DomainDeltaNote {
 	added: string[];
 	removed: string[];
 	more: number;
 }
 
+/**
+ * Reports a self-state value and its prior value, which is null when it was previously
+ * absent.
+ */
 export interface SelfStateDelta {
 	state_id: string;
 	prev: string | null;
 	value: string;
 }
 
+/**
+ * Carries the attributable changes observed in world and self-state domains for one tool
+ * receipt.
+ */
 export interface WorldDeltas {
 	scene?: DomainDeltaNote;
 	affordance?: DomainDeltaNote;
@@ -68,6 +87,10 @@ export interface WorldDeltas {
 	self_truncated?: boolean;
 }
 
+/**
+ * Controls whether an observation is attributable to the current receipt and whether to
+ * omit scene removals implied by the receipt's own movement.
+ */
 export interface DiffAndAdvanceOptions {
 	/** Return this sample's delta only when the carrying receipt caused it. */
 	receiptAttributable?: boolean;
@@ -78,14 +101,25 @@ export interface DiffAndAdvanceOptions {
 	suppressSceneRemoved?: boolean;
 }
 
+/**
+ * Advances the observation cursor and returns changes attributable to the current receipt,
+ * or null when none can be reported.
+ */
 export interface DeltaTracker {
 	diffAndAdvance(options?: DiffAndAdvanceOptions): WorldDeltas | null;
 }
 
+/**
+ * Renders a structured world delta into the content format used by the host.
+ */
 export interface WorldDeltaContentPort<TContent> {
 	contentFor(deltas: WorldDeltas): TContent;
 }
 
+/**
+ * Pairs a world delta tracker with the host's content renderer for attaching observed
+ * changes to tool results.
+ */
 export interface WorldDeltaResultCoordinator<TContent> extends WorldDeltaContentPort<TContent> {
 	tracker: DeltaTracker;
 }
@@ -211,6 +245,10 @@ export function coordinateWorldDeltas<
 	return deltas === null ? result : appendWorldDeltas(result, deltas, coordinator);
 }
 
+/**
+ * Removes the leading path component from a destination if it matches the current node's
+ * leading component. Returns the destination unchanged when the prefixes differ.
+ */
 export function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): string {
 	const separatorIndex = toNodeId.indexOf("/");
 	if (separatorIndex === -1) return toNodeId;

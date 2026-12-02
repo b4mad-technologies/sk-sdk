@@ -59,6 +59,9 @@ export interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract
 	execute: (toolCallId: string, params: Static<P>) => Promise<TResult>;
 }
 
+/**
+ * Describes one invalid input location and validation message in a tool argument error.
+ */
 export interface ToolArgumentIssue {
 	path: string;
 	message: string;
@@ -77,6 +80,10 @@ export class ToolArgumentValidationError extends Error {
 	}
 }
 
+/**
+ * Provides the tool contract, host context, capabilities, and call identity to a result
+ * hook.
+ */
 export interface ToolResultInvocation<TContext, TCapabilities> {
 	contract: ToolContract;
 	context: TContext;
@@ -96,6 +103,10 @@ export interface WorldEventPort<TContext, TCapabilities, TResult> {
 	) => TResult | Promise<TResult>;
 }
 
+/**
+ * Supplies the host context and capabilities used when binding a single tool, with
+ * optional post-execution observation and validation settings.
+ */
 export interface ToolRuntimePorts<TContext, TCapabilities extends object, TResult> {
 	context: TContext;
 	capabilities: TCapabilities;
@@ -113,6 +124,10 @@ export interface ToolRuntimePorts<TContext, TCapabilities extends object, TResul
 	validateArguments?: boolean;
 }
 
+/**
+ * Supplies the definitions and host ports for composing tools under a role preset or
+ * current live authority.
+ */
 export interface ToolRuntimeComposition<TContext, TCapabilities extends object> {
 	role?: ToolRole;
 	/** Live authority takes precedence over the offline presentation preset. */

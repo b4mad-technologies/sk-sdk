@@ -23,6 +23,10 @@ export const EXPLORATION_REF = Type.Object(
 	},
 	{ additionalProperties: false },
 );
+/**
+ * Validates the nested exploration request on the query tool, including the operation,
+ * source, filters, and continuation fields.
+ */
 export const EXPLORE_PARAMS = Type.Object(
 	{
 		operation: Type.Union([
@@ -92,9 +96,22 @@ export const EXPLORE_PARAMS = Type.Object(
 			"Bounded admitted discovery. Summary inventories all three collections with coverage and per-kind counts (incomplete kinds are lower bounds). Instance summary/search count objects once by default; view rows preserves technical rows and explicit kind selects rows. Defaults to live; search collection follows kind, otherwise unrestricted text searches all collections and empty text defaults to places. An explicit collection must agree with kind. Explicit workspace/local source is never unioned. Follow exact returned references; no read grants write permission.",
 	},
 );
+/**
+ * Names an item by kind and ID, with a defining bundle when needed. Use it with the source
+ * token supplied by the containing response.
+ */
 export type ExplorationRef = Static<typeof EXPLORATION_REF>;
+/**
+ * Selects an exploration operation and its source, filters, and continuation options.
+ */
 export type ExploreRequest = Static<typeof EXPLORE_PARAMS>;
+/**
+ * Selects place, definition, or instance rows for an exploration operation.
+ */
 export type ExplorationCollection = Static<typeof collections>;
+/**
+ * Selects a live world, scratch workspace, or local target for exploration.
+ */
 export type ExplorationSourceKind = Static<typeof sources>;
 /** A reader's own full identity and coverage, as a port reports it. The wire form is `ExplorationResultSource`. */
 export interface ExplorationSource {
@@ -117,6 +134,10 @@ export interface ExplorationCoverageGroup {
 	reason?: string;
 	families: string[];
 }
+/**
+ * Reports the source token and whether the reader families required by an operation are
+ * complete.
+ */
 export interface ExplorationResultSource {
 	source: ExplorationSourceKind;
 	/** Opaque token of source, world instance and connection; echo it as `source_id` with any `ref`/`within`. */
@@ -128,7 +149,14 @@ export interface ExplorationResultSource {
 	 */
 	coverage: "complete" | ExplorationCoverageGroup[];
 }
+/**
+ * Represents a value that can be returned from one selected exploration field.
+ */
 export type ExplorationScalar = string | number | boolean | null;
+/**
+ * Returns a projected reference with available display text, selected fields, and relation
+ * context. A truncation entry records fields shortened for the response.
+ */
 export interface ExplorationItem {
 	ref: ExplorationRef;
 	label?: string;
@@ -148,7 +176,15 @@ export interface ExplorationItem {
 	/** Fields cut by a preview or byte bound; sizes are raw code points of the admitted value. */
 	truncated?: Array<{ field: string; shown_code_points: number; total_code_points: number }>;
 }
+/**
+ * Distinguishes usage, in-world, and infrastructure failures for callers handling an
+ * unsuccessful result.
+ */
 export type ExplorationErrorClass = "usage" | "in_world" | "infra";
+/**
+ * Carries a source-bound exploration answer with coverage and operation-specific data.
+ * Failure results report a reason and can include recovery hints.
+ */
 export interface ExplorationResult {
 	shape: "exploration";
 	operation: ExploreRequest["operation"];

@@ -8,6 +8,10 @@ export type CapabilityAlternative =
 	| { kind: "prefix"; prefix: string }
 	| { kind: "role-capabilities" };
 
+/**
+ * Describes the available capability alternatives and required host ports for discovering
+ * a tool. Argument gates and limitations can provide additional guidance to callers.
+ */
 export interface ToolAdmission {
 	anyOf: readonly CapabilityAlternative[];
 	ports: readonly string[];
@@ -16,6 +20,10 @@ export interface ToolAdmission {
 	limitations?: readonly string[];
 }
 
+/**
+ * Supplies caller capabilities, roles, and body-specific capability sets when computing
+ * the tools a live host can offer.
+ */
 export interface LiveToolAuthority {
 	capabilities: readonly string[];
 	/** Each body is kept separate for all-contained-capabilities grant discovery. */
@@ -27,6 +35,11 @@ export interface LiveToolAuthority {
 	publisher: boolean;
 }
 
+/**
+ * Returns whether a caller satisfies any declared admission alternative and the host
+ * supplies every required port. Argument-specific authority remains the execution layer's
+ * responsibility.
+ */
 export function admitsTool(
 	admission: ToolAdmission,
 	authority: LiveToolAuthority,

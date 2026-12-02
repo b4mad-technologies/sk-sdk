@@ -23,6 +23,10 @@ export const CONTRACT_SNAPSHOT_FORMAT = "spellkave-tool-contracts/contract-snaps
 /** Serialised parameter shape: a plain JSON-Schema object (TypeBox IS JSON Schema). */
 export type SerialisedSchema = Record<string, unknown>;
 
+/**
+ * Carries the metadata and JSON Schema fields stored for one tool in the compatibility
+ * snapshot.
+ */
 export interface SerialisedContract {
 	admission?: object;
 	authority?: object;
@@ -37,6 +41,10 @@ export interface SerialisedContract {
 	roles: readonly ToolRole[];
 }
 
+/**
+ * Stores the format version, serialized tool contracts, and ordered rosters compared by
+ * the compatibility checker.
+ */
 export interface ContractSnapshotFile {
 	format: typeof CONTRACT_SNAPSHOT_FORMAT;
 	tools: readonly SerialisedContract[];
@@ -58,6 +66,9 @@ const KNOWN_CONTRACT_KEYS = new Set([
 	"admission",
 ]);
 
+/**
+ * Returns any top-level contract keys that the snapshot serializer does not recognize.
+ */
 export function unknownContractFields(contract: object): string[] {
 	return Object.keys(contract).filter((key) => !KNOWN_CONTRACT_KEYS.has(key));
 }
@@ -95,6 +106,10 @@ export function serialiseContract(contract: {
 	};
 }
 
+/**
+ * Serializes contracts in order and copies each role roster to produce the compatibility
+ * snapshot.
+ */
 export function captureSnapshot(
 	contracts: readonly {
 		name: string;
@@ -120,6 +135,10 @@ export function captureSnapshot(
 	};
 }
 
+/**
+ * Records the tool and field of an incompatible change with values before and after the
+ * edit.
+ */
 export interface BreakingChange {
 	tool: string;
 	field: string;
@@ -169,6 +188,10 @@ function constValues(node: Record<string, unknown>): unknown[] | null {
 	return null;
 }
 
+/**
+ * Compares a pair of parameter schema nodes and appends incompatible changes at the given
+ * path. Descends into compatible object and array shapes.
+ */
 export function compareSchemaNode(
 	tool: string,
 	path: string,
@@ -337,6 +360,10 @@ export function computeBreakingChanges(
 	return changes;
 }
 
+/**
+ * Records approval for an exact tool, field, and old and new value, including its reason
+ * and time.
+ */
 export interface BreakingChangeAcknowledgement {
 	tool: string;
 	field: string;
@@ -346,9 +373,15 @@ export interface BreakingChangeAcknowledgement {
 	acknowledgedAt: string;
 }
 
+/**
+ * Identifies the format of files recording accepted compatibility changes.
+ */
 export const ACKNOWLEDGEMENTS_FORMAT =
 	"spellkave-tool-contracts/breaking-change-acknowledgements/v1";
 
+/**
+ * Stores the format and the specific contract changes accepted by the maintainer.
+ */
 export interface AcknowledgementsFile {
 	format: typeof ACKNOWLEDGEMENTS_FORMAT;
 	entries: readonly BreakingChangeAcknowledgement[];
@@ -372,6 +405,10 @@ export function unacknowledgedBreakingChanges(
 	return changes.filter((change) => !acknowledged.has(acknowledgementKey(change)));
 }
 
+/**
+ * Formats an incompatible change with the affected tool and field and their values before
+ * and after the change.
+ */
 export function formatBreakingChange(change: BreakingChange): string {
 	return `${change.tool}: ${change.field} — ${change.description} (was ${JSON.stringify(change.from)}, now ${JSON.stringify(change.to)})`;
 }

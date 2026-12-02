@@ -1,8 +1,14 @@
 import { type Static, Type } from "typebox";
 import { EXPLORE_PARAMS } from "./exploration";
 
+/**
+ * Selects the default substrate for authoring place nodes that supply no substrate.
+ */
 export const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 
+/**
+ * Shares instance tag arguments between actor and entity placement schemas.
+ */
 export const TAGS_PARAM = Type.Array(Type.String(), {
 	description:
 		"One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an " +
@@ -207,6 +213,10 @@ const APPLYSET_DEPS = Type.Optional(
 	}),
 );
 
+/**
+ * Shares the in-memory manifest source schema between applyset preview and apply. Keeps
+ * logical include paths and TOML together for hosts without filesystem access.
+ */
 export const PORTABLE_SOURCE_PARAMS = Type.Object(
 	{
 		root_path: Type.String({
@@ -453,6 +463,10 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates one node declaration in a place graph, including its qualified ID and optional
+ * display and geometry fields.
+ */
 export const PLACE_NODE_PARAMS = Type.Object({
 	id: Type.String({
 		description:
@@ -579,6 +593,10 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Associates a placement's instance state or resource with the initial integer value it
+ * should receive.
+ */
 export const RESOURCE_SEED_PARAMS = Type.Object({
 	resource: Type.String({
 		description: "A resource_definition_id (or any object_state state_id).",
@@ -586,6 +604,10 @@ export const RESOURCE_SEED_PARAMS = Type.Object({
 	value: Type.Number({ description: "The per-instance value_int override." }),
 });
 
+/**
+ * Groups instances placed at a single authored node and carries any per-placement state
+ * overrides.
+ */
 export const PLACEMENT_PARAMS = Type.Object({
 	at: Type.String({
 		description:
@@ -1022,6 +1044,10 @@ export const ANNOTATE_PLACE_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates one existing capability and its optional source or extent when staging an
+ * actor binding.
+ */
 export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
 	capability_id: Type.String({
 		description:
@@ -1257,6 +1283,9 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Specifies a resource pool and the amount charged by a behavior cast.
+ */
 export const COST_PARAMS = Type.Object({
 	pool: Type.String({
 		description: "resource_definition_id debited on cast (e.g. a spell-slot pool).",
@@ -1264,6 +1293,10 @@ export const COST_PARAMS = Type.Object({
 	amount: Type.Number({ description: "How much to debit per cast." }),
 });
 
+/**
+ * Selects the area primitive and radius shared by behavior effect schemas. Node balls use
+ * graph hops and spheres use metres.
+ */
 export const SHAPE_PARAMS = Type.Object({
 	id: Type.Union([Type.Literal("core/area/node_ball"), Type.Literal("core/area/sphere")], {
 		description:
@@ -1275,6 +1308,10 @@ export const SHAPE_PARAMS = Type.Object({
 	}),
 });
 
+/**
+ * Validates a behavior's selected primitive or composition preset before authoring expands
+ * it into manifest rows.
+ */
 export const WRITE_PARAMS = Type.Object({
 	// This union deliberately spans two tiers: kernel write primitives
 	// (ModifyResource/Spawn/Inscribe/ApplyStatus/RemoveCondition map onto
@@ -1738,6 +1775,10 @@ export const WRITE_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates the area-of-effect operation used to apply a behavior effect to actors inside
+ * a declared shape.
+ */
 export const EFFECT_PARAMS = Type.Object({
 	primitive: Type.Union([Type.Literal("ForEachActorInRadius")], {
 		description: "Closed PoC enum — only 'ForEachActorInRadius' is wired.",
@@ -1981,6 +2022,10 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates the source fields for seeding one state or resource on instances of an entity
+ * definition.
+ */
 export const INITIAL_STATE_PARAMS = Type.Object({
 	state: Type.String({
 		description:
@@ -2007,6 +2052,10 @@ export const INITIAL_STATE_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates the seed fields for granting an existing capability to instances of an entity
+ * definition.
+ */
 export const INITIAL_CAPABILITY_PARAMS = Type.Object({
 	capability: Type.String({
 		description:
@@ -2027,6 +2076,9 @@ export const INITIAL_CAPABILITY_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates one condition seeded by an entity definition, with an optional duration.
+ */
 export const INITIAL_CONDITION_PARAMS = Type.Object({
 	condition: Type.String({
 		description:
@@ -2039,6 +2091,9 @@ export const INITIAL_CONDITION_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates a contained child definition seeded when its parent is placed or spawned.
+ */
 export const INITIAL_CONTAINMENT_PARAMS = Type.Object({
 	contained_entity_def_id: Type.String({
 		description:
@@ -2057,6 +2112,10 @@ export const INITIAL_CONTAINMENT_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates the child definition and slot for one equipment seed on a spawned or placed
+ * parent.
+ */
 export const INITIAL_EQUIPMENT_PARAMS = Type.Object({
 	equipped_entity_def_id: Type.String({
 		description:
@@ -2178,6 +2237,10 @@ export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Supplies the drawn reference, optional weight, and per-entry tags for one authored roll
+ * table entry.
+ */
 export const ROLL_TABLE_ENTRY_PARAMS = Type.Object({
 	result_ref: Type.String({
 		description: "roll_table_entries.result_ref — the drawn value/reference text for this entry.",
@@ -2227,6 +2290,10 @@ export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
 	}),
 });
 
+/**
+ * Validates a condition's event subscription along with the optional DSL filter used to
+ * select matching events.
+ */
 export const CONDITION_HOOK_PARAMS = Type.Object({
 	event_kind: Type.String({
 		description: "condition_definitions.hooks[].event_kind, e.g. 'Layer2.ApplyConsequence'.",
@@ -2246,6 +2313,10 @@ export const CONDITION_HOOK_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Supplies the qualified remove-policy identity and optional fields when defining a
+ * condition's removal behavior.
+ */
 export const REMOVE_POLICY_PARAMS = Type.Object({
 	id: Type.String({
 		description:
@@ -2264,6 +2335,10 @@ export const REMOVE_POLICY_PARAMS = Type.Object({
 	}),
 });
 
+/**
+ * Supplies the qualified discipline and its fields for authoring how repeated conditions
+ * stack.
+ */
 export const STACKING_PARAMS = Type.Object({
 	id: Type.String({
 		description:
@@ -2285,6 +2360,10 @@ export const STACKING_PARAMS = Type.Object({
 	}),
 });
 
+/**
+ * Supplies a bundle-local modifier template ID and the fields for configuring its
+ * application and delta.
+ */
 export const MODIFIER_PARAMS = Type.Object({
 	id: Type.String({ description: "Local modifier_templates id stem; full id '<bundle>/<id>'." }),
 	display_name: Type.Optional(
@@ -2417,6 +2496,9 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Supplies a node or edge reference and attachment options when defining a niche.
+ */
 export const NICHE_ATTACHMENT_PARAMS = Type.Object({
 	node: Type.Optional(
 		Type.String({
@@ -2903,6 +2985,10 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Supplies one outcome path's optional effect reference and authored writes when defining
+ * a complete action verb.
+ */
 export const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS = Type.Object({
 	effect_ref: Type.Optional(
 		Type.String({
@@ -3281,6 +3367,10 @@ export const SET_METADATA_UPDATE = Type.Union([
 	),
 ]);
 
+/**
+ * Types one target-specific update in a metadata write. The authoring execution body
+ * checks the target-dependent shape before applying a batch.
+ */
 export type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 
 /**
@@ -3391,6 +3481,10 @@ export const DEFINE_BUNDLE_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Validates the existing place node reference used to seed a trace while defining its
+ * kind.
+ */
 export const DEFINE_TRACE_KIND_PLACE_PARAMS = Type.Object({
 	node: Type.String({
 		description:

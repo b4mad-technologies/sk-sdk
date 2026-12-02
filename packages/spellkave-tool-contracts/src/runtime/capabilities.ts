@@ -1,6 +1,9 @@
 /** Stable error raised when a host composes a tool without a required port. */
 export const TOOL_CAPABILITY_UNAVAILABLE = "tool_capability_unavailable";
 
+/**
+ * Identifies a tool and a required capability the selected host does not supply.
+ */
 export class ToolCapabilityUnavailableError extends Error {
 	readonly code = TOOL_CAPABILITY_UNAVAILABLE;
 	readonly toolName: string;
@@ -54,10 +57,16 @@ export interface NodeMapPort extends RasterOutputPort {
 	}): { width: number; height: number } | undefined;
 }
 
+/**
+ * Accepts a named event with structured payload from a nested tool operation.
+ */
 export interface ToolRunEmitter {
 	emit(kind: string, payload: Record<string, unknown>): void;
 }
 
+/**
+ * Supplies the emitter factory a host provides to tools that record execution telemetry.
+ */
 export interface ToolTelemetryPort {
 	createRunEmitter(input: Record<string, unknown>): ToolRunEmitter;
 }
@@ -69,6 +78,10 @@ export interface NodeToolCapability {
 	telemetry: ToolTelemetryPort;
 }
 
+/**
+ * Holds the optional Node host ports that tools can request when binding filesystem, map,
+ * or telemetry operations.
+ */
 export interface NodeToolCapabilities {
 	node?: NodeToolCapability;
 }
