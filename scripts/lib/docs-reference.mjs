@@ -25,10 +25,12 @@ function workspaceManifests(root) {
 
 // Public reference pages carry the API documentation without internal work IDs.
 export function publicComment(text) {
-  const bead = /sk-[a-z0-9]+(?:\.\d+)+/.source;
+  const bead = /sk-(?!(?:sdk|author)\b)[a-z0-9]+(?:\.\d+)*/.source;
   return text.replace(new RegExp(` ?\\((?:bead )?${bead}\\)`, "g"), "")
+    .replace(new RegExp(`[,;] (?:bead )?${bead}(?=[,)])`, "g"), "")
+    .replace(new RegExp(` — bead ${bead}(?=\\))`, "g"), "")
     .replace(new RegExp(`\\b(?:bead )?${bead}: `, "g"), "")
-    .replace(new RegExp(`\\b(?:bead )?${bead}\\b`, "g"), "an earlier change");
+    .replace(new RegExp(`\\b(?:bead ${bead}|${bead}\\.\\d+)\\b`, "g"), "an earlier change");
 }
 
 // The prose of a TSDoc comment. Inline {@link} tags become code, and block
