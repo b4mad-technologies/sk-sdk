@@ -40,6 +40,9 @@ const DEFAULT_DAEMON_BIN = fileURLToPath(
 	new URL("../../bin/spellkave-session-daemon.js", import.meta.url),
 );
 
+/**
+ * Override executable and argument vector used to start a new session daemon.
+ */
 export interface DaemonCommand {
 	command: string;
 	args: string[];
@@ -50,12 +53,20 @@ export interface SpawnedProcessLike {
 	unref(): void;
 }
 
+/**
+ * Inject a child-process launcher accepting the daemon executable, arguments, inherited
+ * environment, and detached I/O settings.
+ */
 export type SpawnDaemonFn = (
 	command: string,
 	args: string[],
 	options: { detached: boolean; stdio: ["ignore", number, number]; env: NodeJS.ProcessEnv },
 ) => SpawnedProcessLike;
 
+/**
+ * Configure socket probing, daemon launch and readiness, and optional session
+ * authentication and idle handling.
+ */
 export interface EnsureDaemonOptions {
 	token?: string;
 	/** Stable catalog identity for this daemon's single world. */
@@ -74,6 +85,10 @@ export interface EnsureDaemonOptions {
 	probeFn?: (path: string) => Promise<boolean>;
 }
 
+/**
+ * The ready socket for an attached session, plus whether this attachment started a new
+ * daemon.
+ */
 export interface DaemonAttachment {
 	socketPath: string;
 	/** `true` when this call spawned a new daemon; `false` when it attached to one already listening. */

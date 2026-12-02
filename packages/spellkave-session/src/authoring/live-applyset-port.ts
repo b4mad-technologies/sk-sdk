@@ -102,6 +102,10 @@ function baseState(value: unknown): "known" | "unknown" {
 	return tag === "Unknown" ? "unknown" : "known";
 }
 
+/**
+ * Defines the connection operations and snapshot access required to apply scoped bundles
+ * and read their resulting apply state.
+ */
 export type ApplysetPortSession = Session;
 
 /**

@@ -25,6 +25,10 @@ import {
 import { observationPlaceholderTokens } from "@spellkave/world-author/observation-tokens";
 import { isUnobservedActStatus, UNCONFIRMED_OUTCOME_MESSAGE } from "./act-uncertainty";
 
+/**
+ * Carries the text a player can observe after an action, or a gap description when the
+ * outcome has no available observation.
+ */
 export interface ObservationEnvelope {
 	observation: string | null;
 	observation_gap?: string;
@@ -194,6 +198,11 @@ function localNodeLabel(nodeId: string): string {
 	return local.replaceAll("_", " ").trim() || nodeId;
 }
 
+/**
+ * Reads the destination's description from the visible snapshot. Falls back to the graph
+ * description when crossing into a graph or when the origin is unknown, and returns null
+ * if neither description applies.
+ */
 export function describeArrival(
 	db: SnapshotDb,
 	toNodeId: string,

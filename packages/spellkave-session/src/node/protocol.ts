@@ -28,8 +28,15 @@ import {
 	type WorldActorCausalContext,
 } from "@spellkave/agent-observability";
 
+/**
+ * Current wire version echoed when a client asks the daemon to identify itself.
+ */
 export const PROTOCOL_VERSION = 1;
 
+/**
+ * Request one named tool invocation using the daemon’s current session binding. Carries
+ * the tool argument value and optional causal context.
+ */
 export interface InvokeRequest {
 	id: number;
 	op: "invoke";
@@ -39,21 +46,34 @@ export interface InvokeRequest {
 	causal_context?: WorldActorCausalContext;
 }
 
+/**
+ * Request the daemon’s protocol version and configured binding for attachment
+ * verification.
+ */
 export interface HelloRequest {
 	id: number;
 	op: "hello";
 }
 
+/**
+ * Request the daemon’s uptime, world subscription status, and observability configuration.
+ */
 export interface StatusRequest {
 	id: number;
 	op: "status";
 }
 
+/**
+ * Ask the daemon to acknowledge the request and begin shutdown.
+ */
 export interface ShutdownRequest {
 	id: number;
 	op: "shutdown";
 }
 
+/**
+ * Retrieve pending world events without invoking a tool.
+ */
 export interface DrainPushesRequest {
 	id: number;
 	op: "drain_pushes";
@@ -64,6 +84,9 @@ export interface ListToolsRequest {
 	op: "list_tools";
 }
 
+/**
+ * Discriminated union of operations accepted on a session daemon socket.
+ */
 export type Request =
 	| ListToolsRequest
 	| InvokeRequest
@@ -85,6 +108,10 @@ export interface SessionNotice {
 	text: string;
 }
 
+/**
+ * Successful daemon response correlated by request ID. It may also include pending world
+ * events and lifecycle notices.
+ */
 export interface OkResponse<R = unknown> {
 	id: number;
 	ok: true;
@@ -97,11 +124,18 @@ export interface OkResponse<R = unknown> {
 	notices?: readonly SessionNotice[];
 }
 
+/**
+ * Human-readable daemon failure and an optional stable application code.
+ */
 export interface ErrorDetail {
 	message: string;
 	code?: string;
 }
 
+/**
+ * Failure response from the daemon, correlated by request ID and able to carry pending
+ * world events.
+ */
 export interface ErrResponse {
 	id: number;
 	ok: false;
@@ -113,6 +147,10 @@ export interface ErrResponse {
 	notices?: readonly SessionNotice[];
 }
 
+/**
+ * One terminal daemon reply carrying either the operation’s payload or application failure
+ * details.
+ */
 export type Response<R = unknown> = OkResponse<R> | ErrResponse;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -156,16 +194,26 @@ export function requestId(value: unknown): number | undefined {
 	return undefined;
 }
 
+/**
+ * Recognize a daemon response with a finite request ID, a true success flag, and a result
+ * field.
+ */
 export function isOkResponse(value: unknown): value is OkResponse {
 	return isPlainObject(value) && hasNumericId(value) && value.ok === true && "result" in value;
 }
 
+/**
+ * Recognize a daemon error frame with a finite request ID and a string error message.
+ */
 export function isErrResponse(value: unknown): value is ErrResponse {
 	if (!isPlainObject(value) || !hasNumericId(value) || value.ok !== false) return false;
 	const error = value.error;
 	return isPlainObject(error) && typeof error.message === "string";
 }
 
+/**
+ * Accept either a successful payload frame or an error frame after decoding a socket line.
+ */
 export function isResponse(value: unknown): value is Response {
 	return isOkResponse(value) || isErrResponse(value);
 }

@@ -12,6 +12,11 @@ function identity(value: unknown): string {
 		return (value as { toHexString(): string }).toHexString();
 	return String(value ?? "");
 }
+/**
+ * Binds grant inventory, handover reads, and manifest application to the selected caller's
+ * session. Snapshot reads reject if the grant protocol is unavailable or the inventory is
+ * missing or inconsistent.
+ */
 export function createLiveGrantsPort(deps: {
 	session(): SpellkaveSession;
 	endpoint(): string;

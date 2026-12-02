@@ -31,6 +31,11 @@ import { createLiveGrantsPort } from "./live-grants-port";
 import { createLiveScenesPort } from "./live-scenes-port";
 import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
 
+/**
+ * Builds the daemon's player and authoring tools on the caller's authenticated session.
+ * The returned tool list reflects current authority, and execution rechecks it before
+ * dispatch. Close the returned handle to release the scoped snapshot connection.
+ */
 export function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext) {
 	const session = live.session;
 	const selector = createActingContextSelector(session, { boundBodyId: live.actorId });

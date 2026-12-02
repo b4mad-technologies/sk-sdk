@@ -6,6 +6,11 @@ import {
 	subscribeSceneSource,
 } from "@spellkave/sdk";
 import type { SceneSourceSnapshot, ScenesPort } from "@spellkave/tool-authoring";
+/**
+ * Binds scene source reads and writes to the selected caller. Snapshot reads reject if the
+ * connection changes or disconnects, or if the server does not supply a complete source
+ * row.
+ */
 export function createLiveScenesPort(deps: {
 	session(): SpellkaveSession;
 	endpoint(): string;

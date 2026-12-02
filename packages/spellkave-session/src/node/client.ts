@@ -19,8 +19,16 @@ import {
 } from "./protocol.ts";
 import { type DaemonAttachment, type EnsureDaemonOptions, ensureDaemon } from "./spawn.ts";
 
+/**
+ * Default time an attached client waits for one daemon socket response before reporting a
+ * transport timeout.
+ */
 export const DEFAULT_SESSION_REQUEST_TIMEOUT_MS = 15_000;
 
+/**
+ * Host-supplied attachment function that returns the listening daemon socket for a
+ * binding, starting it when necessary.
+ */
 export type EnsureDaemon = (
 	binding: SessionBinding,
 	options?: EnsureDaemonOptions,

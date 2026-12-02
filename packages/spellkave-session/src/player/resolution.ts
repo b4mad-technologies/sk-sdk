@@ -25,6 +25,11 @@ const RESOLUTION_RESULT_PREFIX = "resolution_result:";
 const RESOLUTION_BRANCH_PREFIX = "resolution_branch:";
 const RESOLUTION_CONSEQUENCE_PREFIX = "resolution_consequence:";
 
+/**
+ * Captures the recorded success or failure branch and consequence template selected for an
+ * action. Resolution mode is optional because some outcomes record only the branch and
+ * consequence.
+ */
 export interface ResolutionSummary {
 	/** e.g. `"stochastic"` — the raw `resolution_mode:` value up to (not
 	 * including) its own embedded `:predicate=...` suffix. Absent entirely
@@ -131,6 +136,11 @@ export function describeResolutionOutcome(
 //
 // Keep the refusal code from the reducer and the failure kind from its
 // provenance row. Diagnostic fallbacks only select client-facing prose.
+/**
+ * Projects an action receipt into a player tool result by removing snapshots and raw
+ * provenance. Adds available failure or refusal details and withholds the provenance ID
+ * when the outcome is unconfirmed.
+ */
 export function slimActResultForPlayer<
 	T extends {
 		status: string;
@@ -218,6 +228,11 @@ export function slimActResultForPlayer<
 // evaluation trail (`affordance_template=...;predicate_value=false`), which
 // no player can read; the raw detail stays beside the sentence for debugging.
 // A move without a provenance class gets neither field.
+/**
+ * Projects a movement receipt into a player tool result by removing snapshot and
+ * observation metadata. Preserves available failure details and includes the provenance ID
+ * only for observed outcomes.
+ */
 export function slimMoveResultForPlayer<
 	T extends {
 		status: string;

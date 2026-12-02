@@ -117,8 +117,16 @@ export const CONNECT_PARAMETERS = Type.Object({
 
 export const DISCONNECT_PARAMETERS = Type.Object({});
 
+/**
+ * Selects an optional profile and endpoint or actor overrides, with an explicit credential
+ * reference when the caller needs to override saved authentication.
+ */
 export type ConnectToolInput = Static<typeof CONNECT_PARAMETERS>;
 
+/**
+ * Represents a candidate session that becomes active only after its readiness promise
+ * resolves. SDK sessions can also expose an estimator and world-event reader.
+ */
 export interface SessionPort {
 	conn: unknown;
 	ready: Promise<void>;
@@ -143,6 +151,11 @@ export interface OpenedConnection {
 	actorClient: ActorClient;
 }
 
+/**
+ * Injects profile resolution and persistence, credential lookup, and the session opener
+ * used by the controller. The opener reports later transport disconnects through its
+ * callback.
+ */
 export interface ConnectionControllerDeps {
 	resolveSharedConnection(input: { profile?: string; url?: string; db?: string }): {
 		url: string;
@@ -164,6 +177,11 @@ export interface ConnectionControllerDeps {
 	rememberProfile(name: string): void;
 }
 
+/**
+ * Holds the ready session, actor client, and resolved endpoint used by the player host to
+ * dispatch calls. The update subscription is present when the underlying connection
+ * provides it.
+ */
 export interface ActiveConnection {
 	session: SessionPort;
 	onUpdate?: (notify: (table?: string) => void) => () => void;
@@ -174,10 +192,18 @@ export interface ActiveConnection {
 	profile?: string;
 }
 
+/**
+ * Reports the endpoint and bound actor after a successful connection, or an actionable
+ * error string when an attempt fails.
+ */
 export type ConnectionResult =
 	| { ok: true; actor: string; url: string; db: string; profile?: string }
 	| { ok: false; error: string };
 
+/**
+ * Owns connection replacement and explicit teardown for a player host. The active
+ * connection is undefined until a connect succeeds and after the session is disconnected.
+ */
 export interface ConnectionController {
 	connect(input: ConnectToolInput): Promise<ConnectionResult>;
 	disconnect(): Promise<void>;
@@ -193,6 +219,11 @@ interface EffectiveConnection {
 	profile?: string;
 }
 
+/**
+ * Manages one active actor connection using injected profile, credential, and session
+ * operations. Connect reports a structured failure if resolution or opening fails, and
+ * only the latest attempt can become active.
+ */
 export function createConnectionController(deps: ConnectionControllerDeps): ConnectionController {
 	let current: ActiveConnection | undefined;
 	let candidate: SessionPort | undefined;
@@ -401,6 +432,11 @@ function lastUsedProfileIsUsable(name: string, paths: ReturnType<typeof resolveC
 	}
 }
 
+/**
+ * Creates an actor connection controller backed by local CLI profiles and the live SDK
+ * session API. Call connect on the returned controller to resolve credentials, open the
+ * session, and bind the actor.
+ */
 export function createSdkConnectionController(
 	options: { reducerAttemptTelemetry?: ReducerAttemptTelemetry } = {},
 ): ConnectionController {

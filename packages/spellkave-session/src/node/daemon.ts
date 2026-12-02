@@ -82,6 +82,10 @@ export interface InvokableTool {
 	execute(toolCallId: string, params: never): Promise<ToolResult<unknown>>;
 }
 
+/**
+ * Configure the session binding, available tools, clock, lifecycle callbacks, and optional
+ * observability and push ports for socket dispatch.
+ */
 export interface DispatcherOptions {
 	binding: SessionBinding;
 	tools: readonly InvokableTool[] | (() => readonly InvokableTool[]);
@@ -318,6 +322,10 @@ export class SessionDispatcher {
 	}
 }
 
+/**
+ * Listening daemon with its socket path and dispatcher. Closing it releases the socket and
+ * shuts down its observer and session hooks.
+ */
 export interface DaemonHandle {
 	readonly socketPath: string;
 	readonly dispatcher: SessionDispatcher;
@@ -329,6 +337,10 @@ export interface DaemonHandle {
 	close(terminal?: string): Promise<void>;
 }
 
+/**
+ * Supply the socket path and already-bound tools for a daemon, with optional idle, status,
+ * and lifecycle integration.
+ */
 export interface ServeDaemonOptions {
 	binding: SessionBinding;
 	tools: readonly InvokableTool[] | (() => readonly InvokableTool[]);
@@ -446,6 +458,10 @@ function removeSocketFileIfPresent(path: string): void {
 	}
 }
 
+/**
+ * Select the live world binding and how to start its socket daemon, including credentials,
+ * reply delivery, and shutdown notification.
+ */
 export interface StartDaemonOptions {
 	binding: SessionBinding;
 	/** Select events only when the client has a suitable event return channel. */

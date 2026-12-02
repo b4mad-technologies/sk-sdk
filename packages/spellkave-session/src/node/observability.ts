@@ -47,6 +47,9 @@ import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { SessionBinding } from "../binding.ts";
 import { runEventsPath } from "./paths.ts";
 
+/**
+ * Identifies session daemon runs in emitted agent run records.
+ */
 export const SESSION_RUN_DRIVER = "sk-daemon";
 const SESSION_RUN_EXPERIMENT_ID = "sk-daemon";
 /** Resource `service.name` on session-daemon world-actor metrics so a freshness
@@ -59,7 +62,13 @@ export const RUN_EVENTS_ENV = "SPELLKAVE_RUN_EVENTS";
  * already established for `createOtlpHttpSink`; reused rather than invented. */
 export const RUN_EVENTS_OTLP_ENDPOINT_ENV = "SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT";
 
+/**
+ * Enumerates the sink selections accepted by the daemon's run-events environment setting.
+ */
 export const RUN_EVENTS_MODES = ["off", "jsonl", "otlp", "jsonl+otlp"] as const;
+/**
+ * Selects local JSONL recording, OTLP projection, both sinks, or disabled run recording.
+ */
 export type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
 
 const DEFAULT_RUN_EVENTS_MODE: RunEventsMode = "jsonl";
@@ -178,6 +187,11 @@ export interface SessionCausalTelemetry {
 	run<T>(context: WorldActorCausalContext | undefined, operation: () => Promise<T>): Promise<T>;
 }
 
+/**
+ * Wraps a tracer so spans started during a scoped tool invocation inherit its normalized
+ * correlation attributes. The scope follows asynchronous work and the wrapper forwards
+ * flushes to the original tracer.
+ */
 export function createSessionCausalTelemetry(tracer: WorldActorTracer): SessionCausalTelemetry {
 	const storage = new AsyncLocalStorage<WorldActorCausalContext>();
 	return {
@@ -227,6 +241,10 @@ function sessionRunId(now: Date): string {
 	return `run-${now.toISOString().replaceAll(":", "-").replaceAll(".", "-")}`;
 }
 
+/**
+ * Exposes the observer's recording mode and configured telemetry projections for daemon
+ * status. The artifact path is optional, and projection states report configuration only.
+ */
 export interface SessionRunObserverStatus {
 	mode: RunEventsMode;
 	/** Present only when a JSONL sink is active (`jsonl`/`jsonl+otlp`). */
@@ -318,6 +336,10 @@ function buildDefaultSinks(options: {
 	return sinks;
 }
 
+/**
+ * Selects sinks and a session binding for the daemon-lifetime observer. Tests can supply a
+ * clock and explicit sinks instead of using the environment.
+ */
 export interface CreateSessionRunObserverOptions {
 	mode: RunEventsMode;
 	binding: SessionBinding;

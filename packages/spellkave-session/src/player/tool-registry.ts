@@ -47,6 +47,10 @@ export type ToolDefinition<
 	TCapabilities extends object = NodeToolCapabilities,
 > = RuntimeToolDefinition<TContext, P, ToolResult<R>, TCapabilities>;
 
+/**
+ * Describes a tool's executable registration with the companion result envelope. The
+ * result generic supplies the type of the details field.
+ */
 export type ToolExecutionDefinition<
 	TContext,
 	P extends TSchema,

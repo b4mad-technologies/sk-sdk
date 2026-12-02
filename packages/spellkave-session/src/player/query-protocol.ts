@@ -1,3 +1,7 @@
+/**
+ * Identifies the listing namespace encoded into query cursors and item handles, so a tool
+ * can reject references from another listing.
+ */
 export type QueryDomain =
 	| "self"
 	| "scene"
@@ -17,6 +21,10 @@ const DOMAIN_PREFIX: Record<QueryDomain, string> = {
 	session: "o",
 };
 
+/**
+ * Carries the reason a listing reference could not be used, such as a stale cursor or a
+ * handle for another domain.
+ */
 export class QueryProtocolError extends Error {
 	constructor(
 		public readonly code: "invalid_cursor" | "stale_cursor" | "cross_domain" | "unknown_handle",
@@ -78,6 +86,10 @@ function decodeBase64Url(text: string): string {
 	return new TextDecoder().decode(Uint8Array.from(binary, (character) => character.charCodeAt(0)));
 }
 
+/**
+ * Encodes a page offset together with its listing domain and revision. Rejects negative or
+ * unsafe integer offsets.
+ */
 export function encodeCursor(domain: QueryDomain, revision: string, offset: number): string {
 	if (!Number.isSafeInteger(offset) || offset < 0) throw new QueryProtocolError("invalid_cursor");
 	return encodeBase64Url(
@@ -85,6 +97,10 @@ export function encodeCursor(domain: QueryDomain, revision: string, offset: numb
 	);
 }
 
+/**
+ * Recovers the page offset for the requested domain and revision. Rejects invalid cursor
+ * encodings, mismatched domains, stale revisions, and invalid offsets.
+ */
 export function decodeCursor(cursor: string, domain: QueryDomain, revision: string): number {
 	let payload: CursorPayload;
 	try {
@@ -100,11 +116,19 @@ export function decodeCursor(cursor: string, domain: QueryDomain, revision: stri
 	return payload.o;
 }
 
+/**
+ * Builds a domain-prefixed handle from a row's position in a listing. Rejects negative or
+ * unsafe integer positions.
+ */
 export function queryHandle(domain: QueryDomain, index: number): string {
 	if (!Number.isSafeInteger(index) || index < 0) throw new QueryProtocolError("unknown_handle");
 	return `${DOMAIN_PREFIX[domain]}${index}`;
 }
 
+/**
+ * Returns the row index encoded in a positional handle. Rejects a malformed handle, a
+ * different domain, or an index outside the current listing.
+ */
 export function parseQueryHandle(handle: string, domain: QueryDomain, size: number): number {
 	const match = /^([uhsitrwo])(\d+)$/.exec(handle);
 	if (!match) throw new QueryProtocolError("unknown_handle");
@@ -130,6 +154,10 @@ export function parseQueryHandle(handle: string, domain: QueryDomain, size: numb
 // identity exists on every row (scene/inventory/trace); reaction/
 // intervention/affordance/self stay positional deliberately — see
 // `packages/spellkave-srd-cc/ledger/designs/tool-ux-decision-log.md` T12.
+/**
+ * Builds a domain-prefixed handle from a row's identity, so reordering or inserting other
+ * rows leaves the handle intact. Rejects empty identities.
+ */
 export function stableHandle(domain: QueryDomain, id: string): string {
 	if (id.length === 0) throw new QueryProtocolError("unknown_handle");
 	return `${DOMAIN_PREFIX[domain]}:${id}`;
@@ -163,6 +191,10 @@ export function contentFingerprint(value: unknown): string {
 	return hashText(canonical(value));
 }
 
+/**
+ * Returns a slice of a listing with counts, revision, and a cursor when more entries are
+ * available.
+ */
 export interface QueryEnvelope<T> {
 	listing: "paginated";
 	shown: number;
@@ -173,6 +205,10 @@ export interface QueryEnvelope<T> {
 	items: T[];
 }
 
+/**
+ * Slices a listing at the requested cursor with defaults and bounds for page size. Returns
+ * the next cursor when more rows remain, and propagates errors for an invalid cursor.
+ */
 export function queryPage<T>(options: {
 	domain: QueryDomain;
 	rows: readonly T[];

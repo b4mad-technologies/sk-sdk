@@ -71,6 +71,10 @@ export function presenceActBodies(port: PaceTimePort): EntityRef[] {
 		.map((binding) => asEntityRef(`entity:${binding.presenceEntityId}`));
 }
 
+/**
+ * Reports whether the caller currently controls a presence with a live binding grant for
+ * an authored action. This check is based on the visible connection snapshot.
+ */
 export function hasPresenceActAuthority(port: PaceTimePort): boolean {
 	return presenceActBodies(port).length > 0;
 }

@@ -711,6 +711,11 @@ const LIVE_ID_FIELD: Readonly<Record<string, string>> = {
 	equipment_slot_definitions: "slot_id",
 };
 
+/**
+ * Supplies the live author's snapshot reader, caller scope, and optional manifest apply
+ * driver. Row caching is intended for a single read-only traversal and never refreshes its
+ * entries.
+ */
 export interface LiveAuthorTargetDeps {
 	readsAsPublisher?: () => boolean;
 	scopedSnapshot?: ScopedSnapshotPort;

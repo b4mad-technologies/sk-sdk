@@ -247,6 +247,10 @@ export {
 	type WorldEventBuilderOptions,
 } from "./push-events";
 
+/**
+ * Supplies the snapshot and optional actor, event, and reducer ports used by bound player
+ * tools. A snapshot callback lets a host supply current state at invocation time.
+ */
 export interface SpellkaveToolContext {
 	/** Optional host artifact witness; never modifies query or dispatch results. */
 	observeQueryRevision?: (input: {
@@ -368,6 +372,11 @@ export type SpellkaveActorClient = Partial<
 	>
 >;
 
+/**
+ * Supplies the acting body and dispatch ports for player actions. A host-provided actor
+ * client preserves session provenance, with individual reducer callbacks available for
+ * verbs the client does not implement.
+ */
 export interface SpellkaveActorContext {
 	actorId: string | (() => string);
 	/**
@@ -402,12 +411,20 @@ export interface SpellkaveActorContext {
 	callRActorWakeUp?: RActorWakeUpFn;
 }
 
+/**
+ * Supplies the actor and reducer callback for movement when no actor client handles the
+ * call. Optional state can be shared across movement requests.
+ */
 export interface SpellkaveMoveContext {
 	actorId: string | (() => string);
 	state?: SpellkaveMoveState;
 	callRMove: RMoveFn;
 }
 
+/**
+ * Tracks whether a movement request is already in flight so the movement fallback can
+ * refuse overlapping dispatch.
+ */
 export interface SpellkaveMoveState {
 	inFlight: boolean;
 }
@@ -416,6 +433,10 @@ export interface SpellkaveMoveState {
 // (`@spellkave/npc`'s `seat.ts`) needs the SAME `db`/`act.actorId`
 // function-or-value normalization `createDeltaTracker`'s construction sites
 // use below — reusing this rather than a second private copy.
+/**
+ * Returns the player tool snapshot, invoking the host's snapshot callback at read time
+ * when one was supplied. Any error from the callback propagates to the caller.
+ */
 export function currentDb(context: SpellkaveToolContext): SnapshotDb {
 	return typeof context.db === "function" ? context.db() : context.db;
 }
@@ -3993,6 +4014,11 @@ interface OrientPendingReaction {
 	faces?: readonly unknown[];
 }
 
+/**
+ * Distinguishes a pending reaction from a normal turn in the actor's current view. The
+ * turn view includes available self, scene, and action context, while both branches
+ * include observed events.
+ */
 export type PlayerOrientationView =
 	| {
 			kind: "reaction";
@@ -4483,6 +4509,10 @@ function orientTracesPage(
 	};
 }
 
+/**
+ * Selects the size or continuation of the trace page included with a seat orientation.
+ * Callers pass the previous trace page's cursor to inspect older events.
+ */
 export interface OrientOptions {
 	/** Opaque `next_cursor` copied from a prior orientation's `traces.next_cursor`
 	 * — fetches the next (OLDER) page of traces. Omit for the first call: the
@@ -4601,6 +4631,10 @@ const orientToolDef = defineTool<
 	},
 });
 
+/**
+ * Binds the orientation tool to a portable host context. The returned tool assembles the
+ * actor's current view and a page of recent traces.
+ */
 export function createOrientTool(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
@@ -4694,6 +4728,10 @@ const returnNpcControlToolDef = defineTool({
 	},
 });
 
+/**
+ * Registers the portable companion tools before a host binds them to a context, including
+ * each tool's schema and executable definition.
+ */
 export const spellkaveToolDefinitions = [
 	// Exported (not just module-private) so a docs generator can walk the FULL
 	// registry structurally (companion tool-reference.md, #1968) the same way
@@ -4974,6 +5012,10 @@ function isDeadCondition(row: { condition_definition_id: string }): boolean {
 	return row.condition_definition_id.endsWith(DEAD_CONDITION_SUFFIX);
 }
 
+/**
+ * Reports a just-observed session closure and the former participants known to have died.
+ * The outcome is unknown when the visible conditions do not establish victory or defeat.
+ */
 export interface SessionEndedOutcome {
 	session_id: string;
 	/** `"victory"`/`"defeat"` when a `condition/dead` row on a known
@@ -5152,6 +5194,11 @@ export function wrapRoleTools<T extends PlayerExecutionTool<TSchema, unknown>>(
 	return wrapToolsWithWorldDeltas(tools, context);
 }
 
+/**
+ * Binds the portable companion registry to a host context with optional capabilities and
+ * argument validation. The returned tools share a world-delta tracker and session closure
+ * state.
+ */
 export function createSpellkaveTools(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
@@ -5194,6 +5241,10 @@ export const playerFacingToolDefinitions = PLAYER_TOOL_NAMES.map((name) => {
 	return definition;
 });
 
+/**
+ * Represents one definition in the canonical player subset before it is bound to an
+ * actor's host context.
+ */
 export type PlayerFacingToolDefinition = (typeof playerFacingToolDefinitions)[number];
 
 /** Names of the player-facing subset, in registration order. */
@@ -5238,6 +5289,9 @@ export const dmExtensionToolDefinitions = DM_TOOL_NAMES.map((name) => {
 	return definition;
 });
 
+/**
+ * Represents an additional definition offered by the DM tool roster before host binding.
+ */
 export type DmExtensionToolDefinition = (typeof dmExtensionToolDefinitions)[number];
 
 /** Names of the DM-role extension subset, in registration order. */
@@ -5281,8 +5335,17 @@ export function createPlayerToolState(context: SpellkaveToolContext) {
 	const sessionTermination = createSessionTerminationState();
 	return { tracker, sessionTermination };
 }
+/**
+ * Holds the world-delta cursor and session closure history that a host can reuse when
+ * rebinding tools for the same seat.
+ */
 export type PlayerToolState = ReturnType<typeof createPlayerToolState>;
 
+/**
+ * Binds the player's tools as individually typed properties. The returned tools share
+ * event and closure state, which callers can supply to preserve observations across
+ * rebinding.
+ */
 export function createPlayerFacingToolMap(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
@@ -5333,6 +5396,10 @@ export function createPlayerFacingToolMap(
 	} as const;
 }
 
+/**
+ * Provides the typed tool keys and argument shapes used by seat hosts to perceive the
+ * actor's view and dispatch verbs.
+ */
 export type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
 
 // --- Individual factories. Kept as named exports — beyond `createSpellkaveTools`,
@@ -5352,30 +5419,50 @@ export function createEventsTool(
 	return bindPlayerTool(eventsToolDef, context);
 }
 
+/**
+ * Binds a tool that reads the acting body's identity and available summary groups from the
+ * current snapshot.
+ */
 export function createSelfSummaryTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof SELF_SUMMARY_PARAMS, unknown> {
 	return bindPlayerTool(selfSummaryToolDef, context);
 }
 
+/**
+ * Binds a tool that pages and filters the acting body's visible states. Invalid
+ * combinations of filters are reported in its result.
+ */
 export function createSelfStatesTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof SELF_STATES_PARAMS, unknown> {
 	return bindPlayerTool(selfStatesToolDef, context);
 }
 
+/**
+ * Binds a tool that lists scene targets visible to the acting body and returns the handles
+ * and revision used to request target details.
+ */
 export function createSceneTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof SCENE_TARGETS_PARAMS, unknown> {
 	return bindPlayerTool(sceneToolDef, context);
 }
 
+/**
+ * Binds a tool that looks up a visible scene target using its handle. The result reports a
+ * query error if the requested target or revision can no longer be used.
+ */
 export function createSceneDetailTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof SCENE_DETAIL_PARAMS, unknown> {
 	return bindPlayerTool(sceneDetailToolDef, context);
 }
 
+/**
+ * Binds a portable tool that renders a map from the actor's visible location data. A host
+ * can supply rendering capabilities and choose whether execution validates arguments.
+ */
 export function createMapTool(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
@@ -5384,12 +5471,20 @@ export function createMapTool(
 	return bindPlayerTool(mapToolDef, context, capabilities, validateArguments);
 }
 
+/**
+ * Binds a tool that pages the actor's visible inventory and supplies item handles for
+ * detail lookups.
+ */
 export function createInventoryTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof INVENTORY_PARAMS, unknown> {
 	return bindPlayerTool(inventoryToolDef, context);
 }
 
+/**
+ * Binds a tool that expands a visible item by its inventory handle. Lookup failures are
+ * returned as query errors.
+ */
 export function createItemDetailTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof ITEM_DETAIL_PARAMS, unknown> {
@@ -5402,6 +5497,10 @@ export function createTraceDetailTool(
 	return bindPlayerTool(traceDetailToolDef, context);
 }
 
+/**
+ * Binds a tool that reports the actor's current session or pages visible ongoing sessions.
+ * The compact response explicitly reports when the actor has no active session.
+ */
 export function createSessionStatusTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof SESSION_STATUS_PARAMS, unknown> {
@@ -5508,6 +5607,11 @@ export function createActorPrincipalsTool(
 	return bindPlayerTool(actorPrincipalsToolDef, context);
 }
 
+/**
+ * Binds a tool that dispatches a communication act for the current actor. When the host
+ * supplies a world-event reader, execution can collect observed replies within the reply
+ * window.
+ */
 export function createCommunicateTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof COMMUNICATE_PARAMS, unknown> {
@@ -5541,6 +5645,10 @@ export function createSessionMoveTool(
 	return bindPlayerTool(sessionMoveToolDef, context);
 }
 
+/**
+ * Binds a tool that asks the current actor's session to advance its turn and returns the
+ * advance receipt with any observation.
+ */
 export function createEndTurnTool(context: SpellkaveToolContext): PlayerBoundTool<
 	typeof END_TURN_PARAMS,
 	{

@@ -29,6 +29,10 @@ function checkResult(
 	}
 }
 
+/**
+ * Converts a tagged manipulation probe response into a caller refusal or a verdict with
+ * check and draw details. Throws if the response is missing its tag.
+ */
 export function mapProcedureResult(raw: unknown): CanIProbeAnswer {
 	const tagged = asTagged(raw);
 	if (tagged.tag === "RefusedCaller") return { kind: "refused_caller" };
@@ -88,6 +92,11 @@ function targetRef(target: CanITarget): { tag: string; value?: unknown } {
 	return { tag: "Entity", value: BigInt(target.id ?? "0") };
 }
 
+/**
+ * Binds a manipulation probe and authored-entity resolver to the caller's session. When no
+ * custom resolver is supplied, entity lookup returns null for an absent key and throws if
+ * the visible mapping lacks complete coverage.
+ */
 export function createLiveCanIPort(session: {
 	conn: {
 		procedures: {

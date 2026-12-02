@@ -7,10 +7,18 @@ import {
 
 export * from "@spellkave/tool-authoring";
 
+/**
+ * Supplies session authoring with a snapshot or a callback that can return a fresh
+ * snapshot after a connection change.
+ */
 export interface SessionLiveAuthorTargetDeps extends Omit<LiveAuthorTargetDeps, "db"> {
 	db: SnapshotDb | (() => SnapshotDb | undefined) | undefined;
 }
 
+/**
+ * Builds a live authoring target for reference resolution, inventory lookup, and manifest
+ * application. Apply operations reject when no apply driver is supplied.
+ */
 export function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps) {
 	return createSessionLiveAuthorTarget(deps);
 }
