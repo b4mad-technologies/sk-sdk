@@ -90,7 +90,7 @@ function sidebarGroups(index) {
     const target = localLink(root, pages, index, href);
     if (!target?.page) throw new Error(`${index}: sidebar link has no page: ${href}`);
     const path = readmeRoute(target.page).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1");
-    groups.at(-1).items.push({ text, link: "/" + path + target.suffix });
+    groups.at(-1).items.push({ text: text.replace(/^`(.+)`$/, "$1"), link: "/" + path + target.suffix });
   }
   return groups;
 }
@@ -101,6 +101,7 @@ const maintainerIndex = "docs/maintainers/README.md";
 const sidebar = {
   "/": umbrella,
   "/docs/maintainers/": sidebarGroups(maintainerIndex),
+  "/docs/reference/": sidebarGroups("docs/reference/index.md"),
 };
 
 for (const product of products) {

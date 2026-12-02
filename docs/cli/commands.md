@@ -61,15 +61,4 @@ installation steps and checksums for handoff. Its inputs and checks live in
 
 ## Global options reference
 
-| Flag | Env fallback | Meaning |
-|---|---|---|
-| `--format <auto\|human\|jsonl\|toon>` | — | result presentation; default `auto` uses human output only for an interactive stdout TTY (`sk explore` and `sk spire` prefer `toon` while `auto`) |
-| `--workspace <dir>` | `$SPELLKAVE_AUTHOR_WORKSPACE` | scratch bundle dir AUTHOR tools author into (default `.local/sk-author-scratch`) |
-| `--target <dir>` | `$SPELLKAVE_AUTHOR_LOCAL_TARGET` | local bundle `spellkave_apply_manifest_delta` resolves refs against and flushes into |
-| `--no-target` | — | ignore a configured local target for this invocation |
-| `--fixtures-root <dir>` | — | sibling-bundle root for `depends_on` resolution (default: parent of `--target`) |
-| `--default-bundle <id>` | `$SPELLKAVE_AUTHOR_BUNDLE` | `bundle_id` write verbs fall back to when a call doesn't name one |
-| `--no-default-bundle` | — | require write commands to name their bundle explicitly |
-| `--live` | — | AUTHOR flush destination: a one-shot connection instead of `--target` (mutually exclusive with `--target`); every live `apply_manifest_delta` is journaled under `.local/live-deltas/` |
-| `--actor <id>` | `$SPELLKAVE_ACTOR` | connected actor ID for player tools |
-| `--profile <name>` | — | persona profile name (see "Connection resolution" above) |
+See the [generated global options](../reference/cli/commands.md#global-options) for flags and their environment fallbacks.
