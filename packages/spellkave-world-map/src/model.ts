@@ -18,6 +18,9 @@ export interface OsmMeta {
 	timestamp: string;
 }
 
+/**
+ * Represents a WGS84 point and its string-valued tags in the OSM export model.
+ */
 export interface OsmNode extends OsmMeta {
 	type: "node";
 	lat: number;
@@ -25,6 +28,10 @@ export interface OsmNode extends OsmMeta {
 	tags: Record<string, string>;
 }
 
+/**
+ * Represents an ordered path or closed area through OSM node IDs, with tags used by
+ * serializers and map layers.
+ */
 export interface OsmWay extends OsmMeta {
 	type: "way";
 	/** Ordered node id refs (decimal strings). Closed areas repeat the first ref last. */
@@ -32,18 +39,28 @@ export interface OsmWay extends OsmMeta {
 	tags: Record<string, string>;
 }
 
+/**
+ * References a node, way, or relation and supplies its role within an exported relation.
+ */
 export interface OsmMember {
 	type: "node" | "way" | "relation";
 	ref: string;
 	role: string;
 }
 
+/**
+ * Collects references to existing OSM elements under a shared relation identity and tags.
+ */
 export interface OsmRelation extends OsmMeta {
 	type: "relation";
 	members: OsmMember[];
 	tags: Record<string, string>;
 }
 
+/**
+ * Carries the complete node, way, and relation export with the generator, world tick, and
+ * timestamp used by writers.
+ */
 export interface OsmDocument {
 	generator: string;
 	tick: number;
@@ -53,11 +70,18 @@ export interface OsmDocument {
 	relations: OsmRelation[];
 }
 
+/**
+ * Reports a graph omitted from geographic placement together with the reason.
+ */
 export interface UnplacedGraph {
 	place_graph_id: string;
 	reason: string;
 }
 
+/**
+ * Carries a backdrop's asset identity, image dimensions, and geographic corners for image
+ * overlays in exported maps.
+ */
 export interface BackdropEntry {
 	id: string;
 	graph: string;
@@ -77,6 +101,10 @@ export interface BackdropEntry {
 	maxzoom?: number;
 }
 
+/**
+ * Summarizes the export tick, origin, element counts, and projection diagnostics,
+ * including graphs that could not be placed.
+ */
 export interface ExportManifest {
 	generator: string;
 	timestamp: string;
@@ -99,6 +127,9 @@ export interface ExportManifest {
 	diagnostics: string[];
 }
 
+/**
+ * Returns the geographic document and its separate backdrop and diagnostic artifacts.
+ */
 export interface OsmExport {
 	doc: OsmDocument;
 	backdrops: BackdropEntry[];

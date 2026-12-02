@@ -9,9 +9,15 @@ import {
 } from "../../reader-manifest";
 import { asNumber, optNumber, optString, rows } from "./_helpers";
 
+/**
+ * Include the world clock and configuration rows for status reads and the current tick.
+ */
 export const requiredTables: RequiredTables<["world_time", "config"]> = ["world_time", "config"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * The latest cached world tick and whichever server configuration fields are available, such as the display name, retention limit, and tick interval.
+ */
 export interface WorldStatus {
 	tick: number;
 	worldName?: string;

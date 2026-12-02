@@ -209,7 +209,7 @@ import {
 } from "@spellkave/world-author";
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
-import { type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
+import { APPLYSET_APPLY_USAGE, APPLYSET_DIFF_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
 import { deriveFlags, parseToolArgs, UsageError } from "./args.ts";
 import {
 	applySeedRoots,
@@ -1293,7 +1293,7 @@ function sessionDaemonCommand(): DaemonCommand {
 	return cachedDaemonCommand;
 }
 
-/**
+/*
  * `--target`'s local `AuthorTarget` construction is `resolveLocalAuthorTarget`
  * (`@spellkave/tool-authoring/node/authoring`, #2004) — the seam shared with Pi's own
  * `SPELLKAVE_AUTHOR_LOCAL_TARGET` wiring (`.pi/extensions/spellkave/src/extension/main.ts`).
@@ -1575,6 +1575,55 @@ function emitHelp(
 		io.err("Agents: run 'sk skill path' and load that file.");
 		return EXIT_OK;
 	}
+	const builtin = emitBuiltinHelp(io, toolName, subcommand);
+	if (builtin !== undefined) return builtin;
+	const registryName = registryCommand(toolName, subcommand);
+	const def = definitionFor(registryName) ?? playerDefinitionFor(registryName);
+	if (def === undefined) return unknownTool(io, toolName);
+	const nativePath =
+		toolName === "grants" && registryName !== "list_grants"
+			? `${toolName} ${subcommand}`
+			: toolName;
+	io.err(`${registryName === toolName ? def.name : `sk ${nativePath}`} — ${def.label}`);
+	const authorDefinition = authorFacingToolDefinitions.some(
+		(candidate) => candidate.name === def.name,
+	);
+	const availability = authorDefinition
+		? {
+				available: isAvailable(def.name, options),
+				reason: unavailableReason(def.name),
+			}
+		: playerAvailability(def as PlayerFacingToolDefinition, options);
+	if (!availability.available && availability.reason !== undefined) {
+		io.err(`Unavailable: ${availability.reason}`);
+	}
+	// PLAYER tools are never in `authorFacingToolDefinitions` (disjoint
+	// registries, see `runCli`'s dispatch) — this membership check, not a
+	// name literal, is what tells a reader which dispatch path applies.
+	if (!authorDefinition) {
+		io.err(
+			"(PLAYER tool — dispatches through the session daemon; needs --actor/--profile/SPELLKAVE_URL resolvable.)",
+		);
+	}
+	io.err("");
+	io.err(def.description);
+	io.err("");
+	if (!renderFlags(io, def.parameters as TSchema)) return EXIT_OK;
+	if (def.cli?.examples !== undefined) {
+		io.err("");
+		io.err("Examples:");
+		for (const example of def.cli.examples) {
+			io.err(`  ${example.command.padEnd(48)} ${example.description}`);
+		}
+	}
+	return EXIT_OK;
+}
+
+function emitBuiltinHelp(
+	io: Pick<RecordIo, "err">,
+	toolName: string,
+	subcommand?: string,
+): number | undefined {
 	if (toolName === "config") {
 		io.err("sk config — inspect or change shell defaults");
 		io.err("");
@@ -1621,7 +1670,7 @@ function emitHelp(
 		io.err("Does not call r_export_manifest; authored_entities_only remains a reader limit.");
 		return EXIT_OK;
 	}
-	if (toolName === "explore") return emitExploreHelp(io);
+	if (toolName === "explore") return emitExploreHelp(io, subcommand);
 	if (toolName === "session") {
 		if (subcommand !== undefined && subcommand !== "list" && subcommand !== "stop")
 			throw new UsageError(`sk session: expected list or stop, got ${JSON.stringify(subcommand)}`);
@@ -1661,50 +1710,11 @@ function emitHelp(
 		io.err(fileCommand.usage);
 		return EXIT_OK;
 	}
-	const registryName = registryCommand(toolName, subcommand);
-	const def = definitionFor(registryName) ?? playerDefinitionFor(registryName);
-	if (def === undefined) return unknownTool(io, toolName);
-	const nativePath =
-		toolName === "grants" && registryName !== "list_grants"
-			? `${toolName} ${subcommand}`
-			: toolName;
-	io.err(`${registryName === toolName ? def.name : `sk ${nativePath}`} — ${def.label}`);
-	const authorDefinition = authorFacingToolDefinitions.some(
-		(candidate) => candidate.name === def.name,
-	);
-	const availability = authorDefinition
-		? {
-				available: isAvailable(def.name, options),
-				reason: unavailableReason(def.name),
-			}
-		: playerAvailability(def as PlayerFacingToolDefinition, options);
-	if (!availability.available && availability.reason !== undefined) {
-		io.err(`Unavailable: ${availability.reason}`);
-	}
-	// PLAYER tools are never in `authorFacingToolDefinitions` (disjoint
-	// registries, see `runCli`'s dispatch) — this membership check, not a
-	// name literal, is what tells a reader which dispatch path applies.
-	if (!authorDefinition) {
-		io.err(
-			"(PLAYER tool — dispatches through the session daemon; needs --actor/--profile/SPELLKAVE_URL resolvable.)",
-		);
-	}
-	io.err("");
-	io.err(def.description);
-	io.err("");
-	if (!renderFlags(io, def.parameters as TSchema)) return EXIT_OK;
-	if (def.cli?.examples !== undefined) {
-		io.err("");
-		io.err("Examples:");
-		for (const example of def.cli.examples) {
-			io.err(`  ${example.command.padEnd(48)} ${example.description}`);
-		}
-	}
-	return EXIT_OK;
+	return undefined;
 }
 
 /** Schema-derived flag help, shared by registry tools and plugin verbs. False when there are no flags. */
-function renderFlags(io: RecordIo, schema: TSchema, positionals: readonly string[] = []): boolean {
+function renderFlags(io: Pick<RecordIo, "err">, schema: TSchema, positionals: readonly string[] = []): boolean {
 	const flags = deriveFlags(schema).filter((flag) => !positionals.includes(flag.name));
 	if (flags.length === 0) {
 		io.err("Takes no parameters.");
@@ -1779,13 +1789,16 @@ function pluginVerbSummaries(plugins: readonly SkPlugin[]) {
 	);
 }
 
+const PLUGIN_LIST_USAGE = "usage: sk plugin list";
+const EXPLICIT_TOOL_USAGE = "usage: sk tool <registry-name> [flags]";
+
 async function runPluginCommand(
 	io: RecordIo,
 	source: PluginSource,
 	argv: string[],
 ): Promise<number> {
 	if (argv[0] !== "list" || argv.length > 1) {
-		throw new UsageError("usage: sk plugin list");
+		throw new UsageError(PLUGIN_LIST_USAGE);
 	}
 	for (const plugin of await loadAllPlugins(source)) {
 		io.record({
@@ -2558,6 +2571,9 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 	},
 };
 
+/**
+ * Names owned by the CLI’s file command registry, including the packaged skill entry point.
+ */
 export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMANDS);
 
 function unknownTool(io: RecordIo, name: string): number {
@@ -3420,27 +3436,9 @@ async function runConfigCommand(
 	);
 }
 
-const USAGE = `sk — registry-driven Spellkave CLI over canonical tool surfaces.
-
-Usage:
-  sk [global options] <tool> [--flag value ...]
-  sk [global options] <tool> --json '{"param": "value"}'
-  sk <file command> <manifest.toml> [...]
-  sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--target files|live] [--human]
-  sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
-  sk session list                session-daemon inventory
-  sk session stop [--all | <hash-or-socket>]   stop one or every session daemon
-  sk events --drain              drain pending world-push events for this binding
-  sk config                     effective defaults, sources, and common changes
-  sk config path                project and global config locations
-  sk config set --project <key> <value>
-  sk config get-contexts        profiles to author against; use-context <name> selects one
-  sk config view                the world --live / diff / apply would use, and why
-  sk list                       tool registry
-  sk help [<tool|command>]      this text, or one tool's schema-derived flags
-
-Global options (must precede the tool name):
-  --format <mode>         auto (TTY human, pipes JSONL), human, jsonl, or toon  [default: auto]
+const GLOBAL_OPTIONS_HELP = `Global options (must precede the tool name):
+  --help [<topic>]        show built-in help
+  --format <mode>         auto (TTY human, pipes JSONL), human, jsonl (alias json), or toon  [default: auto]
                           \`sk explore\` and \`sk spire\` prefer toon when the mode is auto
   --workspace <dir>       scratch bundle dir      [$SPELLKAVE_AUTHOR_WORKSPACE, default ${SK_SCRATCH_DIR}]
   --target <dir>          local bundle to resolve refs against and flush into
@@ -3460,7 +3458,35 @@ Global options (must precede the tool name):
   --profile <name>        persona profile for PLAYER connections (url/db/actor/token) —
                                                   precedence: --actor > --profile > env chain;
                                                   a bare invocation falls back to the remembered
-                                                  last_used_profile (announced on stderr)
+                                                  last_used_profile (announced on stderr)`;
+
+const CLI_EXIT_CODES = [
+	[EXIT_OK, "Success."],
+	[EXIT_USAGE, "Usage or infrastructure error, such as invalid arguments or an unreachable world."],
+	[EXIT_IN_WORLD, "A world operation or validation rejected the request."],
+	[EXIT_LINT, "Strict lint found findings, or applyset diff or dry-run found differences."],
+] as const;
+
+const USAGE = `sk — registry-driven Spellkave CLI over canonical tool surfaces.
+
+Usage:
+  sk [global options] <tool> [--flag value ...]
+  sk [global options] <tool> --json '{"param": "value"}'
+  sk <file command> <manifest.toml> [...]
+  sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--target files|live] [--human]
+  sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
+  sk session list                session-daemon inventory
+  sk session stop [--all | <hash-or-socket>]   stop one or every session daemon
+  sk events --drain              drain pending world-push events for this binding
+  sk config                     effective defaults, sources, and common changes
+  sk config path                project and global config locations
+  sk config set --project <key> <value>
+  sk config get-contexts        profiles to author against; use-context <name> selects one
+  sk config view                the world --live / diff / apply would use, and why
+  sk list                       tool registry
+  sk help [<tool|command>]      this text, or one tool's schema-derived flags
+
+${GLOBAL_OPTIONS_HELP}
 
 Configuration precedence:
   flags > environment > project .spellkave/config.toml (optional) > XDG config.toml > built-in defaults
@@ -3473,8 +3499,58 @@ env chain ($SPELLKAVE_URL/$SPELLKAVE_DB/$SPELLKAVE_ACTOR) or a remembered last-u
 \`sk session list\`/\`stop\` manage the daemon(s) that spawns; pending world-push events (hits, XP, turn transitions) piggyback on every PLAYER invoke as extra JSONL lines, or drain on demand with \`sk events --drain\`.
 
 Output defaults to human Markdown on a TTY and canonical JSONL otherwise.
-Exit: 0 ok, 1 usage/infra, 2 in-world rejection.
+Exit codes:
+${CLI_EXIT_CODES.map(([code, meaning]) => `  ${code}  ${meaning}`).join("\n")}
 `;
+
+const CORE_USAGE: Readonly<Record<string, string>> = {
+	list: "sk list — list registry tools and loaded plugin verbs with availability.",
+	tools: "sk tools — alias for sk list.",
+	help: "sk help [<tool|command>] — show command groups or one topic's help.",
+	plugin: PLUGIN_LIST_USAGE,
+	tool: EXPLICIT_TOOL_USAGE,
+	diff: APPLYSET_DIFF_USAGE,
+	apply: APPLYSET_APPLY_USAGE,
+	explain: "Add --human to show human output. Use --target live to resolve against the connected world.",
+};
+
+/** Static command help for reference generation. Reads no user config or plugins. */
+export function cliReference() {
+	const variants: Record<string, readonly string[]> = {
+		explore: ["", ...EXPLORE_VERBS.map((verb) => verb.name)],
+		grants: ["", "prepare-hand-over", "hand-over", "export", "restore"],
+	};
+	const topic = (name: string, subcommand?: string) => {
+		const title = subcommand ? `${name} ${subcommand}` : name;
+		const lines: string[] = [];
+		const io = { err: (line: string) => lines.push(line) };
+		if (emitBuiltinHelp(io, name, subcommand) !== undefined) return { title, lines };
+		const syntax = CORE_USAGE[name];
+		if (syntax) lines.push(syntax);
+		const registryName = registryCommand(name, subcommand);
+		const def = definitionFor(registryName) ?? playerDefinitionFor(registryName);
+		if (def !== undefined) {
+			lines.push(def.description, "");
+			if (def.cli?.positionals?.length) {
+				lines.push(`Positional parameters: ${def.cli.positionals.join(", ")}`, "");
+			}
+			renderFlags(io, def.parameters as TSchema);
+			for (const example of def.cli?.examples ?? []) {
+				lines.push("", example.command, example.description);
+			}
+		}
+		if (lines.length === 0) throw new Error(`Missing reference help for sk ${title}`);
+		return { title, lines };
+	};
+	return {
+		globalOptions: GLOBAL_OPTIONS_HELP,
+		exitCodes: CLI_EXIT_CODES,
+		core: CORE_COMMANDS.flatMap((name) => (variants[name] ?? [""]).map((sub) => topic(name, sub || undefined))),
+		files: [...FILE_COMMAND_NAMES].sort().map((name) => topic(name)),
+		author: alphabetically(authorFacingToolDefinitions).map(({ name }) => topic(name)),
+		player: alphabetically(playerFacingToolDefinitions).map(({ name }) => topic(name)),
+	};
+}
 
 const QUICK_START = `sk — author and explore Spellkave worlds from the shell.
 
@@ -3557,6 +3633,10 @@ export interface CliExtras {
 	connectSeed?: ConnectSeed;
 }
 
+/**
+ * Run one CLI invocation with arguments excluding the executable and write through the supplied I/O adapter.
+ * Resolves to the command’s shell exit code for success, a usage or infrastructure failure, a rejection, or reported findings.
+ */
 export async function runCli(
 	argv: string[],
 	io: CliIo = processIo,
@@ -3762,7 +3842,7 @@ async function runExplore(
 	);
 }
 
-function emitExploreHelp(io: RecordIo, verbName?: string): number {
+function emitExploreHelp(io: Pick<RecordIo, "err">, verbName?: string): number {
 	const verbs = verbName === undefined ? EXPLORE_VERBS : [exploreVerb(verbName)];
 	io.err("sk explore — find and inspect rows of one world source (read-only)");
 	io.err("");
@@ -3888,15 +3968,13 @@ async function runCliDispatch(
 			if (helpEntry !== undefined) {
 				return emitPluginHelp(helpOutput, await loadPlugin(plugins, helpEntry), rest.slice(1));
 			}
-			if (rest[1] === "explore" && rest[2] !== undefined)
-				return emitExploreHelp(helpOutput, exploreVerb(rest[2]).name);
 			const loaded = rest[1] === undefined ? await loadAllPlugins(plugins) : [];
 			return emitHelp(helpOutput, options, rest[1], loaded, rest[2]);
 		}
 		if (command === "plugin") return await runPluginCommand(output, plugins, rest.slice(1));
 		if (command === "tool") {
 			const toolName = rest[1];
-			if (toolName === undefined) throw new UsageError("usage: sk tool <registry-name> [flags]");
+			if (toolName === undefined) throw new UsageError(EXPLICIT_TOOL_USAGE);
 			if (definitionFor(toolName) !== undefined) {
 				return await runTool(
 					output,
@@ -3948,7 +4026,7 @@ async function runCliDispatch(
 						? await restoreGrants(context, prepared)
 						: { ok: true, preview: prepared };
 					output.record({ kind: "grants_restore", ...answer });
-					return answer.ok === false ? 2 : 0;
+					return answer.ok === false ? EXIT_IN_WORLD : EXIT_OK;
 				} finally {
 					await live.close();
 				}
@@ -4000,7 +4078,7 @@ async function runCliDispatch(
 			return typeof details === "object" &&
 				details !== null &&
 				(details as { ok?: boolean }).ok === false
-				? 2
+				? EXIT_IN_WORLD
 				: code;
 		}
 		if (command === "explore") {

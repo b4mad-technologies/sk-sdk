@@ -17,6 +17,10 @@
 // joining is pure string work (XDG forward-slash on every platform, matching
 // the Rust contract); the `home` default lives in the Node-only `node-io.ts`.
 
+/**
+ * Environment key that selects a single parent for the config, state, and cache
+ * directories.
+ */
 export const ENV_OVERRIDE_ROOT = "SPELLKAVE_HOME";
 const APP_NAME = "spellkave";
 
@@ -34,12 +38,19 @@ function joinPath(...segments: string[]): string {
 		.replace(/\/{2,}/g, "/");
 }
 
+/**
+ * Resolved roots for application configuration, persona state, and cache data.
+ */
 export interface CliPaths {
 	config: string;
 	state: string;
 	cache: string;
 }
 
+/**
+ * Host environment and home directory used when resolving platform-independent application
+ * roots.
+ */
 export interface CliPathsEnv {
 	/** Process env. Tests inject a synthetic record. */
 	env?: NodeJS.ProcessEnv;
@@ -97,6 +108,9 @@ export function resolveCliPaths(opts: CliPathsEnv = {}): CliPaths {
 	};
 }
 
+/**
+ * Filename of the application TOML within the resolved configuration root.
+ */
 export const APP_CONFIG_FILENAME = "config.toml";
 /** Legacy app-global last-used file. Production reads ignore it (sk-sol / sk-1p83). */
 export const LAST_USED_PROFILE_FILENAME = "last_used_profile";
@@ -109,32 +123,57 @@ export const LAST_USED_PROFILES_DIR = "last_used_profiles/by_worktree";
  */
 export const CURRENT_CONTEXT_DIR = "current_context/by_worktree";
 
+/**
+ * Resolve the application’s config file under the selected configuration root.
+ */
 export function appConfigFile(paths: CliPaths): string {
 	return joinPath(paths.config, APP_CONFIG_FILENAME);
 }
 
+/**
+ * Return the directory beneath the configuration root where persona TOML files are stored.
+ */
 export function profilesDir(paths: CliPaths): string {
 	return joinPath(paths.config, "profiles");
 }
 
+/**
+ * Build the TOML path for an already trusted persona name. Use checkedProfileFile for
+ * names from invocation input.
+ */
 export function profileFile(paths: CliPaths, name: string): string {
 	return joinPath(profilesDir(paths), `${name}.toml`);
 }
 
+/**
+ * Validate the persona name before forming its TOML path. Throws for names rejected by
+ * validateProfileName.
+ */
 export function checkedProfileFile(paths: CliPaths, name: string): string {
 	validateProfileName(name);
 	return profileFile(paths, name);
 }
 
+/**
+ * Resolve the state directory for an already trusted persona name under the application
+ * state root.
+ */
 export function personaStateDir(paths: CliPaths, profile: string): string {
 	return joinPath(paths.state, "personas", profile);
 }
 
+/**
+ * Validate a persona name and return its state directory. Throws before returning a path
+ * when the name is invalid.
+ */
 export function checkedPersonaStateDir(paths: CliPaths, profile: string): string {
 	validateProfileName(profile);
 	return personaStateDir(paths, profile);
 }
 
+/**
+ * Return the legacy unscoped profile pointer path for callers inspecting older state.
+ */
 export function lastUsedProfileFile(paths: CliPaths): string {
 	return joinPath(paths.state, LAST_USED_PROFILE_FILENAME);
 }
@@ -154,10 +193,16 @@ export function worktreeScopeKey(worktreeRoot: string): string {
 	return hash.toString(16).padStart(16, "0");
 }
 
+/**
+ * Return the remembered persona pointer path keyed by the supplied worktree root.
+ */
 export function scopedLastUsedProfileFile(paths: CliPaths, worktreeRoot: string): string {
 	return joinPath(paths.state, LAST_USED_PROFILES_DIR, worktreeScopeKey(worktreeRoot));
 }
 
+/**
+ * Return the per-worktree path where an explicitly selected author context is stored.
+ */
 export function scopedCurrentContextFile(paths: CliPaths, worktreeRoot: string): string {
 	return joinPath(paths.state, CURRENT_CONTEXT_DIR, worktreeScopeKey(worktreeRoot));
 }

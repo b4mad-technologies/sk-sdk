@@ -17,6 +17,10 @@ export const OTEL_SERVICE_NAME = "spellkave-world-actors";
  * stream. */
 export const OTEL_STREAM_NAME = "world_actor_run_events";
 
+/**
+ * Supplies the host callback that receives projected events with their resource and stream
+ * identifiers.
+ */
 export interface OtelSinkOptions {
 	/** Transport injected by the host (e.g. an OTLP HTTP poster). S2 ships the
 	 * sink as a stub around this callback; S5 fills the wiring. */
@@ -38,6 +42,10 @@ export function createOtelProjectionSink(options: OtelSinkOptions): AgentRunSink
 
 // ── S5 fill: a batteries-included OTLP/HTTP logs exporter ────────────────────
 
+/**
+ * Configures the collector endpoint, resource attributes, and transport settings for a
+ * bounded, batched log exporter.
+ */
 export interface OtlpHttpSinkOptions {
 	/** OTLP logs endpoint, e.g. `http://host:5080/api/default/v1/logs`. */
 	endpoint: string;
@@ -246,7 +254,13 @@ export const OTEL_DECISION_INPUT_FIELDS = [
 	"speakable",
 ] as const;
 
+/**
+ * Identifies one event payload field allowed through the OTLP log projection.
+ */
 export type OtelSafeEventDataField = (typeof OTEL_SAFE_EVENT_DATA_FIELDS)[number];
+/**
+ * Represents the scalar value types accepted as projected OTLP event attributes.
+ */
 export type OtelSafeScalar = string | number | boolean;
 
 const MAX_PROJECTED_STRING_LENGTH = 256;
@@ -345,6 +359,10 @@ export const OTLP_LOG_SAFE_RESOURCE_ATTRIBUTE_KEYS = new Set([
 	"service.namespace",
 ]);
 
+/**
+ * Supplies the deployed service version and allowed resource attributes for an OTLP log
+ * payload.
+ */
 export interface OtlpResourceOptions {
 	/** Deployed revision (`SPELLKAVE_IMAGE_TAG`, e.g. `sha-919f9ae5`) projected
 	 * as the standard OTel `service.version` resource attribute so every
@@ -399,6 +417,10 @@ export interface OtlpTransportSnapshot {
 	failed: number;
 }
 
+/**
+ * Writes run events to OTLP logs and exposes local counts for pending, dropped, timed-out,
+ * and failed exports.
+ */
 export interface OtlpHttpSink extends AgentRunSink {
 	/** Local snapshot for a separate metrics transport; never emits another log. */
 	transportSnapshot(): OtlpTransportSnapshot;

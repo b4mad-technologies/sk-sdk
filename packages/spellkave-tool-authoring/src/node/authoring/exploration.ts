@@ -17,6 +17,11 @@ const describe = (error: unknown) =>
 		/^loadBundleChainDetailed: /,
 		"",
 	);
+/**
+ * Reads the selected local manifest source and projects it for exploration without
+ * contacting a live world. An unreadable or incomplete source is reported to the query as
+ * a source error.
+ */
 export function createFileExplorationPort(options: {
 	workspace: AuthorWorkspace;
 	workspacePath: string;

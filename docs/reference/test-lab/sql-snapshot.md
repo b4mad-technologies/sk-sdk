@@ -19,6 +19,10 @@ Entry point: `packages/spellkave-test-lab/src/sql-snapshot.ts`
 
 [Source](../../../packages/spellkave-test-lab/src/sql-snapshot.ts)
 
+Creates an authenticated test SQL reader that returns a statement's schema and rows with
+exact numeric literals. Rejects missing credentials, refused requests, and malformed
+results.
+
 ```ts
 function publisherSqlReader(url: string, db: string, token: string): (sql: string) => Promise<string>;
 ```
@@ -28,6 +32,9 @@ function publisherSqlReader(url: string, db: string, token: string): (sql: strin
 ### `sqlSnapshot`
 
 [Source](../../../packages/spellkave-test-lab/src/sql-snapshot.ts)
+
+Reads the complete selected test tables in order with the supplied query function.
+Returns the response for each table and propagates read failures.
 
 ```ts
 function sqlSnapshot(tables: readonly string[], query: (sql: string) => Promise<string>): Promise<Record<string, string>>;

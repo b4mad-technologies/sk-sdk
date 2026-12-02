@@ -8,11 +8,15 @@ import { asNumber, asString, rows } from "./_helpers";
 
 // `observer_place_knowledge` is private (ADR-0120, #915 sweep PR-2);
 // subscribe + read the per-caller `visible_observer_place_knowledge` view.
+/**
+ * Include the visible place-knowledge view to read each observer’s learned place nodes.
+ */
 export const requiredTables: RequiredTables<["visible_observer_place_knowledge"]> = [
 	"visible_observer_place_knowledge",
 ];
 registerReaderManifest({ requiredTables });
 
+/** Records the place node learned by an observer and the tick of that discovery. */
 export interface ObserverPlaceKnowledgeEntry {
 	observer_entity_id: string;
 	known_node_id: string;

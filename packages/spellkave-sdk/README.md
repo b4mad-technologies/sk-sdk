@@ -8,4 +8,4 @@ reducers remain the authority boundary.
 npm install @spellkave/sdk
 ```
 
-[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/guides/player-and-npc/typescript-sdk.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/sdk.md)
+[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/sdk/typescript-sdk.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/sdk.md)

@@ -18,6 +18,10 @@ import { asString, optNumber, resolveEntityId, rows, tagString } from "./_helper
 import { isDirectlyControlled } from "./self";
 import { readEntityTags } from "./tag_reads";
 
+/**
+ * Subscribe to the body’s visible grants, tag and condition sources, and the capability
+ * catalog needed to describe them.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_capability",
@@ -55,6 +59,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A directly controlled body’s capability entry, including the grant source, catalog
+ * label, and available scope and expiry metadata.
+ */
 export interface CompactSelfCapability {
 	capability_id: string;
 	display_name: string;

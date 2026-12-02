@@ -14,6 +14,10 @@ import {
 import { nodeFilesystem } from "../filesystem.ts";
 import { entityReferenceFields, planEntityRemoval } from "./remove-entity.ts";
 
+/**
+ * Sets the filesystem, bundle dependency paths, staged manifest reader, and warning
+ * callback used by a local authoring target.
+ */
 export interface LocalAuthorTargetOptions {
 	fixturesRoot?: string;
 	/** Scratch TOML supplies bundle dependencies until the root is first written. */
@@ -23,6 +27,9 @@ export interface LocalAuthorTargetOptions {
 	warn?: (warning: string) => void;
 	filesystem?: FilesystemPort;
 }
+/**
+ * Reports a missing local target path before a filesystem target is created.
+ */
 export class LocalAuthorTargetDirectoryError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -41,7 +48,13 @@ export class LocalAuthorDependencyError extends Error {
 		this.name = "LocalAuthorDependencyError";
 	}
 }
+/**
+ * Supplies local target settings whose paths are resolved against the selected filesystem.
+ */
 export interface ResolveLocalAuthorTargetOptions extends LocalAuthorTargetOptions {}
+/**
+ * Returns the resolved path together with the local target constructed for it.
+ */
 export interface ResolvedLocalAuthorTarget {
 	target: AuthorTarget;
 	dir: string;
@@ -75,6 +88,11 @@ const metadataNamespaceIdentity = (row: ManifestRow): string | undefined => {
 	return JSON.stringify([row.namespace, row.bundle_id]);
 };
 
+/**
+ * Creates an authoring destination that reads a root and its dependencies and applies
+ * validated edits to local manifest files. The target returns diagnostic details when an
+ * edit cannot be applied.
+ */
 export function createLocalAuthorTarget(
 	dir: string,
 	options: LocalAuthorTargetOptions = {},
@@ -444,6 +462,10 @@ export function createLocalAuthorTarget(
 	};
 }
 
+/**
+ * Resolves the target and optional fixture root paths and returns the local authoring
+ * adapter. Throws when the target path is empty.
+ */
 export function resolveLocalAuthorTarget(
 	dir: string,
 	options: ResolveLocalAuthorTargetOptions = {},

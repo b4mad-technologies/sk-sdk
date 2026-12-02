@@ -63,6 +63,8 @@ Entry point: `packages/spellkave-sdk/src/core/profiles.ts`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Filename of the application TOML within the resolved configuration root.
+
 ```ts
 const APP_CONFIG_FILENAME = "config.toml";
 ```
@@ -72,6 +74,9 @@ const APP_CONFIG_FILENAME = "config.toml";
 ### `AppConfig`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Application-level configuration used to select the fallback persona when no explicit or
+remembered profile resolves.
 
 ```ts
 interface AppConfig {
@@ -99,6 +104,8 @@ const CURRENT_CONTEXT_DIR = "current_context/by_worktree";
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Resolved roots for application configuration, persona state, and cache data.
+
 ```ts
 interface CliPaths {
     config: string;
@@ -112,6 +119,9 @@ interface CliPaths {
 ### `CliPathsEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Host environment and home directory used when resolving platform-independent application
+roots.
 
 ```ts
 interface CliPathsEnv {
@@ -133,6 +143,9 @@ interface CliPathsEnv {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+World endpoint and database configured for a persona. The optional environment label is
+carried with the connection settings.
+
 ```ts
 interface ConnectionConfig {
     url: string;
@@ -146,6 +159,8 @@ interface ConnectionConfig {
 ### `CredentialRef`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Select a secret supplied inline, by an environment variable, or by reading a file.
 
 ```ts
 type CredentialRef = {
@@ -165,6 +180,9 @@ type CredentialRef = {
 ### `CredentialResolveEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Host inputs for resolving explicit credentials or a saved login token, including
+injected environment and file access.
 
 ```ts
 interface CredentialResolveEnv {
@@ -204,6 +222,9 @@ type CredentialValidation = {
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Environment key that selects a single parent for the config, state, and cache
+directories.
+
 ```ts
 const ENV_OVERRIDE_ROOT = "SPELLKAVE_HOME";
 ```
@@ -213,6 +234,9 @@ const ENV_OVERRIDE_ROOT = "SPELLKAVE_HOME";
 ### `IdentityConfig`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Persona identity settings, including the role, the in-world self reference, and an
+optional credential source.
 
 ```ts
 interface IdentityConfig {
@@ -252,6 +276,8 @@ const LAST_USED_PROFILE_FILENAME = "last_used_profile";
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+Optional operating-mode default parsed from a persona file.
+
 ```ts
 interface PersonaDefaults {
     mode?: string;
@@ -263,6 +289,9 @@ interface PersonaDefaults {
 ### `PersonaProfile`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+A parsed persona’s target world, in-world identity, credentials, and optional operating
+defaults.
 
 ```ts
 interface PersonaProfile {
@@ -278,6 +307,9 @@ interface PersonaProfile {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+Inject a synchronous text reader into profile loaders. The Node entry point supplies
+this port for filesystem callers.
+
 ```ts
 interface ProfileIo {
     readFileSync?: (path: string) => string;
@@ -289,6 +321,9 @@ interface ProfileIo {
 ### `SpacetimeConfigTokenResolveEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Supply the environment, home directory, and text or binary file readers used by the
+SpacetimeDB credential stores.
 
 ```ts
 interface SpacetimeConfigTokenResolveEnv {
@@ -308,6 +343,8 @@ interface SpacetimeConfigTokenResolveEnv {
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Resolve the application’s config file under the selected configuration root.
+
 ```ts
 function appConfigFile(paths: CliPaths): string;
 ```
@@ -317,6 +354,9 @@ function appConfigFile(paths: CliPaths): string;
 ### `checkedPersonaStateDir`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Validate a persona name and return its state directory. Throws before returning a path
+when the name is invalid.
 
 ```ts
 function checkedPersonaStateDir(paths: CliPaths, profile: string): string;
@@ -328,6 +368,9 @@ function checkedPersonaStateDir(paths: CliPaths, profile: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Validate the persona name before forming its TOML path. Throws for names rejected by
+validateProfileName.
+
 ```ts
 function checkedProfileFile(paths: CliPaths, name: string): string;
 ```
@@ -337,6 +380,9 @@ function checkedProfileFile(paths: CliPaths, name: string): string;
 ### `decodeRustSdkCredentialToken`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Read the UTF-8 token from a length-prefixed Rust client credential record. Returns
+undefined for missing, empty, or truncated payloads.
 
 ```ts
 function decodeRustSdkCredentialToken(bytes: Uint8Array): string | undefined;
@@ -362,6 +408,8 @@ function isLocalNodeProfile(name: string, url: string): boolean;
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Return the legacy unscoped profile pointer path for callers inspecting older state.
+
 ```ts
 function lastUsedProfileFile(paths: CliPaths): string;
 ```
@@ -372,6 +420,9 @@ function lastUsedProfileFile(paths: CliPaths): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+Read and parse application configuration with the supplied file reader. A missing file
+yields an empty configuration.
+
 ```ts
 function loadAppConfigFromDisk(path: string, io?: ProfileIo): AppConfig;
 ```
@@ -381,6 +432,9 @@ function loadAppConfigFromDisk(path: string, io?: ProfileIo): AppConfig;
 ### `loadProfileFromDisk`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Read, parse, and validate a persona file through the supplied reader. Missing or invalid
+profiles fail with an error.
 
 ```ts
 function loadProfileFromDisk(path: string, io?: ProfileIo): PersonaProfile;
@@ -406,6 +460,9 @@ function localNodeProfileName(worktreeRoot: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+Read the optional default persona from application TOML. Rejects malformed TOML, unknown
+fields, and a non-string default name.
+
 ```ts
 function parseAppConfig(text: string): AppConfig;
 ```
@@ -415,6 +472,9 @@ function parseAppConfig(text: string): AppConfig;
 ### `parsePersonaProfile`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Parse persona configuration from TOML into connection, identity, and defaults tables.
+Rejects malformed TOML, unknown keys, and missing or wrongly typed required values.
 
 ```ts
 function parsePersonaProfile(text: string): PersonaProfile;
@@ -426,6 +486,9 @@ function parsePersonaProfile(text: string): PersonaProfile;
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Resolve the state directory for an already trusted persona name under the application
+state root.
+
 ```ts
 function personaStateDir(paths: CliPaths, profile: string): string;
 ```
@@ -436,6 +499,9 @@ function personaStateDir(paths: CliPaths, profile: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Build the TOML path for an already trusted persona name. Use checkedProfileFile for
+names from invocation input.
+
 ```ts
 function profileFile(paths: CliPaths, name: string): string;
 ```
@@ -445,6 +511,8 @@ function profileFile(paths: CliPaths, name: string): string;
 ### `profilesDir`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Return the directory beneath the configuration root where persona TOML files are stored.
 
 ```ts
 function profilesDir(paths: CliPaths): string;
@@ -567,6 +635,8 @@ function resolveSpacetimeLoginToken(opts?: CredentialResolveEnv): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Return the per-worktree path where an explicitly selected author context is stored.
+
 ```ts
 function scopedCurrentContextFile(paths: CliPaths, worktreeRoot: string): string;
 ```
@@ -576,6 +646,8 @@ function scopedCurrentContextFile(paths: CliPaths, worktreeRoot: string): string
 ### `scopedLastUsedProfileFile`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Return the remembered persona pointer path keyed by the supplied worktree root.
 
 ```ts
 function scopedLastUsedProfileFile(paths: CliPaths, worktreeRoot: string): string;
@@ -600,6 +672,9 @@ function serializePersonaProfile(profile: PersonaProfile, header?: readonly stri
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
 
+Derive the stored credential filename from a world URL and database, replacing
+characters outside the filename alphabet with underscores.
+
 ```ts
 function spacetimeClientCredentialKey(url: string, db: string): string;
 ```
@@ -609,6 +684,9 @@ function spacetimeClientCredentialKey(url: string, db: string): string;
 ### `validateCredentialRef`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Check that a credential reference supplies a nonempty name, path, or value. Returns a
+result without opening files or reading secrets.
 
 ```ts
 function validateCredentialRef(ref: CredentialRef): CredentialValidation;

@@ -12,6 +12,10 @@ import type { TickIntervalEstimator } from "../tick_cadence";
 
 type RReleaseClaimFn = DbConnection["reducers"]["rReleaseClaim"];
 
+/**
+ * Outcome of attempting to release a claim on a target. Reports receipt-backed success, a
+ * refusal, or an observation gap.
+ */
 export interface ActorReleaseClaimResult {
 	status:
 		| "success"

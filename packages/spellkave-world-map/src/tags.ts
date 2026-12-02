@@ -1,4 +1,4 @@
-/**
+/*
  * ADR-0123 D-2 tag helpers: indoor/outdoor class via coordinate_kind_id,
  * level index from elevation, and the LEVEL_HEIGHT_M convention.
  *
@@ -9,6 +9,10 @@
 /** Default storey height (metres) — ADR-0123 D-2 / G-1. */
 export const LEVEL_HEIGHT_M = 3.0;
 
+/**
+ * Identifies the coordinate class used to choose OSM tags and determine whether an
+ * elevation maps to a floor.
+ */
 export type SpatialClass = "indoor" | "outdoor" | "tactical" | "drop";
 
 /** Kernel bootstrap seed used when substrate_definitions rows are absent. */
@@ -18,6 +22,10 @@ export const CORE_SUBSTRATE_KINDS: Readonly<Record<string, string>> = {
 	tactical: "tactical_grid",
 };
 
+/**
+ * Classifies a substrate by its authored or bootstrap coordinate kind. Unknown kinds use
+ * the outdoor class.
+ */
 export function spatialClassOf(
 	substrateId: string,
 	kindBySubstrate: ReadonlyMap<string, string>,

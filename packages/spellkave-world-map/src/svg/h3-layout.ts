@@ -242,6 +242,11 @@ export function layoutNodesByH3(
 	return r?.nodes ?? null;
 }
 
+/**
+ * Reports whether an unscoped outdoor view has enough valid H3 geometry for world
+ * composition. A valid root origin can establish placement when there are at least two
+ * outdoor nodes.
+ */
 export function shouldUseH3WorldLayout(
 	graphScoped: boolean,
 	nodes: readonly SpatialGraphNode[],

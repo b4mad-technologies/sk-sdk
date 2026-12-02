@@ -92,6 +92,9 @@ type ActPlayerResult = {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a watched advancement action that has become available to the observing actor.
+Carries its authored display name for presentation.
+
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -106,6 +109,9 @@ interface AdvancementAvailableEvent {
 ### `DealtConditionEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a condition the observing actor applied to or removed from a target.
+Includes the affected condition and the target’s display name.
 
 ```ts
 interface DealtConditionEvent {
@@ -124,6 +130,8 @@ interface DealtConditionEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a resource loss the observing actor dealt to a target, with the amount and the target’s display name.
+
 ```ts
 interface DealtHitEvent {
     kind: "dealt_hit";
@@ -139,6 +147,9 @@ interface DealtHitEvent {
 ### `ReactionWindowEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports the opening or closing of a visible reaction or intervention window.
+Identifies the pending opportunity and the action and actor that originated it.
 
 ```ts
 interface ReactionWindowEvent {
@@ -172,6 +183,9 @@ const SHARED_FAILURE_KINDS: readonly ["actor_authorization_failed", "capability_
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a condition applied to or removed from the observing actor.
+The source can be null when the event supplies no source entity.
+
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -187,6 +201,9 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a loss from the observing actor’s own resource pool.
+Attacker identity may be unavailable, and a name is included only when the producer resolves it.
 
 ```ts
 interface SelfHitEvent {
@@ -261,6 +278,8 @@ interface SessionLifecycleEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Delivers the text of a newly perceived speech trace with the names the observer can resolve and any visible response history.
+
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
@@ -316,6 +335,9 @@ interface SpeechHeardEvent {
 ### `TraceAddressedEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Delivers a perceived non-speech trace whose payload names an addressee.
+The observer can use the separate inscription and observation ticks to assess its age.
 
 ```ts
 interface TraceAddressedEvent {
@@ -383,6 +405,9 @@ interface TraceAddressedEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports the actor whose turn became current in a visible session.
+The previous actor is null when no previous turn was observed.
+
 ```ts
 interface TurnTransitionEvent {
     kind: "turn_transition";
@@ -399,6 +424,8 @@ interface TurnTransitionEvent {
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
 
+Default player-facing message for a dispatched action whose outcome could not be observed and whose result supplies no player message.
+
 ```ts
 const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 ```
@@ -408,6 +435,8 @@ const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Discriminated union of observed world consequences and cues shared by event producers and clients.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -511,6 +540,8 @@ type WorldEventSource = WorldEventDeltaSource;
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports an increase in the observing actor’s experience, with the resulting total when available.
+
 ```ts
 interface XpGainedEvent {
     kind: "xp_gained";
@@ -525,6 +556,9 @@ interface XpGainedEvent {
 ### `classifyActResult`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
+
+Classify a player tool envelope from its structured receipt and observation fields.
+Returns an undescribable result when the envelope lacks enough information to classify the outcome.
 
 ```ts
 function classifyActResult(input: unknown): ActPlayerResult;
@@ -550,6 +584,9 @@ function collectConsequences(port: WorldEventCoordinatorPort): WorldEvent[];
 
 [Source](../../../packages/spellkave-world-events/src/fanout.ts)
 
+Wrap one event cursor with a display stream and a claimable queue.
+Display can drain observed events even after a tool has claimed them, while the leftover drain returns only unclaimed events.
+
 ```ts
 function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout;
 ```
@@ -560,6 +597,9 @@ function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout;
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Match a same-tick event to a player action for consequence collection.
+Requires explicit attribution for dealt hits and conditions and for openings, while self resource spends and XP gains already belong to the actor’s observation.
+
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
 ```
@@ -569,6 +609,9 @@ function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number)
 ### `renderActResultLine`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
+
+Render a classified act result as player-facing text.
+Uses a fallback line when the result carries no displayable observation, response, or applicable refusal message.
 
 ```ts
 function renderActResultLine(result: ActPlayerResult): string;

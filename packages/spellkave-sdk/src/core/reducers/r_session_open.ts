@@ -12,6 +12,10 @@ import { actorEntityId } from "./transport";
 
 type RSessionOpenFn = DbConnection["reducers"]["rSessionOpen"];
 
+/**
+ * Outcome of asking the server to open a session from a definition. A matching observed
+ * session can supply the new numeric ID.
+ */
 export interface SessionOpenResult {
 	status:
 		| "success"

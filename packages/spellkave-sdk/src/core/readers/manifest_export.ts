@@ -12,13 +12,24 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
+/**
+ * Optional subscription view that carries the caller’s manifest export result.
+ */
 export const MANIFEST_EXPORT_VIEW = "visible_manifest_export_result";
 
 // Declares the view. `buildSubscribeSet` drops it; `subscribeSetForSurface`
 // adds it back only when the published module lists it.
+/**
+ * The export reader needs the caller-visible result view. Connection planning adds it only
+ * when the server serves that view.
+ */
 export const requiredTables: RequiredTables<[typeof MANIFEST_EXPORT_VIEW]> = [MANIFEST_EXPORT_VIEW];
 registerReaderManifest({ requiredTables });
 
+/**
+ * The caller-visible result of requesting one bundle export, with status, serialized
+ * manifest, diagnostic text, and the request tick.
+ */
 export interface ManifestExportRow {
 	bundleId: string;
 	requestedAtTick: number;
@@ -28,6 +39,10 @@ export interface ManifestExportRow {
 	diagnostics: string;
 }
 
+/**
+ * Thrown when a client checks for manifest export and the served schema lacks its result
+ * view.
+ */
 export class ManifestExportUnavailableError extends Error {
 	constructor() {
 		super("manifest export is not available");

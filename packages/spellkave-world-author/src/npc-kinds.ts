@@ -5,6 +5,10 @@ import { serviceOnlyAudienceTag } from "./service-only-audience";
 
 export { SERVICE_ONLY_AUDIENCE_TAG } from "./service-only-audience";
 
+/**
+ * Represents values accepted in ordinary NPC catalog and configuration documents. The
+ * compiler checks numeric values before hashing the source.
+ */
 export type NpcKindJson =
 	| null
 	| boolean
@@ -13,24 +17,43 @@ export type NpcKindJson =
 	| NpcKindJson[]
 	| { [key: string]: NpcKindJson };
 type Row = Record<string, NpcKindJson>;
+/**
+ * Selects the document kind compiled for an ordinary NPC group and its actor mounts.
+ */
 export type OrdinaryNpcKind = "menu-talker" | "role-combatant" | "companion";
+/**
+ * Names an actor that will consume the group's document. A blueprint ID lets the compiler
+ * grant reads to a late-cast body definition.
+ */
 export interface NpcKindActor {
 	readonly actor_key: string;
 	/** An unplaced late-cast blueprint receives only metadata-read capabilities. */
 	readonly blueprint_id?: string;
 }
+/**
+ * Shares a typed NPC configuration across the actors in one group and gives that document
+ * a stable key.
+ */
 export interface NpcKindGroup {
 	readonly key: string;
 	readonly npc_kind: OrdinaryNpcKind;
 	readonly actors: readonly NpcKindActor[];
 	readonly config: Row;
 }
+/**
+ * Supplies the bundle, namespace prefix, shared catalog, and NPC groups from which
+ * documents and read grants are derived.
+ */
 export interface NpcKindSource {
 	readonly bundle_id: string;
 	readonly namespace_prefix: string;
 	readonly catalog: Row;
 	readonly groups: readonly NpcKindGroup[];
 }
+/**
+ * Identifies the group document and catalog a given actor should read, with the catalog
+ * hash used to check the publication.
+ */
 export interface NpcKindMount {
 	actor_key: string;
 	npc_kind: OrdinaryNpcKind;
@@ -39,6 +62,10 @@ export interface NpcKindMount {
 	catalog_namespace: string;
 	catalog_content_hash: string;
 }
+/**
+ * Returns the normalized source, its hash, derived manifest rows, and actor mount
+ * descriptors. The parser derives these again when checking the artifact.
+ */
 export interface NpcKindArtifact {
 	schema_version: 1;
 	source_content_hash: string;

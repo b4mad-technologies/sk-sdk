@@ -3,6 +3,10 @@
 
 import type { ApplysetPartEntry, ApplysetPartSource } from "./applyset";
 
+/**
+ * Returns the root's applyset name when declared, include paths in declaration order, and
+ * bundle IDs used for drift reads.
+ */
 export interface ApplysetRootInfo {
 	applyset: string | null;
 	/** Include paths in the root's declaration order (relative to its directory). */
@@ -11,6 +15,9 @@ export interface ApplysetRootInfo {
 	bundles: string[];
 }
 
+/**
+ * Indicates whether live applyset memory has a known base for classifying local changes.
+ */
 export type ApplysetBaseState = "known" | "unknown";
 
 /** The server's applyset memory, as read through the live connection. */
@@ -22,6 +29,10 @@ export interface ApplysetMemory {
 	parts: Array<{ path: string; entries: ApplysetPartEntry[] }>;
 }
 
+/**
+ * Provides the caller's publisher status, bundle extents, and visible ownership memory for
+ * checking whether rows can be applied.
+ */
 export interface ApplysetExtentScope {
 	publisher: boolean;
 	bundle_extents: string[];
@@ -72,6 +83,10 @@ export interface ApplysetAuthoritySnapshot {
 	}>;
 }
 
+/**
+ * Reports an authority decision for a row, with its reason and the relevant binding, role,
+ * or extent when available.
+ */
 export interface ApplysetAuthorityVerdict {
 	kind: string;
 	key: string;
@@ -83,6 +98,11 @@ export interface ApplysetAuthorityVerdict {
 	extent_ref: string | null;
 }
 
+/**
+ * Supplies a root and include texts to compare with remembered applyset state. Optional
+ * live exports, placements, and authority facts let the planner report drift and scoped
+ * admission.
+ */
 export interface ApplysetDiffInput {
 	applying_identity?: string;
 	force?: boolean;
@@ -106,9 +126,21 @@ export interface ApplysetDiffInput {
 	authority?: ApplysetAuthoritySnapshot;
 }
 
+/**
+ * Describes how a row in the proposed apply relates to tracked applyset state and whether
+ * it is created, adopted, configured, moved, pruned, or unchanged.
+ */
 export type ApplysetRowClass = "create" | "adopt" | "configure" | "move" | "prune" | "unchanged";
+/**
+ * Indicates whether a row's live export matches, differs, or cannot be compared with the
+ * tracked row.
+ */
 export type ApplysetLiveState = "same" | "drift" | "not_comparable";
 
+/**
+ * Reports a row identity, its classification, and the file that now owns it. A move can
+ * carry the previous file and an available live comparison.
+ */
 export interface ApplysetClassifiedRow {
 	world_changed?: { state: "yes" | "no" } | { state: "unknown"; reason: string };
 	kind: string;
@@ -121,6 +153,10 @@ export interface ApplysetClassifiedRow {
 	live?: ApplysetLiveState;
 }
 
+/**
+ * Carries a validation finding from applyset planning with the source path, severity, and
+ * optional repair hint.
+ */
 export interface ApplysetDiagnostic {
 	code: string;
 	severity: string;
@@ -130,12 +166,21 @@ export interface ApplysetDiagnostic {
 	details?: unknown;
 }
 
+/**
+ * Carries a planner warning and optional structured details for hosts that present an
+ * applyset report.
+ */
 export interface ApplysetWarning {
 	code: string;
 	message: string;
 	details?: unknown;
 }
 
+/**
+ * Returns the planned delta, whether it can be sent, and the classifications and
+ * diagnostics used to explain that decision. Includes live comparison and authority
+ * results when available.
+ */
 export interface ApplysetDiffOutput {
 	seal_drift_not_checked?: string[];
 	conflicts: Array<{ kind: string; key: string; part: string; class: ApplysetRowClass }>;

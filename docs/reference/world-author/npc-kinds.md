@@ -28,6 +28,9 @@ Entry point: `packages/spellkave-world-author/src/npc-kinds.ts`
 
 [Source](../../../packages/spellkave-world-author/src/npc-kinds.ts)
 
+Names an actor that will consume the group's document. A blueprint ID lets the compiler
+grant reads to a late-cast body definition.
+
 ```ts
 interface NpcKindActor {
     readonly actor_key: string;
@@ -41,6 +44,9 @@ interface NpcKindActor {
 ### `NpcKindArtifact`
 
 [Source](../../../packages/spellkave-world-author/src/npc-kinds.ts)
+
+Returns the normalized source, its hash, derived manifest rows, and actor mount
+descriptors. The parser derives these again when checking the artifact.
 
 ```ts
 interface NpcKindArtifact {
@@ -62,6 +68,9 @@ interface NpcKindArtifact {
 
 [Source](../../../packages/spellkave-world-author/src/npc-kinds.ts)
 
+Shares a typed NPC configuration across the actors in one group and gives that document
+a stable key.
+
 ```ts
 interface NpcKindGroup {
     readonly key: string;
@@ -77,6 +86,9 @@ interface NpcKindGroup {
 
 [Source](../../../packages/spellkave-world-author/src/npc-kinds.ts)
 
+Represents values accepted in ordinary NPC catalog and configuration documents. The
+compiler checks numeric values before hashing the source.
+
 ```ts
 type NpcKindJson = null | boolean | number | string | NpcKindJson[] | {
     [key: string]: NpcKindJson;
@@ -88,6 +100,9 @@ type NpcKindJson = null | boolean | number | string | NpcKindJson[] | {
 ### `NpcKindMount`
 
 [Source](../../../packages/spellkave-world-author/src/npc-kinds.ts)
+
+Identifies the group document and catalog a given actor should read, with the catalog
+hash used to check the publication.
 
 ```ts
 interface NpcKindMount {
@@ -106,6 +121,9 @@ interface NpcKindMount {
 
 [Source](../../../packages/spellkave-world-author/src/npc-kinds.ts)
 
+Supplies the bundle, namespace prefix, shared catalog, and NPC groups from which
+documents and read grants are derived.
+
 ```ts
 interface NpcKindSource {
     readonly bundle_id: string;
@@ -120,6 +138,8 @@ interface NpcKindSource {
 ### `OrdinaryNpcKind`
 
 [Source](../../../packages/spellkave-world-author/src/npc-kinds.ts)
+
+Selects the document kind compiled for an ordinary NPC group and its actor mounts.
 
 ```ts
 type OrdinaryNpcKind = "menu-talker" | "role-combatant" | "companion";

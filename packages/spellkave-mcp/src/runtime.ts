@@ -43,6 +43,14 @@ import {
 	type RemoteMcpLifecycleEmit,
 } from "./observability.ts";
 import { createLiveWorldOsmCache, type WorldOsmCache } from "./osm-model.ts";
+import {
+	gatewayEnvironment,
+	PLAYER_MCP_DEFAULT_API_ORIGIN,
+	PLAYER_MCP_DEFAULT_HOST,
+	PLAYER_MCP_DEFAULT_KEEPALIVE_MS,
+	PLAYER_MCP_DEFAULT_PORT,
+	PLAYER_MCP_WORLD_URL,
+} from "./program-config.ts";
 import { createSeatProbes } from "./seat-probes.ts";
 import { isInvokeTimeout, unknownErrorClass } from "./session-errors.ts";
 import {
@@ -51,20 +59,30 @@ import {
 	publicWorldSlugs,
 } from "./transcript.ts";
 
-export const PLAYER_MCP_DEFAULT_HOST = "127.0.0.1";
-export const PLAYER_MCP_DEFAULT_PORT = 8080;
-export const PLAYER_MCP_DEFAULT_KEEPALIVE_MS = 60_000;
-export const PLAYER_MCP_WORLD_URL = "http://127.0.0.1:3000";
 export const PLAYER_MCP_WEBSITE_ORIGIN = "https://spellkave.com";
-export const PLAYER_MCP_DEFAULT_API_ORIGIN = "https://api.spellkave.com";
-export { NO_SEAT_HINT };
+export {
+	NO_SEAT_HINT,
+	PLAYER_MCP_DEFAULT_API_ORIGIN,
+	PLAYER_MCP_DEFAULT_HOST,
+	PLAYER_MCP_DEFAULT_KEEPALIVE_MS,
+	PLAYER_MCP_DEFAULT_PORT,
+	PLAYER_MCP_WORLD_URL,
+};
 
 /** Parsed `URL.hostname`s of a loopback canonical origin. IPv6 `[::1]` is not
  * one: the origin allowlist refuses a hostname with a colon. */
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost"]);
 
+/**
+ * Selects the deployment policy applied when validating listener and upstream world
+ * addresses.
+ */
 export type PlayerMcpTrustBoundary = "loopback" | "network-policy";
 
+/**
+ * Holds the listener, OAuth resource, catalog, and optional transcript and map settings
+ * for starting the gateway.
+ */
 export interface PlayerMcpRuntimeConfig {
 	trustBoundary: PlayerMcpTrustBoundary;
 	listenHost: string;
@@ -86,6 +104,10 @@ export interface PlayerMcpRuntimeConfig {
 	mapsBaseUrl?: string;
 }
 
+/**
+ * Returns the running HTTP server and gateway along with their resolved configuration and
+ * an asynchronous shutdown method.
+ */
 export interface RunningPlayerMcpRuntime {
 	readonly config: PlayerMcpRuntimeConfig;
 	readonly gateway: PlayerMcpGatewayService;
@@ -103,9 +125,9 @@ type AttachBoundSessionClient = (
 /** Module-publisher token for full-world OSM export (ADR-0123). */
 function resolveOsmOperatorToken(env: NodeJS.ProcessEnv): string | undefined {
 	const explicit =
-		env.SPELLKAVE_OSM_OPERATOR_TOKEN?.trim() || env.SPELLKAVE_CONNECT_TOKEN?.trim() || "";
+		env[gatewayEnvironment.osmToken.name]?.trim() || env[gatewayEnvironment.connectToken.name]?.trim() || "";
 	if (explicit !== "") return explicit;
-	const configPath = env.SPACETIME_CONFIG_PATH?.trim();
+	const configPath = env[gatewayEnvironment.spacetimeConfig.name]?.trim();
 	if (configPath === undefined || configPath === "") return undefined;
 	try {
 		const text = readFileSync(configPath, "utf8");
@@ -145,7 +167,7 @@ function fixedValue(name: string, value: string, expected: string): string {
 }
 
 function resolveTrustBoundary(env: NodeJS.ProcessEnv): PlayerMcpTrustBoundary {
-	const value = env.SPELLKAVE_MCP_TRUST_BOUNDARY?.trim() || "loopback";
+	const value = env[gatewayEnvironment.trustBoundary.name]?.trim() || "loopback";
 	if (value !== "loopback" && value !== "network-policy") {
 		throw new Error("SPELLKAVE_MCP_TRUST_BOUNDARY must be loopback or network-policy");
 	}
@@ -204,11 +226,16 @@ function parseApiOrigin(raw: string | undefined): string {
 	return origin;
 }
 
+/**
+ * Parses gateway environment settings and validates them against the selected deployment
+ * policy. Throws for missing required values or incompatible origins, listeners, or
+ * upstream settings.
+ */
 export function loadPlayerMcpRuntimeConfig(
 	env: NodeJS.ProcessEnv = process.env,
 ): PlayerMcpRuntimeConfig {
 	const trustBoundary = resolveTrustBoundary(env);
-	const canonicalOrigin = requiredEnv(env, "SPELLKAVE_MCP_CANONICAL_ORIGIN");
+	const canonicalOrigin = requiredEnv(env, gatewayEnvironment.canonicalOrigin.name);
 	const canonicalUrl = new URL(canonicalOrigin);
 	const canonicalHostname = canonicalUrl.hostname.toLowerCase();
 	const loopback = LOOPBACK_HOSTNAMES.has(canonicalHostname);
@@ -218,7 +245,7 @@ export function loadPlayerMcpRuntimeConfig(
 	if (loopback && canonicalUrl.protocol !== "http:" && canonicalUrl.protocol !== "https:") {
 		throw new Error("loopback SPELLKAVE_MCP_CANONICAL_ORIGIN must be http(s)");
 	}
-	const listenHost = env.SPELLKAVE_MCP_LISTEN_HOST?.trim() ?? PLAYER_MCP_DEFAULT_HOST;
+	const listenHost = env[gatewayEnvironment.listenHost.name]?.trim() ?? PLAYER_MCP_DEFAULT_HOST;
 	if (trustBoundary === "loopback" && listenHost !== PLAYER_MCP_DEFAULT_HOST) {
 		throw new Error("SPELLKAVE_MCP_LISTEN_HOST must remain 127.0.0.1");
 	}
@@ -229,7 +256,7 @@ export function loadPlayerMcpRuntimeConfig(
 	}
 	const listenPort = positiveIntegerEnv(
 		env,
-		"SPELLKAVE_MCP_LISTEN_PORT",
+		gatewayEnvironment.listenPort.name,
 		PLAYER_MCP_DEFAULT_PORT,
 		65_535,
 	);
@@ -239,54 +266,58 @@ export function loadPlayerMcpRuntimeConfig(
 	if (!loopback && listenPort !== PLAYER_MCP_DEFAULT_PORT) {
 		throw new Error(`SPELLKAVE_MCP_LISTEN_PORT must remain ${PLAYER_MCP_DEFAULT_PORT}`);
 	}
-	const requiredWorldUrl = requiredEnv(env, "SPELLKAVE_MCP_WORLD_URL");
+	const requiredWorldUrl = requiredEnv(env, gatewayEnvironment.worldUrl.name);
+	const workosApiKey = env[gatewayEnvironment.workosKey.name]?.trim();
+	const workosApiBaseUrl = env[gatewayEnvironment.workosBaseUrl.name]?.trim();
 	return {
 		trustBoundary,
 		listenHost,
 		listenPort,
 		resourceConfig: {
 			canonicalOrigin,
-			issuer: requiredEnv(env, "WORKOS_ISSUER"),
+			issuer: requiredEnv(env, gatewayEnvironment.issuer.name),
 			// ADR-0161 D-7 step 4: refuse tokens issued before the person's last
 			// sign-out everywhere (WorkOS user metadata `logout_after`, 30 s cache).
 			// The pod already holds WORKOS_API_KEY (the `workos` Secret).
-			...(env.WORKOS_API_KEY?.trim()
+			...(workosApiKey
 				? {
 						logoutCutoff: createWorkosLogoutCutoff({
-							workosApiKey: env.WORKOS_API_KEY.trim(),
-							...(env.WORKOS_API_BASE_URL?.trim()
-								? { baseUrl: env.WORKOS_API_BASE_URL.trim() }
-								: {}),
+							workosApiKey,
+							...(workosApiBaseUrl ? { baseUrl: workosApiBaseUrl } : {}),
 						}),
 					}
 				: {}),
 		},
-		apiOrigin: parseApiOrigin(env.SPELLKAVE_API_ORIGIN),
+		apiOrigin: parseApiOrigin(env[gatewayEnvironment.apiOrigin.name]),
 		worldUrl:
 			trustBoundary === "loopback"
 				? fixedValue("SPELLKAVE_MCP_WORLD_URL", requiredWorldUrl, PLAYER_MCP_WORLD_URL)
 				: networkPolicyWorldUrl(requiredWorldUrl),
-		catalogPath: requiredEnv(env, "SPELLKAVE_WORLD_CATALOG"),
+		catalogPath: requiredEnv(env, gatewayEnvironment.catalog.name),
 		allowedOriginHostnames: commaSeparatedHostnames(
-			env.SPELLKAVE_MCP_ALLOWED_ORIGIN_HOSTNAMES,
+			env[gatewayEnvironment.allowedOrigins.name],
 			canonicalHostname,
 		),
-		trustForwardedHeaders: env.SPELLKAVE_MCP_TRUST_FORWARDED_HEADERS === "true",
-		publicTranscriptDir: (env.SPELLKAVE_MCP_PUBLIC_TRANSCRIPT_DIR ?? "").trim(),
+		trustForwardedHeaders: env[gatewayEnvironment.forwardedHeaders.name] === "true",
+		publicTranscriptDir: (env[gatewayEnvironment.transcripts.name] ?? "").trim(),
 		keepaliveMs: positiveIntegerEnv(
 			env,
-			"SPELLKAVE_MCP_KEEPALIVE_MS",
+			gatewayEnvironment.keepalive.name,
 			PLAYER_MCP_DEFAULT_KEEPALIVE_MS,
 			5 * 60_000,
 		),
 		...((): { mapsBaseUrl?: string } => {
-			const raw = env.SPELLKAVE_MAPS_URL?.trim() ?? "";
+			const raw = env[gatewayEnvironment.mapsUrl.name]?.trim() ?? "";
 			if (raw === "") return {};
 			return { mapsBaseUrl: raw.replace(/\/+$/, "") };
 		})(),
 	};
 }
 
+/**
+ * Reads and trims a secret from a regular file. Rejects files without mode 0600, missing
+ * paths, and empty values.
+ */
 export async function readMode600Secret(path: string, name: string): Promise<string> {
 	const metadata = await lstat(path);
 	if (!metadata.isFile()) throw new Error(`${name} must be a regular file`);
@@ -909,6 +940,11 @@ export function createIssuerReadiness(
 	};
 }
 
+/**
+ * Loads the world catalog, attaches the gateway, and starts the configured HTTP listener.
+ * Returns a runtime handle once the server is listening, or rejects if setup or binding
+ * fails.
+ */
 export async function startPlayerMcpRuntime(
 	config: PlayerMcpRuntimeConfig = loadPlayerMcpRuntimeConfig(),
 ): Promise<RunningPlayerMcpRuntime> {

@@ -15,6 +15,10 @@ import {
 } from "../../reader-manifest";
 import { asString, buildEntityFactionMap, buildEntityNameMap, rows } from "./_helpers";
 
+/**
+ * Include the place graph, its outgoing edges and affordance bindings, and actor location
+ * and display rows to read a complete location view.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_place_node",
@@ -48,6 +52,10 @@ export interface EdgeAffordanceBinding {
 	mode_id: string;
 }
 
+/**
+ * A directed route out of a visible location, including explicitly paired affordance
+ * modes. Use actor affordances to determine whether the actor can traverse it.
+ */
 export interface LocationOutgoingEdge {
 	edge_id: string;
 	to_node_id: string;
@@ -89,6 +97,10 @@ export interface LocationActorEntry {
 	faction: string | null;
 }
 
+/**
+ * The caller-visible projection of one place node, including authored descriptions,
+ * occupants, and outgoing routes.
+ */
 export interface LocationSnapshot {
 	node_id: string;
 	/**

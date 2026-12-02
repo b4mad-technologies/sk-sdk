@@ -53,6 +53,10 @@ export type PublicArtTargetKind = (typeof METADATA_TARGET_KINDS)[number];
 
 const INSTANCE_KINDS = new Set<string>(["entity", "place_node", "place_edge"]);
 
+/**
+ * A target kind and reference to try when finding public authored art, such as an instance
+ * followed by its definition.
+ */
 export interface PublicArtSubject {
 	kind: string;
 	ref: string;

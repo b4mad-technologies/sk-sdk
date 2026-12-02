@@ -10,11 +10,19 @@ import { asNumber, asString, optString, rows } from "./_helpers";
 // sibling of event_resource_delta). Subscribe + read the per-caller
 // `visible_event_condition_delta` view instead (owner/DM-extent-bounded),
 // same shape as resource_deltas.ts.
+/**
+ * Use this view to subscribe to visible condition changes when building consequence or
+ * event projections.
+ */
 export const requiredTables: RequiredTables<["visible_event_condition_delta"]> = [
 	"visible_event_condition_delta",
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible application or removal of a condition on an entity, with available source and
+ * consequence attribution.
+ */
 export interface ConditionDeltaEventRow {
 	event_id: string;
 	entity_id: string;
@@ -37,6 +45,10 @@ export interface ConditionDeltaEventRow {
 	expires_at_tick: number;
 }
 
+/**
+ * Return up to the requested number of visible condition applications or removals, newest
+ * event ID first. A nonpositive limit returns no rows.
+ */
 export function readRecentConditionDeltas(db: SnapshotDb, n: number): ConditionDeltaEventRow[] {
 	if (n <= 0) return [];
 	const all = rows<DbEventConditionDeltaRow>(db, "visible_event_condition_delta").map((row) => ({

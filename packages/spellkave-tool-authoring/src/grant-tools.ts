@@ -27,6 +27,10 @@ function authoringToolResult<T>(details: T) {
 import { resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext } from "./authoring";
 
+/**
+ * Describes a role and extent observed in the caller's grant inventory, including whether
+ * the caller can bind it and whether expansion coverage is complete.
+ */
 export interface GrantExtent {
 	role: string;
 	kind: string;
@@ -35,6 +39,10 @@ export interface GrantExtent {
 	expansionMember: boolean;
 	expansionComplete: boolean;
 }
+/**
+ * Captures the caller's grant inventory and visible bindings together with the world
+ * instance and observed tick.
+ */
 export interface GrantSnapshot {
 	protocolVersion: number;
 	identity: string;
@@ -47,6 +55,10 @@ export interface GrantSnapshot {
 	inventory: GrantExtent[];
 	bindings: GrantRow[];
 }
+/**
+ * Supplies caller-authenticated grant reads and apply, with optional handover and artifact
+ * writing operations.
+ */
 export interface GrantsPort {
 	prepareHandOver?(
 		bindingId: string,
@@ -59,6 +71,10 @@ export interface GrantsPort {
 	apply(toml: string): Promise<{ ok: boolean; detail?: string }>;
 	writeArtifact?(path: string, text: string): Promise<void>;
 }
+/**
+ * Reads the current connected caller's grant state. Throws if the host lacks the protocol
+ * port, the module version is unsupported, or caller or world identity is missing.
+ */
 export async function grantSnapshot(context: AuthorToolContext): Promise<GrantSnapshot> {
 	if (!context.grants)
 		throw new Error("grant protocol unsupported: connect to a supporting module as the caller");
@@ -127,6 +143,10 @@ async function apply(
 		throw err;
 	}
 }
+/**
+ * Creates role bindings in the selected workspace or live world. Whole-world requests
+ * require a complete live inventory, and results identify the planned binding IDs.
+ */
 export async function grantRole(context: AuthorToolContext, input: GrantInput) {
 	const target = resolveAuthorTarget(context.target);
 	if (!context.grants && target?.kind !== "live") {
@@ -211,6 +231,10 @@ export async function offeredGrantTools(context: AuthorToolContext): Promise<str
 			: []),
 	];
 }
+/**
+ * Applies a retraction for an observed eligible binding against the selected world
+ * instance. Throws when the binding or the caller's grant authority cannot be confirmed.
+ */
 export async function revokeRole(context: AuthorToolContext, id: string) {
 	const snapshot = await grantSnapshot(context);
 	const destination = pin(snapshot);
@@ -243,6 +267,10 @@ export async function revokeRole(context: AuthorToolContext, id: string) {
 		};
 	return { ...result, binding_ids: [id] };
 }
+/**
+ * Carries exported grant TOML, its source world and expiry receipt, and digests for
+ * detecting modifications before restore.
+ */
 export interface GrantArtifact {
 	format: "spellkave-grants/v1";
 	manifest: string;
@@ -256,6 +284,10 @@ export interface GrantArtifact {
 	};
 	envelope_digest: string;
 }
+/**
+ * Exports visible live grants with their expiry and source instance receipt and can write
+ * the artifact if the host supplies a writer. Rejects placeholder subjects.
+ */
 export async function exportGrants(
 	context: AuthorToolContext,
 	out?: string,
@@ -292,6 +324,10 @@ export async function exportGrants(
 	}
 	return artifact;
 }
+/**
+ * Captures verified grant rows and source, destination, and plan digests used by the
+ * restore commit.
+ */
 export interface RestorePreview {
 	artifact: GrantArtifact;
 	destination: string;
@@ -300,6 +336,10 @@ export interface RestorePreview {
 	rows: GrantRow[];
 	expectedInstance: string;
 }
+/**
+ * Validates a grant export and prepares a restore for the current destination. Rejects
+ * modified or expired grants and requires explicit rebasing across world instances.
+ */
 export async function previewRestore(
 	context: AuthorToolContext,
 	artifact: GrantArtifact,
@@ -340,6 +380,10 @@ export async function previewRestore(
 		expectedInstance: snapshot.worldInstanceId,
 	};
 }
+/**
+ * Rechecks a reviewed restore's source, plan digest, and destination before applying its
+ * rows. Throws if either the artifact or the plan changed.
+ */
 export async function restoreGrants(context: AuthorToolContext, prepared: RestorePreview) {
 	if (
 		prepared.sourceDigest !== prepared.artifact.envelope_digest ||
@@ -355,18 +399,28 @@ export async function restoreGrants(context: AuthorToolContext, prepared: Restor
 		throw new Error("destination changed after restore preview");
 	return apply(context, snapshot, prepared.rows);
 }
+/**
+ * Binds the grant contract to workspace or live apply and returns structured binding and
+ * coverage details.
+ */
 export const grantRoleToolDef = defineTool({
 	contract: GRANT_ROLE_TOOL,
 	schema: GRANT_ROLE_PARAMS,
 	run: async (context: AuthorToolContext, params) =>
 		authoringToolResult(await grantRole(context, params)),
 });
+/**
+ * Runs caller-scoped binding revocation and wraps its apply result for tool consumers.
+ */
 export const revokeRoleToolDef = defineTool({
 	contract: REVOKE_ROLE_TOOL,
 	schema: REVOKE_ROLE_PARAMS,
 	run: async (context: AuthorToolContext, params) =>
 		authoringToolResult(await revokeRole(context, params.binding_id)),
 });
+/**
+ * Wraps the current caller's observed grant inventory and bindings as a tool result.
+ */
 export const listGrantsToolDef = defineTool({
 	contract: LIST_GRANTS_TOOL,
 	schema: LIST_GRANTS_PARAMS,
@@ -385,6 +439,10 @@ export const listGrantsToolDef = defineTool({
 		});
 	},
 });
+/**
+ * Returns the computed grant export as a tool result and delegates optional writing to the
+ * host artifact port.
+ */
 export const exportGrantsToolDef = defineTool({
 	contract: EXPORT_GRANTS_TOOL,
 	schema: EXPORT_GRANTS_PARAMS,

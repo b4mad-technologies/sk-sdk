@@ -1,0 +1,15 @@
+{
+  "@spellkave/agent-observability": 1,
+  "@spellkave/behaviour": 0,
+  "@spellkave/cli": 0,
+  "@spellkave/cli-plugin": 0,
+  "@spellkave/player-mcp": 6,
+  "@spellkave/sdk": 7,
+  "@spellkave/session": 34,
+  "@spellkave/test-lab": 68,
+  "@spellkave/tool-authoring": 1,
+  "@spellkave/tool-contracts": 2,
+  "@spellkave/world-author": 16,
+  "@spellkave/world-events": 0,
+  "@spellkave/world-map": 2
+}

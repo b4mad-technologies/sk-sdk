@@ -58,6 +58,10 @@ export interface ActorMoveCall {
 	edge_id: string;
 }
 
+/**
+ * Confirms that the actor reached the selected edge’s destination in subscribed state and
+ * includes the actor snapshot taken there.
+ */
 export interface ActorMoveSuccess {
 	status: "success";
 	actor_id: EntityRef;
@@ -70,6 +74,10 @@ export interface ActorMoveSuccess {
 	observedAtTick: bigint;
 }
 
+/**
+ * Movement could not be accepted. A local validation failure can carry a host code, and a
+ * server refusal can carry a refusal code and provenance.
+ */
 export interface ActorMoveRejected {
 	status: "rejected";
 	refusal_code?: string;
@@ -85,6 +93,10 @@ export interface ActorMoveRejected {
 	observedAtTick: bigint;
 }
 
+/**
+ * The observation deadline passed without confirming arrival or a journey. The snapshot
+ * can be null when the actor’s state was unavailable.
+ */
 export interface ActorMoveUnobservedTimeout {
 	status: "unobserved_timeout";
 	actor_id: EntityRef;
@@ -98,6 +110,10 @@ export interface ActorMoveUnobservedTimeout {
 	observedAtTick: bigint;
 }
 
+/**
+ * The move could not be confirmed from the subscribed state and no matching terminal
+ * provenance was observed.
+ */
 export interface ActorMoveUnobservedNoProvenance {
 	status: "unobserved_no_provenance";
 	actor_id: EntityRef;
@@ -128,6 +144,10 @@ export interface ActorMoveTravelling
 	reason: string;
 }
 
+/**
+ * Observed arrival, an admitted journey, a refusal, or an unconfirmed outcome from an
+ * attempt to traverse an edge.
+ */
 export type ActorMoveResult =
 	| ActorMoveSuccess
 	| ActorMoveRejected
@@ -140,6 +160,10 @@ export type ActorMoveResult =
 // Manipulate result types
 // ---------------------------------------------------------------------------
 
+/**
+ * A confirmed manipulation with the caller’s collected snapshot and any matched server
+ * provenance.
+ */
 export interface ActorManipulateSuccess<T> {
 	status: "success";
 	actor_id: EntityRef;
@@ -159,6 +183,10 @@ export interface ActorManipulateSuccess<T> {
 	observedAtTick: bigint;
 }
 
+/**
+ * A manipulation rejected before dispatch or by the server, with available failure details
+ * and the snapshot collected during observation.
+ */
 export interface ActorManipulateRejected<T> {
 	status: "rejected";
 	refusal_code?: string;
@@ -173,6 +201,10 @@ export interface ActorManipulateRejected<T> {
 	observedAtTick: bigint;
 }
 
+/**
+ * A manipulation whose observation deadline passed before its required evidence was
+ * available.
+ */
 export interface ActorManipulateUnobservedTimeout<T> {
 	status: "unobserved_timeout";
 	actor_id: EntityRef;
@@ -185,6 +217,10 @@ export interface ActorManipulateUnobservedTimeout<T> {
 	observedAtTick: bigint;
 }
 
+/**
+ * An unconfirmed manipulation for which candidate provenance did not supply a terminal
+ * outcome.
+ */
 export interface ActorManipulateUnobservedNoProvenance<T> {
 	status: "unobserved_no_provenance";
 	actor_id: EntityRef;
@@ -202,6 +238,10 @@ export interface ActorManipulateUnobservable<T>
 	status: "unobservable";
 }
 
+/**
+ * An observed manipulation outcome carrying the caller’s snapshot type and any evidence
+ * collected for the attempt.
+ */
 export type ActorManipulateResult<T> =
 	| ActorManipulateSuccess<T>
 	| ActorManipulateRejected<T>
@@ -237,6 +277,9 @@ export type AdvanceTurnResult =
 	  };
 export type { ActorWakeUpResult } from "./reducers/r_actor_wake_up";
 
+/**
+ * A sense request confirmed by provenance for the requested query and visibility class.
+ */
 export interface ActorSenseSuccess {
 	status: "success";
 	actor_id: EntityRef;
@@ -247,6 +290,10 @@ export interface ActorSenseSuccess {
 	observedAtTick: bigint;
 }
 
+/**
+ * A sense request that failed admission or was refused by the server, with available
+ * diagnostic codes.
+ */
 export interface ActorSenseRejected {
 	status: "rejected";
 	refusal_code?: string;
@@ -260,6 +307,9 @@ export interface ActorSenseRejected {
 	observedAtTick: bigint;
 }
 
+/**
+ * A sense request that reached its observation deadline without confirmation.
+ */
 export interface ActorSenseUnobservedTimeout {
 	status: "unobserved_timeout";
 	actor_id: EntityRef;
@@ -271,6 +321,9 @@ export interface ActorSenseUnobservedTimeout {
 	observedAtTick: bigint;
 }
 
+/**
+ * A sense request whose candidate provenance did not establish a terminal result.
+ */
 export interface ActorSenseUnobservedNoProvenance {
 	status: "unobserved_no_provenance";
 	actor_id: EntityRef;
@@ -286,6 +339,10 @@ export interface ActorSenseUnobservable extends Omit<ActorSenseUnobservedNoProve
 	status: "unobservable";
 }
 
+/**
+ * Outcome of the actor’s attempt to run a sensing query, including confirmed success,
+ * rejection, and observation gaps.
+ */
 export type ActorSenseResult =
 	| ActorSenseSuccess
 	| ActorSenseRejected
@@ -352,6 +409,10 @@ export interface ActorReactUnobservable extends Omit<ActorReactUnobservedNoProve
 	status: "unobservable";
 }
 
+/**
+ * Outcome of submitting a response to a pending window, including observed consumption,
+ * rejection, and observation gaps.
+ */
 export type ActorReactResult =
 	| ActorReactSuccess
 	| ActorReactRejected
@@ -363,11 +424,19 @@ export type ActorReactResult =
 // Shared verb helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * An outgoing edge the actor can select from their current node, with the destination used
+ * for display.
+ */
 export interface AdjacentMove {
 	edge_id: string;
 	to_node: string;
 }
 
+/**
+ * Configure reducer dispatch overrides, observation timing, and receipt handling for an
+ * actor client.
+ */
 export interface ActorClientOptions {
 	/** Original control generation captured with the perception used to decide.
 	 * Never refreshed by dispatch; a stale refusal requires a new perception and decision. */
@@ -428,6 +497,10 @@ export interface ActorClientOptions {
 	rAdvanceTurn?: RAdvanceTurnFn;
 }
 
+/**
+ * Snapshot queries and reducer attempts tied to one actor reference. Mutating methods
+ * report observed outcomes using their result discriminators.
+ */
 export interface ActorClient {
 	/** Rebind a decision to its original observed generation without reading live state. */
 	withDriverToken?(token: import("./driver_control").DriverToken): ActorClient;

@@ -25,6 +25,10 @@ import {
 import { observationPlaceholderTokens } from "@spellkave/world-author/observation-tokens";
 import { isUnobservedActStatus, UNCONFIRMED_OUTCOME_MESSAGE } from "./act-uncertainty";
 
+/**
+ * Carries the text a player can observe after an action, or a gap description when the
+ * outcome has no available observation.
+ */
 export interface ObservationEnvelope {
 	observation: string | null;
 	observation_gap?: string;
@@ -140,7 +144,7 @@ function crossesGraphBoundary(fromNodeId: string, toNodeId: string): boolean {
 export const ARRIVAL_NO_DESCRIPTION_GAP =
 	"This place has no description of its own, and you did not leave the region you were already in.";
 
-/**
+/*
  * #1921: authored, place-scoped arrival prose — the strongest-grounded
  * observation source available without a server change. `node_description`/
  * `graph_description` are graph-static authored content (not per-caller
@@ -194,6 +198,11 @@ function localNodeLabel(nodeId: string): string {
 	return local.replaceAll("_", " ").trim() || nodeId;
 }
 
+/**
+ * Reads the destination's description from the visible snapshot. Falls back to the graph
+ * description when crossing into a graph or when the origin is unknown, and returns null
+ * if neither description applies.
+ */
 export function describeArrival(
 	db: SnapshotDb,
 	toNodeId: string,

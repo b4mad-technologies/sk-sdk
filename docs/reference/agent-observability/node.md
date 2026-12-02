@@ -58,6 +58,9 @@ const IMAGE_TAG_ENV = "SPELLKAVE_IMAGE_TAG";
 
 [Source](../../../packages/spellkave-agent-observability/src/node.ts)
 
+Configures initial truncation, per-file rotation, and optional root disk budget for a
+JSONL event sink.
+
 ```ts
 interface JsonlFileSinkOptions {
     /**
@@ -265,6 +268,9 @@ function logSinkResourceAttributesFromEnv(env: NodeJS.ProcessEnv): Record<string
 ### `parseOtelPairs`
 
 [Source](../../../packages/spellkave-agent-observability/src/node-resource.ts)
+
+Parses comma-separated OpenTelemetry key and value pairs, decoding values when possible
+and ignoring entries without keys.
 
 ```ts
 function parseOtelPairs(value: string | undefined): Record<string, string>;

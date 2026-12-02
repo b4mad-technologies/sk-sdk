@@ -6,6 +6,10 @@ import {
 import { asString } from "./_helpers";
 import { readMetadataAttachmentRows } from "./metadata_rows";
 
+/**
+ * Include metadata attachment views so the reader can resolve author-defined affordance
+ * input schemas.
+ */
 export const requiredTables: RequiredTables<
 	["public_metadata_attachment", "visible_metadata_attachment"]
 > = ["public_metadata_attachment", "visible_metadata_attachment"];

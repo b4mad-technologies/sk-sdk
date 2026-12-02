@@ -408,6 +408,10 @@ function graphSortKey(graphId: string): string {
 	return graphId;
 }
 
+/**
+ * Returns the minimum and maximum coordinates of the supplied points, or zero bounds for
+ * an empty list.
+ */
 export function mapBounds(nodes: readonly { x: number; y: number }[]): {
 	minX: number;
 	minY: number;

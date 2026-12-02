@@ -134,6 +134,10 @@ function withPhase(err: unknown, phase: SessionPhase): unknown {
 	return err;
 }
 
+/**
+ * Configure transport callbacks, reader subscriptions, and actor-client behavior when opening a session.
+ * An optional setup hook runs on the subscribed connection before the session resolves its actor.
+ */
 export interface OpenSessionDeps {
 	/** Auth token for the connection. `undefined` connects anonymously. */
 	token?: string;

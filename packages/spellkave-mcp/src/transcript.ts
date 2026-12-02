@@ -24,12 +24,25 @@ import { currentRemoteMcpRequestSubject } from "./observability.ts";
  */
 
 export const PUBLIC_TRANSCRIPT_DIR_ENV = "SPELLKAVE_MCP_PUBLIC_TRANSCRIPT_DIR";
+/**
+ * Identifies the event schema used for the public JSONL transcript.
+ */
 export const PUBLIC_TRANSCRIPT_EVENTS_VERSION = "agent-run-events/v1";
+/**
+ * Marks transcript rows as part of a public transcript run.
+ */
 export const PUBLIC_TRANSCRIPT_RUN_KIND = "public_transcript";
+/**
+ * Names the JSONL file written inside each public world's transcript directory.
+ */
 export const PUBLIC_TRANSCRIPT_FILENAME = "agent-run-events.jsonl";
 /** Cap for one text field; a runaway result must not grow the public file unbounded. */
 export const PUBLIC_TRANSCRIPT_MAX_TEXT_CHARS = 16_000;
 
+/**
+ * Supplies the MCP tool, its parameters and result, and the timing and correlation fields
+ * needed for transcript projection.
+ */
 export interface PublicTranscriptToolCall {
 	toolName: string;
 	params: unknown;
@@ -38,15 +51,26 @@ export interface PublicTranscriptToolCall {
 	correlationId: string;
 }
 
+/**
+ * Identifies the routed world and actor for a transcript entry.
+ */
 export interface PublicTranscriptWorld {
 	slug: string;
 	actorId: string;
 }
 
+/**
+ * Receives completed tool calls so a configured recorder can project them to a public
+ * transcript.
+ */
 export interface PublicTranscriptRecorder {
 	record(call: PublicTranscriptToolCall): void;
 }
 
+/**
+ * Supplies the transcript root, public-world allowlist, and resolver for the current
+ * subject's route. Tests can supply a clock and append function.
+ */
 export interface CreatePublicTranscriptRecorderOptions {
 	directory: string;
 	publicSlugs: ReadonlySet<string>;
@@ -60,10 +84,16 @@ export interface CreatePublicTranscriptRecorderOptions {
 
 const SLUG_PATTERN = /^[a-z][a-z0-9-]{0,63}$/;
 
+/**
+ * Discards tool calls when public transcript recording is disabled.
+ */
 export const NOOP_PUBLIC_TRANSCRIPT_RECORDER: PublicTranscriptRecorder = {
 	record: () => {},
 };
 
+/**
+ * Returns the slugs of catalog worlds marked public for transcript recording and reads.
+ */
 export function publicWorldSlugs(catalog: WorldCatalog): Set<string> {
 	return new Set(
 		catalog.worlds.filter((world) => world.visibility === "public").map((world) => world.slug),

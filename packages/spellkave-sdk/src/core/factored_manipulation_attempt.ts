@@ -9,6 +9,10 @@ import type { ManipulationContext } from "./readers/manipulation_context";
 import { manipulationArgsFromJson } from "./reducers/manipulation_args";
 import { targetRefFromString, targetRefToString } from "./reducers/transport";
 
+/**
+ * Select a disclosed action and target and provide any explicit participant or prompt
+ * context needed to build reducer arguments.
+ */
 export interface FactoredManipulationAttemptInput {
 	/** An authored action id from the caller's ready manipulation context. */
 	action_id: string;
@@ -37,6 +41,10 @@ export interface FactoredManipulationAttempt {
 	semantic_context?: { source_ref: string; occurrence_id: string };
 }
 
+/**
+ * A composed attempt or a description of the context, target, or argument issue that
+ * prevents composition.
+ */
 export type FactoredManipulationAttemptResult =
 	| FactoredManipulationAttempt
 	| { status: "context_unavailable" }

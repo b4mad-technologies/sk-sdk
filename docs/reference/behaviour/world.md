@@ -25,6 +25,9 @@ Entry point: `packages/spellkave-behaviour/src/world-pooled.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
 
+Carries a pool lease's ID, database endpoint and credentials, baseline, generation, and
+expiry.
+
 ```ts
 interface Lease {
     leaseId: string;
@@ -44,6 +47,9 @@ interface Lease {
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
 
+Reports that a baseline could not be leased within the retry budget, with the last pool
+response.
+
 ```ts
 class PoolExhaustedError extends Error {
     readonly baseline: WorldBaseline;
@@ -58,6 +64,9 @@ class PoolExhaustedError extends Error {
 ### `PoolNotReadyError`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
+
+Reports that a leased database did not answer the readiness query in time, with its last
+observed status.
 
 ```ts
 class PoolNotReadyError extends Error {
@@ -74,6 +83,9 @@ class PoolNotReadyError extends Error {
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
 
+Extends a scenario world source with explicit lease release and caller credential
+minting.
+
 ```ts
 interface PooledWorldSource extends WorldSource {
     release(): Promise<void>;
@@ -89,6 +101,9 @@ interface PooledWorldSource extends WorldSource {
 ### `PooledWorldSourceOptions`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
+
+Selects the pool, lease timings, holder, and optional custom module for a wiped test
+world.
 
 ```ts
 interface PooledWorldSourceOptions {
@@ -133,6 +148,9 @@ type WorldBaseline = "wiped" | "seeded";
 
 [Source](../../../packages/spellkave-behaviour/src/world.ts)
 
+Provides the current leased database address and credential for scenario reads. Read
+these fields again after resetting to a baseline.
+
 ```ts
 interface WorldSource {
     readonly url: string;
@@ -147,6 +165,10 @@ interface WorldSource {
 ### `createPooledWorldSource`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
+
+Creates a scenario world source backed by leased test databases. Reset releases the
+previous lease and waits for a new one to answer SQL, rejecting if leasing or readiness
+fails.
 
 ```ts
 function createPooledWorldSource(options?: PooledWorldSourceOptions): PooledWorldSource;

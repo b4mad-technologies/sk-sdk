@@ -22,15 +22,26 @@ export interface CanIVerdict {
 	disclosed: boolean;
 }
 
+/**
+ * Distinguishes refusal of the caller's authority from a completed manipulation probe
+ * verdict.
+ */
 export type CanIProbeAnswer =
 	| { kind: "refused_caller" }
 	| { kind: "verdict"; verdict: CanIVerdict };
 
+/**
+ * Selects the kind and optional identifier of the target sent to the manipulation probe.
+ */
 export interface CanITarget {
 	kind: "entity" | "place_node" | "place_edge" | "location" | "world";
 	id?: string;
 }
 
+/**
+ * Supplies authored entity resolution and a live manipulation probe to the tool. A missing
+ * authored key is represented by null.
+ */
 export interface CanIPort {
 	resolveAuthoredEntity(key: string): Promise<string | null>;
 	probe(input: {

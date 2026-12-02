@@ -8,6 +8,10 @@ import {
 import type { EntityRef } from "../ids";
 import { asString, resolveEntityId, rows } from "./_helpers";
 
+/**
+ * Include observed child rows and their coverage records to distinguish a known-empty
+ * container from unavailable contents.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_observed_container_content",
@@ -23,6 +27,9 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible direct child of the inspected container, addressed through an item reference and enriched with its name, quantity, and definition ID.
+ */
 export interface ObservedContainerItem {
 	target_ref: string;
 	parent_ref: string;
@@ -31,6 +38,10 @@ export interface ObservedContainerItem {
 	entity_def_id: string;
 }
 
+/**
+ * The directly visible contents of one container at a reported projection revision.
+ * Treat truncated results as partial and unavailable results as lacking coverage.
+ */
 export interface ObservedContainerContents {
 	container_ref: string;
 	scope: "direct";

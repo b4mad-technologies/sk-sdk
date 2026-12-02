@@ -6,6 +6,10 @@ import path from "node:path";
 
 import type { HostDeps } from "./index.ts";
 
+/**
+ * Create the filesystem, process, and clock services for a plugin invocation.
+ * The host uses the supplied environment and default working directory when it starts a child process.
+ */
 export function createNodeHost(
 	env: Readonly<Record<string, string | undefined>> = process.env,
 	cwd: string = process.cwd(),

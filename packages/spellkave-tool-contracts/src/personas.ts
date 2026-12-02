@@ -1,6 +1,9 @@
 import mapping from "./personas.generated.json" with { type: "json" };
 
 export const PERSONA_DOCUMENTATION_VERSION = mapping.version;
+/**
+ * Provides generated persona descriptions for the documentary persona lookup.
+ */
 export const PERSONA_MAPPINGS = mapping.personas;
 
 /** Documentary only: no host admission or reducer accepts a persona string. */

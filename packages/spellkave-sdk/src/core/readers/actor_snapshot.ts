@@ -22,6 +22,10 @@ import {
 } from "./_helpers";
 import { type ActorStateEntry, type ReadActorStatesOptions, readActorStates } from "./actor_states";
 
+/**
+ * Include location, visible conditions, entity identity, and owned pools when a scoped
+ * subscription must support full actor snapshots.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_actor_spatial_location",
@@ -56,6 +60,10 @@ registerReaderManifest({ requiredTables });
 // PascalCase, not the legacy "entity"/"item"/"world_object" wire form.
 const TARGET_KIND_ENTITY_TAG = "Entity" as const;
 
+/**
+ * A visible active condition grouped with its stack count and application provenance.
+ * Conditions without a scheduled expiry omit the expiry tick.
+ */
 export interface ActorConditionRow {
 	condition_definition_id: string;
 	applied_at_tick: number;
@@ -65,6 +73,10 @@ export interface ActorConditionRow {
 	source_id: string;
 }
 
+/**
+ * A visible actor’s location, identity, conditions, and state pools at the time of the read.
+ * The location node is omitted when the actor row has no node.
+ */
 export interface ActorSnapshot {
 	actor_id: EntityRef;
 	current_node_id?: string;

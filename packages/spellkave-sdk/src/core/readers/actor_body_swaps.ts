@@ -23,6 +23,10 @@ export const requiredTables: RequiredTables<
 > = ["visible_event_actor_body_swapped", "visible_world_event"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Records a visible change of body for an actor, with the old and new entity IDs and the consequence that made the change.
+ * When the event header is absent, its tick and kind are returned as zero and an empty string.
+ */
 export interface ActorBodySwapEventRow {
 	event_id: string;
 	tick: number;

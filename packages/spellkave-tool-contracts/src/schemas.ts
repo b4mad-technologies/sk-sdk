@@ -26,6 +26,10 @@ const AS_BODY_PARAMS = {
 		}),
 	),
 };
+/**
+ * Validates the control generation and actor and body references attached to a world
+ * instance for a guarded dispatch.
+ */
 export const CONTROL_TOKEN_PARAMS = Type.Object({
 	world_instance_id: Type.String({ minLength: 1 }),
 	generation: Type.String({ pattern: "^[0-9]+$" }),
@@ -101,6 +105,10 @@ export const SPELLKAVE_MANIPULATE_TOOL = "spellkave_manipulate";
 export const SPELLKAVE_RELEASE_CLAIM_TOOL = "spellkave_release_claim";
 export const SPELLKAVE_WAKE_UP_TOOL = "spellkave_wake_up";
 
+/**
+ * Defines the empty input object for the player status tool, which resolves its context
+ * from the host.
+ */
 export const STATUS_PARAMS = Type.Object({});
 
 /** Read the caller-scoped factored manipulation context; no reducer is invoked. */
@@ -133,6 +141,10 @@ export const MANIPULATION_CONTEXT_PARAMS = Type.Object({
 
 export const SENSE_CONTEXT_PARAMS = Type.Object({});
 
+/**
+ * Defines the empty input object for the self-summary tool, which reads the host's current
+ * actor.
+ */
 export const SELF_SUMMARY_PARAMS = Type.Object({});
 
 export const SCENE_TARGETS_PARAMS = Type.Object({
@@ -362,6 +374,9 @@ export const SESSION_STATUS_PARAMS = Type.Object({
 	),
 });
 
+/**
+ * Accepts a page size and an opaque continuation cursor for a reaction options listing.
+ */
 export const REACTION_OPTIONS_PARAMS = Type.Object({
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
@@ -638,6 +653,9 @@ export const SESSION_MOVE_PARAMS = Type.Object({
 	}),
 });
 
+/**
+ * Defines the empty input object for ending the bound actor's turn in its current session.
+ */
 export const END_TURN_PARAMS = Type.Object({});
 
 export const MANIPULATE_PARAMS = Type.Object({
@@ -694,8 +712,14 @@ export const RELEASE_CLAIM_PARAMS = Type.Object({
 	}),
 });
 
+/**
+ * Defines the empty input object for requesting wake-up through the host's actor context.
+ */
 export const WAKE_UP_PARAMS = Type.Object({});
 
+/**
+ * Enumerates the registered tools classified as read-only by the player schema catalogue.
+ */
 export const READ_ONLY_TOOL_NAMES = [
 	SPELLKAVE_STATUS_TOOL,
 	SPELLKAVE_EVENTS_TOOL,
@@ -715,6 +739,10 @@ export const READ_ONLY_TOOL_NAMES = [
 	SPELLKAVE_ACTOR_PRINCIPALS_TOOL,
 ] as const;
 
+/**
+ * Indexes player and DM parameter schemas by tool name so the registry can join schemas to
+ * metadata.
+ */
 export const TOOL_SCHEMAS = {
 	[SPELLKAVE_STATUS_TOOL]: STATUS_PARAMS,
 	[SPELLKAVE_EVENTS_TOOL]: EVENTS_PARAMS,

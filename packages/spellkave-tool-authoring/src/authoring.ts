@@ -268,6 +268,10 @@ export const AUTHORING_FACET_STEPS = [
 	"validate",
 	"apply",
 ] as const;
+/**
+ * Identifies one step in the documented authoring flow, from orientation through
+ * validation and apply.
+ */
 export type AuthoringFacetStep = (typeof AUTHORING_FACET_STEPS)[number];
 
 /** Resolve the repo root from this module's location (package is 3 dirs deep). */
@@ -391,6 +395,10 @@ export interface DocFetchResult {
 	expectedDiagnostics?: string[];
 }
 
+/**
+ * Bounds documentation search results and optionally filters them to corpus IDs matching
+ * the supplied path fragments.
+ */
 export interface DocQueryOptions {
 	/** Optional corpus-id filter (substring match). Narrows the packaged set. */
 	docPaths?: string[];
@@ -469,7 +477,7 @@ export function docIndex(_root?: string): DocIndexEntry[] {
 		});
 }
 
-/**
+/*
  * Fetch ONE doc whole by its exact corpus id — the direct-fetch shape beside
  * `docIndex` (browse) and {@link queryDocs} (search). Same firewall as every
  * other path here: the id is resolved against the packaged corpus, so a result
@@ -550,6 +558,10 @@ function renderToolReferenceIndex(
 	].join("\n");
 }
 
+/**
+ * Fetches a packaged document or a selected section by ID. Returns undefined for an
+ * unknown document and an error with available headings for an unknown section.
+ */
 export function fetchDoc(
 	id: string,
 	opts: {
@@ -816,6 +828,9 @@ export function resolveDocsResult(
 	};
 }
 
+/**
+ * Wraps structured author tool details with the content blocks handed to a tool consumer.
+ */
 export type AuthorToolResult<T> = ToolResult<T>;
 
 function authoringToolResult<T>(details: T): AuthorToolResult<T> {
@@ -856,7 +871,7 @@ export function createDocsTool(
 // module stays thin `defineTool` wrappers over those ops, exactly like the two
 // doc-pull tools above.
 
-/**
+/*
  * Host-provided scratch-bundle persistence. Bound lazily (a function reference, not
  * a materialized value) so the SAME tool definitions work against any host's
  * storage — the Pi extension backs this with a cwd-derived scratch directory
@@ -873,6 +888,10 @@ export interface ManifestExportRow {
 	manifestJson: string;
 }
 
+/**
+ * Supplies the scratch TOML storage used by authoring tools. Reading yields null before
+ * the first write, and a successful write returns the host's location descriptor.
+ */
 export interface AuthorWorkspace {
 	/** Current scratch-bundle TOML, or `null` if nothing has been written yet. */
 	readToml(): string | null;
@@ -1383,6 +1402,10 @@ export const PLACED_INSTANCE_READ_TOOLS = new Set<string>([
 	"spellkave_describe",
 ]);
 
+/**
+ * Identifies the connected caller and publisher scope reported on live authoring
+ * responses, with a scope note when available.
+ */
 export interface ConnectedAuthorAnswer {
 	reads_as_publisher: boolean;
 	connected_identity: string;
@@ -1429,6 +1452,10 @@ for (const def of [
 	}
 }
 
+/**
+ * Orders author execution definitions by the canonical contract registry. Initialization
+ * fails when a contract has no executable definition.
+ */
 export const authorFacingToolDefinitions = AUTHOR_TOOL_NAMES.map((name) => {
 	const definition = legacyAuthorFacingToolDefinitions.find((candidate) => candidate.name === name);
 	if (definition === undefined)
@@ -1436,6 +1463,9 @@ export const authorFacingToolDefinitions = AUTHOR_TOOL_NAMES.map((name) => {
 	return definition;
 });
 
+/**
+ * Represents an author tool's unbound executable definition in the canonical registry.
+ */
 export type AuthorFacingToolDefinition = (typeof authorFacingToolDefinitions)[number];
 
 /** Names of the AUTHOR-facing subset, in registration order. */
@@ -1485,6 +1515,10 @@ export const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[] = authorFacingToolDefi
 	)
 	.map((def) => def.name);
 
+/**
+ * Represents one author tool bound to a host context for execution through its parameter
+ * schema.
+ */
 export type AuthorFacingBoundTool = BoundTool<AuthorFacingToolDefinition["parameters"], unknown>;
 
 /** Bind the AUTHOR-facing subset without selecting a delivery adapter. */

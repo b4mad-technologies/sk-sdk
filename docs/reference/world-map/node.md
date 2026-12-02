@@ -42,6 +42,9 @@ Entry point: `packages/spellkave-world-map/src/node/index.ts`
 
 [Source](../../../packages/spellkave-world-map/src/load-bundle.ts)
 
+Returns the spatial rows selected from a manifest and its readable includes, with the
+resolved source path and included file list.
+
 ```ts
 interface LoadedBundle {
     rows: WorldOsmInput;
@@ -55,6 +58,9 @@ interface LoadedBundle {
 ### `MapJpegOutputTarget`
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
+
+Carries the resolved output directory and base name plus the original directory string
+to echo in tool output.
 
 ```ts
 interface MapJpegOutputTarget {
@@ -128,6 +134,9 @@ type TimgPixelation = "half" | "quarter" | "sixel";
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
 
+Returns the absolute JPEG path and whether this call generated new bytes or reused the
+existing file.
+
 ```ts
 interface WriteJpegResult {
     /** Absolute path the JPEG was (or already was) written to. */
@@ -178,6 +187,9 @@ function backdropAssetDataHref(backdrop: SpatialGraphBackdrop): string | null;
 
 [Source](../../../packages/spellkave-world-map/src/node/timg-backend.ts)
 
+Finds the configured timg executable or checks the binary available on PATH. Returns
+null if no working PATH candidate is found and none is configured.
+
 ```ts
 function findTimgBinary(env?: NodeJS.ProcessEnv): string | null;
 ```
@@ -187,6 +199,8 @@ function findTimgBinary(env?: NodeJS.ProcessEnv): string | null;
 ### `isTimgPixelation`
 
 [Source](../../../packages/spellkave-world-map/src/node/timg-backend.ts)
+
+Recognizes mode names handled by the timg renderer for terminal block or sixel output.
 
 ```ts
 function isTimgPixelation(mode: string): mode is TimgPixelation;
@@ -221,6 +235,9 @@ function loadRowsSource(path: string): Promise<LoadedBundle>;
 ### `mapLayerFingerprint`
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
+
+Computes the stable fingerprint of authored backdrop rows used to decide whether JPEG
+output needs to be refreshed.
 
 ```ts
 function mapLayerFingerprint(layerRows: readonly Record<string, unknown>[]): string;
@@ -261,6 +278,9 @@ function preferTimgUnicodeBlocks(imagesMode: string | undefined, hasNativeGraphi
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
 
+Hashes SVG, width, and backdrop row identity for the JPEG cache. Normalizes host-
+dependent backdrop links so equivalent renders can share the same provenance.
+
 ```ts
 function provenanceHash(svg: string, width: number, layerFingerprint?: string): string;
 ```
@@ -270,6 +290,9 @@ function provenanceHash(svg: string, width: number, layerFingerprint?: string): 
 ### `rasterizeSvgToPng`
 
 [Source](../../../packages/spellkave-world-map/src/node/rasterize.ts)
+
+Renders SVG to PNG bytes with an optional target width through the Node rasterizer.
+Rendering and module loading failures reject.
 
 ```ts
 function rasterizeSvgToPng(svg: string, options?: {
@@ -323,6 +346,9 @@ function renderPngWithTimg(png: Buffer, options: {
 
 [Source](../../../packages/spellkave-world-map/src/node/backdrop-resolve.ts)
 
+Returns the configured Foundry data root or a discovered repository sibling. Returns
+null when neither is available.
+
 ```ts
 function resolveFvttDataRoot(env?: NodeJS.ProcessEnv): string | null;
 ```
@@ -347,7 +373,7 @@ function resolveMapAssetsRoot(env?: NodeJS.ProcessEnv): string | null;
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
 
 Resolve `output_dir`/`output_name` for `output_type: "jpg"` — BOTH stay
-optional (bead sk-due): an omitted `output_dir` gets a fresh temp
+optional: an omitted `output_dir` gets a fresh temp
 directory (`mkdtempSync`), an omitted `output_name` gets one derived from
 `graph` (or "map" for a world-compose call with no graph filter). Explicit
 values are untouched — same relative-stays-relative contract
@@ -363,6 +389,9 @@ function resolveMapJpegOutput(outputDir: string | undefined, outputName: string 
 ### `resolveMapLayerAssetPath`
 
 [Source](../../../packages/spellkave-world-map/src/node/backdrop-resolve.ts)
+
+Searches configured asset and Foundry roots for the file referenced by a map layer.
+Returns null if the row has no asset path or no candidate resolves.
 
 ```ts
 function resolveMapLayerAssetPath(row: Record<string, unknown>, env?: NodeJS.ProcessEnv): string | null;

@@ -64,6 +64,12 @@ function freeze<T>(value: T): T {
 	}
 	return value;
 }
+/**
+ * Creates a reader that captures caller-scoped rows through an isolated connection
+ * authenticated as the parent session. Construction rejects duplicate family names in
+ * extra tables, and reads fail when the parent connection or its authentication is
+ * unavailable.
+ */
 export function createLiveScopedSnapshotPort(deps: {
 	session: SpellkaveSession | (() => SpellkaveSession);
 	world: { url: string; db: string } | (() => { url: string; db: string });

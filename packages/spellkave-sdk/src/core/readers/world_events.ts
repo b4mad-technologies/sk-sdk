@@ -11,9 +11,16 @@ import { asNumber, asString, kindToString, optString, rows } from "./_helpers";
 
 // `world_event` is private (#915 PR-8); read the per-caller
 // `visible_world_event` dispatch view instead.
+/**
+ * Include the visible event-header view when reading recent world events.
+ */
 export const requiredTables: RequiredTables<["visible_world_event"]> = ["visible_world_event"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible event header with its ID, world tick, and kind.
+ * The server-supplied summary may be absent.
+ */
 export interface WorldEventRow {
 	id: string;
 	tick: number;

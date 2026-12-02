@@ -15,6 +15,10 @@
 import { asEntityId, type EntityId } from "./ids";
 import { parseEntityIdRef } from "./readers/_helpers";
 
+/**
+ * A cached body location with optional authored aliases for resolving a profile’s actor
+ * reference. A row can exist without a usable place node.
+ */
 export interface ActorSpatialLocationRow {
 	entity_id: EntityId;
 	aliases?: string[];
@@ -24,11 +28,18 @@ export interface ActorSpatialLocationRow {
 	node_id?: string;
 }
 
+/**
+ * Supplies the set of body locations used to resolve exact entity references or authored
+ * aliases.
+ */
 export interface LiveActorReader {
 	/** All `actor_spatial_location` rows currently in the SDK cache. */
 	locations(): Iterable<ActorSpatialLocationRow>;
 }
 
+/**
+ * The body entity matched by actor resolution and its current place node when available.
+ */
 export interface ResolvedActor {
 	/** Body entity id from `actor_spatial_location.entity_id` — not `Actor.actor_id`. */
 	body_entity_id: EntityId;

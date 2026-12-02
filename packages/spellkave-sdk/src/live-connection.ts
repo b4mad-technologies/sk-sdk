@@ -10,6 +10,10 @@ type LiveTableName = keyof LiveTables;
 type LiveRow<K extends LiveTableName> =
 	ReturnType<LiveTables[K]["iter"]> extends Iterable<infer Row> ? Row : never;
 
+/**
+ * Collect the rows currently cached for a generated table accessor.
+ * The returned array is empty when the local table cache has no rows.
+ */
 export function readLiveRows<K extends LiveTableName>(
 	connection: DbConnection,
 	table: K,
@@ -18,18 +22,25 @@ export function readLiveRows<K extends LiveTableName>(
 	return Array.from(handle.iter());
 }
 
+/**
+ * Expose a connection’s current table handles to snapshot readers.
+ * Reads through the returned view see the live cache.
+ */
 export function readLiveSnapshot(connection: DbConnection): SnapshotDb {
 	return connection.db as unknown as SnapshotDb;
 }
 
+/** Return the identity negotiated for this connection, or undefined if the handshake has yet to supply one. */
 export function connectionIdentity(connection: DbConnection) {
 	return connection.identity;
 }
 
+/** Report whether the underlying transport is active so callers can reject stale session handles. */
 export function connectionIsActive(connection: DbConnection): boolean {
 	return connection.isActive;
 }
 
+/** Close the underlying transport for a caller-owned connection. */
 export function disconnectConnection(connection: DbConnection): void {
 	connection.disconnect();
 }
@@ -52,6 +63,10 @@ export function liveReducerPorts<Reducers>(connection: { reducers: Reducers }): 
 	return connection.reducers;
 }
 
+/**
+ * Lifecycle controls for an active or pending live subscription.
+ * Callers can stop it immediately or register a callback for completion of unsubscription.
+ */
 export interface LiveSubscription {
 	isActive(): boolean;
 	isEnded(): boolean;
@@ -71,6 +86,10 @@ function subscription(connection: DbConnection, callbacks: SubscriptionCallbacks
 		.onError((ctx) => callbacks.onError(ctx?.event ?? new Error("subscription refused")));
 }
 
+/**
+ * Subscribe to the supplied SQL queries on the caller’s connection.
+ * Returns the subscription handle and reports application or refusal through the callbacks.
+ */
 export function subscribeLiveQueries(
 	connection: DbConnection,
 	queries: string[],
@@ -79,6 +98,10 @@ export function subscribeLiveQueries(
 	return subscription(connection, callbacks).subscribe(queries);
 }
 
+/**
+ * Subscribe to the caller’s visible scene-source rows for one blueprint.
+ * Returns a cancellable subscription and reports refusal through its error callback.
+ */
 export function subscribeSceneSource(
 	connection: DbConnection,
 	blueprintId: string,
@@ -89,6 +112,10 @@ export function subscribeSceneSource(
 	);
 }
 
+/**
+ * Subscribe to the caller’s grant inventory and visible role bindings.
+ * Returns a subscription handle and reports application or refusal through the callbacks.
+ */
 export function subscribeGrantInventory(
 	connection: DbConnection,
 	callbacks: SubscriptionCallbacks,
@@ -99,6 +126,10 @@ export function subscribeGrantInventory(
 	]);
 }
 
+/**
+ * Subscribe to the caller’s handover context and visible role transfers.
+ * Returns a subscription handle and reports application or refusal through the callbacks.
+ */
 export function subscribeGrantHandover(
 	connection: DbConnection,
 	callbacks: SubscriptionCallbacks,
@@ -109,6 +140,10 @@ export function subscribeGrantHandover(
 	]);
 }
 
+/**
+ * Make manifest apply digest and outcome rows available in the connection cache.
+ * The promise resolves after the subscription applies and rejects on subscription failure.
+ */
 export function subscribeLiveManifestApplyWait(connection: DbConnection): Promise<void> {
 	return subscribeManifestApplyWait(connection.subscriptionBuilder());
 }
@@ -125,6 +160,10 @@ export function manifestApplyHandles(connection: { db: unknown }): {
 	};
 }
 
+/**
+ * Open a dedicated token-authenticated transport to the given database.
+ * Returns the connection immediately and reports the negotiated identity or connection failure through callbacks.
+ */
 export function openIsolatedConnection(
 	endpoint: { url: string; db: string },
 	token: string,
@@ -144,6 +183,10 @@ export function openIsolatedConnection(
 		.build();
 }
 
+/**
+ * Submit manifest TOML under the connection’s authority.
+ * The returned promise reports the reducer call, while callers can observe apply bookkeeping for the final verdict.
+ */
 export function applyWorldManifestReducer(
 	connection: { reducers: { rApplyWorldManifest(args: { toml: string }): Promise<unknown> } },
 	args: Parameters<ReducerPorts["rApplyWorldManifest"]>[0],
@@ -163,6 +206,10 @@ export function readScopedTableRows(
 	return Array.from(handle.iter());
 }
 
+/**
+ * Notify the caller when a manifest digest or outcome enters the local cache.
+ * Returns a cleanup function that detaches both listeners.
+ */
 export function onManifestApplyInsert(connection: DbConnection, notify: () => void): () => void {
 	const handles = [connection.db.manifestApplyDigest, connection.db.manifestApplyOutcome];
 	const inserted = () => notify();
@@ -172,6 +219,10 @@ export function onManifestApplyInsert(connection: DbConnection, notify: () => vo
 	};
 }
 
+/**
+ * Start a subscription to the world clock on the supplied connection.
+ * Returns the handle and reports application or refusal through the callbacks.
+ */
 export function subscribeWorldTime(
 	connection: DbConnection,
 	callbacks: SubscriptionCallbacks,

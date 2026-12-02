@@ -41,12 +41,19 @@ export interface SceneWorldRef {
 	token: string;
 }
 
+/**
+ * Selects bundle dependencies and a connection deadline when preparing a test scene.
+ */
 export interface SceneOptions {
 	/** Bundles the scene depends on. Default `["core"]`. */
 	bundleDeps?: readonly string[];
 	connectTimeoutMs?: number;
 }
 
+/**
+ * Declares directed exits from a test place. Optional per-exit bindings configure the
+ * traversal instead of using plain instantaneous movement.
+ */
 export interface ScenePlaceSpec {
 	/** Names of other places of this scene reachable from here (one-way edges). */
 	exits?: readonly string[];
@@ -58,6 +65,10 @@ export interface ScenePlaceSpec {
 	exitBindings?: Readonly<Record<string, string>>;
 }
 
+/**
+ * Places a generic NPC body in a declared scene place. It can override the default entity
+ * definition, add an actor row, or grant capabilities.
+ */
 export interface SceneNpcSpec {
 	at: string;
 	/** Entity definition. Default `core/creature/wolf` (generic, no named singleton). */
@@ -67,12 +78,20 @@ export interface SceneNpcSpec {
 	capabilities?: readonly string[];
 }
 
+/**
+ * Places an identity-bound hero at a declared scene place and optionally chooses its
+ * definition and granted capabilities.
+ */
 export interface SceneHeroSpec {
 	at: string;
 	def?: string;
 	capabilities?: readonly string[];
 }
 
+/**
+ * Exposes a hero's dedicated connection and resolved identity, actor, and body IDs after
+ * the scene has been applied.
+ */
 export interface SceneHero {
 	name: string;
 	/** Dedicated connection for this hero's identity. Set after `apply()`. */
@@ -82,6 +101,10 @@ export interface SceneHero {
 	actorId: bigint;
 }
 
+/**
+ * Provides scene-scoped entity and location readers over the current snapshot, including
+ * the snapshot used by pattern diffs.
+ */
 export interface SceneReads {
 	/** Manifest-authored entity of this scene, or null before `apply()` lands. */
 	entityId(name: string): bigint | null;
@@ -104,6 +127,10 @@ export interface SceneReads {
 	snapshot(): SceneSnapshot;
 }
 
+/**
+ * Records one scene entity's location for comparison before and after a test action, with
+ * null for an unplaced entity.
+ */
 export interface SceneEntitySnapshot {
 	/** Place node, or null when the entity has no location row. */
 	node: string | null;
@@ -112,6 +139,10 @@ export interface SceneEntitySnapshot {
 /** Keyed by entity id (decimal string). */
 export type SceneSnapshot = Map<string, SceneEntitySnapshot>;
 
+/**
+ * Builds and applies a prefixed live test scene and exposes its resolved heroes, scoped
+ * reads, and connection cleanup.
+ */
 export interface Scene {
 	readonly prefix: string;
 	readonly bundleId: string;
@@ -157,7 +188,13 @@ export function validateScenePrefix(prefix: string): string {
 	return prefix;
 }
 
+/**
+ * Builds the authored entity key using a scene prefix and local body name.
+ */
 export const sceneEntityKey = (prefix: string, name: string): string => `${prefix}/${name}`;
+/**
+ * Builds the place node identifier using a scene prefix and local place name.
+ */
 export const sceneNodeId = (prefix: string, place: string): string =>
 	`${prefix}/${SCENE_GRAPH}/${place}`;
 
@@ -179,6 +216,10 @@ interface BodyModel {
 	actor: boolean;
 	capabilities: readonly string[];
 }
+/**
+ * Supplies the scene prefix, content dependencies, declared places, and body placements
+ * used by the pure manifest renderer.
+ */
 export interface SceneModel {
 	prefix: string;
 	bundleDeps: readonly string[];
@@ -322,6 +363,10 @@ export function sceneManifestSource(
  */
 const applyQueues = new Map<string, Promise<unknown>>();
 
+/**
+ * Queues an asynchronous apply behind earlier tasks for the same endpoint in this process.
+ * Returns the task result or error without blocking later applies after a failure.
+ */
 export function serializeApplyPerDb<T>(
 	world: Pick<SceneWorldRef, "url" | "db">,
 	task: () => Promise<T>,
@@ -359,6 +404,10 @@ function rows(db: SnapshotDb, accessor: string, snake: string): Record<string, u
 	return Array.from(handle?.iter() ?? [], row);
 }
 
+/**
+ * Opens a publisher-backed fixture scene builder and validates its prefix. Call apply to
+ * publish its declarations and close to release its connections.
+ */
 export async function scene(
 	world: SceneWorldRef,
 	prefix: string = newScenePrefix(),

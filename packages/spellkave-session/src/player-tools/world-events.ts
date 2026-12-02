@@ -57,6 +57,10 @@
 import type { WorldEvent, WorldEventBuilder } from "@spellkave/session/player";
 import { renderWorldEventLine } from "@spellkave/tool-contracts/runtime";
 
+/**
+ * Looks up the current connection's event builder on each use so a reconnect can replace
+ * the cursor.
+ */
 export interface WorldEventFeedDeps {
 	/**
 	 * The active connection's world-event cursor, or `undefined` while
@@ -68,6 +72,10 @@ export interface WorldEventFeedDeps {
 	active: () => WorldEventBuilder | undefined;
 }
 
+/**
+ * Provides rendered world-event lines for tool responses and access to the same current
+ * cursor for reply handling.
+ */
 export interface WorldEventFeed {
 	/**
 	 * Drain whatever the world has done to this actor since the last drain,
@@ -89,6 +97,10 @@ export interface WorldEventFeed {
 	readonly builder: WorldEventBuilder;
 }
 
+/**
+ * Creates a feed that follows the player host's active connection across reconnects. Its
+ * line drain returns an empty array when disconnected or when reading events throws.
+ */
 export function createWorldEventFeed(deps: WorldEventFeedDeps): WorldEventFeed {
 	// `main.ts` binds this object once at activation and cannot rebind it, so
 	// it must stay stable for the extension's whole process lifetime. It holds

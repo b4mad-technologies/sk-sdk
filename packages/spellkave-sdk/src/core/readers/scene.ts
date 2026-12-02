@@ -33,6 +33,10 @@ import { readTracesAt } from "./traces";
 /** Public hero-owned appearance prose (creation adopt → object_state Text). */
 const APPEARANCE_STATE_ID = "srd/appearance";
 
+/**
+ * Include the visible topology, location, entity, and trace views needed to assemble the
+ * actor’s scene and target list.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_actor_spatial_location",
@@ -74,8 +78,15 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Distinguishes scene targets so clients can choose the right detail or presentation path
+ * for an actor, entity, exit, or trace.
+ */
 export type SceneTargetKind = "actor" | "entity" | "exit" | "trace";
 
+/**
+ * A labeled reference within a scene with kind-specific detail for display or inspection.
+ */
 export interface SceneTarget {
 	kind: SceneTargetKind;
 	id: string;
@@ -83,6 +94,9 @@ export interface SceneTarget {
 	detail: Record<string, unknown>;
 }
 
+/**
+ * The actor’s current visible node with descriptive metadata and a typed target inventory.
+ */
 export interface CurrentSceneProjection {
 	node_id: string;
 	/** Authored display name of the current place ("" when the node has none). */

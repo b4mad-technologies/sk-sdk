@@ -3,6 +3,10 @@ import { parse, stringify } from "smol-toml";
 import { fixture, header, probeAct } from "./privileged-acts-fixture";
 export { header };
 
+/**
+ * Renders a test scene with sealed sibling and nested graphs and role bindings for
+ * authority and rollback checks.
+ */
 export function sealBreakFixture(b: string, identity: string, observer: string): string {
 	let source = fixture(b, identity, observer).replace('role_id="dm"', 'role_id="warden"');
 	source += stringify({
@@ -67,6 +71,10 @@ export function sealBreakFixture(b: string, identity: string, observer: string):
 	return source;
 }
 
+/**
+ * Renders a test action and its ordered consequence writes for a prepared-boundary test
+ * fixture.
+ */
 export function sealBreakProbe(
 	b: string,
 	slug: string,
@@ -87,6 +95,10 @@ export function sealBreakProbe(
 	return header + stringify(authored);
 }
 
+/**
+ * Builds a test frame write that inscribes a trace at a supplied place node, so a caller
+ * can check whether sibling writes were committed.
+ */
 export const mark = (node: string) => ({
 	Inscribe: {
 		kind: "scrape_marks",

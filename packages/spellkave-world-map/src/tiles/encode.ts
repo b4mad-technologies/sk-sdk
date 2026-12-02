@@ -15,6 +15,10 @@ const vtpbf = require("vt-pbf") as {
 	) => Uint8Array;
 };
 
+/**
+ * Encodes the populated layers of an addressed vector tile as Mapbox Vector Tile bytes.
+ * Returns null when no layer has features at that coordinate.
+ */
 export function encodeMvtTile(
 	cache: WorldTilesCache,
 	z: number,

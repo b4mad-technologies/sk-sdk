@@ -1,3 +1,7 @@
+/**
+ * Overrides the local variable, defense tag prefix, or actor used by the emitted damage-
+ * routing expression.
+ */
 export interface RouteDamageOptions {
 	/**
 	 * DSL variable name used to bind the raw damage roll once.

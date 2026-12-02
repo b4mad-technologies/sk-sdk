@@ -3,6 +3,10 @@ import type { SceneTarget } from "@spellkave/sdk/readers";
 import type { SpawnedCreatureRef } from "./observation";
 import { spawnedActorsAfter } from "./observation";
 
+/**
+ * Carries the event identifier and optional target used to identify a newly spawned body
+ * without reusing events observed before the action.
+ */
 export interface ApplyConsequenceSpawnEvent {
 	event_id: string;
 	target_entity_id?: string;

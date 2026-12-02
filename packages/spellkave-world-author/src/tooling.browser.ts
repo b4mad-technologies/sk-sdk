@@ -86,18 +86,49 @@ import { manifestTagPrefixFamilies } from "./tag-prefix-families";
 
 export type { Diagnostic, RefTagFamily, SchemaManifest };
 export type * from "./applyset-diff-types";
+/**
+ * Selects left-only rows, right-only rows, or modified rows for a flattened browser
+ * comparison.
+ */
 export type DiffOnlyFilter = "gaps" | "snapshot" | "changed";
+/**
+ * Supplies one behavior declaration to the browser composer using the same shape as the
+ * Node composer.
+ */
 export type ActorBehavior = import("./compose").ActorBehavior;
+/**
+ * Supplies bundle IDs, placement defaults, and naming rules for the browser behavior
+ * composer.
+ */
 export type BehaviorConfig = import("./compose").BehaviorConfig;
+/**
+ * Identifies the referring row and field when an inspected row is referenced from another
+ * manifest row.
+ */
 export type InboundRowRef = { kind: string; id: string; field: string };
+/**
+ * Carries a reference field and its value from the inspected manifest row.
+ */
 export type OutboundRowRef = { field: string; value: string };
 
 let ready: Promise<void> | undefined;
+/**
+ * Maps each directly keyed row kind to its identity field. Browser tooling initialization
+ * populates the map from the authoring compiler.
+ */
 export const ROW_KIND_NATURAL_KEY: Record<string, string> = {};
+/**
+ * Maps row kinds with compound identities to their ordered key fields. Browser tooling
+ * initialization populates the map from the authoring compiler.
+ */
 export const ROW_KIND_COMPOSITE_KEY: Record<string, readonly string[]> = {};
 /** ADR-0146, sk-jay0.7.174.30 — see `row-kinds.ts`'s own doc comment. */
 export const ROW_KIND_STORAGE_KEY: Record<string, readonly string[]> = {};
 
+/**
+ * Initializes and caches both browser WebAssembly modules and loads their row identity
+ * tables. Await the returned promise before using the WebAssembly-backed tooling.
+ */
 export function loadBrowserAuthorTooling(): Promise<void> {
 	ready ??= Promise.all([initValidate(), initAuthoring()]).then(() => {
 		Object.assign(ROW_KIND_NATURAL_KEY, decode(row_kind_natural_key_json()));
@@ -121,25 +152,43 @@ function decode<T>(value: string): T {
 	return JSON.parse(value) as T;
 }
 
+/**
+ * Returns the JSON schema from the initialized browser validator.
+ */
 export function describeManifestSchema(): Record<string, unknown> {
 	requireReady();
 	return decode(manifest_schema_json());
 }
 
+/**
+ * Serializes a schema-shaped object as manifest TOML through the browser renderer.
+ */
 export function renderSchemaManifest(manifest: Record<string, unknown>): string {
 	requireReady();
 	return render_manifest_json_to_toml(JSON.stringify(manifest));
 }
 
+/**
+ * Parses manifest TOML and returns its rows with the bundle, row-count, and reference
+ * summary.
+ */
 export function inspectManifest(toml: string) {
 	requireReady();
 	return inspectSchemaManifest(decode<Record<string, unknown>>(parse_manifest_toml_to_json(toml)));
 }
 
+/**
+ * Parses manifest TOML into a schema-shaped object without initializing browser
+ * WebAssembly. TOML parse failures propagate to the caller.
+ */
 export function parseSchemaManifestToml(toml: string): SchemaManifest {
 	return parseSchemaManifestTomlPure(toml);
 }
 
+/**
+ * Returns diagnostics from the browser validator and additional authoring checks for
+ * metadata, capability grants, and niche providers.
+ */
 export function validateManifestToml(toml: string): Diagnostic[] {
 	requireReady();
 	const diagnostics = decode<Diagnostic[]>(validate_manifest_toml(toml));
@@ -162,6 +211,10 @@ export function validateManifestToml(toml: string): Diagnostic[] {
 	return diagnostics;
 }
 
+/**
+ * Applies one compiler patch operation to a manifest object in place. The patch engine
+ * supplies replacement rows only for the tables it changes.
+ */
 export function patchManifest(
 	manifest: Record<string, unknown>,
 	op: string,
@@ -176,6 +229,10 @@ export function patchManifest(
 		manifest[table] = rows;
 }
 
+/**
+ * Compiles browser behavior declarations into manifest tables using the shared authoring
+ * compiler.
+ */
 export function clusterRows(
 	behaviors: ActorBehavior[],
 	cfg: BehaviorConfig,
@@ -184,16 +241,28 @@ export function clusterRows(
 	return decode(cluster_rows_json(JSON.stringify(behaviors), JSON.stringify(cfg)));
 }
 
+/**
+ * Reads the declared applyset name, include paths, and bundle IDs from root TOML through
+ * browser WebAssembly.
+ */
 export function applysetRootInfo(rootToml: string): ApplysetRootInfo {
 	requireReady();
 	return decode(applyset_root_info_json(rootToml));
 }
 
+/**
+ * Plans an applyset in browser WebAssembly and returns the classified rows, diagnostics,
+ * and proposed manifest delta.
+ */
 export function classifyAndBuildDelta(input: ApplysetDiffInput): ApplysetDiffOutput {
 	requireReady();
 	return decode(classify_and_build_delta_json(JSON.stringify(input)));
 }
 
+/**
+ * Finds inbound and outbound references for a manifest row identified by its kind and ID,
+ * using the initialized row identity map.
+ */
 export function inspectRowReferences(manifest: Record<string, unknown>, kind: string, id: string) {
 	requireReady();
 	return inspectRowRefs(manifest, ROW_KIND_NATURAL_KEY, kind, id);
@@ -271,6 +340,9 @@ function capabilityDiagnostic(nicheId: string, path: string, details: unknown): 
 	};
 }
 
+/**
+ * Renders a fragment from standalone manifest TOML, optionally retaining include metadata.
+ */
 export function renderManifestInclude(
 	rendered: string,
 	options: RenderManifestIncludeOptions = {},
@@ -278,6 +350,10 @@ export function renderManifestInclude(
 	requireReady();
 	return renderManifestIncludeWith(render_manifest_include, rendered, options);
 }
+/**
+ * Separates include-fragment metadata from its row TOML. Rejects a fragment whose metadata
+ * does not satisfy the manifest schema.
+ */
 export function splitIncludedManifestMetadata(fragmentToml: string) {
 	requireReady();
 	return splitIncludedManifestMetadataWith(split_manifest_fragment, fragmentToml);
@@ -296,6 +372,10 @@ export type {
 	TraceScopeEntry,
 };
 
+/**
+ * Passes serialized facts and dice to the browser evaluator and returns its raw JSON
+ * outcome. The caller must initialize the browser tooling first.
+ */
 export function evaluate_dsl_expression_json(
 	source: string,
 	kind: string,
@@ -313,6 +393,10 @@ export function evaluate_dsl_expression_json(
 	);
 }
 
+/**
+ * Evaluates an expression in browser WebAssembly and returns its typed value, draws, and
+ * trace, or an evaluator rejection.
+ */
 export function evaluateDslExpression(options: EvaluateDslExpressionOptions): EvaluationResult {
 	requireReady();
 	const factsJson =
@@ -338,12 +422,20 @@ import {
 	type VocabularyLookup,
 	type VocabularyRow,
 } from "./explain-core";
+/**
+ * Reads a table from the browser validator's bootstrap vocabulary, or returns an empty
+ * list if no such table is present.
+ */
 export function bootstrapVocabularyRows(kind: string): VocabularyRow[] {
 	requireReady();
 	if (kind === "extent_kind_definitions") return JSON.parse(core_extent_kinds_json());
 	const manifest = JSON.parse(parse_manifest_toml_to_json(core_bootstrap_manifest()));
 	return Array.isArray(manifest[kind]) ? manifest[kind] : [];
 }
+/**
+ * Merges role definition and aggregation capabilities using the initialized browser
+ * validator.
+ */
 export function mergedRoleCapabilityIds(roleId: string, lookup: VocabularyLookup): string[] {
 	requireReady();
 	return JSON.parse(
@@ -354,6 +446,10 @@ export function mergedRoleCapabilityIds(roleId: string, lookup: VocabularyLookup
 		),
 	);
 }
+/**
+ * Builds a browser vocabulary explanation from the supplied lookup and disclosure context.
+ * A missing item returns a failed result with nearby IDs.
+ */
 export function explainVocabulary(
 	kind: ExplainKind,
 	id: string,
@@ -368,19 +464,35 @@ export type { GrantInput, GrantRow } from "./grants-core";
 
 import { compose_grant_json, grant_delta_json } from "@spellkave/authoring-wasm/browser";
 import { composeGrantWith, grantDeltaWith } from "./grants-core";
+/**
+ * Builds one role binding in the browser authoring compiler from the requested role,
+ * subject, extent, and current binding context.
+ */
 export const composeGrant = (
 	...args: Parameters<typeof composeGrantWith> extends [unknown, ...infer T] ? T : never
 ) => composeGrantWith(compose_grant_json, ...args);
+/**
+ * Renders a manifest delta for browser-authored role-binding additions and revocations,
+ * optionally scoped to a world instance.
+ */
 export const grantDelta = (
 	...args: Parameters<typeof grantDeltaWith> extends [unknown, ...infer T] ? T : never
 ) => grantDeltaWith(grant_delta_json, ...args);
 
 export { createInstanceProjector, type OwnerSnapshot } from "./owner-instance-read";
 export * from "./scoped-instance-read";
+/**
+ * Renders serialized schema JSON directly to TOML through the browser WebAssembly
+ * renderer, without round-tripping native integers through JavaScript numbers.
+ */
 export function renderSchemaManifestJson(manifestJson: string): string {
 	requireReady();
 	return render_manifest_json_to_toml(manifestJson);
 }
+/**
+ * Returns typed row identities and semantic hashes from root or include TOML using the
+ * browser authoring compiler.
+ */
 export function manifestRowIdentities(
 	toml: string,
 	isRoot: boolean,
@@ -389,6 +501,10 @@ export function manifestRowIdentities(
 	return decode(manifest_row_identities_json(toml, isRoot));
 }
 
+/**
+ * Returns row identities from the exact textual live manifest export so integer values
+ * retain their precision. Rejects invalid rows, including out-of-range integers.
+ */
 export function liveManifestRowIdentities(
 	manifestJson: string,
 ): import("./applyset").ManifestRowIdentities {

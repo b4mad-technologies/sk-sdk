@@ -2,16 +2,32 @@
 // Hosts configure transport; instrumented libraries depend only on the small
 // structural WorldActorTracer interface, not on an OpenTelemetry SDK.
 
+/**
+ * Supplies the default service name for world-actor traces.
+ */
 export const OTEL_TRACE_SERVICE_NAME = "spellkave-world-actors";
+/**
+ * Identifies the collector stream used by world-actor span exports.
+ */
 export const OTEL_TRACE_STREAM_NAME = "world_actor_traces";
 
+/**
+ * Selects the recorded status when ending a span, including an unset status for
+ * unclassified work.
+ */
 export type WorldActorSpanStatus = "unset" | "ok" | "error";
 
+/**
+ * Records timestamped span events and ends the span with an optional observed outcome.
+ */
 export interface WorldActorSpan {
 	addEvent(name: string, attributes?: Record<string, unknown>): void;
 	end(status?: WorldActorSpanStatus): void;
 }
 
+/**
+ * Starts attributed work spans and flushes completed spans to the configured tracer.
+ */
 export interface WorldActorTracer {
 	startSpan(name: string, attributes?: Record<string, unknown>): WorldActorSpan;
 	flush(): Promise<void>;
@@ -75,6 +91,9 @@ const SAFE_TRACE_ATTRIBUTE_EXTRAS = [
 	"spellkave.retry_count",
 ] as const;
 
+/**
+ * Lists the admitted span and span-event fields retained by the trace exporter.
+ */
 export const SAFE_TRACE_ATTRIBUTE_KEYS = new Set<string>([
 	...WORLD_ACTOR_CORRELATION_ATTRIBUTE_KEYS,
 	...SAFE_TRACE_ATTRIBUTE_EXTRAS,
@@ -94,6 +113,10 @@ const SAFE_RESOURCE_ATTRIBUTE_KEYS = new Set([
 	"spellkave.world_slug",
 ]);
 
+/**
+ * Supplies the trace collector, resource attributes, and optional HTTP, batching, clock,
+ * and error settings.
+ */
 export interface OtlpHttpTracerOptions {
 	endpoint: string;
 	serviceName?: string;
@@ -147,6 +170,11 @@ function tracesUrl(endpoint: string): string {
 	return base.endsWith("/v1/traces") ? base : `${base}/v1/traces`;
 }
 
+/**
+ * Creates a tracer that sanitizes and batches completed world-actor spans for OTLP HTTP.
+ * Its flush drains pending sends, and failed exports are reported through the optional
+ * error callback.
+ */
 export function createOtlpHttpTracer(options: OtlpHttpTracerOptions): WorldActorTracer {
 	const now = options.now ?? Date.now;
 	const doFetch = options.fetchFn ?? globalThis.fetch.bind(globalThis);

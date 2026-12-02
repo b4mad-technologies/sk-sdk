@@ -11,6 +11,10 @@ import {
 import type { EntityRef } from "../ids";
 import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
 
+/**
+ * Include the visible equipped slots and catalog rows needed to display the items
+ * occupying them.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_entity_equipment_slot",
@@ -28,6 +32,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible equipped slot with compatibility metadata and item identity.
+ * The item’s authored key is null when no authored mapping is available.
+ */
 export interface EquipmentSlotRow {
 	slot_id: string;
 	label: string;
@@ -40,12 +48,20 @@ export interface EquipmentSlotRow {
 	equipped_at_tick: number;
 }
 
+/**
+ * The resolved actor and its visible occupied slots.
+ * Keeps the caller’s original actor reference alongside the entity ID.
+ */
 export interface EquipmentSnapshot {
 	actor_key: string;
 	actor_entity_id: string;
 	slots: EquipmentSlotRow[];
 }
 
+/**
+ * Read the actor’s visible equipment slots and join their definitions and equipped item details.
+ * Returns null when the actor reference cannot resolve and an empty slot list when no slots are visible.
+ */
 export function readEquipment(db: SnapshotDb, actorKey: EntityRef): EquipmentSnapshot | null {
 	const actorEntityId = resolveEntityId(db, actorKey);
 	const equipmentRows = rows<EntityEquipmentSlotRow>(db, "visible_entity_equipment_slot");

@@ -31,6 +31,10 @@ export type {
 import type { EntityRef } from "../ids";
 import type { CombatSessionView } from "./combat_session_types";
 
+/**
+ * Include the visible session roster and place graph, plus state and feedback data, for
+ * the participant’s combat view.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_session",
@@ -65,6 +69,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Project a visible combat session for a participating actor into turn, roster, grid, and
+ * feedback data. Returns null when the actor cannot resolve or has no active session.
+ */
 export function readCombatSessionView(
 	db: SnapshotDb,
 	actorRef: EntityRef,

@@ -9,11 +9,19 @@ import { asNumber, asString, optString, rows } from "./_helpers";
 // `event_apply_consequence` is private (ADR-0120, #915) — subscribe + read
 // the per-caller `visible_event_apply_consequence` view instead
 // (owner/DM-extent-bounded on target/source body).
+/**
+ * Subscribe to the caller-visible consequence view before collecting application records
+ * for observed actions.
+ */
 export const requiredTables: RequiredTables<["visible_event_apply_consequence"]> = [
 	"visible_event_apply_consequence",
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A visible consequence application associated with a world event, with the applied
+ * template and counts of writes and inscribed traces.
+ */
 export interface EventApplyConsequenceEntry {
 	event_id: string;
 	template_id: string;
@@ -29,6 +37,10 @@ export interface EventApplyConsequenceEntry {
 	traces_inscribed_count: number;
 }
 
+/**
+ * Read visible consequence applications from the snapshot. Returns an empty list when none
+ * are cached and omits source and target IDs when the corresponding references are absent.
+ */
 export function readEventApplyConsequences(db: SnapshotDb): EventApplyConsequenceEntry[] {
 	return rows<DbEventApplyConsequenceRow>(db, "visible_event_apply_consequence").map((row) => ({
 		event_id: asString(row.eventId),

@@ -20,6 +20,9 @@ Entry point: `packages/spellkave-behaviour/src/endpoint.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/endpoint.ts)
 
+A ready loopback process with the bound URL, a reader for captured output, and a stop
+method that waits for the child to exit.
+
 ```ts
 interface EndpointProcess {
     readonly port: number;
@@ -34,6 +37,10 @@ interface EndpointProcess {
 ### `startEndpointProcess`
 
 [Source](../../../packages/spellkave-behaviour/src/endpoint.ts)
+
+Start a child and wait for its readiness output to identify the bound loopback port.
+Returns the endpoint and its capture and cleanup handles, or stops the child and rejects
+when readiness fails.
 
 ```ts
 function startEndpointProcess(options: {

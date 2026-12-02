@@ -18,6 +18,10 @@ import { isDirectlyControlled } from "./self";
 // the instance tags on this body (`entity_tag`, #2232 / same axis as #2228),
 // and the bundle-authored catalog metadata for any of those exact tag
 // values (`tag_value_definition`).
+/**
+ * Include visible instance tags and the definition-tag catalog when subscribing for the
+ * controlled body’s identity facets.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"entity",
@@ -35,6 +39,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An authored instance or definition tag on the controlled body, with descriptions and a
+ * facet prefix when the catalog defines the exact tag.
+ */
 export interface SelfIdentityFacet {
 	/** The authored dotted tag verbatim (e.g. `"srd.species.human"`, or a
 	 * bare tag like `"creature"`). */

@@ -16,9 +16,17 @@ import { asNumber, asString, rows } from "./_helpers";
 // domain reads the kernel-authoritative singleton directly rather than this
 // mirror. Type-level read only — no runtime semantic validation (SDK §1).
 
+/**
+ * Include the caller-visible session view for lifecycle, current actor, and turn-state
+ * reads.
+ */
 export const requiredTables: RequiredTables<["visible_session"]> = ["visible_session"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * A cached world session with an exact numeric ID, lifecycle, current actor, and raw
+ * state. The last advance tick can be unavailable on older rows.
+ */
 export interface SessionSnapshot {
 	sessionId: bigint;
 	sessionDefId: string;
@@ -148,11 +156,18 @@ export function readActiveSessionForActor(
 // session_participant carries the turn roster (ordinal order). A turn-gated
 // client reads it to render "who is in this fight and in what order" — the
 // current actor is `session.current_actor`, mirrored by the turn kernel.
+/**
+ * Include the caller-visible participant view when the host needs a session’s ordered
+ * roster.
+ */
 export const participantRequiredTables: RequiredTables<["visible_session_participant"]> = [
 	"visible_session_participant",
 ];
 registerReaderManifest({ requiredTables: participantRequiredTables });
 
+/**
+ * One actor in a visible session roster, carrying their ordering ordinal and join tick.
+ */
 export interface SessionParticipant {
 	actorId: string;
 	ordinal: number;

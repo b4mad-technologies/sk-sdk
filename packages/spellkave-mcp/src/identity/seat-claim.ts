@@ -19,16 +19,29 @@ import {
 } from "./world-catalog.ts";
 import type { WorldRoute, WorldSeatHit, WorldSelfCapability } from "./world-router.ts";
 
+/**
+ * Identifies the verified token claim that carries the player's chosen world and actor.
+ */
 export const SEAT_CLAIM = "urn:spellkave:seat";
 
+/**
+ * Supplies recovery guidance when the chosen actor cannot be claimed or routed.
+ */
 export const SEAT_UNAVAILABLE_HINT =
 	"The hero picked for this connection is not available (held by someone else, not in this world, or over the seat limit). Pick another hero at https://spellkave.com, then reconnect.";
 
+/**
+ * Identifies the world and actor selected during authorization for this connection.
+ */
 export interface SeatClaim {
 	slug: string;
 	actorId: string;
 }
 
+/**
+ * Reports a chosen seat that cannot be routed or claimed, with the attempted selection
+ * when available.
+ */
 export class SeatClaimUnavailableError extends Error {
 	readonly code = "seat_unavailable";
 	readonly claim: SeatClaim | undefined;
@@ -65,6 +78,10 @@ export function seatSessionKey(subject: string, claim: SeatClaim | undefined): s
 	return claim === undefined ? subject : `${subject}#${claim.slug}/${claim.actorId}`;
 }
 
+/**
+ * Looks for the caller's existing claim on a particular actor and returns the observed
+ * binding or null.
+ */
 export type FindClaimedSeat = (
 	world: CatalogWorld,
 	token: string,
@@ -77,6 +94,9 @@ export type FindClaimedSeat = (
 	selfCapabilities?: WorldSelfCapability[];
 } | null>;
 
+/**
+ * Dispatches the caller's request to claim an offered actor in the selected world.
+ */
 export type ClaimSeat = (world: CatalogWorld, token: string, actorId: string) => Promise<void>;
 
 /** True when the world's public seat catalog lists `actorId` as a free (offered, unclaimed) seat. */
@@ -86,6 +106,10 @@ export type IsOfferedFreeSeat = (
 	actorId: string,
 ) => Promise<boolean>;
 
+/**
+ * Supplies the world reads and claim operation required to verify or establish a selected
+ * seat.
+ */
 export interface ClaimedSeatPorts {
 	findClaimedSeat: FindClaimedSeat;
 	isOfferedFreeSeat: IsOfferedFreeSeat;

@@ -17,6 +17,10 @@ export interface SessionLifecycleEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Reports the actor whose turn became current in a visible session.
+ * The previous actor is null when no previous turn was observed.
+ */
 export interface TurnTransitionEvent {
 	kind: "turn_transition";
 	session_id: string;
@@ -25,6 +29,10 @@ export interface TurnTransitionEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Reports a loss from the observing actor’s own resource pool.
+ * Attacker identity may be unavailable, and a name is included only when the producer resolves it.
+ */
 export interface SelfHitEvent {
 	kind: "self_hit";
 	resource_id: string;
@@ -43,6 +51,7 @@ export interface SelfHitEvent {
 	observed_at_tick: number;
 }
 
+/** Reports a resource loss the observing actor dealt to a target, with the amount and the target’s display name. */
 export interface DealtHitEvent {
 	kind: "dealt_hit";
 	target_name: string;
@@ -51,6 +60,10 @@ export interface DealtHitEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Reports a condition applied to or removed from the observing actor.
+ * The source can be null when the event supplies no source entity.
+ */
 export interface SelfConditionChangedEvent {
 	kind: "self_condition_changed";
 	condition_id: string;
@@ -59,6 +72,10 @@ export interface SelfConditionChangedEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Reports a condition the observing actor applied to or removed from a target.
+ * Includes the affected condition and the target’s display name.
+ */
 export interface DealtConditionEvent {
 	kind: "dealt_condition";
 	target_name: string;
@@ -68,6 +85,7 @@ export interface DealtConditionEvent {
 	observed_at_tick: number;
 }
 
+/** Reports an increase in the observing actor’s experience, with the resulting total when available. */
 export interface XpGainedEvent {
 	kind: "xp_gained";
 	amount: number;
@@ -89,6 +107,10 @@ export interface SelfResourceSpentEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Reports the opening or closing of a visible reaction or intervention window.
+ * Identifies the pending opportunity and the action and actor that originated it.
+ */
 export interface ReactionWindowEvent {
 	kind: "reaction_window";
 	window_kind: "reaction" | "intervention";
@@ -100,6 +122,10 @@ export interface ReactionWindowEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Reports a watched advancement action that has become available to the observing actor.
+ * Carries its authored display name for presentation.
+ */
 export interface AdvancementAvailableEvent {
 	kind: "advancement_available";
 	action_id: string;
@@ -107,6 +133,7 @@ export interface AdvancementAvailableEvent {
 	observed_at_tick: number;
 }
 
+/** Delivers the text of a newly perceived speech trace with the names the observer can resolve and any visible response history. */
 export interface SpeechHeardEvent {
 	kind: "speech_heard";
 	/** @pattern ^[0-9]+$ */
@@ -150,6 +177,10 @@ export interface SpeechHeardEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Delivers a perceived non-speech trace whose payload names an addressee.
+ * The observer can use the separate inscription and observation ticks to assess its age.
+ */
 export interface TraceAddressedEvent {
 	kind: "trace_addressed";
 	/** @pattern ^[0-9]+$ */
@@ -208,6 +239,10 @@ export interface TraceAddressedEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Delivers a perceived movement trail with the place left and the exit edge taken.
+ * The mover’s name may be unavailable when the observer can see the trail but cannot perceive the mover.
+ */
 export interface TraceDepartureEvent {
 	kind: "trace_departure";
 	/** @pattern ^[0-9]+$ */
@@ -245,6 +280,7 @@ export interface TraceDepartureEvent {
 	observed_at_tick: number;
 }
 
+/** Discriminated union of observed world consequences and cues shared by event producers and clients. */
 export type WorldEvent =
 	| SessionLifecycleEvent
 	| TurnTransitionEvent
@@ -302,6 +338,10 @@ export function shapeConsequences<TResult extends object>(
 	return port === undefined ? result : { ...result, consequences: collectConsequences(port) };
 }
 
+/**
+ * Match a same-tick event to a player action for consequence collection.
+ * Requires explicit attribution for dealt hits and conditions and for openings, while self resource spends and XP gains already belong to the actor’s observation.
+ */
 export function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean {
 	// Attribution is deliberately stricter than temporal coincidence. Own-body
 	// observations, heard speech, turn changes, and newly visible affordances

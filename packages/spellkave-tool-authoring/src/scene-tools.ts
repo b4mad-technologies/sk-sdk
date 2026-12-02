@@ -17,6 +17,10 @@ import {
 } from "./scene-render";
 import { defineTool } from "./tool-registry";
 
+/**
+ * Carries the caller's admitted scene blueprint snapshot and its digest, bound to the
+ * endpoint and world instance used for review.
+ */
 export interface SceneSourceSnapshot {
 	protocol_version: 1;
 	caller: string;
@@ -26,10 +30,18 @@ export interface SceneSourceSnapshot {
 	/** Fully admitted empty-source clone inputs from the server projection. */
 	snapshot_json: string;
 }
+/**
+ * Provides scene blueprint source reads and manifest apply on the current caller
+ * connection.
+ */
 export interface ScenesPort {
 	snapshot(blueprintId: string): Promise<SceneSourceSnapshot>;
 	apply(toml: string): Promise<{ ok: boolean; detail?: string }>;
 }
+/**
+ * Adds the dependency payloads and optional live source review needed to revalidate a
+ * rendered scene before staging.
+ */
 export interface ReviewedScenePlan extends ScenePlan {
 	dependency_payloads: string[];
 	source_review?: SceneSourceSnapshot;
@@ -38,6 +50,10 @@ const result = <T>(details: T) => ({
 	content: [{ type: "text" as const, text: JSON.stringify(details) }],
 	details,
 });
+/**
+ * Renders a scene from authored values and dependencies. When a live scene port is
+ * available, validates the installed source digest and geometry and attaches the review.
+ */
 export async function previewScene(
 	context: AuthorToolContext,
 	input: { package: ScenePackage; values: SceneValues; setup_name: string; dependencies: string[] },
@@ -77,6 +93,10 @@ async function checkSource(plan: ScenePlan, source: SceneSourceSnapshot): Promis
 			"scene dependency geometry differs from installed source; render with current dependencies",
 		);
 }
+/**
+ * Reports the outcomes of graph and population staging, along with generated identities
+ * and whether the resulting figures were observed.
+ */
 export interface SceneReceipt {
 	format: "spellkave-scene-receipt/v1";
 	ok: boolean;
@@ -99,6 +119,11 @@ export interface SceneReceipt {
 	}>;
 	cleanup: { complete: false; coverage: "unknown"; guidance: string };
 }
+/**
+ * Revalidates a reviewed scene against the current caller and world instance before
+ * applying graph and population phases. Returns a receipt that records committed, refused,
+ * or unknown phase outcomes.
+ */
 export async function stageScene(
 	context: AuthorToolContext,
 	input: { plan: ReviewedScenePlan; expected_world_instance_id: string },
@@ -227,6 +252,10 @@ export async function stageScene(
 	receipt.ok = true;
 	return receipt;
 }
+/**
+ * Returns a rendered scene plan, including live blueprint review when the host can supply
+ * it.
+ */
 export const renderSceneToolDef = defineTool({
 	contract: RENDER_SCENE_TOOL,
 	schema: RENDER_SCENE_PARAMS,
@@ -236,6 +265,10 @@ export const renderSceneToolDef = defineTool({
 			plan: await previewScene(context, params as unknown as Parameters<typeof previewScene>[1]),
 		}),
 });
+/**
+ * Runs the reviewed staging plan against the expected world and wraps the resulting phase
+ * receipt.
+ */
 export const stageSceneToolDef = defineTool({
 	contract: STAGE_SCENE_TOOL,
 	schema: STAGE_SCENE_PARAMS,

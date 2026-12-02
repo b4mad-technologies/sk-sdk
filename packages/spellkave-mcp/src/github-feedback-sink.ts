@@ -1,3 +1,4 @@
+import { feedbackAppSettings } from "./program-config.ts";
 /**
  * GitHub Issues FeedbackSink (sk-rax8.6).
  *
@@ -14,8 +15,20 @@ import type { FeedbackSink, FeedbackSubmission } from "./feedback.ts";
 import { FEEDBACK_RUM_RUN_ID_PATTERN } from "./feedback-constants.ts";
 import { hashTranscriptSubject } from "./transcript.ts";
 
+/**
+ * Labels issues created from player feedback so downstream triage can identify their
+ * source.
+ */
 export const FEEDBACK_ISSUE_LABEL = "feedback" as const;
+/**
+ * Supplies the default GitHub API origin for installation authentication and issue
+ * creation.
+ */
 export const GITHUB_API_BASE = "https://api.github.com";
+/**
+ * Defines the default period during which a repeated feedback payload reuses its previous
+ * issue reference.
+ */
 export const DEDUP_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** Safe-to-surface sink failure (no secrets). */
@@ -32,6 +45,10 @@ export class FeedbackSinkError extends Error {
 	}
 }
 
+/**
+ * Supplies the target repository and GitHub App installation credentials used to publish
+ * feedback issues.
+ */
 export interface GitHubFeedbackAppConfig {
 	readonly repo: string; // owner/name
 	readonly appId: string;
@@ -39,6 +56,10 @@ export interface GitHubFeedbackAppConfig {
 	readonly privateKeyPem: string;
 }
 
+/**
+ * Configures the GitHub feedback destination and optional request, clock, logging, and
+ * duplicate-detection overrides.
+ */
 export interface GitHubFeedbackSinkOptions {
 	readonly config: GitHubFeedbackAppConfig;
 	/** Injectable fetch for unit tests (no network). */
@@ -50,6 +71,10 @@ export interface GitHubFeedbackSinkOptions {
 	readonly dedupWindowMs?: number;
 }
 
+/**
+ * Accepts feedback submissions and reports how many issue creation requests have
+ * succeeded.
+ */
 export interface GitHubFeedbackSink extends FeedbackSink {
 	/** Test/inspection: how many create-issue HTTP calls succeeded. */
 	readonly issuesCreated: number;
@@ -79,6 +104,10 @@ export function mintGitHubAppJwt(
 	return `${unsigned}.${signature}`;
 }
 
+/**
+ * Authenticates as the configured GitHub App installation and returns its access token.
+ * Rejects failed requests and responses with no usable token.
+ */
 export async function mintInstallationToken(
 	config: GitHubFeedbackAppConfig,
 	options: {
@@ -161,6 +190,10 @@ async function resolvePrivateKeyPath(configured: string, appEnvPath: string): Pr
 	}
 }
 
+/**
+ * Loads the repository and app configuration and reads the referenced private key. Rejects
+ * unreadable files, missing settings, or a key without a PEM marker.
+ */
 export async function loadGitHubFeedbackAppConfig(
 	appEnvPath: string,
 ): Promise<GitHubFeedbackAppConfig> {
@@ -171,10 +204,10 @@ export async function loadGitHubFeedbackAppConfig(
 		throw new FeedbackSinkError(`feedback App env unreadable at ${basename(appEnvPath)}`, cause);
 	}
 	const env = parseAppEnvFile(content);
-	const repo = (env.GITHUB_REPO ?? "").trim();
-	const appId = (env.APP_ID ?? "").trim();
-	const installationId = (env.APP_INSTALLATION_ID ?? "").trim();
-	const keyFile = (env.APP_PRIVATE_KEY_FILE ?? "").trim();
+	const repo = (env[feedbackAppSettings.repository.name] ?? "").trim();
+	const appId = (env[feedbackAppSettings.appId.name] ?? "").trim();
+	const installationId = (env[feedbackAppSettings.installationId.name] ?? "").trim();
+	const keyFile = (env[feedbackAppSettings.privateKeyFile.name] ?? "").trim();
 	if (repo === "" || !repo.includes("/")) {
 		throw new FeedbackSinkError("feedback App env missing GITHUB_REPO=owner/name");
 	}
@@ -276,12 +309,20 @@ function clientSectionMarkdown(clientInfo: Record<string, unknown>, submittedAt:
 	];
 }
 
+/**
+ * Formats a title with the reported world and an excerpt of the message. Uses an unknown
+ * world label when neither the seat nor bundle identifies one.
+ */
 export function buildFeedbackIssueTitle(feedback: FeedbackSubmission): string {
 	const world =
 		feedback.seat.world_slug?.trim() || feedback.bundle?.world.slug?.trim() || "unknown";
 	return `feedback(${world}): ${firstChars(feedback.message, 60)}`;
 }
 
+/**
+ * Formats a Markdown feedback issue with attribution, message, and optional diagnostic
+ * report. Uses a hashed subject prefix in the attribution.
+ */
 export function buildFeedbackIssueBody(feedback: FeedbackSubmission): string {
 	const lines: string[] = [
 		"## Player feedback",
@@ -331,6 +372,9 @@ export function buildFeedbackIssueBody(feedback: FeedbackSubmission): string {
 	return lines.join("\n");
 }
 
+/**
+ * Returns a feedback label plus world and seat labels when those identities are known.
+ */
 export function feedbackIssueLabels(feedback: FeedbackSubmission): string[] {
 	const labels: string[] = [FEEDBACK_ISSUE_LABEL];
 	const world = feedback.seat.world_slug?.trim() || feedback.bundle?.world.slug?.trim();
@@ -346,6 +390,10 @@ export function feedbackIssueLabels(feedback: FeedbackSubmission): string[] {
 	return labels;
 }
 
+/**
+ * Hashes the diagnostic bundle when attached, otherwise the message, category, and seat.
+ * The sink uses the result to recognize repeated reports.
+ */
 export function bundleDedupHash(feedback: FeedbackSubmission): string {
 	const payload =
 		feedback.bundle !== undefined
@@ -358,6 +406,10 @@ export function bundleDedupHash(feedback: FeedbackSubmission): string {
 	return createHash("sha256").update(payload).digest("hex");
 }
 
+/**
+ * Creates an issue-backed feedback sink that reuses recent issue references for duplicate
+ * payloads. Submission rejects if installation authentication or issue creation fails.
+ */
 export function createGitHubFeedbackSink(options: GitHubFeedbackSinkOptions): GitHubFeedbackSink {
 	const fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
 	const apiBase = options.apiBase ?? GITHUB_API_BASE;
@@ -454,6 +506,10 @@ export function createGitHubFeedbackSink(options: GitHubFeedbackSinkOptions): Gi
 	};
 }
 
+/**
+ * Loads app credentials from the configured environment file and builds the GitHub issue
+ * sink. Configuration errors reject before submission.
+ */
 export async function createGitHubFeedbackSinkFromAppEnvFile(
 	appEnvPath: string,
 	options: Omit<GitHubFeedbackSinkOptions, "config"> = {},

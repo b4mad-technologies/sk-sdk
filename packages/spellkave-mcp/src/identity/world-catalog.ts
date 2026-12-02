@@ -2,8 +2,15 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
+/**
+ * Identifies the catalog envelope accepted by the gateway's world loader.
+ */
 export const PLAYER_WORLD_CATALOG_VERSION = "player-world-catalog/v1";
 
+/**
+ * Describes a named world, its database, lifecycle status, visibility, owner and members,
+ * and seat join policy.
+ */
 export interface CatalogWorld {
 	slug: string;
 	display_name: string;
@@ -19,6 +26,9 @@ export interface CatalogWorld {
 	[key: string]: unknown;
 }
 
+/**
+ * Stores the versioned world list used during routing and seat admission.
+ */
 export interface WorldCatalog {
 	v: typeof PLAYER_WORLD_CATALOG_VERSION;
 	worlds: CatalogWorld[];
@@ -72,6 +82,11 @@ function parsePaused(entry: Record<string, unknown>, slug: string): boolean {
 	throw new Error(`world catalog entry '${slug}' paused must be a boolean`);
 }
 
+/**
+ * Validates the catalog envelope and required world fields, preserving other fields.
+ * Defaults missing members to an empty list, missing join policy to invite, and missing
+ * paused state to false.
+ */
 export function parseWorldCatalog(raw: unknown): WorldCatalog {
 	if (!isRecord(raw) || raw.v !== PLAYER_WORLD_CATALOG_VERSION || !Array.isArray(raw.worlds)) {
 		throw new Error(`world catalog is not ${PLAYER_WORLD_CATALOG_VERSION}`);
@@ -96,10 +111,18 @@ export function parseWorldCatalog(raw: unknown): WorldCatalog {
 	return { ...raw, v: PLAYER_WORLD_CATALOG_VERSION, worlds };
 }
 
+/**
+ * Reads a JSON catalog from disk and validates its contents. Filesystem, JSON, and catalog
+ * validation errors propagate.
+ */
 export function loadWorldCatalog(path: string): WorldCatalog {
 	return parseWorldCatalog(JSON.parse(readFileSync(path, "utf8")) as unknown);
 }
 
+/**
+ * Writes a catalog with mode 0600 and renames it into place. Attempts to clean up its
+ * temporary file if writing fails.
+ */
 export function saveWorldCatalog(path: string, catalog: WorldCatalog): void {
 	const dir = dirname(path);
 	const randomSuffix = randomBytes(6).toString("hex");
@@ -119,6 +142,10 @@ export function saveWorldCatalog(path: string, catalog: WorldCatalog): void {
 	}
 }
 
+/**
+ * Returns only catalog entries marked running, which are always candidates for a seat
+ * probe.
+ */
 export function runningWorlds(catalog: WorldCatalog): CatalogWorld[] {
 	return catalog.worlds.filter((world) => world.status === "running");
 }
@@ -144,6 +171,10 @@ export function worldsToProbeForSeat(catalog: WorldCatalog, sub: string): Catalo
 	return [...running, ...membershipWorlds];
 }
 
+/**
+ * Reports whether the catalog permits a subject to request a seat, based on the world join
+ * policy, owner, and membership.
+ */
 export function canClaimSeat(world: CatalogWorld, sub: string): boolean {
 	if (world.join_policy === "open") return true;
 	if (world.owner === sub) return true;

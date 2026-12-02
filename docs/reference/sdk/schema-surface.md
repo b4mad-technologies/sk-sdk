@@ -26,6 +26,9 @@ Entry point: `packages/spellkave-sdk/src/core/binding_drift.ts`
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
 
+Reports a mismatch between the consumed client surface and the served schema, carrying
+both inventories and the mismatch category.
+
 ```ts
 class BindingDriftError extends Error {
     readonly expected: SchemaSurface;
@@ -65,6 +68,9 @@ class BindingShapeError extends BindingDriftError {
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
 
+Indicates that schema discovery could not obtain or interpret the required module
+inventory.
+
 ```ts
 class SchemaInventoryError extends Error {
     constructor(message: string);
@@ -76,6 +82,9 @@ class SchemaInventoryError extends Error {
 ### `SchemaSurface`
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
+
+Names of tables and reducers discovered in a module or expected by the client’s strict
+connection check.
 
 ```ts
 interface SchemaSurface {
@@ -89,6 +98,9 @@ interface SchemaSurface {
 ### `ShapeComparison`
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
+
+Separates incompatible consumed shapes, diagnostic differences, and served items that
+could not be inspected.
 
 ```ts
 interface ShapeComparison {

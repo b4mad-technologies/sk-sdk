@@ -4,6 +4,10 @@ export function gitBatchInput(specs: readonly string[]): string {
 	return specs.length === 0 ? "" : `${specs.join("\n")}\n`;
 }
 
+/**
+ * Decodes size-framed blob output in requested object order, recording missing objects as
+ * null. Throws on invalid framing, truncated blobs, or trailing output.
+ */
 export function parseGitBatch(
 	specs: readonly string[],
 	output: Uint8Array,

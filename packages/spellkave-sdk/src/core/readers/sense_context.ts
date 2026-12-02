@@ -19,6 +19,10 @@ import {
 import type { EntityRef } from "../ids";
 import { asString, resolveEntityId, rows, tagString } from "./_helpers";
 
+/**
+ * Include actor location, visible niches and capabilities, and authored affordance
+ * outcomes when reading sensing candidates.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_actor_spatial_location",
@@ -36,6 +40,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Authored sensing syntax disclosed for the actor’s visible context, with the query kind,
+ * visibility class, and outcome template.
+ */
 export interface SenseQueryDescriptor {
 	query_kind: string;
 	visibility: string;

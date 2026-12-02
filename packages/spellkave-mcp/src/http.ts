@@ -1,3 +1,4 @@
+import { programRoutes } from "./program-routes.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type NodeMcpRequestHandler, toNodeHandler } from "@modelcontextprotocol/node";
 import {
@@ -37,9 +38,18 @@ import type { PublicTranscriptRecorder } from "./transcript.ts";
 
 // JSON escaping can expand a 1 MiB decoded source by up to six times.
 // The portable source adapter still enforces the separate decoded 1 MiB cap.
+/**
+ * Default transport body limit in bytes for HTTP MCP requests.
+ */
 export const DEFAULT_MCP_MAX_BODY_BYTES = 8 * 1024 * 1024;
+/**
+ * Default time in milliseconds the HTTP service waits before returning a gateway timeout.
+ */
 export const DEFAULT_MCP_REQUEST_TIMEOUT_MS = 15_000;
 
+/**
+ * Configure the session client, allowed hosts and origins, request limits, and optional readiness and world-data providers for an HTTP service.
+ */
 export interface PlayerMcpHttpOptions {
 	client: PlayerSessionClient;
 	/** Optional verdict from an already-authorized host context; docs never obtains it. */
@@ -62,6 +72,10 @@ export interface PlayerMcpHttpOptions {
 	mapLink?: MapDeepLinkOptions;
 }
 
+/**
+ * Fetch-style MCP service that returns an HTTP response for each request.
+ * Close it to release the underlying MCP handler.
+ */
 export interface PlayerMcpHttpService {
 	fetch(request: Request, options?: McpHandlerRequestOptions): Promise<Response>;
 	close(): Promise<void>;
@@ -117,7 +131,11 @@ async function healthResponse(
 	);
 }
 
-/** Stateless fetch-shaped Remote MCP service, suitable for Node and fetch-native hosts. */
+/**
+ * Stateless fetch-shaped Remote MCP service, suitable for Node and fetch-native hosts.
+ * It handles MCP calls and readiness probes for an already selected session client,
+ * and applies request size and timeout limits.
+ */
 export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): PlayerMcpHttpService {
 	const allowedHostnames = options.allowedHostnames ?? localhostAllowedHostnames();
 	const allowedOriginHostnames = options.allowedOriginHostnames ?? localhostAllowedOrigins();
@@ -166,7 +184,7 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 				(worldApi !== null ? undefined : originValidationResponse(request, allowedOriginHostnames));
 			if (rejected !== undefined) return rejected;
 
-			if (pathname === "/healthz") {
+			if (pathname === programRoutes.health.path) {
 				if (request.method !== "GET") return new Response("Method not allowed.", { status: 405 });
 				return healthResponse(options.readiness);
 			}
@@ -190,7 +208,7 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 					catalogHasSlug,
 				});
 			}
-			if (pathname !== "/mcp") return new Response("Not found.", { status: 404 });
+			if (pathname !== programRoutes.mcp.path) return new Response("Not found.", { status: 404 });
 			if (request.method === "POST") {
 				if (!isJsonContentType(request.headers.get("content-type"))) {
 					return jsonRpcError(415, -32_600, "Content-Type must be application/json.");

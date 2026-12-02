@@ -6,6 +6,10 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
+/**
+ * Include the caller-visible turn singleton before reading the active actor and session
+ * scope.
+ */
 export const requiredTables: RequiredTables<["visible_turn_state"]> = ["visible_turn_state"];
 registerReaderManifest({ requiredTables });
 

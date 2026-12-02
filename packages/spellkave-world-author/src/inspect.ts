@@ -13,6 +13,10 @@ export {
 	refTagOutboundRefs,
 } from "./inspection";
 
+/**
+ * Parse world manifest TOML and return the parsed rows together with their bundle, row-kind, and reference summary.
+ * Parser failures propagate to the caller.
+ */
 export function inspectManifest(toml: string): ManifestInspection {
 	return inspectSchemaManifest(
 		JSON.parse(parse_manifest_toml_to_json(toml)) as Record<string, unknown>,

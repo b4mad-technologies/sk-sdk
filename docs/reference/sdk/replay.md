@@ -70,6 +70,9 @@ class BoundedRecording<T extends JsonValue> {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Choose the frame cap, optional age window and clock, and recording identity for a
+retained timeline.
+
 ```ts
 interface BoundedRecordingOptions {
     /** Maximum retained frames. Must be a positive integer. */
@@ -89,6 +92,8 @@ interface BoundedRecordingOptions {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+A scalar usable in a recording payload without a custom serialization step.
+
 ```ts
 type JsonPrimitive = string | number | boolean | null;
 ```
@@ -98,6 +103,9 @@ type JsonPrimitive = string | number | boolean | null;
 ### `JsonValue`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+Recursively serializable value accepted by the recording envelope, with arrays and
+string-keyed objects.
 
 ```ts
 type JsonValue = JsonPrimitive | JsonValue[] | {
@@ -125,6 +133,9 @@ const RECORDING_ENVELOPE_KIND: "spellkave.recording";
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Format version written for exports of retained recordings with stable recording and
+frame identifiers.
+
 ```ts
 const RECORDING_ENVELOPE_VERSION: 2;
 ```
@@ -134,6 +145,8 @@ const RECORDING_ENVELOPE_VERSION: 2;
 ### `RecordingCursor`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+Select the live end of a timeline or pause at a retained insertion sequence.
 
 ```ts
 type RecordingCursor = {
@@ -149,6 +162,9 @@ type RecordingCursor = {
 ### `RecordingEnvelope`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+Portable versioned recording carrying a surface identifier, optional capture
+information, and ordered frames.
 
 ```ts
 interface RecordingEnvelope<T extends JsonValue> {
@@ -169,6 +185,9 @@ interface RecordingEnvelope<T extends JsonValue> {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Attach allowed capture metadata or establish a stable ID on export when the timeline has
+none.
+
 ```ts
 interface RecordingExportOptions {
     /** Pins the recording identity when the buffer was constructed without one. */
@@ -183,6 +202,8 @@ interface RecordingExportOptions {
 ### `RecordingFrame`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+One captured payload with a stable frame reference, insertion order, and capture time.
 
 ```ts
 interface RecordingFrame<T extends JsonValue> {
@@ -218,6 +239,9 @@ interface RecordingProvenance {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+A versioned checkpoint carrying the world tick and copies of the captured table rows for
+replay.
+
 ```ts
 interface SnapshotCaptureFrame {
     kind: "spellkave.snapshot_frame";
@@ -235,6 +259,9 @@ interface SnapshotCaptureFrame {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Read-side table accessors shared by live caches and snapshot fixtures. A missing
+accessor represents an unavailable table.
+
 ```ts
 interface SnapshotDb {
     [accessor: string]: TableHandle | undefined;
@@ -247,6 +274,8 @@ interface SnapshotDb {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Iterable fixture rows keyed by the table accessor the reader expects.
+
 ```ts
 type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 ```
@@ -256,6 +285,8 @@ type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 ### `WorldEventRow`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+An event header projected for replay with its ID, tick, kind, and optional summary.
 
 ```ts
 interface WorldEventRow {
@@ -271,6 +302,10 @@ interface WorldEventRow {
 ### `captureSnapshotFrame`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+Copy selected table rows into a versioned frame for the supplied world tick. Missing
+handles produce empty arrays and integer values are converted to fixture-compatible
+values.
 
 ```ts
 function captureSnapshotFrame(db: SnapshotDb, args: {
@@ -300,6 +335,10 @@ function parseRecordingEnvelope<T extends JsonValue>(value: unknown, options: {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Read up to the requested number of event headers in newest-first order. Accepts the
+legacy capture table name and returns an empty list for a nonpositive limit or missing
+table.
+
 ```ts
 function readRecentEvents(db: SnapshotDb, n: number): WorldEventRow[];
 ```
@@ -309,6 +348,8 @@ function readRecentEvents(db: SnapshotDb, n: number): WorldEventRow[];
 ### `snapshotDbFromCaptureFrame`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+Expose a captured frame’s table arrays through read-only snapshot iterators for replay.
 
 ```ts
 function snapshotDbFromCaptureFrame(frame: SnapshotCaptureFrame): SnapshotDb;

@@ -10,12 +10,12 @@ an action. Check the offered tools and their current results before acting.
 |---|---|---|---|---|
 | Game System Author | Authoring sources and proof tests | `sk docs find-an-authoring-pattern` → pattern and examples | `spellkave_docs` with the same `doc` IDs when offered; execution depends on available payload tools | world-author |
 | Adventure Author | Adventure sources and authored bundles | Same authoring guide; excerpts state required bundle/graph inputs | Same public guidance; scene setup remains pending its owning feature and hosted port | world-author and adventure package |
-| DM | Repository optional for product help | CLI workflow and offered connected tools | Public docs plus offered gameplay tools; presence, takeover, time control and private hints require their owning features | tool-player for gameplay; feature owner for privileged tasks |
-| Elevated Player | Same product guidance | Same player loop; rights remain server-enforced | Same offered tools; missing mutation tools do not hide public help | tool-player |
-| Player | Source unnecessary | `sk docs player/workflows` | `spellkave_docs` with `doc: "player/workflows"`, then offered gameplay tools | tool-player |
-| AI Inhabitant | Driver development is separate | Host provides actor observations/actions | Driver receives bounded observations and action contracts, not hidden world facts | tool-player and host adapter |
+| DM | Repository optional for product help | CLI workflow and offered connected tools | Public docs plus offered gameplay tools; presence, takeover, time control and private hints require their owning features | session player tools for gameplay; feature owner for privileged tasks |
+| Elevated Player | Same product guidance | Same player loop; rights remain server-enforced | Same offered tools; missing mutation tools do not hide public help | session player tools |
+| Player | Source unnecessary | `sk docs player/workflows` | `spellkave_docs` with `doc: "player/workflows"`, then offered gameplay tools | session player tools |
+| AI Inhabitant | Driver development is separate | Host provides actor observations/actions | Driver receives bounded observations and action contracts, not hidden world facts | session player tools and host adapter |
 | Observer | Product view help | Use only an offered observation route | Product UI or connector explains its available observations; no new observer runtime is promised | observation surface owner |
-| Publisher/operator | Operational runbooks and deployment tooling | `sk help op`; infrastructure setup still needs its operational distribution | Only explicitly offered operational routes; gameplay docs cannot provide operator credentials | sk-op and operations runbooks |
+| Publisher/operator | Operational runbooks and deployment tooling | `sk plugin list` shows any installed operational groups | Only explicitly offered operational routes; gameplay docs cannot provide operator credentials | operations runbooks |
 | Kernel developer/CI maintainer | AGENTS, specs, ADRs, source and tests | A product installation is not a development checkout | Product help does not replace repository workflows | repository governance |
 | Reviewer/canon steward | PR/spec/evidence review | Versioned read-only evidence where supplied | Explicit public evidence; product help does not become a code-review environment | owning feature and review workflow |
 

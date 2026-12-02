@@ -8,9 +8,20 @@ import { homedir } from "node:os";
 
 import * as allure from "allure-js-commons";
 
+/**
+ * One completed CLI invocation with its arguments, output streams, and exit status.
+ * The runner reports -1 when the child provides no usable exit status.
+ */
 export type Run = { argv: string[]; stdout: string; stderr: string; exit: number };
+/**
+ * Overrides the string environment values used by one CLI invocation and shown in its
+ * transcript.
+ */
 export type Env = Record<string, string>;
 
+/**
+ * Overrides a command's environment, working directory, and optional timeout.
+ */
 export interface RunOptions {
 	readonly env?: Env;
 	/** Working directory; the runner's default when absent. */
@@ -24,6 +35,10 @@ export interface RunOptions {
 	readonly timeout?: number;
 }
 
+/**
+ * Runs a tool as a subprocess and captures output, provides redacted transcript
+ * formatting, and can attach the result to the behaviour report.
+ */
 export interface CliRunner {
 	/** How a person types the tool: the transcript prefix and attachment name (`sk`, `skgate`). */
 	readonly name: string;
@@ -40,6 +55,7 @@ export interface CliRunner {
 	redact(text: string): string;
 }
 
+/** Specify the executable or Node script, default working directory, environment, and path replacements used in report transcripts. */
 export interface CliRunnerOptions {
 	readonly name: string;
 	/** Absolute path of the executable, or of the script when `node` is set. */
@@ -56,6 +72,10 @@ export interface CliRunnerOptions {
 	readonly redactions?: readonly (readonly [string, string])[];
 }
 
+/**
+ * Build a runner that captures CLI subprocess results and can attach redacted transcripts to a behaviour report.
+ * The async runner returns exit -1 when the process cannot start or is stopped by its configured timeout.
+ */
 export function cliRunner(options: CliRunnerOptions): CliRunner {
 	const redactions = [...(options.redactions ?? []), [homedir(), "~"] as const];
 	const redact = (text: string) =>

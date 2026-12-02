@@ -4,7 +4,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
+import { cliReferencePage } from "./lib/docs-cli-reference.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
+import { checkAdjacentDocBlocks, checkExportCoverage } from "./lib/docs-coverage.mjs";
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
 
@@ -13,7 +15,9 @@ const args = process.argv.slice(2);
 const update = args.length === 1 && args[0] === "--update";
 if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs [--update]");
 
+const problems = checkAdjacentDocBlocks(root);
 const expected = new Map([...referencePages(root), ...contractReferencePages()]);
+expected.set("docs/reference/cli/commands.md", cliReferencePage());
 const pages = markdownPages(root);
 expected.set("docs/reference/bindings.md", bindingsPage(root));
 expected.set("docs/reference/packages.md", packagesPage(root, pages));
@@ -23,7 +27,8 @@ const retired = new Set([
   "packages/spellkave-world-events/docs/contract-fields.md",
   "packages/spellkave-session/docs/player/tool-reference.md",
 ]);
-const problems = [];
+problems.push(...checkExportCoverage(root, update));
+if (update && problems.length) throw new Error(problems.join("\n"));
 for (const [file, content] of expected) {
   const path = join(root, file);
   if (update) {

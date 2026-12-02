@@ -18,6 +18,7 @@ export interface ToolContract extends Omit<ToolContractData, "parameters"> {
 	parameters: TSchema;
 }
 
+/** All canonical descriptors with their executable parameter schemas attached in registry order. */
 export const TOOL_CONTRACTS: readonly ToolContract[] = RAW_TOOL_CONTRACT_DATA.tools.map(
 	(contract) => ({ ...contract, parameters: getToolParameters(contract.name) }),
 );
@@ -27,12 +28,17 @@ export const TOOL_ROLE_ROSTERS = RAW_TOOL_CONTRACT_DATA.rosters;
 
 const contractsByName = new Map(TOOL_CONTRACTS.map((contract) => [contract.name, contract]));
 
+/**
+ * Look up the canonical tool descriptor and its TypeBox parameter schema by registry name.
+ * Throws when the name has no contract.
+ */
 export function getToolContract(name: string): ToolContract {
 	const contract = contractsByName.get(name);
 	if (contract === undefined) throw new Error(`Unknown Spellkave tool contract '${name}'.`);
 	return contract;
 }
 
+/** Return the canonical tool descriptors in the configured presentation order for the requested role. */
 export function toolContractsForRole(role: ToolRole): readonly ToolContract[] {
 	return TOOL_ROLE_ROSTERS[role].map(getToolContract);
 }

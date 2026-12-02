@@ -4,24 +4,50 @@
 
 import { APPLYSET_DEFINITION_TABLES } from "./applyset-definition-tables.ts";
 
+/**
+ * Iterates one cached table so the world-row reader can work with live handles or test
+ * arrays.
+ */
 export type SnapshotHandle = { iter(): Iterable<unknown> };
+/**
+ * Exposes the snapshot tables by accessor, with an undefined handle for an unavailable
+ * table.
+ */
 export type SnapshotLike = Record<string, SnapshotHandle | undefined>;
 
+/**
+ * Identifies an observed row attached to an entity by its table and normalized key.
+ */
 export type WorldRowRef = {
 	table: string;
 	key: string;
 };
 
+/**
+ * Groups one live entity's observed rows with the entity and definition IDs needed to
+ * check expected rows.
+ */
 export type WorldRowsOnEntity = {
 	entityId: string;
 	entityDefId: string;
 	rows: WorldRowRef[];
 };
 
+/**
+ * Identifies whether a world-added row moves with an entity or remains behind when it
+ * moves.
+ */
 export type WorldAddedHeading = "taken" | "left_behind";
 
+/**
+ * Reports an unexpected live row with the heading under which a move preview groups it.
+ */
 export type WorldAddedRow = WorldRowRef & { heading: WorldAddedHeading };
 
+/**
+ * Projects tracked applyset state about an entity into the expected placement,
+ * attachments, and equipment used for comparison.
+ */
 export type MemoryEntityView = {
 	entityKey: string;
 	placeNodeId: string;
@@ -34,6 +60,10 @@ export type MemoryEntityView = {
 	equipment?: Array<{ slot: string }>;
 };
 
+/**
+ * Describes the definition-seeded rows treated as expected when reviewing live additions
+ * to an entity.
+ */
 export type DefinitionSeeds = {
 	states?: string[];
 	capabilities?: string[];
@@ -379,6 +409,9 @@ export function classifyWorldAdded(args: {
 	return added;
 }
 
+/**
+ * Wraps arrays of table rows as iterable snapshot handles for a detached read or test.
+ */
 export function snapshotFromTables(
 	tables: Record<string, Record<string, unknown>[]>,
 ): SnapshotLike {
@@ -389,6 +422,9 @@ export function snapshotFromTables(
 	return db;
 }
 
+/**
+ * Supplies an applyset memory row's kind and key with its owning bundle when available.
+ */
 export type MemoryEntry = { kind: string; key: string; bundle_id?: string | null };
 
 function keyParts(key: string): string[] {
@@ -493,6 +529,10 @@ export function equipmentSlotsFromEntries(
 	return slots;
 }
 
+/**
+ * Extracts expected initial states, capabilities, conditions, containment, and equipment
+ * from an entity's collected definition rows.
+ */
 export function seedsFromCollected(collected: WorldRowsOnEntity): DefinitionSeeds {
 	const seeds: DefinitionSeeds = {};
 	for (const row of collected.rows) {
@@ -519,12 +559,20 @@ export function seedsFromCollected(collected: WorldRowsOnEntity): DefinitionSeed
 	return seeds;
 }
 
+/**
+ * Groups a moved entity's unexpected live rows by what goes with it and what remains
+ * behind.
+ */
 export type WorldAddedOnEntity = {
 	key: string;
 	taken: WorldRowRef[];
 	left_behind: WorldRowRef[];
 };
 
+/**
+ * Reports a live place node for an entity or actor so pruning can reconstruct its
+ * placement.
+ */
 export type LivePlace = {
 	kind: "entities" | "actor_spatial_locations";
 	key: string;

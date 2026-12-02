@@ -13,11 +13,19 @@ import type { TickIntervalEstimator } from "./core/tick_cadence";
 import { currentWorldTickOrZero } from "./core/world_time";
 import { type RequiredTables, registerReaderManifest, type SnapshotDb } from "./reader-manifest";
 
+/**
+ * Subscribe to visible evaluation rows to correlate reducer outcomes with a subject and an
+ * observation baseline.
+ */
 export const requiredTables: RequiredTables<["visible_evaluation_provenance"]> = [
 	"visible_evaluation_provenance",
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An observed reducer attempt with status, observation tick, and any refusal or host code.
+ * Snapshot and provenance are nullable when that evidence could not be collected.
+ */
 export interface ReducerAttemptResult<T> {
 	status:
 		| "success"
@@ -75,6 +83,10 @@ export function reducerRejection(error: unknown): {
 	return undefined;
 }
 
+/**
+ * A host-supplied span that accepts observation events and a completion status for a
+ * reducer attempt.
+ */
 export interface ReducerAttemptTelemetrySpan {
 	addEvent(name: string, attributes?: Record<string, unknown>): void;
 	end(status?: "unset" | "ok" | "error"): void;
@@ -102,14 +114,24 @@ export const REDUCER_ATTEMPT_SAFE_TELEMETRY_ATTRIBUTES = [
 	"spellkave.cause_id",
 ] as const;
 
+/**
+ * One context key accepted by the reducer observation telemetry filter.
+ */
 export type ReducerAttemptSafeTelemetryAttribute =
 	(typeof REDUCER_ATTEMPT_SAFE_TELEMETRY_ATTRIBUTES)[number];
+/**
+ * Optional scalar attributes that a host may supply for a reducer-attempt span.
+ */
 export type ReducerAttemptTelemetryAttributes = Partial<
 	Record<ReducerAttemptSafeTelemetryAttribute, string | number | boolean>
 >;
 
 const MAX_TELEMETRY_STRING_LENGTH = 256;
 
+/**
+ * Keep allowlisted scalar context for a reducer-attempt span. Truncates strings, discards
+ * non-finite numbers, and returns an empty object when no context is supplied.
+ */
 export function safeReducerAttemptTelemetryAttributes(
 	value: Readonly<Record<string, unknown>> | undefined,
 ): ReducerAttemptTelemetryAttributes {
@@ -124,6 +146,10 @@ export function safeReducerAttemptTelemetryAttributes(
 	return safe;
 }
 
+/**
+ * Provide reducer invocation and snapshot ports, timing, and any provenance criteria for
+ * confirming an attempt.
+ */
 export interface ObserveReducerAttemptOpts<T> {
 	db: () => SnapshotDb;
 	subjectId: string;
@@ -469,6 +495,10 @@ function computeLagWarning(estimator: TickIntervalEstimator | undefined): boolea
 	return Date.now() - lastMs > 2 * estimator.estimateMs();
 }
 
+/**
+ * A visible evaluation record with subject, status, selected templates, and any supplied
+ * failure detail, keyed by its ID and exact world tick.
+ */
 export interface ProvenanceRow {
 	id: string;
 	provenance_id?: string;
@@ -482,6 +512,9 @@ export interface ProvenanceRow {
 	bundle_id: string;
 }
 
+/**
+ * The tick and row ID used together as a lower bound when reading newer provenance.
+ */
 export interface ProvenanceWatermark {
 	created_at_tick: bigint;
 	id: string;
@@ -545,6 +578,10 @@ export function maxProvenanceWatermark(
 	return max;
 }
 
+/**
+ * Narrow a provenance read to one subject, a point strictly after a watermark, or rows
+ * whose IDs the caller has yet to see.
+ */
 export interface ReadRecentProvenanceOpts {
 	/** Filter to rows whose subject_id matches. */
 	subjectId?: string;

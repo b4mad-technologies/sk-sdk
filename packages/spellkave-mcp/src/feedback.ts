@@ -1,3 +1,4 @@
+import { gatewayEnvironment } from "./program-config.ts";
 import { createHash } from "node:crypto";
 
 import type { CallToolResult } from "@modelcontextprotocol/server";
@@ -61,6 +62,10 @@ function bundleSha256(bundle: MustGatherBundle): string {
 	return createHash("sha256").update(JSON.stringify(bundle), "utf8").digest("hex");
 }
 
+/**
+ * Carries a player's feedback with seat attribution and the submission time. An optional
+ * diagnostic bundle is included when requested.
+ */
 export interface FeedbackSubmission {
 	readonly message: string;
 	readonly category?: FeedbackCategory;
@@ -82,17 +87,29 @@ export interface FeedbackSink {
 	submit(feedback: FeedbackSubmission): Promise<{ reference: string }>;
 }
 
+/**
+ * Provides local feedback submission and exposes a copy of the captured submissions for
+ * inspection or test cleanup.
+ */
 export interface MemoryFeedbackSink extends FeedbackSink {
 	readonly submissions: readonly FeedbackSubmission[];
 	clear(): void;
 }
 
+/**
+ * Records an actor's submission attempt and returns whether it was allowed or how long to
+ * wait.
+ */
 export interface FeedbackRateLimiter {
 	/** Record one attempt. Returns rate_limited details when the seat is over quota. */
 	attempt(actorId: string): { allowed: true } | { allowed: false; retryAfterMs: number };
 	clear(): void;
 }
 
+/**
+ * Lets a host provide deterministic reference IDs for captured feedback instead of using
+ * the sink's counter.
+ */
 export interface CreateMemoryFeedbackSinkOptions {
 	/** Deterministic id factory for snapshot tests. */
 	readonly idFactory?: () => string;
@@ -106,11 +123,15 @@ export async function createFeedbackSinkFromEnv(
 	env: NodeJS.ProcessEnv = process.env,
 	options: Omit<GitHubFeedbackSinkOptions, "config"> = {},
 ): Promise<FeedbackSink> {
-	const appEnvPath = env.SPELLKAVE_FEEDBACK_APP_ENV?.trim() ?? "";
+	const appEnvPath = env[gatewayEnvironment.feedbackApp.name]?.trim() ?? "";
 	if (appEnvPath === "") return createMemoryFeedbackSink();
 	return createGitHubFeedbackSinkFromAppEnvFile(appEnvPath, options);
 }
 
+/**
+ * Creates an in-process sink that captures feedback and returns a reference for each
+ * submission. Clearing it discards captured feedback and restarts the default sequence.
+ */
 export function createMemoryFeedbackSink(
 	options: CreateMemoryFeedbackSinkOptions = {},
 ): MemoryFeedbackSink {
@@ -137,6 +158,10 @@ export function createMemoryFeedbackSink(
 	};
 }
 
+/**
+ * Overrides the submission quota, sliding-window duration, or time source for the in-
+ * memory feedback limiter.
+ */
 export interface CreateFeedbackRateLimiterOptions {
 	readonly max?: number;
 	readonly windowMs?: number;
@@ -172,6 +197,10 @@ export function createInMemoryFeedbackRateLimiter(
 	};
 }
 
+/**
+ * Injects feedback storage, rate limiting, seat resolution, and diagnostic context for the
+ * gateway feedback tool.
+ */
 export interface FeedbackToolOptions {
 	readonly sink?: FeedbackSink;
 	readonly rateLimiter?: FeedbackRateLimiter;

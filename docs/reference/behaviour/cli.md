@@ -25,6 +25,9 @@ Entry point: `packages/spellkave-behaviour/src/cli.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
 
+Runs a tool as a subprocess and captures output, provides redacted transcript
+formatting, and can attach the result to the behaviour report.
+
 ```ts
 interface CliRunner {
     /** How a person types the tool: the transcript prefix and attachment name (`sk`, `skgate`). */
@@ -48,6 +51,8 @@ interface CliRunner {
 ### `CliRunnerOptions`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Specify the executable or Node script, default working directory, environment, and path replacements used in report transcripts.
 
 ```ts
 interface CliRunnerOptions {
@@ -73,6 +78,9 @@ interface CliRunnerOptions {
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
 
+Overrides the string environment values used by one CLI invocation and shown in its
+transcript.
+
 ```ts
 type Env = Record<string, string>;
 ```
@@ -82,6 +90,9 @@ type Env = Record<string, string>;
 ### `Run`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+One completed CLI invocation with its arguments, output streams, and exit status.
+The runner reports -1 when the child provides no usable exit status.
 
 ```ts
 type Run = {
@@ -97,6 +108,8 @@ type Run = {
 ### `RunOptions`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Overrides a command's environment, working directory, and optional timeout.
 
 ```ts
 interface RunOptions {
@@ -130,6 +143,9 @@ function argvOf(command: string, name: string): string[];
 ### `cliRunner`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Build a runner that captures CLI subprocess results and can attach redacted transcripts to a behaviour report.
+The async runner returns exit -1 when the process cannot start or is stopped by its configured timeout.
 
 ```ts
 function cliRunner(options: CliRunnerOptions): CliRunner;

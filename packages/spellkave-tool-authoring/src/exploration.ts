@@ -13,12 +13,20 @@ import type {
 	ExploreRequest,
 } from "@spellkave/tool-contracts";
 import { foldExplorationText } from "./exploration-casefold";
+/**
+ * Identifies one projected row within its collection and kind, with a bundle when
+ * ownership is available.
+ */
 export interface ExplorationIdentity {
 	collection: ExplorationCollection;
 	kind: string;
 	id: string;
 	bundle?: string;
 }
+/**
+ * Adds display text, tags, scalar fields, and context references to a projected
+ * exploration identity.
+ */
 export interface ExplorationRow extends ExplorationIdentity {
 	label?: string;
 	description?: string;
@@ -26,6 +34,10 @@ export interface ExplorationRow extends ExplorationIdentity {
 	fields: Readonly<Record<string, ExplorationScalar>>;
 	context: readonly ExplorationIdentity[];
 }
+/**
+ * Connects two projected identities and identifies the query route through which callers
+ * can traverse the relationship.
+ */
 export interface ExplorationRelation {
 	kind: string;
 	key: string;
@@ -33,6 +45,10 @@ export interface ExplorationRelation {
 	to: ExplorationIdentity;
 	route: "neighbors" | "references";
 }
+/**
+ * Supplies the admitted source, rows, relations, and declared schema needed to answer
+ * exploration queries, including coverage when a family has no visible matches.
+ */
 export interface ExplorationSnapshot {
 	source: ExplorationSource;
 	rows: readonly ExplorationRow[];
@@ -55,6 +71,9 @@ export interface ExplorationSnapshot {
 	 */
 	bundles?: readonly { bundle: string; title?: string }[];
 }
+/**
+ * Loads a snapshot for the requested exploration source before a query can be resolved.
+ */
 export interface ExplorationPort {
 	snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
@@ -76,6 +95,9 @@ const oneLine = (text: string, max: number) => {
 	const all = Array.from(text.replace(/\s+/g, " ").trim());
 	return all.length <= max ? all.join("") : `${all.slice(0, max - 1).join("")}…`;
 };
+/**
+ * Sets the maximum serialized result size the exploration engine targets.
+ */
 export const EXPLORATION_BYTE_LIMIT = 16384;
 /** Default summary: the most frequent definition tags shown as content families. */
 const DEFAULT_FAMILY_FACETS = 5;
@@ -83,11 +105,18 @@ const DEFAULT_FAMILY_FACETS = 5;
 const SUMMARY_BUNDLE_LIMIT = 20;
 /** A search page is a first look (five rows); every other walk keeps its page of twenty. */
 export const EXPLORATION_SEARCH_LIMIT = 5;
+/**
+ * Caps the number of items an exploration page may return.
+ */
 export const EXPLORATION_PAGE_LIMIT = 20;
 /** The wider page the "more results" follow-up asks for. */
 const WIDE_LIMIT = EXPLORATION_PAGE_LIMIT;
 const encoder = new TextEncoder();
 const size = (value: unknown) => encoder.encode(JSON.stringify(value)).length;
+/**
+ * Encodes a row's collection, kind, bundle, and ID into the stable lookup key used by
+ * exploration projections.
+ */
 export function explorationIdentityKey(ref: ExplorationIdentity): string {
 	return JSON.stringify([ref.collection, ref.kind, ref.bundle ?? "", ref.id]);
 }
@@ -119,6 +148,10 @@ function compareUtf8(a: string, b: string): number {
 		if (x[i] !== y[i]) return (x[i] ?? 0) - (y[i] ?? 0);
 	return x.length - y.length;
 }
+/**
+ * Compares ordered key parts by UTF-8 bytes and then tuple length. The query engine uses
+ * the same order to sort pages and resume cursors.
+ */
 export function compareExplorationKeys(a: readonly string[], b: readonly string[]): number {
 	for (let i = 0; i < Math.min(a.length, b.length); i++) {
 		const c = compareUtf8(a[i] ?? "", b[i] ?? "");
@@ -420,6 +453,11 @@ function preview(
 	if (unique.length) out.truncated = unique;
 	return out;
 }
+/**
+ * Runs an exploration query against the requested source and returns a bounded result with
+ * source identity and coverage. Unavailable readers, invalid input, and stale references
+ * are returned as structured outcomes.
+ */
 export async function explore(
 	port: ExplorationPort | undefined,
 	request: ExploreRequest,

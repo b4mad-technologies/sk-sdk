@@ -142,6 +142,10 @@ export const OWNER_SUBSCRIPTION_TABLES = [
  */
 export const ownerSubscriptionTestProbe = { appendBogusTable: false };
 
+/**
+ * Raw tables omitted from the general SELECT subscription because their data is scoped
+ * separately or projected through visible views.
+ */
 export const FILTERED_SUBSCRIPTION_TABLES = [
 	"manifest_applyset",
 	"manifest_applyset_part",
@@ -206,6 +210,7 @@ export const OPTIONAL_SATELLITE_TABLES = [
 	"manipulation_contract",
 ] as const;
 
+/** Build the default subscription table set and include optional tables only when advertised by the server’s schema. */
 export function subscribeSetForSurface(
 	serverSurface: { tables: readonly string[] },
 	manifests?: readonly ReaderManifest[],
@@ -220,6 +225,10 @@ export function subscribeSetForSurface(
 	return tables;
 }
 
+/**
+ * Supply the database endpoint, credentials, and actor used to open a live cache.
+ * Optional controls configure reader subscriptions, schema checks, and diagnostics.
+ */
 export interface ConnectArgs {
 	url: string;
 	db: string;
@@ -289,6 +298,10 @@ export class ShapeCheckConfigError extends Error {
 	}
 }
 
+/**
+ * A connected client with a live cache, readiness barriers, and per-connection provenance
+ * and event observation. Disconnect the session when the host no longer needs it.
+ */
 export interface SpellkaveSession {
 	readonly grantProtocolSupported?: boolean;
 	readonly handOverProtocolSupported?: boolean;
@@ -876,6 +889,10 @@ export function snapshot(conn: DbConnection): {
 	return snapshotFromDb(readLiveSnapshot(conn));
 }
 
+/**
+ * Build visible-actor, controlled-actor, and movement readers from the supplied cache or fixture.
+ * Missing table handles produce empty data for the corresponding reader.
+ */
 export function snapshotFromDb(db: SnapshotDb): {
 	actors: LiveActorReader;
 	controlledActors: LiveActorReader;

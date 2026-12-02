@@ -41,9 +41,19 @@ import { buildCoordinateKindMap, levelIndex, type SpatialClass, spatialClassOf }
 
 export { LEVEL_HEIGHT_M } from "./tags.ts";
 
+/**
+ * Supplies the package revision embedded in map generator metadata.
+ */
 export const PACKAGE_VERSION = "0.0.0";
+/**
+ * Identifies the world-map generator in documents and export manifests.
+ */
 export const GENERATOR = `spellkave world-osm ${PACKAGE_VERSION}`;
 
+/**
+ * Override the timestamp, tick, generator label, or starting diagnostics recorded
+ * alongside the projected OSM document.
+ */
 export interface ExportWorldOpts {
 	timestamp?: string;
 	tick?: number;

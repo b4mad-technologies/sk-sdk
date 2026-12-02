@@ -62,17 +62,27 @@ export const WATCH_BUFFER_REQUIRED_TABLES = [
 	"entity_description",
 ] as const;
 
+/**
+ * An integer state pool rendered as text, paired with its authored ID and display label.
+ */
 export interface WatchActorState {
 	state_id: string;
 	display_name: string;
 	value: string;
 }
 
+/**
+ * Identifier and stack count of an active condition in the watch projection.
+ */
 export interface WatchActorCondition {
 	id: string;
 	stack_count: number;
 }
 
+/**
+ * A positioned body in the watch view with available principal, identity, status, and art
+ * details.
+ */
 export interface WatchActor {
 	entityId: string;
 	actorId: string | null;
@@ -86,6 +96,9 @@ export interface WatchActor {
 	art: EntityArt | null;
 }
 
+/**
+ * A recent visible event represented by its ID, tick, kind, and optional summary.
+ */
 export interface WatchEvent {
 	id: string;
 	tick: number;
@@ -93,6 +106,10 @@ export interface WatchEvent {
 	summary?: string;
 }
 
+/**
+ * A visible item projected onto a place, with holder and slot information when carried and
+ * available display metadata.
+ */
 export interface WatchItem {
 	entityId: string;
 	name: string;
@@ -114,6 +131,9 @@ export interface WatchItem {
 	art: EntityArt | null;
 }
 
+/**
+ * The actors, items, and recent visible events projected for one observed world tick.
+ */
 export interface WatchFrame {
 	tick: number;
 	actors: WatchActor[];
@@ -121,8 +141,15 @@ export interface WatchFrame {
 	items: WatchItem[];
 }
 
+/**
+ * Select the latest retained frame or a paused world tick in the watch history.
+ */
 export type WatchCursor = { kind: "live" } | { kind: "paused"; tick: number };
 
+/**
+ * Return the world tick available to a watch projection, defaulting to zero when world
+ * status is absent.
+ */
 export function readWatchTick(db: SnapshotDb): number {
 	return readWorldStatus(db)?.tick ?? 0;
 }
@@ -160,10 +187,18 @@ export function hasOversightGrant(db: SnapshotDb, ownBodies: readonly string[] =
 	return false;
 }
 
+/**
+ * Check whether a supplied owned body currently carries oversight for the watch overlay.
+ * Returns false when no body in the supplied set has an admitted grant.
+ */
 export function watchOverlayAdmitted(db: SnapshotDb, ownBodies: readonly string[] = []): boolean {
 	return hasOversightGrant(db, ownBodies);
 }
 
+/**
+ * Build one watch frame from the caller’s cached actors, items, and recent events at the
+ * supplied tick. Populates only the visible rows available in the snapshot.
+ */
 export function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame {
 	const names = buildEntityNameMap(db);
 	const descriptions = buildEntityDescriptionMap(db);
@@ -362,6 +397,10 @@ export function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame {
 	return { tick, actors, events, items };
 }
 
+/**
+ * Retain a bounded history of watch frames and provide live, paused, and scrubbed views.
+ * Observations at the same tick replace the latest frame.
+ */
 export class WatchBuffer {
 	private readonly cap: number;
 	private readonly frames: WatchFrame[] = [];

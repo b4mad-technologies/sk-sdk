@@ -78,22 +78,48 @@ function provenance(markdown) {
   });
 }
 
-// The second-level headings and list links on the start page define the sidebar.
-function sidebarGroups() {
+// Each index owns the order and links of its sidebar.
+function sidebarGroups(index) {
   const groups = [];
-  for (const line of readFileSync(join(root, startPage), "utf8").split("\n")) {
+  for (const line of readFileSync(join(root, index), "utf8").split("\n")) {
     const heading = /^## (.+)$/.exec(line);
     if (heading) groups.push({ text: heading[1], items: [] });
     const entry = /^- \[([^\]]+)\]\(([^)]+)\)/.exec(line);
     if (!entry) continue;
     const [, text, href] = entry;
-    const target = localLink(root, pages, startPage, href);
-    if (!target?.page) throw new Error(`${startPage}: sidebar link has no page: ${href}`);
+    const target = localLink(root, pages, index, href);
+    if (!target?.page) throw new Error(`${index}: sidebar link has no page: ${href}`);
     const path = readmeRoute(target.page).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1");
-    groups.at(-1).items.push({ text, link: "/" + path + target.suffix });
+    groups.at(-1).items.push({ text: text.replace(/^`(.+)`$/, "$1"), link: "/" + path + target.suffix });
   }
   return groups;
 }
+
+const umbrella = sidebarGroups(startPage);
+const products = umbrella.find(({ text }) => text === "Products").items;
+const maintainerIndex = "docs/maintainers/README.md";
+const sidebar = {
+  "/": umbrella,
+  "/docs/maintainers/": sidebarGroups(maintainerIndex),
+  "/docs/reference/": sidebarGroups("docs/reference/index.md"),
+};
+
+for (const product of products) {
+  const index = product.link.slice(1) + "README.md";
+  const groups = sidebarGroups(index);
+  const links = new Set(groups.flatMap(({ items }) => items.map(({ link }) => link.split("#")[0])));
+  for (const file of pages) {
+    if (file !== index && file.startsWith(product.link.slice(1)) && !links.has("/" + readmeRoute(file).replace(/\.md$/, ""))) {
+      throw new Error(`${index}: no sidebar link for ${file}`);
+    }
+  }
+  sidebar[product.link] = [product, ...groups];
+}
+
+// Installed guides retain their corpus paths and use their product navigation.
+sidebar["/docs/guides/player-and-npc/"] = sidebar["/docs/sdk/"];
+sidebar["/docs/guides/run-and-test/"] = sidebar["/docs/cli/"];
+sidebar["/docs/guides/build-tools/"] = sidebar["/docs/authoring/"];
 
 const config = withMermaid({
   title: "Spellkave SDK",
@@ -131,9 +157,11 @@ const config = withMermaid({
     outline: [2, 3],
     nav: [
       { text: "Start here", link: "/" },
-      { text: "SDK reference", link: "/docs/reference/" },
+      ...products,
+      { text: "Reference", link: "/docs/reference/" },
+      { text: "Maintainers", link: "/docs/maintainers/" },
     ],
-    sidebar: sidebarGroups(),
+    sidebar,
   },
 });
 

@@ -16,6 +16,11 @@
 - [`@spellkave/world-events`](world-events.md)
 - [`@spellkave/world-map`](world-map.md)
 
+## Programs
+
+- [`@spellkave/cli`](cli.md)
+- [`@spellkave/player-mcp`](player-mcp.md)
+
 ## Contracts and compatibility
 
 - [Schemas](contracts.md)

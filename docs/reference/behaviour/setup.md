@@ -20,6 +20,8 @@ Entry point: `packages/spellkave-behaviour/src/setup.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/setup.ts)
 
+Records the tested commit and whether the watched paths had local changes at run start.
+
 ```ts
 interface RunRecord {
     readonly commit: string;
@@ -57,6 +59,9 @@ function bundleCli(entry: string, out: string, options?: {
 ### `startRun`
 
 [Source](../../../packages/spellkave-behaviour/src/setup.ts)
+
+Starts a fresh results directory and records the tested commit and whether watched paths
+had local changes. Returns the same run record written to disk.
 
 - `@param` results the package's results directory (cleared)
 - `@param` repo the repository root

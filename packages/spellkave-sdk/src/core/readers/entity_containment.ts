@@ -24,6 +24,10 @@ import {
 // visible_manifest_authored_entity is required so a caller may pass a manifest key
 // (e.g. "core/player") instead of a numeric entity id — resolveEntityId reads it.
 // entity is required for the #1227 name/kind/entity_def_id/quantity join below.
+/**
+ * Include visible containment and entity lookup rows when reading a container relationship
+ * by an authored or runtime reference.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_entity_containment",
@@ -41,6 +45,10 @@ registerReaderManifest({ requiredTables });
 
 const EMPTY_SUMMARY = { name: "", entity_def_id: "", kind: "", quantity: 0 };
 
+/**
+ * Describes an entity’s placement in a container and, when applicable, the occupied slot and attach direction.
+ * Includes available display and quantity information for the contained entity.
+ */
 export interface EntityContainmentRow {
 	entity_id: string;
 	container_id: string;

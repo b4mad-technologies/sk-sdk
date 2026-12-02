@@ -8,11 +8,15 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { EXIT_IN_WORLD, EXIT_LINT } from "@spellkave/cli-plugin";
 import { UsageError } from "./args.ts";
 import type { RecordIo } from "./output.ts";
 
 /** `sk diff` exits 3 when it finds differences (kubectl diff exits 1). */
-export const EXIT_DIFFERENCES = 3;
+export const EXIT_DIFFERENCES = EXIT_LINT;
+export const APPLYSET_DIFF_USAGE = "usage: sk diff -k <dir> [--dep <manifest>]...";
+export const APPLYSET_APPLY_USAGE =
+	"usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...";
 
 export interface ApplysetVerb {
 	verb: "diff" | "apply";
@@ -31,9 +35,7 @@ export function applysetVerbArgs(verb: "diff" | "apply", argv: string[]): Applys
 	const at = argv.indexOf("-k");
 	if (at < 0) {
 		if (verb === "diff") return undefined;
-		throw new UsageError(
-			"usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...",
-		);
+		throw new UsageError(APPLYSET_APPLY_USAGE);
 	}
 	const dir = argv[at + 1];
 	if (dir === undefined || dir.startsWith("-")) {
@@ -314,7 +316,7 @@ export function finishApplysetVerb(
 		hints.push("Next: sk apply -k <dir> — send these differences");
 	}
 	if (hints.length > 0) io.hint(hints.join("\n"));
-	if (refused.length > 0) return 2;
+	if (refused.length > 0) return EXIT_IN_WORLD;
 	// `--dry-run` behaves as `sk diff`, exit code included.
 	if (verb.verb === "diff" || d.dry_run === true) {
 		return d.differences === true ? EXIT_DIFFERENCES : toolExit;

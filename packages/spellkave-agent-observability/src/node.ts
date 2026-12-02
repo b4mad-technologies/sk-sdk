@@ -49,6 +49,10 @@ export const AGENT_RUN_EVENTS_FILENAME = "agent-run-events.jsonl";
 const PRIVATE_FILE_MODE = 0o600;
 const PRIVATE_DIRECTORY_MODE = 0o700;
 
+/**
+ * Configures initial truncation, per-file rotation, and optional root disk budget for a
+ * JSONL event sink.
+ */
 export interface JsonlFileSinkOptions {
 	/**
 	 * When true, truncate the file on first write of this sink instance so a

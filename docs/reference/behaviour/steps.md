@@ -19,6 +19,9 @@ Entry point: `packages/spellkave-behaviour/src/contract-steps.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/contract-steps.ts)
 
+Name the CLI in the scenario sentences and supply the accessor each assertion uses to
+obtain the scenario’s most recent run.
+
 ```ts
 interface ContractStepOptions<W extends NarratedWorld> {
     /** The tool as the sentences name it: "sk", "skgate". */
@@ -33,6 +36,9 @@ interface ContractStepOptions<W extends NarratedWorld> {
 ### `contractSteps`
 
 [Source](../../../packages/spellkave-behaviour/src/contract-steps.ts)
+
+Register shared behaviour assertions for CLI exit status, JSONL records, and the stream
+used for help. Each assertion reads the scenario’s most recent run.
 
 ```ts
 function contractSteps<W extends NarratedWorld>({ tool, lastRun }: ContractStepOptions<W>): void;

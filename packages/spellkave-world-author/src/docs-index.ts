@@ -31,6 +31,11 @@ function docSection(title: string, docs: AuthoringDoc[]): string {
 	return `### ${title}\n\n| Doc | Summary |\n|---|---|\n${rows}\n`;
 }
 
+/**
+ * Renders a Markdown index from the composed corpus, grouping published documents and
+ * listing planning entries separately. Worked example rows include tags when matching
+ * example metadata is supplied.
+ */
 export function renderAuthoringDocsIndex(
 	allDocs: readonly AuthoringDoc[],
 	examples: readonly AuthoringExample[],

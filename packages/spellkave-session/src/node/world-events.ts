@@ -96,6 +96,10 @@ function identityKey(identity: WorldEventIdentity): string {
 	return `${identity.kind}:${identity.id}`;
 }
 
+/**
+ * Supplies the daemon's current actor and snapshot for event differencing. A test can
+ * substitute the differ or lower the bound on remembered identifiers.
+ */
 export interface SessionWorldEventFeedDeps {
 	/** Live snapshot of the daemon's open session. */
 	db: () => SnapshotDb;
@@ -114,6 +118,11 @@ export interface SessionWorldEventDrainOptions {
 	auditVisibleTraces?: boolean;
 }
 
+/**
+ * Provides the daemon's shared event cursor for tool dispatch and conversation replies.
+ * Draining returns an empty list when nothing new is visible or a snapshot read races a
+ * disconnect.
+ */
 export interface SessionWorldEventFeed {
 	/**
 	 * Drain whatever the world has done to this actor since the last drain

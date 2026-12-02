@@ -19,10 +19,17 @@
  */
 
 export const LOGOUT_AFTER_METADATA_KEY = "logout_after";
+/**
+ * Defines the default lifetime of a cached per-subject logout cutoff lookup.
+ */
 export const LOGOUT_CUTOFF_TTL_MS = 30_000;
 const MAX_CACHED_SUBJECTS = 10_000;
 const DEFAULT_WORKOS_API_BASE_URL = "https://api.workos.com";
 
+/**
+ * Reads a subject's logout cutoff in Unix seconds and lets the writer invalidate a cached
+ * value after a change.
+ */
 export interface LogoutCutoff {
 	/** Unix seconds; tokens with `iat` below it are revoked. `undefined` = no cutoff. */
 	notBefore(sub: string): Promise<number | undefined>;
@@ -30,6 +37,10 @@ export interface LogoutCutoff {
 	forget(sub: string): void;
 }
 
+/**
+ * Supplies the provider credentials and optional service, time, cache, timeout, and
+ * logging overrides for logout cutoff reads.
+ */
 export interface WorkosLogoutCutoffOptions {
 	workosApiKey: string;
 	baseUrl?: string;
@@ -68,6 +79,10 @@ function userPath(sub: string): string {
 	return `/user_management/users/${encodeURIComponent(sub)}`;
 }
 
+/**
+ * Creates a cached reader for the subject's most recent sign-out time. Rejects empty
+ * provider credentials and logs provider errors while retaining the last known value.
+ */
 export function createWorkosLogoutCutoff(options: WorkosLogoutCutoffOptions): LogoutCutoff {
 	const apiKey = options.workosApiKey.trim();
 	if (apiKey === "") throw new Error("logout cutoff needs WORKOS_API_KEY");

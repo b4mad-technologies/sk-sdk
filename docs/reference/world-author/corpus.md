@@ -39,6 +39,9 @@ Entry point: `packages/spellkave-world-author/src/corpus.ts`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Carries a stable corpus ID, discovery metadata, and the published prose, with worked
+TOML and expected diagnostics when an example accompanies it.
+
 ```ts
 interface AuthoringDoc {
     id: string;
@@ -83,6 +86,9 @@ interface AuthoringDoc {
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Classifies an authoring document so a host can distinguish reference, explanatory,
+worked, and repair material when browsing.
+
 ```ts
 type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
 ```
@@ -92,6 +98,9 @@ type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
 ### `AuthoringDocSection`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Carries the body and anchor of a Markdown heading section so a host can retrieve a
+focused document excerpt.
 
 ```ts
 interface AuthoringDocSection {
@@ -107,6 +116,9 @@ interface AuthoringDocSection {
 ### `AuthoringExample`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Carries a worked manifest together with its intent, search tags, and the validator
+diagnostics the example expects.
 
 ```ts
 interface AuthoringExample {
@@ -124,6 +136,8 @@ interface AuthoringExample {
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Pairs an authoring document or example with its relevance score for one search.
+
 ```ts
 interface CorpusQueryResult<T> {
     item: T;
@@ -136,6 +150,9 @@ interface CorpusQueryResult<T> {
 ### `DOC_LINK_BYTES`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Caps the serialized link list in document metadata by UTF-8 bytes, independently of the
+link count cap.
 
 ```ts
 const DOC_LINK_BYTES = 2000;
@@ -159,8 +176,10 @@ const DOC_LINK_LIMIT = 16;
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Identifies the generated authoring corpus revision returned with document metadata.
+
 ```ts
-const authoringCorpusRevision = "sha256:fe2cfaad21db517a40502bcb8e1868d52ba88c3d2c04490f79639c124136aa03";
+const authoringCorpusRevision = "sha256:01b27275c7b573db48aa3063f12b6487ff77b3eb21180568b422f815a1dc5911";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -168,6 +187,10 @@ const authoringCorpusRevision = "sha256:fe2cfaad21db517a40502bcb8e1868d52ba88c3d
 ### `authoringDocMetadata`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Returns publication facts and corpus links for a document's body or a supplied excerpt.
+Missing IDs return undefined, and metadata records when the link budget truncates the
+list.
 
 ```ts
 function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined;
@@ -228,6 +251,8 @@ function extractAuthoringDocSection(body: string, section: string): AuthoringDoc
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Returns the document with the exact corpus ID, or undefined when it is absent.
+
 ```ts
 function getAuthoringDoc(id: string): AuthoringDoc | undefined;
 ```
@@ -238,6 +263,9 @@ function getAuthoringDoc(id: string): AuthoringDoc | undefined;
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Returns a worked manifest with the given corpus ID, or undefined if the example is
+absent.
+
 ```ts
 function getAuthoringExample(id: string): AuthoringExample | undefined;
 ```
@@ -247,6 +275,10 @@ function getAuthoringExample(id: string): AuthoringExample | undefined;
 ### `isSupportedAuthoringDoc`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Reports whether a document is implemented or belongs to the established corpus without
+explicit publication metadata. Corpus search uses this to exclude other publication
+states.
 
 ```ts
 function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean;
@@ -270,6 +302,9 @@ function listAuthoringDocSections(body: string): AuthoringDocSection[];
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Returns a shallow copy of the complete authoring document index, including entries
+filtered out by supported search.
+
 ```ts
 function listAuthoringDocs(): AuthoringDoc[];
 ```
@@ -279,6 +314,8 @@ function listAuthoringDocs(): AuthoringDoc[];
 ### `listAuthoringExamples`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Returns a shallow copy of the worked manifest inventory packaged with the corpus.
 
 ```ts
 function listAuthoringExamples(): AuthoringExample[];
@@ -302,6 +339,9 @@ function mergeAuthoringDocExample(prose: AuthoringDoc, example: AuthoringDoc): A
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Searches implemented authoring documents by ID, tags, and prose. Returns up to the
+requested number of positive matches ranked by relevance, with ties ordered by ID.
+
 ```ts
 function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<AuthoringDoc>[];
 ```
@@ -311,6 +351,9 @@ function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<Au
 ### `queryAuthoringExamples`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Finds worked manifests by matching terms in their IDs, intent, or tags. Returns up to
+the requested number of positive matches ordered by score, then ID.
 
 ```ts
 function queryAuthoringExamples(query: string, limit?: number): CorpusQueryResult<AuthoringExample>[];

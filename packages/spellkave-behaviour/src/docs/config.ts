@@ -5,6 +5,10 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+/**
+ * Supplies the usage string and explanation published for a command in the generated
+ * guide.
+ */
 export interface GuideCommand {
 	/** How a person calls it, e.g. `sk dev start [--prune]`. */
 	readonly usage: string;
@@ -27,6 +31,10 @@ export interface GuideScenario {
 	readonly steps: readonly string[];
 }
 
+/**
+ * Configures a package's behaviour evidence and documentation from its command inventory,
+ * feature files, and watched source paths.
+ */
 export interface DocsConfig {
 	/**
 	 * One suite in a package that hosts several: a subfolder of behaviour/
@@ -94,6 +102,10 @@ export interface DocsConfig {
 	}[];
 }
 
+/**
+ * Returns the supplied typed suite configuration for exporting from a behaviour
+ * documentation config file.
+ */
 export function defineDocs(config: DocsConfig): DocsConfig {
 	return config;
 }

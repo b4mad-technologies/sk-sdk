@@ -24,6 +24,8 @@ Entry point: `packages/spellkave-tool-contracts/src/roster.ts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
+The ordered authoring contracts used by authoring hosts and their command registry.
+
 ```ts
 const AUTHOR_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -33,6 +35,8 @@ const AUTHOR_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `AUTHOR_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
+
+Author registry names in presentation order so hosts can assemble a matching implementation roster.
 
 ```ts
 const AUTHOR_TOOL_NAMES: string[];
@@ -44,6 +48,8 @@ const AUTHOR_TOOL_NAMES: string[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
+The ordered DM extension contracts a host uses to add world-management verbs.
+
 ```ts
 const DM_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -53,6 +59,8 @@ const DM_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `DM_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
+
+DM extension registry names in presentation order, used to select the DM tool definitions.
 
 ```ts
 const DM_TOOL_NAMES: string[];
@@ -64,6 +72,8 @@ const DM_TOOL_NAMES: string[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
+The ordered gameplay contracts a host uses for the player tool surface.
+
 ```ts
 const PLAYER_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -73,6 +83,8 @@ const PLAYER_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `PLAYER_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
+
+Player registry names in presentation order, used to register and enumerate player tools.
 
 ```ts
 const PLAYER_TOOL_NAMES: string[];

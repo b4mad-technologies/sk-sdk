@@ -308,6 +308,10 @@ function fragmentErrorDiagnostic(error: { path: string; message: string }): Diag
 	};
 }
 
+/**
+ * Manifest validation verdict with diagnostics and source paths.
+ * Warnings can be present in a valid result.
+ */
 export interface ValidateResult {
 	path: string;
 	bundle: boolean;
@@ -319,6 +323,10 @@ export interface ValidateResult {
 	diagnostics: Diagnostic[];
 }
 
+/**
+ * Validate the manifest alone or its assembled bundle and report diagnostics, included files, and missing includes.
+ * Fatal diagnostics make the returned verdict invalid, and file read failures reject.
+ */
 export async function validateBundle(
 	manifestPath: string,
 	depPaths: string[],
@@ -352,6 +360,10 @@ export async function validateBundle(
 	};
 }
 
+/**
+ * Authoring findings and source paths for a lint run.
+ * The clean flag tracks findings on root-owned rows.
+ */
 export interface LintResult {
 	path: string;
 	bundle: boolean;
@@ -419,6 +431,9 @@ export async function lintBundle(
 	};
 }
 
+/**
+ * Summary of the bundle IDs and row counts found in a manifest or its bundle closure, with paths to loaded and missing includes.
+ */
 export interface InspectResult {
 	path: string;
 	bundle: boolean;

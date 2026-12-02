@@ -1,3 +1,4 @@
+import { LOCAL_PROFILE_OPTION } from "./program-config.ts";
 // Entry for `bin/spellkave-player-mcp-local.js`: stdio transport, stderr for
 // every human line (stdout is the MCP wire). `--profile <name>` picks the
 // persona; otherwise `SPELLKAVE_PLAYER_PROFILE`, otherwise the single profile
@@ -10,15 +11,15 @@ function parseArgs(argv: readonly string[]): { profileName?: string } {
 	const out: { profileName?: string } = {};
 	for (let i = 0; i < argv.length; i += 1) {
 		const arg = argv[i];
-		if (arg === "--profile") {
+		if (arg === LOCAL_PROFILE_OPTION.flag) {
 			const value = argv[i + 1];
 			if (value === undefined || value.startsWith("--")) {
 				throw new LocalPlayerMcpUsageError("--profile needs a persona profile name");
 			}
 			out.profileName = value;
 			i += 1;
-		} else if (arg?.startsWith("--profile=")) {
-			out.profileName = arg.slice("--profile=".length);
+		} else if (arg?.startsWith(`${LOCAL_PROFILE_OPTION.flag}=`)) {
+			out.profileName = arg.slice(LOCAL_PROFILE_OPTION.flag.length + 1);
 		} else {
 			throw new LocalPlayerMcpUsageError(
 				`unknown argument '${arg}' — usage: spellkave-player-mcp-local [--profile <name>]`,

@@ -25,6 +25,10 @@ registerReaderManifest({ requiredTables });
 
 const TERMINAL_PHASES = new Set(["completed", "failed", "abandoned"]);
 
+/**
+ * A nonterminal session the queried actor participates in, with its exact decimal ID and
+ * available action label.
+ */
 export interface ParticipantSessionSummary {
 	session_id: string;
 	lifecycle: string;
@@ -58,6 +62,10 @@ export function readParticipantSessionSummaries(
 		}));
 }
 
+/**
+ * A visible session’s lifecycle, roster, turn and timing from a participant’s viewpoint.
+ * Unavailable names, targets, and timing facts are represented as null.
+ */
 export interface ParticipantSessionDetail {
 	session_id: string;
 	session_definition_id: string;

@@ -60,18 +60,33 @@ import {
 
 // --- Node-backed reader primitives ------------------------------------------
 
+/**
+ * Read a file as UTF-8 for a host-neutral loader that needs an injected text reader.
+ * Filesystem failures throw.
+ */
 export function nodeReadFileUtf8(path: string): string {
 	return readFileSync(path, "utf8");
 }
 
+/**
+ * Read the raw bytes of a file, as required by the binary credential loader. Filesystem
+ * failures throw.
+ */
 export function nodeReadFileBytes(path: string): Uint8Array {
 	return readFileSync(path);
 }
 
+/**
+ * Return entry names from a directory for synchronous discovery. Filesystem failures
+ * throw.
+ */
 export function nodeReaddirSync(path: string): string[] {
 	return readdirSync(path);
 }
 
+/**
+ * Return the current OS home path used by the Node-bound path and profile helpers.
+ */
 export function nodeHomedir(): string {
 	return homedir();
 }
@@ -99,14 +114,26 @@ export function currentWorktreeRoot(cwd = process.cwd()): string | undefined {
 
 // --- Node-bound wrappers over the pure core functions ------------------------
 
+/**
+ * Resolve Spellkave’s configuration, state, and cache roots using the OS home directory
+ * unless a caller supplies another.
+ */
 export function resolveCliPaths(opts: CliPathsEnv = {}): CliPaths {
 	return resolveCliPathsPure({ ...opts, home: opts.home ?? nodeHomedir() });
 }
 
+/**
+ * Load a configured credential through the Node host’s environment and text reader by
+ * default. Throws for a missing, unreadable, or empty source.
+ */
 export function resolveCredential(ref: CredentialRef, opts: CredentialResolveEnv = {}): string {
 	return resolveCredentialPure(ref, { ...opts, readFile: opts.readFile ?? nodeReadFileUtf8 });
 }
 
+/**
+ * Load the saved CLI login token using the Node home directory and filesystem defaults.
+ * Throws when the selected reader cannot supply a token.
+ */
 export function resolveSpacetimeLoginToken(opts: CredentialResolveEnv = {}): string {
 	return resolveSpacetimeLoginTokenPure({
 		...opts,
@@ -115,6 +142,10 @@ export function resolveSpacetimeLoginToken(opts: CredentialResolveEnv = {}): str
 	});
 }
 
+/**
+ * Read the token from the configured SpacetimeDB TOML path using the Node filesystem by
+ * default. Returns undefined for missing, unreadable, or unusable configuration.
+ */
 export function resolveSpacetimeConfigPathToken(
 	opts: SpacetimeConfigTokenResolveEnv = {},
 ): string | undefined {
@@ -124,6 +155,10 @@ export function resolveSpacetimeConfigPathToken(
 	});
 }
 
+/**
+ * Read a stored client token for the selected world endpoint using the Node home and
+ * binary reader by default. Returns undefined when no usable token can be read.
+ */
 export function resolveSpacetimeClientCredentialToken(
 	url: string,
 	db: string,
@@ -136,14 +171,26 @@ export function resolveSpacetimeClientCredentialToken(
 	});
 }
 
+/**
+ * Read application configuration from the Node filesystem. Returns empty configuration for
+ * a missing file and throws for malformed data or other read failures.
+ */
 export function loadAppConfigFromDisk(path: string): AppConfig {
 	return loadAppConfigFromDiskPure(path, { readFileSync: nodeReadFileUtf8 });
 }
 
+/**
+ * Read and validate a persona from its TOML file on the Node filesystem. Throws for
+ * missing or invalid profiles.
+ */
 export function loadProfileFromDisk(path: string): PersonaProfile {
 	return loadProfileFromDiskPure(path, { readFileSync: nodeReadFileUtf8 });
 }
 
+/**
+ * Resolve an endpoint and optional persona with their selection sources, using Node file
+ * reads by default. Propagates invalid explicit configuration and profile errors.
+ */
 export function resolveConnection(
 	overrides: CliOverrides,
 	inputs: ResolutionInputs,
@@ -154,6 +201,10 @@ export function resolveConnection(
 	});
 }
 
+/**
+ * Return the remembered persona in the current git worktree. Outside a worktree or when no
+ * pointer is stored, returns undefined.
+ */
 export function readLastUsedProfile(paths: CliPaths): string | undefined {
 	const root = currentWorktreeRoot();
 	if (root === undefined) return undefined;
@@ -203,6 +254,10 @@ export function writeCurrentContext(paths: CliPaths, name: string, cwd?: string)
 	return file;
 }
 
+/**
+ * List valid persona names in sorted order from the configuration profiles directory. A
+ * missing directory gives an empty list.
+ */
 export function listProfileNames(paths: CliPaths): string[] {
 	return listProfileNamesPure(paths, { readdirSync: nodeReaddirSync });
 }

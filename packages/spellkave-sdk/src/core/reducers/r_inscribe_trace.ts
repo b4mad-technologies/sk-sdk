@@ -15,8 +15,16 @@ export type RInscribeTraceFn = DbConnection["reducers"]["rInscribeTrace"];
 // Derive the VisibilityClass enum shape from the generated reducer accessor's
 // argument type rather than reaching into a non-barrel submodule (CLAUDE.md §5,
 // §2 — types flow from generated bindings, drift-free).
+/**
+ * Generated visibility value supplied when creating a trace so the reducer can apply its
+ * disclosure rules.
+ */
 export type VisibilityClass = Parameters<RInscribeTraceFn>[0]["visibility"];
 
+/**
+ * Observed result of a trace inscription, including its location and author. The trace ID
+ * is present when the inscription can be identified in the cache.
+ */
 export interface InscribeTraceResult {
 	status:
 		| "success"

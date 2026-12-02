@@ -1,11 +1,19 @@
 import { type RefTagFamily, resolveRefTagValue } from "./ref-tags";
 import { bundleScope, resolveTagPrefixFamily, visibleRefTagFamilies } from "./tag-prefix-families";
 
+/**
+ * The parsed manifest and its inspection summary, so callers can use either the original
+ * rows or the counts and reference inventory.
+ */
 export interface ManifestInspection {
 	manifest: Record<string, unknown>;
 	summary: ManifestSummary;
 }
 
+/**
+ * Bundle IDs and row counts grouped by field, plus string IDs, keys, and references
+ * discovered on their rows. The reference inventory is based on field names.
+ */
 export interface ManifestSummary {
 	bundleIds: string[];
 	rowKinds: Record<string, number>;
@@ -44,7 +52,7 @@ export interface InboundRowRef {
 	field: string;
 }
 
-/**
+/*
  * Both ref directions for one authored row, `{kind, id}` — the #1968
  * definition-lookup gap's ref-traversal capability (`spellkave_query`'s
  * `refs` output). `outbound`: fields on THIS row pointing elsewhere, reusing
@@ -211,6 +219,10 @@ export function inspectRowRefs(
 	return { outbound, inbound };
 }
 
+/**
+ * Summarize an already parsed manifest by bundle ID, row counts, and reference-like string
+ * fields. Returns the original manifest alongside that summary.
+ */
 export function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspection {
 	const rowKinds: Record<string, number> = {};
 	const rowRefs: Record<string, string[]> = {};

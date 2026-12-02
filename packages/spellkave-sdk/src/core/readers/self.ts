@@ -39,6 +39,10 @@ import { readSurfaceMembership, type SurfaceMembership } from "./surface_members
 const APPEARANCE_STATE_ID = "srd/appearance";
 const BACKSTORY_STATE_ID = "srd/backstory";
 
+/**
+ * Include body identity, owned state, and metadata used to build the compact self
+ * projection and its authored state buckets.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"public_metadata_attachment",
@@ -65,18 +69,30 @@ registerReaderManifest({ requiredTables });
 const SELF_SUMMARY_NAMESPACE = "ui.self_summary";
 const RESOURCE_DEFINITION_TARGET_KIND = "resource_definition";
 
+/**
+ * A state pool’s ID, authored display label, and current value for the compact self
+ * projection.
+ */
 export interface CompactSelfState {
 	state_id: string;
 	display_name: string;
 	value: string;
 }
 
+/**
+ * A condition shown in the compact self projection, with its stack count and expiry when
+ * available.
+ */
 export interface CompactSelfCondition {
 	condition_definition_id: string;
 	stack_count: number;
 	expires_at_tick?: number;
 }
 
+/**
+ * A directly controlled body’s compact self view, with appearance, conditions, and the
+ * state pools selected for vitals and quests.
+ */
 export interface SelfSummaryProjection {
 	actor_id: EntityRef;
 	entity_name: string;

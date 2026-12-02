@@ -1,7 +1,14 @@
 import type { Diagnostic } from "./diagnostics";
 
+/**
+ * Identifies the namespace under which authored metadata is registered and attached to a
+ * target.
+ */
 export type MetadataNamespace = string;
 
+/**
+ * Declares a metadata namespace's audience and whether its content is delivered on demand.
+ */
 export interface MetadataNamespaceRow {
 	namespace: string;
 	audience: string;
@@ -12,6 +19,10 @@ export interface MetadataNamespaceRow {
 	onDemand?: boolean;
 }
 
+/**
+ * Attaches an author-supplied payload to a keyed target in a registered metadata
+ * namespace.
+ */
 export interface MetadataAttachmentRow {
 	targetKind:
 		| "entity"
@@ -31,6 +42,10 @@ export interface MetadataAttachmentRow {
 	source?: string;
 }
 
+/**
+ * Carries serialized attachment JSON alongside the owning bundle, target, namespace, and
+ * optional source.
+ */
 export interface SchemaMetadataAttachmentRow {
 	target_kind: string;
 	target_ref: string;
@@ -40,6 +55,10 @@ export interface SchemaMetadataAttachmentRow {
 	source?: string;
 }
 
+/**
+ * Represents a namespace registration as it appears in the manifest schema, including the
+ * owning bundle and optional on-demand flag.
+ */
 export interface SchemaMetadataNamespaceRow {
 	namespace: string;
 	audience: string;
@@ -49,6 +68,10 @@ export interface SchemaMetadataNamespaceRow {
 	on_demand?: boolean;
 }
 
+/**
+ * Converts namespace declarations into schema-shaped rows owned by the given bundle.
+ * Returns undefined for missing or empty input.
+ */
 export function toSchemaMetadataNamespaceRows(
 	bundleId: string,
 	rows: MetadataNamespaceRow[] | undefined,
@@ -63,6 +86,10 @@ export function toSchemaMetadataNamespaceRows(
 	}));
 }
 
+/**
+ * Adds bundle ownership and serializes attachment payloads as JSON for the manifest
+ * schema. Returns undefined for missing or empty input.
+ */
 export function toSchemaMetadataRows(
 	bundleId: string,
 	rows: MetadataAttachmentRow[] | undefined,
@@ -78,6 +105,10 @@ export function toSchemaMetadataRows(
 	}));
 }
 
+/**
+ * Returns fatal diagnostics for duplicate namespace declarations, attachments using an
+ * undeclared namespace, or payloads that do not decode to JSON objects.
+ */
 export function validateMetadataRows(
 	rows: SchemaMetadataAttachmentRow[] | undefined,
 	namespaces: SchemaMetadataNamespaceRow[] | undefined,

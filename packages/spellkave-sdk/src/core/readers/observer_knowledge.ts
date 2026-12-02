@@ -10,11 +10,16 @@ import { asNumber, asString, rows } from "./_helpers";
 // read the per-caller `visible_observer_knowledge` view — a body sees only
 // its own perception rows (own bodies + ADR-0007 D-4 extent grants). Raw
 // god-view → operator `just sql`.
+/**
+ * Include the observer-specific knowledge view when reading the entities an observer has
+ * learned about.
+ */
 export const requiredTables: RequiredTables<["visible_observer_knowledge"]> = [
 	"visible_observer_knowledge",
 ];
 registerReaderManifest({ requiredTables });
 
+/** Records when an observer first learned about an entity visible through the caller’s knowledge projection. */
 export interface ObserverKnowledgeEntry {
 	// Post Phase 6 (Item 16 — 16-observer-knowledge-projection.md):
 	// observer_knowledge is entity-keyed; the field is now `observer_entity_id`.

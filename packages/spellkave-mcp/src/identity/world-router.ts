@@ -8,9 +8,17 @@ import {
 
 import { type CatalogWorld, type WorldCatalog, worldsToProbeForSeat } from "./world-catalog.ts";
 
+/**
+ * Supplies the player-facing guidance returned when the router cannot find a currently
+ * claimed hero.
+ */
 export const NO_SEAT_HINT =
 	"No hero claimed on any Spellkave server. Choose a server and hero at https://spellkave.com";
 
+/**
+ * Reports when more than one world has a matching authority context and routing cannot
+ * select one safely.
+ */
 export class AmbiguousAuthorityWorldError extends Error {
 	readonly code = "ambiguous_authority_world";
 	constructor() {
@@ -20,8 +28,15 @@ export class AmbiguousAuthorityWorldError extends Error {
 	}
 }
 
+/**
+ * Defines how long an unsuccessful seat lookup can be reused before routing probes again.
+ */
 export const NO_SEAT_TTL_MS = 30_000;
 
+/**
+ * Pairs a catalog world with its observed actor binding and optional caller-visible
+ * authority facts.
+ */
 export interface WorldSeatHit {
 	world: CatalogWorld;
 	actorId: string;
@@ -31,6 +46,10 @@ export interface WorldSeatHit {
 	selfCapabilities?: WorldSelfCapability[];
 }
 
+/**
+ * Carries a visible capability's identity, extent, elevation, and optional expiry for a
+ * routed seat.
+ */
 export interface WorldSelfCapability {
 	capabilityId: string;
 	extentRef: string;
@@ -39,10 +58,17 @@ export interface WorldSelfCapability {
 	expiresAtTick?: number;
 }
 
+/**
+ * Represents a selected world seat with any other matches or the absence of a seat.
+ */
 export type WorldRoute =
 	| { kind: "seat"; hit: WorldSeatHit; others: WorldSeatHit[] }
 	| { kind: "no_seat" };
 
+/**
+ * Probes one candidate world and returns the observed seat for the credential, or null
+ * when no seat is found.
+ */
 export type FindWorldSeat = (
 	world: CatalogWorld,
 	token: string,
@@ -54,6 +80,10 @@ export type FindWorldSeat = (
 	selfCapabilities?: WorldSelfCapability[];
 } | null>;
 
+/**
+ * Returns the actor and binding tick observed in a world, with role and current authority
+ * facts when requested and available.
+ */
 export interface ProbeWorldSeat {
 	actorId: string;
 	boundAtTick: number;
@@ -176,6 +206,10 @@ export function compareActorIds(left: string, right: string): number {
 	return left.length - right.length || (left < right ? -1 : left > right ? 1 : 0);
 }
 
+/**
+ * Joins primary identity bindings to current actor bodies, omitting bindings with no
+ * matching principal. Returns seats newest first, with actor ID breaking ties.
+ */
 export function heldSeatsFromRows(
 	bindings: readonly { actor_id: string | number; role?: string | null; bound_at_tick: number }[],
 	principals: readonly { actor_id: string | number; current_body: string }[],

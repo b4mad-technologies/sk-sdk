@@ -9,6 +9,10 @@ import { PACE_TIME_PARAMS, SPELLKAVE_PACE_TIME_TOOL } from "@spellkave/tool-cont
 import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 import type { Static } from "typebox";
 
+/**
+ * Supplies the live caller connection used both to inspect time-control authority and to
+ * dispatch the time-control reducer.
+ */
 export interface PaceTimePort {
 	connection: SpellkaveSession["conn"];
 }
@@ -55,6 +59,11 @@ function requestId(): string {
 	return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Binds the shared time-control contract to live reducer dispatch and returns the event
+ * correlated with the request. Execution rejects publisher connections, callers without a
+ * current grant, and calls whose correlated event is missing after acknowledgement.
+ */
 export const paceTimeToolDefinition = defineTool({
 	contract: SPELLKAVE_PACE_TIME_TOOL,
 	schema: PACE_TIME_PARAMS,

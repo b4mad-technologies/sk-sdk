@@ -91,6 +91,9 @@ Entry point: `packages/spellkave-world-map/src/index.ts`
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
 
+Carries a backdrop's asset identity, image dimensions, and geographic corners for image
+overlays in exported maps.
+
 ```ts
 interface BackdropEntry {
     id: string;
@@ -149,6 +152,9 @@ interface EdgeAffordanceRow {
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
 
+Provides a normalized directed place link, including optional geographic anchor and
+transform data used when composing graph geometry.
+
 ```ts
 interface EdgeRow {
     edge_id?: string;
@@ -179,6 +185,8 @@ interface EdgeRow {
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
 
+Carries an effective spatial state and value addressed by edge ID or authored key.
+
 ```ts
 interface EdgeStateRow {
     edge_id?: string;
@@ -193,6 +201,9 @@ interface EdgeStateRow {
 ### `ExportManifest`
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
+
+Summarizes the export tick, origin, element counts, and projection diagnostics,
+including graphs that could not be placed.
 
 ```ts
 interface ExportManifest {
@@ -223,6 +234,9 @@ interface ExportManifest {
 ### `ExportWorldOpts`
 
 [Source](../../../packages/spellkave-world-map/src/export.ts)
+
+Override the timestamp, tick, generator label, or starting diagnostics recorded
+alongside the projected OSM document.
 
 ```ts
 interface ExportWorldOpts {
@@ -257,6 +271,8 @@ interface ExportWorldResult extends OsmExport {
 
 [Source](../../../packages/spellkave-world-map/src/export.ts)
 
+Identifies the world-map generator in documents and export manifests.
+
 ```ts
 const GENERATOR = "spellkave world-osm 0.0.0";
 ```
@@ -266,6 +282,8 @@ const GENERATOR = "spellkave world-osm 0.0.0";
 ### `GeoJsonFeature`
 
 [Source](../../../packages/spellkave-world-map/src/writers/geojson.ts)
+
+Carries a point, line, or polygon with its original string OSM ID and scalar properties.
 
 ```ts
 interface GeoJsonFeature {
@@ -291,6 +309,8 @@ interface GeoJsonFeature {
 
 [Source](../../../packages/spellkave-world-map/src/writers/geojson.ts)
 
+Groups the geographic features derived from an OSM export for the tile pipeline.
+
 ```ts
 interface GeoJsonFeatureCollection {
     type: "FeatureCollection";
@@ -303,6 +323,9 @@ interface GeoJsonFeatureCollection {
 ### `GraphRow`
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
+
+Provides normalized graph identity, nesting, substrate, coordinate origin, and scale for
+projecting place nodes.
 
 ```ts
 interface GraphRow {
@@ -328,6 +351,9 @@ interface GraphRow {
 ### `IdHasher`
 
 [Source](../../../packages/spellkave-world-map/src/ids.ts)
+
+Convert a stable primitive key into a decimal OSM ID. A registry can use a supplied
+hasher to test collisions.
 
 ```ts
 type IdHasher = (key: string) => string;
@@ -383,6 +409,9 @@ const METRES_PER_DEG_LAT = 111320;
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
 
+Describes a normalized graph overlay asset and the alignment and scale that position it
+in the map.
+
 ```ts
 interface MapLayerRow {
     map_layer_id: string;
@@ -414,6 +443,9 @@ interface MapLayerRow {
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
 
+Carries a normalized metadata namespace, target and serialized payload used by map
+annotation readers.
+
 ```ts
 interface MetadataAttachmentRow {
     target_kind: string;
@@ -431,6 +463,8 @@ interface MetadataAttachmentRow {
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
 
+Provides the display text used when a spatial niche appears in drawn place annotations.
+
 ```ts
 interface NicheDefinitionRow {
     niche_id: string;
@@ -444,6 +478,9 @@ interface NicheDefinitionRow {
 ### `NodeRow`
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
+
+Provides normalized place geometry and identity, with presence flags distinguishing
+authored position and elevation from defaults.
 
 ```ts
 interface NodeRow {
@@ -474,6 +511,8 @@ interface NodeRow {
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
 
+Carries a normalized spatial state and value for a place node.
+
 ```ts
 interface NodeStateRow {
     node_id: string;
@@ -487,6 +526,9 @@ interface NodeStateRow {
 ### `NormalizedRows`
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
+
+Groups plain input into the typed place, asset, metadata, and effective state rows
+consumed by world projection and export.
 
 ```ts
 interface NormalizedRows {
@@ -512,6 +554,9 @@ interface NormalizedRows {
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
 
+Carries the complete node, way, and relation export with the generator, world tick, and
+timestamp used by writers.
+
 ```ts
 interface OsmDocument {
     generator: string;
@@ -528,6 +573,8 @@ interface OsmDocument {
 ### `OsmExport`
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
+
+Returns the geographic document and its separate backdrop and diagnostic artifacts.
 
 ```ts
 interface OsmExport {
@@ -559,6 +606,9 @@ class OsmIdCollision extends Error {
 
 [Source](../../../packages/spellkave-world-map/src/writers/json.ts)
 
+Carries OSM 0.6 JSON elements and export metadata in the format returned by the JSON
+writer.
+
 ```ts
 interface OsmJsonDocument {
     version: number;
@@ -576,6 +626,9 @@ interface OsmJsonDocument {
 ### `OsmJsonElement`
 
 [Source](../../../packages/spellkave-world-map/src/writers/json.ts)
+
+Represents a serialized node, way, or relation with decimal string IDs preserved in
+elements and references.
 
 ```ts
 type OsmJsonElement = {
@@ -622,6 +675,8 @@ type OsmJsonElement = {
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
 
+References a node, way, or relation and supplies its role within an exported relation.
+
 ```ts
 interface OsmMember {
     type: "node" | "way" | "relation";
@@ -662,6 +717,8 @@ interface OsmMeta {
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
 
+Represents a WGS84 point and its string-valued tags in the OSM export model.
+
 ```ts
 interface OsmNode extends OsmMeta {
     type: "node";
@@ -677,6 +734,8 @@ interface OsmNode extends OsmMeta {
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
 
+Collects references to existing OSM elements under a shared relation identity and tags.
+
 ```ts
 interface OsmRelation extends OsmMeta {
     type: "relation";
@@ -690,6 +749,9 @@ interface OsmRelation extends OsmMeta {
 ### `OsmWay`
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
+
+Represents an ordered path or closed area through OSM node IDs, with tags used by
+serializers and map layers.
 
 ```ts
 interface OsmWay extends OsmMeta {
@@ -706,6 +768,8 @@ interface OsmWay extends OsmMeta {
 
 [Source](../../../packages/spellkave-world-map/src/export.ts)
 
+Supplies the package revision embedded in map generator metadata.
+
 ```ts
 const PACKAGE_VERSION = "0.0.0";
 ```
@@ -716,6 +780,8 @@ const PACKAGE_VERSION = "0.0.0";
 
 [Source](../../../packages/spellkave-world-map/src/poi.ts)
 
+Defines the suffix used to recognize point-of-interest metadata on map targets.
+
 ```ts
 const POI_NAMESPACE = "maps.poi";
 ```
@@ -725,6 +791,9 @@ const POI_NAMESPACE = "maps.poi";
 ### `PlacedNode`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+A node that could be located in the shared map frame, with metre offsets, geographic
+coordinates, and its composed bearing.
 
 ```ts
 interface PlacedNode {
@@ -776,6 +845,8 @@ interface PoiMetadataPayload {
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
+Carries loader diagnostics to prepend to the notes produced by coordinate projection.
+
 ```ts
 interface ProjectWorldOpts {
     /** Extra diagnostics to prepend (e.g. loader notes). */
@@ -788,6 +859,9 @@ interface ProjectWorldOpts {
 ### `ProjectWorldResult`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+Position maps for placeable nodes, plus diagnostics and the graphs that could not be
+placed. The root geographic origin is null when no origin was resolved.
 
 ```ts
 interface ProjectWorldResult {
@@ -815,6 +889,9 @@ interface ProjectWorldResult {
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
+Rotation and scale for projecting local graph points into east/north metre offsets.
+Bearing is clockwise in degrees and the scale converts graph units to metres.
+
 ```ts
 interface ProjectionParams {
     bearing_deg: number;
@@ -840,6 +917,9 @@ const SPELLKAVE_OSM_NS = "https://spellkave.com/osm";
 
 [Source](../../../packages/spellkave-world-map/src/tags.ts)
 
+Identifies the coordinate class used to choose OSM tags and determine whether an
+elevation maps to a floor.
+
 ```ts
 type SpatialClass = "indoor" | "outdoor" | "tactical" | "drop";
 ```
@@ -849,6 +929,9 @@ type SpatialClass = "indoor" | "outdoor" | "tactical" | "drop";
 ### `SpatialNicheAttachmentRow`
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
+
+Associates a node with a niche and its optional active condition for rendered place
+annotations.
 
 ```ts
 interface SpatialNicheAttachmentRow {
@@ -864,6 +947,9 @@ interface SpatialNicheAttachmentRow {
 
 [Source](../../../packages/spellkave-world-map/src/rows.ts)
 
+Associates the substrate on a graph or node with the coordinate system used for
+projection.
+
 ```ts
 interface SubstrateDef {
     substrate_id: string;
@@ -877,6 +963,8 @@ interface SubstrateDef {
 
 [Source](../../../packages/spellkave-world-map/src/model.ts)
 
+Reports a graph omitted from geographic placement together with the reason.
+
 ```ts
 interface UnplacedGraph {
     place_graph_id: string;
@@ -889,6 +977,8 @@ interface UnplacedGraph {
 ### `WorldOffset`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+Carries east and north displacement in metres for projecting graph-local geometry.
 
 ```ts
 interface WorldOffset {
@@ -955,6 +1045,9 @@ function buildCoordinateKindMap(substrateDefinitions: readonly {
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
+Resolve an H3 cell to the latitude and longitude of its center.
+Returns null for a missing, invalid, or imprecisely encoded cell ID.
+
 ```ts
 function cellCentroidLatLng(cell: unknown): {
     lat: number;
@@ -991,6 +1084,8 @@ function composeProjection(parent: WorldOffset, child: WorldOffset): WorldOffset
 ### `escapeXml`
 
 [Source](../../../packages/spellkave-world-map/src/writers/xml.ts)
+
+Escapes XML metacharacters for values interpolated into map XML or SVG markup.
 
 ```ts
 function escapeXml(s: string): string;
@@ -1038,6 +1133,8 @@ function fnv1a63String(key: string): string;
 ### `isPoiNamespace`
 
 [Source](../../../packages/spellkave-world-map/src/poi.ts)
+
+Recognizes the canonical point-of-interest namespace and bundle-prefixed variants.
 
 ```ts
 function isPoiNamespace(namespace: string): boolean;
@@ -1111,6 +1208,9 @@ function normalizeWorldOsmInput(input: WorldOsmInput): NormalizedRows;
 ### `parsePoiMetadata`
 
 [Source](../../../packages/spellkave-world-map/src/poi.ts)
+
+Extracts recognized non-empty string fields from a point-of-interest metadata payload.
+Returns null for invalid JSON or a payload with no recognized values.
 
 ```ts
 function parsePoiMetadata(payloadJson: string): PoiMetadataPayload | null;
@@ -1188,6 +1288,9 @@ function projectWorld(input: WorldOsmInput, opts?: ProjectWorldOpts): ProjectWor
 
 [Source](../../../packages/spellkave-world-map/src/writers/geojson.ts)
 
+Projects tagged nodes and resolvable ways into GeoJSON with original string IDs. Skips
+untagged corner nodes and ways with incomplete geometry.
+
 ```ts
 function renderGeoJson(doc: OsmDocument): GeoJsonFeatureCollection;
 ```
@@ -1207,6 +1310,9 @@ function renderGeoJsonString(doc: OsmDocument, pretty?: boolean): string;
 ### `renderOsmJson`
 
 [Source](../../../packages/spellkave-world-map/src/writers/json.ts)
+
+Returns the OSM JSON projection with nodes, ways, and relations in order and IDs intact
+as decimal strings.
 
 ```ts
 function renderOsmJson(doc: OsmDocument): OsmJsonDocument;
@@ -1229,6 +1335,9 @@ function renderOsmJsonString(doc: OsmDocument, pretty?: boolean): string;
 ### `renderOsmXml`
 
 [Source](../../../packages/spellkave-world-map/src/writers/xml.ts)
+
+Serializes the OSM document as XML 0.6 with ordered elements and the world tick on the
+root.
 
 ```ts
 function renderOsmXml(doc: OsmDocument): string;
@@ -1255,6 +1364,9 @@ function sheetToLocal(posX: number, posY: number, anchorX: number, anchorY: numb
 
 [Source](../../../packages/spellkave-world-map/src/tags.ts)
 
+Classifies a substrate by its authored or bootstrap coordinate kind. Unknown kinds use
+the outdoor class.
+
 ```ts
 function spatialClassOf(substrateId: string, kindBySubstrate: ReadonlyMap<string, string>): SpatialClass;
 ```
@@ -1264,6 +1376,9 @@ function spatialClassOf(substrateId: string, kindBySubstrate: ReadonlyMap<string
 ### `worldOffsetToLatLng`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+Converts metre offsets to latitude and longitude around the supplied origin using an
+equirectangular approximation.
 
 ```ts
 function worldOffsetToLatLng(off: WorldOffset, lat0: number, lng0: number): {
@@ -1277,6 +1392,8 @@ function worldOffsetToLatLng(off: WorldOffset, lat0: number, lng0: number): {
 ### `worldOffsetToPlane`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+Returns east-right, south-down plane coordinates relative to the optional offset origin.
 
 ```ts
 function worldOffsetToPlane(off: WorldOffset, originEast?: number, originNorth?: number): {

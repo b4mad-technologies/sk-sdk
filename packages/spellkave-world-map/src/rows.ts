@@ -33,6 +33,10 @@ function effectiveStateRows(input: readonly Record<string, unknown>[]): Record<s
 	).map((row) => row.raw);
 }
 
+/**
+ * Provides normalized graph identity, nesting, substrate, coordinate origin, and scale for
+ * projecting place nodes.
+ */
 export interface GraphRow {
 	place_graph_id: string;
 	parent_graph_id: string;
@@ -50,6 +54,10 @@ export interface GraphRow {
 	is_ephemeral_instance: boolean;
 }
 
+/**
+ * Provides normalized place geometry and identity, with presence flags distinguishing
+ * authored position and elevation from defaults.
+ */
 export interface NodeRow {
 	node_id: string;
 	place_graph_id: string;
@@ -71,6 +79,10 @@ export interface NodeRow {
 	is_ephemeral: boolean;
 }
 
+/**
+ * Provides a normalized directed place link, including optional geographic anchor and
+ * transform data used when composing graph geometry.
+ */
 export interface EdgeRow {
 	edge_id?: string;
 	edge_key: string;
@@ -93,6 +105,10 @@ export interface EdgeRow {
 	inherit_movement_default: boolean;
 }
 
+/**
+ * Describes a normalized graph overlay asset and the alignment and scale that position it
+ * in the map.
+ */
 export interface MapLayerRow {
 	map_layer_id: string;
 	place_graph_id: string;
@@ -116,11 +132,19 @@ export interface MapLayerRow {
 	bundle_id: string;
 }
 
+/**
+ * Associates the substrate on a graph or node with the coordinate system used for
+ * projection.
+ */
 export interface SubstrateDef {
 	substrate_id: string;
 	coordinate_kind_id: string;
 }
 
+/**
+ * Carries a normalized metadata namespace, target and serialized payload used by map
+ * annotation readers.
+ */
 export interface MetadataAttachmentRow {
 	target_kind: string;
 	target_ref: string;
@@ -138,6 +162,9 @@ export interface EdgeAffordanceRow {
 	bindings_json?: string;
 }
 
+/**
+ * Carries an effective spatial state and value addressed by edge ID or authored key.
+ */
 export interface EdgeStateRow {
 	edge_id?: string;
 	edge_key?: string;
@@ -145,24 +172,38 @@ export interface EdgeStateRow {
 	value: boolean | string | number | Record<string, unknown>;
 }
 
+/**
+ * Associates a node with a niche and its optional active condition for rendered place
+ * annotations.
+ */
 export interface SpatialNicheAttachmentRow {
 	place_node_id: string;
 	niche_id: string;
 	condition_bool?: boolean;
 }
 
+/**
+ * Provides the display text used when a spatial niche appears in drawn place annotations.
+ */
 export interface NicheDefinitionRow {
 	niche_id: string;
 	display_name: string;
 	description?: string;
 }
 
+/**
+ * Carries a normalized spatial state and value for a place node.
+ */
 export interface NodeStateRow {
 	node_id: string;
 	state_id: string;
 	value: boolean | string | number | Record<string, unknown>;
 }
 
+/**
+ * Groups plain input into the typed place, asset, metadata, and effective state rows
+ * consumed by world projection and export.
+ */
 export interface NormalizedRows {
 	place_graphs: GraphRow[];
 	place_nodes: NodeRow[];

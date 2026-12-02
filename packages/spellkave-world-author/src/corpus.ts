@@ -35,10 +35,21 @@ import {
 	GENERATED_PROSE_BODIES,
 } from "./corpus.generated";
 
+/**
+ * Identifies the generated authoring corpus revision returned with document metadata.
+ */
 export const authoringCorpusRevision = GENERATED_CORPUS_REVISION;
 
+/**
+ * Classifies an authoring document so a host can distinguish reference, explanatory,
+ * worked, and repair material when browsing.
+ */
 export type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
 
+/**
+ * Carries a stable corpus ID, discovery metadata, and the published prose, with worked
+ * TOML and expected diagnostics when an example accompanies it.
+ */
 export interface AuthoringDoc {
 	id: string;
 	title: string;
@@ -78,6 +89,10 @@ export interface AuthoringDoc {
 	walkthrough?: string;
 }
 
+/**
+ * Carries a worked manifest together with its intent, search tags, and the validator
+ * diagnostics the example expects.
+ */
 export interface AuthoringExample {
 	id: string;
 	intent: string;
@@ -86,6 +101,9 @@ export interface AuthoringExample {
 	expectedDiagnostics: string[];
 }
 
+/**
+ * Pairs an authoring document or example with its relevance score for one search.
+ */
 export interface CorpusQueryResult<T> {
 	item: T;
 	score: number;
@@ -957,6 +975,11 @@ export function mergeAuthoringDocExample(prose: AuthoringDoc, example: Authoring
 	};
 }
 
+/**
+ * Reports whether a document is implemented or belongs to the established corpus without
+ * explicit publication metadata. Corpus search uses this to exclude other publication
+ * states.
+ */
 export function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean {
 	return !doc.publication || doc.publication.content_status === "implemented";
 }
@@ -988,18 +1011,34 @@ function scoreText(queryTerms: string[], fields: string[]): number {
 	return queryTerms.reduce((score, term) => score + (haystack.includes(term) ? 1 : 0), 0);
 }
 
+/**
+ * Returns a shallow copy of the complete authoring document index, including entries
+ * filtered out by supported search.
+ */
 export function listAuthoringDocs(): AuthoringDoc[] {
 	return [...DOCS];
 }
 
+/**
+ * Returns the document with the exact corpus ID, or undefined when it is absent.
+ */
 export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
 	return DOCS.find((doc) => doc.id === id);
 }
 
 /** Resolve source-relative Markdown links into corpus IDs without IO. */
 export const DOC_LINK_LIMIT = 16;
+/**
+ * Caps the serialized link list in document metadata by UTF-8 bytes, independently of the
+ * link count cap.
+ */
 export const DOC_LINK_BYTES = 2000;
 
+/**
+ * Returns publication facts and corpus links for a document's body or a supplied excerpt.
+ * Missing IDs return undefined, and metadata records when the link budget truncates the
+ * list.
+ */
 export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined {
 	const doc = getAuthoringDoc(id);
 	if (!doc) return undefined;
@@ -1060,6 +1099,10 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 	};
 }
 
+/**
+ * Searches implemented authoring documents by ID, tags, and prose. Returns up to the
+ * requested number of positive matches ranked by relevance, with ties ordered by ID.
+ */
 export function queryAuthoringDocs(query: string, limit = 5): CorpusQueryResult<AuthoringDoc>[] {
 	const queryTerms = terms(query);
 	return DOCS.filter(isSupportedAuthoringDoc)
@@ -1104,6 +1147,10 @@ export function authoringHeadingAnchor(heading: string): string {
 		.replace(/^-+|-+$/g, "");
 }
 
+/**
+ * Carries the body and anchor of a Markdown heading section so a host can retrieve a
+ * focused document excerpt.
+ */
 export interface AuthoringDocSection {
 	heading: string;
 	anchor: string;
@@ -1157,14 +1204,25 @@ export function extractAuthoringDocSection(
 	);
 }
 
+/**
+ * Returns a shallow copy of the worked manifest inventory packaged with the corpus.
+ */
 export function listAuthoringExamples(): AuthoringExample[] {
 	return [...EXAMPLES];
 }
 
+/**
+ * Returns a worked manifest with the given corpus ID, or undefined if the example is
+ * absent.
+ */
 export function getAuthoringExample(id: string): AuthoringExample | undefined {
 	return EXAMPLES.find((example) => example.id === id);
 }
 
+/**
+ * Finds worked manifests by matching terms in their IDs, intent, or tags. Returns up to
+ * the requested number of positive matches ordered by score, then ID.
+ */
 export function queryAuthoringExamples(
 	query: string,
 	limit = 5,

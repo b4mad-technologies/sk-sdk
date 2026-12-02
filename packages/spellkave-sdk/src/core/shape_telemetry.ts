@@ -20,6 +20,10 @@ import {
 } from "@spellkave/agent-observability/resource";
 import type { RuntimeChange } from "./world-contract/index.ts";
 
+/**
+ * Diagnostic and run-event kind emitted for an incompatible contract shape when the
+ * connection continues in warn mode.
+ */
 export const CONTRACT_SHAPE_MISMATCH = "contract_shape_mismatch";
 
 /** The fields of one mismatch, as the diagnostic line and the OTLP event carry them. */

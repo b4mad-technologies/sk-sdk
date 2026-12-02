@@ -10,6 +10,9 @@ import type { OsmDocument, OsmMeta } from "../model.ts";
 /** ADR-0123 D-4 namespace for spellkave:* root attributes. */
 export const SPELLKAVE_OSM_NS = "https://spellkave.com/osm";
 
+/**
+ * Escapes XML metacharacters for values interpolated into map XML or SVG markup.
+ */
 export function escapeXml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
@@ -38,6 +41,10 @@ function tagsXml(tags: Record<string, string>, indent: string): string {
 		.join("\n");
 }
 
+/**
+ * Serializes the OSM document as XML 0.6 with ordered elements and the world tick on the
+ * root.
+ */
 export function renderOsmXml(doc: OsmDocument): string {
 	const lines: string[] = [];
 	lines.push(`<?xml version="1.0" encoding="UTF-8"?>`);

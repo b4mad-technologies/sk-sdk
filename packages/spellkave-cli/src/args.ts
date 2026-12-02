@@ -25,6 +25,10 @@ export type FlagKind =
 	| "number-list"
 	| "json";
 
+/**
+ * One schema-derived parameter description used for both help and argument parsing.
+ * It records the flag spelling, value kind, requiredness, and any literal choices.
+ */
 export interface FlagSpec {
 	/** Parameter name as the schema declares it (e.g. `bundle`). */
 	name: string;

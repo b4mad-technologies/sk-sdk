@@ -32,6 +32,10 @@ import type { WorldBaseline, WorldSource } from "./world.ts";
 
 export type { WorldBaseline, WorldSource } from "./world.ts";
 
+/**
+ * Selects the pool, lease timings, holder, and optional custom module for a wiped test
+ * world.
+ */
 export interface PooledWorldSourceOptions {
 	/** Pool front door; defaults to `SPELLKAVE_STDB_POOL_URL`. */
 	poolUrl?: string;
@@ -48,11 +52,19 @@ export interface PooledWorldSourceOptions {
 	fetch?: typeof fetch;
 }
 
+/**
+ * Extends a scenario world source with explicit lease release and caller credential
+ * minting.
+ */
 export interface PooledWorldSource extends WorldSource {
 	release(): Promise<void>;
 	mintCaller(): Promise<{ identity: string; token: string }>;
 }
 
+/**
+ * Carries a pool lease's ID, database endpoint and credentials, baseline, generation, and
+ * expiry.
+ */
 export interface Lease {
 	leaseId: string;
 	url: string;
@@ -64,6 +76,10 @@ export interface Lease {
 	expiresAt: string;
 }
 
+/**
+ * Reports that a baseline could not be leased within the retry budget, with the last pool
+ * response.
+ */
 export class PoolExhaustedError extends Error {
 	readonly baseline: WorldBaseline;
 	readonly waitedMs: number;
@@ -77,6 +93,10 @@ export class PoolExhaustedError extends Error {
 	}
 }
 
+/**
+ * Reports that a leased database did not answer the readiness query in time, with its last
+ * observed status.
+ */
 export class PoolNotReadyError extends Error {
 	readonly db: string;
 	readonly lastStatus: number | string;
@@ -95,6 +115,11 @@ const READY_SQL = "SELECT * FROM world_time";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Creates a scenario world source backed by leased test databases. Reset releases the
+ * previous lease and waits for a new one to answer SQL, rejecting if leasing or readiness
+ * fails.
+ */
 export function createPooledWorldSource(options: PooledWorldSourceOptions = {}): PooledWorldSource {
 	const configuredUrl = options.poolUrl ?? process.env.SPELLKAVE_STDB_POOL_URL;
 	if (!configuredUrl?.trim()) {

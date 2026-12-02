@@ -40,6 +40,10 @@ import {
 } from "@spellkave/authoring-wasm";
 import { setExportNotRoundTripped, setRowKindMaps } from "./row-kinds-data";
 
+/**
+ * Maps directly keyed manifest row kinds to their identity columns from the authoring
+ * compiler.
+ */
 export const ROW_KIND_NATURAL_KEY: Readonly<Record<string, string>> = Object.freeze(
 	JSON.parse(row_kind_natural_key_json()) as Record<string, string>,
 );

@@ -79,6 +79,10 @@ const CONDITION_DELTA_SCAN_WINDOW = 200;
  * traces landing in one tick, not a correctness-load-bearing filter). */
 const TRACE_SCAN_WINDOW = 200;
 
+/**
+ * Select authored action IDs whose appearance in the actor’s context produces an
+ * advancement-available event.
+ */
 export interface WorldEventBuilderOptions {
 	/**
 	 * Manipulate `action_id`s to watch for an appearance in the

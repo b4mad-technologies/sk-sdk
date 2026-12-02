@@ -4,11 +4,27 @@ import type { SessionDaemonStatus } from "@spellkave/session/node";
 import type { PlayerMcpGatewayStatus } from "./gateway.ts";
 import { playerMcpServerInfo } from "./tools.ts";
 
+/**
+ * Identifies the diagnostic bundle schema attached to feedback.
+ */
 export const MUST_GATHER_BUNDLE_VERSION = "spellkave-must-gather/v1" as const;
+/**
+ * Supplies the default serialized byte budget used when truncating a diagnostic bundle.
+ */
 export const DEFAULT_MAX_MUST_GATHER_BYTES = 256 * 1024; // 256 KiB
+/**
+ * Limits the number of recent run events selected for a diagnostic bundle by default.
+ */
 export const DEFAULT_MAX_RUN_EVENTS = 50;
+/**
+ * Limits how many recent tool failures are derived from run events by default.
+ */
 export const DEFAULT_MAX_RECENT_TOOL_ERRORS = 10;
 
+/**
+ * Supplies trace and span information for the diagnostic bundle, with additional
+ * provenance or failure context when available.
+ */
 export interface MustGatherTraceSummary {
 	readonly traceId?: string;
 	readonly spanCount?: number;
@@ -25,6 +41,10 @@ export interface MustGatherTraceSummary {
 	readonly [key: string]: unknown;
 }
 
+/**
+ * Describes a recent tool failure with the available error, correlation, and timing
+ * fields.
+ */
 export interface MustGatherToolError {
 	readonly toolName?: string;
 	readonly correlationId?: string;
@@ -36,6 +56,10 @@ export interface MustGatherToolError {
 	readonly [key: string]: unknown;
 }
 
+/**
+ * Provides the optional session, run, trace, and version evidence to collect in a
+ * diagnostic bundle. Callers can override the event and byte budgets.
+ */
 export interface MustGatherContext {
 	readonly runId?: string;
 	readonly correlationId?: string;
@@ -80,6 +104,10 @@ export interface MustGatherContext {
 	readonly clientInfo?: Record<string, unknown>;
 }
 
+/**
+ * Carries the versioned diagnostic snapshot attached to a feedback report, including
+ * redacted run evidence and size and truncation metadata.
+ */
 export interface MustGatherBundle {
 	v: typeof MUST_GATHER_BUNDLE_VERSION;
 	collected_at: string;

@@ -188,6 +188,10 @@ export function parseSeedArgs(argv: string[]): SeedArgs {
 	return { roots, dryRun, tolerateApplied };
 }
 
+/**
+ * Progress or completion record for one flattened root, with its size and checksum.
+ * A server verdict may add a digest or refusal details.
+ */
 export interface SeedRootRecord {
 	kind: "seed_root";
 	root: string;
@@ -201,6 +205,10 @@ export interface SeedRootRecord {
 	code?: string;
 }
 
+/**
+ * Aggregate result of applying roots in order.
+ * A refusal sets ok to false and the records end at the refused root.
+ */
 export interface SeedRunResult {
 	ok: boolean;
 	roots: SeedRootRecord[];

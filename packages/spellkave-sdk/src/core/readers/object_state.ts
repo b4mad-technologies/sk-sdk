@@ -6,15 +6,25 @@ import {
 } from "../../reader-manifest";
 import { rows, tagString } from "./_helpers";
 
+/**
+ * Include caller-visible state rows when reading or watching integer state on a target.
+ */
 export const requiredTables: RequiredTables<["visible_object_state"]> = ["visible_object_state"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Locate a state pool by its target kind, target ID, and authored state ID.
+ */
 export interface ObjectStateRef {
 	targetKind: string;
 	targetId: string | number | bigint;
 	stateId: string;
 }
 
+/**
+ * Select an expected integer, a delta from the prior value, or any change from the prior
+ * value. Optional poll and timeout settings control how long to observe.
+ */
 export interface AwaitObjectStateAppliedOpts extends ObjectStateRef {
 	previousValue?: number | bigint;
 	expectedValue?: number | bigint;
@@ -26,6 +36,10 @@ export interface AwaitObjectStateAppliedOpts extends ObjectStateRef {
 const DEFAULT_TIMEOUT_MS = 2_000;
 const DEFAULT_POLL_MS = 40;
 
+/**
+ * Read a caller-visible integer state pool at the specified target. Returns null when no
+ * matching row or integer value is visible.
+ */
 export function readObjectStateInt(db: SnapshotDb, ref: ObjectStateRef): bigint | null {
 	const row = rows<ObjectStateRow>(db, "visible_object_state").find(
 		(candidate) =>
@@ -37,6 +51,10 @@ export function readObjectStateInt(db: SnapshotDb, ref: ObjectStateRef): bigint 
 	return dslIntValue(row.value);
 }
 
+/**
+ * An integer pool owned by an entity, represented as an authored state ID and an exact
+ * bigint value.
+ */
 export interface EntityIntState {
 	stateId: string;
 	value: bigint;
@@ -63,6 +81,10 @@ export function readEntityIntStates(
 		.sort((a, b) => (a.stateId < b.stateId ? -1 : a.stateId > b.stateId ? 1 : 0));
 }
 
+/**
+ * Poll the current snapshot until an integer pool matches the requested value or change.
+ * Returns the observed bigint or null if the deadline passes without a match.
+ */
 export async function awaitObjectStateApplied(
 	db: () => SnapshotDb,
 	opts: AwaitObjectStateAppliedOpts,

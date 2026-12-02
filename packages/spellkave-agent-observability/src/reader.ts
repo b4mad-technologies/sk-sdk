@@ -12,6 +12,10 @@ import {
 	type TerminalData,
 } from "./events.ts";
 
+/**
+ * The recognized events in source order and a count of malformed or foreign lines.
+ * Blank lines are ignored.
+ */
 export interface ParsedRunEvents {
 	events: AgentRunEvent[];
 	/** Lines that failed JSON.parse or are not agent-run-events/v1. */
@@ -47,6 +51,10 @@ export function parseRunEvents(jsonl: string): ParsedRunEvents {
 
 // --- Aggregations: the first two the playtest judge actually needs. ---
 
+/**
+ * Counts and token totals for the run identified by the first supplied event.
+ * Missing token values contribute zero.
+ */
 export interface RunTotals {
 	run_id: string;
 	tool_calls: number;
@@ -86,6 +94,10 @@ export function aggregateRunTotals(events: readonly AgentRunEvent[]): RunTotals 
 	return totals;
 }
 
+/**
+ * The recorded terminal outcome and reason, when available.
+ * A stream with a start and no end is marked incomplete.
+ */
 export interface TerminalClassification {
 	/** The terminal from the `terminal` event (preferred) or `run_end.terminal`. */
 	terminal: string | null;

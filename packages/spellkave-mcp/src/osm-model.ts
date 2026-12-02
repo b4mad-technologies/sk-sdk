@@ -49,13 +49,23 @@ import {
 	type WorldTilesCache,
 } from "@spellkave/world-map/tiles";
 
+/**
+ * Sets the default delay for coalescing world changes before rebuilding the map snapshot.
+ */
 export const OSM_REFRESH_DEBOUNCE_MS = 1_000;
 
 /** OSM API 0.6 `map` / Overpass default area cap (square degrees). */
 export const OSM_AREA_MAXIMUM_DEG2 = 0.25;
 
+/**
+ * Names the maximum supported count of node references in an OSM way.
+ */
 export const OSM_WAYNODES_MAXIMUM = 2_000;
 
+/**
+ * Holds one world export's OSM document, backdrops, manifest, and build time. Its tile
+ * cache is populated on demand.
+ */
 export interface WorldOsmSnapshot {
 	doc: OsmDocument;
 	backdrops: BackdropEntry[];
@@ -66,12 +76,19 @@ export interface WorldOsmSnapshot {
 	tiles?: WorldTilesCache;
 }
 
+/**
+ * Groups the nodes, ways, and relations returned by an OSM bounding-box query.
+ */
 export interface OsmElementSet {
 	nodes: OsmNode[];
 	ways: OsmWay[];
 	relations: OsmRelation[];
 }
 
+/**
+ * Loads and serves world snapshots and tile caches by catalog slug. Reads can return
+ * undefined before a world is loaded.
+ */
 export interface WorldOsmCache {
 	/** Ensure a live operator connection (or static seed) for the slug. */
 	ensure(slug: string): Promise<void>;
@@ -88,6 +105,10 @@ export interface WorldOsmCache {
 	close(): Promise<void>;
 }
 
+/**
+ * Supplies the world connection and catalog used for live map export, with optional
+ * credential, debounce, and connection overrides.
+ */
 export interface LiveWorldOsmCacheOptions {
 	worldUrl: string;
 	catalog: WorldCatalog;
@@ -337,6 +358,10 @@ export {
 	vectorLayerFields,
 };
 
+/**
+ * Builds a world's vector tile cache from its OSM document, backdrops, and exported
+ * manifest.
+ */
 export function buildWorldTilesCacheFromSnapshot(
 	slug: string,
 	snap: WorldOsmSnapshot,
@@ -430,6 +455,10 @@ export function elementsInBboxFromDoc(
 	return { nodes, ways, relations };
 }
 
+/**
+ * Computes the unsigned rectangular area in square degrees from the longitude and latitude
+ * bounds.
+ */
 export function bboxAreaDeg2(left: number, bottom: number, right: number, top: number): number {
 	return Math.abs(right - left) * Math.abs(top - bottom);
 }
@@ -562,6 +591,10 @@ export function createStaticWorldOsmCache(bySlug: Record<string, WorldOsmSnapsho
 	};
 }
 
+/**
+ * Wraps an existing world export as a timestamped OSM snapshot. The tick defaults to the
+ * export's manifest tick.
+ */
 export function snapshotFromExport(
 	result: ReturnType<typeof exportWorld>,
 	tick = result.manifest.tick,

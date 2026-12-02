@@ -9,6 +9,10 @@ export const requiredTables: RequiredTables<["visible_manifest_apply_provenance"
 	"visible_manifest_apply_provenance",
 ];
 registerReaderManifest({ requiredTables });
+/**
+ * An admitted audit record identifying a manifest digest, who applied it, the recorded
+ * apply routes, and the world tick.
+ */
 export interface ManifestApplyProvenanceRow {
 	key: string;
 	digest: string;

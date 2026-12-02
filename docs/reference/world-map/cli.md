@@ -18,6 +18,10 @@ Entry point: `packages/spellkave-world-map/src/cli.ts`
 
 [Source](../../../packages/spellkave-world-map/src/cli.ts)
 
+Runs the map export command against a bundle or serialized rows and writes the selected
+artifacts. Returns an exit status and prints a diagnostic for invalid arguments or
+failed exports.
+
 ```ts
 function runCli(argv: string[]): Promise<number>;
 ```

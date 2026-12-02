@@ -23,6 +23,10 @@ import { worldIdentityFromAccessToken } from "./world-identity.ts";
 
 export const MCP_RESOURCE = "https://mcp.spellkave.com/mcp";
 
+/**
+ * Reports a refresh configuration or exchange failure, with the HTTP status when the token
+ * service supplied one.
+ */
 export class AuthKitRefreshAuthError extends Error {
 	readonly httpStatus: number;
 
@@ -33,6 +37,10 @@ export class AuthKitRefreshAuthError extends Error {
 	}
 }
 
+/**
+ * Supplies the stored refresh credential and the client, issuer, and resource for which it
+ * can be exchanged.
+ */
 export interface MachineUserRecord {
 	refresh_token: string;
 	client_id: string;
@@ -40,6 +48,10 @@ export interface MachineUserRecord {
 	resource: string;
 }
 
+/**
+ * Returns the access token, derived world identity, and updated record. The rotation flag
+ * indicates whether the provider supplied a different refresh token.
+ */
 export interface AuthKitRefreshResult {
 	accessToken: string;
 	iss: string;
@@ -49,6 +61,10 @@ export interface AuthKitRefreshResult {
 	record: MachineUserRecord;
 }
 
+/**
+ * Normalizes the configured issuer and rejects empty, non-HTTPS, and WorkOS User
+ * Management issuer values.
+ */
 export function assertAuthKitIssuer(issuer: string): string {
 	const trimmed = issuer.trim().replace(/\/$/, "");
 	if (trimmed === "") {
@@ -65,6 +81,10 @@ export function assertAuthKitIssuer(issuer: string): string {
 	return trimmed;
 }
 
+/**
+ * Validates the required string fields in a persisted machine-user record and normalizes
+ * its issuer. Throws for incomplete or invalid records.
+ */
 export function parseMachineUserRecord(value: unknown): MachineUserRecord {
 	if (value === null || typeof value !== "object" || Array.isArray(value)) {
 		throw new AuthKitRefreshAuthError("machine-user record must be an object");
@@ -87,10 +107,17 @@ export function parseMachineUserRecord(value: unknown): MachineUserRecord {
 	};
 }
 
+/**
+ * Returns the location of the per-player record that holds the latest refresh state.
+ */
 export function defaultRuntimePath(player: string): string {
 	return join(homedir(), ".config", "spellkave", "sim-players", `${player}.json`);
 }
 
+/**
+ * Returns the location of the per-player provisioning record used before a runtime record
+ * exists.
+ */
 export function defaultSeedPath(player: string): string {
 	// Per player, so onboarding a second simulated player cannot clobber the
 	// first one's seed. Mirrors the runtime file's own per-player naming and
@@ -98,6 +125,10 @@ export function defaultSeedPath(player: string): string {
 	return join(homedir(), ".config", "spellkave", "player-mcp", `machine-user-${player}.seed.json`);
 }
 
+/**
+ * Reads and validates a stored machine-user record. Returns undefined for unreadable files
+ * or invalid JSON and records.
+ */
 export function readRecordFile(path: string): MachineUserRecord | undefined {
 	try {
 		const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -107,6 +138,10 @@ export function readRecordFile(path: string): MachineUserRecord | undefined {
 	}
 }
 
+/**
+ * Replaces a runtime record through a temporary file using mode 0600. Filesystem failures
+ * propagate to the caller.
+ */
 export function writeRecordFile(path: string, record: MachineUserRecord): void {
 	mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
 	const tmp = `${path}.tmp`;
@@ -116,6 +151,10 @@ export function writeRecordFile(path: string, record: MachineUserRecord): void {
 	chmodSync(path, 0o600);
 }
 
+/**
+ * Encodes the stored credential and resource into form parameters for the AuthKit refresh
+ * grant.
+ */
 export function buildRefreshForm(input: MachineUserRecord): URLSearchParams {
 	return new URLSearchParams({
 		grant_type: "refresh_token",
@@ -125,6 +164,11 @@ export function buildRefreshForm(input: MachineUserRecord): URLSearchParams {
 	});
 }
 
+/**
+ * Exchanges a machine-user refresh token with AuthKit and returns an access token and any
+ * rotated refresh record. Rejects provider failures, missing access tokens, and issuer
+ * mismatches.
+ */
 export async function refreshAccessToken(
 	record: MachineUserRecord,
 	options: { fetchImpl?: typeof fetch; tokenEndpoint?: string } = {},
@@ -192,6 +236,11 @@ export async function refreshAccessToken(
 	};
 }
 
+/**
+ * Uses the current runtime record or the provisioned seed to refresh a player's access
+ * token. Persists the refreshed runtime record before returning and rejects when no usable
+ * record is available.
+ */
 export async function mintMachineAccessToken(options: {
 	player: string;
 	seedPath?: string;

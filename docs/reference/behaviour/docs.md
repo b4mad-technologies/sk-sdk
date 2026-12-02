@@ -62,6 +62,9 @@ interface CommandColumn {
 
 [Source](../../../packages/spellkave-behaviour/src/docs/config.ts)
 
+Configures a package's behaviour evidence and documentation from its command inventory,
+feature files, and watched source paths.
+
 ```ts
 interface DocsConfig {
     /**
@@ -142,6 +145,9 @@ interface DocsConfig {
 
 [Source](../../../packages/spellkave-behaviour/src/docs/sources.ts)
 
+Records a Gherkin file's title, rules, scenarios, and tagged code and spec references
+for publication and drift checks.
+
 ```ts
 interface FeatureOutline {
     readonly file: string;
@@ -159,6 +165,9 @@ interface FeatureOutline {
 ### `GuideCommand`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/config.ts)
+
+Supplies the usage string and explanation published for a command in the generated
+guide.
 
 ```ts
 interface GuideCommand {
@@ -191,6 +200,8 @@ interface GuideScenario {
 
 [Source](../../../packages/spellkave-behaviour/src/docs/readme.ts)
 
+Maps kept-unit-test marker IDs to the reasons shown in the generated README.
+
 ```ts
 const K_RULES: Record<string, string>;
 ```
@@ -200,6 +211,9 @@ const K_RULES: Record<string, string>;
 ### `UnitTest`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/sources.ts)
+
+Describes a discovered test and the reason it is kept as a unit test or marked for
+replacement. The scope distinguishes file-level from test-level annotations.
 
 ```ts
 interface UnitTest {
@@ -218,6 +232,8 @@ interface UnitTest {
 ### `anchor`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/readme.ts)
+
+Converts a heading to the anchor used for links into generated scenario evidence.
 
 ```ts
 const anchor: (text: string) => string;
@@ -242,6 +258,9 @@ function danglingCodeTags(pkg: string, config?: DocsConfig): string[];
 ### `defineDocs`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/config.ts)
+
+Returns the supplied typed suite configuration for exporting from a behaviour
+documentation config file.
 
 ```ts
 function defineDocs(config: DocsConfig): DocsConfig;
@@ -284,6 +303,9 @@ function featureFiles(pkg: string, scope?: string): string[];
 
 [Source](../../../packages/spellkave-behaviour/src/docs/sources.ts)
 
+Reads Gherkin feature summaries for the selected suite in configured order, with
+unlisted files sorted by path.
+
 ```ts
 function featureOutlines(pkg: string, order?: readonly string[], scope?: string): FeatureOutline[];
 ```
@@ -318,6 +340,10 @@ function featuresHash(pkg: string, scope?: string): string;
 ### `generateGuide`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/guide.ts)
+
+Builds the command guide and scenario evidence from a suite's results, feature sources,
+and configuration. Writes the Markdown files and reports the line counts of both
+outputs.
 
 ```ts
 function generateGuide(pkg: string, config: DocsConfig, resultsDir?: string, docsDir?: string): {
@@ -413,6 +439,9 @@ function readmeDrift(pkg: string, config: DocsConfig): string[];
 ### `renderReadme`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/readme.ts)
+
+Returns the package README assembled from suite config, command inventory, feature
+outlines, design headers, and test evidence.
 
 ```ts
 function renderReadme(pkg: string, config: DocsConfig): string;

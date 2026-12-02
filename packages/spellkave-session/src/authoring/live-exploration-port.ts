@@ -186,6 +186,11 @@ export function keepVisiblePlaceLinks(manifest: Record<string, unknown>): void {
 	);
 }
 
+/**
+ * Creates a closable reader for exploration snapshots assembled from the caller's admitted
+ * world scope and public catalogs. Reads reject when the source is not live, the caller
+ * has no authorized scope, or the world instance is missing.
+ */
 export function createLiveExplorationPort(deps: {
 	session: SpellkaveSession | (() => SpellkaveSession);
 	world: { url: string; db: string } | (() => { url: string; db: string });

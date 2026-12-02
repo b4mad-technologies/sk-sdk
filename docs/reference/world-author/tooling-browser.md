@@ -113,6 +113,9 @@ Entry point: `packages/spellkave-world-author/src/tooling.browser.ts`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Supplies one behavior declaration to the browser composer using the same shape as the
+Node composer.
+
 ```ts
 type ActorBehavior = import("./compose").ActorBehavior;
 ```
@@ -176,6 +179,9 @@ interface ApplysetAuthoritySnapshot {
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
 
+Reports an authority decision for a row, with its reason and the relevant binding, role,
+or extent when available.
+
 ```ts
 interface ApplysetAuthorityVerdict {
     kind: string;
@@ -195,6 +201,8 @@ interface ApplysetAuthorityVerdict {
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
 
+Indicates whether live applyset memory has a known base for classifying local changes.
+
 ```ts
 type ApplysetBaseState = "known" | "unknown";
 ```
@@ -204,6 +212,9 @@ type ApplysetBaseState = "known" | "unknown";
 ### `ApplysetClassifiedRow`
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
+
+Reports a row identity, its classification, and the file that now owns it. A move can
+carry the previous file and an available live comparison.
 
 ```ts
 interface ApplysetClassifiedRow {
@@ -230,6 +241,9 @@ interface ApplysetClassifiedRow {
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
 
+Carries a validation finding from applyset planning with the source path, severity, and
+optional repair hint.
+
 ```ts
 interface ApplysetDiagnostic {
     code: string;
@@ -246,6 +260,10 @@ interface ApplysetDiagnostic {
 ### `ApplysetDiffInput`
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
+
+Supplies a root and include texts to compare with remembered applyset state. Optional
+live exports, placements, and authority facts let the planner report drift and scoped
+admission.
 
 ```ts
 interface ApplysetDiffInput {
@@ -290,6 +308,10 @@ interface ApplysetDiffInput {
 ### `ApplysetDiffOutput`
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
+
+Returns the planned delta, whether it can be sent, and the classifications and
+diagnostics used to explain that decision. Includes live comparison and authority
+results when available.
 
 ```ts
 interface ApplysetDiffOutput {
@@ -351,6 +373,9 @@ interface ApplysetDiffOutput {
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
 
+Provides the caller's publisher status, bundle extents, and visible ownership memory for
+checking whether rows can be applied.
+
 ```ts
 interface ApplysetExtentScope {
     publisher: boolean;
@@ -368,6 +393,9 @@ interface ApplysetExtentScope {
 ### `ApplysetLiveState`
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
+
+Indicates whether a row's live export matches, differs, or cannot be compared with the
+tracked row.
 
 ```ts
 type ApplysetLiveState = "same" | "drift" | "not_comparable";
@@ -404,6 +432,9 @@ interface ApplysetMemory {
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
 
+Returns the root's applyset name when declared, include paths in declaration order, and
+bundle IDs used for drift reads.
+
 ```ts
 interface ApplysetRootInfo {
     applyset: string | null;
@@ -420,6 +451,9 @@ interface ApplysetRootInfo {
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
 
+Describes how a row in the proposed apply relates to tracked applyset state and whether
+it is created, adopted, configured, moved, pruned, or unchanged.
+
 ```ts
 type ApplysetRowClass = "create" | "adopt" | "configure" | "move" | "prune" | "unchanged";
 ```
@@ -429,6 +463,9 @@ type ApplysetRowClass = "create" | "adopt" | "configure" | "move" | "prune" | "u
 ### `ApplysetWarning`
 
 [Source](../../../packages/spellkave-world-author/src/applyset-diff-types.ts)
+
+Carries a planner warning and optional structured details for hosts that present an
+applyset report.
 
 ```ts
 interface ApplysetWarning {
@@ -443,6 +480,9 @@ interface ApplysetWarning {
 ### `BehaviorConfig`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Supplies bundle IDs, placement defaults, and naming rules for the browser behavior
+composer.
 
 ```ts
 type BehaviorConfig = import("./compose").BehaviorConfig;
@@ -476,6 +516,9 @@ interface Diagnostic {
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Selects left-only rows, right-only rows, or modified rows for a flattened browser
+comparison.
+
 ```ts
 type DiffOnlyFilter = "gaps" | "snapshot" | "changed";
 ```
@@ -485,6 +528,9 @@ type DiffOnlyFilter = "gaps" | "snapshot" | "changed";
 ### `DslExpressionKind`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Selects the entry point used to parse the expression and determines whether it is
+evaluated as a predicate, integer, or text.
 
 ```ts
 type DslExpressionKind = "predicate" | "int" | "text";
@@ -496,6 +542,9 @@ type DslExpressionKind = "predicate" | "int" | "text";
 
 [Source](../../../packages/spellkave-world-author/src/explain-core.ts)
 
+Lists the tables used to collect definitions, bindings, affordances, and place facts for
+vocabulary explanations.
+
 ```ts
 const EXPLAIN_ROW_KINDS: readonly ["role_definitions", "role_aggregations", "role_bindings", "capability_definitions", "extent_kind_definitions", "affordance_templates", "action_definitions", "place_graphs", "place_nodes", "place_seals"];
 ```
@@ -505,6 +554,9 @@ const EXPLAIN_ROW_KINDS: readonly ["role_definitions", "role_aggregations", "rol
 ### `EvaluateDslExpressionOptions`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Supplies the DSL text and expected value kind. Facts and dice can be supplied as typed
+inputs or already serialized JSON.
 
 ```ts
 interface EvaluateDslExpressionOptions {
@@ -521,6 +573,9 @@ interface EvaluateDslExpressionOptions {
 ### `EvaluationRejection`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Explains why evaluation was rejected, with optional parser diagnostics or contextual
+fields for the particular rejection.
 
 ```ts
 interface EvaluationRejection {
@@ -549,6 +604,9 @@ interface EvaluationRejection {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Carries the evaluator's success flag with any computed value, draws, and trace, or an
+error and structured rejection where available.
+
 ```ts
 interface EvaluationResult {
     ok: boolean;
@@ -565,6 +623,9 @@ interface EvaluationResult {
 ### `EvaluationValue`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Carries a successful DSL value with its type tag, which distinguishes booleans,
+integers, and text.
 
 ```ts
 type EvaluationValue = {
@@ -584,6 +645,9 @@ type EvaluationValue = {
 ### `ExplainAnswer`
 
 [Source](../../../packages/spellkave-world-author/src/explain-core.ts)
+
+Returns a definition and any relevant facts allowed by its source, or nearest IDs when
+the requested item is absent.
 
 ```ts
 type ExplainAnswer = {
@@ -619,6 +683,9 @@ type ExplainAnswer = {
 
 [Source](../../../packages/spellkave-world-author/src/explain-core.ts)
 
+Supplies caller identity and read scope so live explanations can disclose admitted
+binding subjects and place facts.
+
 ```ts
 interface ExplainDisclosure {
     connectedIdentity?: string;
@@ -635,6 +702,9 @@ interface ExplainDisclosure {
 
 [Source](../../../packages/spellkave-world-author/src/explain-core.ts)
 
+Selects the kind of vocabulary item to find and the related facts to return in an
+explanation.
+
 ```ts
 type ExplainKind = "role" | "binding" | "capability" | "extent-kind" | "place";
 ```
@@ -644,6 +714,9 @@ type ExplainKind = "role" | "binding" | "capability" | "extent-kind" | "place";
 ### `GrantInput`
 
 [Source](../../../packages/spellkave-world-author/src/grants-core.ts)
+
+Supplies the role, subject, and scoped extent for grant composition. Optional fields
+provide a bundle, expiry, or description.
 
 ```ts
 interface GrantInput {
@@ -662,6 +735,9 @@ interface GrantInput {
 ### `GrantRow`
 
 [Source](../../../packages/spellkave-world-author/src/grants-core.ts)
+
+Represents a role binding that can be rendered into a manifest delta, including its
+subject, extent, expiration, and optional handover note.
 
 ```ts
 interface GrantRow {
@@ -683,6 +759,9 @@ interface GrantRow {
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Identifies the referring row and field when an inspected row is referenced from another
+manifest row.
+
 ```ts
 type InboundRowRef = {
     kind: string;
@@ -697,6 +776,8 @@ type InboundRowRef = {
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Carries a reference field and its value from the inspected manifest row.
+
 ```ts
 type OutboundRowRef = {
     field: string;
@@ -710,6 +791,9 @@ type OutboundRowRef = {
 
 [Source](../../../packages/spellkave-world-author/src/owner-instance-read.ts)
 
+Provides instance projection with table handles keyed by table name. A missing table has
+no handle.
+
 ```ts
 type OwnerSnapshot = {
     [table: string]: OwnerSnapshotHandle | undefined;
@@ -722,6 +806,9 @@ type OwnerSnapshot = {
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Maps row kinds with compound identities to their ordered key fields. Browser tooling
+initialization populates the map from the authoring compiler.
+
 ```ts
 const ROW_KIND_COMPOSITE_KEY: Record<string, readonly string[]>;
 ```
@@ -731,6 +818,9 @@ const ROW_KIND_COMPOSITE_KEY: Record<string, readonly string[]>;
 ### `ROW_KIND_NATURAL_KEY`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Maps each directly keyed row kind to its identity field. Browser tooling initialization
+populates the map from the authoring compiler.
 
 ```ts
 const ROW_KIND_NATURAL_KEY: Record<string, string>;
@@ -754,6 +844,9 @@ const ROW_KIND_STORAGE_KEY: Record<string, readonly string[]>;
 
 [Source](../../../packages/spellkave-world-author/src/ref-tags.ts)
 
+Declares how the suffix after a tag prefix resolves against one field of a target
+manifest table.
+
 ```ts
 interface RefTagFamily {
     /** e.g. "srd.ability." or "ability=" — the tag value's leading key, INCLUDING the trailing delimiter. */
@@ -773,6 +866,9 @@ interface RefTagFamily {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Records a selected roll-table entry and whether that entry was kept when computing the
+result.
+
 ```ts
 interface RollTableSelection {
     entry_id: string;
@@ -785,6 +881,9 @@ interface RollTableSelection {
 ### `SchemaManifest`
 
 [Source](../../../packages/spellkave-world-author/src/filter-manifest-core.ts)
+
+Represents schema-shaped manifest rows, with typed instance tables used when filtering a
+bundle export by actor.
 
 ```ts
 interface SchemaManifest {
@@ -839,6 +938,9 @@ interface SchemaManifest {
 
 [Source](../../../packages/spellkave-world-author/src/scoped-instance-read.ts)
 
+Pairs a detached snapshot with admission and coverage facts identifying what the caller
+was able to read.
+
 ```ts
 interface ScopedInstanceSnapshot {
     snapshot: OwnerSnapshot;
@@ -852,6 +954,9 @@ interface ScopedInstanceSnapshot {
 
 [Source](../../../packages/spellkave-world-author/src/scoped-instance-read.ts)
 
+Lets a scoped reader request a fresh caller-visible snapshot and gives the host a way to
+release its capture resources.
+
 ```ts
 interface ScopedSnapshotPort {
     read(): Promise<ScopedInstanceSnapshot>;
@@ -864,6 +969,8 @@ interface ScopedSnapshotPort {
 ### `StochasticDraw`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Records the random source, draw index, and resulting value produced by evaluation.
 
 ```ts
 interface StochasticDraw {
@@ -905,6 +1012,9 @@ type SubjectRef = "Actor" | "ActorWieldedItem" | "Target" | "Location" | "Sessio
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Reports one evaluated DSL node, its source span and scope, and any value or error
+observed there.
+
 ```ts
 interface TraceEntry {
     node_id: number;
@@ -927,6 +1037,8 @@ interface TraceEntry {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Associates a subject in the evaluation trace with the slot used to resolve it.
+
 ```ts
 interface TraceScopeEntry {
     subject: SubjectRef;
@@ -940,6 +1052,8 @@ interface TraceScopeEntry {
 
 [Source](../../../packages/spellkave-world-author/src/explain-core.ts)
 
+Supplies rows for requested vocabulary tables from files or a live source.
+
 ```ts
 type VocabularyLookup = (kind: string) => VocabularyRow[];
 ```
@@ -949,6 +1063,9 @@ type VocabularyLookup = (kind: string) => VocabularyRow[];
 ### `VocabularyRow`
 
 [Source](../../../packages/spellkave-world-author/src/explain-core.ts)
+
+Represents one schema-shaped catalog or live row used to assemble a vocabulary
+explanation.
 
 ```ts
 type VocabularyRow = Record<string, unknown>;
@@ -960,6 +1077,9 @@ type VocabularyRow = Record<string, unknown>;
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Reads the declared applyset name, include paths, and bundle IDs from root TOML through
+browser WebAssembly.
+
 ```ts
 function applysetRootInfo(rootToml: string): ApplysetRootInfo;
 ```
@@ -969,6 +1089,10 @@ function applysetRootInfo(rootToml: string): ApplysetRootInfo;
 ### `authoringDocMetadata`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Returns publication facts and corpus links for a document's body or a supplied excerpt.
+Missing IDs return undefined, and metadata records when the link budget truncates the
+list.
 
 ```ts
 function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata | undefined;
@@ -980,6 +1104,9 @@ function authoringDocMetadata(id: string, deliveredBody?: string): DocsMetadata 
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Reads a table from the browser validator's bootstrap vocabulary, or returns an empty
+list if no such table is present.
+
 ```ts
 function bootstrapVocabularyRows(kind: string): VocabularyRow[];
 ```
@@ -989,6 +1116,9 @@ function bootstrapVocabularyRows(kind: string): VocabularyRow[];
 ### `classifyAndBuildDelta`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Plans an applyset in browser WebAssembly and returns the classified rows, diagnostics,
+and proposed manifest delta.
 
 ```ts
 function classifyAndBuildDelta(input: ApplysetDiffInput): ApplysetDiffOutput;
@@ -1000,6 +1130,9 @@ function classifyAndBuildDelta(input: ApplysetDiffInput): ApplysetDiffOutput;
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Compiles browser behavior declarations into manifest tables using the shared authoring
+compiler.
+
 ```ts
 function clusterRows(behaviors: ActorBehavior[], cfg: BehaviorConfig): Record<string, unknown>;
 ```
@@ -1009,6 +1142,9 @@ function clusterRows(behaviors: ActorBehavior[], cfg: BehaviorConfig): Record<st
 ### `composeGrant`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Builds one role binding in the browser authoring compiler from the requested role,
+subject, extent, and current binding context.
 
 ```ts
 const composeGrant: (...args: Parameters<typeof composeGrantWith> extends [unknown, ...infer T] ? T : never) => import("./grants-core").GrantRow;
@@ -1035,6 +1171,10 @@ function createInstanceProjector(args: {
 
 [Source](../../../packages/spellkave-world-author/src/scoped-instance-read.ts)
 
+Builds instance get and describe operations over caller-scoped snapshots. Results
+distinguish unsupported requests, unavailable snapshots, and keys absent from the
+admitted scope.
+
 ```ts
 function createScopedInstanceRead(port: ScopedSnapshotPort): ScopedInstanceRead;
 ```
@@ -1044,6 +1184,8 @@ function createScopedInstanceRead(port: ScopedSnapshotPort): ScopedInstanceRead;
 ### `describeManifestSchema`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Returns the JSON schema from the initialized browser validator.
 
 ```ts
 function describeManifestSchema(): Record<string, unknown>;
@@ -1069,6 +1211,9 @@ function diffManifests(left: SchemaManifest, right: SchemaManifest, opts?: DiffM
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Evaluates an expression in browser WebAssembly and returns its typed value, draws, and
+trace, or an evaluator rejection.
+
 ```ts
 function evaluateDslExpression(options: EvaluateDslExpressionOptions): EvaluationResult;
 ```
@@ -1079,6 +1224,9 @@ function evaluateDslExpression(options: EvaluateDslExpressionOptions): Evaluatio
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Passes serialized facts and dice to the browser evaluator and returns its raw JSON
+outcome. The caller must initialize the browser tooling first.
+
 ```ts
 function evaluate_dsl_expression_json(source: string, kind: string, factsJson: string, diceJson: string, manifestToml?: string | null): string;
 ```
@@ -1088,6 +1236,9 @@ function evaluate_dsl_expression_json(source: string, kind: string, factsJson: s
 ### `explainVocabulary`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Builds a browser vocabulary explanation from the supplied lookup and disclosure context.
+A missing item returns a failed result with nearby IDs.
 
 ```ts
 function explainVocabulary(kind: ExplainKind, id: string, source: "files" | "live", lookup: VocabularyLookup, disclosure?: ExplainDisclosure): import("./explain-core").ExplainAnswer;
@@ -1141,6 +1292,10 @@ function extractAuthoringDocSection(body: string, section: string): AuthoringDoc
 
 [Source](../../../packages/spellkave-world-author/src/filter-manifest-core.ts)
 
+Returns the selected actor's rows and transitively owned or contained entities,
+including their associated equipment, tags, and state. Throws if the actor key is absent
+from both entities and actors.
+
 ```ts
 function filterManifestForActor(src: SchemaManifest, actorKey: string): SchemaManifest;
 ```
@@ -1150,6 +1305,8 @@ function filterManifestForActor(src: SchemaManifest, actorKey: string): SchemaMa
 ### `filteredRowCount`
 
 [Source](../../../packages/spellkave-world-author/src/filter-manifest-core.ts)
+
+Counts bundle and supported instance rows in an actor export.
 
 ```ts
 function filteredRowCount(manifest: SchemaManifest): number;
@@ -1216,6 +1373,9 @@ function flattenManifestDiff(diff: ManifestDiff, only?: DiffOnlyFilter): {
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Renders a manifest delta for browser-authored role-binding additions and revocations,
+optionally scoped to a world instance.
+
 ```ts
 const grantDelta: (...args: Parameters<typeof grantDeltaWith> extends [unknown, ...infer T] ? T : never) => string;
 ```
@@ -1226,6 +1386,9 @@ const grantDelta: (...args: Parameters<typeof grantDeltaWith> extends [unknown, 
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Parses manifest TOML and returns its rows with the bundle, row-count, and reference
+summary.
+
 ```ts
 function inspectManifest(toml: string): import("./inspection").ManifestInspection;
 ```
@@ -1235,6 +1398,9 @@ function inspectManifest(toml: string): import("./inspection").ManifestInspectio
 ### `inspectRowReferences`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Finds inbound and outbound references for a manifest row identified by its kind and ID,
+using the initialized row identity map.
 
 ```ts
 function inspectRowReferences(manifest: Record<string, unknown>, kind: string, id: string): {
@@ -1249,6 +1415,9 @@ function inspectRowReferences(manifest: Record<string, unknown>, kind: string, i
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
 
+Summarize an already parsed manifest by bundle ID, row counts, and reference-like string
+fields. Returns the original manifest alongside that summary.
+
 ```ts
 function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspection;
 ```
@@ -1258,6 +1427,10 @@ function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspe
 ### `isSupportedAuthoringDoc`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Reports whether a document is implemented or belongs to the established corpus without
+explicit publication metadata. Corpus search uses this to exclude other publication
+states.
 
 ```ts
 function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean;
@@ -1281,6 +1454,9 @@ function listAuthoringDocSections(body: string): AuthoringDocSection[];
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
+Returns a shallow copy of the complete authoring document index, including entries
+filtered out by supported search.
+
 ```ts
 function listAuthoringDocs(): AuthoringDoc[];
 ```
@@ -1290,6 +1466,9 @@ function listAuthoringDocs(): AuthoringDoc[];
 ### `liveManifestRowIdentities`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Returns row identities from the exact textual live manifest export so integer values
+retain their precision. Rejects invalid rows, including out-of-range integers.
 
 ```ts
 function liveManifestRowIdentities(manifestJson: string): import("./applyset").ManifestRowIdentities;
@@ -1301,6 +1480,9 @@ function liveManifestRowIdentities(manifestJson: string): import("./applyset").M
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Initializes and caches both browser WebAssembly modules and loads their row identity
+tables. Await the returned promise before using the WebAssembly-backed tooling.
+
 ```ts
 function loadBrowserAuthorTooling(): Promise<void>;
 ```
@@ -1310,6 +1492,9 @@ function loadBrowserAuthorTooling(): Promise<void>;
 ### `manifestRowIdentities`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Returns typed row identities and semantic hashes from root or include TOML using the
+browser authoring compiler.
 
 ```ts
 function manifestRowIdentities(toml: string, isRoot: boolean): import("./applyset").ManifestRowIdentities;
@@ -1357,6 +1542,9 @@ function manifestTagPrefixFamilies(manifest: Record<string, unknown>): RefTagFam
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Merges role definition and aggregation capabilities using the initialized browser
+validator.
+
 ```ts
 function mergedRoleCapabilityIds(roleId: string, lookup: VocabularyLookup): string[];
 ```
@@ -1401,6 +1589,9 @@ function parseMapKey(token: string): KeyMap;
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Parses manifest TOML into a schema-shaped object without initializing browser
+WebAssembly. TOML parse failures propagate to the caller.
+
 ```ts
 function parseSchemaManifestToml(toml: string): SchemaManifest;
 ```
@@ -1411,6 +1602,9 @@ function parseSchemaManifestToml(toml: string): SchemaManifest;
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Applies one compiler patch operation to a manifest object in place. The patch engine
+supplies replacement rows only for the tables it changes.
+
 ```ts
 function patchManifest(manifest: Record<string, unknown>, op: string, payload: Record<string, unknown>): void;
 ```
@@ -1420,6 +1614,9 @@ function patchManifest(manifest: Record<string, unknown>, op: string, payload: R
 ### `queryAuthoringDocs`
 
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
+
+Searches implemented authoring documents by ID, tags, and prose. Returns up to the
+requested number of positive matches ranked by relevance, with ties ordered by ID.
 
 ```ts
 function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<AuthoringDoc>[];
@@ -1462,6 +1659,8 @@ function refTagOutboundRefs(manifest: Record<string, unknown>, row: Record<strin
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Renders a fragment from standalone manifest TOML, optionally retaining include metadata.
+
 ```ts
 function renderManifestInclude(rendered: string, options?: RenderManifestIncludeOptions): string;
 ```
@@ -1472,6 +1671,8 @@ function renderManifestInclude(rendered: string, options?: RenderManifestInclude
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Serializes a schema-shaped object as manifest TOML through the browser renderer.
+
 ```ts
 function renderSchemaManifest(manifest: Record<string, unknown>): string;
 ```
@@ -1481,6 +1682,9 @@ function renderSchemaManifest(manifest: Record<string, unknown>): string;
 ### `renderSchemaManifestJson`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Renders serialized schema JSON directly to TOML through the browser WebAssembly
+renderer, without round-tripping native integers through JavaScript numbers.
 
 ```ts
 function renderSchemaManifestJson(manifestJson: string): string;
@@ -1592,6 +1796,9 @@ function shape_params_json(shape_id: string, radius_json: string): string;
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Separates include-fragment metadata from its row TOML. Rejects a fragment whose metadata
+does not satisfy the manifest schema.
+
 ```ts
 function splitIncludedManifestMetadata(fragmentToml: string): import("./included-manifest-metadata-core").IncludedManifestMetadata;
 ```
@@ -1613,6 +1820,9 @@ function stripManifestHeaders(rendered: string): string;
 ### `validateManifestToml`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Returns diagnostics from the browser validator and additional authoring checks for
+metadata, capability grants, and niche providers.
 
 ```ts
 function validateManifestToml(toml: string): Diagnostic[];

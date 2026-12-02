@@ -25,6 +25,10 @@ function ensureWasm(): Promise<void> {
 	return wasmReady;
 }
 
+/**
+ * Initializes the browser validator when needed and returns its allowed observation
+ * placeholders. Initialization errors reject the promise.
+ */
 export async function observationPlaceholderTokens(): Promise<string[]> {
 	await ensureWasm();
 	return JSON.parse(observation_placeholder_tokens_json()) as string[];

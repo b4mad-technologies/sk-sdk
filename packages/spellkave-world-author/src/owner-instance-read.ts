@@ -21,7 +21,15 @@ export {
 	type OwnerInstanceRead,
 } from "@spellkave/tool-contracts";
 
+/**
+ * Iterates the rows of one snapshot table through the minimal read interface used by
+ * instance projection.
+ */
 export type OwnerSnapshotHandle = { iter(): Iterable<Record<string, unknown>> };
+/**
+ * Provides instance projection with table handles keyed by table name. A missing table has
+ * no handle.
+ */
 export type OwnerSnapshot = {
 	[table: string]: OwnerSnapshotHandle | undefined;
 };
@@ -52,6 +60,10 @@ function rowMatchesPattern(row: Record<string, unknown>, kind: string, pattern: 
 	return instanceKeyFields(kind).some((field) => String(row[field] ?? "").includes(pattern));
 }
 
+/**
+ * Creates an instance reader against an owner snapshot for a publisher. On a non-publisher
+ * connection its operations return a not-publisher result without reading rows.
+ */
 export function createOwnerInstanceRead(args: {
 	snapshot: () => OwnerSnapshot;
 	worldTick: () => bigint;

@@ -2,6 +2,10 @@
 /** Per-run manifests and publisher SQL for ENV-93 ownership proofs. */
 import type { TestWorld } from "./live";
 
+/**
+ * Renders the shared test manifest prefix for a bundle and version, omitting dependencies
+ * when the caller supplies an empty dependency.
+ */
 export function header(bundle: string, version = 1, dependency = "core"): string {
 	const dependencies = "depends_on = " + JSON.stringify(dependency ? [dependency] : []);
 	return `#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
@@ -15,6 +19,9 @@ ${dependencies}
 `;
 }
 
+/**
+ * Renders the initial false edge state used by the environment ownership fixture.
+ */
 export function baseline(bundle: string): string {
 	return `[[spatial_environment_state]]
 bundle_id = "${bundle}"

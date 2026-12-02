@@ -14,6 +14,9 @@ import {
 } from "../../reader-manifest";
 import { rows } from "./_helpers";
 
+/**
+ * Include the outcome catalog when resolving authored display text for a fired template.
+ */
 export const requiredTables: RequiredTables<["outcome_template"]> = ["outcome_template"];
 registerReaderManifest({ requiredTables });
 

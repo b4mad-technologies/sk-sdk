@@ -10,14 +10,14 @@ for the machine-readable registry, `sk help` for a human summary of every
 group described below, and `sk help <tool>` for one tool's schema-derived
 flags.
 
-Except for `explore`, which defaults to TOON, results default to human Markdown
+Except for `explore` and `spire`, which prefer TOON in auto mode, results default to human Markdown
 only when stdout is an interactive TTY;
 captured, redirected, or piped stdout stays canonical JSONL, one object per
 line with a snake_case `kind`. Agents and scripts should pass `--format
 jsonl` when terminal detection is not under their control. `--format human`
 forces the same structured records through the generic Markdown/table
-projection. Usage, one-tool help, and ambient-state announcements like
-"using profile X" remain on stderr.
+projection. Explicit help is plain text on stdout. Ambient-state announcements
+like "using profile X" remain on stderr.
 
 Before relying on ambient author defaults, run `sk --format jsonl config show`.
 It reports each effective value and source. Resolution is deterministic:
@@ -37,7 +37,7 @@ most of its shape:
 | **AUTHOR tools** | edit a world's *content* — place entities and actors, define capabilities, write typed rows, query schema; read admitted authored instances on publisher or role-scoped sessions | offline, except the connected tools (`get` / `describe` and `can-i` / `diff -k` / `apply -k` on the author path; `apply_manifest_delta` when it flushes `--live`; `export`) | `sk query`, `sk get`, `sk describe`, `sk place_entity`, `sk place_actor`, `sk define_capability`, `sk write_rows` |
 | **PLAYER tools** | perceive and act *as* one connected in-world actor | always connected, through a session daemon | `sk scene`, `sk move`, `sk inventory`, `sk react_option` |
 | **File commands** | take a manifest PATH; read commands may use configured `author.target` (a manifest file or directory), including its `[[include]]` closure; dependency manifests are explicit `--dep` inputs | none (local files) | `sk validate`, `sk lint`, `sk patch`, `sk render`, `sk inspect`, `sk map-inspect`, `sk map-render`, `sk skill` |
-| **Plugin groups** | a command group from a workspace package listed in `sk.plugins` (`sk plugin list`); flags derive from the verb's schema like a registry tool's | per verb | `sk plugin list`, `sk help dev`, `sk dev up --seed <manifest>` |
+| **Plugin groups** | a command group from a workspace package listed in `sk.plugins` (`sk plugin list`); flags derive from the verb's schema like a registry tool's | per verb | `sk plugin list`, `sk help <group>`, `sk help <group> <verb>` |
 
 **Spatial graph:** `sk map-inspect` (human) draws the shared SVG place-graph
 inline. `--images auto` (the default) tries the Kitty graphics protocol, then
@@ -168,13 +168,10 @@ reports `incomplete` with the existing `authored_entities_only` limit and no
 inventory total: runtime-born bodies lack authored keys, and graph extents can
 omit containment-only descendants. Empty matches therefore do not prove an
 empty world. Paging still walks the admitted projected rows; an unchanged retry
-does not broaden this fixed limit. The live 84/81 regression is in
-`behaviour/exploration/visibility.feature` and runs in the kernel-live CLI lane.
+does not broaden this fixed limit. The tool-authoring exploration tests exercise incomplete and unsupported coverage.
 
 For authored inventory inside containers, an appropriate existing Bundle read
-grant includes those authored descendants. The live BDD proves 81 directly
-placed bodies under a graph grant and all 84 under the Bundle grant, without
-changing admission. An authorized operator can grant the world's existing role:
+grant includes those authored descendants. An authorized operator can grant the world's existing role:
 
 ```sh
 sk --live grant --role dm --subject <identity> --extent-kind bundle --extent kavemouth --bundle kavemouth
@@ -185,7 +182,7 @@ sk explore search Candidate --kind entity_definitions --source live
 Use the intended caller's identity and an existing role with the required read
 depth; configuration does not grant authority by itself. This fixes contained
 authored inventory, while runtime references remain unsupported by the current
-projector. The matching live scenarios are in `visibility.feature`.
+projector.
 
 Native command names resolve to their existing schema-derived help, and a help
 flag is handled before invoking a command. These work without a world connection:
@@ -194,27 +191,23 @@ flag is handled before invoking a command. These work without a world connection
 sk help grant
 sk help can-i
 sk session stop --help
-sk dev publish --help
 ```
 
-The installed CLI process scenarios in `configured-world.feature` prove the
-native aliases, grant subcommands and post-verb help with an unreachable world
-configured. Help stays on stderr and leaves stdout empty.
+The CLI tests in `args.test.ts` and `registry-parity.test.ts` cover parsing
+and help. Explicit help prints on stdout without connecting.
 
 Text relevance comes first: an exact mechanism name beats an entity-name prefix.
 Within an equal text relevance tier, broad definition searches show entity
 blueprints before supporting mechanisms. When a single-definition answer offers
 a relationship follow-up, it uses `references` instead of spatial `neighbors`,
 following authored links such as initial capabilities. Continuations from the previous ordering are refused
-as stale; use the printed restart. These journeys are proved in
-`behaviour/exploration/candidate-discovery.feature`.
+as stale; use the printed restart.
 
 An explicit `--kind` selects its collection from the static schema, so
 `sk explore search --kind entities --field name --field kind` needs no
 `--collection instances`. Without either flag, search defaults to places. An
 explicit collection that disagrees with the kind is a usage error, with the
-matching collection named in the response. The real CLI scenarios in
-`behaviour/exploration/reusable-definitions.feature` cover these cases.
+matching collection named in the response.
 
 Instance search totals count matching **rows**, not distinct objects. A complete
 search with matching rows from multiple instance kinds adds `counts_by_kind`; an entity body
@@ -233,8 +226,7 @@ TOON keeps `kind` for the row kind (`entities`) and shows the authored scalar
 as `fields.kind` (`player`, `npc`, or `item`, for example), in lists and details.
 Other scalar names that collide with navigation columns use the same
 `fields.<name>` prefix. JSON keeps its nested `fields` object. A `player` body
-classification alone does not establish a current human player claim. The
-real-CLI regressions are in `behaviour/exploration/reusable-definitions.feature`.
+classification alone does not establish a current human player claim.
 
 To enter an unfamiliar place graph, search by its name:
 
@@ -248,8 +240,7 @@ command. A graph's neighbors include its rooms and stored parent/child graph
 links. Open a chosen room with its detail template, then follow `neighbors` to
 see linked rooms and admitted occupants. Each link names its stored relationship;
 the printed commands carry bundle and source identity. This walk is read-only and
-does not expand the whole world. The graph-to-room-to-occupant journey is proved
-in `behaviour/exploration/find-places.feature`.
+does not expand the whole world.
 
 An incomplete answer with `examined_row_bound` means the source reader reached
 its examination limit. Paging continues over the examined subset. A family with
@@ -257,24 +248,20 @@ its examination limit. Paging continues over the examined subset. A family with
 fixed limits and omits an unchanged retry when all gaps have either reason,
 including mixed answers. Transient or unknown gaps and refusals retain their
 recovery routes; page continuations remain available. The underlying JSON
-projection retains its original recovery metadata. Regression coverage is in
-`src/__tests__/explore-toon.test.ts`,
-`behaviour/exploration/search-ranking.feature` and the small live CLI scenario
-in `behaviour/exploration/visibility.feature` (also run by the existing kernel
-scoped-read CI row).
+projection retains its original recovery metadata. The CLI's `src/__tests__/explore-toon.test.ts` covers the text rendering of incomplete reads.
 
-For adventures and rules in separate packages, configure the local manifest and
-each dependency once. From the checkout root, for Kavemouth:
+For adventures and rules in separate directories, configure the local manifest and
+each dependency once. From your project root:
 
 ```bash
-sk config set --project author.target packages/spellkave-adventure-kavemouth/fixtures/adventure.manifest.toml
+sk config set --project author.target ./adventure/manifest.toml
+sk config set --project author.dependencies.rules ./rules/manifest.toml
 sk explore search --kind place_graphs --limit 20
 sk map-inspect --images off
 ```
 
-This checkout tracks `.spellkave/defaults.toml`, which maps the `srd` and `dm`
-bundles, so the adventure's dependencies resolve with no extra flags. Defaults are
-the lowest layer (flag, then project, then global config, then defaults) and may
+A project can track `.spellkave/defaults.toml` for shared dependency mappings.
+Defaults are the lowest layer (flag, then project, then global config, then defaults) and may
 only set `author.dependencies`, with repository-relative paths; set a project
 mapping with `sk config set --project author.dependencies.<bundle-id> <manifest>`
 to override one. Project paths resolve from the project root, including from subdirectories.
@@ -289,8 +276,7 @@ config file's directory. A relative global `author.target` instead resolves from
 the invocation's working directory, so use an absolute global target for reuse
 across directories. Literal `~`-prefixed dependency paths are rejected; use an
 absolute or appropriately relative path. These settings configure files; connection profiles
-continue to select live worlds. The configure-once behaviour is exercised by
-`packages/spellkave-cli/behaviour/exploration/configured-world.feature`.
+continue to select live worlds. The CLI tests in `applyset-configured-deps.test.ts` cover dependency mappings.
 
 For player-facing places, inspect both graph and node descriptions: a graph
 blurb does not supply a node's arrival prose (`author_place` has separate
@@ -355,8 +341,8 @@ every row against the world's applyset memory (`create`, `configure`,
 `move`, `prune`, `unchanged`; exit `3` on differences), `apply` sends only
 the changed rows in one call and retracts dropped rows only with `--prune`; a placed entity's one `bundle_id:entity_key` retraction covers its authored instance rows (tag rows stay).
 With publisher closure on a played test world, `--prune` of an entity the player touched needs `--force` so the tool can retract world-added rows (a carried item, a claimed seat); without it the apply refuses and lists them. Caller-scoped entity prune refuses even with force because that closure is unavailable. Rows the world holds but the applyset never applied are left alone. Kinds
-without a row identity are counted, not compared. Full rules, refusals and
-limits: this package's `README.md`, "Applyset diff and apply".
+without a row identity are counted, not compared. Use `sk help applyset_diff` and `sk help applyset_apply` for current
+flags and admission details.
 
 4. **Validate** every write and repair from diagnostics, re-running until
    exit `0`:
@@ -481,22 +467,19 @@ two paths resolve it differently.
 **AUTHOR `--live`** — `--profile <name>` supplies url/db/token outright;
 without it the plain env chain (`$SPELLKAVE_URL` / `$SPELLKAVE_DB`) resolves;
 without that, the worktree's **current context** (`sk config use-context
-<name>`, or the `local-<worktree>-<hash>` profile `sk dev up` selects). When
+<name>`). When
 the environment and the context name different worlds the environment wins and
 stderr carries one warning naming both. There is no `--actor` step and no
-last-used-profile fallback: `play-stage` and PLAYER `--profile` never move the
-author target. On both paths an explicit `--profile` beats the ambient env, so
+last-used-profile fallback: PLAYER `--profile` never moves the author target. On both paths an explicit `--profile` beats the ambient env, so
 the same flag never means opposite things. Check the target before a write
 with `sk --format jsonl config view`.
 
 A connected author answer (`sk get`, `sk describe`, `sk can-i`, `sk diff -k`,
 `sk apply -k`, and `sk tool <name> --live`) includes `reads_as_publisher` and
 `connected_identity`. `reads_as_publisher` is true only after the publisher
-subscription has applied. False means `sk get` / `sk describe` return no rows
-(`ok: false`, exit 2) — they do not fall back to `visible_*` or export. Other
-tools keep their reader-cache result and add a note naming `connected_identity`.
-It does not claim the identity is not the publisher. Remedy: `sk config view`.
-As a last resort, set `SPELLKAVE_CONNECT_TOKEN` from the node's `cli.toml`.
+subscription has applied. Without that subscription, `sk get` and `sk describe` can read caller-scoped
+rows and report their coverage. An unavailable reader exits 2. Use
+`sk config view` to check the selected connection.
 
 Instance facts (containment, place, capabilities, equipment, object state) are
 `sk get` / `sk describe`, not operator-only SQL or observability commands.
@@ -507,9 +490,7 @@ Every `--live apply_manifest_delta` is journaled: the applied TOML as
 sha256), failures included; stderr names the file. `SPELLKAVE_LIVE_DELTA_JOURNAL=0`
 turns it off, `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` relocates it.
 
-`sk help` shows the current global-flag surface; this package's own
-`README.md` (shipped alongside this skill file) carries the complete
-flag/env-var reference table.
+`sk help` shows the current global flags and their environment fallbacks.
 
 ## Live-proving a change
 
@@ -523,9 +504,8 @@ case, and confirm the signature is gone. Never author a test that
 re-implements the production logic inline as its own "verification" — that
 pattern has produced false-positive "verified" verdicts before.
 
-When an act (`sk manipulate`, `sk move`) fails or resolves a check, its receipt
-carries `provenance_id` matching the server evaluation record. Query the record
-directly via:
+When a result includes a provenance ID for an evaluation observable by the
+actor, query that record directly:
 
 ```bash
 sk self_states --kind evaluation --provenance-id <id>
@@ -545,12 +525,11 @@ tracing, controlled by `$SPELLKAVE_RUN_EVENTS` (`off|jsonl|otlp|jsonl+otlp`,
 default `jsonl`) — captured at daemon **spawn** time, so changing it needs
 `sk session stop` followed by the next call respawning. `sk session list`
 reports the active mode per daemon, so this is never invisible ambient
-state. This package's `README.md` names every observability env var.
+state. Set `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT` when you use an OTLP export mode.
 
 ---
 
 # Self-contained by design
 
-Everything above holds wherever `sk` runs — this skill file ships packaged
-with the `sk` CLI itself (`sk skill path` prints its own location) so it
-travels with the tool, not just with one repository checkout.
+This guide ships in the CLI corpus. Open it with `sk docs cli/workflows --full`.
+Use `sk skill path` to locate the separate installed skill file.

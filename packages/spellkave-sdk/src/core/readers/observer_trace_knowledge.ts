@@ -11,11 +11,19 @@ import { asNumber, asString, rows } from "./_helpers";
 // NOT to be confused with `visible_trace` (traces.ts), which reads this
 // table server-internally to gate delivery of the (also private) `trace`
 // row itself.
+/**
+ * Include the visible trace-knowledge view to read perceived trace payloads and their
+ * discovery ticks.
+ */
 export const requiredTables: RequiredTables<["visible_observer_trace_knowledge"]> = [
 	"visible_observer_trace_knowledge",
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Stores the payload perceived when an observer first learned a trace.
+ * The trace ID can still be present after the live trace decays.
+ */
 export interface ObserverTraceKnowledgeEntry {
 	observer_entity_id: string;
 	known_trace_id: string;

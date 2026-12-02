@@ -1,6 +1,21 @@
+/**
+ * Selects the kind of vocabulary item to find and the related facts to return in an
+ * explanation.
+ */
 export type ExplainKind = "role" | "binding" | "capability" | "extent-kind" | "place";
+/**
+ * Represents one schema-shaped catalog or live row used to assemble a vocabulary
+ * explanation.
+ */
 export type VocabularyRow = Record<string, unknown>;
+/**
+ * Supplies rows for requested vocabulary tables from files or a live source.
+ */
 export type VocabularyLookup = (kind: string) => VocabularyRow[];
+/**
+ * Lists the tables used to collect definitions, bindings, affordances, and place facts for
+ * vocabulary explanations.
+ */
 export const EXPLAIN_ROW_KINDS = [
 	"role_definitions",
 	"role_aggregations",
@@ -14,6 +29,10 @@ export const EXPLAIN_ROW_KINDS = [
 	"place_seals",
 ] as const;
 
+/**
+ * Supplies caller identity and read scope so live explanations can disclose admitted
+ * binding subjects and place facts.
+ */
 export interface ExplainDisclosure {
 	connectedIdentity?: string;
 	readsAsPublisher?: boolean;
@@ -22,6 +41,10 @@ export interface ExplainDisclosure {
 	identitiesForPresence?: (body: string) => string[];
 }
 
+/**
+ * Returns a definition and any relevant facts allowed by its source, or nearest IDs when
+ * the requested item is absent.
+ */
 export type ExplainAnswer =
 	| { ok: false; kind: ExplainKind; id: string; source: "files" | "live"; nearest_ids: string[] }
 	| {

@@ -9,7 +9,13 @@ export { gitBatchInput, parseGitBatch } from "./git-batch";
 
 /** Paths are package-relative so the same reader works with Git and an in-memory tree. */
 export const LEGACY_SNAPSHOT_PATH = "src/tool-contracts.snapshot.json";
+/**
+ * Locates the split tool and roster snapshot files within the contract package.
+ */
 export const SNAPSHOT_DIRECTORY = "src/tool-contracts.snapshot";
+/**
+ * Locates the index that enumerates the split snapshot's tool files.
+ */
 export const SNAPSHOT_INDEX_PATH = `${SNAPSHOT_DIRECTORY}/index.json`;
 const STORAGE_FORMAT = "spellkave-tool-contracts/snapshot-storage/v1";
 

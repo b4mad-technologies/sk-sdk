@@ -9,6 +9,10 @@ import { asNumber, asString, optNumber, resolveEntityId, rows, tagString } from 
 import { parseTracePayload } from "./trace_payload";
 import { readTraceResponse, type TraceResponse } from "./trace_response";
 
+/**
+ * Include actor location and visible traces together with prompt and metadata rows used to
+ * resolve response links.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_actor_spatial_location",
@@ -32,6 +36,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * One trace with its raw and parsed payload, location, authorship, and timing. Visible
+ * response metadata is included when available.
+ */
 export interface TraceQueryEntry {
 	trace_id: string;
 	kind: string;
@@ -47,12 +55,20 @@ export interface TraceQueryEntry {
 	bundle_id: string;
 }
 
+/**
+ * The actor’s resolved entity and current node together with the visible trace entries
+ * that matched the query.
+ */
 export interface CurrentTraceProjection {
 	actor_entity_id: string;
 	current_node_id: string;
 	entries: TraceQueryEntry[];
 }
 
+/**
+ * Restrict current-node traces by exact kind, kind prefix, inscriber, or visibility.
+ * Multiple supplied filters all apply.
+ */
 export interface ReadCurrentTraceProjectionOptions {
 	kind?: string;
 	kindPrefix?: string;
@@ -60,6 +76,10 @@ export interface ReadCurrentTraceProjectionOptions {
 	visibility?: string;
 }
 
+/**
+ * Read filtered visible traces at the actor’s current node, oldest first. Returns null
+ * when the actor or its visible location is missing.
+ */
 export function readCurrentTraceProjection(
 	db: SnapshotDb,
 	actorId: EntityRef,

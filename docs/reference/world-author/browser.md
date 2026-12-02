@@ -104,6 +104,8 @@ interface DiagnosticSpan {
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Names an operator argument and records the argument shape in the validator's reference.
+
 ```ts
 interface DslArgReference {
     name: string;
@@ -116,6 +118,9 @@ interface DslArgReference {
 ### `DslOperatorReference`
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
+
+Describes an operator's accepted argument shapes, result kind, and authoring form, with
+notes and examples when provided.
 
 ```ts
 interface DslOperatorReference {
@@ -136,6 +141,8 @@ interface DslOperatorReference {
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Holds the validator's operator inventory for expression and frame-write authoring.
+
 ```ts
 interface DslReference {
     operators: DslOperatorReference[];
@@ -147,6 +154,9 @@ interface DslReference {
 ### `GrantInput`
 
 [Source](../../../packages/spellkave-world-author/src/grants-core.ts)
+
+Supplies the role, subject, and scoped extent for grant composition. Optional fields
+provide a bundle, expiry, or description.
 
 ```ts
 interface GrantInput {
@@ -165,6 +175,9 @@ interface GrantInput {
 ### `GrantRow`
 
 [Source](../../../packages/spellkave-world-author/src/grants-core.ts)
+
+Represents a role binding that can be rendered into a manifest delta, including its
+subject, extent, expiration, and optional handover note.
 
 ```ts
 interface GrantRow {
@@ -186,6 +199,9 @@ interface GrantRow {
 
 [Source](../../../packages/spellkave-world-author/src/lint.ts)
 
+Reports a non-fatal authoring warning for a row, with the originating rule and owning
+bundle when available.
+
 ```ts
 interface LintFinding {
     rule: LintRule;
@@ -204,6 +220,9 @@ interface LintFinding {
 
 [Source](../../../packages/spellkave-world-author/src/lint.ts)
 
+Identifies the lint check that emitted a warning so consumers can group and filter
+findings.
+
 ```ts
 type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-capability" | "spell-delimiter-drift" | "tag-repetition" | "dead-target-capability" | "dangling-ref-tag" | "ambiguous-ref-tag" | "duplicate-exit-label";
 ```
@@ -213,6 +232,9 @@ type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-c
 ### `ManifestInspection`
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
+
+The parsed manifest and its inspection summary, so callers can use either the original
+rows or the counts and reference inventory.
 
 ```ts
 interface ManifestInspection {
@@ -227,6 +249,8 @@ interface ManifestInspection {
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Holds the parsed manifest JSON schema as an object keyed by JSON Schema properties.
+
 ```ts
 type ManifestSchema = Record<string, unknown>;
 ```
@@ -236,6 +260,9 @@ type ManifestSchema = Record<string, unknown>;
 ### `ManifestSummary`
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
+
+Bundle IDs and row counts grouped by field, plus string IDs, keys, and references
+discovered on their rows. The reference inventory is based on field names.
 
 ```ts
 interface ManifestSummary {
@@ -251,6 +278,9 @@ interface ManifestSummary {
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
 
+Builds one role binding in the browser authoring compiler from the requested role,
+subject, extent, and current binding context.
+
 ```ts
 const composeGrant: (...args: Parameters<typeof composeGrantWith> extends [unknown, ...infer T] ? T : never) => import("./grants-core").GrantRow;
 ```
@@ -260,6 +290,9 @@ const composeGrant: (...args: Parameters<typeof composeGrantWith> extends [unkno
 ### `grantDelta`
 
 [Source](../../../packages/spellkave-world-author/src/tooling.browser.ts)
+
+Renders a manifest delta for browser-authored role-binding additions and revocations,
+optionally scoped to a world instance.
 
 ```ts
 const grantDelta: (...args: Parameters<typeof grantDeltaWith> extends [unknown, ...infer T] ? T : never) => string;

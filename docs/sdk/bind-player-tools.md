@@ -2,13 +2,13 @@
 
 Browser-safe canonical execution for the PLAYER tool roster and the DM extension. The package owns tool bodies and projections; hosts supply an SDK-backed context and optional capabilities through `@spellkave/tool-contracts/runtime`.
 
-- [Player and DM tool reference](../../reference/player-tools.md) lists the tools by role and links their parameter schemas.
-- [`player-scoped-map-view.md`](../../maintainers/player-scoped-map-view.md) records the player-visible map contract.
+- [Player and DM tool reference](../reference/player-tools.md) lists the tools by role and links their parameter schemas.
+- [`player-scoped-map-view.md`](../maintainers/player-scoped-map-view.md) records the player-visible map contract.
 - Node hosts compose the same tools through `@spellkave/session/player-tools`.
 
 ## Portable product guidance
 
-The package owns [player-loop.md](player-loop.md), projected through the
+The package owns [player-loop.md](../guides/player-and-npc/player-loop.md), projected through the
 shared corpus as `player/workflows`. Retrieve it with `sk docs player/workflows`
 or `spellkave_docs` using that `doc` ID when the adapter offers public help.
 The guide describes established gameplay tools; role presence and privileged DM
@@ -59,7 +59,7 @@ callback itself was delayed by load.
 Tests inject `replyClock` with `now()` and `schedule(callback, delayMs)`, where
 `schedule` returns a cancellation function. This controls only the reply window;
 SDK/network timers remain real. Deterministic boundary and delivery proofs live
-in `src/__tests__/reply-window.test.ts` and the Session package's
+in `src/player/__tests__/reply-window.test.ts` and the Session package's
 `src/player-tools/__tests__/act-affordance-communicate-reply.test.ts`.
 
 ## Unconfirmed outcomes
@@ -78,6 +78,4 @@ omits optional completion metadata when completion is unknown. Rollout and
 rollback require only the consuming tool host, with no module publish or world
 state migration.
 
-Tool-player accesses worlds through the SDK. It declares SpacetimeDB directly
-so TypeScript can name types inherited through the SDK in the public tool
-definition declarations.
+The session player tools access worlds through the SDK.

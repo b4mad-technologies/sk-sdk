@@ -1,3 +1,5 @@
+import { tilesResource, worldTilesPathPattern } from "./program-routes.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 /**
  * MVT tiles + TileJSON + backdrops.json + MapLibre style + asset/font routes
  * under `/w/<slug>/…` (ADR-0123 D-2 sidecar, bead sk-adr8.14).
@@ -22,10 +24,10 @@ import {
 
 import type { TilesModelStore } from "./osm-model.ts";
 
-/** `/w/<slug>/…` path parser. */
-const WORLD_PATH =
-	/^\/w\/([a-z][a-z0-9-]{0,63})(?:\/(tiles\.json|backdrops\.json|style\.json|satellite\.pmtiles|maps-demo|tiles\/(\d+)\/(\d+)\/(\d+)\.(?:pbf|mvt)|assets\/(.+)|fonts\/(.+)))?$/;
-
+/**
+ * Represents a recognized map route with its world slug and any tile coordinates or static
+ * asset path.
+ */
 export type WorldTilesPath =
 	| { kind: "root"; slug: string }
 	| { kind: "tiles_json"; slug: string }
@@ -37,6 +39,10 @@ export type WorldTilesPath =
 	| { kind: "asset"; slug: string; assetPath: string }
 	| { kind: "font"; slug: string; fontPath: string };
 
+/**
+ * Recognizes supported world tile and asset paths and extracts their parameters. Returns
+ * null for unmatched paths or unsupported tile coordinates.
+ */
 export function parseWorldTilesPath(pathname: string): WorldTilesPath | null {
 	// Decode %20 etc. so asset/font paths with spaces match after Request URL round-trips.
 	let decoded = pathname;
@@ -45,16 +51,16 @@ export function parseWorldTilesPath(pathname: string): WorldTilesPath | null {
 	} catch {
 		/* keep raw */
 	}
-	const match = WORLD_PATH.exec(decoded);
+	const match = worldTilesPathPattern.exec(decoded);
 	if (!match) return null;
 	const slug = match[1]!;
 	const rest = match[2];
 	if (rest === undefined) return { kind: "root", slug };
-	if (rest === "tiles.json") return { kind: "tiles_json", slug };
-	if (rest === "backdrops.json") return { kind: "backdrops", slug };
-	if (rest === "style.json") return { kind: "style", slug };
-	if (rest === "satellite.pmtiles") return { kind: "satellite", slug };
-	if (rest === "maps-demo") return { kind: "maps_demo", slug };
+	if (rest === tilesResource.tileJson) return { kind: "tiles_json", slug };
+	if (rest === tilesResource.backdrops) return { kind: "backdrops", slug };
+	if (rest === tilesResource.style) return { kind: "style", slug };
+	if (rest === tilesResource.satellite) return { kind: "satellite", slug };
+	if (rest === tilesResource.demo) return { kind: "maps_demo", slug };
 	if (match[3] !== undefined && match[4] !== undefined && match[5] !== undefined) {
 		const z = Number(match[3]);
 		const x = Number(match[4]);
@@ -83,6 +89,9 @@ export function openTilesCorsHeaders(request: Request): Record<string, string> {
 	return headers;
 }
 
+/**
+ * Returns the empty, non-cacheable response for a map route CORS preflight.
+ */
 export function tilesPreflightResponse(request: Request): Response {
 	return new Response(null, {
 		status: 204,
@@ -143,6 +152,10 @@ export function resolveWorldAsset(
 	return resolveAssetOnDisk(assetModule, assetPath, overlayRoot);
 }
 
+/**
+ * Splits an asset URL suffix into its module and relative asset path. Returns null when
+ * either part is missing.
+ */
 export function parseAssetUrlPath(assetPath: string): { module: string; path: string } | null {
 	const parts = assetPath.split("/").filter((p) => p !== "");
 	if (parts.length < 2) return null;
@@ -223,6 +236,10 @@ export {
 	validateMapLibreStyle,
 } from "@spellkave/world-map/tiles";
 
+/**
+ * Supplies admitted world slugs, tile cache loading, local assets, and the optional public
+ * origin used when constructing map links.
+ */
 export interface WorldTilesHandlerOptions {
 	store: TilesModelStore;
 	/** Resolve / refresh cache for a catalog slug. */
@@ -252,7 +269,7 @@ function packageDir(): string {
 
 /** Loaded-bundle art overlay (`SPELLKAVE_MCP_WORLD_ASSETS_ROOT/<slug>/`). */
 export function defaultWorldAssetsRoot(): string | undefined {
-	const fromEnv = process.env.SPELLKAVE_MCP_WORLD_ASSETS_ROOT?.trim();
+	const fromEnv = process.env[gatewayEnvironment.worldAssets.name]?.trim();
 	return fromEnv === undefined || fromEnv === "" ? undefined : fromEnv;
 }
 
@@ -373,14 +390,24 @@ async function serveSatelliteArchive(request: Request, path: string): Promise<Re
 	return withCors(request, { status: 206, headers }, body);
 }
 
+/**
+ * Returns the package-relative directory used for map font assets by default.
+ */
 export function defaultFontsRoot(): string {
 	return resolve(packageDir(), "static/fonts");
 }
 
+/**
+ * Returns the package's bundled map demonstration HTML path.
+ */
 export function defaultMapsDemoPath(): string {
 	return resolve(packageDir(), "static/maps-demo.html");
 }
 
+/**
+ * Serves map metadata, tiles, and static assets for a recognized world route. Returns HTTP
+ * errors for unknown slugs, unsupported methods, and unavailable resources.
+ */
 export async function handleWorldTilesRequest(
 	request: Request,
 	parsed: WorldTilesPath,

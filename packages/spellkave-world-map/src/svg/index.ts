@@ -84,6 +84,10 @@ export type SpatialTerminalMode = "utf8" | "ascii" | "braille";
  */
 export type SpatialArtifact = "svg" | "utf8" | "ascii" | "braille";
 
+/**
+ * Returns the projected model, textual inventory, and requested render artifacts.
+ * Uncomputed render variants are null.
+ */
 export interface SpatialGraphView {
 	model: SpatialGraphModel;
 	svg: string | null;
@@ -100,6 +104,10 @@ export interface SpatialGraphView {
 	hasLayout: boolean;
 }
 
+/**
+ * Selects the map slice, renderer options, and which terminal artifact to present as the
+ * primary output.
+ */
 export type BuildSpatialGraphViewOptions = SpatialViewOptions &
 	RenderSvgOptions &
 	RenderAsciiOptions &
@@ -274,6 +282,10 @@ export interface SpatialGraphSvgView {
 	hasLayout: boolean;
 }
 
+/**
+ * Combines graph, slice, and layout choices with SVG presentation settings for the browser
+ * map view.
+ */
 export type BuildSpatialGraphSvgViewOptions = SpatialViewOptions & RenderSvgOptions;
 
 /**

@@ -32,6 +32,8 @@ Entry point: `packages/spellkave-tool-contracts/src/contract-guard.ts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
+Identifies the format of files recording accepted compatibility changes.
+
 ```ts
 const ACKNOWLEDGEMENTS_FORMAT = "spellkave-tool-contracts/breaking-change-acknowledgements/v1";
 ```
@@ -41,6 +43,8 @@ const ACKNOWLEDGEMENTS_FORMAT = "spellkave-tool-contracts/breaking-change-acknow
 ### `AcknowledgementsFile`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Stores the format and the specific contract changes accepted by the maintainer.
 
 ```ts
 interface AcknowledgementsFile {
@@ -54,6 +58,9 @@ interface AcknowledgementsFile {
 ### `BreakingChange`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Records the tool and field of an incompatible change with values before and after the
+edit.
 
 ```ts
 interface BreakingChange {
@@ -70,6 +77,9 @@ interface BreakingChange {
 ### `BreakingChangeAcknowledgement`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Records approval for an exact tool, field, and old and new value, including its reason
+and time.
 
 ```ts
 interface BreakingChangeAcknowledgement {
@@ -111,6 +121,9 @@ const CONTRACT_SNAPSHOT_FORMAT = "spellkave-tool-contracts/contract-snapshot/v1"
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
+Stores the format version, serialized tool contracts, and ordered rosters compared by
+the compatibility checker.
+
 ```ts
 interface ContractSnapshotFile {
     format: typeof CONTRACT_SNAPSHOT_FORMAT;
@@ -124,6 +137,9 @@ interface ContractSnapshotFile {
 ### `SerialisedContract`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Carries the metadata and JSON Schema fields stored for one tool in the compatibility
+snapshot.
 
 ```ts
 interface SerialisedContract {
@@ -159,6 +175,9 @@ type SerialisedSchema = Record<string, unknown>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
+Serializes contracts in order and copies each role roster to produce the compatibility
+snapshot.
+
 ```ts
 function captureSnapshot(contracts: readonly {
     name: string;
@@ -178,6 +197,9 @@ function captureSnapshot(contracts: readonly {
 ### `compareSchemaNode`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Compares a pair of parameter schema nodes and appends incompatible changes at the given
+path. Descends into compatible object and array shapes.
 
 ```ts
 function compareSchemaNode(tool: string, path: string, previous: Record<string, unknown>, current: Record<string, unknown>, changes: BreakingChange[]): void;
@@ -201,6 +223,9 @@ function computeBreakingChanges(previous: ContractSnapshotFile | null, current: 
 ### `formatBreakingChange`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Formats an incompatible change with the affected tool and field and their values before
+and after the change.
 
 ```ts
 function formatBreakingChange(change: BreakingChange): string;
@@ -247,6 +272,8 @@ function unacknowledgedBreakingChanges(changes: readonly BreakingChange[], ackno
 ### `unknownContractFields`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
+
+Returns any top-level contract keys that the snapshot serializer does not recognize.
 
 ```ts
 function unknownContractFields(contract: object): string[];

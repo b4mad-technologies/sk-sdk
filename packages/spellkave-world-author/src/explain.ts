@@ -22,6 +22,10 @@ export function bootstrapVocabularyRows(kind: string): VocabularyRow[] {
 	return Array.isArray(value) ? (value as VocabularyRow[]) : [];
 }
 
+/**
+ * Returns the capabilities for a role after merging role definition and aggregation rows
+ * using the validator.
+ */
 export function mergedRoleCapabilityIds(roleId: string, lookup: VocabularyLookup): string[] {
 	return JSON.parse(
 		merged_role_capability_ids_json(
@@ -32,6 +36,10 @@ export function mergedRoleCapabilityIds(roleId: string, lookup: VocabularyLookup
 	);
 }
 
+/**
+ * Explains a vocabulary item using the provided file or live lookup and disclosure
+ * context. An absent item returns a failed result with nearby IDs.
+ */
 export function explainVocabulary(
 	kind: ExplainKind,
 	id: string,

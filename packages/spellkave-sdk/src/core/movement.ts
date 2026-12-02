@@ -11,6 +11,10 @@
 
 import type { ResolvedActor } from "./actor";
 
+/**
+ * A directed route in the current movement graph, with the string edge identifier and its
+ * source and destination nodes.
+ */
 export interface PlaceEdgeRow {
 	/** Stringified `edge_id`. The generated table column is `u64`, but
 	 * `r_move` accepts a string `edgeId` in its reducer schema. We carry the
@@ -21,15 +25,25 @@ export interface PlaceEdgeRow {
 	to_node_id: string;
 }
 
+/**
+ * Minimal node projection used to verify that an edge’s destination still exists.
+ */
 export interface PlaceNodeRow {
 	node_id: string;
 }
 
+/**
+ * Supplies current edges and nodes for adjacency checks and move validation.
+ */
 export interface LiveMovementReader {
 	edges(): Iterable<PlaceEdgeRow>;
 	nodes(): Iterable<PlaceNodeRow>;
 }
 
+/**
+ * Concrete movement arguments derived after validating an edge against the actor’s current
+ * node and the live graph.
+ */
 export interface MoveCall {
 	actor_id: string;
 	from_node: string;

@@ -9,6 +9,10 @@ import { asString, resolveEntityId, rows } from "./_helpers";
 import { readRecentChannelSpends } from "./action_economy_events";
 import { isDirectlyControlled } from "./self";
 
+/**
+ * Include current channel spend and recent charge events when subscribing for a body’s
+ * spend history.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_economy_channel_spend",
@@ -28,12 +32,20 @@ registerReaderManifest({ requiredTables });
 
 const RECENT_EVENT_SCAN_CAP = 2_000;
 
+/**
+ * The newest matching charge in a channel’s current window, with the amount spent and the
+ * remaining budget after that charge.
+ */
 export interface CompactSelfEconomyLastSpend {
 	event_id: string;
 	cost_ms: string;
 	remaining_ms: string;
 }
 
+/**
+ * The actor’s accumulated spend in one current window and, when available, the latest
+ * matching charge event.
+ */
 export interface CompactSelfEconomySpend {
 	channel_id: string;
 	/** Cumulative fiction-ms spent from this channel in `window_start_ms`

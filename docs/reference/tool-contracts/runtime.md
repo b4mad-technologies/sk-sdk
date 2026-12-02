@@ -129,6 +129,9 @@ type ActPlayerResult = {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a watched advancement action that has become available to the observing actor.
+Carries its authored display name for presentation.
+
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -173,6 +176,9 @@ interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract, "para
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a condition the observing actor applied to or removed from a target.
+Includes the affected condition and the target’s display name.
+
 ```ts
 interface DealtConditionEvent {
     kind: "dealt_condition";
@@ -189,6 +195,8 @@ interface DealtConditionEvent {
 ### `DealtHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a resource loss the observing actor dealt to a target, with the amount and the target’s display name.
 
 ```ts
 interface DealtHitEvent {
@@ -228,6 +236,9 @@ type DeltaDomain = "scene" | "affordance" | "inventory" | "trace";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Advances the observation cursor and returns changes attributable to the current receipt,
+or null when none can be reported.
+
 ```ts
 interface DeltaTracker {
     diffAndAdvance(options?: DiffAndAdvanceOptions): WorldDeltas | null;
@@ -239,6 +250,9 @@ interface DeltaTracker {
 ### `DiffAndAdvanceOptions`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Controls whether an observation is attributable to the current receipt and whether to
+omit scene removals implied by the receipt's own movement.
 
 ```ts
 interface DiffAndAdvanceOptions {
@@ -257,6 +271,9 @@ interface DiffAndAdvanceOptions {
 ### `DomainDeltaNote`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Reports a bounded list of additions and removals from one world domain and counts
+omitted changes.
 
 ```ts
 interface DomainDeltaNote {
@@ -323,6 +340,9 @@ interface NodeMapPort extends RasterOutputPort {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
 
+Holds the optional Node host ports that tools can request when binding filesystem, map,
+or telemetry operations.
+
 ```ts
 interface NodeToolCapabilities {
     node?: NodeToolCapability;
@@ -374,6 +394,9 @@ interface RasterOutputPort {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports the opening or closing of a visible reaction or intervention window.
+Identifies the pending opportunity and the action and actor that originated it.
+
 ```ts
 interface ReactionWindowEvent {
     kind: "reaction_window";
@@ -393,6 +416,9 @@ interface ReactionWindowEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a condition applied to or removed from the observing actor.
+The source can be null when the event supplies no source entity.
+
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -408,6 +434,9 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a loss from the observing actor’s own resource pool.
+Attacker identity may be unavailable, and a name is included only when the producer resolves it.
 
 ```ts
 interface SelfHitEvent {
@@ -456,6 +485,9 @@ interface SelfResourceSpentEvent {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Reports a self-state value and its prior value, which is null when it was previously
+absent.
+
 ```ts
 interface SelfStateDelta {
     state_id: string;
@@ -495,6 +527,8 @@ interface SessionLifecycleEvent {
 ### `SpeechHeardEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Delivers the text of a newly perceived speech trace with the names the observer can resolve and any visible response history.
 
 ```ts
 interface SpeechHeardEvent {
@@ -564,6 +598,8 @@ const TOOL_CAPABILITY_UNAVAILABLE = "tool_capability_unavailable";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
 
+Describes one invalid input location and validation message in a tool argument error.
+
 ```ts
 interface ToolArgumentIssue {
     path: string;
@@ -592,6 +628,8 @@ class ToolArgumentValidationError extends Error {
 ### `ToolCapabilityUnavailableError`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+
+Identifies a tool and a required capability the selected host does not supply.
 
 ```ts
 class ToolCapabilityUnavailableError extends Error {
@@ -646,6 +684,9 @@ interface ToolExecutionDefinition<TContext, P extends TSchema, TResult, TCapabil
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
 
+Provides the tool contract, host context, capabilities, and call identity to a result
+hook.
+
 ```ts
 interface ToolResultInvocation<TContext, TCapabilities> {
     contract: ToolContract;
@@ -661,6 +702,8 @@ interface ToolResultInvocation<TContext, TCapabilities> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
 
+Accepts a named event with structured payload from a nested tool operation.
+
 ```ts
 interface ToolRunEmitter {
     emit(kind: string, payload: Record<string, unknown>): void;
@@ -672,6 +715,9 @@ interface ToolRunEmitter {
 ### `ToolRuntimeComposition`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+
+Supplies the definitions and host ports for composing tools under a role preset or
+current live authority.
 
 ```ts
 interface ToolRuntimeComposition<TContext, TCapabilities extends object> {
@@ -692,6 +738,9 @@ interface ToolRuntimeComposition<TContext, TCapabilities extends object> {
 ### `ToolRuntimePorts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+
+Supplies the host context and capabilities used when binding a single tool, with
+optional post-execution observation and validation settings.
 
 ```ts
 interface ToolRuntimePorts<TContext, TCapabilities extends object, TResult> {
@@ -718,6 +767,8 @@ interface ToolRuntimePorts<TContext, TCapabilities extends object, TResult> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
 
+Supplies the emitter factory a host provides to tools that record execution telemetry.
+
 ```ts
 interface ToolTelemetryPort {
     createRunEmitter(input: Record<string, unknown>): ToolRunEmitter;
@@ -729,6 +780,9 @@ interface ToolTelemetryPort {
 ### `TurnTransitionEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports the actor whose turn became current in a visible session.
+The previous actor is null when no previous turn was observed.
 
 ```ts
 interface TurnTransitionEvent {
@@ -746,6 +800,8 @@ interface TurnTransitionEvent {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Renders a structured world delta into the content format used by the host.
+
 ```ts
 interface WorldDeltaContentPort<TContent> {
     contentFor(deltas: WorldDeltas): TContent;
@@ -757,6 +813,9 @@ interface WorldDeltaContentPort<TContent> {
 ### `WorldDeltaItem`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Pairs an observed item's stable semantic fingerprint with the display name used in a
+delta summary.
 
 ```ts
 interface WorldDeltaItem {
@@ -789,6 +848,9 @@ interface WorldDeltaProjection {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Pairs a world delta tracker with the host's content renderer for attaching observed
+changes to tool results.
+
 ```ts
 interface WorldDeltaResultCoordinator<TContent> extends WorldDeltaContentPort<TContent> {
     tracker: DeltaTracker;
@@ -815,6 +877,9 @@ interface WorldDeltaSource {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Carries the attributable changes observed in world and self-state domains for one tool
+receipt.
+
 ```ts
 interface WorldDeltas {
     scene?: DomainDeltaNote;
@@ -831,6 +896,8 @@ interface WorldDeltas {
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Discriminated union of observed world consequences and cues shared by event producers and clients.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -964,6 +1031,8 @@ interface WorldProjectionPort<TSession, TProjection> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Records one visible self-state value in the form compared by the delta tracker.
+
 ```ts
 interface WorldSelfStateProjection {
     state_id: string;
@@ -990,6 +1059,8 @@ interface WorldSessionPort<TSession> {
 ### `XpGainedEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports an increase in the observing actor’s experience, with the resulting total when available.
 
 ```ts
 interface XpGainedEvent {
@@ -1034,6 +1105,9 @@ function bindTool<TContext, P extends TSchema, TResult, TCapabilities extends ob
 ### `classifyActResult`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
+
+Classify a player tool envelope from its structured receipt and observation fields.
+Returns an undescribable result when the envelope lacks enough information to classify the outcome.
 
 ```ts
 function classifyActResult(input: unknown): ActPlayerResult;
@@ -1103,6 +1177,9 @@ function createWorldDeltaTracker(source: WorldDeltaSource): DeltaTracker;
 
 [Source](../../../packages/spellkave-world-events/src/fanout.ts)
 
+Wrap one event cursor with a display stream and a claimable queue.
+Display can drain observed events even after a tool has claimed them, while the leftover drain returns only unclaimed events.
+
 ```ts
 function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout;
 ```
@@ -1126,6 +1203,9 @@ function defineTool<TContext, P extends TSchema, TResult, TCapabilities extends 
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Match a same-tick event to a player action for consequence collection.
+Requires explicit attribution for dealt hits and conditions and for openings, while self resource spends and XP gains already belong to the actor’s observation.
+
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
 ```
@@ -1135,6 +1215,9 @@ function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number)
 ### `renderActResultLine`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
+
+Render a classified act result as player-facing text.
+Uses a fallback line when the result carries no displayable observation, response, or applicable refusal message.
 
 ```ts
 function renderActResultLine(result: ActPlayerResult): string;
@@ -1174,6 +1257,9 @@ function shapeConsequences<TResult extends object>(result: TResult, port: WorldE
 ### `truncateSceneNodePathPrefix`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Removes the leading path component from a destination if it matches the current node's
+leading component. Returns the destination unchanged when the prefixes differ.
 
 ```ts
 function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): string;

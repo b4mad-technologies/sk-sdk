@@ -7,6 +7,10 @@ import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import type { BackdropEntry } from "../model.ts";
 import { backdropsOf, vectorLayerFields, type WorldTilesCache } from "./layers.ts";
 
+/**
+ * Builds TileJSON for a world cache, including XYZ URL templates, geographic bounds,
+ * attribution, and the vector layer catalogue.
+ */
 export function buildTileJson(cache: WorldTilesCache, baseUrl: string): Record<string, unknown> {
 	const tilesBase = `${baseUrl.replace(/\/$/, "")}/w/${cache.slug}`;
 	const licenses = [
@@ -41,6 +45,10 @@ export function buildTileJson(cache: WorldTilesCache, baseUrl: string): Record<s
 	};
 }
 
+/**
+ * Returns backdrop copies with public asset URLs resolved against the given origin and
+ * world slug.
+ */
 export function resolveBackdropUrls(
 	backdrops: readonly BackdropEntry[],
 	baseUrl: string,

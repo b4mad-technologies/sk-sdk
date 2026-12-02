@@ -44,6 +44,10 @@ import {
 } from "./dialogue_prompt_presentation";
 import { responseSlotFields } from "./trace_response";
 
+/**
+ * Include caller-visible action, target, participant, and prompt facts with the public
+ * catalogs used to present the manipulation context.
+ */
 export const requiredTables: RequiredTables<
 	[
 		"visible_manipulation_context",
@@ -89,6 +93,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An authored action’s syntax and public presentation, including its scope, templates, and
+ * optional defaults for drafting an attempt.
+ */
 export interface ManipulationActionDescriptor {
 	action_id: string;
 	display_name: string;
@@ -182,6 +190,11 @@ export interface ManipulationPrompt {
 	presentation?: DialoguePromptPresentation;
 }
 
+/**
+ * The caller’s current manipulation facts, including action syntax, independently observed
+ * targets, and participant options. An unavailable context is distinct from a ready
+ * context with no entries.
+ */
 export type ManipulationContext =
 	| { status: "unavailable" }
 	| {

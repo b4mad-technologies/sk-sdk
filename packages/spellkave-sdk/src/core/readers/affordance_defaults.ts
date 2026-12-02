@@ -7,11 +7,18 @@ import { asString } from "./_helpers";
 import type { AffordanceInputSchema } from "./affordance_input";
 import { readMetadataAttachmentRows } from "./metadata_rows";
 
+/**
+ * Include the metadata attachment views when subscribing for authored draft defaults.
+ */
 export const requiredTables: RequiredTables<
 	["public_metadata_attachment", "visible_metadata_attachment"]
 > = ["public_metadata_attachment", "visible_metadata_attachment"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Public metadata namespace consumed when resolving author-supplied target and input
+ * defaults for an affordance.
+ */
 export const AFFORDANCE_DEFAULTS_NAMESPACE = "ui.affordance_defaults";
 const PUBLIC_AUDIENCE = "public";
 const AFFORDANCE_TEMPLATE_TARGET_KIND = "affordance_template";

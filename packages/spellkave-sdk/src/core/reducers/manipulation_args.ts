@@ -37,6 +37,11 @@ export const MANIPULATION_ARGS_WIRE_KEYS: readonly string[] = [
 	"dispatch_context",
 ];
 
+/**
+ * Convert a JSON object into generated manipulation arguments, accepting supported wire
+ * field spellings and preserving integer IDs. Throws on invalid JSON and malformed values
+ * that fail transport conversion.
+ */
 export function manipulationArgsFromJson(argsJson: string): ManipulationArgsArg {
 	const raw = parseObject(argsJson);
 	return {
@@ -78,6 +83,10 @@ export function manipulationArgsFromJson(argsJson: string): ManipulationArgsArg 
 	} as ManipulationArgsArg;
 }
 
+/**
+ * Produce the generated argument payload for an action with no caller-supplied
+ * manipulation inputs.
+ */
 export function emptyManipulationArgs(): ManipulationArgsArg {
 	return manipulationArgsFromJson("{}");
 }

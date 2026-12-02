@@ -12,6 +12,10 @@ export const requiredTables: RequiredTables<
 > = ["entity", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Cached entity details including quantity and ownership, with IDs represented as strings.
+ * The authored key may be absent from the caller’s visible mapping.
+ */
 export interface BundleEntityRow {
 	entity_id: string;
 	entity_key: string | null;
@@ -23,8 +27,13 @@ export interface BundleEntityRow {
 	owned_by_entity_id: string;
 }
 
+/** The entity row returned by the item reader after checking the row’s kind. */
 export type BundleItemRow = BundleEntityRow & { kind: "item" };
 
+/**
+ * Resolve an entity reference against the snapshot and return the matching cached entity, including its authored key when visible.
+ * Returns null when the reference or row is missing.
+ */
 export function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRow | null {
 	const entityId = resolveEntityId(db, entityKey);
 	const entityRows = rows<EntityRow>(db, "entity");
@@ -33,6 +42,10 @@ export function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRo
 	return entity ? toEntityRow(db, entity, entityKey) : null;
 }
 
+/**
+ * Look up an entity by reference and return it only when its cached row is an item.
+ * Returns null for a missing entity or another entity kind.
+ */
 export function readItem(db: SnapshotDb, itemKey: EntityRef): BundleItemRow | null {
 	const entity = readEntity(db, itemKey);
 	return entity?.kind === "item" ? (entity as BundleItemRow) : null;

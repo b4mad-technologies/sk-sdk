@@ -26,6 +26,10 @@ export type * from "./npc-dm-types.ts";
 
 type Row = Record<string, unknown>;
 
+/**
+ * Supplies the DM bundle and body, authority declarations, quest catalog, presentation,
+ * duty configuration, and reference locators used to derive a publication.
+ */
 export interface NpcDmSource {
 	schema_version: number;
 	bundle_id: string;
@@ -37,10 +41,17 @@ export interface NpcDmSource {
 	duties: DmDutySource;
 	reference_locators: DmLocatorReferenceLocators;
 }
+/**
+ * Identifies the catalog namespace and reader binding exposed by the compiled artifact.
+ */
 export interface NpcDmLocator {
 	catalog_namespace: string;
 	reader_binding_id: string;
 }
+/**
+ * Describes which principal or body reads a published document and provides the target,
+ * capability, and hashes needed to locate and verify it.
+ */
 export interface NpcDmReadGrant {
 	socket_role: "principal" | "body";
 	target_kind: "bundle" | "entity";
@@ -50,6 +61,9 @@ export interface NpcDmReadGrant {
 	content_hash: string;
 	publication_id: string;
 }
+/**
+ * Stores one compiled DM document as a canonical JSON payload on its bundle or body.
+ */
 export interface NpcDmMetadataAttachment {
 	bundle_id: string;
 	target_kind: "entity" | "bundle";
@@ -58,6 +72,10 @@ export interface NpcDmMetadataAttachment {
 	payload_json: string;
 	source: "manifest";
 }
+/**
+ * Contains the compiler-derived namespaces, document attachments, and narrow read
+ * authority rows for a DM publication.
+ */
 export interface NpcDmManifest {
 	schema_version: "1.0.0";
 	capability_definitions: {
@@ -101,6 +119,10 @@ export interface NpcDmManifest {
 	}[];
 	metadata_attachments: NpcDmMetadataAttachment[];
 }
+/**
+ * Contains the canonical source and its rederived manifest, authority plan, locator, and
+ * read grants. Parsing checks these against the artifact digest and source.
+ */
 export interface NpcDmArtifact {
 	schema_version: 1;
 	npc_kind: "dm";

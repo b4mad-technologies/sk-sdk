@@ -16,11 +16,25 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 /** Successful validations are cached this long (ms), keyed by key hash. */
 export const API_KEY_VALIDATION_CACHE_TTL_MS = 60_000;
 
+/**
+ * Identifies the provider endpoint called by the user API key validator.
+ */
 export const WORKOS_API_KEYS_VALIDATIONS_PATH = "/api_keys/validations";
+/**
+ * Selects the WorkOS API origin when the caller provides no override.
+ */
 export const DEFAULT_WORKOS_API_BASE_URL = "https://api.workos.com";
 
+/**
+ * Distinguishes successful authentication, invalid keys, unsupported owners, disabled
+ * configuration, and unavailable validation.
+ */
 export type ApiKeyAuthOutcome = "ok" | "invalid" | "disabled" | "network_error" | "rejected_owner";
 
+/**
+ * Carries a failed validation outcome and its HTTP status so callers can distinguish
+ * rejected credentials from provider outages.
+ */
 export class ApiKeyAuthError extends Error {
 	readonly outcome: Exclude<ApiKeyAuthOutcome, "ok">;
 	readonly httpStatus: 401 | 503;
@@ -33,12 +47,18 @@ export class ApiKeyAuthError extends Error {
 	}
 }
 
+/**
+ * Represents the provider's key owner record; validation requires a user owner with an ID.
+ */
 export interface WorkOsApiKeyOwner {
 	type: string;
 	id: string;
 	organization_id?: string;
 }
 
+/**
+ * Describes the key record from which validation reads the owner, permissions, and key ID.
+ */
 export interface WorkOsApiKeyObject {
 	object?: string;
 	id?: string;
@@ -48,11 +68,18 @@ export interface WorkOsApiKeyObject {
 	obfuscated_value?: string;
 }
 
+/**
+ * Carries the provider's validation result. A null key indicates a rejected credential.
+ */
 export interface WorkOsValidateApiKeyResponse {
 	api_key: WorkOsApiKeyObject | null;
 	agent_registration_id?: string | null;
 }
 
+/**
+ * Returns the validated user's subject and permission list, with the key ID when the
+ * provider supplies it.
+ */
 export interface ApiKeyValidationResult {
 	subject: string;
 	permissions: string[];
@@ -60,6 +87,10 @@ export interface ApiKeyValidationResult {
 	ownerType: string;
 }
 
+/**
+ * Supplies the provider credentials and optional service, clock, and cache overrides for
+ * validating user keys.
+ */
 export interface ApiKeyValidatorOptions {
 	/** Server-side WorkOS API key (sk_…). Absent/empty → feature disabled. */
 	workosApiKey?: string;
@@ -73,6 +104,10 @@ export interface ApiKeyValidatorOptions {
 	cacheTtlMs?: number;
 }
 
+/**
+ * Reports whether provider-backed key validation is configured and exposes an operation
+ * that resolves a valid user key to its subject and permissions.
+ */
 export interface ApiKeyValidator {
 	/** True when WORKOS_API_KEY is configured. */
 	readonly enabled: boolean;
@@ -125,6 +160,11 @@ export function extractBearerToken(request: Request): string | undefined {
 	return token === "" ? undefined : token;
 }
 
+/**
+ * Creates a validator for account API keys and caches successful provider lookups for the
+ * configured interval. Validation rejects invalid credentials, unsupported owners, and
+ * unavailable provider calls.
+ */
 export function createApiKeyValidator(options: ApiKeyValidatorOptions = {}): ApiKeyValidator {
 	const workosApiKey = options.workosApiKey?.trim() ?? "";
 	const enabled = workosApiKey !== "";
@@ -239,6 +279,10 @@ export function apiKeyAuthInfo(
 	};
 }
 
+/**
+ * Returns a non-cacheable API key error response, adding a bearer challenge for a rejected
+ * credential and reporting temporary unavailability for provider failures.
+ */
 export function apiKeyUnauthorizedResponse(
 	canonicalOrigin: string,
 	description: string,
@@ -259,6 +303,10 @@ export function apiKeyUnauthorizedResponse(
 	});
 }
 
+/**
+ * Returns a non-cacheable forbidden response for account operations that require an
+ * interactive access token.
+ */
 export function jwtRequiredResponse(description?: string): Response {
 	return new Response(
 		JSON.stringify({
@@ -277,6 +325,10 @@ export function jwtRequiredResponse(description?: string): Response {
 	);
 }
 
+/**
+ * Reports whether the authenticated request used an API key according to the credential
+ * kind attached by the verifier.
+ */
 export function isApiKeyCredential(authInfo: AuthInfo): boolean {
 	return authInfo.extra?.credential_kind === "api_key";
 }

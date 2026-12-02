@@ -40,6 +40,8 @@ Entry point: `packages/spellkave-session/src/index.ts`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
 
+Adds the identity, role, grant, and clock views the session uses to resolve acting bodies and advertise tools.
+
 ```ts
 const AUTHORITY_TOOL_READER_MANIFEST: {
     requiredTables: ("actor" | "capability_definition" | "role_definition" | "role_aggregation" | "visible_role_binding" | "extent_kind_definition" | "world_time" | "grant_inventory" | "visible_actor_identity" | "visible_capability")[];
@@ -51,6 +53,9 @@ const AUTHORITY_TOOL_READER_MANIFEST: {
 ### `ActingContextChoice`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
+
+An eligible character or presence body and its active capability IDs.
+Presence choices also identify the role binding used to select them.
 
 ```ts
 interface ActingContextChoice {
@@ -66,6 +71,9 @@ interface ActingContextChoice {
 ### `ActingContextError`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
+
+Signals an invalid, unavailable, or ambiguous acting-context selection.
+Carries the reason code and any eligible choices the caller can offer.
 
 ```ts
 class ActingContextError extends Error {
@@ -159,6 +167,9 @@ interface LiveSession {
 ### `OpenSessionDeps`
 
 [Source](../../../packages/spellkave-session/src/session.ts)
+
+Configure transport callbacks, reader subscriptions, and actor-client behavior when opening a session.
+An optional setup hook runs on the subscribed connection before the session resolves its actor.
 
 ```ts
 interface OpenSessionDeps {
@@ -390,6 +401,9 @@ function callerActingContexts(session: SpellkaveSession, boundBodyId?: string): 
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
 
+Read the capabilities available to the caller’s eligible character and presence bodies, together with the role catalog and aggregated role capabilities.
+The result is used to select the session’s tool roster.
+
 ```ts
 function callerToolAuthority(session: SpellkaveSession, boundBodyId?: string): LiveToolAuthority;
 ```
@@ -465,6 +479,9 @@ function createActingContextSelector(session: SpellkaveSession, options?: {
 ### `createActingContextTool`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
+
+Bind the acting-context tool to a getter for the current selector.
+Calls use that selector to list or select a body, and reject an invalid or unavailable selection.
 
 ```ts
 function createActingContextTool(selector: () => ReturnType<typeof createActingContextSelector>): import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
