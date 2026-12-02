@@ -4,7 +4,7 @@
   "@spellkave/cli": 0,
   "@spellkave/cli-plugin": 0,
   "@spellkave/player-mcp": 215,
-  "@spellkave/sdk": 335,
+  "@spellkave/sdk": 7,
   "@spellkave/session": 137,
   "@spellkave/test-lab": 151,
   "@spellkave/tool-authoring": 130,

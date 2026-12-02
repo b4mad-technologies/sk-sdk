@@ -1326,6 +1326,9 @@ interface WorldEventBuilder extends WorldEventDeltaSource {
 
 [Source](../../../packages/spellkave-sdk/src/world-events/builder.ts)
 
+Select authored action IDs whose appearance in the actor’s context produces an
+advancement-available event.
+
 ```ts
 interface WorldEventBuilderOptions {
     /**

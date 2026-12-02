@@ -83,6 +83,9 @@ type ActorAttemptStatus = "success" | "rejected" | "unobserved_timeout" | "unobs
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Snapshot queries and reducer attempts tied to one actor reference. Mutating methods
+report observed outcomes using their result discriminators.
+
 ```ts
 interface ActorClient {
     /** Rebind a decision to its original observed generation without reading live state. */
@@ -161,6 +164,9 @@ interface ActorClient {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Configure reducer dispatch overrides, observation timing, and receipt handling for an
+actor client.
+
 ```ts
 interface ActorClientOptions {
     /** Original control generation captured with the perception used to decide.
@@ -228,6 +234,9 @@ interface ActorClientOptions {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer ports a client can obtain from its connection. Missing ports can be provided by
+actor client overrides.
+
 ```ts
 interface ActorClientReducers {
     rMove?: RMoveFn;
@@ -250,6 +259,9 @@ interface ActorClientReducers {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Supply a connected session or connection to use its reducer ports, or a snapshot to use
+the same query methods with injected reducers.
+
 ```ts
 type ActorClientSource = SpellkaveSession | DbConnection | SnapshotDb;
 ```
@@ -259,6 +271,9 @@ type ActorClientSource = SpellkaveSession | DbConnection | SnapshotDb;
 ### `ActorManipulateRejected`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A manipulation rejected before dispatch or by the server, with available failure details
+and the snapshot collected during observation.
 
 ```ts
 interface ActorManipulateRejected<T> {
@@ -282,6 +297,9 @@ interface ActorManipulateRejected<T> {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+An observed manipulation outcome carrying the caller’s snapshot type and any evidence
+collected for the attempt.
+
 ```ts
 type ActorManipulateResult<T> = ActorManipulateSuccess<T> | ActorManipulateRejected<T> | ActorManipulateUnobservedTimeout<T> | ActorManipulateUnobservedNoProvenance<T> | ActorManipulateUnobservable<T>;
 ```
@@ -291,6 +309,9 @@ type ActorManipulateResult<T> = ActorManipulateSuccess<T> | ActorManipulateRejec
 ### `ActorManipulateSuccess`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A confirmed manipulation with the caller’s collected snapshot and any matched server
+provenance.
 
 ```ts
 interface ActorManipulateSuccess<T> {
@@ -319,6 +340,9 @@ interface ActorManipulateSuccess<T> {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+An unconfirmed manipulation for which candidate provenance did not supply a terminal
+outcome.
+
 ```ts
 interface ActorManipulateUnobservedNoProvenance<T> {
     status: "unobserved_no_provenance";
@@ -338,6 +362,9 @@ interface ActorManipulateUnobservedNoProvenance<T> {
 ### `ActorManipulateUnobservedTimeout`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A manipulation whose observation deadline passed before its required evidence was
+available.
 
 ```ts
 interface ActorManipulateUnobservedTimeout<T> {
@@ -374,6 +401,9 @@ interface ActorMoveCall {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Movement could not be accepted. A local validation failure can carry a host code, and a
+server refusal can carry a refusal code and provenance.
+
 ```ts
 interface ActorMoveRejected {
     status: "rejected";
@@ -397,6 +427,9 @@ interface ActorMoveRejected {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Observed arrival, an admitted journey, a refusal, or an unconfirmed outcome from an
+attempt to traverse an edge.
+
 ```ts
 type ActorMoveResult = ActorMoveSuccess | ActorMoveRejected | ActorMoveTravelling | ActorMoveUnobservedTimeout | ActorMoveUnobservedNoProvenance | ActorMoveUnobservable;
 ```
@@ -406,6 +439,9 @@ type ActorMoveResult = ActorMoveSuccess | ActorMoveRejected | ActorMoveTravellin
 ### `ActorMoveSuccess`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+Confirms that the actor reached the selected edge’s destination in subscribed state and
+includes the actor snapshot taken there.
 
 ```ts
 interface ActorMoveSuccess {
@@ -426,6 +462,9 @@ interface ActorMoveSuccess {
 ### `ActorMoveUnobservedNoProvenance`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+The move could not be confirmed from the subscribed state and no matching terminal
+provenance was observed.
 
 ```ts
 interface ActorMoveUnobservedNoProvenance {
@@ -448,6 +487,9 @@ interface ActorMoveUnobservedNoProvenance {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+The observation deadline passed without confirming arrival or a journey. The snapshot
+can be null when the actor’s state was unavailable.
+
 ```ts
 interface ActorMoveUnobservedTimeout {
     status: "unobserved_timeout";
@@ -469,6 +511,9 @@ interface ActorMoveUnobservedTimeout {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Outcome of submitting a response to a pending window, including observed consumption,
+rejection, and observation gaps.
+
 ```ts
 type ActorReactResult = ActorReactSuccess | ActorReactRejected | ActorReactUnobservedTimeout | ActorReactUnobservedNoProvenance | ActorReactUnobservable;
 ```
@@ -478,6 +523,9 @@ type ActorReactResult = ActorReactSuccess | ActorReactRejected | ActorReactUnobs
 ### `ActorReleaseClaimResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_claim.ts)
+
+Outcome of attempting to release a claim on a target. Reports receipt-backed success, a
+refusal, or an observation gap.
 
 ```ts
 interface ActorReleaseClaimResult {
@@ -496,6 +544,9 @@ interface ActorReleaseClaimResult {
 ### `ActorSenseRejected`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A sense request that failed admission or was refused by the server, with available
+diagnostic codes.
 
 ```ts
 interface ActorSenseRejected {
@@ -518,6 +569,9 @@ interface ActorSenseRejected {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Outcome of the actor’s attempt to run a sensing query, including confirmed success,
+rejection, and observation gaps.
+
 ```ts
 type ActorSenseResult = ActorSenseSuccess | ActorSenseRejected | ActorSenseUnobservedTimeout | ActorSenseUnobservedNoProvenance | ActorSenseUnobservable;
 ```
@@ -527,6 +581,8 @@ type ActorSenseResult = ActorSenseSuccess | ActorSenseRejected | ActorSenseUnobs
 ### `ActorSenseSuccess`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A sense request confirmed by provenance for the requested query and visibility class.
 
 ```ts
 interface ActorSenseSuccess {
@@ -545,6 +601,8 @@ interface ActorSenseSuccess {
 ### `ActorSenseUnobservedNoProvenance`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A sense request whose candidate provenance did not establish a terminal result.
 
 ```ts
 interface ActorSenseUnobservedNoProvenance {
@@ -565,6 +623,8 @@ interface ActorSenseUnobservedNoProvenance {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+A sense request that reached its observation deadline without confirmation.
+
 ```ts
 interface ActorSenseUnobservedTimeout {
     status: "unobserved_timeout";
@@ -584,6 +644,9 @@ interface ActorSenseUnobservedTimeout {
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_actor_wake_up.ts)
 
+Result of submitting a wake-up request for one actor. Carries the refusal or host reason
+when the request is rejected or cannot be observed.
+
 ```ts
 interface ActorWakeUpResult {
     status: "submitted" | "rejected" | "unobservable";
@@ -599,6 +662,9 @@ interface ActorWakeUpResult {
 ### `AdjacentMove`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+An outgoing edge the actor can select from their current node, with the destination used
+for display.
 
 ```ts
 interface AdjacentMove {
@@ -639,6 +705,9 @@ type AdvanceTurnResult = {
 
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
 
+Connection reducer subset for consent and control transfer, actor preparation, and the
+movement, interaction, and sensing calls that follow.
+
 ```ts
 type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWithdrawControl" | "rTakeNpcControl" | "rReturnNpcControl" | "rPrepareSteeredActor" | "rMove" | "rManipulate" | "rSense">;
 ```
@@ -648,6 +717,9 @@ type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWit
 ### `DEFAULT_OBSERVATION_POLL_MS`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control.ts)
+
+Fallback cache polling interval in milliseconds for actor clients when no observation
+poll override is supplied.
 
 ```ts
 const DEFAULT_OBSERVATION_POLL_MS = 40;
@@ -674,6 +746,9 @@ const DEFAULT_OBSERVATION_TIMEOUT_MS = 2000;
 
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
 
+Captured world, actor, body, and control generation used to dispatch against the same
+authority that was observed when making a decision.
+
 ```ts
 type DriverToken = NonNullable<Parameters<DbConnection["reducers"]["rMove"]>[0]["driverToken"]>;
 ```
@@ -683,6 +758,9 @@ type DriverToken = NonNullable<Parameters<DbConnection["reducers"]["rMove"]>[0][
 ### `InscribeTraceResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_inscribe_trace.ts)
+
+Observed result of a trace inscription, including its location and author. The trace ID
+is present when the inscription can be identified in the cache.
 
 ```ts
 interface InscribeTraceResult {
@@ -705,6 +783,8 @@ interface InscribeTraceResult {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override submitting a wake-up request for a numeric actor body.
+
 ```ts
 type RActorWakeUpFn = DbConnection["reducers"]["rActorWakeUp"];
 ```
@@ -714,6 +794,9 @@ type RActorWakeUpFn = DbConnection["reducers"]["rActorWakeUp"];
 ### `RAdvanceTurnFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override that advances one identified session, with any captured
+control context.
 
 ```ts
 type RAdvanceTurnFn = DbConnection["reducers"]["rAdvanceTurn"];
@@ -725,6 +808,9 @@ type RAdvanceTurnFn = DbConnection["reducers"]["rAdvanceTurn"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer port for submitting a trace’s payload, location, author, visibility, and
+optional expiry.
+
 ```ts
 type RInscribeTraceFn = DbConnection["reducers"]["rInscribeTrace"];
 ```
@@ -734,6 +820,9 @@ type RInscribeTraceFn = DbConnection["reducers"]["rInscribeTrace"];
 ### `RManipulateFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override for a typed actor, action, target, and decoded manipulation
+payload.
 
 ```ts
 type RManipulateFn = DbConnection["reducers"]["rManipulate"];
@@ -745,6 +834,9 @@ type RManipulateFn = DbConnection["reducers"]["rManipulate"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override receiving the actor, current node, destination node, and edge
+selected by the movement client.
+
 ```ts
 type RMoveFn = DbConnection["reducers"]["rMove"];
 ```
@@ -754,6 +846,9 @@ type RMoveFn = DbConnection["reducers"]["rMove"];
 ### `RReactFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override for an actor’s response to a pending window, including a draw
+index when applicable.
 
 ```ts
 type RReactFn = DbConnection["reducers"]["rReact"];
@@ -765,6 +860,9 @@ type RReactFn = DbConnection["reducers"]["rReact"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override submitting the actor and target of a claimed control
+relationship to release.
+
 ```ts
 type RReleaseClaimFn = DbConnection["reducers"]["rReleaseClaim"];
 ```
@@ -774,6 +872,9 @@ type RReleaseClaimFn = DbConnection["reducers"]["rReleaseClaim"];
 ### `RSenseFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override that takes the actor, query kind, and visibility class for a
+sensing request.
 
 ```ts
 type RSenseFn = DbConnection["reducers"]["rSense"];
@@ -785,6 +886,8 @@ type RSenseFn = DbConnection["reducers"]["rSense"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override receiving a session ID and its requested terminal outcome.
+
 ```ts
 type RSessionCloseFn = DbConnection["reducers"]["rSessionClose"];
 ```
@@ -794,6 +897,8 @@ type RSessionCloseFn = DbConnection["reducers"]["rSessionClose"];
 ### `RSessionMoveFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override applying a move template to a specific numeric session.
 
 ```ts
 type RSessionMoveFn = DbConnection["reducers"]["rSessionMove"];
@@ -805,6 +910,9 @@ type RSessionMoveFn = DbConnection["reducers"]["rSessionMove"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override for opening an authored session definition with its selected
+participants.
+
 ```ts
 type RSessionOpenFn = DbConnection["reducers"]["rSessionOpen"];
 ```
@@ -814,6 +922,9 @@ type RSessionOpenFn = DbConnection["reducers"]["rSessionOpen"];
 ### `SessionCloseResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_session_close.ts)
+
+Result of requesting a session’s terminal lifecycle. Includes the session snapshot when
+still observable or failure detail when closing could not be confirmed.
 
 ```ts
 interface SessionCloseResult {
@@ -834,6 +945,10 @@ interface SessionCloseResult {
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_session_move.ts)
 
+Observed result of attempting a session move template. Carries the requested session and
+template, available session state, and any reason the result remains uncertain or
+refused.
+
 ```ts
 interface SessionMoveResult {
     status: "success" | "rejected" | "unobserved_timeout" | "unobserved_no_provenance" | "unobservable";
@@ -852,6 +967,9 @@ interface SessionMoveResult {
 ### `SessionOpenResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_session_open.ts)
+
+Outcome of asking the server to open a session from a definition. A matching observed
+session can supply the new numeric ID.
 
 ```ts
 interface SessionOpenResult {
@@ -872,6 +990,9 @@ interface SessionOpenResult {
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_inscribe_trace.ts)
 
+Generated visibility value supplied when creating a trace so the reducer can apply its
+disclosure rules.
+
 ```ts
 type VisibilityClass = Parameters<RInscribeTraceFn>[0]["visibility"];
 ```
@@ -881,6 +1002,10 @@ type VisibilityClass = Parameters<RInscribeTraceFn>[0]["visibility"];
 ### `createActorClient`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control.ts)
+
+Bind an actor reference to snapshot queries and observable reducer attempts. Callers
+with a snapshot fixture can provide reducer overrides, and operations that need a live
+actor or an unavailable reducer can fail.
 
 ```ts
 function createActorClient(source: ActorClientSource, actorId: string, options?: ActorClientOptions): ActorClient;

@@ -49,6 +49,9 @@ function currentWorktreeRoot(cwd?: string): string | undefined;
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+List valid persona names in sorted order from the configuration profiles directory. A
+missing directory gives an empty list.
+
 ```ts
 function listProfileNames(paths: CliPaths): string[];
 ```
@@ -58,6 +61,9 @@ function listProfileNames(paths: CliPaths): string[];
 ### `loadAppConfigFromDisk`
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
+
+Read application configuration from the Node filesystem. Returns empty configuration for
+a missing file and throws for malformed data or other read failures.
 
 ```ts
 function loadAppConfigFromDisk(path: string): AppConfig;
@@ -69,6 +75,9 @@ function loadAppConfigFromDisk(path: string): AppConfig;
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+Read and validate a persona from its TOML file on the Node filesystem. Throws for
+missing or invalid profiles.
+
 ```ts
 function loadProfileFromDisk(path: string): PersonaProfile;
 ```
@@ -78,6 +87,8 @@ function loadProfileFromDisk(path: string): PersonaProfile;
 ### `nodeHomedir`
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
+
+Return the current OS home path used by the Node-bound path and profile helpers.
 
 ```ts
 function nodeHomedir(): string;
@@ -89,6 +100,9 @@ function nodeHomedir(): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+Read the raw bytes of a file, as required by the binary credential loader. Filesystem
+failures throw.
+
 ```ts
 function nodeReadFileBytes(path: string): Uint8Array;
 ```
@@ -99,6 +113,9 @@ function nodeReadFileBytes(path: string): Uint8Array;
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+Read a file as UTF-8 for a host-neutral loader that needs an injected text reader.
+Filesystem failures throw.
+
 ```ts
 function nodeReadFileUtf8(path: string): string;
 ```
@@ -108,6 +125,9 @@ function nodeReadFileUtf8(path: string): string;
 ### `nodeReaddirSync`
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
+
+Return entry names from a directory for synchronous discovery. Filesystem failures
+throw.
 
 ```ts
 function nodeReaddirSync(path: string): string[];
@@ -132,6 +152,9 @@ function readCurrentContext(paths: CliPaths, cwd?: string): string | undefined;
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+Return the remembered persona in the current git worktree. Outside a worktree or when no
+pointer is stored, returns undefined.
+
 ```ts
 function readLastUsedProfile(paths: CliPaths): string | undefined;
 ```
@@ -141,6 +164,9 @@ function readLastUsedProfile(paths: CliPaths): string | undefined;
 ### `resolveCliPaths`
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
+
+Resolve Spellkave’s configuration, state, and cache roots using the OS home directory
+unless a caller supplies another.
 
 ```ts
 function resolveCliPaths(opts?: CliPathsEnv): CliPaths;
@@ -152,6 +178,9 @@ function resolveCliPaths(opts?: CliPathsEnv): CliPaths;
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+Resolve an endpoint and optional persona with their selection sources, using Node file
+reads by default. Propagates invalid explicit configuration and profile errors.
+
 ```ts
 function resolveConnection(overrides: CliOverrides, inputs: ResolutionInputs): ResolvedConnection;
 ```
@@ -161,6 +190,9 @@ function resolveConnection(overrides: CliOverrides, inputs: ResolutionInputs): R
 ### `resolveCredential`
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
+
+Load a configured credential through the Node host’s environment and text reader by
+default. Throws for a missing, unreadable, or empty source.
 
 ```ts
 function resolveCredential(ref: CredentialRef, opts?: CredentialResolveEnv): string;
@@ -172,6 +204,9 @@ function resolveCredential(ref: CredentialRef, opts?: CredentialResolveEnv): str
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+Read a stored client token for the selected world endpoint using the Node home and
+binary reader by default. Returns undefined when no usable token can be read.
+
 ```ts
 function resolveSpacetimeClientCredentialToken(url: string, db: string, opts?: SpacetimeConfigTokenResolveEnv): string | undefined;
 ```
@@ -182,6 +217,9 @@ function resolveSpacetimeClientCredentialToken(url: string, db: string, opts?: S
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
 
+Read the token from the configured SpacetimeDB TOML path using the Node filesystem by
+default. Returns undefined for missing, unreadable, or unusable configuration.
+
 ```ts
 function resolveSpacetimeConfigPathToken(opts?: SpacetimeConfigTokenResolveEnv): string | undefined;
 ```
@@ -191,6 +229,9 @@ function resolveSpacetimeConfigPathToken(opts?: SpacetimeConfigTokenResolveEnv):
 ### `resolveSpacetimeLoginToken`
 
 [Source](../../../packages/spellkave-sdk/src/core/node-io.ts)
+
+Load the saved CLI login token using the Node home directory and filesystem defaults.
+Throws when the selected reader cannot supply a token.
 
 ```ts
 function resolveSpacetimeLoginToken(opts?: CredentialResolveEnv): string;

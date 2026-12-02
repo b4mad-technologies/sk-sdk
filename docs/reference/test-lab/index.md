@@ -1818,6 +1818,9 @@ function intState(db: SnapshotDb, entityId: bigint, stateId: string): number | n
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Check whether a supplied error or message identifies a manifest already applied by code
+or message text.
+
 ```ts
 function isManifestAlreadyApplied(error: unknown): boolean;
 ```

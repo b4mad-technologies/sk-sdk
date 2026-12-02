@@ -427,6 +427,8 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Filename of the application TOML within the resolved configuration root.
+
 ```ts
 const APP_CONFIG_FILENAME = "config.toml";
 ```
@@ -475,6 +477,9 @@ interface ActorBodySwapEventRow {
 ### `ActorClient`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+Snapshot queries and reducer attempts tied to one actor reference. Mutating methods
+report observed outcomes using their result discriminators.
 
 ```ts
 interface ActorClient {
@@ -554,6 +559,9 @@ interface ActorClient {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Configure reducer dispatch overrides, observation timing, and receipt handling for an
+actor client.
+
 ```ts
 interface ActorClientOptions {
     /** Original control generation captured with the perception used to decide.
@@ -621,6 +629,9 @@ interface ActorClientOptions {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer ports a client can obtain from its connection. Missing ports can be provided by
+actor client overrides.
+
 ```ts
 interface ActorClientReducers {
     rMove?: RMoveFn;
@@ -642,6 +653,9 @@ interface ActorClientReducers {
 ### `ActorClientSource`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Supply a connected session or connection to use its reducer ports, or a snapshot to use
+the same query methods with injected reducers.
 
 ```ts
 type ActorClientSource = SpellkaveSession | DbConnection | SnapshotDb;
@@ -713,6 +727,9 @@ type ActorId = string & {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
 
+A caller-visible binding between a login identity and a steering principal, including
+the role and how the binding was assigned.
+
 ```ts
 interface ActorIdentityBindingRow {
     /** ADR-0146 storage key: `[actor_id, identity hex]`. */
@@ -733,6 +750,9 @@ interface ActorIdentityBindingRow {
 ### `ActorManipulateRejected`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A manipulation rejected before dispatch or by the server, with available failure details
+and the snapshot collected during observation.
 
 ```ts
 interface ActorManipulateRejected<T> {
@@ -756,6 +776,9 @@ interface ActorManipulateRejected<T> {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+An observed manipulation outcome carrying the caller’s snapshot type and any evidence
+collected for the attempt.
+
 ```ts
 type ActorManipulateResult<T> = ActorManipulateSuccess<T> | ActorManipulateRejected<T> | ActorManipulateUnobservedTimeout<T> | ActorManipulateUnobservedNoProvenance<T> | ActorManipulateUnobservable<T>;
 ```
@@ -765,6 +788,9 @@ type ActorManipulateResult<T> = ActorManipulateSuccess<T> | ActorManipulateRejec
 ### `ActorManipulateSuccess`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A confirmed manipulation with the caller’s collected snapshot and any matched server
+provenance.
 
 ```ts
 interface ActorManipulateSuccess<T> {
@@ -793,6 +819,9 @@ interface ActorManipulateSuccess<T> {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+An unconfirmed manipulation for which candidate provenance did not supply a terminal
+outcome.
+
 ```ts
 interface ActorManipulateUnobservedNoProvenance<T> {
     status: "unobserved_no_provenance";
@@ -812,6 +841,9 @@ interface ActorManipulateUnobservedNoProvenance<T> {
 ### `ActorManipulateUnobservedTimeout`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A manipulation whose observation deadline passed before its required evidence was
+available.
 
 ```ts
 interface ActorManipulateUnobservedTimeout<T> {
@@ -848,6 +880,9 @@ interface ActorMoveCall {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Movement could not be accepted. A local validation failure can carry a host code, and a
+server refusal can carry a refusal code and provenance.
+
 ```ts
 interface ActorMoveRejected {
     status: "rejected";
@@ -871,6 +906,9 @@ interface ActorMoveRejected {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Observed arrival, an admitted journey, a refusal, or an unconfirmed outcome from an
+attempt to traverse an edge.
+
 ```ts
 type ActorMoveResult = ActorMoveSuccess | ActorMoveRejected | ActorMoveTravelling | ActorMoveUnobservedTimeout | ActorMoveUnobservedNoProvenance | ActorMoveUnobservable;
 ```
@@ -880,6 +918,9 @@ type ActorMoveResult = ActorMoveSuccess | ActorMoveRejected | ActorMoveTravellin
 ### `ActorMoveSuccess`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+Confirms that the actor reached the selected edge’s destination in subscribed state and
+includes the actor snapshot taken there.
 
 ```ts
 interface ActorMoveSuccess {
@@ -900,6 +941,9 @@ interface ActorMoveSuccess {
 ### `ActorMoveUnobservedNoProvenance`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+The move could not be confirmed from the subscribed state and no matching terminal
+provenance was observed.
 
 ```ts
 interface ActorMoveUnobservedNoProvenance {
@@ -922,6 +966,9 @@ interface ActorMoveUnobservedNoProvenance {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+The observation deadline passed without confirming arrival or a journey. The snapshot
+can be null when the actor’s state was unavailable.
+
 ```ts
 interface ActorMoveUnobservedTimeout {
     status: "unobserved_timeout";
@@ -943,6 +990,9 @@ interface ActorMoveUnobservedTimeout {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
 
+A steering principal identified by its actor ID, with the entity ID of the body it
+currently controls.
+
 ```ts
 interface ActorPrincipalRow {
     actor_id: ActorId;
@@ -958,6 +1008,9 @@ interface ActorPrincipalRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Outcome of submitting a response to a pending window, including observed consumption,
+rejection, and observation gaps.
+
 ```ts
 type ActorReactResult = ActorReactSuccess | ActorReactRejected | ActorReactUnobservedTimeout | ActorReactUnobservedNoProvenance | ActorReactUnobservable;
 ```
@@ -967,6 +1020,9 @@ type ActorReactResult = ActorReactSuccess | ActorReactRejected | ActorReactUnobs
 ### `ActorReleaseClaimResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_claim.ts)
+
+Outcome of attempting to release a claim on a target. Reports receipt-backed success, a
+refusal, or an observation gap.
 
 ```ts
 interface ActorReleaseClaimResult {
@@ -985,6 +1041,9 @@ interface ActorReleaseClaimResult {
 ### `ActorSenseRejected`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A sense request that failed admission or was refused by the server, with available
+diagnostic codes.
 
 ```ts
 interface ActorSenseRejected {
@@ -1007,6 +1066,9 @@ interface ActorSenseRejected {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+Outcome of the actor’s attempt to run a sensing query, including confirmed success,
+rejection, and observation gaps.
+
 ```ts
 type ActorSenseResult = ActorSenseSuccess | ActorSenseRejected | ActorSenseUnobservedTimeout | ActorSenseUnobservedNoProvenance | ActorSenseUnobservable;
 ```
@@ -1016,6 +1078,8 @@ type ActorSenseResult = ActorSenseSuccess | ActorSenseRejected | ActorSenseUnobs
 ### `ActorSenseSuccess`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A sense request confirmed by provenance for the requested query and visibility class.
 
 ```ts
 interface ActorSenseSuccess {
@@ -1035,6 +1099,8 @@ interface ActorSenseSuccess {
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
 
+A sense request whose candidate provenance did not establish a terminal result.
+
 ```ts
 interface ActorSenseUnobservedNoProvenance {
     status: "unobserved_no_provenance";
@@ -1053,6 +1119,8 @@ interface ActorSenseUnobservedNoProvenance {
 ### `ActorSenseUnobservedTimeout`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+A sense request that reached its observation deadline without confirmation.
 
 ```ts
 interface ActorSenseUnobservedTimeout {
@@ -1109,6 +1177,9 @@ interface ActorSnapshot {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor.ts)
 
+A cached body location with optional authored aliases for resolving a profile’s actor
+reference. A row can exist without a usable place node.
+
 ```ts
 interface ActorSpatialLocationRow {
     entity_id: EntityId;
@@ -1126,6 +1197,9 @@ interface ActorSpatialLocationRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_actor_wake_up.ts)
 
+Result of submitting a wake-up request for one actor. Carries the refusal or host reason
+when the request is rejected or cannot be observed.
+
 ```ts
 interface ActorWakeUpResult {
     status: "submitted" | "rejected" | "unobservable";
@@ -1141,6 +1215,9 @@ interface ActorWakeUpResult {
 ### `AdjacentMove`
 
 [Source](../../../packages/spellkave-sdk/src/core/types.ts)
+
+An outgoing edge the actor can select from their current node, with the destination used
+for display.
 
 ```ts
 interface AdjacentMove {
@@ -1180,6 +1257,9 @@ type AdvanceTurnResult = {
 ### `AppConfig`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Application-level configuration used to select the fallback persona when no explicit or
+remembered profile resolves.
 
 ```ts
 interface AppConfig {
@@ -1229,6 +1309,9 @@ type AttemptKind = "manipulate" | "communicate" | "move" | "sense" | "react" | "
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
 
+Select an expected integer, a delta from the prior value, or any change from the prior
+value. Optional poll and timeout settings control how long to observe.
+
 ```ts
 interface AwaitObjectStateAppliedOpts extends ObjectStateRef {
     previousValue?: number | bigint;
@@ -1244,6 +1327,9 @@ interface AwaitObjectStateAppliedOpts extends ObjectStateRef {
 ### `BindingDriftError`
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
+
+Reports a mismatch between the consumed client surface and the served schema, carrying
+both inventories and the mismatch category.
 
 ```ts
 class BindingDriftError extends Error {
@@ -1283,6 +1369,9 @@ class BindingShapeError extends BindingDriftError {
 ### `BundleCapabilityDefinitionRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
+
+Authored catalog information for one capability, including its applicable actor kind and
+owning bundle.
 
 ```ts
 interface BundleCapabilityDefinitionRow {
@@ -1336,6 +1425,9 @@ type BundleItemRow = BundleEntityRow & {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
 
+Authored catalog information for a resource pool. The initial value is null when no
+finite initial value is available.
+
 ```ts
 interface BundleResourceDefinitionRow {
     resource_definition_id: string;
@@ -1368,6 +1460,9 @@ const CACHE_APPLIED_MARKER = "__applied";
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
 
+Tables every session subscribes to independently of which optional reader manifests are
+selected.
+
 ```ts
 const CONNECTION_BASELINE: readonly ["config", "world_time", "directly_controlled_actor_spatial_location"];
 ```
@@ -1377,6 +1472,9 @@ const CONNECTION_BASELINE: readonly ["config", "world_time", "directly_controlle
 ### `CONTRACT_SHAPE_MISMATCH`
 
 [Source](../../../packages/spellkave-sdk/src/core/shape_telemetry.ts)
+
+Diagnostic and run-event kind emitted for an incompatible contract shape when the
+connection continues in warn mode.
 
 ```ts
 const CONTRACT_SHAPE_MISMATCH = "contract_shape_mismatch";
@@ -1402,6 +1500,9 @@ const CURRENT_CONTEXT_DIR = "current_context/by_worktree";
 
 [Source](../../../packages/spellkave-sdk/src/core/resolve.ts)
 
+Optional endpoint, database, and persona choices supplied by an invocation. Explicit
+endpoint fields take precedence over profile values.
+
 ```ts
 interface CliOverrides {
     url?: string;
@@ -1420,6 +1521,8 @@ interface CliOverrides {
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Resolved roots for application configuration, persona state, and cache data.
+
 ```ts
 interface CliPaths {
     config: string;
@@ -1433,6 +1536,9 @@ interface CliPaths {
 ### `CliPathsEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Host environment and home directory used when resolving platform-independent application
+roots.
 
 ```ts
 interface CliPathsEnv {
@@ -1454,6 +1560,9 @@ interface CliPathsEnv {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
 
+The combat view’s latest explanatory line, categorized as an event, rejection, or
+absence of feedback.
+
 ```ts
 interface CombatFeedback {
     text: string;
@@ -1466,6 +1575,9 @@ interface CombatFeedback {
 ### `CombatGridCell`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
+
+One displayed tactical cell with grid coordinates and the participant IDs currently
+occupying it.
 
 ```ts
 interface CombatGridCell {
@@ -1481,6 +1593,9 @@ interface CombatGridCell {
 ### `CombatMove`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
+
+An edge offered in the tactical grid, with its destination, direction, displayed cost,
+and blocking state.
 
 ```ts
 interface CombatMove {
@@ -1498,6 +1613,9 @@ interface CombatMove {
 ### `CombatRosterEntry`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
+
+One participant in the combat roster with display identity, turn and defeat flags, and
+health and position when available.
 
 ```ts
 interface CombatRosterEntry {
@@ -1520,6 +1638,9 @@ interface CombatRosterEntry {
 ### `CombatSessionView`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
+
+A participant-oriented combat snapshot showing whose turn it is, roster details,
+available grid projection, and recent feedback.
 
 ```ts
 interface CombatSessionView {
@@ -1610,6 +1731,9 @@ interface ConnectArgs {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+World endpoint and database configured for a persona. The optional environment label is
+carried with the connection settings.
+
 ```ts
 interface ConnectionConfig {
     url: string;
@@ -1640,6 +1764,9 @@ interface ContextGenerationInput {
 
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
 
+Connection reducer subset for consent and control transfer, actor preparation, and the
+movement, interaction, and sensing calls that follow.
+
 ```ts
 type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWithdrawControl" | "rTakeNpcControl" | "rReturnNpcControl" | "rPrepareSteeredActor" | "rMove" | "rManipulate" | "rSense">;
 ```
@@ -1649,6 +1776,8 @@ type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWit
 ### `CredentialRef`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Select a secret supplied inline, by an environment variable, or by reading a file.
 
 ```ts
 type CredentialRef = {
@@ -1668,6 +1797,9 @@ type CredentialRef = {
 ### `CredentialResolveEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Host inputs for resolving explicit credentials or a saved login token, including
+injected environment and file access.
 
 ```ts
 interface CredentialResolveEnv {
@@ -1707,6 +1839,9 @@ type CredentialValidation = {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
 
+The actor’s resolved entity and current node together with the visible trace entries
+that matched the query.
+
 ```ts
 interface CurrentTraceProjection {
     actor_entity_id: string;
@@ -1720,6 +1855,9 @@ interface CurrentTraceProjection {
 ### `DEFAULT_OBSERVATION_POLL_MS`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control.ts)
+
+Fallback cache polling interval in milliseconds for actor clients when no observation
+poll override is supplied.
 
 ```ts
 const DEFAULT_OBSERVATION_POLL_MS = 40;
@@ -1753,6 +1891,9 @@ Re-exported from `@spellkave/bindings`.
 ### `DialogueGuide`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/dialogue_guide.ts)
+
+Versioned presentation data for a guided question, including the outline and any
+remaining picks or per-option descriptions.
 
 ```ts
 interface DialogueGuide {
@@ -1802,6 +1943,9 @@ interface DialogueGuideAnswer {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/dialogue_guide.ts)
 
+One entry in the question outline, with the step’s display title, progress state, and
+any answers.
+
 ```ts
 interface DialogueGuideEntry {
     /** Opaque step id. Several entries share it when a step asks several questions. */
@@ -1843,6 +1987,8 @@ type DraftCheck = {
 
 [Source](../../../packages/spellkave-sdk/src/core/interaction/intent.ts)
 
+Syntax the draft checker can ask the caller to supply before attempting an action.
+
 ```ts
 type DraftMissingPart = "action" | "target" | "required_input";
 ```
@@ -1853,6 +1999,9 @@ type DraftMissingPart = "action" | "target" | "required_input";
 
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
 
+Captured world, actor, body, and control generation used to dispatch against the same
+authority that was observed when making a decision.
+
 ```ts
 type DriverToken = NonNullable<Parameters<DbConnection["reducers"]["rMove"]>[0]["driverToken"]>;
 ```
@@ -1862,6 +2011,9 @@ type DriverToken = NonNullable<Parameters<DbConnection["reducers"]["rMove"]>[0][
 ### `ENV_OVERRIDE_ROOT`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Environment key that selects a single parent for the config, state, and cache
+directories.
 
 ```ts
 const ENV_OVERRIDE_ROOT = "SPELLKAVE_HOME";
@@ -1889,6 +2041,9 @@ interface EdgeAffordanceBinding {
 ### `EnqueueAndWaitManifestApplyArgs`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Provide the enqueue callback, digest and outcome readers, and optional settings for
+retries, observation, and serialization.
 
 ```ts
 interface EnqueueAndWaitManifestApplyArgs {
@@ -1929,6 +2084,9 @@ interface EntityArt {
 ### `EntityBodyRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
+
+The resolved body’s display information, definition, quantity, ownership, and creation
+tick.
 
 ```ts
 interface EntityBodyRow {
@@ -1995,6 +2153,9 @@ type EntityId = EntityRef & {
 ### `EntityObjectStateRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
+
+A visible state value on an entity, with its source template, bundle provenance, and
+timing.
 
 ```ts
 interface EntityObjectStateRow {
@@ -2071,6 +2232,9 @@ interface EquipmentSnapshot {
 
 [Source](../../../packages/spellkave-sdk/src/binding_rows.ts)
 
+Generated cache row containing the server’s visible evaluation evidence before the SDK
+projects it to reader fields.
+
 ```ts
 type EvaluationProvenanceRow = IterRow<DbConnection["db"]["visible_evaluation_provenance"]>;
 ```
@@ -2080,6 +2244,9 @@ type EvaluationProvenanceRow = IterRow<DbConnection["db"]["visible_evaluation_pr
 ### `EventApplyConsequenceEntry`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/apply_consequences.ts)
+
+A visible consequence application associated with a world event, with the applied
+template and counts of writes and inscribed traces.
 
 ```ts
 interface EventApplyConsequenceEntry {
@@ -2103,6 +2270,9 @@ interface EventApplyConsequenceEntry {
 ### `FILTERED_SUBSCRIPTION_TABLES`
 
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
+
+Raw tables omitted from the general SELECT subscription because their data is scoped
+separately or projected through visible views.
 
 ```ts
 const FILTERED_SUBSCRIPTION_TABLES: readonly ["manifest_applyset", "manifest_applyset_part", "manifest_applyset_export_hash", "manifest_authored_entity", "entity_tag", "autonomy_job", "arbitration_request", "arbitration_response", "arbitration_rejection", "arbitration_fallback", "actor_identity", "actor_driver_control", "actor_control_transition", "control_continuation", "control_continuation_refusal", "event_steering", "evaluation_provenance", "object_state", "target_condition", "turn_state", "world_event"];
@@ -2137,6 +2307,9 @@ interface FactoredManipulationAttempt {
 
 [Source](../../../packages/spellkave-sdk/src/core/factored_manipulation_attempt.ts)
 
+Select a disclosed action and target and provide any explicit participant or prompt
+context needed to build reducer arguments.
+
 ```ts
 interface FactoredManipulationAttemptInput {
     /** An authored action id from the caller's ready manipulation context. */
@@ -2164,6 +2337,9 @@ interface FactoredManipulationAttemptInput {
 ### `FactoredManipulationAttemptResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/factored_manipulation_attempt.ts)
+
+A composed attempt or a description of the context, target, or argument issue that
+prevents composition.
 
 ```ts
 type FactoredManipulationAttemptResult = FactoredManipulationAttempt | {
@@ -2198,6 +2374,9 @@ type FactoredManipulationAttemptResult = FactoredManipulationAttempt | {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+Persona identity settings, including the role, the in-world self reference, and an
+optional credential source.
+
 ```ts
 interface IdentityConfig {
     role: string;
@@ -2211,6 +2390,9 @@ interface IdentityConfig {
 ### `InscribeTraceResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_inscribe_trace.ts)
+
+Observed result of a trace inscription, including its location and author. The trace ID
+is present when the inscription can be identified in the cache.
 
 ```ts
 interface InscribeTraceResult {
@@ -2323,6 +2505,9 @@ interface LastRejection {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor.ts)
 
+Supplies the set of body locations used to resolve exact entity references or authored
+aliases.
+
 ```ts
 interface LiveActorReader {
     /** All `actor_spatial_location` rows currently in the SDK cache. */
@@ -2335,6 +2520,8 @@ interface LiveActorReader {
 ### `LiveMovementReader`
 
 [Source](../../../packages/spellkave-sdk/src/core/movement.ts)
+
+Supplies current edges and nodes for adjacency checks and move validation.
 
 ```ts
 interface LiveMovementReader {
@@ -2366,6 +2553,9 @@ interface LiveSubscription {
 ### `LocationOutgoingEdge`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/location_snapshot.ts)
+
+A directed route out of a visible location, including explicitly paired affordance
+modes. Use actor affordances to determine whether the actor can traverse it.
 
 ```ts
 interface LocationOutgoingEdge {
@@ -2400,6 +2590,9 @@ interface LocationOutgoingEdge {
 ### `LocationSnapshot`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/location_snapshot.ts)
+
+The caller-visible projection of one place node, including authored descriptions,
+occupants, and outgoing routes.
 
 ```ts
 interface LocationSnapshot {
@@ -2459,6 +2652,8 @@ const MANIFEST_APPLY_WAIT_QUERIES: string[];
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Tables observed together to confirm a new manifest seal or a terminal apply outcome.
+
 ```ts
 const MANIFEST_APPLY_WAIT_TABLES: readonly ["manifest_apply_digest", "manifest_apply_outcome"];
 ```
@@ -2480,6 +2675,8 @@ const MANIFEST_APPLY_WATCHDOG_MS: number;
 ### `MANIFEST_EXPORT_VIEW`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_export.ts)
+
+Optional subscription view that carries the caller’s manifest export result.
 
 ```ts
 const MANIFEST_EXPORT_VIEW = "visible_manifest_export_result";
@@ -2505,6 +2702,8 @@ const MANIPULATION_ARGS_WIRE_KEYS: readonly string[];
 ### `ManifestApplyDeltaPort`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Supplies both observation table handles and the function that submits a manifest delta.
 
 ```ts
 interface ManifestApplyDeltaPort {
@@ -2537,6 +2736,9 @@ class ManifestApplyError extends Error {
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Optional snapshot iterator for one manifest apply table. An absent handle contributes no
+observed rows.
+
 ```ts
 type ManifestApplyHandle = {
     iter(): Iterable<unknown>;
@@ -2548,6 +2750,8 @@ type ManifestApplyHandle = {
 ### `ManifestApplyLane`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Serializes apply tasks over one caller’s shared cache observation ports.
 
 ```ts
 interface ManifestApplyLane {
@@ -2561,6 +2765,9 @@ interface ManifestApplyLane {
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Configure ticket-based submission with a cache update listener that fires after
+mutations become readable.
+
 ```ts
 interface ManifestApplyObserveArgs extends EnqueueAndWaitManifestApplyArgs {
     /** Post-mutation cache updates. Silent cache changes violate this port's contract. */
@@ -2573,6 +2780,9 @@ interface ManifestApplyObserveArgs extends EnqueueAndWaitManifestApplyArgs {
 ### `ManifestApplyOutcomeSnap`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Snapshot of a server apply outcome, correlated by apply ID. A successful outcome can
+confirm a repeated apply whose digest already exists.
 
 ```ts
 interface ManifestApplyOutcomeSnap {
@@ -2592,6 +2802,9 @@ interface ManifestApplyOutcomeSnap {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_apply_provenance.ts)
 
+An admitted audit record identifying a manifest digest, who applied it, the recorded
+apply routes, and the world tick.
+
 ```ts
 interface ManifestApplyProvenanceRow {
     key: string;
@@ -2607,6 +2820,9 @@ interface ManifestApplyProvenanceRow {
 ### `ManifestApplyResult`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Successful seal or accepted repeat, or a failure with diagnostic detail. Refusals can
+include their outcome row and transport failures can carry the underlying exception.
 
 ```ts
 type ManifestApplyResult = {
@@ -2657,6 +2873,9 @@ type ManifestApplyUpdateSource = (listener: (table?: string) => void) => () => v
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Observation state for an apply before or after a terminal record arrives. A failure
+carries the refusal code and message.
+
 ```ts
 type ManifestApplyVerdict = {
     status: "pending";
@@ -2677,6 +2896,9 @@ type ManifestApplyVerdict = {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_export.ts)
 
+The caller-visible result of requesting one bundle export, with status, serialized
+manifest, diagnostic text, and the request tick.
+
 ```ts
 interface ManifestExportRow {
     bundleId: string;
@@ -2693,6 +2915,9 @@ interface ManifestExportRow {
 ### `ManifestExportUnavailableError`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_export.ts)
+
+Thrown when a client checks for manifest export and the served schema lacks its result
+view.
 
 ```ts
 class ManifestExportUnavailableError extends Error {
@@ -2722,6 +2947,9 @@ interface ManipulateDraft extends IntentDraftCommon {
 ### `ManipulationActionDescriptor`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manipulation_context.ts)
+
+An authored action’s syntax and public presentation, including its scope, templates, and
+optional defaults for drafting an attempt.
 
 ```ts
 interface ManipulationActionDescriptor {
@@ -2765,6 +2993,10 @@ interface ManipulationActionDescriptor {
 ### `ManipulationContext`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manipulation_context.ts)
+
+The caller’s current manipulation facts, including action syntax, independently observed
+targets, and participant options. An unavailable context is distinct from a ready
+context with no entries.
 
 ```ts
 type ManipulationContext = {
@@ -2881,6 +3113,9 @@ type MetadataAttachmentRow = PublicMetadataAttachmentRow;
 
 [Source](../../../packages/spellkave-sdk/src/core/movement.ts)
 
+Concrete movement arguments derived after validating an edge against the actor’s current
+node and the live graph.
+
 ```ts
 interface MoveCall {
     actor_id: string;
@@ -2927,6 +3162,8 @@ const OWNER_SUBSCRIPTION_TABLES: readonly ["operator_manifest_authored_entity", 
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
 
+Locate a state pool by its target kind, target ID, and authored state ID.
+
 ```ts
 interface ObjectStateRef {
     targetKind: string;
@@ -2956,6 +3193,9 @@ type ObservationEpoch = string;
 ### `ObserveReducerAttemptOpts`
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+Provide reducer invocation and snapshot ports, timing, and any provenance criteria for
+confirming an attempt.
 
 ```ts
 interface ObserveReducerAttemptOpts<T> {
@@ -3124,6 +3364,9 @@ type Outcome = {
 
 [Source](../../../packages/spellkave-sdk/src/binding_rows.ts)
 
+A visible pending resolution’s frozen stochastic draw data, joined to the pending window
+by its ID.
+
 ```ts
 type PendingStochasticResolutionRow = IterRow<DbConnection["db"]["visible_pending_stochastic_resolution"]>;
 ```
@@ -3133,6 +3376,8 @@ type PendingStochasticResolutionRow = IterRow<DbConnection["db"]["visible_pendin
 ### `PersonaDefaults`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Optional operating-mode default parsed from a persona file.
 
 ```ts
 interface PersonaDefaults {
@@ -3145,6 +3390,9 @@ interface PersonaDefaults {
 ### `PersonaProfile`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+A parsed persona’s target world, in-world identity, credentials, and optional operating
+defaults.
 
 ```ts
 interface PersonaProfile {
@@ -3159,6 +3407,9 @@ interface PersonaProfile {
 ### `PlaceEdgeRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/movement.ts)
+
+A directed route in the current movement graph, with the string edge identifier and its
+source and destination nodes.
 
 ```ts
 interface PlaceEdgeRow {
@@ -3178,6 +3429,8 @@ interface PlaceEdgeRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/movement.ts)
 
+Minimal node projection used to verify that an edge’s destination still exists.
+
 ```ts
 interface PlaceNodeRow {
     node_id: string;
@@ -3189,6 +3442,9 @@ interface PlaceNodeRow {
 ### `PlaceTopology`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/place_topology.ts)
+
+Visible graphs, nodes, and directed edges in manifest row shape for map and authoring
+consumers.
 
 ```ts
 interface PlaceTopology {
@@ -3204,6 +3460,9 @@ interface PlaceTopology {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+Inject a synchronous text reader into profile loaders. The Node entry point supplies
+this port for filesystem callers.
+
 ```ts
 interface ProfileIo {
     readFileSync?: (path: string) => string;
@@ -3216,6 +3475,9 @@ interface ProfileIo {
 
 [Source](../../../packages/spellkave-sdk/src/core/resolve.ts)
 
+Distinguishes explicit, remembered, and configured default persona selections and the
+absence of a selected profile.
+
 ```ts
 type ProfileSource = "flag" | "last_used" | "app_config_default" | "none";
 ```
@@ -3225,6 +3487,9 @@ type ProfileSource = "flag" | "last_used" | "app_config_default" | "none";
 ### `ProvenanceRow`
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+A visible evaluation record with subject, status, selected templates, and any supplied
+failure detail, keyed by its ID and exact world tick.
 
 ```ts
 interface ProvenanceRow {
@@ -3247,6 +3512,8 @@ interface ProvenanceRow {
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
 
+The tick and row ID used together as a lower bound when reading newer provenance.
+
 ```ts
 interface ProvenanceWatermark {
     created_at_tick: bigint;
@@ -3260,6 +3527,8 @@ interface ProvenanceWatermark {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override submitting a wake-up request for a numeric actor body.
+
 ```ts
 type RActorWakeUpFn = DbConnection["reducers"]["rActorWakeUp"];
 ```
@@ -3270,6 +3539,9 @@ type RActorWakeUpFn = DbConnection["reducers"]["rActorWakeUp"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override that advances one identified session, with any captured
+control context.
+
 ```ts
 type RAdvanceTurnFn = DbConnection["reducers"]["rAdvanceTurn"];
 ```
@@ -3279,6 +3551,9 @@ type RAdvanceTurnFn = DbConnection["reducers"]["rAdvanceTurn"];
 ### `READER_SCOPED_TABLES`
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
+
+Registered reader catalog used by default subscription planning and checked for reader
+declarations.
 
 ```ts
 const READER_SCOPED_TABLES: readonly ["visible_world_event", "visible_event_apply_consequence", "visible_event_resource_delta", "visible_event_condition_delta", "visible_event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "visible_condition_boundary_expiry", "visible_economy_channel_spend", "visible_economy_channel_budget", "actor", "visible_actor_identity", "visible_actor_driver_control", "visible_actor_control_transition", "visible_control_continuation", "visible_control_continuation_refusal", "visible_event_steering", "seat", "visible_actor_spatial_location", "entity", "owned_object_state", "visible_object_state", "visible_target_condition", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage", "visible_place_node", "visible_place_edge", "visible_place_graph_definition", "visible_map_layer", "substrate_definition", "visible_turn_state", "visible_session_participant", "action_definition", "visible_manipulation_context", "visible_manipulation_available_action", "visible_manipulation_observed_target", "visible_manipulation_participant_context", "visible_manipulation_participant_binding", "visible_manipulation_prompt", "visible_prompt_occurrence", "affordance_template", "niche_definition", "niche_provider_definition", "outcome_template", "visible_evaluation_provenance", "visible_pending_resolution", "visible_pending_resolution_reactor", "visible_pending_stochastic_resolution", "reservation", "visible_session", "session_definition", "visible_entity_tag", "visible_entity_tag_coverage", "action_definition_tag", "visible_observer_knowledge", "visible_observer_place_knowledge", "visible_observer_trace_knowledge", "visible_trace", "capability_definition", "visible_capability", "visible_entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "visible_entity_containment", "entity_description", "visible_spatial_environment_state", "visible_spatial_niche_attachment", "public_metadata_attachment", "visible_metadata_attachment", "tag_value_definition"];
@@ -3306,6 +3581,9 @@ const REDUCER_ATTEMPT_SAFE_TELEMETRY_ATTRIBUTES: readonly ["spellkave.reducer", 
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer port for submitting a trace’s payload, location, author, visibility, and
+optional expiry.
+
 ```ts
 type RInscribeTraceFn = DbConnection["reducers"]["rInscribeTrace"];
 ```
@@ -3315,6 +3593,9 @@ type RInscribeTraceFn = DbConnection["reducers"]["rInscribeTrace"];
 ### `RManipulateFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override for a typed actor, action, target, and decoded manipulation
+payload.
 
 ```ts
 type RManipulateFn = DbConnection["reducers"]["rManipulate"];
@@ -3326,6 +3607,9 @@ type RManipulateFn = DbConnection["reducers"]["rManipulate"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override receiving the actor, current node, destination node, and edge
+selected by the movement client.
+
 ```ts
 type RMoveFn = DbConnection["reducers"]["rMove"];
 ```
@@ -3335,6 +3619,9 @@ type RMoveFn = DbConnection["reducers"]["rMove"];
 ### `RReactFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override for an actor’s response to a pending window, including a draw
+index when applicable.
 
 ```ts
 type RReactFn = DbConnection["reducers"]["rReact"];
@@ -3346,6 +3633,9 @@ type RReactFn = DbConnection["reducers"]["rReact"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override submitting the actor and target of a claimed control
+relationship to release.
+
 ```ts
 type RReleaseClaimFn = DbConnection["reducers"]["rReleaseClaim"];
 ```
@@ -3355,6 +3645,9 @@ type RReleaseClaimFn = DbConnection["reducers"]["rReleaseClaim"];
 ### `RSenseFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override that takes the actor, query kind, and visibility class for a
+sensing request.
 
 ```ts
 type RSenseFn = DbConnection["reducers"]["rSense"];
@@ -3366,6 +3659,8 @@ type RSenseFn = DbConnection["reducers"]["rSense"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override receiving a session ID and its requested terminal outcome.
+
 ```ts
 type RSessionCloseFn = DbConnection["reducers"]["rSessionClose"];
 ```
@@ -3375,6 +3670,8 @@ type RSessionCloseFn = DbConnection["reducers"]["rSessionClose"];
 ### `RSessionMoveFn`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
+
+Reducer dispatch override applying a move template to a specific numeric session.
 
 ```ts
 type RSessionMoveFn = DbConnection["reducers"]["rSessionMove"];
@@ -3386,6 +3683,9 @@ type RSessionMoveFn = DbConnection["reducers"]["rSessionMove"];
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control_source.ts)
 
+Reducer dispatch override for opening an authored session definition with its selected
+participants.
+
 ```ts
 type RSessionOpenFn = DbConnection["reducers"]["rSessionOpen"];
 ```
@@ -3395,6 +3695,9 @@ type RSessionOpenFn = DbConnection["reducers"]["rSessionOpen"];
 ### `ReadCurrentTraceProjectionOptions`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
+
+Restrict current-node traces by exact kind, kind prefix, inscriber, or visibility.
+Multiple supplied filters all apply.
 
 ```ts
 interface ReadCurrentTraceProjectionOptions {
@@ -3410,6 +3713,9 @@ interface ReadCurrentTraceProjectionOptions {
 ### `ReadRecentProvenanceOpts`
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+Narrow a provenance read to one subject, a point strictly after a watermark, or rows
+whose IDs the caller has yet to see.
 
 ```ts
 interface ReadRecentProvenanceOpts {
@@ -3428,6 +3734,8 @@ interface ReadRecentProvenanceOpts {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/traces.ts)
 
+Filter a location’s traces by exact trace kind or by the inscriber’s ID.
+
 ```ts
 interface ReadTracesAtOpts {
     kind?: string;
@@ -3441,6 +3749,9 @@ interface ReadTracesAtOpts {
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
 
+Declare the table dependencies a reader needs when its host chooses a scoped
+subscription.
+
 ```ts
 interface ReaderManifest {
     requiredTables: readonly TableName[];
@@ -3452,6 +3763,9 @@ interface ReaderManifest {
 ### `ReducerAttemptResult`
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+An observed reducer attempt with status, observation tick, and any refusal or host code.
+Snapshot and provenance are nullable when that evidence could not be collected.
 
 ```ts
 interface ReducerAttemptResult<T> {
@@ -3471,6 +3785,8 @@ interface ReducerAttemptResult<T> {
 ### `ReducerAttemptSafeTelemetryAttribute`
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+One context key accepted by the reducer observation telemetry filter.
 
 ```ts
 type ReducerAttemptSafeTelemetryAttribute = (typeof REDUCER_ATTEMPT_SAFE_TELEMETRY_ATTRIBUTES)[number];
@@ -3497,6 +3813,8 @@ interface ReducerAttemptTelemetry {
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
 
+Optional scalar attributes that a host may supply for a reducer-attempt span.
+
 ```ts
 type ReducerAttemptTelemetryAttributes = Partial<Record<ReducerAttemptSafeTelemetryAttribute, string | number | boolean>>;
 ```
@@ -3506,6 +3824,9 @@ type ReducerAttemptTelemetryAttributes = Partial<Record<ReducerAttemptSafeTeleme
 ### `ReducerAttemptTelemetrySpan`
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+A host-supplied span that accepts observation events and a completion status for a
+reducer attempt.
 
 ```ts
 interface ReducerAttemptTelemetrySpan {
@@ -3534,6 +3855,9 @@ class ReducerPreDispatchError extends Error {
 ### `RejectionLedger`
 
 [Source](../../../packages/spellkave-sdk/src/core/interaction/rejection_ledger.ts)
+
+Tracks rejection counts and the last reason per attempted intent and epoch, with a
+revision-specific suppression check.
 
 ```ts
 interface RejectionLedger {
@@ -3577,6 +3901,9 @@ type RequiredTables<T extends readonly TableName[]> = T;
 
 [Source](../../../packages/spellkave-sdk/src/core/resolve.ts)
 
+Paths, fallback endpoint values, remembered profile state, and the filesystem reader
+needed to resolve a connection.
+
 ```ts
 interface ResolutionInputs {
     paths: CliPaths;
@@ -3602,6 +3929,8 @@ interface ResolutionInputs {
 
 [Source](../../../packages/spellkave-sdk/src/core/actor.ts)
 
+The body entity matched by actor resolution and its current place node when available.
+
 ```ts
 interface ResolvedActor {
     /** Body entity id from `actor_spatial_location.entity_id` — not `Actor.actor_id`. */
@@ -3620,6 +3949,9 @@ interface ResolvedActor {
 ### `ResolvedConnection`
 
 [Source](../../../packages/spellkave-sdk/src/core/resolve.ts)
+
+The chosen endpoint and database with the selected persona, if any, and where each
+choice came from.
 
 ```ts
 interface ResolvedConnection {
@@ -3650,6 +3982,9 @@ const SHAPE_DETAIL_MAX = 1000;
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
 
+Table names the connection checks against the served schema before opening its
+WebSocket.
+
 ```ts
 const STRICT_TABLES: readonly ["config", "world_time", "directly_controlled_actor_spatial_location", "visible_world_event", "visible_event_apply_consequence", "visible_event_resource_delta", "visible_event_condition_delta", "visible_event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "visible_condition_boundary_expiry", "visible_economy_channel_spend", "visible_economy_channel_budget", "actor", "visible_actor_identity", "visible_actor_driver_control", "visible_actor_control_transition", "visible_control_continuation", "visible_control_continuation_refusal", "visible_event_steering", "seat", "visible_actor_spatial_location", "entity", "owned_object_state", "visible_object_state", "visible_target_condition", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage", "visible_place_node", "visible_place_edge", "visible_place_graph_definition", "visible_map_layer", "substrate_definition", "visible_turn_state", "visible_session_participant", "action_definition", "visible_manipulation_context", "visible_manipulation_available_action", "visible_manipulation_observed_target", "visible_manipulation_participant_context", "visible_manipulation_participant_binding", "visible_manipulation_prompt", "visible_prompt_occurrence", "affordance_template", "niche_definition", "niche_provider_definition", "outcome_template", "visible_evaluation_provenance", "visible_pending_resolution", "visible_pending_resolution_reactor", "visible_pending_stochastic_resolution", "reservation", "visible_session", "session_definition", "visible_entity_tag", "visible_entity_tag_coverage", "action_definition_tag", "visible_observer_knowledge", "visible_observer_place_knowledge", "visible_observer_trace_knowledge", "visible_trace", "capability_definition", "visible_capability", "visible_entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "visible_entity_containment", "entity_description", "visible_spatial_environment_state", "visible_spatial_niche_attachment", "public_metadata_attachment", "visible_metadata_attachment", "tag_value_definition"];
 ```
@@ -3673,6 +4008,9 @@ const SUBSCRIBED_TABLES: readonly ["config", "world_time", "directly_controlled_
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
 
+Indicates that schema discovery could not obtain or interpret the required module
+inventory.
+
 ```ts
 class SchemaInventoryError extends Error {
     constructor(message: string);
@@ -3684,6 +4022,9 @@ class SchemaInventoryError extends Error {
 ### `SchemaSurface`
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
+
+Names of tables and reducers discovered in a module or expected by the client’s strict
+connection check.
 
 ```ts
 interface SchemaSurface {
@@ -3717,6 +4058,9 @@ interface SeatRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/sense_context.ts)
 
+Authored sensing syntax disclosed for the actor’s visible context, with the query kind,
+visibility class, and outcome template.
+
 ```ts
 interface SenseQueryDescriptor {
     query_kind: string;
@@ -3731,6 +4075,9 @@ interface SenseQueryDescriptor {
 ### `SessionCloseResult`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_session_close.ts)
+
+Result of requesting a session’s terminal lifecycle. Includes the session snapshot when
+still observable or failure detail when closing could not be confirmed.
 
 ```ts
 interface SessionCloseResult {
@@ -3751,6 +4098,10 @@ interface SessionCloseResult {
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_session_move.ts)
 
+Observed result of attempting a session move template. Carries the requested session and
+template, available session state, and any reason the result remains uncertain or
+refused.
+
 ```ts
 interface SessionMoveResult {
     status: "success" | "rejected" | "unobserved_timeout" | "unobserved_no_provenance" | "unobservable";
@@ -3770,6 +4121,9 @@ interface SessionMoveResult {
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_session_open.ts)
 
+Outcome of asking the server to open a session from a definition. A matching observed
+session can supply the new numeric ID.
+
 ```ts
 interface SessionOpenResult {
     status: "success" | "rejected" | "unobserved_timeout" | "unobserved_no_provenance" | "unobservable";
@@ -3788,6 +4142,9 @@ interface SessionOpenResult {
 ### `SessionSnapshot`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/session.ts)
+
+A cached world session with an exact numeric ID, lifecycle, current actor, and raw
+state. The last advance tick can be unavailable on older rows.
 
 ```ts
 interface SessionSnapshot {
@@ -3814,6 +4171,9 @@ interface SessionSnapshot {
 ### `ShapeComparison`
 
 [Source](../../../packages/spellkave-sdk/src/core/binding_drift.ts)
+
+Separates incompatible consumed shapes, diagnostic differences, and served items that
+could not be inspected.
 
 ```ts
 interface ShapeComparison {
@@ -3848,6 +4208,9 @@ interface ShapeMismatchFields {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+A versioned checkpoint carrying the world tick and copies of the captured table rows for
+replay.
+
 ```ts
 interface SnapshotCaptureFrame {
     kind: "spellkave.snapshot_frame";
@@ -3865,6 +4228,9 @@ interface SnapshotCaptureFrame {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Read-side table accessors shared by live caches and snapshot fixtures. A missing
+accessor represents an unavailable table.
+
 ```ts
 interface SnapshotDb {
     [accessor: string]: TableHandle | undefined;
@@ -3877,6 +4243,8 @@ interface SnapshotDb {
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Iterable fixture rows keyed by the table accessor the reader expects.
+
 ```ts
 type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 ```
@@ -3887,6 +4255,9 @@ type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 
 [Source](../../../packages/spellkave-sdk/src/core/resolve.ts)
 
+Records whether an endpoint field came from an invocation override, a loaded profile, or
+the built-in value.
+
 ```ts
 type Source = "flag" | "profile" | "built_in";
 ```
@@ -3896,6 +4267,9 @@ type Source = "flag" | "profile" | "built_in";
 ### `SpacetimeConfigTokenResolveEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Supply the environment, home directory, and text or binary file readers used by the
+SpacetimeDB credential stores.
 
 ```ts
 interface SpacetimeConfigTokenResolveEnv {
@@ -3915,6 +4289,9 @@ interface SpacetimeConfigTokenResolveEnv {
 
 [Source](../../../packages/spellkave-sdk/src/binding_rows.ts)
 
+Generated row of caller-visible spatial environment state used to resolve effective
+values at places.
+
 ```ts
 type SpatialEnvironmentStateRow = IterRow<DbConnection["db"]["visible_spatial_environment_state"]>;
 ```
@@ -3924,6 +4301,9 @@ type SpatialEnvironmentStateRow = IterRow<DbConnection["db"]["visible_spatial_en
 ### `SpatialNodeStateRef`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/spatial_environment_state.ts)
+
+Select an environment-state value by the place node and authored state ID used in
+effective state resolution.
 
 ```ts
 interface SpatialNodeStateRef {
@@ -3937,6 +4317,9 @@ interface SpatialNodeStateRef {
 ### `SpellkaveSession`
 
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
+
+A connected client with a live cache, readiness barriers, and per-connection provenance
+and event observation. Disconnect the session when the host no longer needs it.
 
 ```ts
 interface SpellkaveSession {
@@ -4002,6 +4385,8 @@ interface SpellkaveSession {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/suggest_next_action.ts)
 
+A read-only movement suggestion identifying one outgoing edge and its destination.
+
 ```ts
 type SuggestedNextAction = {
     kind: "move";
@@ -4028,6 +4413,9 @@ type TableName = (typeof KNOWN_TABLES)[number];
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
 
+One trace with its raw and parsed payload, location, authorship, and timing. Visible
+response metadata is included when available.
+
 ```ts
 interface TraceQueryEntry {
     trace_id: string;
@@ -4050,6 +4438,9 @@ interface TraceQueryEntry {
 ### `TraceRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/traces.ts)
+
+Caller-visible trace with its payload, location, inscription and expiry, and known
+inscriber. A visible response link may accompany the payload.
 
 ```ts
 interface TraceRow {
@@ -4074,6 +4465,9 @@ interface TraceRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/travel_session.ts)
 
+An admitted journey’s session ID and timing, including its original duration, predicted
+arrival tick, and ticks remaining.
+
 ```ts
 interface TravelSession {
     /** The session walking this actor. */
@@ -4096,6 +4490,9 @@ interface TravelSession {
 ### `VisibilityClass`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/r_inscribe_trace.ts)
+
+Generated visibility value supplied when creating a trace so the reducer can apply its
+disclosure rules.
 
 ```ts
 type VisibilityClass = Parameters<RInscribeTraceFn>[0]["visibility"];
@@ -4133,6 +4530,9 @@ const WATCH_BUFFER_REQUIRED_TABLES: readonly ["visible_actor_spatial_location", 
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
 
+A positioned body in the watch view with available principal, identity, status, and art
+details.
+
 ```ts
 interface WatchActor {
     entityId: string;
@@ -4154,6 +4554,8 @@ interface WatchActor {
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
 
+Identifier and stack count of an active condition in the watch projection.
+
 ```ts
 interface WatchActorCondition {
     id: string;
@@ -4166,6 +4568,8 @@ interface WatchActorCondition {
 ### `WatchActorState`
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
+
+An integer state pool rendered as text, paired with its authored ID and display label.
 
 ```ts
 interface WatchActorState {
@@ -4180,6 +4584,9 @@ interface WatchActorState {
 ### `WatchBuffer`
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
+
+Retain a bounded history of watch frames and provide live, paused, and scrubbed views.
+Observations at the same tick replace the latest frame.
 
 ```ts
 class WatchBuffer {
@@ -4206,6 +4613,8 @@ class WatchBuffer {
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
 
+Select the latest retained frame or a paused world tick in the watch history.
+
 ```ts
 type WatchCursor = {
     kind: "live";
@@ -4220,6 +4629,8 @@ type WatchCursor = {
 ### `WatchEvent`
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
+
+A recent visible event represented by its ID, tick, kind, and optional summary.
 
 ```ts
 interface WatchEvent {
@@ -4236,6 +4647,8 @@ interface WatchEvent {
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
 
+The actors, items, and recent visible events projected for one observed world tick.
+
 ```ts
 interface WatchFrame {
     tick: number;
@@ -4250,6 +4663,9 @@ interface WatchFrame {
 ### `WatchItem`
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
+
+A visible item projected onto a place, with holder and slot information when carried and
+available display metadata.
 
 ```ts
 interface WatchItem {
@@ -4327,6 +4743,9 @@ interface WorldStatus {
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/transport.ts)
 
+Convert a numeric entity reference into the bigint used for an actor reducer argument.
+Accepts an entity prefix and throws when conversion to bigint fails.
+
 ```ts
 function actorEntityId(value: string | bigint): ReducerActorId;
 ```
@@ -4366,6 +4785,8 @@ function advanceTurns(session: SpellkaveSession, sessionId: bigint, count: numbe
 ### `appConfigFile`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Resolve the application’s config file under the selected configuration root.
 
 ```ts
 function appConfigFile(paths: CliPaths): string;
@@ -4485,6 +4906,9 @@ function attemptFingerprint(draft: IntentDraft, epoch: ObservationEpoch): string
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
 
+Poll the current snapshot until an integer pool matches the requested value or change.
+Returns the observed bigint or null if the deadline passes without a match.
+
 ```ts
 function awaitObjectStateApplied(db: () => SnapshotDb, opts: AwaitObjectStateAppliedOpts): Promise<bigint | null>;
 ```
@@ -4521,6 +4945,10 @@ function captureDriverToken(db: SnapshotDb, body: string | bigint): DriverToken 
 ### `captureSnapshotFrame`
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
+
+Copy selected table rows into a versioned frame for the supplied world tick. Missing
+handles produce empty arrays and integer values are converted to fixture-compatible
+values.
 
 ```ts
 function captureSnapshotFrame(db: SnapshotDb, args: {
@@ -4562,6 +4990,9 @@ function checkDraft(draft: IntentDraft, input?: AffordanceInputSchema): DraftChe
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Validate a persona name and return its state directory. Throws before returning a path
+when the name is invalid.
+
 ```ts
 function checkedPersonaStateDir(paths: CliPaths, profile: string): string;
 ```
@@ -4571,6 +5002,9 @@ function checkedPersonaStateDir(paths: CliPaths, profile: string): string;
 ### `checkedProfileFile`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Validate the persona name before forming its TOML path. Throws for names rejected by
+validateProfileName.
 
 ```ts
 function checkedProfileFile(paths: CliPaths, name: string): string;
@@ -4665,6 +5099,10 @@ function connectionIsActive(connection: DbConnection): boolean;
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control.ts)
 
+Bind an actor reference to snapshot queries and observable reducer attempts. Callers
+with a snapshot fixture can provide reducer overrides, and operations that need a live
+actor or an unavailable reducer can fail.
+
 ```ts
 function createActorClient(source: ActorClientSource, actorId: string, options?: ActorClientOptions): ActorClient;
 ```
@@ -4703,6 +5141,9 @@ function createManifestApplyLane(): ManifestApplyLane;
 
 [Source](../../../packages/spellkave-sdk/src/core/interaction/rejection_ledger.ts)
 
+Create an in-memory ledger for confirmed refusals keyed by observation epoch and attempt
+fingerprint. Its suppression check allows a new attempt once the facts revision changes.
+
 ```ts
 function createRejectionLedger(): RejectionLedger;
 ```
@@ -4712,6 +5153,9 @@ function createRejectionLedger(): RejectionLedger;
 ### `decodeRustSdkCredentialToken`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Read the UTF-8 token from a length-prefixed Rust client credential record. Returns
+undefined for missing, empty, or truncated payloads.
 
 ```ts
 function decodeRustSdkCredentialToken(bytes: Uint8Array): string | undefined;
@@ -4768,6 +5212,9 @@ function descriptorValue(descriptor: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Collect nonempty manifest digests from the current cache. Returns an empty set when the
+table handle is unavailable.
+
 ```ts
 function digestSetFromHandle(handle: ManifestApplyHandle): Set<string>;
 ```
@@ -4790,6 +5237,9 @@ function disconnectConnection(connection: DbConnection): void;
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/manipulation_args.ts)
 
+Produce the generated argument payload for an action with no caller-supplied
+manipulation inputs.
+
 ```ts
 function emptyManipulationArgs(): ManipulationArgsArg;
 ```
@@ -4799,6 +5249,10 @@ function emptyManipulationArgs(): ManipulationArgsArg;
 ### `enqueueAndWaitManifestApply`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Submit one apply and observe its seal or failure using the supplied cache ports. Returns
+a result envelope, with optional serialization, retries for an in-flight apply, and
+acceptance of a repeat.
 
 ```ts
 function enqueueAndWaitManifestApply(args: EnqueueAndWaitManifestApplyArgs): Promise<ManifestApplyResult>;
@@ -4896,6 +5350,9 @@ function findUndeclaredBaselineTables(declaredTables: ReadonlySet<string>): stri
 ### `formatManifestApplyFailure`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Compose a diagnostic string from a manifest refusal code and message so callers can
+retain the code in their error reporting.
 
 ```ts
 function formatManifestApplyFailure(code: string, message: string): string;
@@ -4998,6 +5455,9 @@ function isLocalNodeProfile(name: string, url: string): boolean;
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Check whether a supplied error or message identifies a manifest already applied by code
+or message text.
+
 ```ts
 function isManifestAlreadyApplied(error: unknown): boolean;
 ```
@@ -5008,6 +5468,9 @@ function isManifestAlreadyApplied(error: unknown): boolean;
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Check whether the supplied error or message reports an apply already in progress, using
+the known in-flight codes.
+
 ```ts
 function isManifestApplyInFlight(error: unknown): boolean;
 ```
@@ -5017,6 +5480,8 @@ function isManifestApplyInFlight(error: unknown): boolean;
 ### `lastUsedProfileFile`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Return the legacy unscoped profile pointer path for callers inspecting older state.
 
 ```ts
 function lastUsedProfileFile(paths: CliPaths): string;
@@ -5074,6 +5539,9 @@ function liveReducerPorts<Reducers>(connection: {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
+Read and parse application configuration with the supplied file reader. A missing file
+yields an empty configuration.
+
 ```ts
 function loadAppConfigFromDisk(path: string, io?: ProfileIo): AppConfig;
 ```
@@ -5083,6 +5551,9 @@ function loadAppConfigFromDisk(path: string, io?: ProfileIo): AppConfig;
 ### `loadProfileFromDisk`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Read, parse, and validate a persona file through the supplied reader. Missing or invalid
+profiles fail with an error.
 
 ```ts
 function loadProfileFromDisk(path: string, io?: ProfileIo): PersonaProfile;
@@ -5136,6 +5607,10 @@ function manifestExportAvailable(tables: readonly string[]): boolean;
 ### `manipulationArgsFromJson`
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/manipulation_args.ts)
+
+Convert a JSON object into generated manipulation arguments, accepting supported wire
+field spellings and preserving integer IDs. Throws on invalid JSON and malformed values
+that fail transport conversion.
 
 ```ts
 function manipulationArgsFromJson(argsJson: string): ManipulationArgsArg;
@@ -5251,6 +5726,9 @@ function openIsolatedConnection(endpoint: {
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Project manifest outcome rows from a cache handle for verdict comparison. Accepts camel-
+case and snake-case apply IDs and returns an empty list for an absent handle.
+
 ```ts
 function outcomesFromHandle(handle: ManifestApplyHandle): ManifestApplyOutcomeSnap[];
 ```
@@ -5260,6 +5738,9 @@ function outcomesFromHandle(handle: ManifestApplyHandle): ManifestApplyOutcomeSn
 ### `parseAppConfig`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Read the optional default persona from application TOML. Rejects malformed TOML, unknown
+fields, and a non-string default name.
 
 ```ts
 function parseAppConfig(text: string): AppConfig;
@@ -5284,6 +5765,9 @@ function parseDialogueGuide(value: unknown): DialogueGuide | undefined;
 ### `parsePersonaProfile`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
+
+Parse persona configuration from TOML into connection, identity, and defaults tables.
+Rejects malformed TOML, unknown keys, and missing or wrongly typed required values.
 
 ```ts
 function parsePersonaProfile(text: string): PersonaProfile;
@@ -5318,6 +5802,9 @@ function pauseWorldTicks(session: SpellkaveSession): Promise<void>;
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Resolve the state directory for an already trusted persona name under the application
+state root.
+
 ```ts
 function personaStateDir(paths: CliPaths, profile: string): string;
 ```
@@ -5327,6 +5814,9 @@ function personaStateDir(paths: CliPaths, profile: string): string;
 ### `profileFile`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Build the TOML path for an already trusted persona name. Use checkedProfileFile for
+names from invocation input.
 
 ```ts
 function profileFile(paths: CliPaths, name: string): string;
@@ -5338,6 +5828,8 @@ function profileFile(paths: CliPaths, name: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Return the directory beneath the configuration root where persona TOML files are stored.
+
 ```ts
 function profilesDir(paths: CliPaths): string;
 ```
@@ -5347,6 +5839,9 @@ function profilesDir(paths: CliPaths): string;
 ### `projectWatchFrame`
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
+
+Build one watch frame from the caller’s cached actors, items, and recent events at the
+supplied tick. Populates only the visible rows available in the snapshot.
 
 ```ts
 function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame;
@@ -5483,6 +5978,9 @@ function readActorSnapshot(db: SnapshotDb, actorId: EntityRef, stateOpts?: ReadA
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
 
+Look up an authored capability by exact ID and return its owning bundle and display
+information. Returns null when the definition is absent.
+
 ```ts
 function readCapabilityDefinition(db: SnapshotDb, capabilityId: string): BundleCapabilityDefinitionRow | null;
 ```
@@ -5492,6 +5990,9 @@ function readCapabilityDefinition(db: SnapshotDb, capabilityId: string): BundleC
 ### `readCombatSessionView`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session.ts)
+
+Project a visible combat session for a participating actor into turn, roster, grid, and
+feedback data. Returns null when the actor cannot resolve or has no active session.
 
 ```ts
 function readCombatSessionView(db: SnapshotDb, actorRef: EntityRef): CombatSessionView | null;
@@ -5515,6 +6016,9 @@ function readContainerContents(db: SnapshotDb, actor: EntityRef, containerRef: s
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
+Return visible refusals of control continuation from the cache. Returns an empty list
+when none are visible.
+
 ```ts
 function readControlContinuationRefusals(db: SnapshotDb): {
     reason: string;
@@ -5531,6 +6035,9 @@ function readControlContinuationRefusals(db: SnapshotDb): {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
+Return visible control continuation records currently in the cache. Returns an empty
+list when none are visible.
+
 ```ts
 function readControlContinuations(db: SnapshotDb): {
     generation: bigint | undefined;
@@ -5546,6 +6053,9 @@ function readControlContinuations(db: SnapshotDb): {
 ### `readControlTransitions`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
+
+Return visible actor control transitions recorded in the cache. Returns an empty list
+when none are visible.
 
 ```ts
 function readControlTransitions(db: SnapshotDb): {
@@ -5582,6 +6092,9 @@ function readCurrentContext(paths: CliPaths, io: {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
 
+Read filtered visible traces at the actor’s current node, oldest first. Returns null
+when the actor or its visible location is missing.
+
 ```ts
 function readCurrentTraceProjection(db: SnapshotDb, actorId: EntityRef, options?: ReadCurrentTraceProjectionOptions): CurrentTraceProjection | null;
 ```
@@ -5612,6 +6125,9 @@ function readDeadEntityIds(db: SnapshotDb, options: {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
+Return visible actor driver-control rows, optionally limited to a body entity reference.
+An unmatched body yields no rows.
+
 ```ts
 function readDriverControl(db: SnapshotDb, body?: string | bigint): DriverControlRow[];
 ```
@@ -5634,6 +6150,9 @@ function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRow | nul
 ### `readEntityBody`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
+
+Resolve an entity reference and return the entity row’s identity, definition, and
+ownership details. Returns null when the reference or entity row is missing.
 
 ```ts
 function readEntityBody(db: SnapshotDb, entityId: EntityRef): EntityBodyRow | null;
@@ -5711,6 +6230,9 @@ function readEquipment(db: SnapshotDb, actorKey: EntityRef): EquipmentSnapshot |
 ### `readEventApplyConsequences`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/apply_consequences.ts)
+
+Read visible consequence applications from the snapshot. Returns an empty list when none
+are cached and omits source and target IDs when the corresponding references are absent.
 
 ```ts
 function readEventApplyConsequences(db: SnapshotDb): EventApplyConsequenceEntry[];
@@ -5859,6 +6381,9 @@ function readMetadataAttachmentRows(db: SnapshotDb): (PublicMetadataAttachmentRo
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
 
+Read a caller-visible integer state pool at the specified target. Returns null when no
+matching row or integer value is visible.
+
 ```ts
 function readObjectStateInt(db: SnapshotDb, ref: ObjectStateRef): bigint | null;
 ```
@@ -5868,6 +6393,9 @@ function readObjectStateInt(db: SnapshotDb, ref: ObjectStateRef): bigint | null;
 ### `readObjectStatesForEntity`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
+
+Read visible state rows for a resolved entity, with values rendered as strings. Returns
+an empty list when the entity cannot be resolved or has no visible state.
 
 ```ts
 function readObjectStatesForEntity(db: SnapshotDb, entityId: EntityRef): EntityObjectStateRow[];
@@ -5960,6 +6488,9 @@ function readRecentProvenance(db: SnapshotDb, opts?: ReadRecentProvenanceOpts, b
 ### `readResourceDefinition`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
+
+Look up a resource by exact definition ID, including value bounds and recovery settings.
+Returns null when the definition is absent.
 
 ```ts
 function readResourceDefinition(db: SnapshotDb, resourceDefinitionId: string): BundleResourceDefinitionRow | null;
@@ -6080,6 +6611,9 @@ function readSpatialNodeStateBool(db: SnapshotDb, ref: SpatialNodeStateRef): boo
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
+Return the current visible steering event projection, or an empty list when the cache
+has no such rows.
+
 ```ts
 function readSteeringEvents(db: SnapshotDb): {
     bodyEntityId: bigint;
@@ -6107,6 +6641,10 @@ function readSubstrateDefinitions(db: SnapshotDb): Record<string, unknown>[];
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/traces.ts)
 
+List visible traces at a specified location, oldest first with numeric trace IDs
+breaking ties. Optional filters can narrow the list, which is empty when nothing
+matches.
+
 ```ts
 function readTracesAt(db: SnapshotDb, locationKind: string, locationRef: string, opts?: ReadTracesAtOpts): TraceRow[];
 ```
@@ -6116,6 +6654,9 @@ function readTracesAt(db: SnapshotDb, locationKind: string, locationRef: string,
 ### `readVisibleSpatialNicheAttachments`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/spatial_niche_attachments.ts)
+
+Project the caller’s visible niche attachments, including their spatial targets and
+visibility. Returns an empty list when the view has no rows.
 
 ```ts
 function readVisibleSpatialNicheAttachments(db: SnapshotDb): Record<string, unknown>[];
@@ -6139,6 +6680,9 @@ function readWatchOwnBodies(db: SnapshotDb): string[];
 ### `readWatchTick`
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
+
+Return the world tick available to a watch projection, defaulting to zero when world
+status is absent.
 
 ```ts
 function readWatchTick(db: SnapshotDb): number;
@@ -6204,6 +6748,9 @@ function registerReaderManifest(manifest: ReaderManifest): void;
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
 
+Subscribe to visible evaluation rows to correlate reducer outcomes with a subject and an
+observation baseline.
+
 ```ts
 const requiredTables: RequiredTables<["visible_evaluation_provenance"]>;
 ```
@@ -6253,6 +6800,10 @@ function resolveCliPaths(opts?: CliPathsEnv): CliPaths;
 ### `resolveConnection`
 
 [Source](../../../packages/spellkave-sdk/src/core/resolve.ts)
+
+Resolve an endpoint, database, and optional persona from overrides, stored
+configuration, and defaults. Returns the source of each selection, skips an unreadable
+remembered profile, and propagates errors for an explicit or configured default profile.
 
 ```ts
 function resolveConnection(overrides: CliOverrides, inputs: ResolutionInputs): ResolvedConnection;
@@ -6406,6 +6957,9 @@ function resolveSpacetimeLoginToken(opts?: CredentialResolveEnv): string;
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
 
+Keep allowlisted scalar context for a reducer-attempt span. Truncates strings, discards
+non-finite numbers, and returns an empty object when no context is supplied.
+
 ```ts
 function safeReducerAttemptTelemetryAttributes(value: Readonly<Record<string, unknown>> | undefined): ReducerAttemptTelemetryAttributes;
 ```
@@ -6416,6 +6970,8 @@ function safeReducerAttemptTelemetryAttributes(value: Readonly<Record<string, un
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
 
+Return the per-worktree path where an explicitly selected author context is stored.
+
 ```ts
 function scopedCurrentContextFile(paths: CliPaths, worktreeRoot: string): string;
 ```
@@ -6425,6 +6981,8 @@ function scopedCurrentContextFile(paths: CliPaths, worktreeRoot: string): string
 ### `scopedLastUsedProfileFile`
 
 [Source](../../../packages/spellkave-sdk/src/core/paths.ts)
+
+Return the remembered persona pointer path keyed by the supplied worktree root.
 
 ```ts
 function scopedLastUsedProfileFile(paths: CliPaths, worktreeRoot: string): string;
@@ -6529,6 +7087,8 @@ function snapshotDb(session: SpellkaveSession): SnapshotDb;
 
 [Source](../../../packages/spellkave-sdk/src/replay.ts)
 
+Expose a captured frame’s table arrays through read-only snapshot iterators for replay.
+
 ```ts
 function snapshotDbFromCaptureFrame(frame: SnapshotCaptureFrame): SnapshotDb;
 ```
@@ -6567,6 +7127,9 @@ function snapshotFromDb(db: SnapshotDb): {
 ### `spacetimeClientCredentialKey`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Derive the stored credential filename from a world URL and database, replacing
+characters outside the filename alphabet with underscores.
 
 ```ts
 function spacetimeClientCredentialKey(url: string, db: string): string;
@@ -6629,6 +7192,9 @@ function subscribeLiveQueries(connection: DbConnection, queries: string[], callb
 ### `subscribeManifestApplyWait`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Request subscriptions to the manifest digest and outcome tables. The promise resolves on
+application or rejects if the subscription is refused.
 
 ```ts
 function subscribeManifestApplyWait(subscriptionBuilder: {
@@ -6717,6 +7283,9 @@ function tableRows(db: SnapshotDb, ...names: string[]): Iterable<unknown>;
 
 [Source](../../../packages/spellkave-sdk/src/core/reducers/transport.ts)
 
+Parse a tool target reference into the tagged value expected by generated reducers.
+Throws for unsupported target kinds, malformed place-node sets, or invalid integer IDs.
+
 ```ts
 function targetRefFromString(value: string): TargetRefArg;
 ```
@@ -6741,6 +7310,10 @@ function targetRefToString(ref: TargetRefArg): string;
 ### `travelSessionForActor`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/travel_session.ts)
+
+Return the newest visible open movement session that includes the actor. Calculates
+arrival relative to the supplied or cached tick and returns null when no promoted
+movement session is visible.
 
 ```ts
 function travelSessionForActor(db: SnapshotDb, actorId: string, now?: bigint): TravelSession | null;
@@ -6781,6 +7354,9 @@ function utteranceFromInputValues(fields: readonly AffordanceInputField[], value
 ### `validateCredentialRef`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Check that a credential reference supplies a nonempty name, path, or value. Returns a
+result without opening files or reading secrets.
 
 ```ts
 function validateCredentialRef(ref: CredentialRef): CredentialValidation;
@@ -6849,6 +7425,10 @@ function verbClassFromDescriptor(descriptor: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
+Compare current manifest apply records with a pre-dispatch baseline. Returns a seal for
+a new digest or successful outcome, a failure for a new refusing outcome, or pending
+while neither is visible.
+
 ```ts
 function verdictFromManifestApplySnapshots(input: {
     beforeDigests: ReadonlySet<string>;
@@ -6863,6 +7443,9 @@ function verdictFromManifestApplySnapshots(input: {
 ### `waitForManifestApplyVerdict`
 
 [Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+
+Wait for a cache observer or polling reader to return a terminal manifest apply verdict.
+Rejects if the watchdog expires while the verdict is pending.
 
 ```ts
 function waitForManifestApplyVerdict(read: () => ManifestApplyVerdict, options?: {
@@ -6879,6 +7462,9 @@ function waitForManifestApplyVerdict(read: () => ManifestApplyVerdict, options?:
 ### `watchOverlayAdmitted`
 
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
+
+Check whether a supplied owned body currently carries oversight for the watch overlay.
+Returns false when no body in the supplied set has an admitted grant.
 
 ```ts
 function watchOverlayAdmitted(db: SnapshotDb, ownBodies?: readonly string[]): boolean;
