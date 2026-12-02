@@ -55,6 +55,8 @@ interface ConfigValue {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Return this when the command runs and the world or its validation rules reject the operation.
+
 ```ts
 const EXIT_IN_WORLD = 2;
 ```
@@ -77,6 +79,8 @@ const EXIT_LINT = 3;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Return this from a verb when its operation succeeds.
+
 ```ts
 const EXIT_OK = 0;
 ```
@@ -87,6 +91,8 @@ const EXIT_OK = 0;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Return this when the invocation is invalid or a host dependency prevents the command from running.
+
 ```ts
 const EXIT_USAGE = 1;
 ```
@@ -96,6 +102,8 @@ const EXIT_USAGE = 1;
 ### `ExitCode`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+The supported completion statuses a verb can return to the CLI, including advisory findings when requested.
 
 ```ts
 type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD | typeof EXIT_LINT;
@@ -168,6 +176,8 @@ interface OutputSink {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Reports a malformed plugin export or command tree, with the package name and the validation detail in the message.
+
 ```ts
 class PluginContractError extends Error {
     constructor(packageName: string, detail: string);
@@ -198,6 +208,9 @@ interface ResolvedConnection {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Captured output and exit status from a plugin host command.
+The Node host uses status 127 and an error message on stderr when the command fails to start.
+
 ```ts
 interface RunResult {
     readonly status: number;
@@ -211,6 +224,9 @@ interface RunResult {
 ### `SkContext`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Host services supplied to a running verb, including its output sink and effective settings.
+Resolving a connection can throw a usage error when no world is configured.
 
 ```ts
 interface SkContext {
@@ -228,6 +244,9 @@ interface SkContext {
 ### `SkGroup`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+A command namespace that can contain groups and verbs.
+A default child verb handles invocations that name only this group.
 
 ```ts
 interface SkGroup {
@@ -250,6 +269,8 @@ interface SkGroup {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+A node in the mounted command tree, either a nested group or a verb with its own parameter schema.
+
 ```ts
 type SkNode = SkGroup | SkVerb<any>;
 ```
@@ -259,6 +280,8 @@ type SkNode = SkGroup | SkVerb<any>;
 ### `SkPlugin`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+The package-level default export for the loader, identifying the package and supplying the single group mounted at the CLI root.
 
 ```ts
 interface SkPlugin {
@@ -274,6 +297,8 @@ interface SkPlugin {
 ### `SkVerb`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+One executable command whose parameter schema supplies both CLI flags and the validated input to its handler.
 
 ```ts
 interface SkVerb<P extends TSchema = TSchema> {
@@ -293,6 +318,9 @@ interface SkVerb<P extends TSchema = TSchema> {
 
 [Source](../../../packages/spellkave-cli-plugin/src/node-host.ts)
 
+Create the filesystem, process, and clock services for a plugin invocation.
+The host uses the supplied environment and default working directory when it starts a child process.
+
 ```ts
 function createNodeHost(env?: Readonly<Record<string, string | undefined>>, cwd?: string): HostDeps;
 ```
@@ -303,6 +331,9 @@ function createNodeHost(env?: Readonly<Record<string, string | undefined>>, cwd?
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Create a group node from its name, children, and optional default verb.
+The CLI validates the complete tree when loading the plugin.
+
 ```ts
 function defineGroup(group: Omit<SkGroup, "kind">): SkGroup;
 ```
@@ -312,6 +343,9 @@ function defineGroup(group: Omit<SkGroup, "kind">): SkGroup;
 ### `definePlugin`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Return the typed plugin value that a package can export as its default.
+Validation runs when the CLI loads the plugin.
 
 ```ts
 function definePlugin(plugin: SkPlugin): SkPlugin;

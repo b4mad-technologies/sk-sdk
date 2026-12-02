@@ -2916,6 +2916,9 @@ function identityOf(kind: string, row: Record<string, unknown>): RowIdentity;
 
 [Source](../../../packages/spellkave-world-author/src/inspect.ts)
 
+Parse world manifest TOML and return the parsed rows together with their bundle, row-kind, and reference summary.
+Parser failures propagate to the caller.
+
 ```ts
 function inspectManifest(toml: string): ManifestInspection;
 ```

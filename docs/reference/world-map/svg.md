@@ -191,6 +191,9 @@ interface Point2D {
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
+Rotation and scale for projecting local graph points into east/north metre offsets.
+Bearing is clockwise in degrees and the scale converts graph units to metres.
+
 ```ts
 interface ProjectionParams {
     bearing_deg: number;

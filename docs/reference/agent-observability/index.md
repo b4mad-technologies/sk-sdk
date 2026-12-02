@@ -734,6 +734,9 @@ interface OtlpTransportSnapshot {
 
 [Source](../../../packages/spellkave-agent-observability/src/reader.ts)
 
+The recognized events in source order and a count of malformed or foreign lines.
+Blank lines are ignored.
+
 ```ts
 interface ParsedRunEvents {
     events: AgentRunEvent[];
@@ -875,6 +878,9 @@ type RunRole = "PLAYER" | "DM" | "ADMIN" | (string & {});
 
 [Source](../../../packages/spellkave-agent-observability/src/reader.ts)
 
+Counts and token totals for the run identified by the first supplied event.
+Missing token values contribute zero.
+
 ```ts
 interface RunTotals {
     run_id: string;
@@ -968,6 +974,9 @@ interface SubscriptionLostData {
 ### `TerminalClassification`
 
 [Source](../../../packages/spellkave-agent-observability/src/reader.ts)
+
+The recorded terminal outcome and reason, when available.
+A stream with a start and no end is marked incomplete.
 
 ```ts
 interface TerminalClassification {

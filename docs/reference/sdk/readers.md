@@ -346,6 +346,9 @@ interface ActorCoLocation {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_snapshot.ts)
 
+A visible active condition grouped with its stack count and application provenance.
+Conditions without a scheduled expiry omit the expiry tick.
+
 ```ts
 interface ActorConditionRow {
     condition_definition_id: string;
@@ -398,6 +401,9 @@ interface ActorPrincipalRow {
 ### `ActorSnapshot`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_snapshot.ts)
+
+A visible actor’s location, identity, conditions, and state pools at the time of the read.
+The location node is omitted when the actor row has no node.
 
 ```ts
 interface ActorSnapshot {
@@ -603,6 +609,9 @@ interface BundleCapabilityDefinitionRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
 
+Cached entity details including quantity and ownership, with IDs represented as strings.
+The authored key may be absent from the caller’s visible mapping.
+
 ```ts
 interface BundleEntityRow {
     entity_id: string;
@@ -621,6 +630,8 @@ interface BundleEntityRow {
 ### `BundleItemRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
+
+The entity row returned by the item reader after checking the row’s kind.
 
 ```ts
 type BundleItemRow = BundleEntityRow & {
@@ -1691,6 +1702,8 @@ interface ObservedContainerItem {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_knowledge.ts)
 
+Records when an observer first learned about an entity visible through the caller’s knowledge projection.
+
 ```ts
 interface ObserverKnowledgeEntry {
     observer_entity_id: string;
@@ -1705,6 +1718,8 @@ interface ObserverKnowledgeEntry {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_place_knowledge.ts)
 
+Records the place node learned by an observer and the tick of that discovery.
+
 ```ts
 interface ObserverPlaceKnowledgeEntry {
     observer_entity_id: string;
@@ -1718,6 +1733,9 @@ interface ObserverPlaceKnowledgeEntry {
 ### `ObserverTraceKnowledgeEntry`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_trace_knowledge.ts)
+
+Stores the payload perceived when an observer first learned a trace.
+The trace ID can still be present after the live trace decays.
 
 ```ts
 interface ObserverTraceKnowledgeEntry {
@@ -3122,6 +3140,9 @@ function readDriverControl(db: SnapshotDb, body?: string | bigint): DriverContro
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
 
+Resolve an entity reference against the snapshot and return the matching cached entity, including its authored key when visible.
+Returns null when the reference or row is missing.
+
 ```ts
 function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRow | null;
 ```
@@ -3349,6 +3370,9 @@ const requiredTables: RequiredTables<[
 ### `readItem`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
+
+Look up an entity by reference and return it only when its cached row is an item.
+Returns null for a missing entity or another entity kind.
 
 ```ts
 function readItem(db: SnapshotDb, itemKey: EntityRef): BundleItemRow | null;

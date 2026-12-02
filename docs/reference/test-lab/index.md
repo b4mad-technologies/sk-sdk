@@ -1559,6 +1559,9 @@ function deferralRequests(db: SnapshotDb): DeferralRequestRow[];
 
 [Source](../../../packages/spellkave-test-lab/src/patterns.ts)
 
+Compare two scene reads and return added and removed entities plus node changes for entities present in both.
+The result is empty when those observations agree.
+
 ```ts
 function diffSnapshots(before: SceneSnapshot, after: SceneSnapshot): SceneDiff;
 ```

@@ -5177,7 +5177,7 @@ World ticks are local to each database — they are not compared across worlds.
 A dead world is skipped so one failed probe cannot fail the request.
 
 ```ts
-function resolveWorldRoute(catalog: WorldCatalog, sub: string, token: string, findSeat: FindWorldSeat, 
+function resolveWorldRoute(catalog: WorldCatalog, sub: string, token: string, findSeat: FindWorldSeat,
 /** observe a skipped probe (e.g. to emit a `world_lifecycle`
  * `route_probe_failed` row). This package has no dependency on the
  * observability emitter, so the caller owns the actual reporting. */

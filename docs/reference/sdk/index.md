@@ -671,6 +671,9 @@ interface ActorCoLocation {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_snapshot.ts)
 
+A visible active condition grouped with its stack count and application provenance.
+Conditions without a scheduled expiry omit the expiry tick.
+
 ```ts
 interface ActorConditionRow {
     condition_definition_id: string;
@@ -1067,6 +1070,9 @@ interface ActorSenseUnobservedTimeout {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_snapshot.ts)
 
+A visible actor’s location, identity, conditions, and state pools at the time of the read.
+The location node is omitted when the actor row has no node.
+
 ```ts
 interface ActorSnapshot {
     actor_id: EntityRef;
@@ -1291,6 +1297,9 @@ interface BundleCapabilityDefinitionRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
 
+Cached entity details including quantity and ownership, with IDs represented as strings.
+The authored key may be absent from the caller’s visible mapping.
+
 ```ts
 interface BundleEntityRow {
     entity_id: string;
@@ -1309,6 +1318,8 @@ interface BundleEntityRow {
 ### `BundleItemRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
+
+The entity row returned by the item reader after checking the row’s kind.
 
 ```ts
 type BundleItemRow = BundleEntityRow & {
@@ -1550,6 +1561,9 @@ interface CommunicateDraft extends IntentDraftCommon {
 ### `ConnectArgs`
 
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
+
+Supply the database endpoint, credentials, and actor used to open a live cache.
+Optional controls configure reader subscriptions, schema checks, and diagnostics.
 
 ```ts
 interface ConnectArgs {
@@ -2323,6 +2337,9 @@ interface LiveMovementReader {
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Lifecycle controls for an active or pending live subscription.
+Callers can stop it immediately or register a callback for completion of unsubscription.
+
 ```ts
 interface LiveSubscription {
     isActive(): boolean;
@@ -3002,6 +3019,8 @@ interface ObservedContainerItem {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_knowledge.ts)
 
+Records when an observer first learned about an entity visible through the caller’s knowledge projection.
+
 ```ts
 interface ObserverKnowledgeEntry {
     observer_entity_id: string;
@@ -3016,6 +3035,8 @@ interface ObserverKnowledgeEntry {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_place_knowledge.ts)
 
+Records the place node learned by an observer and the tick of that discovery.
+
 ```ts
 interface ObserverPlaceKnowledgeEntry {
     observer_entity_id: string;
@@ -3029,6 +3050,9 @@ interface ObserverPlaceKnowledgeEntry {
 ### `ObserverTraceKnowledgeEntry`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_trace_knowledge.ts)
+
+Stores the payload perceived when an observer first learned a trace.
+The trace ID can still be present after the live trace decays.
 
 ```ts
 interface ObserverTraceKnowledgeEntry {
@@ -4341,6 +4365,9 @@ function applyManifestDeltaOrThrow(port: ManifestApplyDeltaPort, toml: string, o
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Submit manifest TOML under the connection’s authority.
+The returned promise reports the reducer call, while callers can observe apply bookkeeping for the final verdict.
+
 ```ts
 function applyWorldManifestReducer(connection: {
     reducers: {
@@ -4590,6 +4617,8 @@ function connect(args: ConnectArgs, callbacks: {
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Return the identity negotiated for this connection, or undefined if the handshake has yet to supply one.
+
 ```ts
 function connectionIdentity(connection: DbConnection): import("spacetimedb").Identity | undefined;
 ```
@@ -4599,6 +4628,8 @@ function connectionIdentity(connection: DbConnection): import("spacetimedb").Ide
 ### `connectionIsActive`
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
+
+Report whether the underlying transport is active so callers can reject stale session handles.
 
 ```ts
 function connectionIsActive(connection: DbConnection): boolean;
@@ -4722,6 +4753,8 @@ function digestSetFromHandle(handle: ManifestApplyHandle): Set<string>;
 ### `disconnectConnection`
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
+
+Close the underlying transport for a caller-owned connection.
 
 ```ts
 function disconnectConnection(connection: DbConnection): void;
@@ -5161,6 +5194,9 @@ function observeReducerAttempt<T>(opts: ObserveReducerAttemptOpts<T>): Promise<R
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Notify the caller when a manifest digest or outcome enters the local cache.
+Returns a cleanup function that detaches both listeners.
+
 ```ts
 function onManifestApplyInsert(connection: DbConnection, notify: () => void): () => void;
 ```
@@ -5170,6 +5206,9 @@ function onManifestApplyInsert(connection: DbConnection, notify: () => void): ()
 ### `openIsolatedConnection`
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
+
+Open a dedicated token-authenticated transport to the given database.
+Returns the connection immediately and reports the negotiated identity or connection failure through callbacks.
 
 ```ts
 function openIsolatedConnection(endpoint: {
@@ -5559,6 +5598,9 @@ function readDriverControl(db: SnapshotDb, body?: string | bigint): DriverContro
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
 
+Resolve an entity reference against the snapshot and return the matching cached entity, including its authored key when visible.
+Returns null when the reference or row is missing.
+
 ```ts
 function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRow | null;
 ```
@@ -5653,6 +5695,9 @@ function readEventApplyConsequences(db: SnapshotDb): EventApplyConsequenceEntry[
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
 
+Look up an entity by reference and return it only when its cached row is an item.
+Returns null for a missing entity or another entity kind.
+
 ```ts
 function readItem(db: SnapshotDb, itemKey: EntityRef): BundleItemRow | null;
 ```
@@ -5680,6 +5725,9 @@ function readLastUsedProfile(paths: CliPaths, io?: {
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Collect the rows currently cached for a generated table accessor.
+The returned array is empty when the local table cache has no rows.
+
 ```ts
 function readLiveRows<K extends LiveTableName>(connection: DbConnection, table: K): LiveRow<K>[];
 ```
@@ -5689,6 +5737,9 @@ function readLiveRows<K extends LiveTableName>(connection: DbConnection, table: 
 ### `readLiveSnapshot`
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
+
+Expose a connection’s current table handles to snapshot readers.
+Reads through the returned view see the live cache.
 
 ```ts
 function readLiveSnapshot(connection: DbConnection): SnapshotDb;
@@ -6470,6 +6521,9 @@ function snapshotDbFromFixture(tables: SnapshotFixtureTables): SnapshotDb;
 
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
 
+Build visible-actor, controlled-actor, and movement readers from the supplied cache or fixture.
+Missing table handles produce empty data for the corresponding reader.
+
 ```ts
 function snapshotFromDb(db: SnapshotDb): {
     actors: LiveActorReader;
@@ -6494,6 +6548,9 @@ function spacetimeClientCredentialKey(url: string, db: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Subscribe to the caller’s handover context and visible role transfers.
+Returns a subscription handle and reports application or refusal through the callbacks.
+
 ```ts
 function subscribeGrantHandover(connection: DbConnection, callbacks: SubscriptionCallbacks): LiveSubscription;
 ```
@@ -6503,6 +6560,9 @@ function subscribeGrantHandover(connection: DbConnection, callbacks: Subscriptio
 ### `subscribeGrantInventory`
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
+
+Subscribe to the caller’s grant inventory and visible role bindings.
+Returns a subscription handle and reports application or refusal through the callbacks.
 
 ```ts
 function subscribeGrantInventory(connection: DbConnection, callbacks: SubscriptionCallbacks): LiveSubscription;
@@ -6514,6 +6574,9 @@ function subscribeGrantInventory(connection: DbConnection, callbacks: Subscripti
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Make manifest apply digest and outcome rows available in the connection cache.
+The promise resolves after the subscription applies and rejects on subscription failure.
+
 ```ts
 function subscribeLiveManifestApplyWait(connection: DbConnection): Promise<void>;
 ```
@@ -6523,6 +6586,9 @@ function subscribeLiveManifestApplyWait(connection: DbConnection): Promise<void>
 ### `subscribeLiveQueries`
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
+
+Subscribe to the supplied SQL queries on the caller’s connection.
+Returns the subscription handle and reports application or refusal through the callbacks.
 
 ```ts
 function subscribeLiveQueries(connection: DbConnection, queries: string[], callbacks: SubscriptionCallbacks): LiveSubscription;
@@ -6550,6 +6616,9 @@ function subscribeManifestApplyWait(subscriptionBuilder: {
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
 
+Subscribe to the caller’s visible scene-source rows for one blueprint.
+Returns a cancellable subscription and reports refusal through its error callback.
+
 ```ts
 function subscribeSceneSource(connection: DbConnection, blueprintId: string, callbacks: SubscriptionCallbacks): LiveSubscription;
 ```
@@ -6559,6 +6628,8 @@ function subscribeSceneSource(connection: DbConnection, blueprintId: string, cal
 ### `subscribeSetForSurface`
 
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
+
+Build the default subscription table set and include optional tables only when advertised by the server’s schema.
 
 ```ts
 function subscribeSetForSurface(serverSurface: {
@@ -6571,6 +6642,9 @@ function subscribeSetForSurface(serverSurface: {
 ### `subscribeWorldTime`
 
 [Source](../../../packages/spellkave-sdk/src/live-connection.ts)
+
+Start a subscription to the world clock on the supplied connection.
+Returns the handle and reports application or refusal through the callbacks.
 
 ```ts
 function subscribeWorldTime(connection: DbConnection, callbacks: SubscriptionCallbacks): LiveSubscription;

@@ -97,6 +97,8 @@ type ConnectSeed = (resolved: {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Return this when the command runs and the world or its validation rules reject the operation.
+
 ```ts
 const EXIT_IN_WORLD = 2;
 ```
@@ -119,6 +121,8 @@ const EXIT_LINT = 3;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Return this from a verb when its operation succeeds.
+
 ```ts
 const EXIT_OK = 0;
 ```
@@ -128,6 +132,8 @@ const EXIT_OK = 0;
 ### `EXIT_USAGE`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Return this when the invocation is invalid or a host dependency prevents the command from running.
 
 ```ts
 const EXIT_USAGE = 1;

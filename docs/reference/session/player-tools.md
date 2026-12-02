@@ -196,6 +196,9 @@ const ARRIVAL_NO_DESCRIPTION_GAP = "This place has no description of its own, an
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a watched advancement action that has become available to the observing actor.
+Carries its authored display name for presentation.
+
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -310,6 +313,9 @@ const DM_EXTENSION_TOOL_NAMES: readonly string[];
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a condition the observing actor applied to or removed from a target.
+Includes the affected condition and the target’s display name.
+
 ```ts
 interface DealtConditionEvent {
     kind: "dealt_condition";
@@ -326,6 +332,8 @@ interface DealtConditionEvent {
 ### `DealtHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a resource loss the observing actor dealt to a target, with the amount and the target’s display name.
 
 ```ts
 interface DealtHitEvent {
@@ -688,6 +696,9 @@ class QueryProtocolError extends Error {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports the opening or closing of a visible reaction or intervention window.
+Identifies the pending opportunity and the action and actor that originated it.
+
 ```ts
 interface ReactionWindowEvent {
     kind: "reaction_window";
@@ -749,6 +760,9 @@ interface SeatOrientation {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a condition applied to or removed from the observing actor.
+The source can be null when the event supplies no source entity.
+
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -764,6 +778,9 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a loss from the observing actor’s own resource pool.
+Attacker identity may be unavailable, and a name is included only when the producer resolves it.
 
 ```ts
 interface SelfHitEvent {
@@ -909,6 +926,8 @@ interface SpawnedCreatureRef {
 ### `SpeechHeardEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Delivers the text of a newly perceived speech trace with the names the observer can resolve and any visible response history.
 
 ```ts
 interface SpeechHeardEvent {
@@ -1225,6 +1244,9 @@ interface ToolResult<R> {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports the actor whose turn became current in a visible session.
+The previous actor is null when no previous turn was observed.
+
 ```ts
 interface TurnTransitionEvent {
     kind: "turn_transition";
@@ -1271,6 +1293,8 @@ interface WorldDeltas {
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Discriminated union of observed world consequences and cues shared by event producers and clients.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -1369,6 +1393,8 @@ interface WorldEventFeedDeps {
 ### `XpGainedEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports an increase in the observing actor’s experience, with the resulting total when available.
 
 ```ts
 interface XpGainedEvent {

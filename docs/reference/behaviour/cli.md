@@ -49,6 +49,8 @@ interface CliRunner {
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
 
+Specify the executable or Node script, default working directory, environment, and path replacements used in report transcripts.
+
 ```ts
 interface CliRunnerOptions {
     readonly name: string;
@@ -82,6 +84,9 @@ type Env = Record<string, string>;
 ### `Run`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+One completed CLI invocation with its arguments, output streams, and exit status.
+The runner reports -1 when the child provides no usable exit status.
 
 ```ts
 type Run = {
@@ -130,6 +135,9 @@ function argvOf(command: string, name: string): string[];
 ### `cliRunner`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Build a runner that captures CLI subprocess results and can attach redacted transcripts to a behaviour report.
+The async runner returns exit -1 when the process cannot start or is stopped by its configured timeout.
 
 ```ts
 function cliRunner(options: CliRunnerOptions): CliRunner;

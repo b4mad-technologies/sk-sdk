@@ -129,6 +129,9 @@ type ActPlayerResult = {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a watched advancement action that has become available to the observing actor.
+Carries its authored display name for presentation.
+
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -173,6 +176,9 @@ interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract, "para
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a condition the observing actor applied to or removed from a target.
+Includes the affected condition and the target’s display name.
+
 ```ts
 interface DealtConditionEvent {
     kind: "dealt_condition";
@@ -189,6 +195,8 @@ interface DealtConditionEvent {
 ### `DealtHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a resource loss the observing actor dealt to a target, with the amount and the target’s display name.
 
 ```ts
 interface DealtHitEvent {
@@ -374,6 +382,9 @@ interface RasterOutputPort {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports the opening or closing of a visible reaction or intervention window.
+Identifies the pending opportunity and the action and actor that originated it.
+
 ```ts
 interface ReactionWindowEvent {
     kind: "reaction_window";
@@ -393,6 +404,9 @@ interface ReactionWindowEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports a condition applied to or removed from the observing actor.
+The source can be null when the event supplies no source entity.
+
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -408,6 +422,9 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Reports a loss from the observing actor’s own resource pool.
+Attacker identity may be unavailable, and a name is included only when the producer resolves it.
 
 ```ts
 interface SelfHitEvent {
@@ -495,6 +512,8 @@ interface SessionLifecycleEvent {
 ### `SpeechHeardEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Delivers the text of a newly perceived speech trace with the names the observer can resolve and any visible response history.
 
 ```ts
 interface SpeechHeardEvent {
@@ -730,6 +749,9 @@ interface ToolTelemetryPort {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports the actor whose turn became current in a visible session.
+The previous actor is null when no previous turn was observed.
+
 ```ts
 interface TurnTransitionEvent {
     kind: "turn_transition";
@@ -831,6 +853,8 @@ interface WorldDeltas {
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Discriminated union of observed world consequences and cues shared by event producers and clients.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -991,6 +1015,8 @@ interface WorldSessionPort<TSession> {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Reports an increase in the observing actor’s experience, with the resulting total when available.
+
 ```ts
 interface XpGainedEvent {
     kind: "xp_gained";
@@ -1034,6 +1060,9 @@ function bindTool<TContext, P extends TSchema, TResult, TCapabilities extends ob
 ### `classifyActResult`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
+
+Classify a player tool envelope from its structured receipt and observation fields.
+Returns an undescribable result when the envelope lacks enough information to classify the outcome.
 
 ```ts
 function classifyActResult(input: unknown): ActPlayerResult;
@@ -1103,6 +1132,9 @@ function createWorldDeltaTracker(source: WorldDeltaSource): DeltaTracker;
 
 [Source](../../../packages/spellkave-world-events/src/fanout.ts)
 
+Wrap one event cursor with a display stream and a claimable queue.
+Display can drain observed events even after a tool has claimed them, while the leftover drain returns only unclaimed events.
+
 ```ts
 function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout;
 ```
@@ -1126,6 +1158,9 @@ function defineTool<TContext, P extends TSchema, TResult, TCapabilities extends 
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Match a same-tick event to a player action for consequence collection.
+Requires explicit attribution for dealt hits and conditions and for openings, while self resource spends and XP gains already belong to the actor’s observation.
+
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
 ```
@@ -1135,6 +1170,9 @@ function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number)
 ### `renderActResultLine`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
+
+Render a classified act result as player-facing text.
+Uses a fallback line when the result carries no displayable observation, response, or applicable refusal message.
 
 ```ts
 function renderActResultLine(result: ActPlayerResult): string;

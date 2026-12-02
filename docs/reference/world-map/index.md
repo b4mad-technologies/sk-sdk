@@ -815,6 +815,9 @@ interface ProjectWorldResult {
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
+Rotation and scale for projecting local graph points into east/north metre offsets.
+Bearing is clockwise in degrees and the scale converts graph units to metres.
+
 ```ts
 interface ProjectionParams {
     bearing_deg: number;
@@ -954,6 +957,9 @@ function buildCoordinateKindMap(substrateDefinitions: readonly {
 ### `cellCentroidLatLng`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+Resolve an H3 cell to the latitude and longitude of its center.
+Returns null for a missing, invalid, or imprecisely encoded cell ID.
 
 ```ts
 function cellCentroidLatLng(cell: unknown): {

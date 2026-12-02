@@ -1,15 +1,15 @@
 {
-  "@spellkave/agent-observability": 45,
-  "@spellkave/behaviour": 36,
+  "@spellkave/agent-observability": 42,
+  "@spellkave/behaviour": 33,
   "@spellkave/cli": 14,
-  "@spellkave/cli-plugin": 14,
+  "@spellkave/cli-plugin": 0,
   "@spellkave/player-mcp": 222,
-  "@spellkave/sdk": 373,
-  "@spellkave/session": 152,
-  "@spellkave/test-lab": 152,
-  "@spellkave/tool-authoring": 133,
-  "@spellkave/tool-contracts": 283,
-  "@spellkave/world-author": 276,
-  "@spellkave/world-events": 16,
-  "@spellkave/world-map": 94
+  "@spellkave/sdk": 346,
+  "@spellkave/session": 146,
+  "@spellkave/test-lab": 151,
+  "@spellkave/tool-authoring": 130,
+  "@spellkave/tool-contracts": 97,
+  "@spellkave/world-author": 275,
+  "@spellkave/world-events": 0,
+  "@spellkave/world-map": 92
 }

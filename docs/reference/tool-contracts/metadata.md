@@ -29,6 +29,8 @@ Entry point: `packages/spellkave-tool-contracts/src/metadata.ts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
 
+All canonical descriptors with their executable parameter schemas attached in registry order.
+
 ```ts
 const TOOL_CONTRACTS: readonly ToolContract[];
 ```
@@ -146,6 +148,9 @@ type ToolRole = (typeof TOOL_ROLES)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
 
+Look up the canonical tool descriptor and its TypeBox parameter schema by registry name.
+Throws when the name has no contract.
+
 ```ts
 function getToolContract(name: string): ToolContract;
 ```
@@ -167,6 +172,8 @@ function toolContractsForAuthority(authority: import("./admission").LiveToolAuth
 ### `toolContractsForRole`
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
+
+Return the canonical tool descriptors in the configured presentation order for the requested role.
 
 ```ts
 function toolContractsForRole(role: ToolRole): readonly ToolContract[];
