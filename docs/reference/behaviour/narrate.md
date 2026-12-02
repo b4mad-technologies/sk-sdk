@@ -21,6 +21,8 @@ Entry point: `packages/spellkave-behaviour/src/narrate.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
 
+Registers a Gherkin setup step whose sentence and any data table appear in Allure.
+
 ```ts
 const Given: <W extends NarratedWorld, A extends unknown[]>(expression: string, body: Body<W, A>) => void;
 ```
@@ -30,6 +32,9 @@ const Given: <W extends NarratedWorld, A extends unknown[]>(expression: string, 
 ### `NarratedWorld`
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
+
+Supplies the QuickPickle scenario, step, and tag context used to build Allure labels and
+step names.
 
 ```ts
 type NarratedWorld = {
@@ -56,6 +61,8 @@ type NarratedWorld = {
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
 
+Registers a Gherkin assertion step wrapped in the report narration.
+
 ```ts
 const Then: <W extends NarratedWorld, A extends unknown[]>(expression: string, body: Body<W, A>) => void;
 ```
@@ -65,6 +72,8 @@ const Then: <W extends NarratedWorld, A extends unknown[]>(expression: string, b
 ### `When`
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
+
+Registers a Gherkin action step and captures its sentence and data table in the report.
 
 ```ts
 const When: <W extends NarratedWorld, A extends unknown[]>(expression: string, body: Body<W, A>) => void;

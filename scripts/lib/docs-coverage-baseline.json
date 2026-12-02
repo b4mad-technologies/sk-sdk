@@ -1,6 +1,6 @@
 {
   "@spellkave/agent-observability": 1,
-  "@spellkave/behaviour": 33,
+  "@spellkave/behaviour": 0,
   "@spellkave/cli": 0,
   "@spellkave/cli-plugin": 0,
   "@spellkave/player-mcp": 6,

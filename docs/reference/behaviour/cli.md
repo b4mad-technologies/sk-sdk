@@ -25,6 +25,9 @@ Entry point: `packages/spellkave-behaviour/src/cli.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
 
+Runs a tool as a subprocess and captures output, provides redacted transcript
+formatting, and can attach the result to the behaviour report.
+
 ```ts
 interface CliRunner {
     /** How a person types the tool: the transcript prefix and attachment name (`sk`, `skgate`). */
@@ -75,6 +78,9 @@ interface CliRunnerOptions {
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
 
+Overrides the string environment values used by one CLI invocation and shown in its
+transcript.
+
 ```ts
 type Env = Record<string, string>;
 ```
@@ -102,6 +108,8 @@ type Run = {
 ### `RunOptions`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Overrides a command's environment, working directory, and optional timeout.
 
 ```ts
 interface RunOptions {
