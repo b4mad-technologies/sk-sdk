@@ -26,6 +26,10 @@ export interface WorldEventFanout extends WorldEventBuilder {
 	drainObserved(): WorldEvent[];
 }
 
+/**
+ * Wrap one event cursor with a display stream and a claimable queue.
+ * Display can drain observed events even after a tool has claimed them, while the leftover drain returns only unclaimed events.
+ */
 export function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout {
 	let hold: WorldEvent[] = [];
 	let observed: WorldEvent[] = [];

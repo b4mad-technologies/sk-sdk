@@ -18,12 +18,16 @@ export { createNodeHost } from "./node-host.ts";
 
 // --- Exit codes: one ladder for the core and every plugin. ---
 
+/** Return this from a verb when its operation succeeds. */
 export const EXIT_OK = 0;
+/** Return this when the invocation is invalid or a host dependency prevents the command from running. */
 export const EXIT_USAGE = 1;
+/** Return this when the command runs and the world or its validation rules reject the operation. */
 export const EXIT_IN_WORLD = 2;
 /** Advisory findings only (e.g. `sk lint --strict`); opt-in by contract. */
 export const EXIT_LINT = 3;
 
+/** The supported completion statuses a verb can return to the CLI, including advisory findings when requested. */
 export type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD | typeof EXIT_LINT;
 
 // --- What a verb receives. ---
@@ -64,6 +68,10 @@ export interface HostDeps {
 	now(): number;
 }
 
+/**
+ * Captured output and exit status from a plugin host command.
+ * The Node host uses status 127 and an error message on stderr when the command fails to start.
+ */
 export interface RunResult {
 	readonly status: number;
 	readonly stdout: string;
@@ -85,6 +93,10 @@ export interface ConfigValue {
 	readonly source: string;
 }
 
+/**
+ * Host services supplied to a running verb, including its output sink and effective settings.
+ * Resolving a connection can throw a usage error when no world is configured.
+ */
 export interface SkContext {
 	readonly out: OutputSink;
 	readonly host: HostDeps;
@@ -96,6 +108,7 @@ export interface SkContext {
 
 // --- The tree. ---
 
+/** One executable command whose parameter schema supplies both CLI flags and the validated input to its handler. */
 export interface SkVerb<P extends TSchema = TSchema> {
 	readonly kind: "verb";
 	readonly name: string;
@@ -106,6 +119,10 @@ export interface SkVerb<P extends TSchema = TSchema> {
 	run(params: Static<P>, ctx: SkContext): Promise<ExitCode>;
 }
 
+/**
+ * A command namespace that can contain groups and verbs.
+ * A default child verb handles invocations that name only this group.
+ */
 export interface SkGroup {
 	readonly kind: "group";
 	readonly name: string;
@@ -120,8 +137,10 @@ export interface SkGroup {
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: a node list holds verbs of many parameter schemas
+/** A node in the mounted command tree, either a nested group or a verb with its own parameter schema. */
 export type SkNode = SkGroup | SkVerb<any>;
 
+/** The package-level default export for the loader, identifying the package and supplying the single group mounted at the CLI root. */
 export interface SkPlugin {
 	/** The package that exports this plugin; echoed in `sk plugin list` and errors. */
 	readonly package: string;
@@ -134,16 +153,25 @@ export function defineVerb<P extends TSchema>(verb: Omit<SkVerb<P>, "kind">): Sk
 	return { kind: "verb", ...verb };
 }
 
+/**
+ * Create a group node from its name, children, and optional default verb.
+ * The CLI validates the complete tree when loading the plugin.
+ */
 export function defineGroup(group: Omit<SkGroup, "kind">): SkGroup {
 	return { kind: "group", ...group };
 }
 
+/**
+ * Return the typed plugin value that a package can export as its default.
+ * Validation runs when the CLI loads the plugin.
+ */
 export function definePlugin(plugin: SkPlugin): SkPlugin {
 	return plugin;
 }
 
 // --- Validation of an imported plugin module. ---
 
+/** Reports a malformed plugin export or command tree, with the package name and the validation detail in the message. */
 export class PluginContractError extends Error {
 	constructor(packageName: string, detail: string) {
 		super(`sk plugin ${packageName}: ${detail}`);

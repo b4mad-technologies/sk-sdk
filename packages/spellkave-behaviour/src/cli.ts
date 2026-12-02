@@ -8,6 +8,10 @@ import { homedir } from "node:os";
 
 import * as allure from "allure-js-commons";
 
+/**
+ * One completed CLI invocation with its arguments, output streams, and exit status.
+ * The runner reports -1 when the child provides no usable exit status.
+ */
 export type Run = { argv: string[]; stdout: string; stderr: string; exit: number };
 export type Env = Record<string, string>;
 
@@ -40,6 +44,7 @@ export interface CliRunner {
 	redact(text: string): string;
 }
 
+/** Specify the executable or Node script, default working directory, environment, and path replacements used in report transcripts. */
 export interface CliRunnerOptions {
 	readonly name: string;
 	/** Absolute path of the executable, or of the script when `node` is set. */
@@ -56,6 +61,10 @@ export interface CliRunnerOptions {
 	readonly redactions?: readonly (readonly [string, string])[];
 }
 
+/**
+ * Build a runner that captures CLI subprocess results and can attach redacted transcripts to a behaviour report.
+ * The async runner returns exit -1 when the process cannot start or is stopped by its configured timeout.
+ */
 export function cliRunner(options: CliRunnerOptions): CliRunner {
 	const redactions = [...(options.redactions ?? []), [homedir(), "~"] as const];
 	const redact = (text: string) =>

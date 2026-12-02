@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
+import { contractDescription } from "./docs-contract-descriptions.mjs";
 import { githubSlug } from "./docs-links.mjs";
 import { binaryReference, programDetails } from "./docs-program-reference.mjs";
 import { sdkNpmPackages } from "./sdk-npm-packages.mjs";
@@ -42,9 +43,8 @@ function description(symbol, checker) {
   return inlineComment(symbol.getDocumentationComment(checker));
 }
 
-function documentation(symbol, checker) {
+function documentation(symbol, checker, text) {
   const lines = [];
-  const text = description(symbol, checker);
   if (text) lines.push(text, "");
   const tags = symbol.getJsDocTags(checker).map(({ name, text: parts }) => {
     const body = inlineComment(parts ?? []).replace(/\s*\n\s*/g, " ");
@@ -135,6 +135,7 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
   }
 
   const details = [];
+  let includesContractDescriptions = false;
   for (const [symbol, { id, name, source }] of symbols) {
     const path = relative(root, source.fileName);
     const declarations = [...new Set(declarationText(symbol))];
@@ -142,7 +143,10 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
     if (path.startsWith("packages/") && !path.includes("/node_modules/")) {
       details.push(`[Source](../../../${path})`, "");
     }
-    details.push(...documentation(symbol, checker));
+    const comment = description(symbol, checker);
+    const inherited = comment ? "" : publicComment(contractDescription(symbol, checker));
+    includesContractDescriptions ||= Boolean(inherited);
+    details.push(...documentation(symbol, checker, comment || inherited));
     // A name passed through from a dependency has no declaration of its own
     // here: name the package that owns it.
     const external = path.match(/.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
@@ -157,13 +161,13 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
       }
       throw new Error(`No declaration emitted for ${manifest.name} export ${name} in ${path}`);
     }
-    details.push("\`\`\`ts", ...declarations.map((text) => text.replace(/\/\*\*[\s\S]*?\*\//g, publicComment)), "\`\`\`", "");
+    details.push("\`\`\`ts", ...declarations.map((text) => text.replace(/\/\*\*[\s\S]*?\*\//g, publicComment).replace(/[ \t]+$/gm, "")), "\`\`\`", "");
   }
 
   const asset = entryPoint.variants.length === 0;
   return [
     `# ${entryPoint.specifier}`, "",
-    generated(`the export map in ${manifest.directory}/package.json${asset ? "" : " and the TSDoc comments and TypeScript declarations of its exports"}`), "",
+    generated(`the export map in ${manifest.directory}/package.json${asset ? "" : " and the TSDoc comments and TypeScript declarations of its exports"}${includesContractDescriptions ? ", with parameter descriptions from the canonical tool contracts" : ""}`), "",
     `[Package reference](../${back})`, "",
     ...(asset
       ? [`Asset export targeting \`${entryPoint.target}\` in the package.`, ""]
@@ -218,7 +222,7 @@ export function exportCoverage(root) {
           }
         }
       }
-      const documented = [...symbols].filter((symbol) => description(symbol, checker)).length;
+      const documented = [...symbols].filter((symbol) => description(symbol, checker) || contractDescription(symbol, checker)).length;
       return [name, { documented, total: symbols.size }];
     }));
 }

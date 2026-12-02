@@ -44,6 +44,7 @@ export type ActPlayerResult =
 	| { kind: "quiet"; outcome: "accepted"; gap: string }
 	| { kind: "undescribable"; outcome: "accepted" | "unobserved"; keys: string[] };
 
+/** Default player-facing message for a dispatched action whose outcome could not be observed and whose result supplies no player message. */
 export const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 
 const PREDISPATCH = new Set([
@@ -107,6 +108,10 @@ function happenedFields(details: Record<string, unknown>, receipt: Record<string
 	};
 }
 
+/**
+ * Classify a player tool envelope from its structured receipt and observation fields.
+ * Returns an undescribable result when the envelope lacks enough information to classify the outcome.
+ */
 export function classifyActResult(input: unknown): ActPlayerResult {
 	const details = unwrapDetails(input);
 	if (!isRecord(details)) return { kind: "undescribable", outcome: "unobserved", keys: [] };
@@ -170,6 +175,10 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 	return { kind: "undescribable", outcome: "unobserved", keys: ownKeys(details) };
 }
 
+/**
+ * Render a classified act result as player-facing text.
+ * Uses a fallback line when the result carries no displayable observation, response, or applicable refusal message.
+ */
 export function renderActResultLine(result: ActPlayerResult): string {
 	switch (result.kind) {
 		case "rejected":

@@ -15,6 +15,7 @@ export const requiredTables: RequiredTables<["visible_observer_knowledge"]> = [
 ];
 registerReaderManifest({ requiredTables });
 
+/** Records when an observer first learned about an entity visible through the caller’s knowledge projection. */
 export interface ObserverKnowledgeEntry {
 	// Post Phase 6 (Item 16 — 16-observer-knowledge-projection.md):
 	// observer_knowledge is entity-keyed; the field is now `observer_entity_id`.

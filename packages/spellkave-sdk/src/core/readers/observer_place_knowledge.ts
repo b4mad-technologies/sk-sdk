@@ -13,6 +13,7 @@ export const requiredTables: RequiredTables<["visible_observer_place_knowledge"]
 ];
 registerReaderManifest({ requiredTables });
 
+/** Records the place node learned by an observer and the tick of that discovery. */
 export interface ObserverPlaceKnowledgeEntry {
 	observer_entity_id: string;
 	known_node_id: string;

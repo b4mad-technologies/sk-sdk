@@ -9,6 +9,7 @@ import {
 import { ACTING_CONTEXT_PARAMS, type LiveToolAuthority } from "@spellkave/tool-contracts";
 import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 
+/** Adds the identity, role, grant, and clock views the session uses to resolve acting bodies and advertise tools. */
 export const AUTHORITY_TOOL_READER_MANIFEST = {
 	requiredTables: [
 		"role_definition",
@@ -24,6 +25,10 @@ export const AUTHORITY_TOOL_READER_MANIFEST = {
 	],
 } satisfies ReaderManifest;
 
+/**
+ * An eligible character or presence body and its active capability IDs.
+ * Presence choices also identify the role binding used to select them.
+ */
 export interface ActingContextChoice {
 	kind: "character" | "presence";
 	bodyId: string;
@@ -97,6 +102,10 @@ export function callerActingContexts(
 	);
 }
 
+/**
+ * Read the capabilities available to the caller’s eligible character and presence bodies, together with the role catalog and aggregated role capabilities.
+ * The result is used to select the session’s tool roster.
+ */
 export function callerToolAuthority(
 	session: SpellkaveSession,
 	boundBodyId?: string,
@@ -124,6 +133,10 @@ export function callerToolAuthority(
 	};
 }
 
+/**
+ * Signals an invalid, unavailable, or ambiguous acting-context selection.
+ * Carries the reason code and any eligible choices the caller can offer.
+ */
 export class ActingContextError extends Error {
 	constructor(
 		readonly code: string,
@@ -221,6 +234,10 @@ export const actingContextToolDef = defineTool({
 		return { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
 	},
 });
+/**
+ * Bind the acting-context tool to a getter for the current selector.
+ * Calls use that selector to list or select a body, and reject an invalid or unavailable selection.
+ */
 export function createActingContextTool(
 	selector: () => ReturnType<typeof createActingContextSelector>,
 ) {

@@ -16,6 +16,10 @@ export const requiredTables: RequiredTables<["visible_observer_trace_knowledge"]
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Stores the payload perceived when an observer first learned a trace.
+ * The trace ID can still be present after the live trace decays.
+ */
 export interface ObserverTraceKnowledgeEntry {
 	observer_entity_id: string;
 	known_trace_id: string;

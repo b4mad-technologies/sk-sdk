@@ -58,6 +58,10 @@ export interface SceneDiff {
 	readonly empty: boolean;
 }
 
+/**
+ * Compare two scene reads and return added and removed entities plus node changes for entities present in both.
+ * The result is empty when those observations agree.
+ */
 export function diffSnapshots(before: SceneSnapshot, after: SceneSnapshot): SceneDiff {
 	const added: bigint[] = [];
 	const removed: bigint[] = [];

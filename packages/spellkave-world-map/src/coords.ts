@@ -29,6 +29,10 @@ export interface WorldOffset {
 	north_m: number;
 }
 
+/**
+ * Rotation and scale for projecting local graph points into east/north metre offsets.
+ * Bearing is clockwise in degrees and the scale converts graph units to metres.
+ */
 export interface ProjectionParams {
 	bearing_deg: number;
 	scale: number;
@@ -138,6 +142,10 @@ export function cellRes10ToHex(value: unknown): string | null {
 	return null;
 }
 
+/**
+ * Resolve an H3 cell to the latitude and longitude of its center.
+ * Returns null for a missing, invalid, or imprecisely encoded cell ID.
+ */
 export function cellCentroidLatLng(cell: unknown): { lat: number; lon: number } | null {
 	const hex = cellRes10ToHex(cell);
 	if (hex === null || !isValidCell(hex)) return null;
