@@ -16,6 +16,8 @@
 - [`@spellkave/world-events`](world-events.md)
 - [`@spellkave/world-map`](world-map.md)
 
+- [sk command and flag reference](cli/commands.md)
+
 ## Contracts and compatibility
 
 - [Schemas](contracts.md)
