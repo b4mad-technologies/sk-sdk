@@ -1,5 +1,9 @@
 import { OTLP_LOG_SAFE_RESOURCE_ATTRIBUTE_KEYS } from "./otel.ts";
 
+/**
+ * Parses comma-separated OpenTelemetry key and value pairs, decoding values when possible
+ * and ignoring entries without keys.
+ */
 export function parseOtelPairs(value: string | undefined): Record<string, string> {
 	const out: Record<string, string> = {};
 	if (value === undefined) return out;

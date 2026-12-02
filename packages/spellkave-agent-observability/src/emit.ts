@@ -90,6 +90,10 @@ export interface RunEmitterOptions {
 	freezeDurationMs?: boolean;
 }
 
+/**
+ * Stamps events with one run's fixed envelope and writes them to the registered sinks.
+ * Close drains the sinks on a best-effort basis.
+ */
 export interface RunEmitter {
 	/** The frozen envelope this emitter stamps (without `ts`). */
 	readonly envelope: Omit<AgentRunEnvelope, "ts">;

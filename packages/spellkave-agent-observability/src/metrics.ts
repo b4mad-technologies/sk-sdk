@@ -3,10 +3,20 @@
 import { CYCLE_WAKE_OUTCOMES, type CycleWakeOutcome } from "./events.ts";
 import type { OtlpTransportSnapshot } from "./otel.ts";
 
+/**
+ * Supplies the default OpenTelemetry service name for exported world-actor metrics.
+ */
 export const OTEL_METRICS_SERVICE_NAME = "spellkave-world-actors";
 
+/**
+ * Classifies each observed request for success and failure metric aggregation.
+ */
 export type WorldActorRequestStatus = "ok" | "error";
 
+/**
+ * Captures process and main-isolate memory in bytes with optional container usage, peak,
+ * and limit.
+ */
 export interface HostMemorySample {
 	processRssBytes: number;
 	heapUsedBytes: number;
@@ -18,6 +28,10 @@ export interface HostMemorySample {
 	cgroupLimitBytes?: number;
 }
 
+/**
+ * Records a named actor worker's heap usage and available isolate memory fields for per-
+ * seat gauges.
+ */
 export interface WorkerMemorySample {
 	actorEntityKey: string;
 	heapUsedBytes: number;
@@ -37,6 +51,10 @@ const HOST_MEMORY_METRICS = {
 	cgroupLimitBytes: "cgroup_limit_bytes",
 } as const;
 
+/**
+ * Records request, cycle, and memory observations and flushes accumulated metrics through
+ * the host's exporter.
+ */
 export interface WorldActorMetrics {
 	recordRequest(input: {
 		toolName: string;
@@ -92,6 +110,10 @@ export interface WorldActorMetrics {
 	flush(): Promise<void>;
 }
 
+/**
+ * Supplies the OTLP metrics endpoint and resource metadata, with overrides for transport,
+ * queue bounds, clocks, and admitted metric labels.
+ */
 export interface OtlpHttpMetricsOptions {
 	/** Pull the local log transport state on flush, without logging recursively. */
 	logTransportSnapshot?: () => OtlpTransportSnapshot;
@@ -161,6 +183,9 @@ function failureClassDimension(value: string): string {
  * attribute would be unbounded cardinality. */
 const SEAT_RECOVERY_REASONS = new Set(["transport_down", "open_cycle", "stale", "other"]);
 
+/**
+ * Classifies the reason for a seat respawn so the recovery metric uses bounded labels.
+ */
 export type SeatRecoveryReason = "transport_down" | "open_cycle" | "stale" | "other";
 
 function seatRecoveryReasonDimension(value: string): string {
@@ -266,6 +291,11 @@ function addHistogramSample(
 	}
 }
 
+/**
+ * Creates a world-actor metrics recorder that aggregates observations until flush and
+ * exports them over OTLP HTTP. Reports transport timeouts and saturation through the
+ * configured error callback.
+ */
 export function createOtlpHttpMetrics(options: OtlpHttpMetricsOptions): WorldActorMetrics {
 	const now = options.now ?? Date.now;
 	const doFetch = options.fetchFn ?? globalThis.fetch.bind(globalThis);
