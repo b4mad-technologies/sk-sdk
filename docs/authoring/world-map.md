@@ -18,9 +18,9 @@ export function renderMap(rows: Parameters<typeof buildSpatialGraphSvgView>[0]) 
 }
 ```
 
-See the [world map reference](../../reference/world-map.md) for exports for
+See the [world map reference](../reference/world-map.md) for exports for
 tile maps, geographic formats and Node raster output. See the
-[player tool reference](../../reference/player-tools.md) for the graph request.
+[player tool reference](../reference/player-tools.md) for the graph request.
 
 ## SVG class hooks
 
@@ -48,8 +48,8 @@ pnpm --filter @spellkave/world-map exec tsx src/cli.ts export ./world \
   --xml out.osm --json out.json --backdrops backdrops.json --manifest manifest.json
 ```
 
-See the [CLI entry point](../../reference/world-map/cli.md) and
-[package reference](../../reference/world-map.md) for map products. The
+See the [CLI entry point](../reference/world-map/cli.md) and
+[package reference](../reference/world-map.md) for map products. The
 package builds map data and renderings. An HTTP host supplies routing and
 authentication.
 

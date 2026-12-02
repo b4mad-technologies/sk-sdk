@@ -16,6 +16,6 @@ export function readAuthoringManifest(path: string) {
 }
 ```
 
-See the [Node adapter reference](../../reference/tool-authoring/node.md) for the
+See the [Node adapter reference](../reference/tool-authoring/node.md) for the
 available ports. For callers that send text directly, see the
-[authoring payload workflow](authoring-tools.md).
+[authoring payload workflow](../guides/build-tools/authoring-tools.md).
