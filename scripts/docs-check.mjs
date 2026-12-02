@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
+import { cliReferencePage } from "./lib/docs-cli-reference.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
@@ -14,6 +15,7 @@ const update = args.length === 1 && args[0] === "--update";
 if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs [--update]");
 
 const expected = new Map([...referencePages(root), ...contractReferencePages()]);
+expected.set("docs/reference/cli/commands.md", cliReferencePage());
 const pages = markdownPages(root);
 expected.set("docs/reference/bindings.md", bindingsPage(root));
 expected.set("docs/reference/packages.md", packagesPage(root, pages));

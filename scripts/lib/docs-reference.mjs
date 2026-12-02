@@ -22,7 +22,7 @@ function workspaceManifests(root) {
 }
 
 // Public reference pages carry the API documentation without internal work IDs.
-function publicComment(text) {
+export function publicComment(text) {
   const bead = /sk-[a-z0-9]+(?:\.\d+)+/.source;
   return text.replace(new RegExp(` ?\\((?:bead )?${bead}\\)`, "g"), "")
     .replace(new RegExp(`\\b(?:bead )?${bead}: `, "g"), "")
@@ -218,6 +218,7 @@ export function referencePages(root) {
     "# SDK reference", "",
     generated("scripts/lib/sdk-npm-packages.mjs, the package export maps, and the reference page list in scripts/lib/docs-reference.mjs"), "",
     "## Packages on npm", "", ...packages, "",
+    "- [sk command and flag reference](cli/commands.md)", "",
     "## Contracts and compatibility", "",
     "- [Schemas](contracts.md)",
     "- [Contract field sources](contract-fields.md)",
