@@ -21,6 +21,9 @@ Entry point: `packages/spellkave-test-lab/src/seal-break-fixture.ts`
 
 [Source](../../../packages/spellkave-test-lab/src/privileged-acts-fixture.ts)
 
+Provides the schema directive and version prefix reused when rendering test fixture
+deltas.
+
 ```ts
 const header = "#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = \"1.0.0\"\n";
 ```
@@ -30,6 +33,9 @@ const header = "#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\
 ### `mark`
 
 [Source](../../../packages/spellkave-test-lab/src/seal-break-fixture.ts)
+
+Builds a test frame write that inscribes a trace at a supplied place node, so a caller
+can check whether sibling writes were committed.
 
 ```ts
 const mark: (node: string) => {
@@ -48,6 +54,9 @@ const mark: (node: string) => {
 
 [Source](../../../packages/spellkave-test-lab/src/seal-break-fixture.ts)
 
+Renders a test scene with sealed sibling and nested graphs and role bindings for
+authority and rollback checks.
+
 ```ts
 function sealBreakFixture(b: string, identity: string, observer: string): string;
 ```
@@ -57,6 +66,9 @@ function sealBreakFixture(b: string, identity: string, observer: string): string
 ### `sealBreakProbe`
 
 [Source](../../../packages/spellkave-test-lab/src/seal-break-fixture.ts)
+
+Renders a test action and its ordered consequence writes for a prepared-boundary test
+fixture.
 
 ```ts
 function sealBreakProbe(b: string, slug: string, writes: unknown[], capability?: string, stochastic?: boolean, effect?: {

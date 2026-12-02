@@ -195,6 +195,9 @@ interface ActorSpatialLocationRow {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Enables already-applied manifests to count as successful no-ops and supplies a label for
+apply diagnostics.
+
 ```ts
 interface ApplyManifestOptions {
     tolerateAlreadyApplied?: boolean;
@@ -208,6 +211,8 @@ interface ApplyManifestOptions {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Carries a visible capability ID and its grant source for snapshot assertions.
+
 ```ts
 interface CapabilityRow {
     capabilityId: string;
@@ -220,6 +225,9 @@ interface CapabilityRow {
 ### `ConditionRow`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the observed identity, definition, and source of a condition, with a nullable
+parent row for nested conditions.
 
 ```ts
 interface ConditionRow {
@@ -235,6 +243,10 @@ interface ConditionRow {
 ### `ConnectTestWorldOptions`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Overrides the test endpoint, acting provenance key, credential, initial table reads, and
+connection deadline. Custom reader manifests still include the apply bookkeeping
+subscription.
 
 ```ts
 interface ConnectTestWorldOptions {
@@ -302,6 +314,9 @@ interface EventApplyConsequenceRow {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Carries normalized provenance status and failure details with the count of terminal
+events for a subject.
+
 ```ts
 interface FailureProvenanceRow {
     subjectId: string;
@@ -317,6 +332,9 @@ interface FailureProvenanceRow {
 ### `IsolatedWorldOptions`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Overrides the content dependencies, bodies, capabilities, and placement of a test scene.
+Additional state and equipment can be seeded on its caster.
 
 ```ts
 interface IsolatedWorldOptions {
@@ -355,6 +373,8 @@ interface IsolatedWorldOptions {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Names one isolated scene and supplies its optional fixture overrides for a batch apply.
+
 ```ts
 interface IsolatedWorldSpec {
     slug: string;
@@ -368,6 +388,9 @@ interface IsolatedWorldSpec {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Captures an optional process-wide positive timeout override for live waits. Invalid
+configured values throw when the module loads.
+
 ```ts
 const LIVE_WAIT_TIMEOUT_MS: number | undefined;
 ```
@@ -378,6 +401,9 @@ const LIVE_WAIT_TIMEOUT_MS: number | undefined;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Keeps the manifest apply digest and outcome subscribed so fixture setup can wait for its
+result.
+
 ```ts
 const MANIFEST_SETUP_READER_MANIFEST: ReaderManifest;
 ```
@@ -387,6 +413,9 @@ const MANIFEST_SETUP_READER_MANIFEST: ReaderManifest;
 ### `ManifestProbeReceipt`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the exact submitted TOML and its SHA-256 alongside the observed server digest. A
+tolerated reapply can complete without a new digest.
 
 ```ts
 interface ManifestProbeReceipt {
@@ -446,6 +475,9 @@ class SessionTurnRefusedError extends Error {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Exposes subscribed test tables by accessor, with an iterable handle for each available
+table.
+
 ```ts
 interface SnapshotDb {
     [accessor: string]: {
@@ -472,6 +504,9 @@ class SyncConnectionTimeoutError extends Error {
 ### `TestWorld`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Provides the test connection, authenticated identity and token when available, current
+table snapshot, and helpers for additional subscriptions and teardown.
 
 ```ts
 interface TestWorld {
@@ -508,6 +543,8 @@ interface VisibleModifierRow {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Signals that a live state predicate stayed false until its deadline.
+
 ```ts
 class WaitForTimeoutError extends Error {
 }
@@ -518,6 +555,9 @@ class WaitForTimeoutError extends Error {
 ### `WorldHandle`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the manifest receipt and resolved instance, entity, actor, and traversal
+identifiers for an applied test scene.
 
 ```ts
 interface WorldHandle {
@@ -568,6 +608,9 @@ function actorCurrentBody(db: SnapshotDb, actorId: bigint): bigint | null;
 ### `actorIdForBody`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Finds the actor whose current body is the supplied entity and returns its actor ID, or
+null if not observed.
 
 ```ts
 function actorIdForBody(db: SnapshotDb, bodyEntityId: bigint): bigint | null;
@@ -641,6 +684,9 @@ function advanceTurn(world: TestWorld): Promise<void>;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Submits manifest TOML as an upsert delta and waits for the apply result. Rejects refused
+or unobserved changes.
+
 ```ts
 function applyManifestDelta(world: TestWorld, toml: string, options?: ApplyManifestOptions): Promise<void>;
 ```
@@ -651,6 +697,9 @@ function applyManifestDelta(world: TestWorld, toml: string, options?: ApplyManif
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Loads a fixture's manifest and includes and applies them through the publisher setup
+connection. Read and apply failures propagate to the caller.
+
 ```ts
 function applyManifestFixture(world: TestWorld, fixturePath: string, options?: ApplyManifestOptions): Promise<void>;
 ```
@@ -660,6 +709,9 @@ function applyManifestFixture(world: TestWorld, fixturePath: string, options?: A
 ### `applyManifestSource`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Submits complete manifest TOML and waits for its apply result. Refused or unobserved
+applies throw, with optional tolerance for an already-applied manifest.
 
 ```ts
 function applyManifestSource(world: TestWorld, toml: string, options?: ApplyManifestOptions): Promise<void>;
@@ -682,6 +734,10 @@ function applyManifestSourceWithReceipt(world: TestWorld, toml: string, options?
 ### `applyWorldManifestAsPublisher`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Applies whole-world fixture TOML using the test's publisher credential, resolving sender
+macros for the receiving test identity. Rejects when either identity or apply authority
+is unavailable.
 
 ```ts
 function applyWorldManifestAsPublisher(world: TestWorld, toml: string, options?: ApplyManifestOptions): Promise<void>;
@@ -760,6 +816,9 @@ function autonomyJobPresent(db: SnapshotDb, jobIdIncludes: string): boolean;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Attempts to cascade-delete a test fixture bundle during cleanup. Ignores failures so
+cleanup cannot replace the original test error.
+
 ```ts
 function bestEffortDeleteBundle(world: TestWorld, bundleId: string): Promise<void>;
 ```
@@ -769,6 +828,9 @@ function bestEffortDeleteBundle(world: TestWorld, bundleId: string): Promise<voi
 ### `bindActor`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Claims an actor for the test connection and waits for the identity binding to become
+visible. Rejects if the server refuses the claim or the read times out.
 
 ```ts
 function bindActor(world: TestWorld, actorId: bigint, role?: string): Promise<void>;
@@ -792,6 +854,9 @@ function bindActorAsOperator(world: TestWorld, actorId: bigint, role?: string): 
 ### `capabilitiesFor`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the visible capability IDs and sources on a given body. An absent handle or
+unmatched entity yields an empty list.
 
 ```ts
 function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow[];
@@ -849,6 +914,9 @@ function castAction(world: TestWorld, actorEntityId: bigint, targetEntityId: big
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns the visible conditions on the given target entity, or an empty list when no
+conditions are observed.
+
 ```ts
 function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[];
 ```
@@ -859,6 +927,9 @@ function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[];
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Connects using a dedicated test identity derived from the world and optional credential
+slot. When the connection creates a new credential, stores it for the next run.
+
 ```ts
 function connectDedicatedClaimWorld(options?: ConnectTestWorldOptions, credentialSlot?: string): Promise<TestWorld>;
 ```
@@ -868,6 +939,9 @@ function connectDedicatedClaimWorld(options?: ConnectTestWorldOptions, credentia
 ### `connectTestWorld`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Connects to a test world and waits for the initial table subscription. Rejects
+connection, subscription, and timeout failures and closes abandoned connections.
 
 ```ts
 function connectTestWorld(options?: ConnectTestWorldOptions): Promise<TestWorld>;
@@ -970,6 +1044,9 @@ function entityContainer(db: SnapshotDb, entityId: bigint): bigint | null;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Resolves an authored entity from its bundle-qualified key in the current snapshot.
+Returns null when the mapping is absent.
+
 ```ts
 function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigint | null;
 ```
@@ -979,6 +1056,8 @@ function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigint | nu
 ### `entityIdByName`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the first subscribed entity ID with the exact name, or null when none matches.
 
 ```ts
 function entityIdByName(db: SnapshotDb, name: string): bigint | null;
@@ -999,6 +1078,8 @@ function entityIdsAtNode(db: SnapshotDb, nodeId: string): bigint[];
 ### `entityIdsByDefinition`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the observed entity IDs matching a definition in the subscribed entity table.
 
 ```ts
 function entityIdsByDefinition(db: SnapshotDb, entityDefId: string): bigint[];
@@ -1060,6 +1141,9 @@ function eventApplyConsequence(db: SnapshotDb, templateId: string): EventApplyCo
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Collects visible evaluation provenance for the given subject, normalizing failure
+details and terminal event counts. Returns an empty list when no rows match.
+
 ```ts
 function failureProvenanceFor(db: SnapshotDb, subjectId: bigint | string): FailureProvenanceRow[];
 ```
@@ -1095,6 +1179,8 @@ function hasCapabilitySource(db: SnapshotDb, entityId: bigint, capabilityId: str
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Reports whether the target entity has a visible condition with the given definition.
+
 ```ts
 function hasCondition(db: SnapshotDb, entityId: bigint, conditionDefinitionId: string): boolean;
 ```
@@ -1114,6 +1200,9 @@ function hasEntityWithDefAndQuantity(db: SnapshotDb, entityDefId: string, quanti
 ### `hasHiddenCapability`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Reports whether the caller's visible projection contains a hidden-visibility capability
+for the given body.
 
 ```ts
 function hasHiddenCapability(db: SnapshotDb, entityId: bigint): boolean;
@@ -1143,6 +1232,9 @@ function hasSpatialState(db: SnapshotDb, stateId: string, target: {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns an integer object-state value for an entity from the visible snapshot, or null
+when no matching integer state is available.
+
 ```ts
 function intState(db: SnapshotDb, entityId: bigint, stateId: string): number | null;
 ```
@@ -1166,6 +1258,9 @@ function isManifestAlreadyApplied(error: unknown): boolean;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Applies one test scene with a dedicated fixture key space and returns its resolved live
+identifiers. Rejects if the scene cannot be applied or resolved.
+
 ```ts
 function isolatedWorld(world: TestWorld, slug: string, options?: IsolatedWorldOptions): Promise<WorldHandle>;
 ```
@@ -1188,6 +1283,9 @@ function isolatedWorldManifestSource(specs: readonly IsolatedWorldSpec[]): strin
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Applies multiple test scenes in one manifest and resolves their handles in input order.
+An empty specification list returns immediately without applying.
+
 ```ts
 function isolatedWorlds(world: TestWorld, specs: readonly IsolatedWorldSpec[]): Promise<WorldHandle[]>;
 ```
@@ -1197,6 +1295,9 @@ function isolatedWorlds(world: TestWorld, specs: readonly IsolatedWorldSpec[]): 
 ### `iterVisibleSessionParticipantRows`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Reads the current participant rows with the visible table preferred when both handles
+exist. Returns an empty list when neither table is subscribed.
 
 ```ts
 function iterVisibleSessionParticipantRows<T>(db: {
@@ -1236,6 +1337,9 @@ function iterVisibleSessionRows<T>(db: {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Dispatches an action from an actor body to a target entity with empty arguments and the
+actor's current driver binding. Reducer errors propagate.
+
 ```ts
 function manipulateAction(world: TestWorld, actorEntityId: bigint, targetEntityId: bigint, actionId: string): Promise<void>;
 ```
@@ -1255,6 +1359,9 @@ function manipulateActionWithArgs(world: TestWorld, actorEntityId: bigint, targe
 ### `manipulatePlaceNodeAction`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Dispatches a manipulation action against a place node using empty arguments. The
+returned promise rejects when reducer dispatch fails.
 
 ```ts
 function manipulatePlaceNodeAction(world: TestWorld, actorEntityId: bigint, placeNodeId: string, actionId: string): Promise<void>;
@@ -1469,6 +1576,9 @@ function ownerObserverKnowledgeKeys(observerEntityId: bigint): Promise<string[]>
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Pauses automatic ticks through the test world's clock reducer. The lane guard rejects
+use outside the final phase when phase enforcement applies.
+
 ```ts
 function pauseTicks(world: TestWorld): Promise<void>;
 ```
@@ -1478,6 +1588,9 @@ function pauseTicks(world: TestWorld): Promise<void>;
 ### `placeEdgeId`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Resolves an authored edge key to the live edge ID. Throws if the edge is absent from the
+visible snapshot.
 
 ```ts
 function placeEdgeId(db: SnapshotDb, edgeKey: string): bigint;
@@ -1529,6 +1642,9 @@ function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[];
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Reads the named repository fixture with its include fragments resolved into the manifest
+source.
+
 ```ts
 function readFixtureSource(fixturePath: string): string;
 ```
@@ -1539,6 +1655,9 @@ function readFixtureSource(fixturePath: string): string;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns the default test-world readers when no overrides are supplied. Appends the
+manifest apply subscription to caller-supplied readers.
+
 ```ts
 function resolveInitialReaderManifests(readerManifests?: readonly ReaderManifest[]): readonly ReaderManifest[];
 ```
@@ -1548,6 +1667,9 @@ function resolveInitialReaderManifests(readerManifests?: readonly ReaderManifest
 ### `resumeTicks`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Resumes automatic ticks through the test world's clock reducer. The lane guard rejects
+use outside the final phase when phase enforcement applies.
 
 ```ts
 function resumeTicks(world: TestWorld): Promise<void>;
@@ -1568,6 +1690,9 @@ function senseAction(world: TestWorld, actorEntityId: bigint, queryKind: string,
 ### `setTestRng`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Sets a deterministic seed through the test-only reducer. Pass null to clear the seed;
+the call rejects if the reducer is unavailable.
 
 ```ts
 function setTestRng(world: TestWorld, seed: bigint | number | null): Promise<void>;

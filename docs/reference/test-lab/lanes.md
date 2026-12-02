@@ -47,6 +47,8 @@ const LIVE_HANG_WATCHDOG_MS = 120000;
 
 [Source](../../../packages/spellkave-test-lab/src/lanes.ts)
 
+Returns disjoint lists of relative test paths for the standard live and smoke lanes.
+
 ```ts
 interface LiveFilePartition {
     live: string[];
@@ -60,6 +62,9 @@ interface LiveFilePartition {
 
 [Source](../../../packages/spellkave-test-lab/src/lanes.ts)
 
+Selects the standard step-budgeted live suite or the separately tagged serial smoke
+suite.
+
 ```ts
 type LiveLane = "live" | "smoke";
 ```
@@ -69,6 +74,9 @@ type LiveLane = "live" | "smoke";
 ### `LiveLaneOptions`
 
 [Source](../../../packages/spellkave-test-lab/src/lanes.ts)
+
+Supplies test file globs relative to a package root and can override the lane selected
+by the environment.
 
 ```ts
 interface LiveLaneOptions {
@@ -98,6 +106,8 @@ const SMOKE_LANE_MARKER: RegExp;
 
 [Source](../../../packages/spellkave-test-lab/src/lanes.ts)
 
+Reports whether a test source declares the smoke lane using its lane marker.
+
 ```ts
 function isSmokeFile(source: string): boolean;
 ```
@@ -107,6 +117,9 @@ function isSmokeFile(source: string): boolean;
 ### `laneFromEnv`
 
 [Source](../../../packages/spellkave-test-lab/src/lanes.ts)
+
+Parses the configured live lane, defaulting to live when unset or empty. Rejects values
+outside the supported lanes.
 
 ```ts
 function laneFromEnv(value: string | undefined): LiveLane;

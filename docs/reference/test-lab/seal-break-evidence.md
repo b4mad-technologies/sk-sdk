@@ -18,6 +18,10 @@ Entry point: `packages/spellkave-test-lab/src/seal-break-evidence.ts`
 
 [Source](../../../packages/spellkave-test-lab/src/seal-break-evidence.ts)
 
+Starts counting synthetic test connections, subscriptions, reducer calls, and HTTP
+traffic. Returns instrumentation and reporting functions plus a stop method that
+restores fetch.
+
 ```ts
 function startSealBreakEvidence(): {
     instrumentConnection: (connection: {

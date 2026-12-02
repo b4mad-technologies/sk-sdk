@@ -22,6 +22,8 @@ Entry point: `packages/spellkave-test-lab/src/environment-ownership-fixture.ts`
 
 [Source](../../../packages/spellkave-test-lab/src/environment-ownership-fixture.ts)
 
+Renders the initial false edge state used by the environment ownership fixture.
+
 ```ts
 function baseline(bundle: string): string;
 ```
@@ -41,6 +43,9 @@ function content(bundle: string, version?: number): string;
 ### `header`
 
 [Source](../../../packages/spellkave-test-lab/src/environment-ownership-fixture.ts)
+
+Renders the shared test manifest prefix for a bundle and version, omitting dependencies
+when the caller supplies an empty dependency.
 
 ```ts
 function header(bundle: string, version?: number, dependency?: string): string;
