@@ -164,7 +164,7 @@ const METRES_PER_DEG_LAT = 111320;
 [Source](../../../packages/spellkave-world-map/src/svg/index.ts)
 
 The 6-value `output_type` shape shared by `spellkave_map` and
-`spellkave_map_graph` (bead sk-due — one flat enum, the canonical
+`spellkave_map_graph` (an earlier change — one flat enum, the canonical
 `--format` shape, replacing the old `terminal` param that only picked the
 TEXT variant while the engine rendered everything regardless).
 
@@ -276,7 +276,7 @@ interface RenderSvgOptions {
      * full/unmasked per operator decision 2026-08-12 (the fog-of-war applies
      * to the GRAPH drawn on top, not to the art). AUTHOR's `spellkave_map_graph`
      * never sets this either, so its SVG output stays byte-identical. Turning
-     * this on for the player tool is tracked as bead sk-ubx.
+     * this on for the player tool is tracked as an earlier change.
      */
     maskBackdropToNodes?: boolean;
 }
@@ -311,7 +311,7 @@ interface ScaleBarSpec {
 
 A single computable artifact off the shared model+layout. `buildSpatialGraphView`
 used to render all four unconditionally on every call regardless of what a
-caller actually wanted — the direct cost behind bead sk-due (18 unread SVG
+caller actually wanted — the direct cost behind an earlier change (18 unread SVG
 payloads bloating the kavemouth story JSONL 286 KB -> 380 KB). `renderOnly`
 below is the opt-in fix; `inventory`/`model`/`hasLayout` are not artifacts in
 this sense — they are the cheap part and stay unconditional.
@@ -636,7 +636,7 @@ interface SpatialViewOptions {
      * Compose an ephemeral session-grid graph (`graphId`) over its parent
      * location's own topology when `graphId` resolves to a
      * `place_graph_definition` row with `is_ephemeral_instance = true` and a
-     * resolvable `parent_graph_id` (bead sk-pej D-2, operator decision
+     * resolvable `parent_graph_id` (an earlier change D-2, operator decision
      * 2026-08-13: "compose by default... one picture, no mode switch").
      * Default true — the map tool's own `compose_parent` param is this
      * option's escape hatch, settable to `false` to force the grid-alone
@@ -760,7 +760,7 @@ function composeProjection(parent: WorldOffset, child: WorldOffset): WorldOffset
 
 How many understandable places the map list should report: named rooms /
 outdoor nodes, or one row per grid layer when the slice is cells only.
-Never one row per cell (sk-zz8).
+Never one row per cell.
 
 ```ts
 function countMapPlaces(model: SpatialGraphModel): number;
@@ -854,10 +854,10 @@ function layoutSpatialGraph(model: SpatialGraphModel, options?: SpatialViewOptio
 
 Bounds-derived centre of a node set in its own local coordinate space
 (midpoint of min/max per axis) — the reference point D-2's ORIGIN
-CONVENTION (bead sk-pej, operator decision 2026-08-13) centres the grid
+CONVENTION (an earlier change, operator decision 2026-08-13) centres the grid
 on. Rejected alternatives (per the bead): cell (0,0) on the anchor
 (arbitrary growth direction), grid fills the anchor node's extent
-(blocked — nodes have no authored extent today, sk-71u).
+(blocked — nodes have no authored extent today).
 
 ```ts
 function localBoundsCenter(nodes: readonly Point2D[]): Point2D;

@@ -719,7 +719,7 @@ Everything an actor can currently establish about its own situation, read
 in one shot. A `PlayerOrientationView` (what a brain perceives every
 cycle) plus the two standing PLAYER reads a cycle deliberately skips:
 `inventory` (what I carry) and `traces` (the world's own record of what
-happened here, ONE page of it — Scope B, bead sk-cdi).
+happened here, ONE page of it — Scope B).
 
 ```ts
 interface SeatOrientation {
@@ -2483,7 +2483,7 @@ function describeSpawnedCreatures(spawned: SpawnedCreatureRef[]): string | null;
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
-The DM-role EXTENSION over the PLAYER subset (sk-hfj): every tool
+The DM-role EXTENSION over the PLAYER subset: every tool
 `spellkaveToolDefinitions` carries that `playerFacingToolDefinitions` does
 NOT — the global/omniscient reads a live DM steering a session needs and a
 PLAYER must not have as an ambient menu item (world status/events,
@@ -2913,7 +2913,7 @@ telemetry stays uniform (T9 convention: `tool_call`, `params` carried
 verbatim, `is_error` set on throw) even for the synthetic traces-page call
 below, which never reaches a real tool registry. Exported: `@spellkave/npc`'s
 `seat.ts` (`dispatch`) imports this back for its OWN cycle engine's
-PLAYER-tool calls (bead sk-cdi — see that file's module note).
+PLAYER-tool calls (an earlier change — see that file's module note).
 
 ```ts
 function invoke(tool: {
@@ -3005,7 +3005,7 @@ function offeredActToolParameters<P extends TSchema>(parameters: P, context: Spe
 Rebuild an actor's situation from the WORLD, for a consumer that has no
 history of its own — a player agent whose conversation was discarded (every
 `just play-load` invalidates one), an LLM-brained seat whose host
-restarted, or (bead sk-cdi) a live PLAYER agent mid-run that just wants a
+restarted, or a live PLAYER agent mid-run that just wants a
 situation refresh. Structured, not prose: a consuming agent derives its own
 narration.
 
@@ -3016,7 +3016,7 @@ its first read, so an oriented agent has no event history — its history is
 the world state itself, plus `traces`), and orientation restores SITUATION,
 never INTENT.
 
-ONE function, three customers (bead sk-cdi): `@spellkave/npc`'s `orientSeat`
+ONE function, three customers: `@spellkave/npc`'s `orientSeat`
 (session-flavored, `just play-orient`), an LLM-brained NPC host restart, and
 this package's own `spellkave_orient` PLAYER tool below.
 
@@ -3136,7 +3136,7 @@ PLAYER-tool responses -> `PlayerOrientationView`. Mirrors
 note above) — every narrowing helper above reads only the JSON shape
 documented on the corresponding tool in THIS file, never a table row.
 Exported: `@spellkave/npc`'s `seat.ts` (`runCycle`, the async self-driven
-path) imports this back for its own cycle engine (bead sk-cdi).
+path) imports this back for its own cycle engine.
 
 ```ts
 function perceive(actorId: string, toolMap: PlayerFacingToolMap, emitter: ToolRunEmitter, events?: WorldEventBuilder, resourceObservations?: readonly ResourceObservation[], selfTargetRef?: string): Promise<PlayerOrientationView>;

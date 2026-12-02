@@ -685,7 +685,7 @@ class JwksUnavailableError extends Error {
 
 [Source](../../../packages/spellkave-mcp/src/identity/logout-cutoff.ts)
 
-"Logout everywhere" cutoff (ADR-0161 D-7 step 4, an earlier change).
+"Logout everywhere" cutoff (ADR-0161 D-7 step 4).
 
 When a person signs out on the login site, it writes `logout_after = <unix
 seconds>` into their WorkOS user `metadata`. Every resource server that
@@ -2138,7 +2138,7 @@ function worldIdentityFromAccessToken(token: string): WorldIdentity;
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
 
 Worlds a seat probe should try for this subject: every running world (a
-probe there is cheap insurance regardless of membership, an earlier change)
+probe there is cheap insurance regardless of membership)
 plus every world this subject owns or is a member of, whatever its catalog
 status. Claiming a seat writes membership (service.ts `syncMembers` /
 `world.members.push`), so a seat in a "scheduling" world — a load that

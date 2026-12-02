@@ -347,7 +347,7 @@ function resolveMapAssetsRoot(env?: NodeJS.ProcessEnv): string | null;
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
 
 Resolve `output_dir`/`output_name` for `output_type: "jpg"` — BOTH stay
-optional (bead sk-due): an omitted `output_dir` gets a fresh temp
+optional: an omitted `output_dir` gets a fresh temp
 directory (`mkdtempSync`), an omitted `output_name` gets one derived from
 `graph` (or "map" for a world-compose call with no graph filter). Explicit
 values are untouched — same relative-stays-relative contract

@@ -2618,7 +2618,7 @@ function createScopedInstanceRead(port: ScopedSnapshotPort): ScopedInstanceRead;
 
 Snapshot / enrichment noise every diff ignores by default: the fields
 `r_export_manifest` does not round-trip, read from the Rust-owned list
-(`spellkave_schema::export_round_trip`, an earlier change) that
+(`spellkave_schema::export_round_trip`) that
 `sk diff -k` masks with too.
 
 ```ts
@@ -3244,7 +3244,7 @@ Integers above 2^53 (H3 cell ids such as `cell_res10 = 622215095455449087`
 in every kavemouth world fragment) are read as BigInt and then carried as
 their decimal string, so a diff or subset check compares them exactly
 instead of refusing the whole file ("integer value cannot be represented
-losslessly", an earlier change). This parser feeds read-only comparisons
+losslessly"). This parser feeds read-only comparisons
 (`sk diff`, the `live-delta-subset` gate); nothing re-renders its output
 as TOML, which is why a string stands in for the wide integer here.
 

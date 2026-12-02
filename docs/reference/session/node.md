@@ -460,7 +460,7 @@ interface DispatcherOptions {
      * `startDaemon` and held for the whole process lifetime. Tests that don't
      * care (the fake-registry IPC suite) omit this and get no `pushes` field. */
     pushes?: SessionWorldEventFeed;
-    /** sk-uglp: whether the live world connection behind these tools is still
+    /** whether the live world connection behind these tools is still
      * up. Echoed as `status.subscribed`; defaults to always-true for the
      * fake-registry test seam. */
     connected?: () => boolean;
@@ -530,7 +530,7 @@ interface ErrResponse {
     /** Same piggyback as {@link OkResponse.pushes} — a tool_error must not
      * swallow events that accumulated before the throw. */
     pushes?: readonly unknown[];
-    /** sk-uglp: see {@link SessionNotice}. */
+    /** see {@link SessionNotice}. */
     notices?: readonly SessionNotice[];
 }
 ```
@@ -657,7 +657,7 @@ interface OkResponse<R = unknown> {
      * builder. Omitted when the daemon has no feed, or when the
      * drain produced nothing. Never an empty array. */
     pushes?: readonly unknown[];
-    /** sk-uglp: see {@link SessionNotice}. Omitted when there is nothing to say. */
+    /** see {@link SessionNotice}. Omitted when there is nothing to say. */
     notices?: readonly SessionNotice[];
 }
 ```
@@ -898,7 +898,7 @@ interface ServeDaemonOptions {
     /** forwarded to the dispatcher. Production `startDaemon` always
      * supplies one; the fake-registry test seam omits it. */
     pushes?: SessionWorldEventFeed;
-    /** sk-uglp: forwarded to the dispatcher's `status.subscribed`. */
+    /** forwarded to the dispatcher's `status.subscribed`. */
     connected?: () => boolean;
 }
 ```
@@ -1090,7 +1090,7 @@ class SessionDispatcher {
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
-sk-uglp: an out-of-band session-lifecycle notice a gateway attaches to the
+an out-of-band session-lifecycle notice a gateway attaches to the
 next response after something happened to the WORLD SESSION itself (not to
 the world): today only `world_reset` — the session daemon behind this
 caller died (world connection lost after a wipe/redeploy) and a fresh one
@@ -1275,7 +1275,7 @@ interface StartDaemonOptions {
      * (#2003); defaults to `process.env`. `spawn.ts` snapshots the daemon's
      * whole environment at spawn time, so this reflects that snapshot. */
     env?: NodeJS.ProcessEnv;
-    /** sk-uglp: invoked once, AFTER the daemon closed itself because its world
+    /** invoked once, AFTER the daemon closed itself because its world
      * connection was lost (wipe/redeploy/host restart). The process entry uses
      * it to exit, so nothing keeps a dead session's process alive. */
     onWorldConnectionLost?: () => void;

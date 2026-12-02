@@ -714,7 +714,7 @@ interface CreateRemoteMcpRunObserverOptions {
     /**
      * Prefer the world-router seat for the current authorized subject.
      * Called once per tool call before emission so `actor_id` is not stuck on
-     * the gateway bootstrap placeholder `unresolved` (sk-1s68).
+     * the gateway bootstrap placeholder `unresolved`.
      */
     resolveActor?: () => ResolvedMcpRunActor | undefined | Promise<ResolvedMcpRunActor | undefined>;
     sinks: readonly AgentRunSink[];
@@ -951,7 +951,7 @@ const DEFAULT_WORLD_URL = "http://127.0.0.1:3000";
 
 [Source](../../../packages/spellkave-mcp/src/feedback-constants.ts)
 
-Optional client-diagnostic section cap (serialised UTF-8 bytes, an earlier change).
+Optional client-diagnostic section cap (serialised UTF-8 bytes).
 Checked in `feedback.ts`'s `parseFeedbackArgs` against `JSON.stringify(args.client)`
 — a business rule, not a JSON-Schema-expressible constraint, so it lives
 alongside the message cap rather than inside `FEEDBACK_TOOL_INPUT_SCHEMA`.
@@ -1527,8 +1527,8 @@ class JwtBoundPlayerSessionClient implements PlayerSessionClient {
     private readonly noSeatUntil;
     /** ADR-0161 D-5: a refused pick (seat_unavailable) for the same token, until a short TTL. */
     private readonly pickRefusedUntil;
-    /** sk-uglp: subjects whose attached session died under them (real transport
-     * loss while a client was attached — not an invoke timeout, an earlier change).
+    /** subjects whose attached session died under them (real transport
+     * loss while a client was attached — not an invoke timeout).
      * The next successful result for such a subject carries {@link WORLD_RESET_NOTICE}. */
     private readonly resetNoticePending;
     private readonly now;
@@ -1582,7 +1582,7 @@ class JwtBoundPlayerSessionClient implements PlayerSessionClient {
 
 [Source](../../../packages/spellkave-mcp/src/identity/logout-cutoff.ts)
 
-"Logout everywhere" cutoff (ADR-0161 D-7 step 4, an earlier change).
+"Logout everywhere" cutoff (ADR-0161 D-7 step 4).
 
 When a person signs out on the login site, it writes `logout_after = <unix
 seconds>` into their WorkOS user `metadata`. Every resource server that
@@ -2061,7 +2061,7 @@ const PLAYER_MCP_DEFAULT_PORT = 8080;
 [Source](../../../packages/spellkave-mcp/src/tools.ts)
 
 MCP InitializeResult.instructions — how to play this staged-push world
-(sk-gejh). Compact English for the client model at connect time.
+. Compact English for the client model at connect time.
 
 ```ts
 const PLAYER_MCP_INITIALIZE_INSTRUCTIONS: string;
@@ -2864,7 +2864,7 @@ Must clear the communicate reply window plus framing headroom: a 3s bound
 raced the reply wait and mis-fired on slow NPC turns. Still
 strictly below the HTTP request bound (15s). The daemon's DEFAULT reply
 window is in turn capped below this bound (`DAEMON_REPLY_WINDOW_CAP_MS`,
-8 s, `packages/spellkave-session/src/node/daemon.ts`, an earlier change) and no
+8 s, `packages/spellkave-session/src/node/daemon.ts`) and no
 longer holds the daemon's invoke lock while it waits.
 
 ```ts
@@ -3296,7 +3296,7 @@ const WORKOS_USER_API_KEYS_PATH: (userId: string) => string;
 
 [Source](../../../packages/spellkave-mcp/src/runtime.ts)
 
-sk-uglp: attached to the FIRST successful tool result after this caller's
+attached to the FIRST successful tool result after this caller's
 world session had to be re-attached (its daemon died — world wiped,
 redeployed, or restarted). The world is fresh; the chat is not.
 
@@ -5486,7 +5486,7 @@ function worldIdentityFromAccessToken(token: string): WorldIdentity;
 [Source](../../../packages/spellkave-mcp/src/identity/world-catalog.ts)
 
 Worlds a seat probe should try for this subject: every running world (a
-probe there is cheap insurance regardless of membership, an earlier change)
+probe there is cheap insurance regardless of membership)
 plus every world this subject owns or is a member of, whatever its catalog
 status. Claiming a seat writes membership (service.ts `syncMembers` /
 `world.members.push`), so a seat in a "scheduling" world — a load that
