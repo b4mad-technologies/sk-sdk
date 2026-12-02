@@ -12,6 +12,10 @@ import type { AuthorToolContext } from "./authoring";
 import { grantSnapshot } from "./grant-tools";
 import { defineTool } from "./tool-registry";
 
+/**
+ * Supplies the current binding and the authority digests, incarnation, revision, and world
+ * context used to prepare a guarded handover.
+ */
 export interface HandOverPreview {
 	binding: GrantRow;
 	expected_digest: string;
@@ -21,18 +25,30 @@ export interface HandOverPreview {
 	source_tick: string;
 	context: Record<string, unknown>;
 }
+/**
+ * Identifies a committed binding transfer by binding, request, and receipt key with any
+ * additional server fields.
+ */
 export interface HandOverReceipt {
 	request_id: string;
 	binding_id: string;
 	key: string;
 	[key: string]: unknown;
 }
+/**
+ * Supplies the desired holder and the preview's expected binding state together with the
+ * request ID used to reconcile retries.
+ */
 export type HandOverInput = Static<typeof HAND_OVER_ROLE_PARAMS>;
 function canonicalSubject(subject: string, caller: string): string {
 	const value = subject.trim() === "$sender" ? caller : subject.trim();
 	if (!value) throw new Error("handover requires an explicit subject");
 	return /^(?:0x)?[a-f0-9]{64}$/i.test(value) ? value.replace(/^0x/i, "").toLowerCase() : value;
 }
+/**
+ * Reads a binding as the connected caller and resolves its proposed holder for review.
+ * Rejects an unavailable binding or a proposed holder who already holds it.
+ */
 export async function prepareHandOver(
 	context: AuthorToolContext,
 	bindingId: string,
@@ -55,6 +71,11 @@ export async function prepareHandOver(
 		npc_holds_transfer: false,
 	};
 }
+/**
+ * Applies a guarded role binding transfer and returns the committed receipt. A retry can
+ * reconcile a matching receipt, while a conflicting request ID or unconfirmed transfer
+ * rejects.
+ */
 export async function handOverRole(context: AuthorToolContext, input: HandOverInput) {
 	const snapshot = await grantSnapshot(context);
 	const port = context.grants;
@@ -105,12 +126,20 @@ const result = <T>(details: T) => ({
 	content: [{ type: "text" as const, text: JSON.stringify(details) }],
 	details,
 });
+/**
+ * Wraps a caller's observed binding, proposed holder, and current guard values as the
+ * handover review tool result.
+ */
 export const prepareHandOverToolDef = defineTool({
 	contract: PREPARE_HAND_OVER_TOOL,
 	schema: PREPARE_HAND_OVER_PARAMS,
 	run: async (context: AuthorToolContext, params) =>
 		result(await prepareHandOver(context, params.binding_id, params.subject)),
 });
+/**
+ * Runs the guarded handover and returns the committed or reconciled receipt as structured
+ * tool details.
+ */
 export const handOverRoleToolDef = defineTool({
 	contract: HAND_OVER_ROLE_TOOL,
 	schema: HAND_OVER_ROLE_PARAMS,

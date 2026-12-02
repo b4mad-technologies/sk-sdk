@@ -13,6 +13,9 @@ import {
 	explorationDigest,
 	explorationIdentityKey,
 } from "./exploration";
+/**
+ * Caps the number of source rows examined per family in the exploration projection.
+ */
 export const EXPLORATION_EXAMINED_ROW_LIMIT = 50000;
 const common = ["display_name", "description"];
 const declarations: Record<
@@ -134,6 +137,9 @@ for (const [kind, [parentKind, parentField]] of Object.entries(tagParents)) {
 			fields: [parentField, "tag", "bundle_id", "source"],
 		};
 }
+/**
+ * Lists the declared manifest families that can contribute to the exploration projection.
+ */
 export const EXPLORATION_MANIFEST_KINDS = [
 	"bundles",
 	...Object.keys(declarations),
@@ -150,6 +156,11 @@ export const EXPLORATION_MANIFEST_KINDS = [
 type Row = Record<string, unknown>;
 const string = (row: Row, key: string): string | undefined =>
 	typeof row[key] === "string" && row[key] !== "" ? (row[key] as string) : undefined;
+/**
+ * Builds an exploration snapshot with searchable rows, declared fields, relationships, and
+ * coverage from an admitted manifest. Rejects row budget overrides outside the supported
+ * range.
+ */
 export async function projectExplorationManifest(
 	manifest: Record<string, unknown>,
 	identity: Omit<ExplorationSource, "source_epoch" | "coverage" | "projection_version">,

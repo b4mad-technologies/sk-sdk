@@ -9,4 +9,8 @@ export const APPLYSET_DEFINITION_TABLES = [
 	"entity_definition_initial_equipment",
 ] as const;
 
+/**
+ * Identifies the initial-definition tables consulted when separating definition-seeded
+ * rows from live additions.
+ */
 export type ApplysetDefinitionTable = (typeof APPLYSET_DEFINITION_TABLES)[number];

@@ -2,16 +2,30 @@
 export interface AuthorSnapshotDb {
 	readonly [table: string]: unknown;
 }
+/**
+ * Represents one schema-shaped row returned by a local or live authoring target lookup.
+ */
 export type ManifestRow = Record<string, unknown>;
+/**
+ * Limits target lookup to rows owned by a selected bundle.
+ */
 export interface AuthorTargetLookupFilter {
 	bundle?: string;
 }
+/**
+ * Reports whether a manifest batch was accepted and any diagnostic detail. Local targets
+ * can also return the applyset created with a new root.
+ */
 export interface AuthorTargetApplyResult {
 	ok: boolean;
 	detail?: string;
 	/** Set when a local target created a new root and named its applyset. */
 	applyset?: string;
 }
+/**
+ * Reports the outcome of an entity removal and counts of rows pruned from the root and
+ * staged workspace when available.
+ */
 export interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
 	removed?: { root: Record<string, number>; workspace: Record<string, number> };
 }

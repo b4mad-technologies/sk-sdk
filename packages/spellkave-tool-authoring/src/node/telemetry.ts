@@ -14,6 +14,10 @@ export function createNodeMemoryRunEmitter(
 	return createRunEmitter(input, [createMemorySink()]);
 }
 
+/**
+ * Supplies Node tool capabilities with an in-memory run emitter for nested execution
+ * telemetry.
+ */
 export const nodeTelemetryPort: ToolTelemetryPort = {
 	createRunEmitter: (input) =>
 		createNodeMemoryRunEmitter(input as unknown as Parameters<typeof createRunEmitter>[0]),

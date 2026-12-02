@@ -484,6 +484,11 @@ function withTargetBundleRows(
 const isScaffoldBundleRow = (row: Record<string, unknown>): boolean =>
 	typeof row.bundle_id === "string" && row.description === scaffoldBundleDescription(row.bundle_id);
 
+/**
+ * Removes generated bundle scaffold rows that already resolve in the authoring target
+ * before applying scratch TOML. Unparseable input and TOML with no redundant scaffolds are
+ * passed through.
+ */
 export function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): string {
 	let manifest: Record<string, unknown>;
 	try {
@@ -536,6 +541,10 @@ export interface MappedDiagnostic extends Diagnostic {
 	param?: string;
 }
 
+/**
+ * Returns an authoring edit's success, row counts, and mapped validation diagnostics. A
+ * successful update can include the destination written by the host.
+ */
 export interface VerbResult {
 	ok: boolean;
 	rows_added?: number;
@@ -1184,6 +1193,9 @@ function commitOrReport(
 	};
 }
 
+/**
+ * Reports one matched row identity with its bundle and any requested scalar projections.
+ */
 export interface QueryListItem {
 	id: string;
 	bundle_id?: string;
@@ -1191,6 +1203,10 @@ export interface QueryListItem {
 	[field: string]: unknown;
 }
 
+/**
+ * Reports bundle IDs and row counts grouped by kind, together with the sources available
+ * for the query.
+ */
 export interface QuerySummaryResult {
 	shape: "summary";
 	/** "workspace" offline; "workspace+live"/"workspace+local" reflect whichever extra source was consulted (#1968 connection-level target) — same vocabulary as the former LookupResult.source. */
@@ -1204,6 +1220,10 @@ export interface QuerySummaryResult {
 	guidance?: string;
 }
 
+/**
+ * Returns row identities and requested fields for one queried kind. Reports which sources
+ * contributed to the list.
+ */
 export interface QueryListResult {
 	shape: "list";
 	kind: string;
@@ -1218,6 +1238,10 @@ export interface QueryListResult {
 	guidance?: string;
 }
 
+/**
+ * Returns the matched row, its source, and requested references where supported. The
+ * workspace takes precedence over an extra source.
+ */
 export interface QueryDetailResult {
 	shape: "detail";
 	kind: string;
@@ -1231,6 +1255,9 @@ export interface QueryDetailResult {
 	inbound_refs?: InboundRowRef[];
 }
 
+/**
+ * Reports that a supported detail query found no row for its kind and ID.
+ */
 export interface QueryNotFoundResult {
 	shape: "detail";
 	kind: string;
@@ -1270,6 +1297,10 @@ export interface QuerySchemaKindResult {
 	fields: Record<string, unknown>;
 }
 
+/**
+ * Reports an unknown schema kind and returns the available kinds to help the caller
+ * correct it.
+ */
 export interface QuerySchemaNotFoundResult {
 	shape: "schema";
 	kind: string;
@@ -1279,6 +1310,10 @@ export interface QuerySchemaNotFoundResult {
 	kinds: string[];
 }
 
+/**
+ * Represents the summary, list, detail, and schema outcomes returned by workspace and
+ * target queries.
+ */
 export type QueryResult =
 	| QuerySummaryResult
 	| QueryListResult
@@ -1897,6 +1932,10 @@ function resolveQueryDetail(
 	return result;
 }
 
+/**
+ * Binds the query contract to workspace, schema, and exploration reads. The execution body
+ * rejects incompatible argument combinations before choosing a result shape.
+ */
 export const queryToolDef = defineTool({
 	contract: QUERY_TOOL,
 	schema: QUERY_PARAMS,
@@ -2027,6 +2066,10 @@ function resolveEvalManifestToml(context: AuthorToolContext): string | null {
 	}
 }
 
+/**
+ * Runs the evaluator with the author workspace's manifest context when available and
+ * returns the structured diagnostic or evaluation result from the DSL engine.
+ */
 export const evalToolDef = defineTool({
 	contract: EVAL_TOOL,
 	schema: EVAL_PARAMS,
@@ -2122,6 +2165,10 @@ function collectSpatialToolRows(
 // legible backdrop art).
 const AUTHOR_MAP_JPEG_WIDTH_PX = 900;
 
+/**
+ * Projects authoring rows into a spatial graph view and hands rendering to the host's map
+ * capability. Execution rejects hosts without that capability.
+ */
 export const mapGraphToolDef = defineTool<
 	AuthorToolContext,
 	typeof MAP_GRAPH_PARAMS,
@@ -2369,6 +2416,10 @@ function commonPlaceGraphId(nodeIds: string[], toolName: string): string {
 	return graphId;
 }
 
+/**
+ * Builds graph, node, and edge rows together in the selected workspace. Rejects an empty
+ * node set or an edge whose endpoint is not among the declared places.
+ */
 export const authorPlaceToolDef = defineTool({
 	contract: AUTHOR_PLACE_TOOL,
 	schema: AUTHOR_PLACE_PARAMS,
@@ -3012,9 +3063,21 @@ function placementToolDef(toolName: string, withActor: boolean) {
 	});
 }
 
+/**
+ * Binds placement without adding actor rows. Execution returns the authored entity keys
+ * alongside the workspace write report.
+ */
 export const placeEntityToolDef = placementToolDef(PLACE_ENTITY_TOOL, false);
+/**
+ * Binds body placement with actor and actor-location rows. Execution returns the authored
+ * entity keys alongside the workspace write report.
+ */
 export const placeActorToolDef = placementToolDef(PLACE_ACTOR_TOOL, true);
 
+/**
+ * Writes directed edges between existing places and can add the reverse direction.
+ * Execution rejects identical endpoints and places missing from the workspace.
+ */
 export const linkPlacesToolDef = defineTool({
 	contract: LINK_PLACES_TOOL,
 	schema: LINK_PLACES_PARAMS,
@@ -3226,6 +3289,10 @@ function affordanceTemplateExists(
 	return target ? target.resolveRef("affordance_templates", templateId) : false;
 }
 
+/**
+ * Adds traversal affordance bindings to existing edge rows, looking for the requested
+ * directions in the workspace or current target.
+ */
 export const bindEdgeAffordanceToolDef = defineTool({
 	contract: BIND_EDGE_AFFORDANCE_TOOL,
 	schema: BIND_EDGE_AFFORDANCE_PARAMS,
@@ -3364,6 +3431,10 @@ function placeGraphExists(
 	return target ? target.resolveRef("place_graphs", placeGraphId) : false;
 }
 
+/**
+ * Stages a movement default for the selected bundle or graph and reports when it replaces
+ * an earlier workspace row.
+ */
 export const setMovementDefaultToolDef = defineTool({
 	contract: SET_MOVEMENT_DEFAULT_TOOL,
 	schema: SET_MOVEMENT_DEFAULT_PARAMS,
@@ -3442,6 +3513,10 @@ function requireMapLayerText(value: string | undefined, name: string): string {
 	return text;
 }
 
+/**
+ * Uses the host map capability to validate and stage the layer for an authored graph.
+ * Returns the workspace write result or rejects when map capability is unavailable.
+ */
 export const attachMapLayerToolDef = defineTool<
 	AuthorToolContext,
 	typeof ATTACH_MAP_LAYER_PARAMS,
@@ -3609,6 +3684,10 @@ export const attachMapLayerToolDef = defineTool<
 	},
 });
 
+/**
+ * Updates place annotation rows in the workspace and checks that the target graph or node
+ * exists before applying the annotation.
+ */
 export const annotatePlaceToolDef = defineTool({
 	contract: ANNOTATE_PLACE_TOOL,
 	schema: ANNOTATE_PLACE_PARAMS,
@@ -3778,6 +3857,10 @@ function ensureWorkspaceEntityForLiveActor(
 	);
 }
 
+/**
+ * Stages an actor identity binding and optional capability grants for the resolved actor
+ * body. Execution rejects references that cannot be resolved.
+ */
 export const bindActorToolDef = defineTool({
 	contract: BIND_ACTOR_TOOL,
 	schema: BIND_ACTOR_PARAMS,
@@ -3852,6 +3935,10 @@ export const bindActorToolDef = defineTool({
 	},
 });
 
+/**
+ * Applies the requested tag operation to an entity in the selected bundle. The default add
+ * operation skips tags already present.
+ */
 export const tagEntityToolDef = defineTool({
 	contract: TAG_ENTITY_TOOL,
 	schema: TAG_ENTITY_PARAMS,
@@ -3979,6 +4066,10 @@ function equipmentSlotOccupant(
 	return inTarget !== undefined ? String(inTarget.item_key) : undefined;
 }
 
+/**
+ * Stages an actor's equipment slot assignment after checking that its referenced rows can
+ * be resolved and the slot can be used.
+ */
 export const equipItemToolDef = defineTool({
 	contract: EQUIP_ITEM_TOOL,
 	schema: EQUIP_ITEM_PARAMS,
@@ -4067,6 +4158,10 @@ export const equipItemToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages the authored containment and placement edits for stowing an item. Execution
+ * validates the involved references before writing.
+ */
 export const stowItemToolDef = defineTool({
 	contract: STOW_ITEM_TOOL,
 	schema: STOW_ITEM_PARAMS,
@@ -4167,6 +4262,10 @@ export const stowItemToolDef = defineTool({
 	},
 });
 
+/**
+ * Builds the bundle-qualified resource row and tag rows and returns the workspace write or
+ * validation result.
+ */
 export const defineResourceToolDef = defineTool({
 	contract: DEFINE_RESOURCE_TOOL,
 	schema: DEFINE_RESOURCE_PARAMS,
@@ -4427,6 +4526,10 @@ function resolveCasterNode(
 	);
 }
 
+/**
+ * Compiles a behavior declaration into manifest rows and reports the workspace write or
+ * validation result for the resulting behavior chain.
+ */
 export const defineBehaviorToolDef = defineTool({
 	contract: DEFINE_BEHAVIOR_TOOL,
 	schema: DEFINE_BEHAVIOR_PARAMS,
@@ -5573,6 +5676,10 @@ function tagRows(
 	return (tags ?? []).map((tag) => ({ [idField]: id, tag, bundle_id: bundle, source: "manifest" }));
 }
 
+/**
+ * Builds a bundle-qualified entity definition and associated seed rows in the current
+ * authoring workspace.
+ */
 export const defineEntityTypeToolDef = defineTool({
 	contract: DEFINE_ENTITY_TYPE_TOOL,
 	schema: DEFINE_ENTITY_TYPE_PARAMS,
@@ -5743,6 +5850,10 @@ export const defineEntityTypeToolDef = defineTool({
 	},
 });
 
+/**
+ * Builds a roll table and its entry and tag rows together. Rejects a table with no
+ * entries.
+ */
 export const defineRollTableToolDef = defineTool({
 	contract: DEFINE_ROLL_TABLE_TOOL,
 	schema: DEFINE_ROLL_TABLE_PARAMS,
@@ -5829,6 +5940,9 @@ export const defineRollTableToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages a condition definition and its associated remove policies in the selected bundle.
+ */
 export const defineConditionToolDef = defineTool({
 	contract: DEFINE_CONDITION_TOOL,
 	schema: DEFINE_CONDITION_PARAMS,
@@ -6038,6 +6152,10 @@ export const defineConditionToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages a bundle-qualified niche together with its tags and provided attachments,
+ * validating the target shape of each attachment.
+ */
 export const defineNicheToolDef = defineTool({
 	contract: DEFINE_NICHE_TOOL,
 	schema: DEFINE_NICHE_PARAMS,
@@ -6120,6 +6238,10 @@ export const defineNicheToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages an affordance and its generated outcome, checking the referenced niche and
+ * capability and the supplied outcome form.
+ */
 export const defineAffordanceToolDef = defineTool({
 	contract: DEFINE_AFFORDANCE_TOOL,
 	schema: DEFINE_AFFORDANCE_PARAMS,
@@ -6224,6 +6346,10 @@ export const defineAffordanceToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages a capability definition and its tag rows under the selected bundle and returns
+ * the write report.
+ */
 export const defineCapabilityToolDef = defineTool({
 	contract: DEFINE_CAPABILITY_TOOL,
 	schema: DEFINE_CAPABILITY_PARAMS,
@@ -6288,6 +6414,9 @@ export const defineCapabilityToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages a consequence template and assigns frame write ordinals in the supplied order.
+ */
 export const defineConsequenceToolDef = defineTool({
 	contract: DEFINE_CONSEQUENCE_TOOL,
 	schema: DEFINE_CONSEQUENCE_PARAMS,
@@ -6357,6 +6486,10 @@ export const defineConsequenceToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages a bundle-qualified action and checks that its required capability resolves before
+ * writing the action and its tags.
+ */
 export const defineActionToolDef = defineTool({
 	contract: DEFINE_ACTION_TOOL,
 	schema: DEFINE_ACTION_PARAMS,
@@ -6439,6 +6572,10 @@ export const defineActionToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages the session definition rows and reports replacement of an existing definition
+ * with the same authored identity.
+ */
 export const defineSessionToolDef = defineTool({
 	contract: DEFINE_SESSION_TOOL,
 	schema: DEFINE_SESSION_PARAMS,
@@ -6510,6 +6647,10 @@ export const defineSessionToolDef = defineTool({
 	},
 });
 
+/**
+ * Builds the authored row group for a manipulation verb and checks its referenced
+ * definitions before committing the workspace edit.
+ */
 export const defineActionVerbToolDef = defineTool({
 	contract: DEFINE_ACTION_VERB_TOOL,
 	schema: DEFINE_ACTION_VERB_PARAMS,
@@ -6941,6 +7082,10 @@ function missingNicheAttachmentWarnings(
 		);
 }
 
+/**
+ * Adds the written kind, its description support, and any missing-niche-attachment
+ * warnings to the generic write receipt.
+ */
 export interface WriteRowsExtra {
 	kind: string;
 	/** Schema-derived: does this kind's row shape carry a first-class `description` column? */
@@ -7043,6 +7188,10 @@ function resolvedNamespaceRows(
 	return [...byOwner.values()];
 }
 
+/**
+ * Validates the batch of root, namespace, and attachment edits before writing metadata,
+ * including repeated targets within the same request.
+ */
 export const setMetadataToolDef = defineTool({
 	contract: SET_METADATA_TOOL,
 	schema: SET_METADATA_PARAMS,
@@ -7209,6 +7358,10 @@ export const setMetadataToolDef = defineTool({
 	},
 });
 
+/**
+ * Looks up the manifest schema for a requested row kind before staging its rows. Rejects
+ * unsupported kinds and empty writes, and reports applicable attachment warnings.
+ */
 export const writeRowsToolDef = defineTool({
 	contract: WRITE_ROWS_TOOL,
 	schema: WRITE_ROWS_PARAMS,
@@ -7336,6 +7489,10 @@ export const writeRowsToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages a bundle declaration, replacing an existing workspace row with the same bundle
+ * ID.
+ */
 export const defineBundleToolDef = defineTool({
 	contract: DEFINE_BUNDLE_TOOL,
 	schema: DEFINE_BUNDLE_PARAMS,
@@ -7405,6 +7562,9 @@ export const defineBundleToolDef = defineTool({
 	},
 });
 
+/**
+ * Stages a trace kind and requested place-node trace rows under the same bundle.
+ */
 export const defineTraceKindToolDef = defineTool({
 	contract: DEFINE_TRACE_KIND_TOOL,
 	schema: DEFINE_TRACE_KIND_PARAMS,
