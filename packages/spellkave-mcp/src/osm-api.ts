@@ -1,4 +1,4 @@
-import { isOverpassPath, worldApiPathPattern } from "./program-routes.ts";
+import { isOverpassPath, osmElementPathPattern, osmResource, worldApiPathPattern } from "./program-routes.ts";
 /**
  * OSM API 0.6 read subset under `/w/<slug>/api/0.6/` (ADR-0123 / sk-adr8.13).
  *
@@ -290,13 +290,13 @@ export async function serveOsmApi(
 	}
 
 	// /capabilities
-	if (rest === "/capabilities" || rest === "/capabilities/") {
+	if (rest === osmResource.capabilities || rest === `${osmResource.capabilities}/`) {
 		if (asJson) return ok(request, capabilitiesJson(), "application/json; charset=utf-8");
 		return ok(request, capabilitiesXml(), "application/xml; charset=utf-8");
 	}
 
 	// /map?bbox=l,b,r,t
-	if (rest === "/map" || rest === "/map/") {
+	if (rest === osmResource.map || rest === `${osmResource.map}/`) {
 		const parsed = parseBbox(url.searchParams.get("bbox"));
 		if (typeof parsed === "string") return errText(request, 400, parsed);
 		const [left, bottom, right, top] = parsed;
@@ -316,9 +316,9 @@ export async function serveOsmApi(
 	}
 
 	// /nodes?nodes= /ways?ways= /relations?relations=
-	const multiNode = rest === "/nodes" || rest === "/nodes/";
-	const multiWay = rest === "/ways" || rest === "/ways/";
-	const multiRel = rest === "/relations" || rest === "/relations/";
+	const multiNode = rest === osmResource.nodes || rest === `${osmResource.nodes}/`;
+	const multiWay = rest === osmResource.ways || rest === `${osmResource.ways}/`;
+	const multiRel = rest === osmResource.relations || rest === `${osmResource.relations}/`;
 	if (multiNode || multiWay || multiRel) {
 		const key = multiNode ? "nodes" : multiWay ? "ways" : "relations";
 		const ids = parseIdList(url.searchParams.get(key));
@@ -348,7 +348,7 @@ export async function serveOsmApi(
 	}
 
 	// /node|way|relation/<id>[/full]
-	const single = /^\/(node|way|relation)\/([^/]+)(?:\/(full))?\/?$/.exec(rest);
+	const single = osmElementPathPattern.exec(rest);
 	if (single !== null) {
 		const kind = single[1] as "node" | "way" | "relation";
 		const id = single[2] ?? "";

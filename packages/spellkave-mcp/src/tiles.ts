@@ -1,4 +1,4 @@
-import { worldTilesPathPattern } from "./program-routes.ts";
+import { tilesResource, worldTilesPathPattern } from "./program-routes.ts";
 import { gatewayEnvironment } from "./program-config.ts";
 /**
  * MVT tiles + TileJSON + backdrops.json + MapLibre style + asset/font routes
@@ -48,11 +48,11 @@ export function parseWorldTilesPath(pathname: string): WorldTilesPath | null {
 	const slug = match[1]!;
 	const rest = match[2];
 	if (rest === undefined) return { kind: "root", slug };
-	if (rest === "tiles.json") return { kind: "tiles_json", slug };
-	if (rest === "backdrops.json") return { kind: "backdrops", slug };
-	if (rest === "style.json") return { kind: "style", slug };
-	if (rest === "satellite.pmtiles") return { kind: "satellite", slug };
-	if (rest === "maps-demo") return { kind: "maps_demo", slug };
+	if (rest === tilesResource.tileJson) return { kind: "tiles_json", slug };
+	if (rest === tilesResource.backdrops) return { kind: "backdrops", slug };
+	if (rest === tilesResource.style) return { kind: "style", slug };
+	if (rest === tilesResource.satellite) return { kind: "satellite", slug };
+	if (rest === tilesResource.demo) return { kind: "maps_demo", slug };
 	if (match[3] !== undefined && match[4] !== undefined && match[5] !== undefined) {
 		const z = Number(match[3]);
 		const x = Number(match[4]);

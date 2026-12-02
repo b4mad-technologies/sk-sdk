@@ -6,7 +6,7 @@ import {
   localEnvironment,
   LOCAL_PROFILE_OPTION,
 } from "../../packages/spellkave-mcp/src/program-config.ts";
-import { programRoutes } from "../../packages/spellkave-mcp/src/program-routes.ts";
+import { osmResources, programRoutes, tilesResources } from "../../packages/spellkave-mcp/src/program-routes.ts";
 import {
   playerMcpGatewayToolDescriptors,
   publicDocsMcpToolDescriptors,
@@ -36,6 +36,10 @@ export const programDetails = {
       "## HTTP endpoints", "",
       "| Path | Purpose |", "| --- | --- |",
       ...Object.values(programRoutes).map(({ path, description }) => `| \`${path}\` | ${description} |`), "",
+      "### OSM resources", "",
+      ...osmResources.map((path) => "- \`" + path + "\`"), "",
+      "### World map resources", "",
+      ...tilesResources.map((path) => "- \`" + path + "\`"), "",
       "## HTTP gateway environment", "",
       "| Variable | Purpose |", "| --- | --- |",
       ...environmentRows(gatewayEnvironment),
