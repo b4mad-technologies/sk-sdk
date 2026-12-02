@@ -1293,7 +1293,7 @@ function sessionDaemonCommand(): DaemonCommand {
 	return cachedDaemonCommand;
 }
 
-/**
+/*
  * `--target`'s local `AuthorTarget` construction is `resolveLocalAuthorTarget`
  * (`@spellkave/tool-authoring/node/authoring`, #2004) — the seam shared with Pi's own
  * `SPELLKAVE_AUTHOR_LOCAL_TARGET` wiring (`.pi/extensions/spellkave/src/extension/main.ts`).

@@ -404,7 +404,7 @@ function stableStringify(value: unknown): string {
 	return JSON.stringify(value);
 }
 
-/** Order-insensitive per-kind row comparison. `include` is excluded by
+/* Order-insensitive per-kind row comparison. `include` is excluded by
  * default (loader-only/ignored by apply logic, not authored content — never
  * a drift signal); pass `ignoreKeys` to exclude any other top-level keys a
  * caller's manifest shape doesn't want compared. */

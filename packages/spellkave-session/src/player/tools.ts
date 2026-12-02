@@ -2269,7 +2269,7 @@ function sessionTurnStateFromActive(
 	};
 }
 
-/**
+/*
  * ADR-0139 discovery exposes independent facts, not action-target offers.
  * A caller may rank and compose one ordinary attempt; r_manipulate remains
  * the authority for selection and admission.
@@ -2487,7 +2487,7 @@ async function dispatchMovementByEdge(
 	};
 }
 
-/**
+/*
  * Host-selected reply delivery for a dispatched `communicate` affordance.
  * Event-stream mode returns without claiming speech. Bundled mode claims
  * through the SAME builder used by pushes, waking on cache notifications
@@ -5315,7 +5315,7 @@ export function createDmExtensionTools(
 	return wrapToolsWithWorldDeltas(tools, context);
 }
 
-/**
+/*
  * Typed bag of the same PLAYER tools as {@link createPlayerFacingTools}, keyed
  * for IDE autocomplete (no magic-string lookup). Each value is the bound
  * `PlayerBoundTool` — call `tool.execute(id, params)`; use `tool.name` when a host

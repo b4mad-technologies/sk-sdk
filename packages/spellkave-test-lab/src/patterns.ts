@@ -35,10 +35,6 @@ import { countedStep, MAX_STEPS, requireFinalPhase } from "./steps";
  * such as `ManifestApplyError`. A refusal the action reports as data (a
  * PLAYER tool's `rejected` status) is an `ok: true` value.
  */
-/**
- * Result of an action observed by a test pattern. Carries the action value on success or
- * the reducer refusal on rejection.
- */
 export type Verdict<T> = { ok: true; value: T } | { ok: false; error: Error };
 
 /**

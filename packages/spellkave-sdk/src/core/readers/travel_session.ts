@@ -22,7 +22,7 @@ export interface TravelSession {
 	originatingAction: string;
 }
 
-/** The open long-running session `actorId` is currently being walked by, or
+/* The open long-running session `actorId` is currently being walked by, or
  * `null` when they are not in transit.
  *
  * A session qualifies only when `promotedDurationTicks > 0`: that field is the

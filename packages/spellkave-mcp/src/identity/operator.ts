@@ -1,4 +1,4 @@
-/**
+/*
  * Operator authorization (sk-jay0.5.14.10).
  *
  * WorkOS env JWT template `{"roles": {{organization_membership.roles}}}`

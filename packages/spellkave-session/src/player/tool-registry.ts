@@ -31,7 +31,7 @@ export interface ToolResult<R> {
 /** @deprecated Compatibility name for legacy companion-facing consumers. */
 export type CompanionToolResult<R> = ToolResult<R>;
 
-/**
+/*
  * A tool's definition, decoupled from the host context it runs against. This is
  * the one place a new Spellkave companion tool is declared.
  */

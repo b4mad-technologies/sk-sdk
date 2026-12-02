@@ -1,8 +1,30 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { exportCoverage } from "./docs-reference.mjs";
 
 const baselineFile = "scripts/lib/docs-coverage-baseline.json";
+
+export function checkAdjacentDocBlocks(root) {
+  const problems = [];
+  function scan(directory) {
+    for (const entry of readdirSync(join(root, directory), { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || entry.name === "node_modules" || entry.name === "dist") continue;
+      const file = join(directory, entry.name);
+      if (entry.isDirectory()) {
+        scan(file);
+      } else if (entry.isFile() && /\.[cm]?tsx?$/.test(entry.name)) {
+        const source = readFileSync(join(root, file), "utf8");
+        const blocks = /^[ \t]*\/\*\*(?:(?!\*\/)[\s\S])*?\*\/(?=\s*\/\*\*(?!\/))/gm;
+        for (const match of source.matchAll(blocks)) {
+          const line = source.slice(0, match.index).split("\n").length;
+          problems.push(`${file}:${line}: adjacent doc blocks; combine them or use an ordinary comment for context`);
+        }
+      }
+    }
+  }
+  scan("packages");
+  return problems.sort();
+}
 
 export function checkExportCoverage(root, update) {
   const path = join(root, baselineFile);

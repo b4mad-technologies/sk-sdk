@@ -1,4 +1,4 @@
-/**
+/*
  * ADR-0123 D-2 tag helpers: indoor/outdoor class via coordinate_kind_id,
  * level index from elevation, and the LEVEL_HEIGHT_M convention.
  *
