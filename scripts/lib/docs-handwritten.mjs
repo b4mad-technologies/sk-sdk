@@ -173,7 +173,8 @@ export function checkHandwritten(root, pages, markdown) {
         }
       }
       for (const content of inline) {
-        if (file.startsWith("docs/guides/run-and-test/") && aliases.has(content)) continue;
+        const cliGuide = file.startsWith("docs/cli/") || file === "docs/guides/run-and-test/cli-workflows.md";
+        if (cliGuide && aliases.has(content)) continue;
         if (specifiers.has(owner) && /^\.\/[\w/-]+$/.test(content)) {
           check(owner + content.slice(1), specifiers, file, where);
         }

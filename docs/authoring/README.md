@@ -18,9 +18,12 @@ validate, or visualize world content.
 
 ## Reference
 
-- [World author API](../reference/world-author.md) · [Package README](../../packages/spellkave-world-author/README.md)
-- [World map API](../reference/world-map.md) · [Package README](../../packages/spellkave-world-map/README.md)
-- [Tool authoring API](../reference/tool-authoring.md) · [Package README](../../packages/spellkave-tool-authoring/README.md)
+- [World author API](../reference/world-author.md)
+- [World author package README](../../packages/spellkave-world-author/README.md)
+- [World map API](../reference/world-map.md)
+- [World map package README](../../packages/spellkave-world-map/README.md)
+- [Tool authoring API](../reference/tool-authoring.md)
+- [Tool authoring package README](../../packages/spellkave-tool-authoring/README.md)
 - [Authority surface matrix](../../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md)
 
 ## Background

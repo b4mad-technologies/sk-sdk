@@ -17,13 +17,20 @@ against a Spellkave world.
 
 ## Reference
 
-- [TypeScript SDK API](../reference/sdk.md) · [Package README](../../packages/spellkave-sdk/README.md)
-- [Sessions API](../reference/session.md) · [Package README](../../packages/spellkave-session/README.md)
-- [World events API](../reference/world-events.md) · [Package README](../../packages/spellkave-world-events/README.md)
-- [Tool contracts API](../reference/tool-contracts.md) · [Package README](../../packages/spellkave-tool-contracts/README.md)
-- [Test helpers API](../reference/test-lab.md) · [Package README](../../packages/spellkave-test-lab/README.md)
-- [Behaviour test API](../reference/behaviour.md) · [Package README](../../packages/spellkave-behaviour/README.md)
-- [Agent observability API](../reference/agent-observability.md) · [Package README](../../packages/spellkave-agent-observability/README.md)
+- [TypeScript SDK API](../reference/sdk.md)
+- [TypeScript SDK package README](../../packages/spellkave-sdk/README.md)
+- [Sessions API](../reference/session.md)
+- [Sessions package README](../../packages/spellkave-session/README.md)
+- [World events API](../reference/world-events.md)
+- [World events package README](../../packages/spellkave-world-events/README.md)
+- [Tool contracts API](../reference/tool-contracts.md)
+- [Tool contracts package README](../../packages/spellkave-tool-contracts/README.md)
+- [Test helpers API](../reference/test-lab.md)
+- [Test helpers package README](../../packages/spellkave-test-lab/README.md)
+- [Behaviour test API](../reference/behaviour.md)
+- [Behaviour test package README](../../packages/spellkave-behaviour/README.md)
+- [Agent observability API](../reference/agent-observability.md)
+- [Agent observability package README](../../packages/spellkave-agent-observability/README.md)
 - [Player and DM tools](../reference/player-tools.md)
 - [Contract schemas](../reference/contracts.md)
 

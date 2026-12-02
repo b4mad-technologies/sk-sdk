@@ -15,4 +15,4 @@ export function orientPlayer(context: SpellkaveToolContext, requestId: string) {
 }
 ```
 
-[Generated reference](../../docs/reference/session.md) · [Guide](../../docs/guides/player-and-npc/README.md)
+[Generated reference](../../docs/reference/session.md) · [Guide](../../docs/sdk/bind-player-tools.md)

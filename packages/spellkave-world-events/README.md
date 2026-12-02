@@ -14,4 +14,4 @@ export function showEvent(event: WorldEvent) {
 }
 ```
 
-[Generated reference](../../docs/reference/world-events.md) · [Guide](../../docs/guides/player-and-npc/typescript-sdk.md)
+[Generated reference](../../docs/reference/world-events.md) · [Guide](../../docs/sdk/typescript-sdk.md)

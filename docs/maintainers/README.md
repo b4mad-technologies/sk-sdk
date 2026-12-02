@@ -1,0 +1,23 @@
+# Maintainers
+
+For contributors who build, test, package, and review the Spellkave SDK workspace.
+
+## Workspace
+
+- [Repository README](../../README.md) shows how to build and test the SDK.
+- [Package and release runbook](npm-releases.md)
+- [Decision records](../../adr/README.md) explain past design choices.
+- [Repository provenance](../../PROVENANCE.md) records where the code came from.
+- [Behaviour test tooling](../../packages/spellkave-behaviour/README.md)
+- [Door behaviour guide](../../packages/spellkave-cli/docs/doors-guide.md)
+- [Door behaviour report](../../packages/spellkave-cli/docs/doors-scenarios.md)
+- [Gateway behaviour guide](../../packages/spellkave-mcp/docs/guide.md)
+- [Gateway behaviour report](../../packages/spellkave-mcp/docs/scenarios.md)
+- [Gateway identity behaviour guide](../../packages/spellkave-mcp/docs/identity-guide.md)
+- [Gateway identity behaviour report](../../packages/spellkave-mcp/docs/identity-scenarios.md)
+- [Installed CLI evidence](installed-cli-evidence.md)
+- [Player-scoped map design](player-scoped-map-view.md)
+- [Gateway behaviour litmus](../../packages/spellkave-mcp/behaviour/litmus.md)
+- [Gateway identity litmus](../../packages/spellkave-mcp/behaviour/identity/litmus.md)
+- [Gateway font assets](../../packages/spellkave-mcp/static/fonts/README.md)
+- [SDK test fixtures](../../packages/spellkave-sdk/src/__tests__/fixtures/README.md)

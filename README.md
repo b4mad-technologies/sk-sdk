@@ -16,7 +16,7 @@ pnpm test
 pnpm --filter @spellkave/cli exec node bin/sk.js help validate
 ```
 
-For tests with a live world, see the [test-lab guide](docs/guides/run-and-test/test-lab.md).
+For tests with a live world, see the [test-lab guide](docs/sdk/test-lab.md).
 For workspace dependencies and entry points, see the [generated package map](docs/reference/packages.md).
 
 ## Documentation viewer
