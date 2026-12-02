@@ -6,10 +6,6 @@ import { expect } from "vitest";
 import { type Run, records } from "./cli.ts";
 import { type NarratedWorld, Then } from "./narrate.ts";
 
-/**
- * Name the CLI in the scenario sentences and supply the accessor each assertion uses to
- * obtain the scenario’s most recent run.
- */
 export interface ContractStepOptions<W extends NarratedWorld> {
 	/** The tool as the sentences name it: "sk", "skgate". */
 	readonly tool: string;
@@ -17,10 +13,6 @@ export interface ContractStepOptions<W extends NarratedWorld> {
 	readonly lastRun: (world: W) => Run;
 }
 
-/**
- * Register shared behaviour assertions for CLI exit status, JSONL records, and the stream
- * used for help. Each assertion reads the scenario’s most recent run.
- */
 export function contractSteps<W extends NarratedWorld>({ tool, lastRun }: ContractStepOptions<W>) {
 	const why = (run: Run) => `${run.stdout}\n${run.stderr}`;
 

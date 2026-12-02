@@ -173,10 +173,6 @@ function withRows<T>(target: SchemaManifest, key: string, rows: T[] | undefined)
 	if (rows && rows.length > 0) target[key] = rows;
 }
 
-/**
- * Convert a typed world manifest to the schema-shaped object used by the TOML renderer.
- * Builds the root bundle header and omits row arrays that have no entries.
- */
 export function toSchemaManifest(manifest: WorldManifest): SchemaManifest {
 	const b = manifest.header;
 	const schema: SchemaManifest = {

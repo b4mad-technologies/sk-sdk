@@ -44,10 +44,6 @@ export { LEVEL_HEIGHT_M } from "./tags.ts";
 export const PACKAGE_VERSION = "0.0.0";
 export const GENERATOR = `spellkave world-osm ${PACKAGE_VERSION}`;
 
-/**
- * Override the timestamp, tick, generator label, or starting diagnostics recorded
- * alongside the projected OSM document.
- */
 export interface ExportWorldOpts {
 	timestamp?: string;
 	tick?: number;
