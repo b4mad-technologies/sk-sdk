@@ -54,5 +54,5 @@ The world can refuse a move even when the scene lists an exit. Read the
 refusal and look at the current scene before choosing another action. A move
 can also be in progress when the result arrives.
 
-Next, read [Concepts](concepts.md) or follow the
-[player workflow](guides/player-and-npc/player-loop.md).
+Next, read [Concepts](../concepts.md) or follow the
+[player workflow](../guides/player-and-npc/player-loop.md).

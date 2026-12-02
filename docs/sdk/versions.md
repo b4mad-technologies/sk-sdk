@@ -7,7 +7,7 @@ the SDK's bindings version describes.
 
 To find out whether your SDK fits a world:
 
-1. Look up the bindings version your SDK uses. [Bindings versions](reference/bindings.md)
+1. Look up the bindings version your SDK uses. [Bindings versions](../reference/bindings.md)
    lists what each package in this checkout declares and what the lockfile
    installs. In your own project, `npm ls @spellkave/bindings` shows the
    installed version.
