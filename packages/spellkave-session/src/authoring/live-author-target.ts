@@ -287,6 +287,10 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 			parent_graph_id: live.parentGraphId ?? live.parent_graph_id,
 			blueprint_id: live.blueprintId ?? live.blueprint_id,
 			is_ephemeral_instance: live.isEphemeralInstance ?? live.is_ephemeral_instance,
+			origin_east_m: live.originEastM ?? live.origin_east_m,
+			origin_north_m: live.originNorthM ?? live.origin_north_m,
+			placement_node_id: live.placementNodeId ?? live.placement_node_id,
+			anchor_side_bearings: sideBearingTable(live.anchorSideBearings ?? live.anchor_side_bearings),
 		}),
 	},
 	substrate_definitions: {
@@ -993,3 +997,19 @@ export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget
 }
 
 // ---------------------------------------------------------------------------
+
+/**
+ * The manifest writes side bearings as a name-to-angle table; the view
+ * carries `[{ side, bearingDeg }]`. Returns undefined when none are set.
+ */
+function sideBearingTable(value: unknown): Record<string, number> | undefined {
+	if (!Array.isArray(value)) {
+		return value !== null && typeof value === "object" ? (value as Record<string, number>) : undefined;
+	}
+	const table: Record<string, number> = {};
+	for (const entry of value as { side?: unknown; bearingDeg?: unknown; bearing_deg?: unknown }[]) {
+		const angle = entry.bearingDeg ?? entry.bearing_deg;
+		if (typeof entry.side === "string" && typeof angle === "number") table[entry.side] = angle;
+	}
+	return Object.keys(table).length > 0 ? table : undefined;
+}

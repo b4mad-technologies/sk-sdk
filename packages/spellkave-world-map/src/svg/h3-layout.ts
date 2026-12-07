@@ -72,6 +72,13 @@ export function layoutOutdoorWorldByComposition(
 			bundle_id: "",
 			blueprint_id: "",
 			is_ephemeral_instance: false,
+			origin_east_m: g.originEastM ?? 0,
+			origin_north_m: g.originNorthM ?? 0,
+			placement_node_id:
+				g.placementNodeId && outdoor.some((n) => n.id === g.placementNodeId)
+					? g.placementNodeId
+					: "",
+			anchor_side_bearings: [],
 		}));
 
 	const nodeRows: NodeRow[] = outdoor.map((n) => ({
@@ -96,7 +103,7 @@ export function layoutOutdoorWorldByComposition(
 	}));
 
 	const edgeRows: EdgeRow[] = edges.map((e, i) => ({
-		edge_key: `${e.from}->${e.to}`,
+		edge_key: e.edgeKey ?? `${e.from}->${e.to}`,
 		bundle_id: "",
 		place_graph_id: e.graphId,
 		from_node_id: e.from,

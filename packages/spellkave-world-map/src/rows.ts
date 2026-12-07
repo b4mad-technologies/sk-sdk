@@ -48,6 +48,13 @@ export interface GraphRow {
 	bundle_id: string;
 	blueprint_id: string;
 	is_ephemeral_instance: boolean;
+	/** Offset in metres of the graph's anchor from its placement (world epoch 3). */
+	origin_east_m: number;
+	origin_north_m: number;
+	/** External node the graph is placed at; "" = portal or parent origin. */
+	placement_node_id: string;
+	/** Authored clockwise wall-side bearings, keyed by side name. */
+	anchor_side_bearings: { side: string; bearing_deg: number }[];
 }
 
 export interface NodeRow {
@@ -238,7 +245,33 @@ function toGraph(row: Record<string, unknown>): GraphRow {
 		bundle_id: str(row, "bundle_id"),
 		blueprint_id: str(row, "blueprint_id"),
 		is_ephemeral_instance: bool(row, "is_ephemeral_instance"),
+		origin_east_m: num(row, "origin_east_m"),
+		origin_north_m: num(row, "origin_north_m"),
+		placement_node_id: str(row, "placement_node_id"),
+		anchor_side_bearings: sideBearings(row.anchor_side_bearings),
 	};
+}
+
+/**
+ * Side bearings arrive as view entries (`[{ side, bearing_deg }]`) or as the
+ * manifest's name-to-angle table (`{ quayside = 0.0 }`).
+ */
+function sideBearings(value: unknown): { side: string; bearing_deg: number }[] {
+	if (Array.isArray(value)) {
+		return value.filter(isRecord).flatMap((entry) => {
+			const side = entry.side;
+			const angle = entry.bearing_deg ?? entry.bearingDeg;
+			return typeof side === "string" && typeof angle === "number" && Number.isFinite(angle)
+				? [{ side, bearing_deg: angle }]
+				: [];
+		});
+	}
+	if (isRecord(value)) {
+		return Object.entries(value).flatMap(([side, angle]) =>
+			typeof angle === "number" && Number.isFinite(angle) ? [{ side, bearing_deg: angle }] : [],
+		);
+	}
+	return [];
 }
 
 function toNode(row: Record<string, unknown>): NodeRow {
