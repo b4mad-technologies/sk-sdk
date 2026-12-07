@@ -13,10 +13,10 @@ function db(
 	parts: Record<string, Record<string, unknown>[]>,
 ): ReturnType<typeof snapshotDbFromFixture> {
 	return snapshotDbFromFixture({
-		visible_manifest_authored_entity: [],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		...parts,
 	});
 }
@@ -30,7 +30,7 @@ function occupancyDb(opts: {
 }) {
 	return db({
 		world_time: [{ tick: BigInt(opts.tick) }],
-		visible_actor_spatial_location: opts.entities.map((e) => ({
+		actor_spatial_location: opts.entities.map((e) => ({
 			entityId: e.id,
 			placeNodeId: e.place,
 		})),
@@ -49,7 +49,7 @@ function occupancyDb(opts: {
 			currentBody: e.id,
 			createdAtTick: 0n,
 		})),
-		visible_object_state: opts.entities
+		object_state: opts.entities
 			.filter((e) => e.hp !== undefined)
 			.map((e, i) => ({
 				rowId: BigInt(i + 1),
@@ -62,13 +62,13 @@ function occupancyDb(opts: {
 				expiresAtTick: 0n,
 				bundleId: "srd",
 			})),
-		visible_target_condition: [],
-		visible_entity_tag: [],
-		visible_manifest_authored_entity: opts.art
+		target_condition: [],
+		entity_tag: [],
+		manifest_authored_entity: opts.art
 			? [{ manifestKey: `srd:${opts.art.key}`, entityId: opts.art.entityId }]
 			: [],
 		public_metadata_attachment: [],
-		visible_metadata_attachment: opts.art
+		metadata_attachment: opts.art
 			? [
 					{
 						bundleId: "srd",
@@ -84,13 +84,13 @@ function occupancyDb(opts: {
 					},
 				]
 			: [],
-		visible_world_event: (opts.events ?? []).map((event) => ({
+		world_event: (opts.events ?? []).map((event) => ({
 			id: event.id,
 			tick: BigInt(event.tick),
 			kind: { tag: event.kind },
 			summary: event.summary !== undefined ? { some: event.summary } : undefined,
 		})),
-		visible_capability: opts.grant
+		capability: opts.grant
 			? [
 					{
 						entityId: opts.entities[0]?.id ?? 1n,
@@ -141,7 +141,7 @@ describe("projectWatchFrame", () => {
 		const frame = projectWatchFrame(
 			db({
 				world_time: [{ tick: 1n }],
-				visible_actor_spatial_location: [{ entityId: 41n, placeNodeId: "mill/altar" }],
+				actor_spatial_location: [{ entityId: 41n, placeNodeId: "mill/altar" }],
 				entity: [
 					{
 						entityId: 41n,
@@ -163,23 +163,23 @@ describe("projectWatchFrame", () => {
 					},
 				],
 				actor: [{ actorId: 1n, name: "Sister Maelis", currentBody: 41n, createdAtTick: 0n }],
-				visible_entity_containment: [
+				entity_containment: [
 					{ entityId: 155n, containerId: 41n, slotId: "core/main_hand" },
 				],
-				visible_entity_equipment_slot: [
+				entity_equipment_slot: [
 					{ entityId: 41n, equippedEntityId: 155n, slotId: "srd/slot/torso" },
 				],
-				visible_entity_location: [],
+				entity_location: [],
 				entity_description: [{ entityId: 155n, description: "A well-kept blade." }],
-				visible_object_state: [
+				object_state: [
 					{ targetKind: "entity", targetId: 155n, stateId: "srd/hp", value: 1 },
 				],
-				visible_target_condition: [],
-				visible_entity_tag: [{ entityId: 155n, tag: "magic" }],
-				visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-				visible_manifest_authored_entity: [{ manifestKey: "srd:longsword", entityId: 155n }],
+				target_condition: [],
+				entity_tag: [{ entityId: 155n, tag: "magic" }],
+				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+				manifest_authored_entity: [{ manifestKey: "srd:longsword", entityId: 155n }],
 				public_metadata_attachment: [],
-				visible_metadata_attachment: [
+				metadata_attachment: [
 					{
 						bundleId: "srd",
 						namespace: "srd.art.image",
@@ -193,8 +193,8 @@ describe("projectWatchFrame", () => {
 						}),
 					},
 				],
-				visible_world_event: [],
-				visible_capability: [],
+				world_event: [],
+				capability: [],
 			}),
 			1,
 		);
@@ -248,8 +248,8 @@ describe("AUTH-35-02 compatibility watch admission", () => {
 					{ actorId: 3n, currentBody: 7n },
 					{ actorId: 4n, currentBody: 8n },
 				],
-				visible_actor_identity: [{ actorId: 3n }],
-				visible_capability: [
+				actor_identity: [{ actorId: 3n }],
+				capability: [
 					{
 						entityId: 7n,
 						capabilityId: "frontier.read_internal",

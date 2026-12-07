@@ -6,12 +6,12 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, optString, rows } from "./_helpers";
 
-// `event_condition_delta` is private (ADR-0120, K-B Part B — #1332-precedent
+// `raw_event_condition_delta` is private (ADR-0120, K-B Part B — #1332-precedent
 // sibling of event_resource_delta). Subscribe + read the per-caller
-// `visible_event_condition_delta` view instead (owner/DM-extent-bounded),
+// `event_condition_delta` view instead (owner/DM-extent-bounded),
 // same shape as resource_deltas.ts.
-export const requiredTables: RequiredTables<["visible_event_condition_delta"]> = [
-	"visible_event_condition_delta",
+export const requiredTables: RequiredTables<["event_condition_delta"]> = [
+	"event_condition_delta",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -39,7 +39,7 @@ export interface ConditionDeltaEventRow {
 
 export function readRecentConditionDeltas(db: SnapshotDb, n: number): ConditionDeltaEventRow[] {
 	if (n <= 0) return [];
-	const all = rows<DbEventConditionDeltaRow>(db, "visible_event_condition_delta").map((row) => ({
+	const all = rows<DbEventConditionDeltaRow>(db, "event_condition_delta").map((row) => ({
 		event_id: asString(row.eventId),
 		entity_id: asString(row.entityId),
 		condition_definition_id: row.conditionDefinitionId,

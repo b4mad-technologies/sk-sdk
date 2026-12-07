@@ -13,14 +13,14 @@ import { readLocationSnapshot } from "./location_snapshot";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_actor_spatial_location",
-		"visible_target_condition",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
-		"visible_place_node",
-		"visible_place_edge",
+		"actor_spatial_location",
+		"target_condition",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
+		"place_node",
+		"place_edge",
 		"place_edge_affordance",
-		"visible_place_graph_definition",
+		"place_graph_definition",
 		// Read transitively via readActorSnapshot, which now surfaces the actor's own
 		// object-state pools enriched with definitions + tags (#1229).
 		"owned_object_state",
@@ -28,24 +28,24 @@ export const requiredTables: RequiredTables<
 		"resource_definition_tag",
 		// Read transitively via readActorSnapshot.
 		"entity",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
+		"entity_tag",
+		"entity_tag_coverage",
 	]
 > = [
-	"visible_actor_spatial_location",
-	"visible_target_condition",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
-	"visible_place_node",
-	"visible_place_edge",
+	"actor_spatial_location",
+	"target_condition",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
+	"place_node",
+	"place_edge",
 	"place_edge_affordance",
-	"visible_place_graph_definition",
+	"place_graph_definition",
 	"owned_object_state",
 	"resource_definition",
 	"resource_definition_tag",
 	"entity",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
+	"entity_tag",
+	"entity_tag_coverage",
 ];
 registerReaderManifest({ requiredTables });
 

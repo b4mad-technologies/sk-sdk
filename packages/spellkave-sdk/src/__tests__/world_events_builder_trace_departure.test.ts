@@ -1,6 +1,6 @@
 // sk-jay0.1.23.35.4: `trace_departure` is the third sibling of `speech_heard`
 // / `trace_addressed` — the ONLY place a `TraceDepartureEvent` is constructed
-// from a `visible_trace` row. These cases pin the structural contract the
+// from a `trace` row. These cases pin the structural contract the
 // builder promises (module header of `../world-events/builder.ts`):
 //   - a payload with a numeric `mover` and a string `via_place_edge_id`, and
 //     neither `text` nor `addressee`, emits exactly one `trace_departure`
@@ -24,18 +24,18 @@ import { createWorldEventBuilder } from "../world-events/builder";
  * mover this observer cannot name. */
 function buildDb(traceRows: Record<string, unknown>[]) {
 	return snapshotDbFromFixture({
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 5n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "test:test/hero", entityId: 1n, bundleId: "test" },
 		],
-		visible_actor_spatial_location: [
+		actor_spatial_location: [
 			{ entityId: 1n, placeNodeId: "inn" },
 			{ entityId: 2n, placeNodeId: "inn" },
 			{ entityId: 3n, placeNodeId: "inn" },
 		],
-		visible_place_node: [
+		place_node: [
 			{
 				nodeId: "inn",
 				placeGraphId: "town",
@@ -44,23 +44,23 @@ function buildDb(traceRows: Record<string, unknown>[]) {
 				posPresent: false,
 			},
 		],
-		visible_place_graph_definition: [{ placeGraphId: "town", description: "The town of tests." }],
-		visible_place_edge: [],
+		place_graph_definition: [{ placeGraphId: "town", description: "The town of tests." }],
+		place_edge: [],
 		entity: [
 			{ entityId: 1n, name: "Hero", entityDefId: "hero", kind: "actor", quantity: 1n },
 			{ entityId: 2n, name: "Aldwin", entityDefId: "npc", kind: "actor", quantity: 1n },
 			{ entityId: 3n, name: "Guard", entityDefId: "npc", kind: "actor", quantity: 1n },
 			{ entityId: 99n, name: "Remote Stranger", entityDefId: "npc", kind: "actor", quantity: 1n },
 		],
-		visible_entity_tag: [],
+		entity_tag: [],
 		entity_description: [],
-		visible_object_state: [],
-		visible_target_condition: [],
-		visible_entity_location: [],
-		visible_trace: traceRows,
+		object_state: [],
+		target_condition: [],
+		entity_location: [],
+		trace: traceRows,
 		session: [],
 		session_participant: [],
-		visible_turn_state: [],
+		turn_state: [],
 	});
 }
 

@@ -4,11 +4,11 @@ import { asEntityRef } from "../core/ids";
 import { readSelfCapabilities } from "../core/readers/self_capabilities";
 
 const fixture = {
-	visible_entity_tag: [],
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag: [],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	capability_definition: [
 		{
 			capabilityId: "srd/skill/perception",
@@ -18,7 +18,7 @@ const fixture = {
 			description: "Perceive things.",
 		},
 	],
-	visible_capability: [
+	capability: [
 		{
 			rowId: 1n,
 			entityId: 1n,
@@ -139,7 +139,7 @@ describe("readSelfCapabilities", () => {
 				{ actorId: 9n, currentBody: 1n, name: "Presence", createdAtTick: 1n },
 				{ actorId: 10n, currentBody: 2n, name: "Other", createdAtTick: 1n },
 			],
-			visible_actor_identity: [
+			actor_identity: [
 				{ key: "own", actorId: 9n, identity: "self", role: "presence", boundAtTick: 1n },
 			],
 		});
@@ -160,7 +160,7 @@ describe("derived self grants", () => {
 	const derived = snapshotDbFromFixture({
 		...fixture,
 		entity: [{ entityId: 1n, entityDefId: "hero/blueprint" }],
-		visible_entity_tag: [
+		entity_tag: [
 			{ entityId: 1n, tag: "hero.level.1" },
 			{ entityId: 2n, tag: "other.level.1" },
 		],
@@ -170,7 +170,7 @@ describe("derived self grants", () => {
 			{ tag: "hero.species", capabilityId: "hero/sight" },
 			{ tag: "other.level.1", capabilityId: "other/feature" },
 		],
-		visible_target_condition: [
+		target_condition: [
 			{
 				targetKind: { tag: "Entity" },
 				targetId: 1n,

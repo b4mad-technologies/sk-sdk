@@ -35,15 +35,15 @@ export const requiredTables: RequiredTables<
 		"owned_object_state",
 		"resource_definition",
 		"resource_definition_tag",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
 	"owned_object_state",
 	"resource_definition",
 	"resource_definition_tag",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 

@@ -12,17 +12,17 @@ import { readDialoguePromptPresentation } from "./dialogue_prompt_presentation";
 export const requiredTables: RequiredTables<
 	[
 		"action_definition_tag",
-		"visible_prompt_occurrence",
+		"prompt_occurrence",
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
-		"visible_trace",
+		"metadata_attachment",
+		"trace",
 	]
 > = [
 	"action_definition_tag",
-	"visible_prompt_occurrence",
+	"prompt_occurrence",
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
-	"visible_trace",
+	"metadata_attachment",
+	"trace",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -63,7 +63,7 @@ export function readTraceResponse(db: SnapshotDb, payload: unknown): TraceRespon
 	// u64 identities travel as decimal strings, avoiding JavaScript precision loss.
 	if (typeof body.occurrence_id !== "string" || !/^\d+$/.test(body.occurrence_id)) return response;
 	response.occurrence_id = body.occurrence_id;
-	const occurrence = rows<PromptOccurrenceRow>(db, "visible_prompt_occurrence").find(
+	const occurrence = rows<PromptOccurrenceRow>(db, "prompt_occurrence").find(
 		(row) => String(row.occurrenceId) === body.occurrence_id,
 	);
 	if (!occurrence || occurrence.responseActionIds[slot - 1] !== actionId) return response;

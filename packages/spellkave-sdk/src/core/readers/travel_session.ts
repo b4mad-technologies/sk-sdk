@@ -46,7 +46,7 @@ export function travelSessionForActor(
 	now?: bigint,
 ): TravelSession | null {
 	const tick = now ?? visibleWorldTick(db);
-	const candidates = rows<SessionRow>(db, "visible_session", "session")
+	const candidates = rows<SessionRow>(db, "session")
 		.map((row) => {
 			const r = row as unknown as {
 				sessionId: unknown;

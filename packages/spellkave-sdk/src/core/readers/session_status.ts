@@ -9,8 +9,8 @@ import { asString, resolveEntityId, rows } from "./_helpers";
 import { readActiveSessionWithRosterForParticipant } from "./session";
 
 export const requiredTables: RequiredTables<
-	["visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage"]
-> = ["visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage"];
+	["manifest_authored_entity", "manifest_authored_entity_coverage"]
+> = ["manifest_authored_entity", "manifest_authored_entity_coverage"];
 registerReaderManifest({ requiredTables });
 
 export interface ParticipantSessionStatus {

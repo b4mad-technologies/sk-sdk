@@ -51,8 +51,8 @@ export function readDeadEntityIds(
 	const dead = new Set<string>();
 	for (const raw of tableRows(
 		db,
-		"visibleTargetCondition",
-		"visible_target_condition",
+		"targetCondition",
+		"target_condition",
 		"target_condition",
 	)) {
 		const row = raw as Record<string, unknown>;
@@ -90,7 +90,7 @@ export function readDeadEntityIds(
  * omitting keys that are not placed.
  *
  * `resolveEntityId` matches the bare key against
- * `visible_manifest_authored_entity.manifest_key` after its first `bundle:` colon, so a
+ * `manifest_authored_entity.manifest_key` after its first `bundle:` colon, so a
  * key that itself carries a `bundle:` prefix is tried bare first, then verbatim.
  * Do not strip path segments.
  */

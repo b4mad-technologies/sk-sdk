@@ -6,7 +6,7 @@
 //
 // Pattern (TTL cap, rebuild from current perception, no history hydrate)
 // matches npc-brains combat-picture / perceived-map, but this module reads
-// visible_* tables for an observer/DM see-as grant. Do not import
+// per-caller views for an observer/DM see-as grant. Do not import
 // @spellkave/npc-brains.
 
 import type { VisibleCapabilityRow } from "./binding_rows";
@@ -41,24 +41,24 @@ export const WATCH_BUFFER_CAP = 600;
  * FILTERED_SUBSCRIPTION_TABLES.
  */
 export const WATCH_BUFFER_REQUIRED_TABLES = [
-	"visible_actor_spatial_location",
+	"actor_spatial_location",
 	"actor",
-	"visible_actor_identity",
+	"actor_identity",
 	"entity",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
-	"visible_object_state",
-	"visible_target_condition",
-	"visible_world_event",
-	"visible_capability",
+	"entity_tag",
+	"entity_tag_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
+	"object_state",
+	"target_condition",
+	"world_event",
+	"capability",
 	"resource_definition",
-	"visible_entity_containment",
-	"visible_entity_equipment_slot",
-	"visible_entity_location",
+	"entity_containment",
+	"entity_equipment_slot",
+	"entity_location",
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
+	"metadata_attachment",
 	"entity_description",
 ] as const;
 
@@ -133,7 +133,7 @@ function isItemKind(kind: string): boolean {
 }
 
 /** Current bodies of the self-only identity bindings, including role presences.
- * Requires actor + visible_actor_identity in this caller's subscription. */
+ * Requires actor + actor_identity in this caller's subscription. */
 export function readWatchOwnBodies(db: SnapshotDb): string[] {
 	const actors = new Set(readActorIdentityBindings(db).map((row) => String(row.actor_id)));
 	return readActorPrincipals(db)
@@ -145,7 +145,7 @@ export function readWatchOwnBodies(db: SnapshotDb): string[] {
 export function hasOversightGrant(db: SnapshotDb, ownBodies: readonly string[] = []): boolean {
 	const own = new Set(ownBodies);
 	const now = readWorldStatus(db)?.tick;
-	for (const row of rows<VisibleCapabilityRow>(db, "visible_capability")) {
+	for (const row of rows<VisibleCapabilityRow>(db, "capability")) {
 		if (!own.has(String(row.entityId))) continue;
 		const expires = optNumber(row.expiresAtTick);
 		if (expires !== undefined && (now === undefined || expires <= now)) continue;
@@ -180,7 +180,7 @@ export function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame {
 
 	const actors: WatchActor[] = [];
 	const seen = new Set<string>();
-	for (const row of rows<Record<string, unknown>>(db, "visible_actor_spatial_location")) {
+	for (const row of rows<Record<string, unknown>>(db, "actor_spatial_location")) {
 		const entityId =
 			row.entityId !== undefined && row.entityId !== null
 				? String(row.entityId)
@@ -223,7 +223,7 @@ export function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame {
 
 	// Per-entity tags (author-facing) — one pass, reused by both item loops.
 	const tagsByEntity = new Map<string, string[]>();
-	for (const row of rows<Record<string, unknown>>(db, "visible_entity_tag")) {
+	for (const row of rows<Record<string, unknown>>(db, "entity_tag")) {
 		const entityId =
 			row.entityId !== undefined && row.entityId !== null
 				? String(row.entityId)
@@ -241,7 +241,7 @@ export function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame {
 	// (machine ports only). Keyed by the EQUIPPED item so the items loop can
 	// override loose carriage (sk-jay0.4.4.3).
 	const equippedSlot = new Map<string, string>();
-	for (const row of rows<Record<string, unknown>>(db, "visible_entity_equipment_slot")) {
+	for (const row of rows<Record<string, unknown>>(db, "entity_equipment_slot")) {
 		const equippedEntityId =
 			row.equippedEntityId !== undefined && row.equippedEntityId !== null
 				? String(row.equippedEntityId)
@@ -259,7 +259,7 @@ export function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame {
 	const actorPlace = new Map<string, string>();
 	for (const actor of actors) actorPlace.set(actor.entityId, actor.placeNodeId);
 	const groundPlace = new Map<string, string>();
-	for (const row of rows<Record<string, unknown>>(db, "visible_entity_location")) {
+	for (const row of rows<Record<string, unknown>>(db, "entity_location")) {
 		const entityId =
 			row.entityId !== undefined && row.entityId !== null
 				? String(row.entityId)
@@ -276,7 +276,7 @@ export function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame {
 	}
 	const items: WatchItem[] = [];
 	const seenItem = new Set<string>();
-	for (const row of rows<Record<string, unknown>>(db, "visible_entity_containment")) {
+	for (const row of rows<Record<string, unknown>>(db, "entity_containment")) {
 		const entityId =
 			row.entityId !== undefined && row.entityId !== null
 				? String(row.entityId)

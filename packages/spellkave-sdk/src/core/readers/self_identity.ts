@@ -22,15 +22,15 @@ export const requiredTables: RequiredTables<
 	[
 		"entity",
 		"entity_definition_tag",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
+		"entity_tag",
+		"entity_tag_coverage",
 		"tag_value_definition",
 	]
 > = [
 	"entity",
 	"entity_definition_tag",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
+	"entity_tag",
+	"entity_tag_coverage",
 	"tag_value_definition",
 ];
 registerReaderManifest({ requiredTables });
@@ -84,7 +84,7 @@ export function readSelfIdentity(db: SnapshotDb, actorId: EntityRef): SelfIdenti
 		if (asString(row.entityDefId) === entityDefId) tags.add(asString(row.tag));
 	}
 	const instanceId = String(entityId);
-	for (const row of rows<EntityTagRow>(db, "visible_entity_tag")) {
+	for (const row of rows<EntityTagRow>(db, "entity_tag")) {
 		if (String(row.entityId) === instanceId) tags.add(asString(row.tag));
 	}
 	return [...tags]

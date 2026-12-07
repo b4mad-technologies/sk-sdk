@@ -13,8 +13,8 @@ import type { TickIntervalEstimator } from "./core/tick_cadence";
 import { currentWorldTickOrZero } from "./core/world_time";
 import { type RequiredTables, registerReaderManifest, type SnapshotDb } from "./reader-manifest";
 
-export const requiredTables: RequiredTables<["visible_evaluation_provenance"]> = [
-	"visible_evaluation_provenance",
+export const requiredTables: RequiredTables<["evaluation_provenance"]> = [
+	"evaluation_provenance",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -518,7 +518,7 @@ function toRow(r: EvaluationProvenanceRow): ProvenanceRow {
 
 function iterRows(db: SnapshotDb): ProvenanceRow[] {
 	const handle =
-		db.visible_evaluation_provenance ?? db.visibleEvaluationProvenance ?? db.evaluation_provenance;
+		db.evaluation_provenance ?? db.evaluationProvenance ?? db.evaluation_provenance;
 	if (!handle) return [];
 	const rows: ProvenanceRow[] = [];
 	for (const raw of handle.iter()) {

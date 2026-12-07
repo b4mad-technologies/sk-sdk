@@ -20,25 +20,25 @@ import {
 	tagString,
 } from "./_helpers";
 
-// visible_manifest_authored_entity backs resolveEntityId (manifest-key refs). #504 L1.
-// `actor_identity` is private (#915 PR-5); `visible_actor_identity` is its
+// manifest_authored_entity backs resolveEntityId (manifest-key refs). #504 L1.
+// `raw_actor_identity` is private (#915 PR-5); `actor_identity` is its
 // self-only view (ADR-0084 D-5 Family 1 shape) — see `readActorIdentityBindings`.
 export const requiredTables: RequiredTables<
 	[
 		"actor",
-		"visible_actor_identity",
+		"actor_identity",
 		"entity",
-		"visible_object_state",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"object_state",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
 	"actor",
-	"visible_actor_identity",
+	"actor_identity",
 	"entity",
-	"visible_object_state",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"object_state",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -109,10 +109,10 @@ export function readActorPrincipals(db: SnapshotDb): ActorPrincipalRow[] {
 }
 
 /**
- * `actor_identity` is private (#915 PR-5 — every login Identity + role
+ * `raw_actor_identity` is private (#915 PR-5 — every login Identity + role
  * binding is deanonymization-grade metadata: who controls which character,
  * who holds a high-trust seat like the DM). This reads the self-only
- * `visible_actor_identity` view (ADR-0084 D-5 Family 1 shape: extent never
+ * `actor_identity` view (ADR-0084 D-5 Family 1 shape: extent never
  * widens the root set — a DM's class×extent elevation covers world/sheet
  * state, not player login identities), so it now returns only the
  * CALLER'S OWN bindings, never another identity's.
@@ -121,7 +121,7 @@ export function readActorPrincipals(db: SnapshotDb): ActorPrincipalRow[] {
  * `readEntityBody` takes an entity ref.
  */
 export function readActorIdentityBindings(db: SnapshotDb): ActorIdentityBindingRow[] {
-	return rows<DbActorIdentityRow>(db, "visible_actor_identity").map((row) => ({
+	return rows<DbActorIdentityRow>(db, "actor_identity").map((row) => ({
 		key: asString(row.key),
 		actor_id: asActorId(String(row.actorId)),
 		identity: asString(row.identity),
@@ -158,7 +158,7 @@ export function readObjectStatesForEntity(
 	const resolved = resolveEntityId(db, entityId);
 	if (resolved === undefined) return [];
 	const targetId = String(resolved);
-	return rows<DbObjectStateRow>(db, "visible_object_state")
+	return rows<DbObjectStateRow>(db, "object_state")
 		.filter((row) => asString(row.targetKind) === "entity" && asString(row.targetId) === targetId)
 		.map((row) => ({
 			key: asString(row.key),

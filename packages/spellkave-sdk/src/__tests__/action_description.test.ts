@@ -10,12 +10,12 @@ it.each([
 	["", "", undefined],
 ])("projects action prose with a template override: %s / %s", (actionText, templateText, expected) => {
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manipulation_context: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manipulation_context: [
 			{ perceiverEntityId: 7n, ready: true, schemaVersion: 1, revision: 1n },
 		],
-		visible_manipulation_available_action: [
+		manipulation_available_action: [
 			{ perceiverEntityId: 7n, actionId: "action", nicheIds: [], templateIds: ["template"] },
 		],
 		action_definition: [{ actionId: "action", displayName: "Act", description: actionText }],

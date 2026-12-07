@@ -21,16 +21,16 @@ import { asString, resolveEntityId, rows, tagString } from "./_helpers";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_actor_spatial_location",
-		"visible_spatial_niche_attachment",
-		"visible_capability",
+		"actor_spatial_location",
+		"spatial_niche_attachment",
+		"capability",
 		"affordance_template",
 		"outcome_template",
 	]
 > = [
-	"visible_actor_spatial_location",
-	"visible_spatial_niche_attachment",
-	"visible_capability",
+	"actor_spatial_location",
+	"spatial_niche_attachment",
+	"capability",
 	"affordance_template",
 	"outcome_template",
 ];
@@ -51,18 +51,18 @@ export function readSenseContext(
 ): { status: "unavailable" } | { status: "ready"; queries: SenseQueryDescriptor[] } {
 	const perceiverId = resolveEntityId(db, perceiverEntityId);
 	if (perceiverId === undefined) return { status: "unavailable" };
-	const location = rows<ActorSpatialLocationRow>(db, "visible_actor_spatial_location").find(
+	const location = rows<ActorSpatialLocationRow>(db, "actor_spatial_location").find(
 		(row) => String(row.entityId) === String(perceiverId),
 	);
 	if (location === undefined) return { status: "unavailable" };
 	const placeNodeId = asString(location.placeNodeId);
 	const visibleNiches = new Set(
-		rows<VisibleSpatialNicheAttachmentRow>(db, "visible_spatial_niche_attachment")
+		rows<VisibleSpatialNicheAttachmentRow>(db, "spatial_niche_attachment")
 			.filter((row) => asString(row.placeNodeId) === placeNodeId)
 			.map((row) => asString(row.nicheId)),
 	);
 	const capabilities = new Set(
-		rows<VisibleCapabilityRow>(db, "visible_capability")
+		rows<VisibleCapabilityRow>(db, "capability")
 			.filter((row) => String(row.entityId) === String(perceiverId))
 			.map((row) => asString(row.capabilityId)),
 	);
@@ -85,7 +85,7 @@ export function readSenseContext(
 			// the query to a visible place niche. Only the unbound form is global.
 			const hasAnyPlaceAnchor = rows<VisibleSpatialNicheAttachmentRow>(
 				db,
-				"visible_spatial_niche_attachment",
+				"spatial_niche_attachment",
 			).some((row) => asString(row.nicheId) === asString(template.nicheId));
 			if (hasAnyPlaceAnchor) continue;
 		} else if (capability !== "" && !visibleNiches.has(asString(template.nicheId))) {

@@ -6,11 +6,11 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, optionNumber, optString, rows } from "./_helpers";
 
-// `event_resource_delta` is private (ADR-0120, #915) — the single
+// `raw_event_resource_delta` is private (ADR-0120, #915) — the single
 // highest-sensitivity table in the sweep. Subscribe + read the per-caller
-// `visible_event_resource_delta` view instead (owner/DM-extent-bounded).
-export const requiredTables: RequiredTables<["visible_event_resource_delta"]> = [
-	"visible_event_resource_delta",
+// `event_resource_delta` view instead (owner/DM-extent-bounded).
+export const requiredTables: RequiredTables<["event_resource_delta"]> = [
+	"event_resource_delta",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -33,7 +33,7 @@ export interface ResourceDeltaEventRow {
 
 export function readRecentResourceDeltas(db: SnapshotDb, n: number): ResourceDeltaEventRow[] {
 	if (n <= 0) return [];
-	const all = rows<DbEventResourceDeltaRow>(db, "visible_event_resource_delta").map((row) => ({
+	const all = rows<DbEventResourceDeltaRow>(db, "event_resource_delta").map((row) => ({
 		event_id: asString(row.eventId),
 		entity_id: asString(row.entityId),
 		resource_id: row.resourceId,

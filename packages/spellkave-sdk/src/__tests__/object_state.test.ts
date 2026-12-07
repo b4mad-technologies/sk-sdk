@@ -13,7 +13,7 @@ function table(rows: FakeRow[]): { iter: () => Iterable<FakeRow> } {
 
 function makeDb(rows: FakeRow[]): SnapshotDb {
 	return {
-		visible_object_state: table(rows),
+		object_state: table(rows),
 	};
 }
 

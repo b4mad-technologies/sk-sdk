@@ -6,8 +6,8 @@ import type { SnapshotDb } from "../../connection";
 const TERMINAL_SESSION_LIFECYCLES = new Set(["completed", "abandoned", "failed"]);
 
 /** First subscribed handle that already has rows, else the first existing
- * empty handle. Live clients only subscribe `visible_session` / `visible_session_participant`
- * (raw `session` is private, ADR-0057 / sk-2qt); unit fixtures may still inject
+ * empty handle. Live clients only subscribe `session` / `session_participant`
+ * (`raw_session` is private, ADR-0057 / sk-2qt); unit fixtures may still inject
  * the pre-privacy names. */
 export function firstPopulatedHandle(db: SnapshotDb, ...accessors: string[]) {
 	let empty: { iter(): Iterable<unknown> } | undefined;
@@ -26,12 +26,12 @@ export function findSessionId(
 	sessionDefId: string,
 	participants: readonly bigint[],
 ): bigint | undefined {
-	const handle = firstPopulatedHandle(db, "visible_session", "session");
+	const handle = firstPopulatedHandle(db, "session");
 	if (!handle) return undefined;
 	const wanted = new Set(participants.map((participant) => String(participant)));
 	const participantHandle = firstPopulatedHandle(
 		db,
-		"visible_session_participant",
+		"session_participant",
 		"session_participant",
 	);
 	const participantRows = participantHandle ? Array.from(participantHandle.iter()) : [];

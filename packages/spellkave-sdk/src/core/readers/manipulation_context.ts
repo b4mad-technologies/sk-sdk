@@ -20,7 +20,6 @@ import type {
 	ManipulationParticipantContextRow as DbManipulationParticipantContextRow,
 	ManipulationPromptRow as DbManipulationPromptRow,
 	NicheDefinitionRow as DbNicheDefinitionRow,
-	NicheProviderDefinitionRow as DbNicheProviderDefinitionRow,
 	OutcomeTemplateRow as DbOutcomeTemplateRow,
 } from "../../binding_rows";
 import {
@@ -46,45 +45,43 @@ import { responseSlotFields } from "./trace_response";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_manipulation_context",
-		"visible_manipulation_available_action",
-		"visible_manipulation_observed_target",
-		"visible_manipulation_participant_context",
-		"visible_manipulation_participant_binding",
-		"visible_manipulation_prompt",
-		"visible_trace",
+		"manipulation_context",
+		"manipulation_available_action",
+		"manipulation_observed_target",
+		"manipulation_participant_context",
+		"manipulation_participant_binding",
+		"manipulation_prompt",
+		"trace",
 		"action_definition",
 		"action_definition_tag",
 		"affordance_template",
 		"outcome_template",
 		"niche_definition",
-		"niche_provider_definition",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"entity",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
+		"entity_tag",
+		"entity_tag_coverage",
 		"entity_definition_tag",
 	]
 > = [
-	"visible_manipulation_context",
-	"visible_manipulation_available_action",
-	"visible_manipulation_observed_target",
-	"visible_manipulation_participant_context",
-	"visible_manipulation_participant_binding",
-	"visible_manipulation_prompt",
-	"visible_trace",
+	"manipulation_context",
+	"manipulation_available_action",
+	"manipulation_observed_target",
+	"manipulation_participant_context",
+	"manipulation_participant_binding",
+	"manipulation_prompt",
+	"trace",
 	"action_definition",
 	"action_definition_tag",
 	"affordance_template",
 	"outcome_template",
 	"niche_definition",
-	"niche_provider_definition",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"entity",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
+	"entity_tag",
+	"entity_tag_coverage",
 	"entity_definition_tag",
 ];
 registerReaderManifest({ requiredTables });
@@ -213,14 +210,14 @@ export function readManipulationContext(
 ): ManipulationContext {
 	const perceiverId = resolveEntityId(db, perceiverEntityId);
 	if (perceiverId === undefined) return { status: "unavailable" };
-	const context = rows<DbManipulationContextRow>(db, "visible_manipulation_context").find(
+	const context = rows<DbManipulationContextRow>(db, "manipulation_context").find(
 		(row) => row.perceiverEntityId === perceiverId,
 	);
 	if (context === undefined || !context.ready) return { status: "unavailable" };
 	const availableActionFacts = new Map<string, { niches: Set<string>; templateIds: Set<string> }>();
 	for (const row of rows<DbManipulationAvailableActionRow>(
 		db,
-		"visible_manipulation_available_action",
+		"manipulation_available_action",
 	).filter((row) => row.perceiverEntityId === perceiverId)) {
 		const actionId = asString(row.actionId);
 		availableActionFacts.set(actionId, {
@@ -254,7 +251,7 @@ export function readManipulationContext(
 	const cueByTemplate = readAffordanceCues(db);
 	const defaultsByTemplate = readAffordanceDefaults(db, inputByTemplate);
 	const visibleTargetRefs = new Set(
-		rows<DbManipulationObservedTargetRow>(db, "visible_manipulation_observed_target")
+		rows<DbManipulationObservedTargetRow>(db, "manipulation_observed_target")
 			.filter((row) => row.perceiverEntityId === perceiverId)
 			.map((row) => targetRefToString(row.targetRef)),
 	);
@@ -289,7 +286,7 @@ export function readManipulationContext(
 		tagsByAction.set(actionId, tags);
 	}
 	const tagsByEntity = new Map<string, string[]>();
-	for (const row of rows<DbEntityTagRow>(db, "visible_entity_tag")) {
+	for (const row of rows<DbEntityTagRow>(db, "entity_tag")) {
 		const entityId = String(row.entityId);
 		const tags = tagsByEntity.get(entityId) ?? [];
 		tags.push(asString(row.tag));
@@ -310,24 +307,11 @@ export function readManipulationContext(
 	for (const row of rows<DbNicheDefinitionRow>(db, "niche_definition")) {
 		providerIdByNiche.set(asString(row.nicheId), asString(row.provider));
 	}
-	const providerFlagsById = new Map<
-		string,
-		Pick<
-			ManipulationNicheRequirement,
-			"requires_spatial_attachment" | "admits_targets_without_membership"
-		>
-	>();
-	for (const row of rows<DbNicheProviderDefinitionRow>(db, "niche_provider_definition")) {
-		providerFlagsById.set(asString(row.providerId), {
-			requires_spatial_attachment: Boolean(row.requiresSpatialAttachment),
-			admits_targets_without_membership: Boolean(row.admitsTargetsWithoutMembership),
-		});
-	}
 	const nicheRequirement = (nicheId: string): ManipulationNicheRequirement => {
-		const flags = providerFlagsById.get(providerIdByNiche.get(nicheId) ?? "");
+		const flags = nicheProviderFlags(providerIdByNiche.get(nicheId));
 		return {
 			niche_id: nicheId,
-			// Same fail-closed default as server NicheProviderFlags::default().
+			// Fail closed for a niche without a row or with an unknown provider.
 			requires_spatial_attachment: flags?.requires_spatial_attachment ?? true,
 			admits_targets_without_membership: flags?.admits_targets_without_membership ?? false,
 		};
@@ -389,7 +373,7 @@ export function readManipulationContext(
 			};
 		})
 		.sort((left, right) => left.action_id.localeCompare(right.action_id));
-	const targets = rows<DbManipulationObservedTargetRow>(db, "visible_manipulation_observed_target")
+	const targets = rows<DbManipulationObservedTargetRow>(db, "manipulation_observed_target")
 		.filter((row) => row.perceiverEntityId === perceiverId)
 		.map((row) => {
 			const targetRef = targetRefToString(row.targetRef);
@@ -412,7 +396,7 @@ export function readManipulationContext(
 	const bindingsByContext = new Map<string, Array<{ role_id: string; entity_id: string }>>();
 	for (const row of rows<DbManipulationParticipantBindingRow>(
 		db,
-		"visible_manipulation_participant_binding",
+		"manipulation_participant_binding",
 	)) {
 		const contextId = String(row.contextId);
 		const bindings = bindingsByContext.get(contextId) ?? [];
@@ -421,7 +405,7 @@ export function readManipulationContext(
 	}
 	const participants = rows<DbManipulationParticipantContextRow>(
 		db,
-		"visible_manipulation_participant_context",
+		"manipulation_participant_context",
 	)
 		.filter((row) => row.perceiverEntityId === perceiverId)
 		.map((row) => {
@@ -440,7 +424,7 @@ export function readManipulationContext(
 		.sort((left, right) => left.context_id.localeCompare(right.context_id));
 
 	const presentationByPromptDefId = readDialoguePromptPresentation(db);
-	const prompts = rows<DbManipulationPromptRow>(db, "visible_manipulation_prompt")
+	const prompts = rows<DbManipulationPromptRow>(db, "manipulation_prompt")
 		.filter((row) => row.perceiverEntityId === perceiverId)
 		.map((row) => {
 			const promptDefId = asString(row.promptDefId);
@@ -472,4 +456,26 @@ export function readManipulationContext(
 		participants,
 		prompts,
 	};
+}
+
+/**
+ * The admission flags of the closed kernel type `NicheProvider` (ADR-0174
+ * D-3.4): `place` needs a spatial attachment, `actor` admits targets without
+ * membership. `undefined` for an empty or unknown provider string.
+ */
+function nicheProviderFlags(
+	provider: string | undefined,
+):
+	| Pick<ManipulationNicheRequirement, "requires_spatial_attachment" | "admits_targets_without_membership">
+	| undefined {
+	switch (provider) {
+		case "place":
+			return { requires_spatial_attachment: true, admits_targets_without_membership: false };
+		case "entity":
+			return { requires_spatial_attachment: false, admits_targets_without_membership: false };
+		case "actor":
+			return { requires_spatial_attachment: false, admits_targets_without_membership: true };
+		default:
+			return undefined;
+	}
 }

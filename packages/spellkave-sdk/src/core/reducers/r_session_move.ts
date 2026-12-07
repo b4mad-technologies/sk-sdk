@@ -98,7 +98,7 @@ export async function rSessionMoveWrapper(
 }
 
 function findSession(db: SnapshotDb, sessionId: bigint): SessionMoveSnapshot | undefined {
-	const handle = firstPopulatedHandle(db, "visible_session", "session");
+	const handle = firstPopulatedHandle(db, "session");
 	if (!handle) return undefined;
 	for (const raw of handle.iter()) {
 		const r = raw as unknown as { sessionId: unknown; lifecycle: string; lastAdvancedAt: unknown };

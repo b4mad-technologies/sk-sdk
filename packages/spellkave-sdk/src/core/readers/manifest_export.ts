@@ -12,7 +12,7 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
-export const MANIFEST_EXPORT_VIEW = "visible_manifest_export_result";
+export const MANIFEST_EXPORT_VIEW = "manifest_export_result";
 
 // Declares the view. `buildSubscribeSet` drops it; `subscribeSetForSurface`
 // adds it back only when the published module lists it.
@@ -66,7 +66,7 @@ export function readManifestExport(
 		rowCount?: unknown;
 		row_count?: unknown;
 		diagnostics?: unknown;
-	}>(db, "visibleManifestExportResult", "visible_manifest_export_result").find(
+	}>(db, "manifestExportResult", "manifest_export_result").find(
 		(candidate) => asString(candidate.bundleId ?? candidate.bundle_id) === bundleId,
 	);
 	if (row === undefined) return undefined;

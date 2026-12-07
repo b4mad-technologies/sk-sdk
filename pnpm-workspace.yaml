@@ -20,5 +20,5 @@ overrides:
 
 minimumReleaseAgeExclude:
   - '@spellkave/authoring-wasm@0.1.0'
-  - '@spellkave/bindings@2.1.0'
+  - '@spellkave/bindings@3.0.0'
   - '@spellkave/validate-wasm@0.1.0'

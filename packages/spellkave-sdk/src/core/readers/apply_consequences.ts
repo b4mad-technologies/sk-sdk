@@ -6,11 +6,11 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, optString, rows } from "./_helpers";
 
-// `event_apply_consequence` is private (ADR-0120, #915) — subscribe + read
-// the per-caller `visible_event_apply_consequence` view instead
+// `raw_event_apply_consequence` is private (ADR-0120, #915) — subscribe + read
+// the per-caller `event_apply_consequence` view instead
 // (owner/DM-extent-bounded on target/source body).
-export const requiredTables: RequiredTables<["visible_event_apply_consequence"]> = [
-	"visible_event_apply_consequence",
+export const requiredTables: RequiredTables<["event_apply_consequence"]> = [
+	"event_apply_consequence",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -30,7 +30,7 @@ export interface EventApplyConsequenceEntry {
 }
 
 export function readEventApplyConsequences(db: SnapshotDb): EventApplyConsequenceEntry[] {
-	return rows<DbEventApplyConsequenceRow>(db, "visible_event_apply_consequence").map((row) => ({
+	return rows<DbEventApplyConsequenceRow>(db, "event_apply_consequence").map((row) => ({
 		event_id: asString(row.eventId),
 		template_id: row.templateId,
 		target_entity_id: optionString(row.targetEntityId),

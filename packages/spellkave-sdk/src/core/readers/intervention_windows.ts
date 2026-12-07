@@ -9,16 +9,16 @@ import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_pending_resolution",
-		"visible_pending_stochastic_resolution",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"pending_resolution",
+		"pending_stochastic_resolution",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
-	"visible_pending_resolution",
-	"visible_pending_stochastic_resolution",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"pending_resolution",
+	"pending_stochastic_resolution",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -35,7 +35,7 @@ export interface InterventionWindowFace {
  * connected actor's own stochastic actions — the pause between a stochastic
  * roll parking and its outcome committing. Distinct from the general
  * multi-actor reaction-seat mechanism ({@link ReactionOptionProjection}):
- * this row has no `visible_pending_resolution_reactor` seat at all — the
+ * this row has no `pending_resolution_reactor` seat at all — the
  * eligible responder is `target_actor` on the parked `pending_resolution`
  * row itself. */
 export interface InterventionWindowProjection {
@@ -59,9 +59,9 @@ function bigint(value: unknown): bigint {
 
 /**
  * Return every currently open intervention window the connected actor is
- * eligible to respond to: a `visible_pending_resolution` row whose
+ * eligible to respond to: a `pending_resolution` row whose
  * `target_actor` resolves to this actor AND that has a sibling
- * `visible_pending_stochastic_resolution` row (the frozen draws — what makes
+ * `pending_stochastic_resolution` row (the frozen draws — what makes
  * this an interveneable stochastic window rather than a plain multi-actor
  * reaction seat, which this reader deliberately does not surface; that shape
  * stays `readReactionOptionsForActor`'s job).
@@ -77,14 +77,14 @@ export function readInterventionWindowsForActor(
 	const stochasticByPendingId = new Map<string, PendingStochasticResolutionRow>();
 	for (const row of rows<PendingStochasticResolutionRow>(
 		db,
-		"visible_pending_stochastic_resolution",
+		"pending_stochastic_resolution",
 	)) {
 		const raw = row as unknown as { pendingId: unknown };
 		stochasticByPendingId.set(String(raw.pendingId), row);
 	}
 
 	const windows: InterventionWindowProjection[] = [];
-	for (const pending of rows<PendingResolutionRow>(db, "visible_pending_resolution")) {
+	for (const pending of rows<PendingResolutionRow>(db, "pending_resolution")) {
 		const row = pending as unknown as {
 			pendingId: unknown;
 			originatingActionId: unknown;

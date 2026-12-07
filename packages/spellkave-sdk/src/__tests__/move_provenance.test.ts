@@ -26,14 +26,14 @@ for (const source of ["subscription cache", "ring buffer"] as const) {
 			const rows: ReturnType<typeof provenance>[] = [];
 			const sessions: Record<string, unknown>[] = [];
 			const db = snapshotDbFromFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				world_time: [{ tick: 66n }],
-				visible_actor_spatial_location: [location],
-				visible_place_edge: [{ edgeId: 72n, fromNodeId: "road/start", toNodeId: "road/end" }],
-				visible_evaluation_provenance: rows,
-				visible_session: sessions,
-				visible_session_participant: [{ sessionId: 12n, actorId: "1", ordinal: 0 }],
+				actor_spatial_location: [location],
+				place_edge: [{ edgeId: 72n, fromNodeId: "road/start", toNodeId: "road/end" }],
+				evaluation_provenance: rows,
+				session: sessions,
+				session_participant: [{ sessionId: 12n, actorId: "1", ordinal: 0 }],
 			});
 			const buffer = source === "ring buffer" ? new ProvenanceRingBuffer("1") : undefined;
 			function deliver(row: ReturnType<typeof provenance>) {

@@ -5,8 +5,8 @@ import {
 	type SnapshotDb,
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
-export const requiredTables: RequiredTables<["visible_manifest_apply_provenance"]> = [
-	"visible_manifest_apply_provenance",
+export const requiredTables: RequiredTables<["manifest_apply_provenance"]> = [
+	"manifest_apply_provenance",
 ];
 registerReaderManifest({ requiredTables });
 export interface ManifestApplyProvenanceRow {
@@ -20,8 +20,8 @@ export interface ManifestApplyProvenanceRow {
 export function readManifestApplyProvenance(db: SnapshotDb): ManifestApplyProvenanceRow[] {
 	return rows<Record<string, unknown>>(
 		db,
-		"visibleManifestApplyProvenance",
-		"visible_manifest_apply_provenance",
+		"manifestApplyProvenance",
+		"manifest_apply_provenance",
 	).map((row) => ({
 		key: asString(row.key),
 		digest: asString(row.digest),

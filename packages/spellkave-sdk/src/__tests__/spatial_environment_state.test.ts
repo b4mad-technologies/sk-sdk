@@ -16,7 +16,7 @@ function table(rows: FakeRow[]): { iter: () => Iterable<FakeRow> } {
 
 function makeDb(rows: FakeRow[]): SnapshotDb {
 	return {
-		visible_spatial_environment_state: table(rows),
+		spatial_environment_state: table(rows),
 	};
 }
 

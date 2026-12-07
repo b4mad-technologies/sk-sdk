@@ -106,10 +106,10 @@ function ensurePromiseWithResolvers(): void {
 	};
 }
 
-// Raw evaluation_provenance, target_condition, object_state, world_event, entity_tag,
-// arbitration context and autonomy jobs
-// are private server state. Clients subscribe the per-caller visible_* views
-// instead.
+// The raw_* tables (raw_evaluation_provenance, raw_target_condition,
+// raw_object_state, raw_world_event, raw_entity_tag, arbitration context and
+// autonomy jobs) are private server state. Clients subscribe the per-caller
+// views of the plain names instead (ADR-0175).
 /**
  * Raw world-state tables the publisher may subscribe (ADR-0150).
  * Add a table here only with a live row, and only when no ADR makes that
@@ -119,20 +119,20 @@ function ensurePromiseWithResolvers(): void {
  */
 export const OWNER_SUBSCRIPTION_TABLES = [
 	"operator_manifest_authored_entity",
-	"entity_tag",
-	"autonomy_job",
-	"arbitration_request",
-	"arbitration_response",
-	"arbitration_rejection",
-	"arbitration_fallback",
-	"entity_containment",
-	"entity_location",
-	"object_state",
-	"capability",
-	"actor_identity",
-	"actor_spatial_location",
-	"entity_equipment_slot",
-	"target_condition",
+	"raw_entity_tag",
+	"raw_autonomy_job",
+	"raw_arbitration_request",
+	"raw_arbitration_response",
+	"raw_arbitration_rejection",
+	"raw_arbitration_fallback",
+	"raw_entity_containment",
+	"raw_entity_location",
+	"raw_object_state",
+	"raw_capability",
+	"raw_actor_identity",
+	"raw_actor_spatial_location",
+	"raw_entity_equipment_slot",
+	"raw_target_condition",
 ] as const;
 
 /**
@@ -146,26 +146,26 @@ export const FILTERED_SUBSCRIPTION_TABLES = [
 	"manifest_applyset",
 	"manifest_applyset_part",
 	"manifest_applyset_export_hash",
-	"manifest_authored_entity",
-	"entity_tag",
-	"autonomy_job",
-	"arbitration_request",
-	"arbitration_response",
-	"arbitration_rejection",
-	"arbitration_fallback",
-	"actor_identity",
-	"actor_driver_control",
-	"actor_control_transition",
-	"control_continuation",
-	"control_continuation_refusal",
-	"event_steering",
-	"evaluation_provenance",
-	"object_state",
-	"target_condition",
+	"raw_manifest_authored_entity",
+	"raw_entity_tag",
+	"raw_autonomy_job",
+	"raw_arbitration_request",
+	"raw_arbitration_response",
+	"raw_arbitration_rejection",
+	"raw_arbitration_fallback",
+	"raw_actor_identity",
+	"raw_actor_driver_control",
+	"raw_actor_control_transition",
+	"raw_control_continuation",
+	"raw_control_continuation_refusal",
+	"raw_event_steering",
+	"raw_evaluation_provenance",
+	"raw_object_state",
+	"raw_target_condition",
 	// sk-jay0.6.15.56.16.12.5.2.1: the turn singleton is private; a caller
-	// reads `visible_turn_state` (its own session's rotation only).
-	"turn_state",
-	"world_event",
+	// reads `turn_state` (its own session's rotation only).
+	"raw_turn_state",
+	"raw_world_event",
 ] as const;
 
 /**
@@ -197,12 +197,12 @@ export const OPTIONAL_SATELLITE_TABLES = [
 	"session_turn_eligibility",
 	// ADR-0149: the export view. A module published before this change does
 	// not list it. Subscribing it unconditionally would fail that connect.
-	"visible_observed_container_content",
-	"visible_observed_container_coverage",
-	"visible_manifest_export_result",
-	"visible_clock_pacer",
-	"visible_event_pace_time",
-	"visible_manifest_apply_provenance",
+	"observed_container_content",
+	"observed_container_coverage",
+	"manifest_export_result",
+	"clock_pacer",
+	"event_pace_time",
+	"manifest_apply_provenance",
 	"manipulation_contract",
 ] as const;
 
@@ -308,7 +308,7 @@ export interface SpellkaveSession {
 	readonly authenticatedToken: string | undefined;
 	/** Per-session provenance ring buffer (D3). Populated via onInsert hooks. */
 	readonly provenanceBuffer: ProvenanceRingBuffer;
-	/** True when the published module lists `visible_manifest_export_result`. */
+	/** True when the published module lists `manifest_export_result`. */
 	readonly exportViewSubscribed: boolean;
 	/**
 	 * Replace the live reader set without replacing this connection. The next
@@ -654,7 +654,7 @@ export async function connect(
 		grantProtocolSupported: serverSurface.tables.includes("grant_inventory"),
 		handOverProtocolSupported:
 			serverSurface.tables.includes("role_binding_hand_over_context") &&
-			serverSurface.tables.includes("visible_role_binding_transfer"),
+			serverSurface.tables.includes("role_binding_transfer"),
 		get authenticatedIdentity(): DbConnection["identity"] {
 			return authenticatedIdentity ?? (conn ?? built).identity;
 		},
@@ -680,7 +680,7 @@ export async function connect(
 		},
 		estimator,
 		provenanceBuffer,
-		exportViewSubscribed: serverSurface.tables.includes("visible_manifest_export_result"),
+		exportViewSubscribed: serverSurface.tables.includes("manifest_export_result"),
 		currentWorldTick(): bigint {
 			if (!conn) return 0n;
 			const db = conn.db as unknown as Record<string, TableHandle | undefined>;
@@ -775,14 +775,14 @@ function installTickEstimatorHook(conn: DbConnection, estimator: TickIntervalEst
 }
 
 /**
- * Wire visible_evaluation_provenance inserts into the per-session ring buffer (D3).
+ * Wire evaluation_provenance inserts into the per-session ring buffer (D3).
  * Updates are not wired — provenance rows are immutable once written.
  */
 function installProvenanceBufferHook(conn: DbConnection, buffer: ProvenanceRingBuffer): void {
 	const db = conn.db as unknown as Record<string, TableHandle | undefined>;
 	const handle =
-		db.visibleEvaluationProvenance ??
-		db.visible_evaluation_provenance ??
+		db.evaluationProvenance ??
+		db.evaluation_provenance ??
 		db.evaluationProvenance ??
 		db.evaluation_provenance;
 	if (!handle) return;
@@ -881,17 +881,17 @@ export function snapshotFromDb(db: SnapshotDb): {
 	controlledActors: LiveActorReader;
 	movement: LiveMovementReader;
 } {
-	const locationsHandle = db.visibleActorSpatialLocation ?? db.visible_actor_spatial_location;
+	const locationsHandle = db.actorSpatialLocation ?? db.actor_spatial_location;
 	const controlledLocationsHandle =
 		db.directlyControlledActorSpatialLocation ?? db.directly_controlled_actor_spatial_location;
 	const authoredEntityHandle =
-		db.visibleManifestAuthoredEntity ?? db.visible_manifest_authored_entity;
-	const edgesHandle = db.visiblePlaceEdge ?? db.visible_place_edge;
-	const nodesHandle = db.visiblePlaceNode ?? db.visible_place_node;
+		db.manifestAuthoredEntity ?? db.manifest_authored_entity;
+	const edgesHandle = db.placeEdge ?? db.place_edge;
+	const nodesHandle = db.placeNode ?? db.place_node;
 	const entityAliases = new Map<string, string[]>();
 	const mappingCoverage = [
 		...((
-			db.visibleManifestAuthoredEntityCoverage ?? db.visible_manifest_authored_entity_coverage
+			db.manifestAuthoredEntityCoverage ?? db.manifest_authored_entity_coverage
 		)?.iter() ?? []),
 	] as Array<{ status?: string; projectionVersion?: number }>;
 	const mappingComplete =
@@ -935,11 +935,9 @@ export function snapshotFromDb(db: SnapshotDb): {
 		// Strict server-attested control projection for connection activation.
 		controlledActors: actorReader(controlledLocationsHandle as TableHandle | undefined),
 		movement: {
-			// `visible_place_edge.edgeId` is `u64` in the generated table, but `r_move`
-			// accepts a string `edgeId` in its reducer schema (see
-			// `@spellkave/bindings`: `visible_place_edge_table.ts`, `r_move_reducer.ts`).
-			// Stringify here so widget display, LLM tool input, and reducer call
-			// all share one identifier shape.
+			// `place_edge.edgeId` is `u64`. The SDK carries it as a decimal
+			// string so widget display, LLM tool input and the `r_move` call
+			// (which parses it back to `u64`) share one identifier shape.
 			edges: () =>
 				Array.from(edgesHandle?.iter() ?? []).map((r) => {
 					const row = r as unknown as PlaceEdgeRow;

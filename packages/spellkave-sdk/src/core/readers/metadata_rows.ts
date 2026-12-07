@@ -1,5 +1,5 @@
 // ADR-0130 D-6: "SDK readers read `public_metadata_attachment` together with
-// `visible_metadata_attachment` through one shared helper." This is that
+// `metadata_attachment` through one shared helper." This is that
 // helper. `metadata_attachment` is now a private table (D-1); every reader
 // that used to declare it now declares these two play views instead and
 // reads through `readMetadataAttachmentRows`. Reference consumers
@@ -18,7 +18,7 @@ import { rows } from "./_helpers";
 export type MetadataAttachmentRow = PublicMetadataAttachmentRow;
 
 /**
- * Union of `public_metadata_attachment` and `visible_metadata_attachment`,
+ * Union of `public_metadata_attachment` and `metadata_attachment`,
  * deduped by `row_id`. The two views are disjoint by construction (a row's
  * `(audience, on_demand, target_kind)` selects exactly one), so the dedupe is
  * defensive rather than load-bearing — it keeps this helper correct even if
@@ -31,7 +31,7 @@ export function readMetadataAttachmentRows(
 	const out: (PublicMetadataAttachmentRow | VisibleMetadataAttachmentRow)[] = [];
 	for (const row of [
 		...rows<PublicMetadataAttachmentRow>(db, "public_metadata_attachment"),
-		...rows<VisibleMetadataAttachmentRow>(db, "visible_metadata_attachment"),
+		...rows<VisibleMetadataAttachmentRow>(db, "metadata_attachment"),
 	]) {
 		// Only a row that actually carries a key takes part in the dedupe. A
 		// server row always has one (ADR-0146 storage key); a unit fixture may

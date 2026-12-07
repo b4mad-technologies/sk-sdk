@@ -6,7 +6,7 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
-export const requiredTables: RequiredTables<["visible_turn_state"]> = ["visible_turn_state"];
+export const requiredTables: RequiredTables<["turn_state"]> = ["turn_state"];
 registerReaderManifest({ requiredTables });
 
 /** The kernel-authoritative turn scheduler's current state. `current_actor`/
@@ -23,7 +23,7 @@ export interface TurnStateSnapshot {
 /** Read the singleton turn-scheduler row, or `null` before it has applied —
  * or while its scope is a session this caller is not in. */
 export function readTurnState(db: SnapshotDb): TurnStateSnapshot | null {
-	const row = rows<DbTurnStateRow>(db, "visible_turn_state")[0];
+	const row = rows<DbTurnStateRow>(db, "turn_state")[0];
 	if (row === undefined) return null;
 	return {
 		turn: asNumber(row.turn),

@@ -10,17 +10,17 @@ import { isDirectlyControlled } from "./self";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_economy_channel_budget",
+		"economy_channel_budget",
 		"world_time",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"directly_controlled_actor_spatial_location",
 	]
 > = [
-	"visible_economy_channel_budget",
+	"economy_channel_budget",
 	"world_time",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"directly_controlled_actor_spatial_location",
 ];
 registerReaderManifest({ requiredTables });
@@ -82,7 +82,7 @@ export function readSelfEconomyBudget(db: SnapshotDb, actorId: EntityRef): Compa
 	if (entityId === undefined) {
 		return { status: "ok", channels: [] };
 	}
-	const channels = rows<VisibleEconomyChannelBudgetRow>(db, "visible_economy_channel_budget")
+	const channels = rows<VisibleEconomyChannelBudgetRow>(db, "economy_channel_budget")
 		.filter((row) => String(row.actorId) === String(entityId))
 		.map(mapChannel)
 		.sort((a, b) => a.channel_id.localeCompare(b.channel_id));

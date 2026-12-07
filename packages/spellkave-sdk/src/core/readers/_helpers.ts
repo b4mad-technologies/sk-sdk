@@ -60,20 +60,20 @@ export function optionNumber(v: unknown): number | undefined {
 }
 
 export function rows<T>(db: SnapshotDb, ...accessors: string[]): T[] {
-	if (accessors.includes("visible_manifest_authored_entity")) {
-		const coverage = Array.from(db.visible_manifest_authored_entity_coverage?.iter() ?? []);
+	if (accessors.includes("manifest_authored_entity")) {
+		const coverage = Array.from(db.manifest_authored_entity_coverage?.iter() ?? []);
 		if (
-			!db.visible_manifest_authored_entity ||
+			!db.manifest_authored_entity ||
 			coverage.length !== 1 ||
 			coverage[0]?.status !== "complete" ||
 			coverage[0]?.projectionVersion !== 1
 		)
 			throw new Error("reader_unavailable: authored mapping coverage missing or incomplete");
 	}
-	if (accessors.includes("visible_entity_tag")) {
-		const coverage = Array.from(db.visible_entity_tag_coverage?.iter() ?? []);
+	if (accessors.includes("entity_tag")) {
+		const coverage = Array.from(db.entity_tag_coverage?.iter() ?? []);
 		if (
-			!db.visible_entity_tag ||
+			!db.entity_tag ||
 			coverage.length !== 1 ||
 			coverage[0]?.status !== "complete" ||
 			coverage[0]?.projectionVersion !== 1
@@ -87,10 +87,9 @@ export function rows<T>(db: SnapshotDb, ...accessors: string[]): T[] {
 		const handle = db[a];
 		if (!handle) continue;
 		const out = Array.from(handle.iter()) as T[];
-		// Prefer the first populated handle so unit fixtures that still
-		// inject the pre-privacy `session` / `session_participant` names keep
-		// working against always-present empty proxies, while live clients
-		// (only `visible_*` subscribed) stay on the view.
+		// Prefer the first populated handle: a reader may name fallback
+		// accessors, and an always-present empty proxy must not hide rows
+		// under a later name.
 		if (out.length > 0 || accessors.length === 1) return out;
 		empty = out;
 	}
@@ -136,7 +135,7 @@ export function descriptorValue(descriptor: string): string {
  *
  * Accepts a numeric id (`"11"`), an `entity:`-prefixed numeric ref
  * (`"entity:11"`), or a manifest authored-entity key suffix (`"core/player"`,
- * matched against `visible_manifest_authored_entity.manifestKey` after its `bundle:`
+ * matched against `manifest_authored_entity.manifestKey` after its `bundle:`
  * prefix). Complete delivery with no matching key returns `undefined`; missing,
  * incomplete, or unsupported mapping coverage throws `reader_unavailable`.
  *
@@ -148,11 +147,11 @@ export function descriptorValue(descriptor: string): string {
  */
 export function resolveEntityId(db: SnapshotDb, entityRef: EntityRef): bigint | undefined {
 	// Read the authored-entity table unconditionally (not lazily after the
-	// numeric fast-path): a reader that *declares* visible_manifest_authored_entity in
+	// numeric fast-path): a reader that *declares* manifest_authored_entity in
 	// requiredTables must *access* it on every call, or the manifest-completeness
 	// proxy harness flags it as under-declared and the subscription is unhonest.
-	const authoredHandle = db.visible_manifest_authored_entity;
-	const coverage = Array.from(db.visible_manifest_authored_entity_coverage?.iter() ?? []);
+	const authoredHandle = db.manifest_authored_entity;
+	const coverage = Array.from(db.manifest_authored_entity_coverage?.iter() ?? []);
 	const numeric = parseEntityIdRef(entityRef);
 	if (numeric !== undefined) return numeric;
 	if (
@@ -209,13 +208,13 @@ export function buildEntityNameMap(db: SnapshotDb): Map<string, string> {
 
 /**
  * Map of entity id (string) -> its first `srd.faction.<name>` or legacy `faction:<name>`
- * tag suffix (e.g. "monsters", "cragmaw"), built from admitted `visible_entity_tag` rows.
+ * tag suffix (e.g. "monsters", "cragmaw"), built from admitted `entity_tag` rows.
  * Batch form of `readEntityFaction` (tag_reads.ts) for readers that enrich many entities
  * per call. Entities with no faction tag are absent from the map.
  */
 export function buildEntityFactionMap(db: SnapshotDb): Map<string, string> {
 	const out = new Map<string, string>();
-	for (const t of rows<EntityTagRow>(db, "visible_entity_tag")) {
+	for (const t of rows<EntityTagRow>(db, "entity_tag")) {
 		const id = String(t.entityId);
 		if (out.has(id)) continue;
 		const tag = asString(t.tag);

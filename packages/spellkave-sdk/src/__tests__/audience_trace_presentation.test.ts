@@ -10,7 +10,7 @@ const marker = { presentation: "audience_trace" as const, labels: {} };
 describe("occurrence-bound prompt presentation", () => {
 	it("reads the captured trace rather than the newest speech from that source", () => {
 		const db = snapshotDbFromFixture({
-			visible_trace: [
+			trace: [
 				{
 					traceId: 101n,
 					payloadJson: JSON.stringify({ text: "Choose (2 more)", options: ["Fighter", "Wizard"] }),
@@ -32,7 +32,7 @@ describe("occurrence-bound prompt presentation", () => {
 			[{ traceId: 101n, payloadJson: JSON.stringify({ text: "Choose", options: ["one"] }) }],
 		]) {
 			const result = readAudienceTracePresentation(
-				snapshotDbFromFixture({ visible_trace: trace }),
+				snapshotDbFromFixture({ trace: trace }),
 				"101",
 				ids,
 				marker,
@@ -51,12 +51,12 @@ describe("occurrence-bound prompt presentation", () => {
 // Exercise the public projection, rather than only its presentation helper.
 it("joins the captured audience trace into the disclosed prompt", () => {
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manipulation_context: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manipulation_context: [
 			{ perceiverEntityId: 7n, schemaVersion: 1, revision: 1n, ready: true },
 		],
-		visible_manipulation_prompt: [
+		manipulation_prompt: [
 			{
 				perceiverEntityId: 7n,
 				occurrenceId: 99n,
@@ -78,7 +78,7 @@ it("joins the captured audience trace into the disclosed prompt", () => {
 				payloadJson: JSON.stringify({ presentation: "audience_trace" }),
 			},
 		],
-		visible_trace: [
+		trace: [
 			{
 				traceId: 101n,
 				payloadJson: JSON.stringify({ text: "Which class?", options: ["Fighter", "Wizard"] }),
@@ -110,7 +110,7 @@ it.each([
 	'{"options":[1,2]}',
 ])("missing or mismatched trace presentation stays neutral: %s", (payloadJson) => {
 	const db = snapshotDbFromFixture({
-		visible_trace: payloadJson === undefined ? [] : [{ traceId: 7n, payloadJson }],
+		trace: payloadJson === undefined ? [] : [{ traceId: 7n, payloadJson }],
 	});
 	expect(
 		readAudienceTracePresentation(db, "7", ["private/choice/1", "private/choice/2"], {
@@ -123,7 +123,7 @@ it.each([
 // K2: optional parallel refs preserve slot alignment; absent refs reveal no description source.
 it("projects exact per-option refs beside labels and omits options without refs", () => {
 	const db = snapshotDbFromFixture({
-		visible_trace: [
+		trace: [
 			{
 				traceId: 7n,
 				payloadJson: JSON.stringify({
@@ -158,7 +158,7 @@ describe("the machine side of a guided question", () => {
 			],
 		};
 		const db = snapshotDbFromFixture({
-			visible_trace: [
+			trace: [
 				{
 					traceId: 101n,
 					payloadJson: JSON.stringify({ text: "Choose", options: ["A", "B"], context }),
@@ -194,7 +194,7 @@ describe("the machine side of a guided question", () => {
 		]) {
 			expect(parseDialogueGuide(bad)).toBeUndefined();
 			const db = snapshotDbFromFixture({
-				visible_trace: [
+				trace: [
 					{
 						traceId: 101n,
 						payloadJson: JSON.stringify({ text: "Choose", options: ["A", "B"], context: bad }),

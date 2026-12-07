@@ -5,7 +5,6 @@ export type DriverToken = NonNullable<
 
 const DRIVER_REDUCERS = [
 	"rAdvanceTurn",
-	"mtAdvanceCompoundIntent",
 	"commitPendingResolution",
 	"arbitrationRequestCreate",
 	"arbitrationAnswerSubmit",

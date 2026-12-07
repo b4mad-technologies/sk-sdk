@@ -7,7 +7,7 @@ import {
 } from "../../reader-manifest";
 import { asString, rows } from "./_helpers";
 
-export const requiredTables: RequiredTables<["visible_map_layer"]> = ["visible_map_layer"];
+export const requiredTables: RequiredTables<["map_layer"]> = ["map_layer"];
 registerReaderManifest({ requiredTables });
 
 /**
@@ -16,7 +16,7 @@ registerReaderManifest({ requiredTables });
  * module-side — see the header note.
  */
 export function readMapLayers(db: SnapshotDb): Record<string, unknown>[] {
-	return projectMapLayers(db, "visible_map_layer");
+	return projectMapLayers(db, "map_layer");
 }
 
 /**

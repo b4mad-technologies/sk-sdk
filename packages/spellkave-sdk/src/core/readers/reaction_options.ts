@@ -14,22 +14,22 @@ import { asNumber, asString, buildEntityFactionMap, resolveEntityId, rows } from
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_pending_resolution",
-		"visible_pending_resolution_reactor",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
-		"visible_manipulation_observed_target",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
+		"pending_resolution",
+		"pending_resolution_reactor",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
+		"manipulation_observed_target",
+		"entity_tag",
+		"entity_tag_coverage",
 	]
 > = [
-	"visible_pending_resolution",
-	"visible_pending_resolution_reactor",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
-	"visible_manipulation_observed_target",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
+	"pending_resolution",
+	"pending_resolution_reactor",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
+	"manipulation_observed_target",
+	"entity_tag",
+	"entity_tag_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -44,7 +44,7 @@ export interface ReactionOptionProjection {
 	/**
 	 * Faction suffix already disclosed on this perceiver's factored target
 	 * context for `target_actor`. Null when that actor is not a disclosed target
-	 * (runtime tags use admitted visible_entity_tag with coverage).
+	 * (runtime tags use admitted entity_tag with coverage).
 	 */
 	target_entity_faction: string | null;
 	computed_outcome_template: string;
@@ -73,13 +73,13 @@ export function readReactionOptionsForActor(
 	const perceivedTargets = perceivedManipulationTargetIds(db, actorEntityId);
 	const factions = buildEntityFactionMap(db);
 	const parents = new Map<string, PendingResolutionRow>();
-	for (const row of rows<PendingResolutionRow>(db, "visible_pending_resolution")) {
+	for (const row of rows<PendingResolutionRow>(db, "pending_resolution")) {
 		const raw = row as unknown as { pendingId: unknown };
 		parents.set(String(raw.pendingId), row);
 	}
 
 	const options: ReactionOptionProjection[] = [];
-	for (const seat of rows<PendingResolutionReactorRow>(db, "visible_pending_resolution_reactor")) {
+	for (const seat of rows<PendingResolutionReactorRow>(db, "pending_resolution_reactor")) {
 		const reactor = seat as unknown as {
 			pendingId: unknown;
 			entityRef: unknown;
@@ -137,7 +137,7 @@ function perceivedManipulationTargetIds(db: SnapshotDb, perceiverId: bigint): Se
 	const out = new Set<string>();
 	for (const row of rows<DbManipulationObservedTargetRow>(
 		db,
-		"visible_manipulation_observed_target",
+		"manipulation_observed_target",
 	)) {
 		if (row.perceiverEntityId !== perceiverId) continue;
 		const targetRef = targetRefToString(row.targetRef);

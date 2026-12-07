@@ -6,12 +6,12 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
-// `observer_knowledge` is private (ADR-0120, #915 sweep PR-2); subscribe +
-// read the per-caller `visible_observer_knowledge` view — a body sees only
+// `raw_observer_knowledge` is private (ADR-0120, #915 sweep PR-2); subscribe +
+// read the per-caller `observer_knowledge` view — a body sees only
 // its own perception rows (own bodies + ADR-0007 D-4 extent grants). Raw
 // god-view → operator `just sql`.
-export const requiredTables: RequiredTables<["visible_observer_knowledge"]> = [
-	"visible_observer_knowledge",
+export const requiredTables: RequiredTables<["observer_knowledge"]> = [
+	"observer_knowledge",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -31,7 +31,7 @@ export function readObserverKnowledge(
 	db: SnapshotDb,
 	observerEntityId: string,
 ): ObserverKnowledgeEntry[] {
-	return rows<ObserverKnowledgeRow>(db, "visible_observer_knowledge")
+	return rows<ObserverKnowledgeRow>(db, "observer_knowledge")
 		.filter((r) => asString(r.observerEntityId) === observerEntityId)
 		.map((r) => ({
 			observer_entity_id: asString(r.observerEntityId),

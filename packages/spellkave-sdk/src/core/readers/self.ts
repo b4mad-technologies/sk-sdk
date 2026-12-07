@@ -42,19 +42,19 @@ const BACKSTORY_STATE_ID = "srd/backstory";
 export const requiredTables: RequiredTables<
 	[
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
+		"metadata_attachment",
 		"owned_object_state",
 		"actor",
-		"visible_actor_identity",
+		"actor_identity",
 		"directly_controlled_actor_spatial_location",
 		"condition_definition",
 	]
 > = [
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
+	"metadata_attachment",
 	"owned_object_state",
 	"actor",
-	"visible_actor_identity",
+	"actor_identity",
 	"directly_controlled_actor_spatial_location",
 	"condition_definition",
 ];

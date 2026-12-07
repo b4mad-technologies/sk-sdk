@@ -48,30 +48,29 @@ import "../src/core/readers/self_evaluations";
 import "../src/core/readers/self_identity";
 import "../src/core/readers/intervention_windows";
 import "../src/core/readers/turn_state";
-// sk-adr8.7: spatial geometry via visible_* views (place_topology / map_layers).
+// sk-adr8.7: spatial geometry via the per-caller views (place_topology / map_layers).
 import "../src/core/readers/place_topology";
 import "../src/core/readers/map_layers";
 import "../src/core/readers/substrate_definitions";
 import "../src/provenance";
 
 // Tables that have no Phase 2 reader yet and will gain one in a later phase.
-// - visible_pending_resolution / reservation / visible_session: tasks.md Phase 7
+// - pending_resolution / session: tasks.md Phase 7
 //   (reducer-helpers) and Phase 9.2 (acceptance scenario A r_session_open).
-//   `pending_resolution` is private (ADR-0120); the subscribed surface is the
-//   per-caller `visible_pending_resolution` view, so the late-binding
+//   `raw_pending_resolution` is private (ADR-0120); the subscribed surface is the
+//   per-caller `pending_resolution` view, so the late-binding
 //   exemption tracks the view name.
-// - visible_pending_resolution_reactor: ADR-0120 per-caller view over the now
-//   private `pending_resolution_reactor` working-set. Subscribed so the surface
+// - pending_resolution_reactor: ADR-0120 per-caller view over the now
+//   private `raw_pending_resolution_reactor` working-set. Subscribed so the surface
 //   mirrors the Rust client (which reads it for the `pending-reactor` triplet);
 //   the TS SDK has no reader yet, so it is late-binding like its parent view.
 // - item / item_location / entity_inventory / manifest_authored_item: Phase 7
 //   D4 (r_manipulate helper, inventory readers).
 const KNOWN_LATE_BINDING = new Set([
 	"action_definition",
-	"visible_pending_resolution",
-	"visible_pending_resolution_reactor",
-	"reservation",
-	"visible_session",
+	"pending_resolution",
+	"pending_resolution_reactor",
+	"session",
 ]);
 
 describe("baseline-consumer gate", () => {

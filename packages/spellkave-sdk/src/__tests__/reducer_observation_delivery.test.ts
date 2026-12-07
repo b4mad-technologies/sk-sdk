@@ -153,7 +153,7 @@ it.each([
 	const c = cache();
 	const rows: Record<string, unknown>[] = [];
 	c.db.state.iter = () => rows;
-	c.db.visible_evaluation_provenance = c.db.state;
+	c.db.evaluation_provenance = c.db.state;
 	let result: unknown;
 	const pending = observeReducerAttempt({
 		db: () => c.db,
@@ -248,7 +248,7 @@ it("keeps another attempt's listeners when one observation completes", async () 
 it("retains the exact refusal code when failure provenance arrives before the callback", async () => {
 	vi.useFakeTimers();
 	const rows: Record<string, unknown>[] = [];
-	const db: SnapshotDb = { visible_evaluation_provenance: { iter: () => rows } };
+	const db: SnapshotDb = { evaluation_provenance: { iter: () => rows } };
 	const pending = observeReducerAttempt({
 		db: () => db,
 		subjectId: "1",

@@ -49,7 +49,7 @@ function makeStubConnection(rows: ProvenanceRow[] = []): StubConnection {
 			subscribe: vi.fn().mockReturnValue({ unsubscribe }),
 		}),
 		db: {
-			visible_evaluation_provenance: tableHandle,
+			evaluation_provenance: tableHandle,
 		},
 	};
 
@@ -122,11 +122,11 @@ describe("watchProvenanceFor — isolation", () => {
 		// Override the mocks to track order.
 		const rawDb = (
 			conn as unknown as {
-				db: { visible_evaluation_provenance: { removeOnInsert: ReturnType<typeof vi.fn> } };
+				db: { evaluation_provenance: { removeOnInsert: ReturnType<typeof vi.fn> } };
 			}
 		).db;
-		const origRemove = rawDb.visible_evaluation_provenance.removeOnInsert;
-		rawDb.visible_evaluation_provenance.removeOnInsert = vi.fn((...args) => {
+		const origRemove = rawDb.evaluation_provenance.removeOnInsert;
+		rawDb.evaluation_provenance.removeOnInsert = vi.fn((...args) => {
 			callOrder.push("removeOnInsert");
 			return origRemove(...args);
 		});

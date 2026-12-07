@@ -440,12 +440,12 @@ export function snapshotDbFromCaptureFrame(frame: SnapshotCaptureFrame): Snapsho
 
 export function readRecentEvents(db: SnapshotDb, n: number): WorldEventRow[] {
 	if (n <= 0) return [];
-	// `world_event` is private (#915 PR-8); a live connection populates the
-	// per-caller `visible_world_event` view instead. Try the new accessor
+	// `raw_world_event` is private (#915 PR-8); a live connection populates the
+	// per-caller `world_event` view instead. Try the new accessor
 	// first, falling back to the raw name so pre-#915-PR-8 frozen captures
 	// (e.g. apps/world-review/src/fixtures/review-capture.json) keyed under
 	// the old accessor still replay correctly.
-	const all = rows(db, "visible_world_event", "world_event").map(toEventRow);
+	const all = rows(db, "world_event").map(toEventRow);
 	all.sort((a, b) => (b.tick !== a.tick ? b.tick - a.tick : b.id.localeCompare(a.id)));
 	return all.slice(0, n);
 }

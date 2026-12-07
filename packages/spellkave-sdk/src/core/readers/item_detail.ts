@@ -19,11 +19,11 @@ import { readInventoryProjection } from "./inventory_query";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_entity_containment",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"entity_containment",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"entity",
-		"visible_entity_equipment_slot",
+		"entity_equipment_slot",
 		"equipment_slot_definition",
 		"owned_object_state",
 		"entity_definition",
@@ -31,14 +31,14 @@ export const requiredTables: RequiredTables<
 		"object_state_definition",
 		"resource_definition",
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
+		"metadata_attachment",
 	]
 > = [
-	"visible_entity_containment",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"entity_containment",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"entity",
-	"visible_entity_equipment_slot",
+	"entity_equipment_slot",
 	"equipment_slot_definition",
 	"owned_object_state",
 	"entity_definition",
@@ -46,7 +46,7 @@ export const requiredTables: RequiredTables<
 	"object_state_definition",
 	"resource_definition",
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
+	"metadata_attachment",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -127,10 +127,10 @@ export function readAuthorizedItemDetail(
 	}
 
 	// #915 PR-6: entity_equipment_slot is private; the caller's own root body
-	// is always within its own visible_entity_equipment_slot subset (a caller
+	// is always within its own entity_equipment_slot subset (a caller
 	// is always in its own directly-controlled-bodies scope), so this lookup
 	// is unaffected in shape — only the source table changed.
-	const equipmentRow = rows<EntityEquipmentSlotRow>(db, "visible_entity_equipment_slot").find(
+	const equipmentRow = rows<EntityEquipmentSlotRow>(db, "entity_equipment_slot").find(
 		(row) =>
 			String(row.entityId) === inventory?.root_entity_id &&
 			String(row.equippedEntityId) === item.entity_id,

@@ -19,8 +19,8 @@ describe("readAffordanceDefaults", () => {
 	it("projects one bounded, authored whole with provenance", () => {
 		const defaults = readAffordanceDefaults(
 			snapshotDbFromFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				public_metadata_attachment: [attachment({})],
 			}),
 			new Map(),
@@ -44,8 +44,8 @@ describe("readAffordanceDefaults", () => {
 		]);
 		const defaults = readAffordanceDefaults(
 			snapshotDbFromFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				public_metadata_attachment: [
 					attachment({
 						targetRef: "demo/speak/affordance",
@@ -67,8 +67,8 @@ describe("readAffordanceDefaults", () => {
 	it("withholds ambiguous duplicate attachments rather than inventing precedence", () => {
 		const defaults = readAffordanceDefaults(
 			snapshotDbFromFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				public_metadata_attachment: [attachment({}), attachment({ key: "2" })],
 			}),
 			new Map(),

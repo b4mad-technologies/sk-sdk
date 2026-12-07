@@ -18,7 +18,7 @@ export function manipulationReceipt(
 	subjectId: string,
 	args: () => Parameters<RManipulateFn>[0]["args"] | undefined,
 ) {
-	const table = db.visibleEvaluationProvenance ?? db.visible_evaluation_provenance;
+	const table = db.evaluationProvenance ?? db.evaluation_provenance;
 	const terminal = new Map<string, string>();
 	let settled = false;
 	let acknowledged = false;

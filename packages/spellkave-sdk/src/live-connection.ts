@@ -95,7 +95,7 @@ export function subscribeGrantInventory(
 ): LiveSubscription {
 	return subscription(connection, callbacks).subscribe((tables) => [
 		tables.grantInventory!.build(),
-		tables.visibleRoleBinding!.build(),
+		tables.roleBinding!.build(),
 	]);
 }
 
@@ -105,7 +105,7 @@ export function subscribeGrantHandover(
 ): LiveSubscription {
 	return subscription(connection, callbacks).subscribe((tables) => [
 		tables.roleBindingHandOverContext!.build(),
-		tables.visibleRoleBindingTransfer!.build(),
+		tables.roleBindingTransfer!.build(),
 	]);
 }
 

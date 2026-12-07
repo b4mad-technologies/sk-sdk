@@ -46,8 +46,8 @@ interface FakeRow {
 
 function makeDb(parts: Record<string, FakeRow[]>): SnapshotDb {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		...parts,
 	});
 }
@@ -76,7 +76,7 @@ describe("readManipulationContext", () => {
 		expect(
 			readManipulationContext(
 				makeDb({
-					visible_manipulation_context: [
+					manipulation_context: [
 						{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: true },
 					],
 				}),
@@ -96,7 +96,7 @@ describe("readManipulationContext", () => {
 	it("uses caller-scoped action facts and shared definitions, never pairs", () => {
 		const context = readManipulationContext(
 			makeDb({
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: true },
 					{ perceiverEntityId: 8n, schemaVersion: 1, revision: 99n, ready: true },
 				],
@@ -106,7 +106,7 @@ describe("readManipulationContext", () => {
 					{ actionId: "demo/a", tag: "communication" },
 					{ actionId: "demo/z", tag: "combat/attack" },
 				],
-				visible_entity_tag: [
+				entity_tag: [
 					{ entityId: 9n, tag: "srd.faction.hostile" },
 					{ entityId: 9n, tag: "srd.faction.hostile" },
 				],
@@ -115,7 +115,7 @@ describe("readManipulationContext", () => {
 				visible_affordance: [
 					{ perceiverEntityId: 7n, targetEntityId: 9n, actionId: "demo/not-manipulation" },
 				],
-				visible_manipulation_available_action: [
+				manipulation_available_action: [
 					{
 						actionFactId: "action:7:demo/a",
 						perceiverEntityId: 7n,
@@ -135,7 +135,7 @@ describe("readManipulationContext", () => {
 						nicheIds: [],
 					},
 				],
-				visible_manipulation_observed_target: [
+				manipulation_observed_target: [
 					{
 						targetFactId: "target:7:entity:9",
 						perceiverEntityId: 7n,
@@ -155,11 +155,11 @@ describe("readManipulationContext", () => {
 						nicheIds: [],
 					},
 				],
-				visible_manipulation_participant_context: [
+				manipulation_participant_context: [
 					{ contextId: 9007199254740993n, perceiverEntityId: 7n, actionId: "demo/a", bindingCount: 1 },
 					{ contextId: 99n, perceiverEntityId: 8n, actionId: "demo/z", bindingCount: 0 },
 				],
-				visible_manipulation_participant_binding: [
+				manipulation_participant_binding: [
 					{ rowId: 1n, contextId: 9007199254740993n, roleId: "demo/tool", entityId: 44n },
 					{ rowId: 2n, contextId: 99n, roleId: "demo/hidden", entityId: 55n },
 				],
@@ -227,7 +227,7 @@ describe("readManipulationContext", () => {
 	it("projects only a valid public template cue onto its action", () => {
 		const context = readManipulationContext(
 			makeDb({
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: true },
 				],
 				action_definition: [
@@ -236,7 +236,7 @@ describe("readManipulationContext", () => {
 				outcome_template: [
 					{ outcomeTemplateId: "demo/speak/outcome", manipulationActionId: "demo/speak" },
 				],
-				visible_manipulation_available_action: [
+				manipulation_available_action: [
 					{
 						actionFactId: "action:7:demo/speak",
 						perceiverEntityId: 7n,
@@ -266,7 +266,7 @@ describe("readManipulationContext", () => {
 	it("resolves author-published defaults only from caller-scoped facts", () => {
 		const context = readManipulationContext(
 			makeDb({
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: true },
 				],
 				action_definition: [
@@ -275,7 +275,7 @@ describe("readManipulationContext", () => {
 				outcome_template: [
 					{ outcomeTemplateId: "demo/dodge/outcome", manipulationActionId: "demo/dodge" },
 				],
-				visible_manipulation_available_action: [
+				manipulation_available_action: [
 					{
 						actionFactId: "action:7:demo/dodge",
 						perceiverEntityId: 7n,
@@ -315,11 +315,11 @@ describe("readManipulationContext", () => {
 	it("unions target definition tags (e.g. srd.cr.2) onto instance tags, sorted and deduplicated", () => {
 		const context = readManipulationContext(
 			makeDb({
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: true },
 				],
 				entity: [{ entityId: 9n, entityDefId: "srd/creature/priest", name: "Sister Maelis" }],
-				visible_entity_tag: [
+				entity_tag: [
 					{ entityId: 9n, tag: "srd.faction.monsters" },
 					{ entityId: 9n, tag: "srd.creature.role.leader" },
 				],
@@ -329,7 +329,7 @@ describe("readManipulationContext", () => {
 					// duplicate in the union.
 					{ entityDefId: "srd/creature/priest", tag: "srd.faction.monsters" },
 				],
-				visible_manipulation_observed_target: [
+				manipulation_observed_target: [
 					{
 						targetFactId: "target:7:entity:9",
 						perceiverEntityId: 7n,
@@ -356,7 +356,7 @@ describe("readManipulationContext", () => {
 		expect(
 			readManipulationContext(
 				makeDb({
-					visible_manipulation_context: [
+					manipulation_context: [
 						{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: false },
 					],
 					action_definition: actionRows,
@@ -370,7 +370,7 @@ describe("readManipulationContext", () => {
 	it("preserves a typed communication descriptor without consulting an eager pair", () => {
 		const context = readManipulationContext(
 			makeDb({
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: true },
 				],
 				action_definition: [
@@ -383,7 +383,7 @@ describe("readManipulationContext", () => {
 						communicationSpeechActId: "demo/speak",
 					},
 				],
-				visible_manipulation_available_action: [
+				manipulation_available_action: [
 					{
 						actionFactId: "action:7:demo/speak",
 						perceiverEntityId: 7n,
@@ -403,7 +403,7 @@ describe("readManipulationContext", () => {
 	it("uses the server's actor-scoped action facts instead of raw visible capabilities", () => {
 		const context = readManipulationContext(
 			makeDb({
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 7n, schemaVersion: 1, revision: 3n, ready: true },
 				],
 				action_definition: [
@@ -426,7 +426,7 @@ describe("readManipulationContext", () => {
 					{ outcomeTemplateId: "allowed", manipulationActionId: "demo/allowed" },
 					{ outcomeTemplateId: "hidden", manipulationActionId: "demo/hidden" },
 				],
-				visible_manipulation_available_action: [
+				manipulation_available_action: [
 					{
 						actionFactId: "action:7:demo/allowed",
 						perceiverEntityId: 7n,
@@ -440,7 +440,7 @@ describe("readManipulationContext", () => {
 						nicheIds: [],
 					},
 				],
-				visible_capability: [{ entityId: 7n, capabilityId: "demo/can-act" }],
+				capability: [{ entityId: 7n, capabilityId: "demo/can-act" }],
 			}),
 			asEntityRef("7"),
 		);
@@ -453,14 +453,14 @@ describe("readManipulationContext", () => {
 	it("projects caller-scoped dialogue prompts: directed, broadcast, excluded, and consumed (ADR-0142 D-6)", () => {
 		const context = readManipulationContext(
 			makeDb({
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 7n, schemaVersion: 1, revision: 5n, ready: true },
 				],
 				// A row scoped to a DIFFERENT perceiver (9) never reaches this
 				// caller's read — the server's own visibility_subject filter
 				// already excludes it before it ever lands in the view, and the
 				// reader's own perceiverEntityId filter is the second guard.
-				visible_manipulation_prompt: [
+				manipulation_prompt: [
 					{
 						promptFactId: "prompt:7:101",
 						perceiverEntityId: 7n,
@@ -559,9 +559,9 @@ describe("readSenseContext", () => {
 		expect(
 			readSenseContext(
 				makeDb({
-					visible_actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
-					visible_spatial_niche_attachment: [{ nicheId: "place:inn/bar", placeNodeId: "inn/bar" }],
-					visible_capability: [{ entityId: 7n, capabilityId: "demo/observe" }],
+					actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
+					spatial_niche_attachment: [{ nicheId: "place:inn/bar", placeNodeId: "inn/bar" }],
+					capability: [{ entityId: 7n, capabilityId: "demo/observe" }],
 					affordance_template: [
 						{
 							templateId: "demo/look",
@@ -610,7 +610,7 @@ describe("readSenseContext", () => {
 		expect(
 			readSenseContext(
 				makeDb({
-					visible_actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
+					actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
 					affordance_template: [
 						{
 							templateId: "demo/look-anywhere",
@@ -634,7 +634,7 @@ describe("readSenseContext", () => {
 	});
 });
 
-// A `visible_object_state` row holding an int pool, in the live tagged-DSL shape
+// A `object_state` row holding an int pool, in the live tagged-DSL shape
 // (`value: { tag: "Int", value }`) so the reader's value parsing is exercised.
 function ostate(_rowId: bigint, targetId: bigint, stateId: string, value: number): FakeRow {
 	return {
@@ -695,11 +695,11 @@ describe("readRecentEvents", () => {
 	// server-side view admission. These `Tick`/`tick`-tagged rows are decode
 	// samples only (tag stringification, Option-summary unwrap, tie-break
 	// ordering); since scope-tick-event-visibility, the live server never
-	// writes a `Tick` row into `visible_world_event`, but a replayed capture
+	// writes a `Tick` row into `world_event`, but a replayed capture
 	// recorded before that change still can, so the decoder must keep handling
 	// the shape.
 	const db = makeDb({
-		visible_world_event: [
+		world_event: [
 			{ id: 1n, tick: 10, kind: { tag: "Tick" }, summary: "a" },
 			{ id: 2n, tick: 12, kind: "ActorMoved", summary: undefined },
 			{ id: 3n, tick: 12, kind: { tag: "ActorMoved" } },
@@ -727,7 +727,7 @@ describe("readRecentEvents", () => {
 	it("decodes generated option summary shape", () => {
 		const out = readRecentEvents(
 			makeDb({
-				visible_world_event: [
+				world_event: [
 					{ id: 1n, tick: 10, kind: { tag: "tick" }, summary: { some: "World tick 10" } },
 				],
 			}),
@@ -783,7 +783,7 @@ describe("action-economy event readers", () => {
 				boundary: "turn_start",
 			},
 		],
-		visible_condition_boundary_expiry: [
+		condition_boundary_expiry: [
 			{
 				targetConditionRowId: 7n,
 				ownerActor: 42n,
@@ -849,7 +849,7 @@ describe("action-economy event readers", () => {
 describe("readActorBodySwapEvents", () => {
 	it("joins body-swap detail rows to world_event headers", () => {
 		const db = makeDb({
-			visible_world_event: [
+			world_event: [
 				// Unmatched header (no swap detail row) — proves the join filters
 				// rather than decodes; `ActorMoved` stands in for "any other kind",
 				// deliberately not `Tick` since the server no longer admits that
@@ -857,7 +857,7 @@ describe("readActorBodySwapEvents", () => {
 				{ id: 1n, tick: 10, kind: { tag: "ActorMoved" } },
 				{ id: 2n, tick: 12, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } } },
 			],
-			visible_event_actor_body_swapped: [
+			event_actor_body_swapped: [
 				{
 					eventId: 2n,
 					actorId: 7n,
@@ -884,17 +884,17 @@ describe("readActorBodySwapEvents", () => {
 
 describe("readActorSnapshot", () => {
 	const db = makeDb({
-		visible_actor_spatial_location: [
+		actor_spatial_location: [
 			{ entityId: 42n, placeNodeId: "tavern" },
 			{ entityId: 43n, placeNodeId: undefined },
 		],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:scout", bundleId: "core", entityId: 42n },
 			{ manifestKey: "core:ghost", bundleId: "core", entityId: 43n },
 			{ manifestKey: "core:other", bundleId: "core", entityId: 99n },
 		],
-		visible_target_condition: [
+		target_condition: [
 			{
 				rowId: 1n,
 				targetKind: "entity",
@@ -970,9 +970,9 @@ describe("readActorSnapshot", () => {
 		// Mirrors the seeded Phandelver hero: an int hp pool and a `quest`-tagged
 		// escort-stage pool. The player must read both WITHOUT knowing the ids.
 		const heroDb = makeDb({
-			visible_actor_spatial_location: [{ entityId: 257n, placeNodeId: "gate" }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			actor_spatial_location: [{ entityId: 257n, placeNodeId: "gate" }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "phandelver:phandelver/hero", bundleId: "phandelver", entityId: 257n },
 			],
 			owned_object_state: [
@@ -1023,21 +1023,21 @@ describe("readActorSnapshot", () => {
 describe("readActorConditions (sk-0m4.2 location-independent)", () => {
 	it("returns null when the entity ref does not resolve", () => {
 		const empty = makeDb({
-			visible_target_condition: [],
-			visible_manifest_authored_entity: [],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			target_condition: [],
+			manifest_authored_entity: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		});
 		expect(readActorConditions(empty, asEntityRef("missing"))).toBeNull();
 	});
 
 	it("returns visible conditions without requiring a spatial-location row", () => {
 		const remote = makeDb({
-			// Deliberately NO visible_actor_spatial_location — the target is
+			// Deliberately NO actor_spatial_location — the target is
 			// one node away and outside the caller's co-located projection.
-			visible_actor_spatial_location: [],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_target_condition: [
+			actor_spatial_location: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			target_condition: [
 				{
 					rowId: 1n,
 					targetKind: "entity",
@@ -1058,9 +1058,9 @@ describe("readActorConditions (sk-0m4.2 location-independent)", () => {
 
 	it("returns an empty list when the entity resolves but carries no conditions", () => {
 		const bare = makeDb({
-			visible_target_condition: [],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
+			target_condition: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
 		});
 		expect(readActorConditions(bare, asEntityRef("entity:10"))).toEqual([]);
 	});
@@ -1068,8 +1068,8 @@ describe("readActorConditions (sk-0m4.2 location-independent)", () => {
 
 describe("readActorStates (#1229 enumerate-own-state)", () => {
 	const db = makeDb({
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "phandelver:phandelver/hero", bundleId: "phandelver", entityId: 257n },
 		],
 		owned_object_state: [
@@ -1131,8 +1131,8 @@ describe("readActorStates (#1229 enumerate-own-state)", () => {
 describe("readActorStates bounded view (#1839)", () => {
 	// 3 pools on one hero: two written at tick 5 (older), one at tick 10 (newest).
 	const boundedDb = makeDb({
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "phandelver:phandelver/hero", bundleId: "phandelver", entityId: 257n },
 		],
 		owned_object_state: [
@@ -1195,20 +1195,20 @@ describe("readActorStates bounded view (#1839)", () => {
 
 describe("readLocationSnapshot", () => {
 	const db = makeDb({
-		visible_place_node: [
+		place_node: [
 			{ nodeId: "tavern", placeGraphId: "inn", description: "A warm hearth glows here." },
 			{ nodeId: "road" },
 		],
-		visible_place_edge: [
+		place_edge: [
 			{ edgeId: 1n, fromNodeId: "tavern", toNodeId: "road" },
 			{ edgeId: 2n, fromNodeId: "road", toNodeId: "tavern" },
 		],
-		visible_actor_spatial_location: [
+		actor_spatial_location: [
 			{ entityId: 42n, placeNodeId: "tavern" },
 			{ entityId: 43n, placeNodeId: "tavern" },
 			{ entityId: 99n, placeNodeId: "road" },
 		],
-		visible_place_graph_definition: [
+		place_graph_definition: [
 			{ placeGraphId: "inn", description: "The Sleeping Giant tavern." },
 		],
 		entity: [
@@ -1225,7 +1225,7 @@ describe("readLocationSnapshot", () => {
 				kind: "humanoid",
 			},
 		],
-		visible_entity_tag: [
+		entity_tag: [
 			{ key: "k1", entityId: 43n, tag: "faction:redbrand", bundleId: "phandelver" },
 		],
 	});
@@ -1245,8 +1245,8 @@ describe("readLocationSnapshot", () => {
 
 	it("projects each place_edge_affordance's mode_id alongside its template (ADR-0101 D-1)", () => {
 		const modedDb = makeDb({
-			visible_place_node: [{ nodeId: "chasm/ledge" }, { nodeId: "chasm/far_ledge" }],
-			visible_place_edge: [
+			place_node: [{ nodeId: "chasm/ledge" }, { nodeId: "chasm/far_ledge" }],
+			place_edge: [
 				{
 					edgeId: 5n,
 					edgeKey: "chasm/ledge->far_ledge",
@@ -1307,9 +1307,9 @@ describe("readLocationSnapshot", () => {
 
 	it("replays a plain fixture through the package fixture adapter", () => {
 		const fixtureDb = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_place_node: [
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			place_node: [
 				{
 					nodeId: "triboar_trail/neverwinter_gate",
 					placeGraphId: "triboar_trail",
@@ -1327,7 +1327,7 @@ describe("readLocationSnapshot", () => {
 					poseElevationPresent: false,
 				},
 			],
-			visible_place_edge: [
+			place_edge: [
 				{
 					edgeId: 101n,
 					fromNodeId: "triboar_trail/neverwinter_gate",
@@ -1351,9 +1351,9 @@ describe("readLocationSnapshot", () => {
 
 	it("derives east and southeast metric directions from authored node positions", () => {
 		const fixtureDb = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_place_node: [
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			place_node: [
 				{
 					nodeId: "triboar_trail/neverwinter_gate",
 					placeGraphId: "triboar_trail",
@@ -1379,7 +1379,7 @@ describe("readLocationSnapshot", () => {
 					poseElevationPresent: false,
 				},
 			],
-			visible_place_edge: [
+			place_edge: [
 				{
 					edgeId: 201n,
 					fromNodeId: "triboar_trail/neverwinter_gate",
@@ -1414,8 +1414,8 @@ describe("readLocationSnapshot", () => {
 
 describe("bundle inspection readers", () => {
 	const db = makeDb({
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "srd:srd/actor/polar-bear", bundleId: "srd", entityId: 20n },
 			{ manifestKey: "srd:srd/regdar/dagger-01", bundleId: "srd", entityId: 21n },
 		],
@@ -1468,7 +1468,7 @@ describe("bundle inspection readers", () => {
 				defaultCompatibilityPredicate: "tag('weapon')",
 			},
 		],
-		visible_entity_equipment_slot: [
+		entity_equipment_slot: [
 			{
 				rowId: 1n,
 				entityId: 20n,
@@ -1554,7 +1554,7 @@ describe("bundle inspection readers", () => {
 
 describe("readTracesAt", () => {
 	const db = makeDb({
-		visible_trace: [
+		trace: [
 			{
 				traceId: 2n,
 				kind: "handled",
@@ -1611,11 +1611,11 @@ describe("readTracesAt", () => {
 	});
 
 	it("decodes the visibility tagged enum to its variant name (not [object Object])", () => {
-		// The live binding emits `visible_trace.visibility` as the `VisibilityClass`
+		// The live binding emits `trace.visibility` as the `VisibilityClass`
 		// tagged enum ({ tag: "Public" }); the reader must surface the variant
 		// name, not String()-coerce the object.
 		const taggedDb = makeDb({
-			visible_trace: [
+			trace: [
 				{
 					traceId: 1n,
 					kind: "wanderer_note",
@@ -1636,7 +1636,7 @@ describe("readTracesAt", () => {
 
 describe("readRecentTraces", () => {
 	const db = makeDb({
-		visible_trace: [
+		trace: [
 			{
 				traceId: 2n,
 				kind: "handled",
@@ -1697,11 +1697,11 @@ describe("readRecentTraces", () => {
 
 describe("entity-id reference resolution (shared resolveEntityId, #504 finding #1)", () => {
 	const db = makeDb({
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:core/player", bundleId: "core", entityId: 1n },
 		],
-		visible_entity_containment: [
+		entity_containment: [
 			{ containerId: 1n, entityId: 6n, slotId: "", direction: "", insertedAtTick: 0n },
 		],
 		entity: [
@@ -1724,7 +1724,7 @@ describe("entity-id reference resolution (shared resolveEntityId, #504 finding #
 				createdAtTick: 0n,
 			},
 		],
-		visible_object_state: [
+		object_state: [
 			{
 				rowId: 1n,
 				targetKind: "entity",
@@ -1854,7 +1854,7 @@ describe("readCombatSessionView", () => {
 				{ sessionId: 7n, actorId: "11", ordinal: 0, joinedAt: 10n },
 				{ sessionId: 7n, actorId: "22", ordinal: 1, joinedAt: 10n },
 			],
-			visible_actor_spatial_location: [
+			actor_spatial_location: [
 				{ entityId: 11n, placeNodeId: "session_grid_7/c_0_0" },
 				{ entityId: 22n, placeNodeId: "session_grid_7/c_1_0" },
 			],
@@ -1878,7 +1878,7 @@ describe("readCombatSessionView", () => {
 					ownedByEntityId: 0n,
 				},
 			],
-			visible_object_state: [
+			object_state: [
 				{
 					rowId: 1n,
 					targetKind: "entity",
@@ -1894,18 +1894,18 @@ describe("readCombatSessionView", () => {
 					value: { tag: "Int", value: 0n },
 				},
 			],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "phandelver:phandelver/hero", bundleId: "phandelver", entityId: 11n },
 			],
-			visible_place_graph_definition: [
+			place_graph_definition: [
 				{
 					placeGraphId: "session_grid_7",
 					anchorNodeId: "triboar/ambush_site",
 					isEphemeralInstance: true,
 				},
 			],
-			visible_place_node: [
+			place_node: [
 				{
 					nodeId: "session_grid_7/c_0_0",
 					placeGraphId: "session_grid_7",
@@ -1928,7 +1928,7 @@ describe("readCombatSessionView", () => {
 					posPresent: true,
 				},
 			],
-			visible_place_edge: [
+			place_edge: [
 				{
 					edgeId: 101n,
 					edgeKey: "session_grid_7/edge/c_0_0-c_1_0",
@@ -1958,7 +1958,7 @@ describe("readCombatSessionView", () => {
 					bindingsJson: '{"blocked":"true","movement_label":"Blocked brush"}',
 				},
 			],
-			visible_evaluation_provenance: [
+			evaluation_provenance: [
 				{
 					provenanceId: "p1",
 					kind: { tag: "Predicate" },
@@ -1971,7 +1971,7 @@ describe("readCombatSessionView", () => {
 					bundleId: "srd",
 				},
 			],
-			visible_world_event: [
+			world_event: [
 				{ id: 1n, tick: 11n, kind: { tag: "Layer2" }, summary: "You hit Goblin Warrior for 5." },
 			],
 		});
@@ -2022,7 +2022,7 @@ describe("readCombatSessionView", () => {
 				{ sessionId: 7n, actorId: "22", ordinal: 1, joinedAt: 10n },
 				{ sessionId: 7n, actorId: "33", ordinal: 2, joinedAt: 10n },
 			],
-			visible_actor_spatial_location: [
+			actor_spatial_location: [
 				{ entityId: 11n, placeNodeId: "session_grid_7/c_0_0" },
 				{ entityId: 22n, placeNodeId: "session_grid_7/c_1_0" },
 				{ entityId: 33n, placeNodeId: "session_grid_7/c_0_1" },
@@ -2056,19 +2056,19 @@ describe("readCombatSessionView", () => {
 					ownedByEntityId: 0n,
 				},
 			],
-			visible_object_state: [],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			object_state: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "phandelver:phandelver/hero", bundleId: "phandelver", entityId: 11n },
 			],
-			visible_place_graph_definition: [
+			place_graph_definition: [
 				{
 					placeGraphId: "session_grid_7",
 					anchorNodeId: "triboar/ambush_site",
 					isEphemeralInstance: true,
 				},
 			],
-			visible_place_node: [
+			place_node: [
 				{
 					nodeId: "session_grid_7/c_0_0",
 					placeGraphId: "session_grid_7",
@@ -2091,9 +2091,9 @@ describe("readCombatSessionView", () => {
 					posPresent: true,
 				},
 			],
-			visible_place_edge: [],
-			visible_evaluation_provenance: [],
-			visible_world_event: [],
+			place_edge: [],
+			evaluation_provenance: [],
+			world_event: [],
 		});
 
 		const view = readCombatSessionView(db, asEntityRef("phandelver/hero"));
@@ -2108,7 +2108,7 @@ describe("readCombatSessionView", () => {
 
 describe("faction tag readers (sk-jay0.6.15.56.16.12.20)", () => {
 	const db = makeDb({
-		visible_entity_tag: [
+		entity_tag: [
 			{ key: "k1", entityId: 10n, tag: "srd.faction.monsters", bundleId: "srd" },
 			{ key: "k2", entityId: 20n, tag: "faction:redbrand", bundleId: "phandelver" },
 			{ key: "k3", entityId: 30n, tag: "unrelated:tag", bundleId: "core" },

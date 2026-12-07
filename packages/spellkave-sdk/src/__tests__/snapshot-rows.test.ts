@@ -9,8 +9,8 @@ const DEAD = "rules/condition/dead";
 
 describe("tableRows", () => {
 	it("returns the first table handle present under any name", () => {
-		const db = snapshotDbFromFixture({ visible_target_condition: [{ a: 1 }] });
-		expect([...tableRows(db, "visibleTargetCondition", "visible_target_condition")]).toEqual([
+		const db = snapshotDbFromFixture({ target_condition: [{ a: 1 }] });
+		expect([...tableRows(db, "targetCondition", "target_condition")]).toEqual([
 			{ a: 1 },
 		]);
 	});
@@ -42,7 +42,7 @@ describe("fieldOf", () => {
 
 describe("readDeadEntityIds", () => {
 	const db = snapshotDbFromFixture({
-		visible_target_condition: [
+		target_condition: [
 			{ entity_id: 1n, condition_definition_id: DEAD },
 			{ entity_id: 2n, condition_definition_id: "rules/condition/prone" },
 			{ entity_id: 3n, condition_definition_id: "other/condition/dead" },
@@ -75,7 +75,7 @@ describe("readDeadEntityIds", () => {
 
 	it("reads the camelCase accessor when that is the one present", () => {
 		const camel = snapshotDbFromFixture({
-			visibleTargetCondition: [{ entityId: 9n, conditionDefinitionId: DEAD }],
+			targetCondition: [{ entityId: 9n, conditionDefinitionId: DEAD }],
 		});
 		expect(readDeadEntityIds(camel, { deadConditionId: DEAD })).toEqual(new Set(["9"]));
 	});
@@ -83,8 +83,8 @@ describe("readDeadEntityIds", () => {
 
 describe("resolveEntityKeys", () => {
 	const db = snapshotDbFromFixture({
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "demo:demo/hero", bundleId: "demo", entityId: 11n },
 			{ manifestKey: "demo:demo/inn/keeper", bundleId: "demo", entityId: 12n },
 		],

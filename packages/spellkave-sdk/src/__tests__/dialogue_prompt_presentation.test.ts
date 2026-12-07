@@ -23,8 +23,8 @@ function attachment(overrides: Record<string, unknown> = {}) {
 describe("readDialoguePromptPresentation", () => {
 	it("projects the question and response labels for a prompt_definition", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachment()],
 		});
 		expect(readDialoguePromptPresentation(db)).toEqual(
@@ -42,8 +42,8 @@ describe("readDialoguePromptPresentation", () => {
 
 	it("projects picks_remaining as a positive integer and drops anything else", () => {
 		const withCount = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachment({
 					payloadJson: JSON.stringify({
@@ -60,8 +60,8 @@ describe("readDialoguePromptPresentation", () => {
 			picks_remaining: 2,
 		});
 		const malformed = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachment({
 					payloadJson: JSON.stringify({
@@ -78,8 +78,8 @@ describe("readDialoguePromptPresentation", () => {
 
 	it("admits a payload with no question, keeping only labels", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachment({
 					payloadJson: JSON.stringify({ responses: { "dm/dialog/choice/1": "Accept" } }),
@@ -93,8 +93,8 @@ describe("readDialoguePromptPresentation", () => {
 
 	it("rejects malformed, non-public, and unrelated attachments", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachment({ rowId: 2n, payloadJson: "not-json" }),
 				attachment({ rowId: 3n, audience: "author" }),
@@ -108,8 +108,8 @@ describe("readDialoguePromptPresentation", () => {
 
 	it("drops a non-string response label but keeps other well-formed ones", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachment({
 					payloadJson: JSON.stringify({

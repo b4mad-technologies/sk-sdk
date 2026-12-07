@@ -4,8 +4,8 @@
 // Generic over state vocabulary: a modder's own topology-scoped bool/int/text
 // marker reads the same way as a phandelver-authored one.
 //
-// `spatial_environment_state` is private (ADR-0120, #915 sweep PR-4); read
-// the per-caller `visible_spatial_environment_state` view.
+// `raw_spatial_environment_state` is private (ADR-0120, #915 sweep PR-4); read
+// the per-caller `spatial_environment_state` view.
 
 import { resolveEffectiveSpatialEnvironmentStates } from "../effective_environment_state";
 
@@ -19,8 +19,8 @@ import {
 } from "../../reader-manifest";
 import { rows, tagString } from "./_helpers";
 
-export const requiredTables: RequiredTables<["visible_spatial_environment_state"]> = [
-	"visible_spatial_environment_state",
+export const requiredTables: RequiredTables<["spatial_environment_state"]> = [
+	"spatial_environment_state",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -66,7 +66,7 @@ function dslBoolValue(value: unknown): boolean | null {
  */
 export function readSpatialNodeStateBool(db: SnapshotDb, ref: SpatialNodeStateRef): boolean | null {
 	const row = resolveEffectiveSpatialEnvironmentStates(
-		rows<SpatialEnvironmentStateRow>(db, "visible_spatial_environment_state"),
+		rows<SpatialEnvironmentStateRow>(db, "spatial_environment_state"),
 	).find(
 		(candidate) => candidate.placeNodeId === ref.placeNodeId && candidate.stateId === ref.stateId,
 	);

@@ -19,8 +19,8 @@ import { readObserverPlaceKnowledge } from "./observer_place_knowledge";
 import { readSessionParticipants } from "./session";
 
 export const requiredTables: RequiredTables<
-	["visible_session", "session_definition", "action_definition"]
-> = ["visible_session", "session_definition", "action_definition"];
+	["session", "session_definition", "action_definition"]
+> = ["session", "session_definition", "action_definition"];
 registerReaderManifest({ requiredTables });
 
 const TERMINAL_PHASES = new Set(["completed", "failed", "abandoned"]);
@@ -42,7 +42,7 @@ export function readParticipantSessionSummaries(
 	const actions = new Map(
 		rows<ActionDefinitionRow>(db, "action_definition").map((row) => [row.actionId, row]),
 	);
-	return rows<SessionRow>(db, "visible_session", "session")
+	return rows<SessionRow>(db, "session")
 		.filter(
 			(row) =>
 				!TERMINAL_PHASES.has(row.lifecycle) &&
@@ -136,7 +136,7 @@ export function readParticipantSessionDetail(
 	const resolved = resolveEntityId(db, actor);
 	if (resolved === undefined) return null;
 	const actorId = String(resolved);
-	const candidates = rows<SessionRow>(db, "visible_session", "session")
+	const candidates = rows<SessionRow>(db, "session")
 		.filter((row) =>
 			sessionId === undefined
 				? !TERMINAL_PHASES.has(row.lifecycle)

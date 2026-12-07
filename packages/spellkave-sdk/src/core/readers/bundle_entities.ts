@@ -8,8 +8,8 @@ import type { EntityRef } from "../ids";
 import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
-	["entity", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage"]
-> = ["entity", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage"];
+	["entity", "manifest_authored_entity", "manifest_authored_entity_coverage"]
+> = ["entity", "manifest_authored_entity", "manifest_authored_entity_coverage"];
 registerReaderManifest({ requiredTables });
 
 export interface BundleEntityRow {
@@ -54,7 +54,7 @@ function toEntityRow(db: SnapshotDb, row: EntityRow, lookupKey: string): BundleE
 function entityKeyFor(db: SnapshotDb, entityId: bigint, lookupKey: string): string | null {
 	const authored = rows<{ manifestKey: string; entityId: bigint }>(
 		db,
-		"visible_manifest_authored_entity",
+		"manifest_authored_entity",
 	).find((r) => r.entityId === entityId);
 	if (!authored) return null;
 	const idx = authored.manifestKey.indexOf(":");

@@ -74,7 +74,7 @@ const RESOURCE_DELTA_SCAN_WINDOW = 200;
 const CONDITION_DELTA_SCAN_WINDOW = 200;
 
 /** Same shape as `RESOURCE_DELTA_SCAN_WINDOW` over `readRecentTraces`
- * (module header: `visible_trace` is already per-caller bounded by
+ * (module header: `trace` is already per-caller bounded by
  * perception, ADR-0040 — this is a defensive cap on a burst of several
  * traces landing in one tick, not a correctness-load-bearing filter). */
 const TRACE_SCAN_WINDOW = 200;
@@ -351,7 +351,7 @@ export function createWorldEventBuilder(
 	}
 
 	/** Traces this actor currently perceives (module header: `readRecentTraces`'s
-	 * own per-caller `visible_trace` bound, ADR-0040) whose payload carries a
+	 * own per-caller `trace` bound, ADR-0040) whose payload carries a
 	 * `text` key — keyed by `trace_id`, the same discriminator every other
 	 * domain's snapshot uses. Content-agnostic by construction: no `row.kind`/
 	 * `row.bundle_id` check, matching the module header's `carry_dispatch_text`
@@ -727,7 +727,7 @@ export function createWorldEventBuilder(
 			if (seenTextTraceIds.has(traceId)) continue;
 			// sk-dms.17: the actor's OWN utterance is not world news. The
 			// discriminator here is structural (a new text-carrying row in the
-			// actor's own `visible_trace`) and therefore also matches what the
+			// actor's own `trace`) and therefore also matches what the
 			// actor just said itself — but the act's own result already echoes
 			// that back (`conversation.spoken_by_player`), and the 🌍 register is
 			// the world speaking, not the actor. Skipped AFTER the seen-set
@@ -978,7 +978,7 @@ function perceivedActorNames(
 	// tactical grid every participant stands on a cell of its own, so nobody
 	// is "co-located" and the scene names no one — the creature shooting at
 	// the hearer from two cells away read as "an unseen figure" (seen live,
-	// sk-jay0.1.8.63.40). `visible_session_participant` is already
+	// sk-jay0.1.8.63.40). `session_participant` is already
 	// participant-scoped, and `spellkave_session_status` already tells this
 	// same actor these same names, so this names nobody the hearer has not
 	// been shown. Co-located names win; the roster only fills the gaps.

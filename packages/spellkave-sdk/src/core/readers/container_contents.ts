@@ -10,16 +10,16 @@ import { asString, resolveEntityId, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_observed_container_content",
-		"visible_observed_container_coverage",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"observed_container_content",
+		"observed_container_coverage",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
-	"visible_observed_container_content",
-	"visible_observed_container_coverage",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"observed_container_content",
+	"observed_container_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -57,8 +57,8 @@ export function readContainerContents(
 	if (!actorId || !containerId) return result;
 	const coverage = rows<ObservedContainerCoverageRow>(
 		db,
-		"visibleObservedContainerCoverage",
-		"visible_observed_container_coverage",
+		"observedContainerCoverage",
+		"observed_container_coverage",
 	).find(
 		(row) =>
 			asString(row.perceiverEntityId) === asString(actorId) &&
@@ -67,8 +67,8 @@ export function readContainerContents(
 	if (!coverage) return result;
 	const items = rows<ObservedContainerContentRow>(
 		db,
-		"visibleObservedContainerContent",
-		"visible_observed_container_content",
+		"observedContainerContent",
+		"observed_container_content",
 	)
 		.filter(
 			(row) =>

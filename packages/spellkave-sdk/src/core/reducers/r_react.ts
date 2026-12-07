@@ -4,12 +4,12 @@
 // STATE-OBSERVED, two shapes depending on what the caller's baseline snapshot
 // shows for this pendingId:
 //   - Multi-actor reaction seat (the original #509 shape): the subscribed
-//     `visible_pending_resolution_reactor` view exposes the caller's own
+//     `pending_resolution_reactor` view exposes the caller's own
 //     reaction seat row. A successful reaction either flips that seat to
 //     `reacted=true` or removes it when the pending resolution closes.
 //   - Post-roll intervention window (#2058): a stochastic action parks with
 //     NO reactor-seat row at all — the eligible responder is `target_actor`
-//     on the `visible_pending_resolution` row itself (see
+//     on the `pending_resolution` row itself (see
 //     `readInterventionWindowsForActor`). There, success is observed as that
 //     SAME pending_resolution row disappearing (decline or accept both close
 //     the window outright; there is only ever one responder).
@@ -45,13 +45,13 @@ export async function rReactWrapper(
 ): Promise<ActorReactResult> {
 	const reactorId = actorEntityId(actorId);
 	const matchingSeat = (db: SnapshotDb) =>
-		rows<Record<string, unknown>>(db, "visible_pending_resolution_reactor").find(
+		rows<Record<string, unknown>>(db, "pending_resolution_reactor").find(
 			(row) =>
 				String(row.pendingId) === String(pendingId) &&
 				asString(row.entityRef) === String(reactorId),
 		);
 	const pendingRowExists = (db: SnapshotDb) =>
-		rows<PendingResolutionRow>(db, "visible_pending_resolution").some(
+		rows<PendingResolutionRow>(db, "pending_resolution").some(
 			(row) => String((row as unknown as { pendingId: unknown }).pendingId) === String(pendingId),
 		);
 

@@ -5,7 +5,7 @@ import { asEntityRef } from "../core/ids";
 import { readCurrentScene } from "../core/readers/scene";
 
 const db = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	public_metadata_attachment: [2, 90].map((id) => ({
 		rowId: BigInt(id),
 		namespace: "test.art.image",
@@ -19,17 +19,17 @@ const db = snapshotDbFromFixture({
 			license: "CC0-1.0",
 		}),
 	})),
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "inn" },
 		{ entityId: 2n, placeNodeId: "inn" },
 		{ entityId: 3n, placeNodeId: "inn" },
 	],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [
 		{ manifestKey: "test:test/hero", entityId: 1n, bundleId: "test" },
 		{ manifestKey: "test:test/remote", entityId: 99n, bundleId: "test" },
 	],
-	visible_place_node: [
+	place_node: [
 		{
 			nodeId: "inn",
 			placeGraphId: "town",
@@ -45,8 +45,8 @@ const db = snapshotDbFromFixture({
 			posPresent: false,
 		},
 	],
-	visible_place_graph_definition: [{ placeGraphId: "town", description: "The town of tests." }],
-	visible_place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
+	place_graph_definition: [{ placeGraphId: "town", description: "The town of tests." }],
+	place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
 	entity: [
 		{ entityId: 1n, name: "Hero", entityDefId: "hero", kind: "actor", quantity: 1n },
 		{ entityId: 2n, name: "Innkeeper", entityDefId: "npc", kind: "actor", quantity: 1n },
@@ -54,9 +54,9 @@ const db = snapshotDbFromFixture({
 		{ entityId: 10n, name: "Lantern", entityDefId: "lantern", kind: "item", quantity: 1n },
 		{ entityId: 90n, name: "Remote Chest", entityDefId: "chest", kind: "item", quantity: 1n },
 	],
-	visible_entity_tag: [{ entityId: 2n, tag: "faction:town" }],
+	entity_tag: [{ entityId: 2n, tag: "faction:town" }],
 	entity_description: [{ entityId: 2n, description: "A stout innkeeper with flour on her apron." }],
-	visible_object_state: [
+	object_state: [
 		{
 			rowId: 1n,
 			targetKind: { tag: "Entity" },
@@ -66,7 +66,7 @@ const db = snapshotDbFromFixture({
 			setAtTick: 1n,
 		},
 	],
-	visible_target_condition: [
+	target_condition: [
 		{
 			targetKind: { tag: "Entity" },
 			targetId: 2n,
@@ -78,8 +78,8 @@ const db = snapshotDbFromFixture({
 			sourceId: "test/source",
 		},
 	],
-	visible_entity_location: [{ entityId: 10n, placeNodeId: "inn" }],
-	visible_trace: [
+	entity_location: [{ entityId: 10n, placeNodeId: "inn" }],
+	trace: [
 		{
 			traceId: 4n,
 			kind: "smoke",
@@ -155,7 +155,7 @@ describe("readCurrentScene", () => {
 		expect(scene?.targets.some((target) => target.id === "90")).toBe(false);
 		expect(readCurrentScene(db, asEntityRef("test/remote"))).toBeNull();
 		expect(
-			Array.from(db.visible_entity_location?.iter?.() ?? []).some(
+			Array.from(db.entity_location?.iter?.() ?? []).some(
 				(row) => String((row as { entityId: bigint }).entityId) === "90",
 			),
 		).toBe(false);

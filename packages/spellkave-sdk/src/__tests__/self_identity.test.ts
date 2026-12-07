@@ -4,19 +4,19 @@ import { asEntityRef } from "../core/ids";
 import { readSelfIdentity } from "../core/readers/self_identity";
 
 const fixture = {
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "village" },
 		{ entityId: 2n, placeNodeId: "village" },
 	],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	entity: [
 		{ entityId: 1n, entityDefId: "srd/hero", name: "Hero" },
 		{ entityId: 2n, entityDefId: "srd/companion", name: "Companion" },
 	],
-	visible_entity_tag: [
+	entity_tag: [
 		{
 			rowId: 10n,
 			entityId: 1n,

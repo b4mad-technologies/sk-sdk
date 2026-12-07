@@ -33,35 +33,35 @@ import type { CombatSessionView } from "./combat_session_types";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_session",
-		"visible_session_participant",
-		"visible_actor_spatial_location",
+		"session",
+		"session_participant",
+		"actor_spatial_location",
 		"entity",
-		"visible_object_state",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
-		"visible_place_graph_definition",
-		"visible_place_node",
-		"visible_place_edge",
+		"object_state",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
+		"place_graph_definition",
+		"place_node",
+		"place_edge",
 		"place_edge_affordance",
-		"visible_evaluation_provenance",
-		"visible_world_event",
+		"evaluation_provenance",
+		"world_event",
 	]
 > = [
-	"visible_session",
-	"visible_session_participant",
-	"visible_actor_spatial_location",
+	"session",
+	"session_participant",
+	"actor_spatial_location",
 	"entity",
-	"visible_object_state",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
-	"visible_place_graph_definition",
-	"visible_place_node",
-	"visible_place_edge",
+	"object_state",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
+	"place_graph_definition",
+	"place_node",
+	"place_edge",
 	"place_edge_affordance",
-	"visible_evaluation_provenance",
-	// `world_event` is private (#915 PR-8); read the per-caller dispatch view.
-	"visible_world_event",
+	"evaluation_provenance",
+	// `raw_world_event` is private (#915 PR-8); read the per-caller dispatch view.
+	"world_event",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -70,15 +70,15 @@ export function readCombatSessionView(
 	actorRef: EntityRef,
 ): CombatSessionView | null {
 	const heroEntity = resolveEntityId(db, actorRef);
-	const graphs = rows<PlaceGraphDefinitionRow>(db, "visible_place_graph_definition");
-	const nodes = rows<PlaceNodeRow>(db, "visible_place_node");
-	const edges = rows<PlaceEdgeRow>(db, "visible_place_edge");
+	const graphs = rows<PlaceGraphDefinitionRow>(db, "place_graph_definition");
+	const nodes = rows<PlaceNodeRow>(db, "place_node");
+	const edges = rows<PlaceEdgeRow>(db, "place_edge");
 	const edgeAffordances = rows<PlaceEdgeAffordanceRow>(db, "place_edge_affordance");
-	const spatialRows = rows<ActorSpatialLocationRow>(db, "visible_actor_spatial_location");
+	const spatialRows = rows<ActorSpatialLocationRow>(db, "actor_spatial_location");
 	const entityRows = rows<EntityRow>(db, "entity");
-	const stateRows = rows<ObjectStateRow>(db, "visible_object_state");
-	const provenanceRows = rows<EvaluationProvenanceRow>(db, "visible_evaluation_provenance");
-	const eventRows = rows<WorldEventRow>(db, "visible_world_event");
+	const stateRows = rows<ObjectStateRow>(db, "object_state");
+	const provenanceRows = rows<EvaluationProvenanceRow>(db, "evaluation_provenance");
+	const eventRows = rows<WorldEventRow>(db, "world_event");
 	const heroId = heroEntity === undefined ? undefined : String(heroEntity);
 	if (heroId === undefined) return null;
 

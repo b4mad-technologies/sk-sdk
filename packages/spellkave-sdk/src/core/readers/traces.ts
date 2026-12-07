@@ -8,23 +8,23 @@ import { asNumber, asString, optNumber, rows, tagString } from "./_helpers";
 import { parseTracePayload } from "./trace_payload";
 import { readTraceResponse, type TraceResponse } from "./trace_response";
 
-// `trace` is private (ADR-0120, #915); subscribe + read the per-caller
-// `visible_trace` view — a body sees only the traces it has perceived
+// `raw_trace` is private (ADR-0120, #915); subscribe + read the per-caller
+// `trace` view — a body sees only the traces it has perceived
 // (bounded by observer_trace_knowledge). Raw god-view → operator `just sql`.
 export const requiredTables: RequiredTables<
 	[
 		"action_definition_tag",
-		"visible_prompt_occurrence",
+		"prompt_occurrence",
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
-		"visible_trace",
+		"metadata_attachment",
+		"trace",
 	]
 > = [
 	"action_definition_tag",
-	"visible_prompt_occurrence",
+	"prompt_occurrence",
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
-	"visible_trace",
+	"metadata_attachment",
+	"trace",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -57,7 +57,7 @@ export function readTracesAt(
 	locationRef: string,
 	opts: ReadTracesAtOpts = {},
 ): TraceRow[] {
-	return rows<DbTraceRow>(db, "visible_trace")
+	return rows<DbTraceRow>(db, "trace")
 		.filter((r) => asString(r.locationKind) === locationKind)
 		.filter((r) => asString(r.locationRef) === locationRef)
 		.filter((r) => opts.kind === undefined || asString(r.kind) === opts.kind)
@@ -75,17 +75,17 @@ export function readTracesAt(
  * location — the location-scoped `readTracesAt` above cannot see an
  * entity-anchored trace (ADR-0095 D-1, e.g. `srd/speak-to`'s addressee
  * anchor) unless the caller already knows which node OR which entity to ask
- * for. `visible_trace` (module header) is already per-caller bounded by
+ * for. `trace` (module header) is already per-caller bounded by
  * `observer_trace_knowledge` (ADR-0040) — this is the same "read window,
  * unfiltered" shape `readRecentResourceDeltas` (`resource_deltas.ts`) uses
- * over the sibling `visible_event_resource_delta` view, for the same reason:
+ * over the sibling `event_resource_delta` view, for the same reason:
  * a caller diffing this view call-to-call (shared tool runtime's push-events.ts)
  * wants a bounded recent slice, not a full unbounded scan every cycle, and
  * has no single location to scope to.
  */
 export function readRecentTraces(db: SnapshotDb, n: number): TraceRow[] {
 	if (n <= 0) return [];
-	const all = rows<DbTraceRow>(db, "visible_trace")
+	const all = rows<DbTraceRow>(db, "trace")
 		.map((row) => toTraceRow(row, db))
 		.sort((a, b) => b.trace_id.localeCompare(a.trace_id, undefined, { numeric: true }));
 	return all.slice(0, n);
