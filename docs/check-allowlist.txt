@@ -34,11 +34,8 @@ docs/guides/run-and-test/cli.md:pruned # Applyset result status.
 docs/guides/run-and-test/cli.md:created # Applyset result status.
 docs/guides/run-and-test/cli.md:adopted # Applyset result status.
 docs/guides/run-and-test/cli.md:moved # Applyset result status.
-docs/guides/run-and-test/cli.md:actor_identity # Kernel storage discussed in the manifest row identity explanation.
 docs/guides/run-and-test/cli.md:actor_identities # Manifest row family discussed in the identity explanation.
 docs/guides/run-and-test/cli.md:initial_capability # Manifest row family discussed in the identity explanation.
-docs/guides/run-and-test/cli.md:entity_equipment_slot # Manifest row family discussed in the identity explanation.
-docs/guides/run-and-test/cli.md:target_condition # Kernel storage discussed in the manifest row identity explanation.
 docs/guides/run-and-test/cli.md:initial_condition # Manifest row family discussed in the identity explanation.
 docs/guides/run-and-test/cli.md:consequence_frame_writes # Server-rendered manifest family used to explain apply ordering.
 docs/guides/write-worlds/world-author.md:nan # TOML literal discussed in metadata validation.
@@ -71,7 +68,6 @@ docs/guides/run-and-test/npc-memory.md:log_export_failed # Exporter log event.
 
 # Historical map design
 docs/maintainers/player-scoped-map-view.md:spellkave_player_map # Historical tool name before the rename recorded in this design.
-docs/maintainers/player-scoped-map-view.md:place_graph_definition # Historical design discussion of backing storage.
 docs/maintainers/player-scoped-map-view.md:collectSpatialToolRows # Internal helper discussed in the design.
 docs/maintainers/player-scoped-map-view.md:sceneToolDef # Internal tool definition discussed in the design.
 docs/maintainers/player-scoped-map-view.md:adjacency # Internal map feature discussed in the design.
@@ -84,7 +80,6 @@ docs/maintainers/player-scoped-map-view.md:size_h # Historical map result dimens
 docs/maintainers/player-scoped-map-view.md:sizeW # Internal rendering option discussed in the design.
 docs/maintainers/player-scoped-map-view.md:sizeH # Internal rendering option discussed in the design.
 docs/maintainers/player-scoped-map-view.md:jpg_path # Historical map output field discussed in the design.
-docs/maintainers/player-scoped-map-view.md:map_layer # Historical design discussion of backing storage.
 docs/maintainers/player-scoped-map-view.md:backdropDataHref # Internal rendering option discussed in the design.
 docs/maintainers/player-scoped-map-view.md:adventureStoryRoot # Internal fixture variable discussed in the design.
 docs/maintainers/player-scoped-map-view.md:isAbsolute # Node path helper referenced by the design.
