@@ -17,7 +17,9 @@
 // - A root graph sits on its substrate map; `origin_cell_res10` is its datum.
 //
 // Rows are plain snake_case objects so hosts can pass view rows or manifest
-// rows alike. Rows the caller cannot see make a position unresolved (`null`).
+// rows alike. A graph, placement node or declared anchor the caller cannot see
+// makes a position unresolved (`null`). A hidden portal edge cannot be told
+// apart from a missing one: the smallest visible edge key is used then.
 
 export interface FrameGraph {
 	place_graph_id: string;
@@ -143,9 +145,13 @@ export function createPlaceFrames(
 		return link;
 	};
 
-	const declaredAnchor = (graph: FrameGraph): FrameNode | undefined => {
+	// A declared anchor counts only inside its own graph. An anchor the caller
+	// cannot see leaves the frame unresolved rather than guessing (0, 0).
+	const declaredAnchor = (graph: FrameGraph): FrameNode | undefined | null => {
+		if (graph.anchor_node_id === "") return undefined;
 		const anchor = nodeById.get(graph.anchor_node_id);
-		return anchor?.place_graph_id === graph.place_graph_id ? anchor : undefined;
+		if (anchor === undefined) return null;
+		return anchor.place_graph_id === graph.place_graph_id ? anchor : undefined;
 	};
 
 	const coordinates = (node: FrameNode | undefined): [number, number] | null => {
@@ -173,6 +179,7 @@ export function createPlaceFrames(
 				return null;
 			const portal = nestLink(graphId);
 			const anchor = declaredAnchor(graph);
+			if (anchor === null) return null;
 			const point = coordinates(reference ?? anchor);
 			const origin = coordinates(portal?.child ?? anchor);
 			if (point === null || origin === null) return null;

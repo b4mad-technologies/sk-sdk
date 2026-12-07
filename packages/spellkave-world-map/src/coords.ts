@@ -222,7 +222,18 @@ export function projectWorld(
 	);
 	const edges = rows.place_edges;
 
-	const placement = placeWorld(graphs, nodes, edges);
+	// Frames resolve over every row: a dropped node can still be the portal
+	// or placement node that positions a drawn graph. Dropped rows are only
+	// left out of the drawing.
+	const placement = placeWorld(rows.place_graphs, rows.place_nodes, edges);
+	const drawnNodes = new Set(nodes.map((n) => n.node_id));
+	const drawnGraphs = new Set(graphs.map((g) => g.place_graph_id));
+	for (const id of [...placement.placed.keys()]) {
+		if (!drawnNodes.has(id)) placement.placed.delete(id);
+	}
+	placement.unplacedGraphs = placement.unplacedGraphs.filter((u) =>
+		drawnGraphs.has(u.place_graph_id),
+	);
 	const positions = new Map<string, { lat: number; lon: number }>();
 	for (const [id, p] of placement.placed) {
 		positions.set(id, { lat: p.lat, lon: p.lon });
@@ -303,7 +314,7 @@ export function placeWorld(
 			anchor_node_id: g.anchor_node_id,
 			substrate_id: g.substrate_id,
 			bearing: g.bearing ?? 0,
-			metres_per_unit: g.metres_per_unit > 0 ? g.metres_per_unit : 1,
+			metres_per_unit: g.metres_per_unit,
 			origin_cell_res10: cellDecimal(g.origin_cell_res10),
 			origin_east_m: g.origin_east_m ?? 0,
 			origin_north_m: g.origin_north_m ?? 0,

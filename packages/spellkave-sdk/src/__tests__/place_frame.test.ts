@@ -161,6 +161,8 @@ describe("createPlaceFrames (server map_frame.rs)", () => {
 		expect(unseen.mapPosition("a")).toBeNull();
 		const missing = createPlaceFrames([graph("g")], [{ ...node("a", "g", 0, 0), pos_present: false }], []);
 		expect(missing.mapPosition("a")).toBeNull();
+		const hiddenAnchor = createPlaceFrames([graph("g", { anchor_node_id: "hidden" })], [node("a", "g", 1, 0)], []);
+		expect(hiddenAnchor.mapPosition("a")).toBeNull();
 		const cycle = createPlaceFrames(
 			[graph("x", { placement_node_id: "b" }), graph("y", { placement_node_id: "a" })],
 			[node("a", "x", 0, 0), node("b", "y", 0, 0)],
