@@ -31,7 +31,7 @@ import {
 } from "./kernel-convergence-support";
 import { closeExtrasOwner, liveWorldRef, localNode } from "./support";
 
-const PROVENANCE_TABLES = [...READER_SCOPED_TABLES, "visible_evaluation_provenance" as const];
+const PROVENANCE_TABLES = [...READER_SCOPED_TABLES, "evaluation_provenance" as const];
 
 describe.skipIf(!localNode)("kernel-convergence damage twin - multiplayer HP convergence", () => {
 	const scenes: Scene[] = [];

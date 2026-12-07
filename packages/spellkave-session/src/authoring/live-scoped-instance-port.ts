@@ -16,7 +16,7 @@ import type {
 } from "@spellkave/world-author";
 
 const TABLES = {
-	visible_manifest_authored_entity: "authoring_authored_entity",
+	manifest_authored_entity: "authoring_authored_entity",
 	entity: "authoring_entity",
 	actor: "authoring_actor",
 	actor_spatial_location: "authoring_actor_spatial_location",
@@ -28,10 +28,10 @@ const TABLES = {
 	entity_location: "authoring_entity_location",
 	entity_description: "authoring_entity_description",
 	coverage: "authoring_coverage",
-	binding_context: "visible_role_binding",
+	binding_context: "role_binding",
 	binding_inventory: "grant_inventory",
-	runtime_entity_tag: "visible_entity_tag",
-	runtime_tag_coverage: "visible_entity_tag_coverage",
+	runtime_entity_tag: "entity_tag",
+	runtime_tag_coverage: "entity_tag_coverage",
 	pending_request: "pending_arbitration_request",
 	pending_response: "pending_arbitration_response",
 	pending_rejection: "pending_arbitration_rejection",

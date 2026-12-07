@@ -31,8 +31,8 @@ function slowTickEstimator(): SpellkaveSession["estimator"] {
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -73,18 +73,18 @@ function fixture(): {
 	const traceRows: Record<string, unknown>[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		session: [],
 		session_participant: [],
-		visible_turn_state: [],
-		visible_pending_resolution: [],
-		visible_pending_resolution_reactor: [],
-		visible_pending_stochastic_resolution: [],
-		visible_event_resource_delta: [],
-		visible_trace: traceRows,
+		turn_state: [],
+		pending_resolution: [],
+		pending_resolution_reactor: [],
+		pending_stochastic_resolution: [],
+		event_resource_delta: [],
+		trace: traceRows,
 		entity: [],
-		visible_entity_tag: [],
+		entity_tag: [],
 	});
 	return { db, traceRows };
 }

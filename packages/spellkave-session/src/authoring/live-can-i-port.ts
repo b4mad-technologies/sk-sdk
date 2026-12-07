@@ -100,16 +100,16 @@ export function createLiveCanIPort(session: {
 		};
 	};
 	db: () => {
-		visible_manifest_authored_entity_coverage?: {
+		manifest_authored_entity_coverage?: {
 			iter: () => Iterable<{ status: string; projectionVersion: number }>;
 		};
-		visibleManifestAuthoredEntityCoverage?: {
+		manifestAuthoredEntityCoverage?: {
 			iter: () => Iterable<{ status: string; projectionVersion: number }>;
 		};
-		visible_manifest_authored_entity?: {
+		manifest_authored_entity?: {
 			iter: () => Iterable<{ manifestKey: string; entityId: bigint }>;
 		};
-		visibleManifestAuthoredEntity?: {
+		manifestAuthoredEntity?: {
 			iter: () => Iterable<{ manifestKey: string; entityId: bigint }>;
 		};
 	};
@@ -119,10 +119,10 @@ export function createLiveCanIPort(session: {
 		async resolveAuthoredEntity(key) {
 			if (session.resolveAuthoredEntity !== undefined) return session.resolveAuthoredEntity(key);
 			const db = session.db();
-			const handle = db.visibleManifestAuthoredEntity ?? db.visible_manifest_authored_entity;
+			const handle = db.manifestAuthoredEntity ?? db.manifest_authored_entity;
 			const coverage = [
 				...((
-					db.visibleManifestAuthoredEntityCoverage ?? db.visible_manifest_authored_entity_coverage
+					db.manifestAuthoredEntityCoverage ?? db.manifest_authored_entity_coverage
 				)?.iter() ?? []),
 			];
 			if (

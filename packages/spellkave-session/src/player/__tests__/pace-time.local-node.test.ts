@@ -47,12 +47,12 @@ const manifest = operatorScopeManifest("pacing acceptance", [
 	"world_time",
 	"world_tick_timer",
 	"actor",
-	"visible_role_binding",
-	"visible_actor_identity",
-	"visible_capability",
-	"visible_world_event",
-	"visible_event_pace_time",
-	"visible_clock_pacer",
+	"role_binding",
+	"actor_identity",
+	"capability",
+	"world_event",
+	"event_pace_time",
+	"clock_pacer",
 ]);
 describe.skipIf(
 	process.env.SPELLKAVE_LOCAL_NODE !== "1" || process.env.SPELLKAVE_PACE_LOCAL_ACCEPTANCE !== "1",
@@ -212,7 +212,7 @@ describe.skipIf(
 		const t = createPaceTimeTools({ connection: first.conn })[0];
 		if (!t) throw new Error("timekeeper absent");
 		tool = t;
-		const binding = readLiveRows(first.conn, "visibleRoleBinding").find(
+		const binding = readLiveRows(first.conn, "roleBinding").find(
 			(b) => b.subject === first.identity && b.roleId === "timekeeper",
 		);
 		if (!binding) throw new Error("presence absent");
@@ -221,7 +221,7 @@ describe.skipIf(
 	it("AUTH-40-01 names the presence, records exact steps and survives a hundred ticks", async () => {
 		const paused = await call("pause");
 		expect(paused.details.paused).toBe(true);
-		const detail = readLiveRows(publisher.conn, "visibleEventPaceTime").find(
+		const detail = readLiveRows(publisher.conn, "eventPaceTime").find(
 			(e) => e.eventId === BigInt(paused.details.event_id),
 		);
 		expect(detail?.pacerBodyEntityId).toBe(presence);
@@ -237,10 +237,10 @@ describe.skipIf(
 		expect(ownStatus.paused).toBe(true);
 		expect(ownStatus.last_pacer).toBeNull();
 		const tick = readLiveRows(publisher.conn, "worldTime")[0]?.tick ?? 0n;
-		const prior = new Set(readLiveRows(publisher.conn, "visibleWorldEvent").map((e) => e.id));
+		const prior = new Set(readLiveRows(publisher.conn, "worldEvent").map((e) => e.id));
 		const stepped = await call("step", { ticks: 3 });
 		expect(stepped.details.tick).toBe(String(tick + 3n));
-		const additions = readLiveRows(publisher.conn, "visibleWorldEvent").filter(
+		const additions = readLiveRows(publisher.conn, "worldEvent").filter(
 			(e) => !prior.has(e.id),
 		);
 		expect(
@@ -250,7 +250,7 @@ describe.skipIf(
 			additions.filter((e) => e.kind.tag === "Manual" && e.kind.value.tag === "PaceTime"),
 		).toHaveLength(1);
 		expect(
-			readLiveRows(publisher.conn, "visibleEventPaceTime").find(
+			readLiveRows(publisher.conn, "eventPaceTime").find(
 				(e) => e.eventId === BigInt(stepped.details.event_id),
 			)?.steppedTicks,
 		).toBe(3);
@@ -259,25 +259,25 @@ describe.skipIf(
 		await waitForEvent(
 			[publisher],
 			() =>
-				!readLiveRows(publisher.conn, "visibleEventPaceTime").some(
+				!readLiveRows(publisher.conn, "eventPaceTime").some(
 					(e) => e.eventId === BigInt(paused.details.event_id),
 				),
 			"publisher observes the pause event pruned after a hundred ticks",
 		);
 		expect(
-			readLiveRows(publisher.conn, "visibleEventPaceTime").some(
+			readLiveRows(publisher.conn, "eventPaceTime").some(
 				(e) => e.eventId === BigInt(paused.details.event_id),
 			),
 		).toBe(false);
 		expect(clockStatus().last_pacer.pacer_body).toBe(Number(presence));
 		// Even a DM read_internal presence does not grant global clock audit reads.
 		expect(
-			readLiveRows(first.conn, "visibleCapability").some(
+			readLiveRows(first.conn, "capability").some(
 				(c) => c.capabilityId === "frontier.read_internal",
 			),
 		).toBe(true);
-		expect(readLiveRows(first.conn, "visibleEventPaceTime")).toEqual([]);
-		expect(readLiveRows(first.conn, "visibleClockPacer")).toEqual([]);
+		expect(readLiveRows(first.conn, "eventPaceTime")).toEqual([]);
+		expect(readLiveRows(first.conn, "clockPacer")).toEqual([]);
 		traces.push({
 			scenario: "AUTH-40-01",
 			outcome: "passed",
@@ -354,10 +354,10 @@ describe.skipIf(
 		});
 		await syncConnection(publisher);
 		expect(resumed.details.paused).toBe(false);
-		const p2 = readLiveRows(second.conn, "visibleRoleBinding").find(
+		const p2 = readLiveRows(second.conn, "roleBinding").find(
 			(b) => b.subject === second.identity && b.roleId === "timekeeper",
 		)?.presenceEntityId;
-		expect(readLiveRows(publisher.conn, "visibleClockPacer")[0]?.pacerBody).toBe(p2);
+		expect(readLiveRows(publisher.conn, "clockPacer")[0]?.pacerBody).toBe(p2);
 		const noOp = await t2.execute("second-no-op", { op: "resume" });
 		traces.push({
 			kind: "second-caller-tool",
@@ -367,7 +367,7 @@ describe.skipIf(
 		});
 		await syncConnection(publisher);
 		expect(
-			readLiveRows(publisher.conn, "visibleEventPaceTime").find(
+			readLiveRows(publisher.conn, "eventPaceTime").find(
 				(e) => e.eventId === BigInt(noOp.details.event_id),
 			)?.changed,
 		).toBe(false);

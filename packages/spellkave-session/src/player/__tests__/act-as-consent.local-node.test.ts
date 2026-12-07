@@ -68,7 +68,7 @@ async function* journey() {
 			recordActAsTransport(world, name, rpcCalls);
 		}
 		for (const principal of [dm!, peer!, host!])
-			await principal.subscribeReaders([{ requiredTables: ["visible_role_binding"] }]);
+			await principal.subscribeReaders([{ requiredTables: ["role_binding"] }]);
 		const fixture = actAsFixture(b, {
 			person: person!.identity!,
 			dm: dm!.identity!,
@@ -84,10 +84,10 @@ async function* journey() {
 		const npcActor = actor(npcBody);
 		await waitForEvent(
 			host!,
-			() => readLiveRows(host!.conn, "visibleRoleBinding").some((r) => r.bindingId === `${b}/host`),
+			() => readLiveRows(host!.conn, "roleBinding").some((r) => r.bindingId === `${b}/host`),
 			"host drive presence",
 		);
-		const hostBody = readLiveRows(host!.conn, "visibleRoleBinding").find(
+		const hostBody = readLiveRows(host!.conn, "roleBinding").find(
 			(r) => r.bindingId === `${b}/host`,
 		)!.presenceEntityId;
 		await invokeLiveReducer(host!.conn, "rAssignDriver", {
@@ -108,7 +108,7 @@ async function* journey() {
 			"DM control generation",
 		);
 		const original = captureDriverToken(dm!.db(), npcBody)!;
-		const dmBody = readLiveRows(dm!.conn, "visibleRoleBinding").find(
+		const dmBody = readLiveRows(dm!.conn, "roleBinding").find(
 			(r) => r.bindingId === `${b}/dm`,
 		)!.presenceEntityId;
 		const makeTools = (world: TestWorld, entity: bigint) =>

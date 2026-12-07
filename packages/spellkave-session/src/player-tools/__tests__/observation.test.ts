@@ -14,8 +14,8 @@ import {
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -48,22 +48,22 @@ describe("#1921 observation register — pure helpers", () => {
 	describe("describeArrival (T5, Gruppe A follow-up: graph blurb only on a graph switch)", () => {
 		it("prefers the destination's authored node_description regardless of fromNodeId", () => {
 			const db = makeDb({
-				visible_place_node: [{ nodeId: "inn/common_room", description: "Low-beamed ceiling." }],
-				visible_place_graph_definition: [],
-				visible_place_edge: [],
-				visible_actor_spatial_location: [],
+				place_node: [{ nodeId: "inn/common_room", description: "Low-beamed ceiling." }],
+				place_graph_definition: [],
+				place_edge: [],
+				actor_spatial_location: [],
 			});
 			expect(describeArrival(db, "inn/common_room", "inn/loft")).toBe("Low-beamed ceiling.");
 		});
 
 		it("falls back to the graph's authored description ONLY when the move crossed a graph boundary", () => {
 			const db = makeDb({
-				visible_place_node: [{ nodeId: "inn/common_room", placeGraphId: "inn", description: "" }],
-				visible_place_graph_definition: [
+				place_node: [{ nodeId: "inn/common_room", placeGraphId: "inn", description: "" }],
+				place_graph_definition: [
 					{ placeGraphId: "inn", description: "Fieldstone roadhouse." },
 				],
-				visible_place_edge: [],
-				visible_actor_spatial_location: [],
+				place_edge: [],
+				actor_spatial_location: [],
 			});
 			// fromNodeId's leading segment ("hamlet") differs from toNodeId's ("inn").
 			expect(describeArrival(db, "inn/common_room", "hamlet/gate")).toBe("Fieldstone roadhouse.");
@@ -71,24 +71,24 @@ describe("#1921 observation register — pure helpers", () => {
 
 		it("also falls back to the graph description when fromNodeId is omitted (no tracked origin — the safer default over silently gapping)", () => {
 			const db = makeDb({
-				visible_place_node: [{ nodeId: "inn/common_room", placeGraphId: "inn", description: "" }],
-				visible_place_graph_definition: [
+				place_node: [{ nodeId: "inn/common_room", placeGraphId: "inn", description: "" }],
+				place_graph_definition: [
 					{ placeGraphId: "inn", description: "Fieldstone roadhouse." },
 				],
-				visible_place_edge: [],
-				visible_actor_spatial_location: [],
+				place_edge: [],
+				actor_spatial_location: [],
 			});
 			expect(describeArrival(db, "inn/common_room")).toBe("Fieldstone roadhouse.");
 		});
 
 		it("returns null for a within-graph move to an undescribed node — never repeats the graph blurb, never fabricates a line", () => {
 			const db = makeDb({
-				visible_place_node: [{ nodeId: "inn/common_room", placeGraphId: "inn", description: "" }],
-				visible_place_graph_definition: [
+				place_node: [{ nodeId: "inn/common_room", placeGraphId: "inn", description: "" }],
+				place_graph_definition: [
 					{ placeGraphId: "inn", description: "Fieldstone roadhouse." },
 				],
-				visible_place_edge: [],
-				visible_actor_spatial_location: [],
+				place_edge: [],
+				actor_spatial_location: [],
 			});
 			// fromNodeId's leading segment ("inn") matches toNodeId's — same graph.
 			expect(describeArrival(db, "inn/common_room", "inn/loft")).toBeNull();
@@ -96,10 +96,10 @@ describe("#1921 observation register — pure helpers", () => {
 
 		it("returns null for an undescribed node with no graph description either, same graph", () => {
 			const db = makeDb({
-				visible_place_node: [{ nodeId: "triboar_trail/neverwinter_gate", description: "" }],
-				visible_place_graph_definition: [],
-				visible_place_edge: [],
-				visible_actor_spatial_location: [],
+				place_node: [{ nodeId: "triboar_trail/neverwinter_gate", description: "" }],
+				place_graph_definition: [],
+				place_edge: [],
+				actor_spatial_location: [],
 			});
 			expect(
 				describeArrival(db, "triboar_trail/neverwinter_gate", "triboar_trail/last_light"),
@@ -190,13 +190,13 @@ describe("#1921 observation register — pure helpers", () => {
 				outcome_template: [
 					{ outcomeTemplateId: "core/greet/outcome", description: outcomeDescription },
 				],
-				visible_actor_spatial_location: [
+				actor_spatial_location: [
 					{ entityId: 1n, placeNodeId: "inn/common_room" },
 					{ entityId: 9n, placeNodeId: "inn/common_room" },
 				],
-				visible_target_condition: [],
-				visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-				visible_manifest_authored_entity: [],
+				target_condition: [],
+				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+				manifest_authored_entity: [],
 				owned_object_state: [],
 				resource_definition: [],
 				resource_definition_tag: [],
@@ -204,10 +204,10 @@ describe("#1921 observation register — pure helpers", () => {
 					{ entityId: 1n, name: "Lyra" },
 					{ entityId: 9n, name: "the innkeeper" },
 				],
-				visible_entity_tag: [],
-				visible_place_node: [{ nodeId: "inn/common_room", displayName: "the Common Room" }],
-				visible_place_graph_definition: [],
-				visible_place_edge: [],
+				entity_tag: [],
+				place_node: [{ nodeId: "inn/common_room", displayName: "the Common Room" }],
+				place_graph_definition: [],
+				place_edge: [],
 			});
 		}
 

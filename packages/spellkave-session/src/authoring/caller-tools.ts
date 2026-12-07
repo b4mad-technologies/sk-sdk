@@ -88,7 +88,7 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 			db: () => ({}),
 			resolveAuthoredEntity: async (key) => {
 				const captured = await scoped.read();
-				for (const row of captured.snapshot.visible_manifest_authored_entity?.iter() ?? []) {
+				for (const row of captured.snapshot.manifest_authored_entity?.iter() ?? []) {
 					if (row.manifestKey === key || String(row.manifestKey).endsWith(`:${key}`))
 						return String(row.entityId);
 				}

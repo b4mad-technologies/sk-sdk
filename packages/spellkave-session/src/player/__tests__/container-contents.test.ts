@@ -11,13 +11,13 @@ it.each([
 ] as const)("scene detail preserves %s contents and nested admission", async (status) => {
 	const disclosed = status === "available" || status === "truncated";
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
-		visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "room" }],
-		visible_entity_location: [{ entityId: 2n, placeNodeId: "room" }],
-		visible_place_node: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		actor_spatial_location: [{ entityId: 1n, placeNodeId: "room" }],
+		entity_location: [{ entityId: 2n, placeNodeId: "room" }],
+		place_node: [
 			{
 				nodeId: "room",
 				placeGraphId: "test",
@@ -26,7 +26,7 @@ it.each([
 				posPresent: false,
 			},
 		],
-		visible_place_graph_definition: [{ placeGraphId: "test", description: "" }],
+		place_graph_definition: [{ placeGraphId: "test", description: "" }],
 		entity: [1, 2, 3, 4].map((id) => ({
 			entityId: BigInt(id),
 			entityDefId: "test/item",
@@ -37,7 +37,7 @@ it.each([
 		...(status === "unavailable"
 			? {}
 			: {
-					visible_observed_container_coverage: [
+					observed_container_coverage: [
 						{
 							perceiverEntityId: 1n,
 							containerEntityId: 2n,
@@ -45,7 +45,7 @@ it.each([
 							complete: status !== "truncated",
 						},
 					],
-					visible_observed_container_content: disclosed
+					observed_container_content: disclosed
 						? [
 								{
 									perceiverEntityId: 1n,

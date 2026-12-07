@@ -195,7 +195,7 @@ describe("openSession — readerManifests forwarding (sk-dms.1)", () => {
 
 	it("forwards an in-place reader replacement to the owning SDK session", async () => {
 		const live = await openSession(binding, {});
-		const manifests = [{ requiredTables: ["visible_trace"] }] as const;
+		const manifests = [{ requiredTables: ["trace"] }] as const;
 
 		await live.replaceReaderManifests(manifests);
 
@@ -438,7 +438,7 @@ describe("openSession — ready/affordance-cache timeouts and onPhase (sk-jay0.6
 			const opened = openSession(binding, {});
 			await vi.advanceTimersByTimeAsync(120_000);
 			ready = true;
-			capturedOnUpdate?.("visible_manipulation_context");
+			capturedOnUpdate?.("manipulation_context");
 			const live = await opened;
 
 			expect(live.actorId).toBe("hero-1");

@@ -151,13 +151,13 @@ function probeTables(presenceOnly = false) {
 			{ actorId: 2n, currentBody: 20n, name: "DM presence", createdAtTick: 2n },
 			{ actorId: 3n, currentBody: 30n, name: "Other presence", createdAtTick: 2n },
 		]),
-		visible_actor_identity: table([
+		actor_identity: table([
 			{ key: "presence", actorId: 2n, identity: "alice", role: "presence", boundAtTick: 99n },
 			...(presenceOnly
 				? []
 				: [{ key: "hero", actorId: 1n, identity: "alice", role: "primary", boundAtTick: 1n }]),
 		]),
-		visible_capability: table([
+		capability: table([
 			{
 				entityId: 10n,
 				capabilityId: "hero/walk",
@@ -183,8 +183,8 @@ function probeTables(presenceOnly = false) {
 				elevationClass: "internal",
 			},
 		]),
-		visible_entity_tag: table([]),
-		visible_entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
+		entity_tag: table([]),
+		entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
 		world_time: table([{ tick: 100n }]),
 	};
 }

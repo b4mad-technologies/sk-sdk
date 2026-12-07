@@ -40,16 +40,16 @@ const FFMPEG_AVAILABLE = hasFfmpeg();
 // admit only what this caller may see — `town/inn` + `town/road` and the edge
 // between them. An unseen `town/dungeon` (and any edge into it) never appears
 // in the view rows at all; the client no longer filters against
-// `visible_observer_place_knowledge`.
+// `observer_place_knowledge`.
 function fogOfWarDb() {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 5n }],
-		visible_place_graph_definition: [
+		place_graph_definition: [
 			{ placeGraphId: "town", description: "A small town.", scale: 1 },
 		],
-		visible_place_node: [
+		place_node: [
 			{
 				nodeId: "town/inn",
 				placeGraphId: "town",
@@ -71,7 +71,7 @@ function fogOfWarDb() {
 				posPresent: true,
 			},
 		],
-		visible_place_edge: [
+		place_edge: [
 			{ edgeId: 1n, placeGraphId: "town", fromNodeId: "town/inn", toNodeId: "town/road" },
 		],
 	});
@@ -102,12 +102,12 @@ describe("spellkave_map (fog-of-war)", () => {
 
 	it("returns an empty map when the module admitted no place rows", async () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
-			visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-			visible_place_node: [],
-			visible_place_edge: [],
+			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+			place_node: [],
+			place_edge: [],
 		});
 		const context = { db, act: { actorId: "1" } };
 		const result = await createMapTool(context).execute("t2", { graph: "town" });
@@ -124,21 +124,21 @@ describe("spellkave_map (fog-of-war)", () => {
 	// topology (session-grid composition still needs actorId for roster/grid).
 	it("draws the module-admitted topology for a manifest-key actorId", async () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{
 					manifestKey: "kavemouth:kavemouth/adventure/hero_1",
 					bundleId: "kavemouth",
 					entityId: 7n,
 				},
 			],
-			visible_place_graph_definition: [
+			place_graph_definition: [
 				{ placeGraphId: "town", description: "A small town.", scale: 1 },
 			],
-			visible_place_node: [
+			place_node: [
 				{
 					nodeId: "town/inn",
 					placeGraphId: "town",
@@ -160,7 +160,7 @@ describe("spellkave_map (fog-of-war)", () => {
 					posPresent: true,
 				},
 			],
-			visible_place_edge: [
+			place_edge: [
 				{ edgeId: 1n, placeGraphId: "town", fromNodeId: "town/inn", toNodeId: "town/road" },
 			],
 		});
@@ -182,14 +182,14 @@ describe("spellkave_map (fog-of-war)", () => {
 	// observer's nodes. Fixture the empty admitted set and pin no leak.
 	it("must never leak 'dungeon' when the module did not admit it", async () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
 			// Empty admitted geometry for this caller — another observer's dungeon
 			// is not on this connection's wire.
-			visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-			visible_place_node: [],
-			visible_place_edge: [],
+			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+			place_node: [],
+			place_edge: [],
 		});
 		const context = { db, act: { actorId: "1" } };
 		const result = await createMapTool(context).execute("t3", { graph: "town" });
@@ -213,13 +213,13 @@ function cryptGridFixture(knownExtra: string[] = []) {
 	const known = ["dungeon/crypt/center", "dungeon/crypt/altar", ...gridCellIds, ...knownExtra];
 	return {
 		world_time: [{ tick: 5n }],
-		visible_observer_place_knowledge: known.map((knownNodeId, i) => ({
+		observer_place_knowledge: known.map((knownNodeId, i) => ({
 			knowledgeId: BigInt(i + 1),
 			observerEntityId: 1n,
 			knownNodeId,
 			learnedAtTick: 1n,
 		})),
-		visible_place_graph_definition: [
+		place_graph_definition: [
 			{
 				placeGraphId: "dungeon/crypt",
 				displayName: "Crypt",
@@ -238,7 +238,7 @@ function cryptGridFixture(knownExtra: string[] = []) {
 				isEphemeralInstance: true,
 			},
 		],
-		visible_place_node: [
+		place_node: [
 			{
 				nodeId: "dungeon/crypt/center",
 				placeGraphId: "dungeon/crypt",
@@ -278,7 +278,7 @@ function cryptGridFixture(knownExtra: string[] = []) {
 				})),
 			),
 		],
-		visible_place_edge: [
+		place_edge: [
 			{
 				edgeId: 1n,
 				placeGraphId: "dungeon/crypt",
@@ -295,12 +295,12 @@ function cryptGridFixture(knownExtra: string[] = []) {
 describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 	function floorFixture(elevation = -3) {
 		const fixture = cryptGridFixture();
-		for (const node of fixture.visible_place_node) {
+		for (const node of fixture.place_node) {
 			if (node.placeGraphId === "dungeon/crypt") node.poseElevation = elevation;
 		}
-		const anchor = fixture.visible_place_node[0];
+		const anchor = fixture.place_node[0];
 		if (anchor === undefined) throw new Error("Missing fixture anchor");
-		fixture.visible_place_node.push({
+		fixture.place_node.push({
 			...anchor,
 			nodeId: "dungeon/crypt/upper",
 			localId: "upper",
@@ -316,7 +316,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 				{ sessionId: 9n, actorId: "1", ordinal: 0 },
 				{ sessionId: 9n, actorId: "2", ordinal: 1 },
 			],
-			visible_actor_spatial_location: [
+			actor_spatial_location: [
 				{ entityId: 1n, placeNodeId: "session_grid_9/c_0_0" },
 				{ entityId: 2n, placeNodeId: "session_grid_9/c_1_0" },
 			],
@@ -381,7 +381,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 
 	it("keeps the grid's own floor when the anchor is not admitted", async () => {
 		const fixture = floorFixture();
-		fixture.visible_place_node = fixture.visible_place_node.filter(
+		fixture.place_node = fixture.place_node.filter(
 			(node) => node.nodeId !== "dungeon/crypt/center",
 		);
 		const details = detailsOf(await createMapTool(context(fixture)).execute("missing-anchor", {}));
@@ -444,16 +444,16 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 			[0, 1, 2].map((x) => `session_grid_9/c_${x}_${y}`),
 		);
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
-			visible_observer_place_knowledge: gridCellIds.map((knownNodeId, i) => ({
+			observer_place_knowledge: gridCellIds.map((knownNodeId, i) => ({
 				knowledgeId: BigInt(i + 1),
 				observerEntityId: 1n,
 				knownNodeId,
 				learnedAtTick: 1n,
 			})),
-			visible_place_graph_definition: [
+			place_graph_definition: [
 				{ placeGraphId: "dungeon/crypt", substrateId: "indoor", scale: 5 },
 				{
 					placeGraphId: "session_grid_9",
@@ -464,7 +464,7 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 					isEphemeralInstance: true,
 				},
 			],
-			visible_place_node: [0, 1, 2].flatMap((y) =>
+			place_node: [0, 1, 2].flatMap((y) =>
 				[0, 1, 2].map((x) => ({
 					nodeId: `session_grid_9/c_${x}_${y}`,
 					placeGraphId: "session_grid_9",
@@ -475,7 +475,7 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 					posPresent: true,
 				})),
 			),
-			visible_place_edge: [],
+			place_edge: [],
 		});
 		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("grid3", {
 			graph: "session_grid_9",
@@ -498,8 +498,8 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 	 * session for entity 1, on top of the D-2 crypt/grid fixture. */
 	function cryptGridDbInSession(sessionId = 9n) {
 		return snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
 			session: [
 				{
@@ -595,17 +595,17 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 
 	function jpegModeDb(assetPath: string) {
 		return snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
-			visible_observer_place_knowledge: [
+			observer_place_knowledge: [
 				{ knowledgeId: 1n, observerEntityId: 1n, knownNodeId: "town/inn", learnedAtTick: 1n },
 				{ knowledgeId: 2n, observerEntityId: 1n, knownNodeId: "town/road", learnedAtTick: 2n },
 			],
-			visible_place_graph_definition: [
+			place_graph_definition: [
 				{ placeGraphId: "town", description: "A small town.", scale: 1 },
 			],
-			visible_place_node: [
+			place_node: [
 				{
 					nodeId: "town/inn",
 					placeGraphId: "town",
@@ -627,10 +627,10 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 					posPresent: true,
 				},
 			],
-			visible_place_edge: [
+			place_edge: [
 				{ edgeId: 1n, placeGraphId: "town", fromNodeId: "town/inn", toNodeId: "town/road" },
 			],
-			visible_map_layer: mapLayerRows(assetPath),
+			map_layer: mapLayerRows(assetPath),
 		});
 	}
 
@@ -786,16 +786,16 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 			writeFileSync(assetPath, Buffer.from(TINY_PNG_BASE64, "base64"));
 			try {
 				const oneNodeDb = snapshotDbFromFixture({
-					visible_entity_tag: [],
-					visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+					entity_tag: [],
+					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					world_time: [{ tick: 5n }],
-					visible_observer_place_knowledge: [
+					observer_place_knowledge: [
 						{ knowledgeId: 1n, observerEntityId: 1n, knownNodeId: "town/inn", learnedAtTick: 1n },
 					],
-					visible_place_graph_definition: [
+					place_graph_definition: [
 						{ placeGraphId: "town", description: "A small town.", scale: 1 },
 					],
-					visible_place_node: [
+					place_node: [
 						{
 							nodeId: "town/inn",
 							placeGraphId: "town",
@@ -807,8 +807,8 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 							posPresent: true,
 						},
 					],
-					visible_place_edge: [],
-					visible_map_layer: mapLayerRows(assetPath),
+					place_edge: [],
+					map_layer: mapLayerRows(assetPath),
 				});
 				const params = {
 					output_type: "jpg" as const,
@@ -908,16 +908,16 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 				);
 				const known = ["dungeon/crypt/center", ...gridCellIds];
 				const db = snapshotDbFromFixture({
-					visible_entity_tag: [],
-					visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+					entity_tag: [],
+					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					world_time: [{ tick: 5n }],
-					visible_observer_place_knowledge: known.map((knownNodeId, i) => ({
+					observer_place_knowledge: known.map((knownNodeId, i) => ({
 						knowledgeId: BigInt(i + 1),
 						observerEntityId: 1n,
 						knownNodeId,
 						learnedAtTick: 1n,
 					})),
-					visible_place_graph_definition: [
+					place_graph_definition: [
 						{ placeGraphId: "dungeon/crypt", substrateId: "indoor", scale: 5 },
 						{
 							placeGraphId: "session_grid_9",
@@ -928,7 +928,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 							isEphemeralInstance: true,
 						},
 					],
-					visible_place_node: [
+					place_node: [
 						{
 							nodeId: "dungeon/crypt/center",
 							placeGraphId: "dungeon/crypt",
@@ -950,8 +950,8 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 							})),
 						),
 					],
-					visible_place_edge: [],
-					visible_map_layer: mapLayerRows(assetPath).map((row) => ({
+					place_edge: [],
+					map_layer: mapLayerRows(assetPath).map((row) => ({
 						...row,
 						mapLayerId: "crypt/backdrop",
 						placeGraphId: "dungeon/crypt",
@@ -1013,17 +1013,17 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 describe("spellkave_map (output_type selectivity)", () => {
 	function singleGraphDb() {
 		return snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
-			visible_observer_place_knowledge: [
+			observer_place_knowledge: [
 				{ knowledgeId: 1n, observerEntityId: 1n, knownNodeId: "town/inn", learnedAtTick: 1n },
 				{ knowledgeId: 2n, observerEntityId: 1n, knownNodeId: "town/road", learnedAtTick: 2n },
 			],
-			visible_place_graph_definition: [
+			place_graph_definition: [
 				{ placeGraphId: "town", description: "A small town.", scale: 1 },
 			],
-			visible_place_node: [
+			place_node: [
 				{
 					nodeId: "town/inn",
 					placeGraphId: "town",
@@ -1043,7 +1043,7 @@ describe("spellkave_map (output_type selectivity)", () => {
 					posPresent: true,
 				},
 			],
-			visible_place_edge: [
+			place_edge: [
 				{ edgeId: 1n, placeGraphId: "town", fromNodeId: "town/inn", toNodeId: "town/road" },
 			],
 		});
@@ -1119,8 +1119,8 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 	) {
 		const sessionId = 9n;
 		return snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
 			session: [{ sessionId, sessionDefId: "srd/combat", lifecycle: "active", currentActor: "1" }],
 			session_participant: participants.map((p) => ({
@@ -1128,7 +1128,7 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 				actorId: p.actorId,
 				ordinal: p.ordinal,
 			})),
-			visible_actor_spatial_location: locations.map((l) => ({
+			actor_spatial_location: locations.map((l) => ({
 				entityId: l.entityId,
 				placeNodeId: l.placeNodeId,
 			})),
@@ -1204,8 +1204,8 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 	) {
 		const sessionId = 9n;
 		return snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
 			session: [{ sessionId, sessionDefId: "srd/combat", lifecycle: "active", currentActor: "1" }],
 			session_participant: participants.map((p) => ({
@@ -1213,7 +1213,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 				actorId: p.actorId,
 				ordinal: p.ordinal,
 			})),
-			visible_actor_spatial_location: locations.map((l) => ({
+			actor_spatial_location: locations.map((l) => ({
 				entityId: l.entityId,
 				placeNodeId: l.placeNodeId,
 			})),

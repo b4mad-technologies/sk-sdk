@@ -35,8 +35,8 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -96,9 +96,9 @@ function baseFixture(): {
 	const db = makeDb({
 		world_time: [{ tick: 1n }],
 		directly_controlled_actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
-		visible_actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		owned_object_state: [hpRow],
 		resource_definition: [
 			{ resourceDefinitionId: "srd/hp", displayName: "Hit Points", valueKind: "int" },
@@ -113,15 +113,15 @@ function baseFixture(): {
 				quantity: 1n,
 			},
 		],
-		visible_entity_tag: [],
+		entity_tag: [],
 		visible_affordance: affordanceRows,
 		affordance_template: [
 			{ templateId: "test/attack", displayName: "Melee Attack", capabilityId: "" },
 			{ templateId: "test/bandage", displayName: "Bandage Wound", capabilityId: "" },
 			{ templateId: "test/walk/affordance", displayName: "Take road", capabilityId: "" },
 		],
-		visible_entity_containment: [],
-		visible_trace: [],
+		entity_containment: [],
+		trace: [],
 	});
 	return { db, affordanceRows, hpRow };
 }
@@ -258,13 +258,13 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		// act-observation.test.ts's "spellkave_move (rev+handle mode) reports the
 		// destination's authored node_description on a successful move".
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "tavern" }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_place_node: [
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: "tavern" }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			place_node: [
 				{ nodeId: "tavern", placeGraphId: "town", description: "", posPresent: false },
 				{
 					nodeId: "square",
@@ -273,8 +273,8 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 					posPresent: false,
 				},
 			],
-			visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-			visible_place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
+			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
 			visible_affordance: [
 				{
 					affordanceId: 70n,
@@ -351,21 +351,21 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		const heroLocationRow: Record<string, unknown> = { entityId: 1n, placeNodeId: "tavern" };
 		const companionLocationRow: Record<string, unknown> = { entityId: 22n, placeNodeId: "tavern" };
 		const db = snapshotDbFromFixture({
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
-			visible_actor_spatial_location: [
+			actor_spatial_location: [
 				heroLocationRow,
 				companionLocationRow,
 				{ entityId: 99n, placeNodeId: "square" },
 			],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
 			entity: [
 				{ entityId: 22n, name: "Old Companion", kind: "actor", quantity: 1n },
 				{ entityId: 99n, name: "Slime Scout", kind: "actor", quantity: 1n },
 			],
-			visible_entity_tag: [],
-			visible_place_node: [
+			entity_tag: [],
+			place_node: [
 				{ nodeId: "tavern", placeGraphId: "town", description: "", posPresent: false },
 				{
 					nodeId: "square",
@@ -374,8 +374,8 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 					posPresent: false,
 				},
 			],
-			visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-			visible_place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
+			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
 			visible_affordance: [
 				{
 					affordanceId: 70n,
@@ -394,8 +394,8 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 			affordance_template: [
 				{ templateId: "test/walk/affordance", displayName: "Take road", capabilityId: "" },
 			],
-			visible_entity_containment: [],
-			visible_trace: [],
+			entity_containment: [],
+			trace: [],
 		});
 		return { db, heroLocationRow, companionLocationRow };
 	}

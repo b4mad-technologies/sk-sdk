@@ -7,11 +7,11 @@ import { createCompanionWorldDeltaSource } from "../delta-tracker";
 describe("companion world-delta source affordance sample", () => {
 	const templateId = "srd/cast_acid_splash/affordance";
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 		world_time: [{ tick: 999n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		affordance_template: [
 			{
 				templateId,
@@ -23,7 +23,7 @@ describe("companion world-delta source affordance sample", () => {
 				priority: 0,
 			},
 		],
-		visible_manipulation_context: [
+		manipulation_context: [
 			{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 		],
 		action_definition: [
@@ -35,10 +35,10 @@ describe("companion world-delta source affordance sample", () => {
 			},
 		],
 		outcome_template: [{ outcomeTemplateId: "srd/cast/outcome", manipulationActionId: "srd/cast" }],
-		visible_manipulation_available_action: [
+		manipulation_available_action: [
 			{ perceiverEntityId: 1n, actionId: "srd/cast", templateIds: [templateId], nicheIds: [] },
 		],
-		visible_manipulation_observed_target: [
+		manipulation_observed_target: [
 			{
 				targetFactId: "target:1:entity:5",
 				perceiverEntityId: 1n,

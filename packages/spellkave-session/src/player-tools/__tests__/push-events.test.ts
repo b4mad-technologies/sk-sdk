@@ -18,8 +18,8 @@ const ACTOR_ID = "1";
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -65,25 +65,25 @@ function baseFixture(): {
 	const entityRows: Record<string, unknown>[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		session: sessionRows,
 		session_participant: participantRows,
-		visible_turn_state: turnStateRows,
-		visible_pending_resolution: reactionRows,
-		visible_pending_resolution_reactor: reactorRows,
-		visible_pending_stochastic_resolution: [],
-		visible_event_resource_delta: resourceDeltaRows,
-		visible_event_condition_delta: conditionDeltaRows,
+		turn_state: turnStateRows,
+		pending_resolution: reactionRows,
+		pending_resolution_reactor: reactorRows,
+		pending_stochastic_resolution: [],
+		event_resource_delta: resourceDeltaRows,
+		event_condition_delta: conditionDeltaRows,
 		visible_affordance: affordanceRows,
 		affordance_template: affordanceTemplateRows,
-		visible_manipulation_context: manipulationContextRows,
-		visible_manipulation_available_action: manipulationAvailableActionRows,
+		manipulation_context: manipulationContextRows,
+		manipulation_available_action: manipulationAvailableActionRows,
 		action_definition: actionDefinitionRows,
 		outcome_template: outcomeTemplateRows,
-		visible_trace: traceRows,
+		trace: traceRows,
 		entity: entityRows,
-		visible_entity_tag: [],
+		entity_tag: [],
 	});
 	return {
 		db,
@@ -139,7 +139,7 @@ function builderOver(db: SnapshotDb, options?: WorldEventBuilderOptions) {
 	);
 }
 
-/** `visible_trace`'s own row shape (`traces.ts`'s `toTraceRow` is the model,
+/** `trace`'s own row shape (`traces.ts`'s `toTraceRow` is the model,
  * `readers.test.ts`'s trace fixtures the precedent for the camelCase
  * accessor keys). Defaults to a `place_node`-anchored, text-carrying row —
  * the shape the `srd/speak-aloud`/`srd/speak-to-room` chains inscribe
@@ -960,7 +960,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		});
 
 		// sk-dms.17: the discriminator is structural (a NEW text-carrying row in
-		// the actor's own `visible_trace`), which also matches what the actor
+		// the actor's own `trace`), which also matches what the actor
 		// just said itself. The act's own result already echoes that back, and
 		// the 🌍 register is the world speaking, not the actor.
 		it("does not push the hearer's OWN utterance back as a world event", () => {

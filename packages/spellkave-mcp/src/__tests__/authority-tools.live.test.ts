@@ -128,7 +128,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			parts: rows(owner, "operator_manifest_applyset_part"),
 			exportHashes: rows(owner, "operator_manifest_applyset_export_hash"),
 			authoredEntities: rows(owner, "operator_manifest_authored_entity"),
-			bindings: rows(owner, "visible_role_binding"),
+			bindings: rows(owner, "role_binding"),
 			roles: rows(owner, "role_definition"),
 			roleAggregations: rows(owner, "role_aggregation"),
 		});
@@ -175,11 +175,11 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		await pauseTicks(owner);
 		await owner.subscribeReaders([
 			operatorScopeManifest("authority-mcp-publisher-baselines", [
-				"visible_role_binding",
+				"role_binding",
 				"role_definition",
 				"role_aggregation",
-				"visible_entity_tag",
-				"visible_actor_identity",
+				"entity_tag",
+				"actor_identity",
 				"operator_manifest_applyset",
 				"operator_manifest_applyset_part",
 				"operator_manifest_applyset_export_hash",
@@ -187,7 +187,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			]),
 		]);
 		expect(rows(owner, "operator_manifest_authored_entity").length).toBeGreaterThan(0);
-		expect(rows(owner, "visible_role_binding").length).toBeGreaterThan(0);
+		expect(rows(owner, "role_binding").length).toBeGreaterThan(0);
 		const catalog = parseWorldCatalog({
 			v: "player-world-catalog/v1",
 			worlds: [
@@ -225,8 +225,8 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		services.push(service);
 	}, 60_000);
 	it("AUTH-56-01 public guidance works for no-authority, presence-only author and hosted DM", async () => {
-		const before = json(rows(owner, "visible_role_binding"));
-		const identities = json(rows(owner, "visible_actor_identity"));
+		const before = json(rows(owner, "role_binding"));
+		const identities = json(rows(owner, "actor_identity"));
 		expect(before).toContain("WORLD-DOC-INJECTION");
 		const initialized = await request(outsider, "initialize", {
 			protocolVersion: "2025-11-25",
@@ -269,8 +269,8 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		expect(selected.result?.isError, json(selected)).not.toBe(true);
 		const denied = await tool(outsider, "spellkave_acting_context", {});
 		expect(denied.error || denied.result?.isError).toBeTruthy();
-		expect(json(rows(owner, "visible_role_binding"))).toBe(before);
-		expect(json(rows(owner, "visible_actor_identity"))).toBe(identities);
+		expect(json(rows(owner, "role_binding"))).toBe(before);
+		expect(json(rows(owner, "actor_identity"))).toBe(identities);
 		assertions.push({
 			scenario: "AUTH-56-01",
 			noAuthorityDocs: true,
@@ -285,7 +285,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		});
 	});
 	it("AUTH-56-02 planned story and refusal/recovery stay honest on the real caller route", async () => {
-		const before = json(rows(owner, "visible_role_binding"));
+		const before = json(rows(owner, "role_binding"));
 		const planned = await tool(outsider, DOCS_TOOL, {
 			doc: "hosted-authoring-guidance",
 			full: true,
@@ -305,7 +305,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		expect(recovered.result?.isError).not.toBe(true);
 		const path = await tool(outsider, DOCS_TOOL, { doc: "file:///private/world.toml" });
 		expect(path.result?.isError).toBe(true);
-		expect(json(rows(owner, "visible_role_binding"))).toBe(before);
+		expect(json(rows(owner, "role_binding"))).toBe(before);
 		assertions.push({
 			scenario: "AUTH-56-02",
 			plannedStoryNotVerified: true,
@@ -316,7 +316,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		});
 	});
 	it("published portable scenario guidance and evidence share identity for real callers", async () => {
-		const before = json(rows(owner, "visible_role_binding"));
+		const before = json(rows(owner, "role_binding"));
 		let revision: string | undefined;
 		for (const world of [outsider, author, other]) {
 			for (const id of [
@@ -338,7 +338,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 				} else expect(document.metadata.content_status).toBe("implemented");
 			}
 		}
-		expect(json(rows(owner, "visible_role_binding"))).toBe(before);
+		expect(json(rows(owner, "role_binding"))).toBe(before);
 		assertions.push({
 			publishedScenarioEvidence: true,
 			sameCorpusAcrossCallers: true,
@@ -374,7 +374,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		}
 		expect(publisherInventories()).toBe(before);
 		expect(
-			rows(owner, "visible_role_binding").some((row) => row.bindingId === `${b}/payload`),
+			rows(owner, "role_binding").some((row) => row.bindingId === `${b}/payload`),
 		).toBe(false);
 		expect(
 			rows(owner, "operator_manifest_applyset").some((row) => row.applyset === `${b}-payload`),
@@ -389,7 +389,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		});
 	});
 	it("AUTH-45-02 refuses server paths and unsafe input with no world mutation", async () => {
-		const before = json(rows(owner, "visible_role_binding"));
+		const before = json(rows(owner, "role_binding"));
 		const refused = await tool(author, "spellkave_applyset_apply", {
 			dir: "/gateway-private/manifest.toml",
 		});
@@ -399,7 +399,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			source: { root_path: "manifest.toml", root_toml: "x".repeat(1024 * 1024), fragments: [] },
 		});
 		expect(json(oversized)).toContain("source_too_large");
-		expect(json(rows(owner, "visible_role_binding"))).toBe(before);
+		expect(json(rows(owner, "role_binding"))).toBe(before);
 		const foreign = await tool(author, "spellkave_acting_context", { binding_id: `${b}/dm` });
 		expect(json(foreign)).toContain("acting_context_unavailable");
 		assertions.push({
@@ -417,7 +417,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			...PLAYER_TOOL_NAMES,
 			"spellkave_feedback",
 		]);
-		const before = json(rows(owner, "visible_entity_tag"));
+		const before = json(rows(owner, "entity_tag"));
 		const mixed = await tool(author, "spellkave_apply_manifest_delta", {
 			toml:
 				header +
@@ -425,10 +425,10 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 				`[[entity_tag]]\nbundle_id="core"\nentity_key="core/unknown-prospective"\ntag="must.not.land"\nsource="manifest"\n`,
 		});
 		expect(json(mixed)).toContain("unchecked_scoped_write");
-		expect(rows(owner, "visible_role_binding").some((row) => row.bindingId === `${b}/mixed`)).toBe(
+		expect(rows(owner, "role_binding").some((row) => row.bindingId === `${b}/mixed`)).toBe(
 			false,
 		);
-		expect(json(rows(owner, "visible_entity_tag"))).toBe(before);
+		expect(json(rows(owner, "entity_tag"))).toBe(before);
 		assertions.push({ playerGolden: true, mixedBindingStateRefused: true, noTagMutation: true });
 	});
 
@@ -470,7 +470,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		});
 		expect(publisherInventories()).toBe(before);
 		expect(
-			rows(owner, "visible_role_binding").some((row) => row.bindingId === `${b}/local-payload`),
+			rows(owner, "role_binding").some((row) => row.bindingId === `${b}/local-payload`),
 		).toBe(false);
 		expect(
 			rows(owner, "operator_manifest_applyset").some(
@@ -505,7 +505,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		await waitForEvent(
 			owner,
 			() =>
-				rows(owner, "visible_role_binding").some(
+				rows(owner, "role_binding").some(
 					(row) =>
 						row.bundleId === "" &&
 						row.roleId === "viewer" &&
@@ -517,7 +517,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		await waitForEvent(
 			owner,
 			() =>
-				rows(owner, "visible_role_binding").some(
+				rows(owner, "role_binding").some(
 					(row) =>
 						row.bundleId === "" &&
 						row.roleId === "dm" &&
@@ -526,7 +526,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 				),
 			"the exact-bind dm grant must reach the publisher's cache",
 		);
-		const beforeDenied = json(rows(owner, "visible_role_binding"));
+		const beforeDenied = json(rows(owner, "role_binding"));
 		const denied = await tool(binder, "spellkave_grant_role", {
 			role: "system-author",
 			subject: other.identity!,
@@ -534,7 +534,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			extent: b,
 		});
 		expect(details(denied)?.ok, json(denied)).toBe(false);
-		expect(json(rows(owner, "visible_role_binding"))).toBe(beforeDenied);
+		expect(json(rows(owner, "role_binding"))).toBe(beforeDenied);
 		const offered = (await request(binder, "tools/list")).result!.tools!.map((row) => row.name);
 		expect(offered).toContain("spellkave_grant_role");
 		expect(offered).not.toContain("spellkave_export");
@@ -588,7 +588,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		});
 	});
 	it("rehearses gateway-first rollback with stored seats and role bindings preserved", async () => {
-		const beforeBindings = json(rows(owner, "visible_role_binding"));
+		const beforeBindings = json(rows(owner, "role_binding"));
 		// ci-allow-start(raw-sql): independent publisher seat inventory before and after a legacy gateway projection, never caller execution.
 		const beforeSeats = json(await queryTestWorldRows(owner, "SELECT * FROM actor_identity"));
 		const rollback = createPlayerMcpHttpService({
@@ -608,7 +608,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 			rollback,
 		);
 		expect(orient.result?.isError, json(orient)).not.toBe(true);
-		expect(json(rows(owner, "visible_role_binding"))).toBe(beforeBindings);
+		expect(json(rows(owner, "role_binding"))).toBe(beforeBindings);
 		expect(json(await queryTestWorldRows(owner, "SELECT * FROM actor_identity"))).toBe(beforeSeats);
 		// ci-allow-end(raw-sql)
 		assertions.push({
@@ -653,7 +653,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		await waitForEvent(
 			owner,
 			() =>
-				rows(owner, "visible_role_binding").some(
+				rows(owner, "role_binding").some(
 					(row) => row.bindingId === `${b}/revoke-retained-viewer`,
 				),
 			"paused revoke setup must retain its independent viewer binding",
@@ -664,7 +664,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		);
 		await waitForEvent(
 			owner,
-			() => !rows(owner, "visible_role_binding").some((row) => row.bindingId === `${b}/author`),
+			() => !rows(owner, "role_binding").some((row) => row.bindingId === `${b}/author`),
 			"paused revoke must remove selected binding",
 		);
 		const selected = await tool(author, "spellkave_acting_context", { binding_id: `${b}/author` });

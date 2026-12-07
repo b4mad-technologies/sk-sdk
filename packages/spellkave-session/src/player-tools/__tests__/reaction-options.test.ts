@@ -8,14 +8,14 @@ const ACTOR_ID = asEntityRef("1");
 
 function fixture(includeSecond = true): SnapshotDb {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 		],
-		visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "arena" }],
-		visible_pending_resolution: [
+		actor_spatial_location: [{ entityId: 1n, placeNodeId: "arena" }],
+		pending_resolution: [
 			{
 				pendingId: 7n,
 				originatingActionId: "core/shield",
@@ -45,7 +45,7 @@ function fixture(includeSecond = true): SnapshotDb {
 					]
 				: []),
 		],
-		visible_pending_resolution_reactor: [
+		pending_resolution_reactor: [
 			{
 				rowId: 1n,
 				pendingId: 7n,
@@ -326,15 +326,15 @@ describe("queryable reaction tools", () => {
 describe("reaction listing faction disclosure", () => {
 	it("does not disclose entity_tag without a visible affordance on the target", async () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 			],
-			visible_entity_tag: [
+			entity_tag: [
 				{ key: "k1", entityId: 2n, tag: "srd.faction.monsters", bundleId: "srd" },
 			],
-			visible_pending_resolution: [
+			pending_resolution: [
 				{
 					pendingId: 7n,
 					originatingActionId: "srd/attack/opportunity-attack",
@@ -348,7 +348,7 @@ describe("reaction listing faction disclosure", () => {
 					bundleId: "srd",
 				},
 			],
-			visible_pending_resolution_reactor: [
+			pending_resolution_reactor: [
 				{
 					rowId: 1n,
 					pendingId: 7n,
@@ -370,23 +370,23 @@ describe("reaction listing faction disclosure", () => {
 
 	it("copies faction only when this perceiver already has a disclosed factored target", async () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 			],
 			world_time: [{ tick: 10n }],
-			visible_entity_tag: [
+			entity_tag: [
 				{ key: "k1", entityId: 2n, tag: "srd.faction.monsters", bundleId: "srd" },
 			],
-			visible_manipulation_observed_target: [
+			manipulation_observed_target: [
 				{
 					targetFactId: "target:1:entity:2",
 					perceiverEntityId: 1n,
 					targetRef: { tag: "Entity", value: 2n },
 				},
 			],
-			visible_pending_resolution: [
+			pending_resolution: [
 				{
 					pendingId: 7n,
 					originatingActionId: "srd/attack/opportunity-attack",
@@ -400,7 +400,7 @@ describe("reaction listing faction disclosure", () => {
 					bundleId: "srd",
 				},
 			],
-			visible_pending_resolution_reactor: [
+			pending_resolution_reactor: [
 				{
 					rowId: 1n,
 					pendingId: 7n,
@@ -422,12 +422,12 @@ describe("reaction listing faction disclosure", () => {
 
 	it("does not disclose faction when world_time is unavailable (same as readAffordances)", async () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 			],
-			visible_entity_tag: [
+			entity_tag: [
 				{ key: "k1", entityId: 2n, tag: "srd.faction.monsters", bundleId: "srd" },
 			],
 			visible_affordance: [
@@ -440,7 +440,7 @@ describe("reaction listing faction disclosure", () => {
 					actionId: "srd/attack/melee",
 				},
 			],
-			visible_pending_resolution: [
+			pending_resolution: [
 				{
 					pendingId: 7n,
 					originatingActionId: "srd/attack/opportunity-attack",
@@ -454,7 +454,7 @@ describe("reaction listing faction disclosure", () => {
 					bundleId: "srd",
 				},
 			],
-			visible_pending_resolution_reactor: [
+			pending_resolution_reactor: [
 				{
 					rowId: 1n,
 					pendingId: 7n,

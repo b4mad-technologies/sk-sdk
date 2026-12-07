@@ -780,11 +780,7 @@ function installTickEstimatorHook(conn: DbConnection, estimator: TickIntervalEst
  */
 function installProvenanceBufferHook(conn: DbConnection, buffer: ProvenanceRingBuffer): void {
 	const db = conn.db as unknown as Record<string, TableHandle | undefined>;
-	const handle =
-		db.evaluationProvenance ??
-		db.evaluation_provenance ??
-		db.evaluationProvenance ??
-		db.evaluation_provenance;
+	const handle = db.evaluationProvenance ?? db.evaluation_provenance;
 	if (!handle) return;
 
 	handle.onInsert?.(() => {

@@ -35,12 +35,12 @@ function fixture() {
 			isActive: true,
 			db: {
 				worldTime: rows([{ tick: 5n }]),
-				visibleActorIdentity: rows(identities),
+				actorIdentity: rows(identities),
 				actor: rows(
 					[1, 2, 3, 4].map((id) => ({ actorId: BigInt(id), currentBody: BigInt(id * 10) })),
 				),
-				visibleRoleBinding: rows(bindings),
-				visibleCapability: rows(grants),
+				roleBinding: rows(bindings),
+				capability: rows(grants),
 				roleDefinition: rows([{ roleId: "custom", capabilityIds: ["frontier.edit_weather"] }]),
 				roleAggregation: rows([]),
 			},
@@ -86,7 +86,7 @@ describe("caller-owned acting context", () => {
 		expect(boundTo40.resolve()).toMatchObject({ kind: "character", bodyId: "40" });
 		expect(boundTo40.read().filter((choice) => choice.kind === "character")).toHaveLength(1);
 		// The advertised tool authority does not union the other hero either.
-		const grants40 = readLiveRows(session.conn, "visibleCapability") as { entityId: bigint }[];
+		const grants40 = readLiveRows(session.conn, "capability") as { entityId: bigint }[];
 		expect(grants40.some((grant) => grant.entityId === 40n)).toBe(true);
 		const unbound = callerToolAuthority(session);
 		const bound = callerToolAuthority(session, "10");

@@ -133,13 +133,13 @@ export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsO
 	for (const row of rowsOf(db, "operatorManifestAuthoredEntity")) {
 		if (sameId(field(row, "entityId", "entity_id"), entityId)) {
 			rows.push({
-				table: "visible_manifest_authored_entity",
+				table: "manifest_authored_entity",
 				key: idOf(field(row, "manifestKey", "manifest_key")),
 			});
 		}
 	}
 
-	for (const row of rowsOf(db, "entityLocation")) {
+	for (const row of rowsOf(db, "rawEntityLocation")) {
 		if (sameId(field(row, "entityId", "entity_id"), entityId)) {
 			rows.push({
 				table: "entity_location",
@@ -151,7 +151,7 @@ export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsO
 	const authoredById = authoredMapFromDb(db);
 	const authoredKey = (id: string): string => authoredById.get(id)?.key ?? id;
 
-	for (const row of rowsOf(db, "entityContainment")) {
+	for (const row of rowsOf(db, "rawEntityContainment")) {
 		const content = idOf(field(row, "entityId", "entity_id"));
 		const container = idOf(field(row, "containerId", "container_id"));
 		if (content === entityId) {
@@ -171,7 +171,7 @@ export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsO
 		}
 	}
 
-	for (const row of rowsOf(db, "objectState")) {
+	for (const row of rowsOf(db, "rawObjectState")) {
 		if (sameId(field(row, "targetId", "target_id"), entityId)) {
 			rows.push({
 				table: "object_state",
@@ -180,7 +180,7 @@ export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsO
 		}
 	}
 
-	for (const row of rowsOf(db, "capability")) {
+	for (const row of rowsOf(db, "rawCapability")) {
 		if (sameId(field(row, "entityId", "entity_id"), entityId)) {
 			rows.push({
 				table: "capability",
@@ -195,14 +195,14 @@ export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsO
 			actorIds.add(idOf(field(row, "actorId", "actor_id")));
 		}
 	}
-	for (const row of rowsOf(db, "actorIdentity")) {
+	for (const row of rowsOf(db, "rawActorIdentity")) {
 		const actorId = idOf(field(row, "actorId", "actor_id"));
 		if (actorIds.has(actorId)) {
 			rows.push({ table: "actor_identity", key: identityHex(field(row, "identity")) });
 		}
 	}
 
-	for (const row of rowsOf(db, "actorSpatialLocation")) {
+	for (const row of rowsOf(db, "rawActorSpatialLocation")) {
 		if (sameId(field(row, "entityId", "entity_id"), entityId)) {
 			rows.push({
 				table: "actor_spatial_location",
@@ -211,7 +211,7 @@ export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsO
 		}
 	}
 
-	for (const row of rowsOf(db, "entityEquipmentSlot")) {
+	for (const row of rowsOf(db, "rawEntityEquipmentSlot")) {
 		const wearer = idOf(field(row, "entityId", "entity_id"));
 		const item = idOf(field(row, "equippedEntityId", "equipped_entity_id"));
 		const slot = idOf(field(row, "slotId", "slot_id"));
@@ -225,7 +225,7 @@ export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsO
 		}
 	}
 
-	for (const row of rowsOf(db, "targetCondition")) {
+	for (const row of rowsOf(db, "rawTargetCondition")) {
 		if (
 			sameId(field(row, "targetId", "target_id"), entityId) ||
 			sameId(field(row, "targetBodyEntityId", "target_body_entity_id"), entityId)
@@ -360,7 +360,7 @@ export function classifyWorldAdded(args: {
 	const added: WorldAddedRow[] = [];
 	for (const row of args.collected.rows) {
 		if (row.table.startsWith("entityDefinitionInitial")) continue;
-		if (row.table === "entity" || row.table === "visible_manifest_authored_entity") continue;
+		if (row.table === "entity" || row.table === "manifest_authored_entity") continue;
 		// Place/position: the builder's reconstructed-hash live field owns these.
 		if (row.table === "entity_location" || row.table === "actor_spatial_location") continue;
 		const token = `${row.table}:${row.key}`;
@@ -537,7 +537,7 @@ export function collectLivePlaces(db: SnapshotLike): LivePlace[] {
 	const authoredKey = (id: string): string => authoredById.get(id)?.key ?? id;
 	const located = new Set<string>();
 	const places: LivePlace[] = [];
-	for (const row of rowsOf(db, "entityLocation")) {
+	for (const row of rowsOf(db, "rawEntityLocation")) {
 		const id = idOf(field(row, "entityId", "entity_id"));
 		located.add(id);
 		places.push({
@@ -546,7 +546,7 @@ export function collectLivePlaces(db: SnapshotLike): LivePlace[] {
 			place_node_id: idOf(field(row, "placeNodeId", "place_node_id")),
 		});
 	}
-	for (const row of rowsOf(db, "entityContainment")) {
+	for (const row of rowsOf(db, "rawEntityContainment")) {
 		const content = idOf(field(row, "entityId", "entity_id"));
 		if (!located.has(content)) {
 			located.add(content);
@@ -559,7 +559,7 @@ export function collectLivePlaces(db: SnapshotLike): LivePlace[] {
 			places.push({ kind: "entities", key: authored.key, place_node_id: "" });
 		}
 	}
-	for (const row of rowsOf(db, "actorSpatialLocation")) {
+	for (const row of rowsOf(db, "rawActorSpatialLocation")) {
 		const id = idOf(field(row, "entityId", "entity_id"));
 		places.push({
 			kind: "actor_spatial_locations",

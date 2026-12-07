@@ -194,7 +194,7 @@ describe("createLiveAuthorTarget", () => {
 		const target = createLiveAuthorTarget({
 			db: () =>
 				fakeDb({
-					visible_role_binding: [
+					role_binding: [
 						{
 							bindingId: "house/dm",
 							bundleId: "house",
@@ -315,7 +315,7 @@ describe("createLiveAuthorTarget", () => {
 	it("resolveRef resolves a bounded row kind against the live table, false for anything else", () => {
 		const db = fakeDb({
 			entity_definition: [{ entityDefId: "srd/monster/goblin", bundleId: "srd" }],
-			visible_place_node: [{ nodeId: "core/village/green", bundleId: "core" }],
+			place_node: [{ nodeId: "core/village/green", bundleId: "core" }],
 		});
 		const target = createLiveAuthorTarget({ db: () => db });
 		expect(target.kind).toBe("live");
@@ -354,10 +354,10 @@ describe("createLiveAuthorTarget", () => {
 		expect(target.lookup("entity_definitions")).toEqual([]);
 	});
 
-	it("lookup joins id-keyed live actors onto entity_key via visible_manifest_authored_entity (sk-awlo.8)", () => {
+	it("lookup joins id-keyed live actors onto entity_key via manifest_authored_entity (sk-awlo.8)", () => {
 		const db = fakeDb({
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{
 					manifestKey: "adv:adv/hero_1",
 					bundleId: "adv",
@@ -373,7 +373,7 @@ describe("createLiveAuthorTarget", () => {
 				{ entityId: 2n, entityDefId: "srd/creature/scout", name: "Hero", kind: "player" },
 				{ entityId: 3n, entityDefId: "srd/weapon/longsword", name: "Sword", kind: "item" },
 			],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "gatekeeper/root" }],
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: "gatekeeper/root" }],
 		});
 		const target = createLiveAuthorTarget({ db: () => db });
 		const rows = target.lookup("actor_spatial_locations");

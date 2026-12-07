@@ -51,16 +51,16 @@ function transport() {
 			ready: Promise.resolve(),
 			conn: {
 				db: {
-					visible_actor_identity: {
+					actor_identity: {
 						iter: () => caller.bindings.map((row) => ({ ...row, role: caller.role })),
 					},
 					actor: table([
 						{ actorId: 1n, currentBody: 10n },
 						{ actorId: 2n, currentBody: 20n },
 					]),
-					visible_capability: table([]),
-					visible_entity_tag: table([]),
-					visible_entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
+					capability: table([]),
+					entity_tag: table([]),
+					entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
 					world_time: table([{ tick: 1n }]),
 				},
 			},
@@ -152,14 +152,14 @@ describe("retained caller-scoped routing connections", () => {
 				"world_time",
 				"directly_controlled_actor_spatial_location",
 				"actor",
-				"visible_actor_identity",
+				"actor_identity",
 			]);
 			const tables = subscribeSetForSurface({ tables: [] }, args.readerManifests);
-			expect(tables).not.toContain("visible_manipulation_context");
-			expect(tables).not.toContain("visible_world_event");
-			expect(tables).not.toContain("visible_manifest_authored_entity");
+			expect(tables).not.toContain("manipulation_context");
+			expect(tables).not.toContain("world_event");
+			expect(tables).not.toContain("manifest_authored_entity");
 			const db = readLiveSnapshot(required(host.connections[0]).session.conn);
-			Object.defineProperty(db, "visible_capability", {
+			Object.defineProperty(db, "capability", {
 				get() {
 					throw new Error("routing must not scan a wide capability cache");
 				},

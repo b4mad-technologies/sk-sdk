@@ -4962,7 +4962,7 @@ function withWorldDeltas<T extends PlayerExecutionTool<TSchema, unknown>>(
 // status`'s own roster (captured while the session is still active — the
 // closed session's row is gone by the time absence is observable, so there is
 // nothing left server-side to read a "reason" off), plus each once-rostered
-// participant's own `visible_target_condition` (the SAME channel the U1
+// participant's own `target_condition` (the SAME channel the U1
 // `target_conditions` field above reads, `observable: true` per condition).
 // No new epistemic disclosure: a defeated participant's `condition/dead` was
 // already visible to a co-located actor before this decorator existed — this

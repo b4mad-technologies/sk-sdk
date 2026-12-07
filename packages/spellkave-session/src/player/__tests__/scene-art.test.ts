@@ -4,15 +4,15 @@ import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
 it("carries a visible subject's public image in the scene list without revealing remote art", async () => {
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
-		visible_actor_spatial_location: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		actor_spatial_location: [
 			{ entityId: 1n, placeNodeId: "station" },
 			{ entityId: 2n, placeNodeId: "station" },
 		],
-		visible_place_node: [
+		place_node: [
 			{
 				nodeId: "station",
 				placeGraphId: "orbit",
@@ -21,7 +21,7 @@ it("carries a visible subject's public image in the scene list without revealing
 				posPresent: false,
 			},
 		],
-		visible_place_graph_definition: [{ placeGraphId: "orbit", description: "" }],
+		place_graph_definition: [{ placeGraphId: "orbit", description: "" }],
 		entity: [1, 2, 3].map((id) => ({
 			entityId: BigInt(id),
 			entityDefId: "crew",

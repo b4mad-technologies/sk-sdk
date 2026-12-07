@@ -11,12 +11,12 @@ describe("PLAYER direct sensing", () => {
 		}));
 		const map = createPlayerFacingToolMap({
 			db: snapshotDbFromFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 				entity: [{ entityId: 1n, name: "Observer" }],
-				visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "inn/bar" }],
-				visible_spatial_niche_attachment: [{ nicheId: "place:inn/bar", placeNodeId: "inn/bar" }],
-				visible_capability: [{ entityId: 1n, capabilityId: "demo/observe" }],
+				actor_spatial_location: [{ entityId: 1n, placeNodeId: "inn/bar" }],
+				spatial_niche_attachment: [{ nicheId: "place:inn/bar", placeNodeId: "inn/bar" }],
+				capability: [{ entityId: 1n, capabilityId: "demo/observe" }],
 				affordance_template: [
 					{
 						templateId: "demo/look",

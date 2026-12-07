@@ -65,8 +65,8 @@ describe("portable PLAYER and DM ownership", () => {
 	it("executes the former Node-gated PLAYER reads with browser defaults", async () => {
 		const context = {
 			db: admittedFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 				world_time: [{ tick: 1n }],
 			}),
 			act: { actorId: "actor:browser" },
@@ -90,11 +90,11 @@ describe("portable PLAYER and DM ownership", () => {
 	it("includes factored manipulation facts in a PLAYER perception without an affordance pair", async () => {
 		const context = {
 			db: admittedFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 				world_time: [{ tick: 1n }],
 				entity: [{ entityId: 1n, name: "Actor" }],
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 1n, schemaVersion: 1, revision: 3n, ready: true },
 				],
 				action_definition: [
@@ -103,7 +103,7 @@ describe("portable PLAYER and DM ownership", () => {
 				outcome_template: [
 					{ outcomeTemplateId: "author/open/outcome", manipulationActionId: "author/open" },
 				],
-				visible_manipulation_available_action: [
+				manipulation_available_action: [
 					{
 						perceiverEntityId: 1n,
 						actionId: "author/open",
@@ -111,7 +111,7 @@ describe("portable PLAYER and DM ownership", () => {
 						nicheIds: [],
 					},
 				],
-				visible_manipulation_observed_target: [
+				manipulation_observed_target: [
 					{
 						targetFactId: "target:1:item:2",
 						perceiverEntityId: 1n,
@@ -120,7 +120,7 @@ describe("portable PLAYER and DM ownership", () => {
 					},
 				],
 				// ADR-0142 D-6: an open dialogue prompt addressed to this actor.
-				visible_manipulation_prompt: [
+				manipulation_prompt: [
 					{
 						promptFactId: "prompt:1:101",
 						perceiverEntityId: 1n,
@@ -190,11 +190,11 @@ describe("portable PLAYER and DM ownership", () => {
 	it("carries published presentation facts (input schema, groups, description, definitionRef, templateIds) through a PLAYER perception's manipulation actions", async () => {
 		const context = {
 			db: admittedFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 				world_time: [{ tick: 1n }],
 				entity: [{ entityId: 1n, name: "Actor" }],
-				visible_manipulation_context: [
+				manipulation_context: [
 					{ perceiverEntityId: 1n, schemaVersion: 1, revision: 3n, ready: true },
 				],
 				action_definition: [
@@ -257,7 +257,7 @@ describe("portable PLAYER and DM ownership", () => {
 						payloadJson: JSON.stringify({ fields: [] }),
 					},
 				],
-				visible_manipulation_available_action: [
+				manipulation_available_action: [
 					{
 						perceiverEntityId: 1n,
 						actionId: "author/write",
@@ -271,7 +271,7 @@ describe("portable PLAYER and DM ownership", () => {
 						nicheIds: [],
 					},
 				],
-				visible_manipulation_observed_target: [],
+				manipulation_observed_target: [],
 			}),
 			act: { actorId: "1" },
 		} as SpellkaveToolContext;
@@ -305,8 +305,8 @@ describe("portable PLAYER and DM ownership", () => {
 	it("preserves an unresolved stable actor key", () => {
 		const context = {
 			db: admittedFixture({
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 				world_time: [{ tick: 1n }],
 			}),
 			act: { actorId: "kavemouth/adventure/npc/aldwin_1" },
@@ -317,8 +317,8 @@ describe("portable PLAYER and DM ownership", () => {
 
 function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 	return admittedFixtureSource({
-		visible_manifest_authored_entity: [],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		...parts,
 	});
 }

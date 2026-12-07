@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { createInventoryTool, createItemDetailTool } from "../tools";
 
 const db = snapshotDbFromFixture({
-	visible_entity_tag: [],
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	entity_tag: [],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	entity: [
 		{
 			entityId: 2n,
@@ -18,7 +18,7 @@ const db = snapshotDbFromFixture({
 		{ entityId: 3n, name: "Rope", entityDefId: "test/rope", kind: "item", quantity: 1n },
 		{ entityId: 4n, name: "Potion", entityDefId: "test/potion", kind: "item", quantity: 2n },
 	],
-	visible_entity_containment: [
+	entity_containment: [
 		{ entityId: 2n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 1n },
 		{ entityId: 3n, containerId: 2n, slotId: "", direction: "", insertedAtTick: 2n },
 		{ entityId: 4n, containerId: 1n, slotId: "belt", direction: "", insertedAtTick: 3n },
@@ -27,10 +27,10 @@ const db = snapshotDbFromFixture({
 const context = { db, act: { actorId: "1" } };
 
 const detailDb = snapshotDbFromFixture({
-	visible_entity_tag: [],
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	entity_tag: [],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	resource_definition: [
 		{ resourceDefinitionId: "srd/charges", description: "Remaining doses in this item." },
 	],
@@ -39,7 +39,7 @@ const detailDb = snapshotDbFromFixture({
 		{ entityId: 3n, name: "Healing Potion", entityDefId: "srd/potion", kind: "item", quantity: 2n },
 		{ entityId: 4n, name: "Torch", entityDefId: "srd/torch", kind: "item", quantity: 1n },
 	],
-	visible_entity_containment: [
+	entity_containment: [
 		{ entityId: 2n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 1n },
 		{ entityId: 3n, containerId: 1n, slotId: "belt", direction: "", insertedAtTick: 2n },
 		{ entityId: 4n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 3n },
@@ -52,7 +52,7 @@ const detailDb = snapshotDbFromFixture({
 			defaultCompatibilityPredicate: "",
 		},
 	],
-	visible_entity_equipment_slot: [
+	entity_equipment_slot: [
 		{ rowId: 1n, entityId: 1n, slotId: "srd/main_hand", equippedEntityId: 2n, equippedAtTick: 4n },
 	],
 	owned_object_state: [

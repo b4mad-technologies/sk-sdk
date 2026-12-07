@@ -238,7 +238,7 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 		}),
 	},
 	place_nodes: {
-		table: "visible_place_node",
+		table: "place_node",
 		// Full spatial projection so map_graph / preferred list can draw live nodes
 		// (pos_*, substrate, display_name) — thin id-only rows left the map empty.
 		toManifestRow: (live) => ({
@@ -260,7 +260,7 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 	},
 	// Edges for map_graph routes when reading live.
 	place_edges: {
-		table: "visible_place_edge",
+		table: "place_edge",
 		toManifestRow: (live) => ({
 			edge_key: live.edgeKey ?? live.edge_key,
 			bundle_id: live.bundleId ?? live.bundle_id,
@@ -271,7 +271,7 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 		}),
 	},
 	place_graphs: {
-		table: "visible_place_graph_definition",
+		table: "place_graph_definition",
 		toManifestRow: (live) => ({
 			place_graph_id: live.placeGraphId ?? live.place_graph_id,
 			bundle_id: live.bundleId ?? live.bundle_id,
@@ -377,7 +377,7 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 		}),
 	},
 	place_seals: {
-		table: "visible_place_seal",
+		table: "place_seal",
 		toManifestRow: (live) => ({
 			place_graph_id: live.placeGraphId ?? live.place_graph_id,
 			bundle_id: live.bundleId ?? live.bundle_id,
@@ -385,7 +385,7 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 		}),
 	},
 	role_bindings: {
-		table: "visible_role_binding",
+		table: "role_binding",
 		toManifestRow: (live) => ({
 			binding_id: live.bindingId ?? live.binding_id,
 			bundle_id: live.bundleId ?? live.bundle_id,
@@ -441,7 +441,7 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 	},
 	// `metadata_attachments` deliberately has NO entry here (ADR-0130 D-1):
 	// `metadata_attachment` is now a private table read through three views
-	// (`public_metadata_attachment`, `visible_metadata_attachment`,
+	// (`public_metadata_attachment`, `metadata_attachment`,
 	// `public_reference_metadata`) that share this row shape but have no
 	// single table name a LIVE_TABLE_ACCESSORS entry can point at —
 	// `lookupLiveMetadataAttachments` below unions all three and is
@@ -770,7 +770,7 @@ function lookupLiveActorSpatialLocations(
 	if (!publisher) {
 		const coverage = liveTableRows(
 			db,
-			"visible_manifest_authored_entity_coverage",
+			"manifest_authored_entity_coverage",
 			"actor_spatial_locations",
 		);
 		if (
@@ -782,11 +782,11 @@ function lookupLiveActorSpatialLocations(
 	}
 	const authored = liveTableRows(
 		db,
-		publisher ? "operator_manifest_authored_entity" : "visible_manifest_authored_entity",
+		publisher ? "operator_manifest_authored_entity" : "manifest_authored_entity",
 		"actor_spatial_locations",
 	);
 	const entities = liveTableRows(db, "entity", "actor_spatial_locations");
-	const visible = liveTableRowsOptional(db, "visible_actor_spatial_location");
+	const visible = liveTableRowsOptional(db, "actor_spatial_location");
 	const entityById = new Map<string, Record<string, unknown>>();
 	for (const row of entities) {
 		entityById.set(String(row.entityId ?? row.entity_id), row);
@@ -819,7 +819,7 @@ function lookupLiveActorSpatialLocations(
 
 /**
  * ADR-0130 D-6: a live target's `lookup("metadata_attachments", ...)` unions
- * `public_metadata_attachment`, `visible_metadata_attachment`, and
+ * `public_metadata_attachment`, `metadata_attachment`, and
  * `public_reference_metadata` — authors need reference rows
  * (`srd.advancement_grant`/`srd.advancement_choice`/`srd.spell_slot_grant`/
  * `srd.spellcasting_profile`/`srd.equipment_*`/`srd.background_origin_feat`,
@@ -839,7 +839,7 @@ function lookupLiveMetadataAttachments(
 	const out: ManifestRow[] = [];
 	for (const table of [
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
+		"metadata_attachment",
 		"public_reference_metadata",
 	]) {
 		for (const row of liveTableRowsOptional(db, table)) {
@@ -950,7 +950,7 @@ export function createLiveAuthorTarget(deps: LiveAuthorTargetDeps): AuthorTarget
 				.map(accessor.toManifestRow)
 				.filter((row) => filter?.bundle === undefined || row.bundle_id === filter.bundle);
 			if (rowKind === "place_seals") {
-				const breaks = liveTableRowsOptional(db, "visible_place_seal_break");
+				const breaks = liveTableRowsOptional(db, "place_seal_break");
 				for (const row of rows) {
 					const broken = breaks.find(
 						(b) => (b.placeGraphId ?? b.place_graph_id) === row.place_graph_id,

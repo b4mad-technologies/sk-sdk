@@ -11,8 +11,8 @@ import {
 
 function fixture({ empty = false, factored = true }: { empty?: boolean; factored?: boolean } = {}) {
 	const db = admittedFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 		world_time: [{ tick: 1n }],
 		entity: [
 			{ entityId: 1n, name: "Actor" },
@@ -25,7 +25,7 @@ function fixture({ empty = false, factored = true }: { empty?: boolean; factored
 		outcome_template: [
 			{ outcomeTemplateId: "test/strike/outcome", manipulationActionId: "test/strike" },
 		],
-		visible_manipulation_available_action: [
+		manipulation_available_action: [
 			{
 				perceiverEntityId: 1n,
 				actionId: "test/strike",
@@ -33,10 +33,10 @@ function fixture({ empty = false, factored = true }: { empty?: boolean; factored
 				nicheIds: [],
 			},
 		],
-		visible_manipulation_context: factored
+		manipulation_context: factored
 			? [{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true }]
 			: [],
-		visible_manipulation_observed_target: factored
+		manipulation_observed_target: factored
 			? [
 					{
 						targetFactId: "target:1:item:7",
@@ -52,7 +52,7 @@ function fixture({ empty = false, factored = true }: { empty?: boolean; factored
 					},
 				]
 			: [],
-		visible_manipulation_participant_context: factored
+		manipulation_participant_context: factored
 			? [
 					{
 						contextId: 7n,
@@ -62,7 +62,7 @@ function fixture({ empty = false, factored = true }: { empty?: boolean; factored
 					},
 				]
 			: [],
-		visible_manipulation_participant_binding:
+		manipulation_participant_binding:
 			!factored || empty
 				? []
 				: [{ rowId: 1n, contextId: 7n, roleId: "test/instrument", entityId: 9007199254740993n }],
@@ -181,8 +181,8 @@ describe("PLAYER participant dispatch", () => {
 
 function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 	return admittedFixtureSource({
-		visible_manifest_authored_entity: [],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		...parts,
 	});
 }

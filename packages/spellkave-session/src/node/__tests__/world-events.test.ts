@@ -97,8 +97,8 @@ function scriptedFeed(batches: WorldEvent[][]): SessionWorldEventFeed {
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -114,20 +114,20 @@ function baseFixture(): {
 	const resourceDeltaRows: Record<string, unknown>[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		session: [],
 		session_participant: [],
-		visible_turn_state: [],
-		visible_pending_resolution: [],
-		visible_pending_resolution_reactor: [],
-		visible_pending_stochastic_resolution: [],
-		visible_event_resource_delta: resourceDeltaRows,
+		turn_state: [],
+		pending_resolution: [],
+		pending_resolution_reactor: [],
+		pending_stochastic_resolution: [],
+		event_resource_delta: resourceDeltaRows,
 		visible_affordance: [],
 		affordance_template: [],
-		visible_trace: [],
+		trace: [],
 		entity: [],
-		visible_entity_tag: [],
+		entity_tag: [],
 	});
 	return { db, resourceDeltaRows };
 }
@@ -289,7 +289,7 @@ describe("world-event exactly-once failsafe (sk-0m4.75)", () => {
 	it("emits world_event_duplicate when one trace id is returned twice", () => {
 		const tracer = new FakeTracer();
 		const feed = createSessionWorldEventFeed({
-			db: () => makeDb({ visible_trace: [] }),
+			db: () => makeDb({ trace: [] }),
 			actorId: () => ACTOR_ID,
 			telemetry: tracer,
 			// First batch is consumed by construction-time priming.
@@ -309,7 +309,7 @@ describe("world-event exactly-once failsafe (sk-0m4.75)", () => {
 	it("emits world_event_unreported on orient for a new visible reportable trace", async () => {
 		const tracer = new FakeTracer();
 		const rows: Record<string, unknown>[] = [];
-		const db = makeDb({ visible_trace: rows });
+		const db = makeDb({ trace: rows });
 		const feed = createSessionWorldEventFeed({
 			db: () => db,
 			actorId: () => ACTOR_ID,
@@ -335,7 +335,7 @@ describe("world-event exactly-once failsafe (sk-0m4.75)", () => {
 	it("emits no failsafe event when a new visible trace is returned once", () => {
 		const tracer = new FakeTracer();
 		const rows: Record<string, unknown>[] = [];
-		const db = makeDb({ visible_trace: rows });
+		const db = makeDb({ trace: rows });
 		const feed = createSessionWorldEventFeed({
 			db: () => db,
 			actorId: () => ACTOR_ID,

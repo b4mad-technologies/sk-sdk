@@ -38,7 +38,7 @@ function session(supported = true) {
 			subscriptionBuilder: () => builder,
 			db: {
 				grant_inventory: { iter: () => [row] },
-				visible_role_binding: {
+				role_binding: {
 					iter: () => [
 						{
 							bindingId: "own",

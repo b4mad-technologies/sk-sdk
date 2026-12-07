@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createSelfStatesTool, createSelfSummaryTool } from "../tools";
 
 const db = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	condition_definition: [
 		{ conditionDefinitionId: "condition/0" },
 		{ conditionDefinitionId: "remote/secret" },
@@ -13,11 +13,11 @@ const db = snapshotDbFromFixture({
 		{ conditionDefinitionId: "remote/secret", description: "Remote condition explanation." },
 	],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "village" },
 		{ entityId: 2n, placeNodeId: "village" },
 	],
-	visible_target_condition: [4, 1, 5, 0, 3, 2]
+	target_condition: [4, 1, 5, 0, 3, 2]
 		.map((index) => ({
 			rowId: BigInt(index + 1),
 			targetKind: "entity",
@@ -38,13 +38,13 @@ const db = snapshotDbFromFixture({
 			stackCount: 1,
 			bundleId: "test",
 		}),
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	entity: [
 		{ entityId: 1n, entityDefId: "srd/hero", name: "Hero" },
 		{ entityId: 2n, entityDefId: "srd/companion", name: "Remote Companion" },
 	],
-	visible_entity_tag: [],
+	entity_tag: [],
 	entity_definition_tag: [
 		{
 			rowId: 1n,
@@ -176,7 +176,7 @@ const db = snapshotDbFromFixture({
 			description: "Perceive things.",
 		},
 	],
-	visible_capability: [
+	capability: [
 		{
 			rowId: 1n,
 			entityId: 1n,
@@ -193,7 +193,7 @@ const db = snapshotDbFromFixture({
 			bundleId: "srd",
 		},
 	],
-	visible_evaluation_provenance: [
+	evaluation_provenance: [
 		{
 			provenanceId: "eval:contested-check",
 			kind: { tag: "Affordance" },
@@ -222,7 +222,7 @@ const db = snapshotDbFromFixture({
 			bundleId: "srd",
 		},
 	],
-	visible_economy_channel_spend: [
+	economy_channel_spend: [
 		{
 			rowId: 1n,
 			actorId: 1n,
@@ -240,7 +240,7 @@ const db = snapshotDbFromFixture({
 		},
 	],
 	world_time: [{ tick: 1n }],
-	visible_economy_channel_budget: [
+	economy_channel_budget: [
 		{
 			actorId: 1n,
 			channelId: "core/action_class/primary",
@@ -281,7 +281,7 @@ const db = snapshotDbFromFixture({
 		},
 		{
 			// A remote body's spend event — must never leak into actor "1"'s
-			// listing. Unlike `visible_capability`/`visible_evaluation_provenance`
+			// listing. Unlike `capability`/`evaluation_provenance`
 			// above, `event_channel_spend` is NOT a server-scoped view (it is
 			// declared `public` directly — see `self_economy.ts`'s own doc
 			// comment, #2110): this exclusion is `readSelfEconomyChannelSpends`'s
@@ -671,12 +671,12 @@ describe("queryable self tools", () => {
 
 	describe("provenance_id query (Self evaluation rows carry the reason)", () => {
 		const evalDb = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_evaluation_provenance: [
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			evaluation_provenance: [
 				{
 					provenanceId: "eval:missed-roll",
 					kind: { tag: "Affordance" },

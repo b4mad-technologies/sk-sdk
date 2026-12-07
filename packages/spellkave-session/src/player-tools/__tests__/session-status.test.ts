@@ -19,8 +19,8 @@ describe("spellkave_session_status", () => {
 		}));
 		const tool = createSessionStatusTool({
 			db: makeDb({
-				visible_session: sessions,
-				visible_session_participant: sessions.map(({ sessionId }) => ({
+				session: sessions,
+				session_participant: sessions.map(({ sessionId }) => ({
 					sessionId,
 					actorId: sessionId === 1n ? "11" : "10",
 				})),
@@ -49,8 +49,8 @@ describe("spellkave_session_status", () => {
 	});
 	it("resolves an implicit authored actor alias and returns compact active-session status", async () => {
 		const db = makeDb({
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 10n },
 			],
 			session: [
@@ -101,8 +101,8 @@ describe("spellkave_session_status", () => {
 		}));
 		const result = await createSessionStatusTool({
 			db: makeDb({
-				visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-				visible_manifest_authored_entity: [],
+				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+				manifest_authored_entity: [],
 				session: [
 					{
 						sessionId: 9n,
@@ -125,8 +125,8 @@ describe("spellkave_session_status", () => {
 	it("bounds a detailed participant roster with explicit overflow metadata", async () => {
 		const tool = createSessionStatusTool({
 			db: makeDb({
-				visible_session: [{ sessionId: 9n, sessionDefId: "test/work", lifecycle: "active" }],
-				visible_session_participant: Array.from({ length: 14 }, (_, ordinal) => ({
+				session: [{ sessionId: 9n, sessionDefId: "test/work", lifecycle: "active" }],
+				session_participant: Array.from({ length: 14 }, (_, ordinal) => ({
 					sessionId: 9n,
 					actorId: String(ordinal + 1),
 					ordinal,
@@ -162,8 +162,8 @@ describe("spellkave_session_status", () => {
 	it("fails closed when the implicit authored alias is unresolved", async () => {
 		const result = await createSessionStatusTool({
 			db: makeDb({
-				visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-				visible_manifest_authored_entity: [],
+				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+				manifest_authored_entity: [],
 				session: [
 					{
 						sessionId: 7n,
@@ -195,7 +195,7 @@ describe("spellkave_session_status", () => {
 		// numeric ids, both empty session tables, so resolution success/failure is
 		// the only variable.
 		const result = await createSessionStatusTool({
-			db: makeDb({ visible_manifest_authored_entity: [], session: [], session_participant: [] }),
+			db: makeDb({ manifest_authored_entity: [], session: [], session_participant: [] }),
 			act: { actorId: "10" },
 		}).execute("session-status", {});
 		expect(result.details).toEqual({ status: "no_session", session: null });
@@ -221,7 +221,7 @@ describe("spellkave_session_status", () => {
 	it("follows a participating external-wait session only through the detail route", async () => {
 		const tool = createSessionStatusTool({
 			db: makeDb({
-				visible_session: [
+				session: [
 					{
 						sessionId: 7n,
 						sessionDefId: "test/work",
@@ -233,7 +233,7 @@ describe("spellkave_session_status", () => {
 						originatingAction: "",
 					},
 				],
-				visible_session_participant: [{ sessionId: 7n, actorId: "10", ordinal: 0, joinedAt: 4n }],
+				session_participant: [{ sessionId: 7n, actorId: "10", ordinal: 0, joinedAt: 4n }],
 				world_time: [{ tick: 6n }],
 			}),
 			act: { actorId: "10" },

@@ -517,8 +517,7 @@ function toRow(r: EvaluationProvenanceRow): ProvenanceRow {
 }
 
 function iterRows(db: SnapshotDb): ProvenanceRow[] {
-	const handle =
-		db.evaluation_provenance ?? db.evaluationProvenance ?? db.evaluation_provenance;
+	const handle = db.evaluation_provenance ?? db.evaluationProvenance;
 	if (!handle) return [];
 	const rows: ProvenanceRow[] = [];
 	for (const raw of handle.iter()) {

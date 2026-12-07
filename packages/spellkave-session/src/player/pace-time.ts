@@ -21,7 +21,7 @@ export function hasPaceTimeAuthority(port: PaceTimePort): boolean {
 	if (!identity || !config || identity.toHexString() === config.operatorIdentity.toHexString())
 		return false;
 	const owned = new Set(
-		readLiveRows(conn, "visibleActorIdentity")
+		readLiveRows(conn, "actorIdentity")
 			.filter((i) => i.identity.toHexString() === identity.toHexString())
 			.map((i) => i.actorId),
 	);
@@ -32,7 +32,7 @@ export function hasPaceTimeAuthority(port: PaceTimePort): boolean {
 	);
 	const tick = readLiveRows(conn, "worldTime")[0]?.tick ?? 0n;
 	const presences = new Set(
-		readLiveRows(conn, "visibleRoleBinding")
+		readLiveRows(conn, "roleBinding")
 			.filter(
 				(b) =>
 					bodies.has(b.presenceEntityId) &&
@@ -41,7 +41,7 @@ export function hasPaceTimeAuthority(port: PaceTimePort): boolean {
 			)
 			.map((b) => b.presenceEntityId),
 	);
-	return readLiveRows(conn, "visibleCapability").some(
+	return readLiveRows(conn, "capability").some(
 		(c) =>
 			presences.has(c.entityId) &&
 			c.capabilityId === "frontier.pace_time" &&
@@ -75,7 +75,7 @@ export const paceTimeToolDefinition = defineTool({
 			seconds: args.seconds === undefined ? undefined : BigInt(args.seconds),
 			requestId: nonce,
 		});
-		const event = readLiveRows(conn, "visibleWorldEvent").find((e) => e.requestId === nonce);
+		const event = readLiveRows(conn, "worldEvent").find((e) => e.requestId === nonce);
 		if (!event)
 			throw new Error("pace_time: correlated event not observed after reducer acknowledgement");
 		const details = {

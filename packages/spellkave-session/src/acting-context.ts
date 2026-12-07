@@ -13,12 +13,12 @@ export const AUTHORITY_TOOL_READER_MANIFEST = {
 	requiredTables: [
 		"role_definition",
 		"role_aggregation",
-		"visible_role_binding",
+		"role_binding",
 		"grant_inventory",
 		"capability_definition",
 		"extent_kind_definition",
-		"visible_actor_identity",
-		"visible_capability",
+		"actor_identity",
+		"capability",
 		"actor",
 		"world_time",
 	],
@@ -49,18 +49,18 @@ export function callerActingContexts(
 
 	const tick = readLiveRows(conn, "worldTime")[0]?.tick;
 	if (tick === undefined) return [];
-	const identities = readLiveRows(conn, "visibleActorIdentity").filter(
+	const identities = readLiveRows(conn, "actorIdentity").filter(
 		(row) => row.identity.toHexString() === mine && row.role !== "co-pilot",
 	);
 	const actors = readLiveRows(conn, "actor").filter(
 		(row) =>
 			identities.some((identity) => identity.actorId === row.actorId) && row.currentBody !== 0n,
 	);
-	const grants = readLiveRows(conn, "visibleCapability").filter(
+	const grants = readLiveRows(conn, "capability").filter(
 		(row) => row.grantedAtTick <= tick && active(row.expiresAtTick, tick),
 	);
 	const ownedBodies = new Set(actors.map((actor) => actor.currentBody));
-	const bindings = readLiveRows(conn, "visibleRoleBinding").filter(
+	const bindings = readLiveRows(conn, "roleBinding").filter(
 		(row) =>
 			row.subject === mine &&
 			ownedBodies.has(row.presenceEntityId) &&

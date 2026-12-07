@@ -22,14 +22,14 @@ const PROMPT_ROW = {
 
 function snapshot(prompts: (typeof PROMPT_ROW)[]) {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 		world_time: [{ tick: 1n }],
 		entity: [{ entityId: 1n, name: "Actor" }],
-		visible_manipulation_context: [
+		manipulation_context: [
 			{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 		],
-		visible_manipulation_prompt: prompts,
+		manipulation_prompt: prompts,
 	});
 }
 

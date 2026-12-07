@@ -4,10 +4,10 @@ import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
 it("carries authored detail through the inventory handle contract", async () => {
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		public_metadata_attachment: [
 			{
 				namespace: "test.art.image",
@@ -25,7 +25,7 @@ it("carries authored detail through the inventory handle contract", async () => 
 		entity: [
 			{ entityId: 2n, entityDefId: "test/blade", name: "Blade", kind: "item", quantity: 1n },
 		],
-		visible_entity_containment: [
+		entity_containment: [
 			{ entityId: 2n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 1n },
 		],
 		entity_definition: [{ entityDefId: "test/blade", description: "A carefully balanced blade." }],
@@ -62,15 +62,15 @@ it("carries authored detail through the inventory handle contract", async () => 
 
 it("item_detail addresses a carried item by typed id and returns its handle and rev (sk-jay0.1.46)", async () => {
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		public_metadata_attachment: [],
 		entity: [
 			{ entityId: 2n, entityDefId: "test/blade", name: "Blade", kind: "item", quantity: 1n },
 		],
-		visible_entity_containment: [
+		entity_containment: [
 			{ entityId: 2n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 1n },
 		],
 		entity_definition: [{ entityDefId: "test/blade", description: "A carefully balanced blade." }],

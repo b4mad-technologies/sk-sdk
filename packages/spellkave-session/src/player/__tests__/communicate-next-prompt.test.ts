@@ -28,17 +28,17 @@ const NEXT = {
 
 function snapshot(prompts: (typeof ANSWERED)[]) {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 		world_time: [{ tick: 1n }],
 		entity: [
 			{ entityId: 1n, name: "Actor" },
 			{ entityId: 3n, name: "Aldwin" },
 		],
-		visible_manipulation_context: [
+		manipulation_context: [
 			{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 		],
-		visible_manipulation_prompt: prompts,
+		manipulation_prompt: prompts,
 		// The name step is an authored input form (ui.affordance_input), the
 		// greeting is plain speech.
 		affordance_template: [
@@ -61,7 +61,7 @@ function snapshot(prompts: (typeof ANSWERED)[]) {
 			},
 			{ outcomeTemplateId: "dm/dialog/greet/outcome", manipulationActionId: "dm/dialog/greet" },
 		],
-		visible_manipulation_available_action: [
+		manipulation_available_action: [
 			{
 				perceiverEntityId: 1n,
 				actionId: "dm/creation/input/name",
@@ -87,7 +87,7 @@ function snapshot(prompts: (typeof ANSWERED)[]) {
 				}),
 			},
 		],
-		visible_metadata_attachment: [],
+		metadata_attachment: [],
 	});
 }
 

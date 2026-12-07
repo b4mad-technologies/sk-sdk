@@ -79,7 +79,7 @@ export interface ApplysetPort {
 	/** Rows on one retracted entity, or `"not_subscribed"` when the owner
 	 * tables or the five definition-seed catalogs are not in cache. */
 	worldRows?(entityId: string): WorldRowsOnEntity | "not_subscribed";
-	/** Numeric id from the cached `visible_manifest_authored_entity` row. */
+	/** Numeric id from the cached `manifest_authored_entity` row. */
 	authoredEntityId?(bundleId: string, entityKey: string): string | null;
 	/** Owner-subscription places for prune reconstruction, or not subscribed. */
 	livePlaces?(): LivePlace[] | "not_subscribed";

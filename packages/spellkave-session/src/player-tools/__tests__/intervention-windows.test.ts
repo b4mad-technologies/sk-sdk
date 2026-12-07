@@ -7,14 +7,14 @@ const ACTOR_ID = asEntityRef("1");
 
 function fixture(includeReactionSeat = false): SnapshotDb {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 		],
-		visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "arena" }],
-		visible_pending_resolution: [
+		actor_spatial_location: [{ entityId: 1n, placeNodeId: "arena" }],
+		pending_resolution: [
 			{
 				pendingId: 7n,
 				originatingActionId: "srd/wisdom_check",
@@ -46,7 +46,7 @@ function fixture(includeReactionSeat = false): SnapshotDb {
 					]
 				: []),
 		],
-		visible_pending_resolution_reactor: includeReactionSeat
+		pending_resolution_reactor: includeReactionSeat
 			? [
 					{
 						rowId: 1n,
@@ -58,7 +58,7 @@ function fixture(includeReactionSeat = false): SnapshotDb {
 					},
 				]
 			: [],
-		visible_pending_stochastic_resolution: [
+		pending_stochastic_resolution: [
 			{
 				pendingId: 7n,
 				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 6 }],
@@ -199,10 +199,10 @@ describe("spellkave_intervention_windows / extended spellkave_react_option", () 
 		const windows = await tool(context, "spellkave_intervention_windows").execute("windows", {});
 		const rev = (windows.details as { rev: string }).rev;
 		db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 			],
 		});

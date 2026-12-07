@@ -10,20 +10,20 @@ import {
 } from "../tools";
 
 const db = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "inn" },
 		{ entityId: 2n, placeNodeId: "inn" },
 	],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
-	visible_place_node: [
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
+	place_node: [
 		{ nodeId: "inn", placeGraphId: "town", description: "Warm light.", posPresent: false },
 		{ nodeId: "road", placeGraphId: "town", description: "Remote.", posPresent: false },
 	],
-	visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-	visible_place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
+	place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+	place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
 	// Movement is attempt-based (ADR-0091): no `visible_affordance` row is ever
 	// materialized for a place edge, so this fixture carries none — the exit
 	// dispatches through spellkave_move's rev+handle attempt path unconditionally.
@@ -34,9 +34,9 @@ const db = snapshotDbFromFixture({
 		{ entityId: 2n, name: "Innkeeper", kind: "actor", quantity: 1n },
 		{ entityId: 10n, name: "Lantern", kind: "item", quantity: 1n },
 	],
-	visible_entity_tag: [],
-	visible_entity_location: [{ entityId: 10n, placeNodeId: "inn" }],
-	visible_trace: [
+	entity_tag: [],
+	entity_location: [{ entityId: 10n, placeNodeId: "inn" }],
+	trace: [
 		{
 			traceId: 4n,
 			kind: "smoke",
@@ -57,16 +57,16 @@ const context = { db, act: { actorId: "1" } };
 // "paginated" and resurrect the two-call round trip the merge exists to kill.
 const MANY_TARGET_COUNT = 20;
 const manyDb = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
-	visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "market" }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
-	visible_place_node: [
+	actor_spatial_location: [{ entityId: 1n, placeNodeId: "market" }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
+	place_node: [
 		{ nodeId: "market", placeGraphId: "town", description: "A crowded square.", posPresent: false },
 	],
-	visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-	visible_place_edge: [],
+	place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+	place_edge: [],
 	visible_affordance: [],
 	affordance_template: [],
 	entity: [
@@ -78,37 +78,37 @@ const manyDb = snapshotDbFromFixture({
 			quantity: 1n,
 		})),
 	],
-	visible_entity_tag: [],
-	visible_entity_location: Array.from({ length: MANY_TARGET_COUNT }, (_, index) => ({
+	entity_tag: [],
+	entity_location: Array.from({ length: MANY_TARGET_COUNT }, (_, index) => ({
 		entityId: BigInt(100 + index),
 		placeNodeId: "market",
 	})),
-	visible_trace: [],
+	trace: [],
 });
 const manyContext = { db: manyDb, act: { actorId: "1" } };
 
-// ADR-0091: an ungated exit — raw `place_edge` geometry with no
+// ADR-0091: an ungated exit — `raw_place_edge` geometry with no
 // `place_edge_affordance` gate attached. No `visible_affordance` row is ever
 // materialized for it either (movement is attempt-based, never cached), which
 // used to be a special "stale cache" shape a `$sender`-bound actor's cache
 // could be left in; it is now simply how every exit looks, always.
 const ungatedExitDb = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
-	visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "cell" }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
-	visible_place_node: [
+	actor_spatial_location: [{ entityId: 1n, placeNodeId: "cell" }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
+	place_node: [
 		{ nodeId: "cell", placeGraphId: "grid", description: "", posPresent: false },
 	],
-	visible_place_graph_definition: [{ placeGraphId: "grid", description: "" }],
-	visible_place_edge: [{ edgeId: 9n, fromNodeId: "cell", toNodeId: "next_cell" }],
+	place_graph_definition: [{ placeGraphId: "grid", description: "" }],
+	place_edge: [{ edgeId: 9n, fromNodeId: "cell", toNodeId: "next_cell" }],
 	visible_affordance: [],
 	affordance_template: [],
 	entity: [{ entityId: 1n, name: "Guard", kind: "actor", quantity: 1n }],
-	visible_entity_tag: [],
-	visible_entity_location: [],
-	visible_trace: [],
+	entity_tag: [],
+	entity_location: [],
+	trace: [],
 });
 const ungatedExitContext = { db: ungatedExitDb, act: { actorId: "1" } };
 
@@ -117,16 +117,16 @@ const ungatedExitContext = { db: ungatedExitDb, act: { actorId: "1" } };
 // exit was DROPPED, so the actor could not learn a trail existed at all. It
 // is now listed, naming what stands there.
 const gatedExitDb = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
-	visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "camp" }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
-	visible_place_node: [
+	actor_spatial_location: [{ entityId: 1n, placeNodeId: "camp" }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
+	place_node: [
 		{ nodeId: "camp", placeGraphId: "trail", description: "", posPresent: false },
 	],
-	visible_place_graph_definition: [{ placeGraphId: "trail", description: "" }],
-	visible_place_edge: [
+	place_graph_definition: [{ placeGraphId: "trail", description: "" }],
+	place_edge: [
 		{ edgeId: 47n, edgeKey: "demo/edge/camp-approach", fromNodeId: "camp", toNodeId: "approach" },
 	],
 	place_edge_affordance: [
@@ -135,9 +135,9 @@ const gatedExitDb = snapshotDbFromFixture({
 	visible_affordance: [],
 	affordance_template: [],
 	entity: [{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n }],
-	visible_entity_tag: [],
-	visible_entity_location: [],
-	visible_trace: [],
+	entity_tag: [],
+	entity_location: [],
+	trace: [],
 });
 const gatedExitContext = { db: gatedExitDb, act: { actorId: "1" } };
 
@@ -150,25 +150,25 @@ const gatedExitContext = { db: gatedExitDb, act: { actorId: "1" } };
 // it canonically), this only moves the same authorized information a call
 // earlier.
 const truncationDb = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
-	visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "town/inn" }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
-	visible_place_node: [
+	actor_spatial_location: [{ entityId: 1n, placeNodeId: "town/inn" }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
+	place_node: [
 		{ nodeId: "town/inn", placeGraphId: "town", description: "", posPresent: false },
 	],
-	visible_place_graph_definition: [{ placeGraphId: "town", description: "" }],
-	visible_place_edge: [
+	place_graph_definition: [{ placeGraphId: "town", description: "" }],
+	place_edge: [
 		{ edgeId: 1n, fromNodeId: "town/inn", toNodeId: "town/stairs" },
 		{ edgeId: 2n, fromNodeId: "town/inn", toNodeId: "dungeon/entrance" },
 	],
 	visible_affordance: [],
 	affordance_template: [],
 	entity: [{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n }],
-	visible_entity_tag: [],
-	visible_entity_location: [],
-	visible_trace: [],
+	entity_tag: [],
+	entity_location: [],
+	trace: [],
 });
 const truncationContext = { db: truncationDb, act: { actorId: "1" } };
 
@@ -178,20 +178,20 @@ const truncationContext = { db: truncationDb, act: { actorId: "1" } };
 // (neither) prove the enrichment surfaces what IS there and gracefully shows
 // nothing (never an error) for what is not.
 const conditionDetailDb = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "inn" },
 		{ entityId: 2n, placeNodeId: "inn" },
 		{ entityId: 3n, placeNodeId: "inn" },
 	],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
-	visible_place_node: [
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
+	place_node: [
 		{ nodeId: "inn", placeGraphId: "town", description: "Warm light.", posPresent: false },
 	],
-	visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-	visible_place_edge: [],
+	place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+	place_edge: [],
 	visible_affordance: [],
 	affordance_template: [],
 	entity: [
@@ -199,11 +199,11 @@ const conditionDetailDb = snapshotDbFromFixture({
 		{ entityId: 2n, name: "Marked", kind: "actor", quantity: 1n },
 		{ entityId: 3n, name: "Plain", kind: "actor", quantity: 1n },
 	],
-	visible_entity_tag: [],
+	entity_tag: [],
 	entity_description: [
 		{ entityId: 2n, description: "A weary traveler bearing a strange rune-mark on their brow." },
 	],
-	visible_target_condition: [
+	target_condition: [
 		{
 			targetKind: { tag: "Entity" },
 			targetId: 2n,
@@ -215,8 +215,8 @@ const conditionDetailDb = snapshotDbFromFixture({
 			sourceId: "test/source",
 		},
 	],
-	visible_entity_location: [],
-	visible_trace: [],
+	entity_location: [],
+	trace: [],
 });
 const conditionDetailContext = { db: conditionDetailDb, act: { actorId: "1" } };
 
@@ -661,20 +661,20 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 	function actorDb(): SnapshotDb {
 		return {
-			visible_entity_tag: { iter: () => [] },
-			visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+			entity_tag: { iter: () => [] },
+			entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 			world_time: { iter: () => [{ tick: 1n }].values() },
-			visible_manifest_authored_entity_coverage: {
+			manifest_authored_entity_coverage: {
 				iter: () => [{ status: "complete", projectionVersion: 1 }],
 			},
-			visible_manifest_authored_entity: {
+			manifest_authored_entity: {
 				iter: () => [{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n }].values(),
 			},
-			visible_actor_spatial_location: {
+			actor_spatial_location: {
 				iter: () => [{ entityId: 11n, placeNodeId: "tavern" }].values(),
 			},
-			visible_place_node: { iter: () => [{ nodeId: "tavern" }].values() },
-			visible_place_edge: { iter: () => [].values() },
+			place_node: { iter: () => [{ nodeId: "tavern" }].values() },
+			place_edge: { iter: () => [].values() },
 		};
 	}
 
@@ -721,18 +721,18 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 		const edgeId = "9007199254740993";
 		const actorRow: Record<string, unknown> = { entityId: 11n, placeNodeId: "tavern" };
 		const db: SnapshotDb = {
-			visible_entity_tag: { iter: () => [] },
-			visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+			entity_tag: { iter: () => [] },
+			entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 			world_time: { iter: () => [{ tick: 1n }].values() },
-			visible_manifest_authored_entity_coverage: {
+			manifest_authored_entity_coverage: {
 				iter: () => [{ status: "complete", projectionVersion: 1 }],
 			},
-			visible_manifest_authored_entity: {
+			manifest_authored_entity: {
 				iter: () => [{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n }].values(),
 			},
-			visible_actor_spatial_location: { iter: () => [actorRow].values() },
-			visible_place_node: { iter: () => [{ nodeId: "tavern" }, { nodeId: "square" }].values() },
-			visible_place_edge: {
+			actor_spatial_location: { iter: () => [actorRow].values() },
+			place_node: { iter: () => [{ nodeId: "tavern" }, { nodeId: "square" }].values() },
+			place_edge: {
 				iter: () => [{ edgeId: BigInt(edgeId), fromNodeId: "tavern", toNodeId: "square" }].values(),
 			},
 		};
@@ -749,7 +749,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 		const tool = createMoveTool(context);
 		const result = await tool.execute("mv", { edge_id: edgeId });
 		expect(reducerCalls).toEqual([
-			expect.objectContaining({ edgeId, fromNode: "tavern", toNode: "square" }),
+			{ actorId: 11n, edgeId: BigInt(edgeId) },
 		]);
 		expect(result.details).toMatchObject({ edge_id: edgeId });
 		expect((result.details as { to_node: string }).to_node).toBe("square");
@@ -788,12 +788,12 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 	function twoGraphDb(actorRow: { placeNodeId: string }): SnapshotDb {
 		return snapshotDbFromFixture({
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: actorRow.placeNodeId }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_place_node: [
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: actorRow.placeNodeId }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			place_node: [
 				{
 					nodeId: "town/inn",
 					placeGraphId: "town",
@@ -807,17 +807,17 @@ describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 					posPresent: false,
 				},
 			],
-			visible_place_graph_definition: [
+			place_graph_definition: [
 				{ placeGraphId: "town", description: "The Lamp and Ladle — three creaking floors." },
 				{ placeGraphId: "dungeon", description: "A dank, cold tomb." },
 			],
-			visible_place_edge: [],
+			place_edge: [],
 			visible_affordance: [],
 			affordance_template: [],
 			entity: [{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n }],
-			visible_entity_tag: [],
-			visible_entity_location: [],
-			visible_trace: [],
+			entity_tag: [],
+			entity_location: [],
+			trace: [],
 		});
 	}
 

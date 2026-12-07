@@ -88,7 +88,7 @@ export function createLiveGrantsPort(deps: {
 					expansionMember: r.expansionMember,
 					expansionComplete: r.expansionComplete,
 				})),
-				bindings: readLiveRows(session.conn, "visible_role_binding").map((r) => ({
+				bindings: readLiveRows(session.conn, "role_binding").map((r) => ({
 					binding_id: r.bindingId,
 					bundle_id: r.bundleId,
 					subject: r.subject,
@@ -140,7 +140,7 @@ export function createLiveGrantsPort(deps: {
 		},
 		async transferReceipt(requestId, bindingId) {
 			const session = await handoverReady();
-			const row = readLiveRows(session.conn, "visible_role_binding_transfer").find(
+			const row = readLiveRows(session.conn, "role_binding_transfer").find(
 				(r) => r.requestId === requestId && r.bindingId === bindingId,
 			);
 			if (!row) return undefined;

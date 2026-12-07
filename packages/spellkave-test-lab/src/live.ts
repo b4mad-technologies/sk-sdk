@@ -1271,16 +1271,10 @@ export async function waitForFailureProvenance(
 /// (the `manifest_authored_entity` projection). Runtime-spawned entities are not
 /// authored, so resolve those via `entityIdsByDefinition` instead.
 export function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigint | null {
-	// The pinned privileged-namespace predecessor predates admitted views. This
-	// branch is restricted to its disposable before-stage client; current clients
-	// never fall back to a raw baseline.
-	const historical =
-		process.env.SPELLKAVE_NAMESPACE_STAGE === "before" &&
-		process.env.SPELLKAVE_NAMESPACE_DISPOSABLE === "1" &&
-		Boolean(process.env.SPELLKAVE_NAMESPACE_PREDECESSOR_CLIENT);
-	const handle = historical
-		? table(db, "manifestAuthoredEntity", "manifest_authored_entity")
-		: table(db, "manifestAuthoredEntity", "manifest_authored_entity");
+	// Since ADR-0175 the admitted view carries the base table's old name, so
+	// the pinned privileged-namespace predecessor (which predates admitted
+	// views) and current clients read the same accessor.
+	const handle = table(db, "manifestAuthoredEntity", "manifest_authored_entity");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.manifestKey ?? row.manifest_key) === manifestKey) {
