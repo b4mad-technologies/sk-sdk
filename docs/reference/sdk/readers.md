@@ -1386,7 +1386,15 @@ const KNOWN_TABLES: readonly ["config", "world_time", "directly_controlled_actor
 interface LocationOutgoingEdge {
     edge_id: string;
     to_node_id: string;
-    direction: string | null;
+    /**
+     * Compass label of the exit in the oriented map frame, as the world labels
+     * the departure (world epoch 3): the source graph's authored side bearing
+     * for `from_anchor_side` when registered, else the bearing between the two
+     * resolved positions on one map. Larger `pos_y` is further south on an
+     * unrotated graph. `null` for coincident points, different substrates or
+     * datums, or rows the caller cannot see.
+     */
+    direction: CompassLabel | null;
     /**
      * Affordance templates paired with this edge (`place_edge_affordance`),
      * i.e. what an actor would have to satisfy to traverse it (#1987), each

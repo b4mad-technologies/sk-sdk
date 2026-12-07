@@ -362,6 +362,8 @@ interface SpatialGraphEdge {
     from: string;
     to: string;
     graphId: string;
+    /** Authored edge key; the smallest one picks a nested graph's portal. */
+    edgeKey?: string;
 }
 ```
 
@@ -416,6 +418,11 @@ interface SpatialGraphMeta {
     /** Clockwise degrees (ADR-0029). */
     bearing?: number;
     anchorNodeId?: string | null;
+    /** Metre offset of the graph's anchor from its placement (world epoch 3). */
+    originEastM?: number;
+    originNorthM?: number;
+    /** External node the graph is placed at; empty = portal or parent origin. */
+    placementNodeId?: string;
 }
 ```
 
