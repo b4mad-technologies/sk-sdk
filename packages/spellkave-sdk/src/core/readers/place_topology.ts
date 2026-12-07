@@ -54,6 +54,15 @@ export function projectPlaceTopology(
 		blueprint_id: asString(g.blueprintId),
 		parent_graph_id: asString(g.parentGraphId),
 		anchor_node_id: asString(g.anchorNodeId),
+		// World epoch 3 placement: metre offset, explicit placement node and
+		// authored side bearings (see `@spellkave/sdk/place-frame`).
+		origin_east_m: g.originEastM,
+		origin_north_m: g.originNorthM,
+		placement_node_id: asString(g.placementNodeId),
+		anchor_side_bearings: (g.anchorSideBearings ?? []).map((entry) => ({
+			side: entry.side,
+			bearing_deg: entry.bearingDeg,
+		})),
 		// Runtime-minted instance (session tactical grid) vs authored graph.
 		// `parent_graph_id` alone does NOT discriminate the two — authored
 		// graphs nest as well (kavemouth's tomb/inn under hamlet/region) —
