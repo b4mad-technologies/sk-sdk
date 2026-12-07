@@ -514,7 +514,7 @@ interface ActorClient {
     /**
      * Inscribe a trace (leave-a-mark, #510). The acting actor is the trace's
      * `inscribed_by`. State-observed: success when the trace row appears in the
-     * subscribed `visible_trace` view. `expiresAtTick` is optional (None = permanent).
+     * subscribed `trace` view. `expiresAtTick` is optional (None = permanent).
      * SDK does NO argument validation — all args pass 1:1 to r_inscribe_trace.
      */
     inscribeTrace(kind: string, locationKind: string, locationRef: string, payloadJson: string, visibility: VisibilityClass, bundleId: string, expiresAtTick?: bigint): Promise<InscribeTraceResult>;
@@ -525,7 +525,7 @@ interface ActorClient {
      * or disappearing, or — when this reactor holds no seat row at all, the
      * shape a post-roll intervention window takes (#2058: the eligible
      * responder is `target_actor` on `pending_resolution` itself, not a seat)
-     * — the matching `visible_pending_resolution` row disappearing. SDK does
+     * — the matching `pending_resolution` row disappearing. SDK does
      * NO argument validation — all args pass 1:1 to r_react. `selectedDrawIndex`
      * is the intervention-window accept case: which already-drawn face to
      * replace; omit it to decline (keep the original result, spend nothing).
@@ -2046,7 +2046,7 @@ interface EquipmentSnapshot {
 [Source](../../../packages/spellkave-sdk/src/binding_rows.ts)
 
 ```ts
-type EvaluationProvenanceRow = IterRow<DbConnection["db"]["visible_evaluation_provenance"]>;
+type EvaluationProvenanceRow = IterRow<DbConnection["db"]["evaluation_provenance"]>;
 ```
 
 <a id="export-eventapplyconsequenceentry"></a>
@@ -2079,7 +2079,7 @@ interface EventApplyConsequenceEntry {
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
 
 ```ts
-const FILTERED_SUBSCRIPTION_TABLES: readonly ["manifest_applyset", "manifest_applyset_part", "manifest_applyset_export_hash", "manifest_authored_entity", "entity_tag", "autonomy_job", "arbitration_request", "arbitration_response", "arbitration_rejection", "arbitration_fallback", "actor_identity", "actor_driver_control", "actor_control_transition", "control_continuation", "control_continuation_refusal", "event_steering", "evaluation_provenance", "object_state", "target_condition", "turn_state", "world_event"];
+const FILTERED_SUBSCRIPTION_TABLES: readonly ["manifest_applyset", "manifest_applyset_part", "manifest_applyset_export_hash", "raw_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_actor_identity", "raw_actor_driver_control", "raw_actor_control_transition", "raw_control_continuation", "raw_control_continuation_refusal", "raw_event_steering", "raw_evaluation_provenance", "raw_object_state", "raw_target_condition", "raw_turn_state", "raw_world_event"];
 ```
 
 <a id="export-factoredmanipulationattempt"></a>
@@ -2453,7 +2453,7 @@ const MANIFEST_APPLY_WATCHDOG_MS: number;
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_export.ts)
 
 ```ts
-const MANIFEST_EXPORT_VIEW = "visible_manifest_export_result";
+const MANIFEST_EXPORT_VIEW = "manifest_export_result";
 ```
 
 <a id="export-manipulation_args_wire_keys"></a>
@@ -2873,7 +2873,7 @@ module. `session_turn_eligibility`: ADR-0143 D-5 (the live author target
 reconstructs `session_definitions.turn_eligibility_pred` from it).
 
 ```ts
-const OPTIONAL_SATELLITE_TABLES: readonly ["condition_definition_description", "session_turn_eligibility", "visible_observed_container_content", "visible_observed_container_coverage", "visible_manifest_export_result", "visible_clock_pacer", "visible_event_pace_time", "visible_manifest_apply_provenance", "manipulation_contract"];
+const OPTIONAL_SATELLITE_TABLES: readonly ["condition_definition_description", "session_turn_eligibility", "observed_container_content", "observed_container_coverage", "manifest_export_result", "clock_pacer", "event_pace_time", "manifest_apply_provenance", "manipulation_contract"];
 ```
 
 <a id="export-owner_subscription_tables"></a>
@@ -2889,7 +2889,7 @@ and its filter on purpose: private base names are stripped on the
 ordinary reader route.
 
 ```ts
-const OWNER_SUBSCRIPTION_TABLES: readonly ["operator_manifest_authored_entity", "entity_tag", "autonomy_job", "arbitration_request", "arbitration_response", "arbitration_rejection", "arbitration_fallback", "entity_containment", "entity_location", "object_state", "capability", "actor_identity", "actor_spatial_location", "entity_equipment_slot", "target_condition"];
+const OWNER_SUBSCRIPTION_TABLES: readonly ["operator_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_entity_containment", "raw_entity_location", "raw_object_state", "raw_capability", "raw_actor_identity", "raw_actor_spatial_location", "raw_entity_equipment_slot", "raw_target_condition"];
 ```
 
 <a id="export-objectstateref"></a>
@@ -3084,7 +3084,7 @@ type Outcome = {
 [Source](../../../packages/spellkave-sdk/src/binding_rows.ts)
 
 ```ts
-type PendingStochasticResolutionRow = IterRow<DbConnection["db"]["visible_pending_stochastic_resolution"]>;
+type PendingStochasticResolutionRow = IterRow<DbConnection["db"]["pending_stochastic_resolution"]>;
 ```
 
 <a id="export-personadefaults"></a>
@@ -3121,10 +3121,9 @@ interface PersonaProfile {
 
 ```ts
 interface PlaceEdgeRow {
-    /** Stringified `edge_id`. The generated table column is `u64`, but
-     * `r_move` accepts a string `edgeId` in its reducer schema. We carry the
-     * stringified form throughout so widget rendering, LLM tool input, and
-     * reducer invocation all share one identifier shape. */
+    /** Decimal string of the `u64` `edge_id`. The SDK carries this form
+     * throughout so widget rendering, LLM tool input and reducer invocation
+     * share one identifier shape; `r_move` parses it back to `u64`. */
     edge_id: string;
     from_node_id: string;
     to_node_id: string;
@@ -3240,7 +3239,7 @@ type RAdvanceTurnFn = DbConnection["reducers"]["rAdvanceTurn"];
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
 
 ```ts
-const READER_SCOPED_TABLES: readonly ["visible_world_event", "visible_event_apply_consequence", "visible_event_resource_delta", "visible_event_condition_delta", "visible_event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "visible_condition_boundary_expiry", "visible_economy_channel_spend", "visible_economy_channel_budget", "actor", "visible_actor_identity", "visible_actor_driver_control", "visible_actor_control_transition", "visible_control_continuation", "visible_control_continuation_refusal", "visible_event_steering", "seat", "visible_actor_spatial_location", "entity", "owned_object_state", "visible_object_state", "visible_target_condition", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage", "visible_place_node", "visible_place_edge", "visible_place_graph_definition", "visible_map_layer", "substrate_definition", "visible_turn_state", "visible_session_participant", "action_definition", "visible_manipulation_context", "visible_manipulation_available_action", "visible_manipulation_observed_target", "visible_manipulation_participant_context", "visible_manipulation_participant_binding", "visible_manipulation_prompt", "visible_prompt_occurrence", "affordance_template", "niche_definition", "niche_provider_definition", "outcome_template", "visible_evaluation_provenance", "visible_pending_resolution", "visible_pending_resolution_reactor", "visible_pending_stochastic_resolution", "reservation", "visible_session", "session_definition", "visible_entity_tag", "visible_entity_tag_coverage", "action_definition_tag", "visible_observer_knowledge", "visible_observer_place_knowledge", "visible_observer_trace_knowledge", "visible_trace", "capability_definition", "visible_capability", "visible_entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "visible_entity_containment", "entity_description", "visible_spatial_environment_state", "visible_spatial_niche_attachment", "public_metadata_attachment", "visible_metadata_attachment", "tag_value_definition"];
+const READER_SCOPED_TABLES: readonly ["world_event", "event_apply_consequence", "event_resource_delta", "event_condition_delta", "event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "condition_boundary_expiry", "economy_channel_spend", "economy_channel_budget", "actor", "actor_identity", "actor_driver_control", "actor_control_transition", "control_continuation", "control_continuation_refusal", "event_steering", "seat", "actor_spatial_location", "entity", "owned_object_state", "object_state", "target_condition", "manifest_authored_entity", "manifest_authored_entity_coverage", "place_node", "place_edge", "place_graph_definition", "map_layer", "substrate_definition", "turn_state", "session_participant", "action_definition", "manipulation_context", "manipulation_available_action", "manipulation_observed_target", "manipulation_participant_context", "manipulation_participant_binding", "manipulation_prompt", "prompt_occurrence", "affordance_template", "niche_definition", "outcome_template", "evaluation_provenance", "pending_resolution", "pending_resolution_reactor", "pending_stochastic_resolution", "session", "session_definition", "entity_tag", "entity_tag_coverage", "action_definition_tag", "observer_knowledge", "observer_place_knowledge", "observer_trace_knowledge", "trace", "capability_definition", "capability", "entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "entity_containment", "entity_description", "spatial_environment_state", "spatial_niche_attachment", "public_metadata_attachment", "metadata_attachment", "tag_value_definition"];
 ```
 
 <a id="export-reducer_attempt_safe_telemetry_attributes"></a>
@@ -3610,7 +3609,7 @@ const SHAPE_DETAIL_MAX = 1000;
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
 
 ```ts
-const STRICT_TABLES: readonly ["config", "world_time", "directly_controlled_actor_spatial_location", "visible_world_event", "visible_event_apply_consequence", "visible_event_resource_delta", "visible_event_condition_delta", "visible_event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "visible_condition_boundary_expiry", "visible_economy_channel_spend", "visible_economy_channel_budget", "actor", "visible_actor_identity", "visible_actor_driver_control", "visible_actor_control_transition", "visible_control_continuation", "visible_control_continuation_refusal", "visible_event_steering", "seat", "visible_actor_spatial_location", "entity", "owned_object_state", "visible_object_state", "visible_target_condition", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage", "visible_place_node", "visible_place_edge", "visible_place_graph_definition", "visible_map_layer", "substrate_definition", "visible_turn_state", "visible_session_participant", "action_definition", "visible_manipulation_context", "visible_manipulation_available_action", "visible_manipulation_observed_target", "visible_manipulation_participant_context", "visible_manipulation_participant_binding", "visible_manipulation_prompt", "visible_prompt_occurrence", "affordance_template", "niche_definition", "niche_provider_definition", "outcome_template", "visible_evaluation_provenance", "visible_pending_resolution", "visible_pending_resolution_reactor", "visible_pending_stochastic_resolution", "reservation", "visible_session", "session_definition", "visible_entity_tag", "visible_entity_tag_coverage", "action_definition_tag", "visible_observer_knowledge", "visible_observer_place_knowledge", "visible_observer_trace_knowledge", "visible_trace", "capability_definition", "visible_capability", "visible_entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "visible_entity_containment", "entity_description", "visible_spatial_environment_state", "visible_spatial_niche_attachment", "public_metadata_attachment", "visible_metadata_attachment", "tag_value_definition"];
+const STRICT_TABLES: readonly ["config", "world_time", "directly_controlled_actor_spatial_location", "world_event", "event_apply_consequence", "event_resource_delta", "event_condition_delta", "event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "condition_boundary_expiry", "economy_channel_spend", "economy_channel_budget", "actor", "actor_identity", "actor_driver_control", "actor_control_transition", "control_continuation", "control_continuation_refusal", "event_steering", "seat", "actor_spatial_location", "entity", "owned_object_state", "object_state", "target_condition", "manifest_authored_entity", "manifest_authored_entity_coverage", "place_node", "place_edge", "place_graph_definition", "map_layer", "substrate_definition", "turn_state", "session_participant", "action_definition", "manipulation_context", "manipulation_available_action", "manipulation_observed_target", "manipulation_participant_context", "manipulation_participant_binding", "manipulation_prompt", "prompt_occurrence", "affordance_template", "niche_definition", "outcome_template", "evaluation_provenance", "pending_resolution", "pending_resolution_reactor", "pending_stochastic_resolution", "session", "session_definition", "entity_tag", "entity_tag_coverage", "action_definition_tag", "observer_knowledge", "observer_place_knowledge", "observer_trace_knowledge", "trace", "capability_definition", "capability", "entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "entity_containment", "entity_description", "spatial_environment_state", "spatial_niche_attachment", "public_metadata_attachment", "metadata_attachment", "tag_value_definition"];
 ```
 
 <a id="export-subscribed_tables"></a>
@@ -3623,7 +3622,7 @@ Full subscription union. Temporary compat export — will be removed once
 Session.connect() issues a single subscription from the manifest union.
 
 ```ts
-const SUBSCRIBED_TABLES: readonly ["config", "world_time", "directly_controlled_actor_spatial_location", "visible_world_event", "visible_event_apply_consequence", "visible_event_resource_delta", "visible_event_condition_delta", "visible_event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "visible_condition_boundary_expiry", "visible_economy_channel_spend", "visible_economy_channel_budget", "actor", "visible_actor_identity", "visible_actor_driver_control", "visible_actor_control_transition", "visible_control_continuation", "visible_control_continuation_refusal", "visible_event_steering", "seat", "visible_actor_spatial_location", "entity", "owned_object_state", "visible_object_state", "visible_target_condition", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage", "visible_place_node", "visible_place_edge", "visible_place_graph_definition", "visible_map_layer", "substrate_definition", "visible_turn_state", "visible_session_participant", "action_definition", "visible_manipulation_context", "visible_manipulation_available_action", "visible_manipulation_observed_target", "visible_manipulation_participant_context", "visible_manipulation_participant_binding", "visible_manipulation_prompt", "visible_prompt_occurrence", "affordance_template", "niche_definition", "niche_provider_definition", "outcome_template", "visible_evaluation_provenance", "visible_pending_resolution", "visible_pending_resolution_reactor", "visible_pending_stochastic_resolution", "reservation", "visible_session", "session_definition", "visible_entity_tag", "visible_entity_tag_coverage", "action_definition_tag", "visible_observer_knowledge", "visible_observer_place_knowledge", "visible_observer_trace_knowledge", "visible_trace", "capability_definition", "visible_capability", "visible_entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "visible_entity_containment", "entity_description", "visible_spatial_environment_state", "visible_spatial_niche_attachment", "public_metadata_attachment", "visible_metadata_attachment", "tag_value_definition"];
+const SUBSCRIBED_TABLES: readonly ["config", "world_time", "directly_controlled_actor_spatial_location", "world_event", "event_apply_consequence", "event_resource_delta", "event_condition_delta", "event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "condition_boundary_expiry", "economy_channel_spend", "economy_channel_budget", "actor", "actor_identity", "actor_driver_control", "actor_control_transition", "control_continuation", "control_continuation_refusal", "event_steering", "seat", "actor_spatial_location", "entity", "owned_object_state", "object_state", "target_condition", "manifest_authored_entity", "manifest_authored_entity_coverage", "place_node", "place_edge", "place_graph_definition", "map_layer", "substrate_definition", "turn_state", "session_participant", "action_definition", "manipulation_context", "manipulation_available_action", "manipulation_observed_target", "manipulation_participant_context", "manipulation_participant_binding", "manipulation_prompt", "prompt_occurrence", "affordance_template", "niche_definition", "outcome_template", "evaluation_provenance", "pending_resolution", "pending_resolution_reactor", "pending_stochastic_resolution", "session", "session_definition", "entity_tag", "entity_tag_coverage", "action_definition_tag", "observer_knowledge", "observer_place_knowledge", "observer_trace_knowledge", "trace", "capability_definition", "capability", "entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "entity_containment", "entity_description", "spatial_environment_state", "spatial_niche_attachment", "public_metadata_attachment", "metadata_attachment", "tag_value_definition"];
 ```
 
 <a id="export-schemainventoryerror"></a>
@@ -3873,7 +3872,7 @@ interface SpacetimeConfigTokenResolveEnv {
 [Source](../../../packages/spellkave-sdk/src/binding_rows.ts)
 
 ```ts
-type SpatialEnvironmentStateRow = IterRow<DbConnection["db"]["visible_spatial_environment_state"]>;
+type SpatialEnvironmentStateRow = IterRow<DbConnection["db"]["spatial_environment_state"]>;
 ```
 
 <a id="export-spatialnodestateref"></a>
@@ -3915,7 +3914,7 @@ interface SpellkaveSession {
     readonly authenticatedToken: string | undefined;
     /** Per-session provenance ring buffer (D3). Populated via onInsert hooks. */
     readonly provenanceBuffer: ProvenanceRingBuffer;
-    /** True when the published module lists `visible_manifest_export_result`. */
+    /** True when the published module lists `manifest_export_result`. */
     readonly exportViewSubscribed: boolean;
     /**
      * Replace the live reader set without replacing this connection. The next
@@ -4081,7 +4080,7 @@ catalogs. Union with CONNECTION_BASELINE at connect(); never include
 FILTERED_SUBSCRIPTION_TABLES.
 
 ```ts
-const WATCH_BUFFER_REQUIRED_TABLES: readonly ["visible_actor_spatial_location", "actor", "visible_actor_identity", "entity", "visible_entity_tag", "visible_entity_tag_coverage", "visible_manifest_authored_entity", "visible_manifest_authored_entity_coverage", "visible_object_state", "visible_target_condition", "visible_world_event", "visible_capability", "resource_definition", "visible_entity_containment", "visible_entity_equipment_slot", "visible_entity_location", "public_metadata_attachment", "visible_metadata_attachment", "entity_description"];
+const WATCH_BUFFER_REQUIRED_TABLES: readonly ["actor_spatial_location", "actor", "actor_identity", "entity", "entity_tag", "entity_tag_coverage", "manifest_authored_entity", "manifest_authored_entity_coverage", "object_state", "target_condition", "world_event", "capability", "resource_definition", "entity_containment", "entity_equipment_slot", "entity_location", "public_metadata_attachment", "metadata_attachment", "entity_description"];
 ```
 
 <a id="export-watchactor"></a>
@@ -4686,8 +4685,8 @@ explicit reader-manifest set instead of the full reader-scoped union" test)
 — a caller that forgets this silently narrows its own subscription to only
 what it explicitly listed, plus `CONNECTION_BASELINE`. That is exactly what
 happened to Play (an earlier change investigation of #3487): its `readerManifests`
-carried only `WATCH_BUFFER_REQUIRED_TABLES`, so `visible_place_node`,
-`visible_place_edge`, `place_edge_affordance` and every other default
+carried only `WATCH_BUFFER_REQUIRED_TABLES`, so `place_node`,
+`place_edge`, `place_edge_affordance` and every other default
 reader-scoped table were never subscribed, leaving `readCurrentScene`
 (`scene.ts`) permanently unable to resolve a scene for ANY actor.
 
@@ -5309,7 +5308,7 @@ function readActionTags(db: SnapshotDb, actionId: string): string[];
 
 The active session in which it is currently `actorEntityId`'s turn, if any.
 
-Pure read over subscribed `visible_session` rows (SDK §1 — no validation). Lets a host
+Pure read over subscribed `session` rows (SDK §1 — no validation). Lets a host
 resolve "the session I am taking my turn in" without knowing its numeric id:
 `r_advance_turn` is scoped to a specific session, and an actor can only end the
 turn of a session where it is the current actor, so matching on `current_actor`
@@ -5359,7 +5358,7 @@ node is currently in the caller's location projection.
 
 `readActorSnapshot` is location-gated (co-located scene roster). Act receipts
 must not be: targeting reach can outrun co-location (ranged), while
-`visible_target_condition` already discloses what the caller is entitled to
+`target_condition` already discloses what the caller is entitled to
 know about that body (Public/`observable` conditions such as `dead`).
 Returns `null` only when `actorId` does not resolve to an entity id.
 
@@ -5373,10 +5372,10 @@ function readActorConditions(db: SnapshotDb, actorId: EntityRef): ActorCondition
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
 
-`actor_identity` is private (#915 PR-5 — every login Identity + role
+`raw_actor_identity` is private (#915 PR-5 — every login Identity + role
 binding is deanonymization-grade metadata: who controls which character,
 who holds a high-trust seat like the DM). This reads the self-only
-`visible_actor_identity` view (ADR-0084 D-5 Family 1 shape: extent never
+`actor_identity` view (ADR-0084 D-5 Family 1 shape: extent never
 widens the root set — a DM's class×extent elevation covers world/sheet
 state, not player login identities), so it now returns only the
 CALLER'S OWN bindings, never another identity's.
@@ -5700,7 +5699,7 @@ function readLiveSnapshot(connection: DbConnection): SnapshotDb;
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/location_snapshot.ts)
 
-Read per-location snapshot. Returns `null` if `visible_place_node` does not contain `nodeId`.
+Read per-location snapshot. Returns `null` if `place_node` does not contain `nodeId`.
 
 ```ts
 function readLocationSnapshot(db: SnapshotDb, nodeId: string): LocationSnapshot | null;
@@ -5765,7 +5764,7 @@ function readMapLayers(db: SnapshotDb): Record<string, unknown>[];
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/metadata_rows.ts)
 
-Union of `public_metadata_attachment` and `visible_metadata_attachment`,
+Union of `public_metadata_attachment` and `metadata_attachment`,
 deduped by `row_id`. The two views are disjoint by construction (a row's
 `(audience, on_demand, target_kind)` selects exactly one), so the dedupe is
 defensive rather than load-bearing — it keeps this helper correct even if
@@ -6047,7 +6046,7 @@ function readVisibleSpatialNicheAttachments(db: SnapshotDb): Record<string, unkn
 [Source](../../../packages/spellkave-sdk/src/watch-buffer.ts)
 
 Current bodies of the self-only identity bindings, including role presences.
-Requires actor + visible_actor_identity in this caller's subscription.
+Requires actor + actor_identity in this caller's subscription.
 
 ```ts
 function readWatchOwnBodies(db: SnapshotDb): string[];
@@ -6124,7 +6123,7 @@ function registerReaderManifest(manifest: ReaderManifest): void;
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
 
 ```ts
-const requiredTables: RequiredTables<["visible_evaluation_provenance"]>;
+const requiredTables: RequiredTables<["evaluation_provenance"]>;
 ```
 
 <a id="export-resetreportedshapemismatches"></a>
@@ -6213,7 +6212,7 @@ Resolve an agent-facing entity reference to its numeric entity id.
 
 Accepts a numeric id (`"11"`), an `entity:`-prefixed numeric ref
 (`"entity:11"`), or a manifest authored-entity key suffix (`"core/player"`,
-matched against `visible_manifest_authored_entity.manifestKey` after its `bundle:`
+matched against `manifest_authored_entity.manifestKey` after its `bundle:`
 prefix). Complete delivery with no matching key returns `undefined`; missing,
 incomplete, or unsupported mapping coverage throws `reader_unavailable`.
 
@@ -6237,7 +6236,7 @@ Map each authored entity key to its live numeric entity id (as a string),
 omitting keys that are not placed.
 
 `resolveEntityId` matches the bare key against
-`visible_manifest_authored_entity.manifest_key` after its first `bundle:` colon, so a
+`manifest_authored_entity.manifest_key` after its first `bundle:` colon, so a
 key that itself carries a `bundle:` prefix is tried bare first, then verbatim.
 Do not strip path segments.
 

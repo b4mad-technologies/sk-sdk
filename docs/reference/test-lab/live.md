@@ -52,7 +52,6 @@ Entry point: `packages/spellkave-test-lab/src/live.ts`
 - [`autonomyJobDisabled`](#export-autonomyjobdisabled)
 - [`autonomyJobHasAnchor`](#export-autonomyjobhasanchor)
 - [`autonomyJobPresent`](#export-autonomyjobpresent)
-- [`bestEffortDeleteBundle`](#export-besteffortdeletebundle)
 - [`bindActor`](#export-bindactor)
 - [`bindActorAsOperator`](#export-bindactorasoperator)
 - [`capabilitiesFor`](#export-capabilitiesfor)
@@ -100,11 +99,11 @@ Entry point: `packages/spellkave-test-lab/src/live.ts`
 - [`manipulateTargetRef`](#export-manipulatetargetref)
 - [`manualTick`](#export-manualtick)
 - [`manualTicks`](#export-manualticks)
+- [`modifier`](#export-modifier)
 - [`modifierTargetDefinition`](#export-modifiertargetdefinition)
 - [`modifierTargetDefinitionIds`](#export-modifiertargetdefinitionids)
 - [`modifierTemplate`](#export-modifiertemplate)
 - [`moveActor`](#export-moveactor)
-- [`moveActorRaw`](#export-moveactorraw)
 - [`objectStateBoolTrueFor`](#export-objectstatebooltruefor)
 - [`objectStateInts`](#export-objectstateints)
 - [`objectStateSourceTemplate`](#export-objectstatesourcetemplate)
@@ -131,7 +130,6 @@ Entry point: `packages/spellkave-test-lab/src/live.ts`
 - [`traceKnowledgeContentExists`](#export-traceknowledgecontentexists)
 - [`traceKnowledgeCount`](#export-traceknowledgecount)
 - [`visibleCapabilityCount`](#export-visiblecapabilitycount)
-- [`visibleModifier`](#export-visiblemodifier)
 - [`visibleTraceAnchor`](#export-visibletraceanchor)
 - [`visibleTraceIdByPayload`](#export-visibletraceidbypayload)
 - [`visibleTraceIdsByKind`](#export-visibletraceidsbykind)
@@ -754,16 +752,6 @@ function autonomyJobHasAnchor(db: SnapshotDb, jobIdIncludes: string): boolean;
 function autonomyJobPresent(db: SnapshotDb, jobIdIncludes: string): boolean;
 ```
 
-<a id="export-besteffortdeletebundle"></a>
-
-### `bestEffortDeleteBundle`
-
-[Source](../../../packages/spellkave-test-lab/src/live.ts)
-
-```ts
-function bestEffortDeleteBundle(world: TestWorld, bundleId: string): Promise<void>;
-```
-
 <a id="export-bindactor"></a>
 
 ### `bindActor`
@@ -1197,9 +1185,6 @@ function isolatedWorlds(world: TestWorld, specs: readonly IsolatedWorldSpec[]): 
 
 ```ts
 function iterVisibleSessionParticipantRows<T>(db: {
-    visible_session_participant?: {
-        iter(): Iterable<T>;
-    };
     session_participant?: {
         iter(): Iterable<T>;
     };
@@ -1212,15 +1197,11 @@ function iterVisibleSessionParticipantRows<T>(db: {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
-Live clients subscribe `visible_session` / `visible_session_participant`
-(raw `session` is private, ADR-0057 / sk-2qt). Unit fixtures may still
-inject the pre-privacy names — prefer the first populated handle.
+Live clients subscribe the per-caller `session` view (`raw_session` is
+private, ADR-0057 / sk-2qt).
 
 ```ts
 function iterVisibleSessionRows<T>(db: {
-    visible_session?: {
-        iter(): Iterable<T>;
-    };
     session?: {
         iter(): Iterable<T>;
     };
@@ -1311,6 +1292,16 @@ function manualTicks(world: TestWorld, options: {
 }): Promise<void>;
 ```
 
+<a id="export-modifier"></a>
+
+### `modifier`
+
+[Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+```ts
+function modifier(db: SnapshotDb, modifierId: string): VisibleModifierRow | null;
+```
+
 <a id="export-modifiertargetdefinition"></a>
 
 ### `modifierTargetDefinition`
@@ -1348,17 +1339,7 @@ function modifierTemplate(db: SnapshotDb, templateId: string): ModifierTemplateR
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
 ```ts
-function moveActor(world: TestWorld, actorEntityId: bigint, fromNodeId: string, toNodeId: string, edgeId: bigint): Promise<void>;
-```
-
-<a id="export-moveactorraw"></a>
-
-### `moveActorRaw`
-
-[Source](../../../packages/spellkave-test-lab/src/live.ts)
-
-```ts
-function moveActorRaw(world: TestWorld, actorEntityId: bigint, fromNodeId: string, toNodeId: string, edgeId: string): Promise<void>;
+function moveActor(world: TestWorld, actorEntityId: bigint, edgeId: bigint): Promise<void>;
 ```
 
 <a id="export-objectstatebooltruefor"></a>
@@ -1640,16 +1621,6 @@ function traceKnowledgeCount(db: SnapshotDb, traceId: bigint): number;
 
 ```ts
 function visibleCapabilityCount(db: SnapshotDb, entityId: bigint): number;
-```
-
-<a id="export-visiblemodifier"></a>
-
-### `visibleModifier`
-
-[Source](../../../packages/spellkave-test-lab/src/live.ts)
-
-```ts
-function visibleModifier(db: SnapshotDb, modifierId: string): VisibleModifierRow | null;
 ```
 
 <a id="export-visibletraceanchor"></a>

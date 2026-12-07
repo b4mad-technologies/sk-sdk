@@ -11,11 +11,11 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `session_id` | `server:visible_session.session_id` |
+| `session_id` | `server:session.session_id` |
 | `phase` | `derived` |
 | `participants` | `derived` |
-| `participants[]` | `server:visible_session_participant.actor_id` |
-| `opened_by` | `server:visible_session.opened_by` |
+| `participants[]` | `server:session_participant.actor_id` |
+| `opened_by` | `server:session.opened_by` |
 | `observed_at_tick` | `derived` |
 
 ### turn_transition
@@ -23,9 +23,9 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `session_id` | `server:visible_session.session_id` |
-| `from_actor` | `server:visible_turn_state.current_actor` |
-| `to_actor` | `server:visible_turn_state.current_actor` |
+| `session_id` | `server:session.session_id` |
+| `from_actor` | `server:turn_state.current_actor` |
+| `to_actor` | `server:turn_state.current_actor` |
 | `observed_at_tick` | `derived` |
 
 ### self_hit
@@ -33,11 +33,11 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `resource_id` | `server:visible_event_resource_delta.resource_id` |
+| `resource_id` | `server:event_resource_delta.resource_id` |
 | `amount` | `derived` |
-| `new_value` | `server:visible_event_resource_delta.new_value` |
-| `attack_kind` | `server:visible_event_resource_delta.template_id` |
-| `attacker_id` | `server:visible_event_resource_delta.source_entity_ref` |
+| `new_value` | `server:event_resource_delta.new_value` |
+| `attack_kind` | `server:event_resource_delta.template_id` |
+| `attacker_id` | `server:event_resource_delta.source_entity_ref` |
 | `attacker_name` | `derived` |
 | `observed_at_tick` | `derived` |
 
@@ -48,7 +48,7 @@
 | `kind` | `derived` |
 | `target_name` | `derived` |
 | `amount` | `derived` |
-| `attacker_id` | `server:visible_event_resource_delta.source_entity_ref` |
+| `attacker_id` | `server:event_resource_delta.source_entity_ref` |
 | `observed_at_tick` | `derived` |
 
 ### xp_gained
@@ -56,8 +56,8 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `amount` | `server:visible_event_resource_delta.delta` |
-| `new_value` | `server:visible_event_resource_delta.new_value` |
+| `amount` | `server:event_resource_delta.delta` |
+| `new_value` | `server:event_resource_delta.new_value` |
 | `observed_at_tick` | `derived` |
 
 ### self_resource_spent
@@ -65,10 +65,10 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `resource_id` | `server:visible_event_resource_delta.resource_id` |
+| `resource_id` | `server:event_resource_delta.resource_id` |
 | `amount` | `derived` |
-| `new_value` | `server:visible_event_resource_delta.new_value` |
-| `source` | `server:visible_event_resource_delta.template_id` |
+| `new_value` | `server:event_resource_delta.new_value` |
+| `source` | `server:event_resource_delta.template_id` |
 | `observed_at_tick` | `derived` |
 
 ### reaction_window
@@ -78,9 +78,9 @@
 | `kind` | `derived` |
 | `window_kind` | `derived` |
 | `phase` | `derived` |
-| `pending_id` | `server:visible_pending_resolution.pending_id` |
-| `originating_action_id` | `server:visible_pending_resolution.originating_action_id` |
-| `originating_actor` | `server:visible_pending_resolution.originating_actor` |
+| `pending_id` | `server:pending_resolution.pending_id` |
+| `originating_action_id` | `server:pending_resolution.originating_action_id` |
+| `originating_actor` | `server:pending_resolution.originating_actor` |
 | `observed_at_tick` | `derived` |
 
 ### advancement_available
@@ -88,7 +88,7 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `action_id` | `server:visible_manipulation_available_action.action_id` |
+| `action_id` | `server:manipulation_available_action.action_id` |
 | `display_name` | `server:action_definition.display_name` |
 | `observed_at_tick` | `derived` |
 
@@ -97,22 +97,22 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `trace_id` | `server:visible_trace.trace_id` |
-| `trace_kind` | `server:visible_trace.kind` |
-| `text` | `server:visible_trace.payload_json` |
-| `action_id` | `server:visible_trace.payload_json` |
+| `trace_id` | `server:trace.trace_id` |
+| `trace_kind` | `server:trace.kind` |
+| `text` | `server:trace.payload_json` |
+| `action_id` | `server:trace.payload_json` |
 | `response` | `derived` |
-| `response.action_id` | `server:visible_trace.payload_json` |
+| `response.action_id` | `server:trace.payload_json` |
 | `response.slot` | `derived` |
-| `response.occurrence_id` | `server:visible_trace.payload_json` |
+| `response.occurrence_id` | `server:trace.payload_json` |
 | `response.label` | `derived` |
-| `inscribed_at` | `server:visible_trace.inscribed_at` |
-| `inscribed_by` | `server:visible_trace.inscribed_by` |
+| `inscribed_at` | `server:trace.inscribed_at` |
+| `inscribed_by` | `server:trace.inscribed_by` |
 | `inscribed_by_name` | `derived` |
-| `addressee` | `server:visible_trace.payload_json` |
+| `addressee` | `server:trace.payload_json` |
 | `addressee_name` | `derived` |
-| `location_kind` | `server:visible_trace.location_kind` |
-| `location_ref` | `server:visible_trace.location_ref` |
+| `location_kind` | `server:trace.location_kind` |
+| `location_ref` | `server:trace.location_ref` |
 | `observed_at_tick` | `derived` |
 
 ### trace_addressed
@@ -120,18 +120,18 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `trace_id` | `server:visible_trace.trace_id` |
-| `trace_kind` | `server:visible_trace.kind` |
-| `payload` | `server:visible_trace.payload_json` |
-| `inscribed_by` | `server:visible_trace.inscribed_by` |
+| `trace_id` | `server:trace.trace_id` |
+| `trace_kind` | `server:trace.kind` |
+| `payload` | `server:trace.payload_json` |
+| `inscribed_by` | `server:trace.inscribed_by` |
 | `inscribed_by_name` | `derived` |
-| `inscribed_at` | `server:visible_trace.inscribed_at` |
-| `addressee` | `server:visible_trace.payload_json` |
+| `inscribed_at` | `server:trace.inscribed_at` |
+| `addressee` | `server:trace.payload_json` |
 | `addressee_name` | `derived` |
 | `addressed_at_self` | `derived` |
-| `label` | `server:visible_trace.payload_json` |
-| `location_kind` | `server:visible_trace.location_kind` |
-| `location_ref` | `server:visible_trace.location_ref` |
+| `label` | `server:trace.payload_json` |
+| `location_kind` | `server:trace.location_kind` |
+| `location_ref` | `server:trace.location_ref` |
 | `observed_at_tick` | `derived` |
 
 ### trace_departure
@@ -139,16 +139,16 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `trace_id` | `server:visible_trace.trace_id` |
-| `trace_kind` | `server:visible_trace.kind` |
-| `mover` | `server:visible_trace.payload_json` |
+| `trace_id` | `server:trace.trace_id` |
+| `trace_kind` | `server:trace.kind` |
+| `mover` | `server:trace.payload_json` |
 | `mover_name` | `derived` |
-| `from_place_node_id` | `server:visible_trace.location_ref` |
-| `via_place_edge_id` | `server:visible_trace.payload_json` |
+| `from_place_node_id` | `server:trace.location_ref` |
+| `via_place_edge_id` | `server:trace.payload_json` |
 | `exit_label` | `derived` |
-| `inscribed_at` | `server:visible_trace.inscribed_at` |
-| `location_kind` | `server:visible_trace.location_kind` |
-| `location_ref` | `server:visible_trace.location_ref` |
+| `inscribed_at` | `server:trace.inscribed_at` |
+| `location_kind` | `server:trace.location_kind` |
+| `location_ref` | `server:trace.location_ref` |
 | `observed_at_tick` | `derived` |
 
 ### self_condition_changed
@@ -156,9 +156,9 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `condition_id` | `server:visible_event_condition_delta.condition_definition_id` |
-| `applied` | `server:visible_event_condition_delta.applied` |
-| `source_entity_id` | `server:visible_event_condition_delta.source_entity_ref` |
+| `condition_id` | `server:event_condition_delta.condition_definition_id` |
+| `applied` | `server:event_condition_delta.applied` |
+| `source_entity_id` | `server:event_condition_delta.source_entity_ref` |
 | `observed_at_tick` | `derived` |
 
 ### dealt_condition
@@ -167,9 +167,9 @@
 | --- | --- |
 | `kind` | `derived` |
 | `target_name` | `derived` |
-| `condition_id` | `server:visible_event_condition_delta.condition_definition_id` |
-| `applied` | `server:visible_event_condition_delta.applied` |
-| `source_entity_id` | `server:visible_event_condition_delta.source_entity_ref` |
+| `condition_id` | `server:event_condition_delta.condition_definition_id` |
+| `applied` | `server:event_condition_delta.applied` |
+| `source_entity_id` | `server:event_condition_delta.source_entity_ref` |
 | `observed_at_tick` | `derived` |
 
 ## ActPlayerResult
@@ -232,7 +232,7 @@
 
 | Field | Source |
 | --- | --- |
-| `tag` | `server:visible_entity_tag.tag`, `server:entity_definition_tag.tag` |
+| `tag` | `server:entity_tag.tag`, `server:entity_definition_tag.tag` |
 | `prefix` | `server:tag_value_definition.prefix` |
 | `description` | `server:tag_value_definition.description` |
 
@@ -240,12 +240,12 @@
 
 | Field | Source |
 | --- | --- |
-| `target_fact_id` | `server:visible_manipulation_observed_target.target_fact_id` |
-| `target_ref` | `server:visible_manipulation_observed_target.target_ref` |
+| `target_fact_id` | `server:manipulation_observed_target.target_fact_id` |
+| `target_ref` | `server:manipulation_observed_target.target_ref` |
 | `tags` | `derived` |
-| `tags[]` | `server:visible_entity_tag.tag`, `server:entity_definition_tag.tag` |
+| `tags[]` | `server:entity_tag.tag`, `server:entity_definition_tag.tag` |
 | `niche_ids` | `derived` |
-| `niche_ids[]` | `server:visible_manipulation_observed_target.niche_ids` |
+| `niche_ids[]` | `server:manipulation_observed_target.niche_ids` |
 
 ## Tool parameters
 

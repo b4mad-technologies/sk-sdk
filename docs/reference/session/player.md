@@ -3495,7 +3495,7 @@ function presenceActBodies(port: PaceTimePort): EntityRef[];
 [Source](../../../packages/spellkave-session/src/player/presence-acts.ts)
 
 ```ts
-const presenceActRequiredTables: readonly ["config", "world_time", "actor", "visible_actor_identity", "visible_role_binding", "visible_capability", "role_definition", "role_aggregation", "affordance_template"];
+const presenceActRequiredTables: readonly ["config", "world_time", "actor", "actor_identity", "role_binding", "capability", "role_definition", "role_aggregation", "affordance_template"];
 ```
 
 <a id="export-queryhandle"></a>

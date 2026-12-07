@@ -13,7 +13,7 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
 | [`@spellkave/player-mcp`](../../packages/spellkave-mcp/package.json) | — |
-| [`@spellkave/sdk`](../../packages/spellkave-sdk/package.json) | `2.1.0` (`dependencies`) |
+| [`@spellkave/sdk`](../../packages/spellkave-sdk/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
 | [`@spellkave/test-lab`](../../packages/spellkave-test-lab/package.json) | — |
 | [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
@@ -24,7 +24,7 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 
 ## Resolved versions
 
-Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `2.1.0`.
+Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `3.0.0`.
 
 ## Bindings names in use
 
@@ -36,7 +36,6 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 | --- | ---: |
 | `DbConnection` | 15 |
 | `DbConnection.builder` | 2 |
-| `DbConnection.db` | 2 |
 | `DbConnection.subscriptionBuilder` | 2 |
 | `SubscriptionHandle` | 1 |
 | `affordanceTemplateId` | 1 |
