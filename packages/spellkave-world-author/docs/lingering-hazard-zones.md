@@ -374,7 +374,7 @@ Expiry removes the trace ROW (`expire`,
 the world API). Anyone who already perceived
 it keeps a private memory of it (`observer_trace_knowledge` copies the payload
 verbatim at first perception, and expiry does not delete that row). The
-player-facing trace read (the `visible_trace` view) resolves each remembered
+player-facing trace read (the `trace` view) resolves each remembered
 trace back through the trace table and skips ids that no longer exist, so a
 decayed trace drops out of the trace read **even for someone who perceived
 it**. Only the observer's own memory copy stays readable, through

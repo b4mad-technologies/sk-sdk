@@ -6,7 +6,7 @@ import type { TestWorld } from "./live";
 export async function acknowledgeAttributionSnapshot(world: TestWorld): Promise<void> {
 	await new Promise<void>((resolve, reject) => {
 		// ci-allow(raw-sql): explicit authorized view snapshot is the negative-observation barrier
-		subscribeLiveQueries(world.conn, ["SELECT * FROM visible_event_steering"], {
+		subscribeLiveQueries(world.conn, ["SELECT * FROM event_steering"], {
 			onApplied: resolve,
 			onError: reject,
 		});

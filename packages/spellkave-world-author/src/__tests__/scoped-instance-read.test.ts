@@ -13,8 +13,8 @@ import {
 
 function fixture(): ScopedInstanceSnapshot {
 	const families = {
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "local:body", bundleId: "local", entityId: 10n },
 			{ manifestKey: "local:item", bundleId: "local", entityId: 20n },
 		],
@@ -108,7 +108,7 @@ describe("scoped instance projection", () => {
 		const owner = createOwnerInstanceRead({
 			snapshot: () => ({
 				...captured.snapshot,
-				operator_manifest_authored_entity: captured.snapshot.visible_manifest_authored_entity,
+				operator_manifest_authored_entity: captured.snapshot.manifest_authored_entity,
 			}),
 			worldTick: () => 7n,
 			readsAsPublisher: true,
@@ -175,7 +175,7 @@ describe("scoped instance projection", () => {
 	});
 	it("marks an unavailable chain endpoint without its foreign label or identity", async () => {
 		const captured = fixture();
-		captured.snapshot.visible_manifest_authored_entity = {
+		captured.snapshot.manifest_authored_entity = {
 			iter: () => [{ manifestKey: "local:item", bundleId: "local", entityId: 20n }],
 		};
 		captured.snapshot.entity = {

@@ -85,7 +85,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest", entityDefId: "srd/item/chest", kind: "item" }],
 					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
@@ -108,7 +108,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{ manifestKey: "a:hero", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:hero", bundleId: "b", entityId: 2n },
@@ -131,7 +131,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeHeroBody],
 					entity: [{ entityId: 20n, name: "Hero", kind: "player" }],
 					actor: [{ actorId: 99n, currentBody: 20n, name: "Hero" }],
@@ -152,7 +152,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [oldBody, newBody],
 					entity: [
 						{ entityId: 1n, name: "Old" },
@@ -172,7 +172,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 					object_state: [
@@ -195,7 +195,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeHeroBody, maeOwned],
 					entity: [
 						{ entityId: 20n, name: "Hero", kind: "player" },
@@ -232,7 +232,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest, maeInner],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
@@ -274,7 +274,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 					entity_tag: [
@@ -309,7 +309,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 					object_state: [{ targetKind: "entity", targetId: "10", stateId: "hp" }],
@@ -332,7 +332,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest, maePotion],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
@@ -362,7 +362,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest", quantity: 2n, entityDefId: "srd/item/chest" }],
 					entity_description: [{ entityId: 10n, description: "plain chest" }],
@@ -387,7 +387,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 					object_state: [
@@ -423,7 +423,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeHeroBody],
 					entity: [{ entityId: 20n, name: "Hero" }],
 					capability: [
@@ -464,7 +464,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest, ...extras],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
@@ -497,7 +497,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeHeroBody, maeMid, maeLeaf],
 					entity: [
 						{ entityId: 20n, name: "Hero" },
@@ -520,7 +520,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{ manifestKey: "a:hero", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:hero", bundleId: "b", entityId: 2n },
@@ -544,7 +544,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 					object_state: [
@@ -579,7 +579,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest", kind: "item", entityDefId: "srd/item/chest" }],
 					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
@@ -628,7 +628,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest, ...extras],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
@@ -657,7 +657,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeHeroBody, maePotion],
 					entity: [
 						{ entityId: 20n, name: "Hero" },
@@ -685,7 +685,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeHeroBody],
 					entity: [{ entityId: 20n, name: "Hero" }],
 					actor: [{ actorId: 99n, currentBody: 20n, name: "Hero" }],
@@ -706,7 +706,7 @@ describe("createOwnerInstanceRead", () => {
 		const portNone = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 				}),
@@ -723,7 +723,7 @@ describe("createOwnerInstanceRead", () => {
 		const portCycle = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest, maePotion],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
@@ -754,7 +754,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [chest, item],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
@@ -781,7 +781,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 					object_state: [
@@ -825,7 +825,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{ manifestKey: "a:shared", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:shared", bundleId: "b", entityId: 2n },
@@ -851,7 +851,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{ manifestKey: "a:shared", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:shared", bundleId: "b", entityId: 2n },
@@ -873,7 +873,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{ manifestKey: "demo:2", bundleId: "demo", entityId: 1n },
 						{ manifestKey: "demo:demo/other", bundleId: "demo", entityId: 2n },
@@ -907,7 +907,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{ manifestKey: "a:2", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:other", bundleId: "b", entityId: 2n },
@@ -937,7 +937,7 @@ describe("createOwnerInstanceRead", () => {
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],

@@ -24,7 +24,7 @@ do.
   what some reader manifest on that connection has subscribed, so a table
   that neither the watch's manifest nor the host subscribes stays empty.
 - SDK readers fail soft by design: `readActorSnapshot` returns `null` when
-  `visible_actor_spatial_location` carries no matching row, which is
+  `actor_spatial_location` carries no matching row, which is
   indistinguishable from "that actor is genuinely nowhere".
 - The degraded answer is usually a *legal* answer. An empty companion list is
   exactly what an omitted resolver produces, so the failure looks like the
@@ -32,7 +32,7 @@ do.
 - Perception-gated `visible_*` tables differ per socket: the same reader can
   work on an operator connection and return nothing on the NPC's own.
 - Runtime `session` / `session_participant` are **private** (ADR-0057, sk-2qt).
-  Clients subscribe `visible_session` / `visible_session_participant`. A caller
+  Clients subscribe `session` / `session_participant`. A caller
   sees only sessions whose roster includes a directly-controlled body, or a body
   reached by an Internal-elevated DM extent. Unrelated sockets receive no
   TravelState `state_json` and no distant initiative. Reading the raw table
@@ -50,18 +50,18 @@ why it is there.
 await port.subscribeReaders([
   {
     requiredTables: [
-      "visible_manifest_authored_entity",
-      "visible_manifest_authored_entity_coverage",
-      "visible_target_condition",
+      "manifest_authored_entity",
+      "manifest_authored_entity_coverage",
+      "target_condition",
       "entity",
       "actor",
-      "visible_object_state",
+      "object_state",
       // A host that answers `resolvePresentPartyEntityIds` by co-location
       // reads it through `readActorSnapshot`, which reads
-      // `visible_actor_spatial_location`. Without this table the resolver
+      // `actor_spatial_location`. Without this table the resolver
       // sees no companion anywhere and silently rebuilds the hero-only
       // grant it exists to replace.
-      "visible_actor_spatial_location",
+      "actor_spatial_location",
     ],
   },
 ]);
@@ -70,7 +70,7 @@ await port.subscribeReaders([
 ## Proof
 
 `packages/spellkave-adventure-runtime/src/dm/watches/quest-xp-watch.ts`
-(reader list `QUEST_XP_WATCH_READERS` in `dm/lib/readers.ts`) subscribes `visible_actor_spatial_location` for
+(reader list `QUEST_XP_WATCH_READERS` in `dm/lib/readers.ts`) subscribes `actor_spatial_location` for
 `resolvePresentPartyEntityIds`;
 `packages/spellkave-adventure-kavemouth/npcs/catalog.ts` supplies the
 resolver. Live proof:
@@ -101,8 +101,8 @@ Each table is bandwidth on a long-lived connection; subscribe what a named
 resolver reads, and say which one in a comment.
 
 Equally wrong for combat/travel: iterating `db.session` after sk-2qt. The raw
-table is not on the wire; subscribe and read `visible_session` (and
-`visible_session_participant` for the roster) from a connection that actually
+table is not on the wire; subscribe and read `session` (and
+`session_participant` for the roster) from a connection that actually
 participates or holds Internal DM elevation.
 
 ## SRD features that use this

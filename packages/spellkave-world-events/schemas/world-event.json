@@ -12,7 +12,7 @@
 				},
 				"session_id": {
 					"type": "string",
-					"x-source": "server:visible_session.session_id"
+					"x-source": "server:session.session_id"
 				},
 				"phase": {
 					"anyOf": [
@@ -29,13 +29,13 @@
 					"type": "array",
 					"items": {
 						"type": "string",
-						"x-source": "server:visible_session_participant.actor_id"
+						"x-source": "server:session_participant.actor_id"
 					},
 					"x-source": "derived"
 				},
 				"opened_by": {
 					"type": "string",
-					"x-source": "server:visible_session.opened_by"
+					"x-source": "server:session.opened_by"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -62,7 +62,7 @@
 				},
 				"session_id": {
 					"type": "string",
-					"x-source": "server:visible_session.session_id"
+					"x-source": "server:session.session_id"
 				},
 				"from_actor": {
 					"anyOf": [
@@ -73,11 +73,11 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_turn_state.current_actor"
+					"x-source": "server:turn_state.current_actor"
 				},
 				"to_actor": {
 					"type": "string",
-					"x-source": "server:visible_turn_state.current_actor"
+					"x-source": "server:turn_state.current_actor"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -103,7 +103,7 @@
 				},
 				"resource_id": {
 					"type": "string",
-					"x-source": "server:visible_event_resource_delta.resource_id"
+					"x-source": "server:event_resource_delta.resource_id"
 				},
 				"amount": {
 					"type": "number",
@@ -111,11 +111,11 @@
 				},
 				"new_value": {
 					"type": "number",
-					"x-source": "server:visible_event_resource_delta.new_value"
+					"x-source": "server:event_resource_delta.new_value"
 				},
 				"attack_kind": {
 					"type": "string",
-					"x-source": "server:visible_event_resource_delta.template_id"
+					"x-source": "server:event_resource_delta.template_id"
 				},
 				"attacker_id": {
 					"anyOf": [
@@ -126,7 +126,7 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_event_resource_delta.source_entity_ref"
+					"x-source": "server:event_resource_delta.source_entity_ref"
 				},
 				"attacker_name": {
 					"type": "string",
@@ -172,7 +172,7 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_event_resource_delta.source_entity_ref"
+					"x-source": "server:event_resource_delta.source_entity_ref"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -198,11 +198,11 @@
 				},
 				"amount": {
 					"type": "number",
-					"x-source": "server:visible_event_resource_delta.delta"
+					"x-source": "server:event_resource_delta.delta"
 				},
 				"new_value": {
 					"type": "number",
-					"x-source": "server:visible_event_resource_delta.new_value"
+					"x-source": "server:event_resource_delta.new_value"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -226,7 +226,7 @@
 				},
 				"resource_id": {
 					"type": "string",
-					"x-source": "server:visible_event_resource_delta.resource_id"
+					"x-source": "server:event_resource_delta.resource_id"
 				},
 				"amount": {
 					"type": "number",
@@ -234,11 +234,11 @@
 				},
 				"new_value": {
 					"type": "number",
-					"x-source": "server:visible_event_resource_delta.new_value"
+					"x-source": "server:event_resource_delta.new_value"
 				},
 				"source": {
 					"type": "string",
-					"x-source": "server:visible_event_resource_delta.template_id"
+					"x-source": "server:event_resource_delta.template_id"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -287,15 +287,15 @@
 				"pending_id": {
 					"type": "string",
 					"pattern": "^[0-9]+$",
-					"x-source": "server:visible_pending_resolution.pending_id"
+					"x-source": "server:pending_resolution.pending_id"
 				},
 				"originating_action_id": {
 					"type": "string",
-					"x-source": "server:visible_pending_resolution.originating_action_id"
+					"x-source": "server:pending_resolution.originating_action_id"
 				},
 				"originating_actor": {
 					"type": "string",
-					"x-source": "server:visible_pending_resolution.originating_actor"
+					"x-source": "server:pending_resolution.originating_actor"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -323,7 +323,7 @@
 				},
 				"action_id": {
 					"type": "string",
-					"x-source": "server:visible_manipulation_available_action.action_id"
+					"x-source": "server:manipulation_available_action.action_id"
 				},
 				"display_name": {
 					"type": "string",
@@ -353,26 +353,26 @@
 				"trace_id": {
 					"type": "string",
 					"pattern": "^[0-9]+$",
-					"x-source": "server:visible_trace.trace_id"
+					"x-source": "server:trace.trace_id"
 				},
 				"trace_kind": {
 					"type": "string",
-					"x-source": "server:visible_trace.kind"
+					"x-source": "server:trace.kind"
 				},
 				"text": {
 					"type": "string",
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"action_id": {
 					"type": "string",
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"response": {
 					"type": "object",
 					"properties": {
 						"action_id": {
 							"type": "string",
-							"x-source": "server:visible_trace.payload_json"
+							"x-source": "server:trace.payload_json"
 						},
 						"slot": {
 							"type": "number",
@@ -380,7 +380,7 @@
 						},
 						"occurrence_id": {
 							"type": "string",
-							"x-source": "server:visible_trace.payload_json"
+							"x-source": "server:trace.payload_json"
 						},
 						"label": {
 							"type": "string",
@@ -396,7 +396,7 @@
 				},
 				"inscribed_at": {
 					"type": "number",
-					"x-source": "server:visible_trace.inscribed_at"
+					"x-source": "server:trace.inscribed_at"
 				},
 				"inscribed_by": {
 					"anyOf": [
@@ -407,7 +407,7 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_trace.inscribed_by"
+					"x-source": "server:trace.inscribed_by"
 				},
 				"inscribed_by_name": {
 					"anyOf": [
@@ -429,7 +429,7 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"addressee_name": {
 					"anyOf": [
@@ -444,11 +444,11 @@
 				},
 				"location_kind": {
 					"type": "string",
-					"x-source": "server:visible_trace.location_kind"
+					"x-source": "server:trace.location_kind"
 				},
 				"location_ref": {
 					"type": "string",
-					"x-source": "server:visible_trace.location_ref"
+					"x-source": "server:trace.location_ref"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -480,16 +480,16 @@
 				"trace_id": {
 					"type": "string",
 					"pattern": "^[0-9]+$",
-					"x-source": "server:visible_trace.trace_id"
+					"x-source": "server:trace.trace_id"
 				},
 				"trace_kind": {
 					"type": "string",
-					"x-source": "server:visible_trace.kind"
+					"x-source": "server:trace.kind"
 				},
 				"payload": {
 					"type": "object",
 					"additionalProperties": true,
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"inscribed_by": {
 					"anyOf": [
@@ -500,7 +500,7 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_trace.inscribed_by"
+					"x-source": "server:trace.inscribed_by"
 				},
 				"inscribed_by_name": {
 					"anyOf": [
@@ -515,11 +515,11 @@
 				},
 				"inscribed_at": {
 					"type": "number",
-					"x-source": "server:visible_trace.inscribed_at"
+					"x-source": "server:trace.inscribed_at"
 				},
 				"addressee": {
 					"type": "string",
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"addressee_name": {
 					"anyOf": [
@@ -538,15 +538,15 @@
 				},
 				"label": {
 					"type": "string",
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"location_kind": {
 					"type": "string",
-					"x-source": "server:visible_trace.location_kind"
+					"x-source": "server:trace.location_kind"
 				},
 				"location_ref": {
 					"type": "string",
-					"x-source": "server:visible_trace.location_ref"
+					"x-source": "server:trace.location_ref"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -581,15 +581,15 @@
 				"trace_id": {
 					"type": "string",
 					"pattern": "^[0-9]+$",
-					"x-source": "server:visible_trace.trace_id"
+					"x-source": "server:trace.trace_id"
 				},
 				"trace_kind": {
 					"type": "string",
-					"x-source": "server:visible_trace.kind"
+					"x-source": "server:trace.kind"
 				},
 				"mover": {
 					"type": "string",
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"mover_name": {
 					"anyOf": [
@@ -604,12 +604,12 @@
 				},
 				"from_place_node_id": {
 					"type": "string",
-					"x-source": "server:visible_trace.location_ref"
+					"x-source": "server:trace.location_ref"
 				},
 				"via_place_edge_id": {
 					"type": "string",
 					"pattern": "^[0-9]+$",
-					"x-source": "server:visible_trace.payload_json"
+					"x-source": "server:trace.payload_json"
 				},
 				"exit_label": {
 					"type": "string",
@@ -617,15 +617,15 @@
 				},
 				"inscribed_at": {
 					"type": "number",
-					"x-source": "server:visible_trace.inscribed_at"
+					"x-source": "server:trace.inscribed_at"
 				},
 				"location_kind": {
 					"type": "string",
-					"x-source": "server:visible_trace.location_kind"
+					"x-source": "server:trace.location_kind"
 				},
 				"location_ref": {
 					"type": "string",
-					"x-source": "server:visible_trace.location_ref"
+					"x-source": "server:trace.location_ref"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -658,11 +658,11 @@
 				},
 				"condition_id": {
 					"type": "string",
-					"x-source": "server:visible_event_condition_delta.condition_definition_id"
+					"x-source": "server:event_condition_delta.condition_definition_id"
 				},
 				"applied": {
 					"type": "boolean",
-					"x-source": "server:visible_event_condition_delta.applied"
+					"x-source": "server:event_condition_delta.applied"
 				},
 				"source_entity_id": {
 					"anyOf": [
@@ -673,7 +673,7 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_event_condition_delta.source_entity_ref"
+					"x-source": "server:event_condition_delta.source_entity_ref"
 				},
 				"observed_at_tick": {
 					"type": "number",
@@ -703,11 +703,11 @@
 				},
 				"condition_id": {
 					"type": "string",
-					"x-source": "server:visible_event_condition_delta.condition_definition_id"
+					"x-source": "server:event_condition_delta.condition_definition_id"
 				},
 				"applied": {
 					"type": "boolean",
-					"x-source": "server:visible_event_condition_delta.applied"
+					"x-source": "server:event_condition_delta.applied"
 				},
 				"source_entity_id": {
 					"anyOf": [
@@ -718,7 +718,7 @@
 							"type": "null"
 						}
 					],
-					"x-source": "server:visible_event_condition_delta.source_entity_ref"
+					"x-source": "server:event_condition_delta.source_entity_ref"
 				},
 				"observed_at_tick": {
 					"type": "number",

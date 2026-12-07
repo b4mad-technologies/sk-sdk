@@ -79,10 +79,10 @@ describe("connectTestWorld SDK lifecycle", () => {
 		expect(world.identity).toBe("claimed-identity");
 		expect(world.token).toBe("issued-token");
 
-		await world.subscribeReaders([{ requiredTables: ["actor", "visible_object_state"] }]);
-		await world.subscribeReaders([{ requiredTables: ["visible_object_state"] }]);
+		await world.subscribeReaders([{ requiredTables: ["actor", "object_state"] }]);
+		await world.subscribeReaders([{ requiredTables: ["object_state"] }]);
 		// ci-allow(raw-sql): asserts subscribeReaders()'s derived top-up query - an expected value, not a subscription call
-		expect(dynamicSubscriptions).toEqual([["SELECT * FROM visible_object_state"]]);
+		expect(dynamicSubscriptions).toEqual([["SELECT * FROM object_state"]]);
 
 		world.disconnect();
 		expect(disconnect).toHaveBeenCalledOnce();

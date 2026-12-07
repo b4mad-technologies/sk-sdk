@@ -435,7 +435,7 @@ describe("createOtlpHttpSink", () => {
 			type: "tool_call",
 			data: {
 				tool_name: "npc/manipulate",
-				cause_kind: "visible_trace",
+				cause_kind: "trace",
 				cause_id: "trace-character-confirmed-7",
 				duration_ms: 12,
 				is_error: true,
@@ -463,7 +463,7 @@ describe("createOtlpHttpSink", () => {
 			correlation_id: "corr-1",
 			world_slug: "kavemouth-1",
 			subject_prefix: "abcdef0123456789",
-			cause_kind: "visible_trace",
+			cause_kind: "trace",
 			cause_id: "trace-character-confirmed-7",
 		});
 	});

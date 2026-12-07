@@ -171,7 +171,7 @@ export class Scenario {
 				connectedActorId: "core_baseline/player",
 				readerManifests: [
 					operatorScopeManifest("SDK Scenario fixture entity lookup", [
-						"visible_manifest_authored_entity",
+						"manifest_authored_entity",
 					]),
 					{
 						requiredTables: [
@@ -282,9 +282,9 @@ export class Scenario {
 
 	authoredEntityId(manifestKey: string): string {
 		const db = readLiveSnapshot(this.session.conn) as unknown as Record<string, unknown>;
-		const handle = db.visibleManifestAuthoredEntity ?? db.visible_manifest_authored_entity;
+		const handle = db.manifestAuthoredEntity ?? db.manifest_authored_entity;
 		if (!handle || typeof handle !== "object" || !("iter" in handle)) {
-			throw new Error("visible_manifest_authored_entity table is not subscribed");
+			throw new Error("manifest_authored_entity table is not subscribed");
 		}
 		for (const row of (handle as { iter(): Iterable<Record<string, unknown>> }).iter()) {
 			const key = String(row.manifestKey ?? row.manifest_key ?? "");

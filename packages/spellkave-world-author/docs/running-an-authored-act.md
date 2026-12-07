@@ -206,12 +206,12 @@ the world API):
 
 Every `r_manipulate` attempt writes `evaluation_provenance`, including rejected
 attempts. That row is now server-filtered: client subscriptions read
-`visible_evaluation_provenance`, while the raw `evaluation_provenance` table is
+`evaluation_provenance`, while the raw `evaluation_provenance` table is
 private server state. Public and local provenance remains broadly readable, but
 hidden provenance is visible only to an authorized owner/observer projection.
 
 Target conditions are filtered the same way. Clients read
-`visible_target_condition`; the raw `target_condition` table is private server
+`target_condition`; the raw `target_condition` table is private server
 state. `condition_definition.observable = true` conditions remain public.
 Non-observable conditions are visible to the target body and the source body that
 applied them, so an author can model "the poison landed" without broadcasting the

@@ -520,7 +520,7 @@ export async function scene(
 						connectedActorId: `${prefix}/${name}`,
 						connectTimeoutMs: options.connectTimeoutMs,
 						readerManifests: [
-							operatorScopeManifest(`scene:${prefix}:${name}`, ["visible_entity_location"]),
+							operatorScopeManifest(`scene:${prefix}:${name}`, ["entity_location"]),
 						],
 					}),
 				);

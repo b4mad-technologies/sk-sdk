@@ -156,7 +156,7 @@ export interface RecordedDraw {
 }
 
 export interface LuckTolerantOptions<T> extends ProbeOptions<T> {
-	/** The acting hero; its connection reads its own `visible_evaluation_provenance` rows. */
+	/** The acting hero; its connection reads its own `evaluation_provenance` rows. */
 	actor: SceneHero;
 	/** Assert that verdict and diff are consistent with the recorded draw. */
 	expect: (draw: RecordedDraw, verdict: Verdict<T>, diff: SceneDiff) => void;
@@ -173,11 +173,11 @@ interface ProvenanceLike {
 	stochastic_draws?: unknown;
 }
 
-const PROVENANCE_TABLE = "visible_evaluation_provenance";
+const PROVENANCE_TABLE = "evaluation_provenance";
 
 function provenanceRows(world: TestWorld): ProvenanceLike[] {
 	const db = world.db();
-	const handle = db.visibleEvaluationProvenance ?? db[PROVENANCE_TABLE];
+	const handle = db.evaluationProvenance ?? db[PROVENANCE_TABLE];
 	return handle === undefined ? [] : ([...handle.iter()] as ProvenanceLike[]);
 }
 

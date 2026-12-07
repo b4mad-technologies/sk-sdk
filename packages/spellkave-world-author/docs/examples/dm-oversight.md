@@ -39,7 +39,7 @@ guide. `elevation_class = "internal"` is what reaches `Internal`/ungated
 ## The hidden row it reveals
 
 A capability on a body **inside** the region, marked `visibility = "hidden"`. A
-passive player never receives this row through `visible_capability`; the
+passive player never receives this row through `capability`; the
 overseeing DM does.
 
 ```toml

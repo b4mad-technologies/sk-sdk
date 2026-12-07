@@ -40,7 +40,7 @@ describe("Scenario authorized setup", () => {
 		harness.connect.mockResolvedValue({
 			ready: Promise.resolve(),
 			disconnect: harness.sessionDisconnect,
-			conn: { db: { visibleEvaluationProvenance: { iter: () => rows } } },
+			conn: { db: { evaluationProvenance: { iter: () => rows } } },
 		});
 		const scenario = await Scenario.create("same-tick");
 		scenario.markProvenanceBaseline();
@@ -73,7 +73,7 @@ describe("Scenario authorized setup", () => {
 			expect.objectContaining({
 				token: "publisher-token",
 				readerManifests: expect.arrayContaining([
-					{ requiredTables: ["visible_manifest_authored_entity"] },
+					{ requiredTables: ["manifest_authored_entity"] },
 				]),
 			}),
 			expect.anything(),

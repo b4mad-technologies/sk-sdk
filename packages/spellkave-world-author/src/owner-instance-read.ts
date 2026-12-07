@@ -73,7 +73,7 @@ export function createOwnerInstanceRead(args: {
 			const mapping =
 				snapshot.operator_manifest_authored_entity ?? snapshot.operatorManifestAuthoredEntity;
 			if (!mapping) throw new Error("reader_unavailable: publisher authored mapping view missing");
-			return { ...snapshot, visible_manifest_authored_entity: mapping };
+			return { ...snapshot, manifest_authored_entity: mapping };
 		},
 	});
 }
@@ -200,7 +200,7 @@ export function createInstanceProjector(args: {
 type MaeRow = { manifestKey: string; bundleId: string; entityId: string; entityKey: string };
 
 function loadMae(snap: OwnerSnapshot): MaeRow[] {
-	return iter(snap, "visible_manifest_authored_entity").map((raw) => {
+	return iter(snap, "manifest_authored_entity").map((raw) => {
 		const bundleId = String(raw.bundleId ?? raw.bundle_id ?? "");
 		const manifestKey = String(raw.manifestKey ?? raw.manifest_key ?? "");
 		const prefix = `${bundleId}:`;

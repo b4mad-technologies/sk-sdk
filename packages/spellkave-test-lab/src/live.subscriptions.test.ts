@@ -29,8 +29,8 @@ describe("resolveInitialReaderManifests", () => {
 		// default blinded the srd-cc arena proofs (positions, turn roster) on
 		// the live tier (#2080) — pin them so the default can never narrow
 		// below production `connect()`'s no-manifests fallback again.
-		expect(tables.has("visible_entity_location")).toBe(true);
-		expect(tables.has("visible_session_participant")).toBe(true);
+		expect(tables.has("entity_location")).toBe(true);
+		expect(tables.has("session_participant")).toBe(true);
 	});
 
 	it("extends a caller-supplied narrow set with the always-on core manifest", () => {

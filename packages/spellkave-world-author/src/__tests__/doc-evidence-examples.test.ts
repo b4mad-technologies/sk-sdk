@@ -258,7 +258,7 @@ describeLocal("doc-evidence: packaged example behaviour anchors (live)", () => {
 				doc: "dm-oversight",
 				tier: "live-self-seeding",
 				claim:
-					"a body holding the region-oversight grant (extent_kind_ref = 'place_graph', elevation_class = 'internal') sees the Hidden dm_oversight/secret_trait capability on the guardian inside the extent, via visible_capability",
+					"a body holding the region-oversight grant (extent_kind_ref = 'place_graph', elevation_class = 'internal') sees the Hidden dm_oversight/secret_trait capability on the guardian inside the extent, via capability",
 			},
 			async () => {
 				operatorWorld = await connectExamplePublisher();
@@ -497,8 +497,8 @@ describeLocal("doc-evidence: packaged example behaviour anchors (live)", () => {
 					// Dual accessor name (camelCase generated binding, snake_case
 					// fallback) — matches every other raw table read in this file
 					// (test-lab's own `table()` helper does the same).
-					const nodes = () => db.visiblePlaceNode ?? db.visible_place_node;
-					const edges = () => db.visiblePlaceEdge ?? db.visible_place_edge;
+					const nodes = () => db.placeNode ?? db.place_node;
+					const edges = () => db.placeEdge ?? db.place_edge;
 					await waitFor(
 						() =>
 							[...(nodes()?.iter() ?? [])].some(

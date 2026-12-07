@@ -4,10 +4,10 @@
  * (ledger/designs/rehome-map-kernel-sdk.md): the world-author half that the sdk could not hold
  * because world-author depends on the sdk. Every assertion is scoped to the test's own scene.
  */
-import { READER_SCOPED_TABLES, invokeLiveReducer } from "@spellkave/sdk";
+import { READER_SCOPED_TABLES } from "@spellkave/sdk";
 import { readCurrentScene } from "@spellkave/sdk/readers";
 import type { SnapshotDb } from "@spellkave/sdk/replay";
-import { type Scene, waitForEvent } from "@spellkave/test-lab";
+import { manipulateAction, type Scene, waitForEvent } from "@spellkave/test-lab";
 import { afterAll, describe, expect, it } from "vitest";
 import { AUTHORED_ENTITIES_ONLY } from "../../owner-instance-read";
 import {
@@ -125,11 +125,9 @@ describe.skipIf(!localNode)("owner describe / get on private scenes", () => {
 		);
 		const before = reader.describe({ kind: "entities", key: coinKey });
 		expect(before.ok && before.container_chain).toEqual([]);
-		await invokeLiveReducer(hero.world.conn, "takeItem", {
-			actingAs: hero.actorId,
-			entityId: hero.entityId,
-			itemEntityId: coin,
-		});
+		// World epoch 3 retired take_item: pick up through the core fixture's
+		// authored action.
+		await manipulateAction(hero.world, hero.entityId, coin, "core/pickup");
 		await waitForEvent(
 			asWorld(publisher),
 			() => {

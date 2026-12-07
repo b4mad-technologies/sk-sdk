@@ -5,18 +5,18 @@
 	"properties": {
 		"target_fact_id": {
 			"type": "string",
-			"x-source": "server:visible_manipulation_observed_target.target_fact_id"
+			"x-source": "server:manipulation_observed_target.target_fact_id"
 		},
 		"target_ref": {
 			"type": "string",
-			"x-source": "server:visible_manipulation_observed_target.target_ref"
+			"x-source": "server:manipulation_observed_target.target_ref"
 		},
 		"tags": {
 			"type": "array",
 			"items": {
 				"type": "string",
 				"x-source": [
-					"server:visible_entity_tag.tag",
+					"server:entity_tag.tag",
 					"server:entity_definition_tag.tag"
 				]
 			},
@@ -26,7 +26,7 @@
 			"type": "array",
 			"items": {
 				"type": "string",
-				"x-source": "server:visible_manipulation_observed_target.niche_ids"
+				"x-source": "server:manipulation_observed_target.niche_ids"
 			},
 			"x-source": "derived"
 		}

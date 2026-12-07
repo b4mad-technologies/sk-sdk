@@ -74,7 +74,7 @@ source="manifest"
 bundle_id="${b}"
 session_def_id="${b}/session"
 turn_rule="Concurrent"
-legal_moves_csv="mt_advance_compound_intent"
+legal_moves_csv=""
 `;
 
 	return source;

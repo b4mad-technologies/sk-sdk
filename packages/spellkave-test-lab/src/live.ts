@@ -32,7 +32,7 @@ import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 // Side-effect import: loads EVERY core reader module so each one registers its
 // ReaderManifest before any test-lab connect computes the default subscribe
 // set below. Tables that live only in reader registrations (e.g.
-// `visible_entity_location` via co_location, `session_participant`/turn tables
+// `entity_location` via co_location, `session_participant`/turn tables
 // via session) are otherwise silently absent — exactly the narrowing that made
 // the first manifest-only run of the srd-cc arena proofs go blind (#2080).
 import * as coreReaders from "@spellkave/sdk/readers";
@@ -391,7 +391,7 @@ export async function isolatedWorlds(
 	phaseStarted = timing("isolatedWorlds.apply", phaseStarted);
 	// Upgrade to the full reader-scoped table catalog regardless of what the
 	// caller's connection was narrowed to at connect time — `resolveIsolatedWorld`
-	// below reads `visible_manifest_authored_entity` and `actor`, both in
+	// below reads `manifest_authored_entity` and `actor`, both in
 	// `READER_SCOPED_TABLES`.
 	await world.subscribeReaders([{ requiredTables: READER_SCOPED_TABLES }]);
 	phaseStarted = timing("isolatedWorlds.subscribe", phaseStarted);
@@ -461,9 +461,9 @@ async function resolveIsolatedWorld(
 		dummyEntityId,
 		supportEntityId,
 		casterActorId,
-		dispose: async () => {
-			await bestEffortDeleteBundle(world, model.bundleId);
-		},
+		// World epoch 3 has no bundle delete reducer (bundle_delete was retired,
+		// and it only ever returned an error). The isolated bundle stays.
+		dispose: async () => {},
 	};
 }
 
@@ -628,9 +628,9 @@ export async function advanceSessionTurn(
 ): Promise<void> {
 	requireFinalPhase("advanceSessionTurn");
 	await world.subscribeReaders([
-		{ requiredTables: ["visible_session", "visible_actor_driver_control"] },
+		{ requiredTables: ["session", "actor_driver_control"] },
 	]);
-	const sessions = [...(table(world.db(), "visibleSession", "visible_session")?.iter() ?? [])] as {
+	const sessions = [...(table(world.db(), "session", "session")?.iter() ?? [])] as {
 		sessionId: bigint;
 		lifecycle: string;
 		currentActor: string;
@@ -792,7 +792,7 @@ export async function manualTicks(world: TestWorld, options: { ticks: number }):
 // shim) — the SDK exposes only the generic, caller-parameterized `intState`
 // below.
 export function intState(db: SnapshotDb, entityId: bigint, stateId: string): number | null {
-	const handle = table(db, "visibleObjectState", "visible_object_state");
+	const handle = table(db, "objectState", "object_state");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.targetId ?? row.target_id) !== String(entityId)) continue;
@@ -818,7 +818,7 @@ export function hasSpatialState(
 	target: { placeNodeId?: string; placeEdgeId?: bigint },
 	value?: { tag: "Int" } | { tag: "Bool"; value: boolean },
 ): boolean {
-	const handle = table(db, "visibleSpatialEnvironmentState", "visible_spatial_environment_state");
+	const handle = table(db, "spatialEnvironmentState", "spatial_environment_state");
 	for (const raw of environmentStateReader.resolveEffectiveSpatialEnvironmentStates(
 		(handle?.iter() ?? []) as Iterable<SpatialEnvironmentStateRow>,
 	)) {
@@ -863,7 +863,7 @@ export function autonomyJobDisabled(db: SnapshotDb, jobIdIncludes: string): bool
 }
 
 export function placeEdgeId(db: SnapshotDb, edgeKey: string): bigint {
-	const handle = table(db, "visiblePlaceEdge", "visible_place_edge");
+	const handle = table(db, "placeEdge", "place_edge");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.edgeKey ?? row.edge_key) === edgeKey) {
@@ -880,7 +880,7 @@ export function placeEdgeIdBetween(
 	fromNode: string,
 	toNode: string,
 ): bigint | null {
-	const handle = table(db, "visiblePlaceEdge", "visible_place_edge");
+	const handle = table(db, "placeEdge", "place_edge");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (
@@ -894,7 +894,7 @@ export function placeEdgeIdBetween(
 }
 
 export function actorNodeId(db: SnapshotDb, entityId: bigint): string | null {
-	const handle = table(db, "visibleActorSpatialLocation", "visible_actor_spatial_location");
+	const handle = table(db, "actorSpatialLocation", "actor_spatial_location");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.entityId ?? row.entity_id) === String(entityId)) {
@@ -972,7 +972,7 @@ export function hasEntityWithDefAndQuantity(
 }
 
 export function entityContainer(db: SnapshotDb, entityId: bigint): bigint | null {
-	const handle = table(db, "visibleEntityContainment", "visible_entity_containment");
+	const handle = table(db, "entityContainment", "entity_containment");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.entityId ?? row.entity_id) !== String(entityId)) continue;
@@ -982,7 +982,7 @@ export function entityContainer(db: SnapshotDb, entityId: bigint): bigint | null
 }
 
 export function objectStateBoolTrueFor(db: SnapshotDb, targetId: bigint, stateId: string): boolean {
-	const handle = table(db, "visibleObjectState", "visible_object_state");
+	const handle = table(db, "objectState", "object_state");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.targetId ?? row.target_id) !== String(targetId)) continue;
@@ -1002,7 +1002,7 @@ export function objectStateBoolTrueFor(db: SnapshotDb, targetId: bigint, stateId
 	return false;
 }
 
-/// The `source_template_id` of a `visible_object_state` row (which authored
+/// The `source_template_id` of a `object_state` row (which authored
 /// consequence stamped the state), or null if absent — lets a falsifier prove a
 /// derived state came from the expected outcome template, not a seed default.
 export function objectStateSourceTemplate(
@@ -1010,7 +1010,7 @@ export function objectStateSourceTemplate(
 	targetId: bigint,
 	stateId: string,
 ): string | null {
-	const handle = table(db, "visibleObjectState", "visible_object_state");
+	const handle = table(db, "objectState", "object_state");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.targetId ?? row.target_id) !== String(targetId)) continue;
@@ -1058,7 +1058,7 @@ export function entityIdByName(db: SnapshotDb, name: string): bigint | null {
 }
 
 export function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): string | null {
-	const handle = table(db, "visiblePlaceNode", "visible_place_node");
+	const handle = table(db, "placeNode", "place_node");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.displayName ?? row.display_name) === displayName) {
@@ -1070,9 +1070,9 @@ export function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): s
 
 /// All `place_node` ids whose node_id starts with `prefix` — proves a place-graph
 /// INSTANCE materialised (instance nodes are keyed `<graph>#<suffix>/<local>`),
-/// without reading the raw `place_graph_definition` table.
+/// without reading the `raw_place_graph_definition` table.
 export function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[] {
-	const handle = table(db, "visiblePlaceNode", "visible_place_node");
+	const handle = table(db, "placeNode", "place_node");
 	const ids: string[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1083,7 +1083,7 @@ export function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[]
 }
 
 export function entityIdsAtNode(db: SnapshotDb, nodeId: string): bigint[] {
-	const handle = table(db, "visibleEntityLocation", "visible_entity_location");
+	const handle = table(db, "entityLocation", "entity_location");
 	const ids: bigint[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1095,7 +1095,7 @@ export function entityIdsAtNode(db: SnapshotDb, nodeId: string): bigint[] {
 }
 
 export function entityNodeId(db: SnapshotDb, entityId: bigint): string | null {
-	const handle = table(db, "visibleEntityLocation", "visible_entity_location");
+	const handle = table(db, "entityLocation", "entity_location");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.entityId ?? row.entity_id) === String(entityId)) {
@@ -1142,37 +1142,16 @@ export async function manipulatePlaceNodeAction(
 	});
 }
 
+/// World epoch 3: `r_move` takes the exit row's numeric edge ID, which names
+/// both endpoints.
 export async function moveActor(
 	world: TestWorld,
 	actorEntityId: bigint,
-	fromNodeId: string,
-	toNodeId: string,
 	edgeId: bigint,
 ): Promise<void> {
 	await invokeLiveReducer(world.conn, "rMove", {
 		actorId: actorEntityId,
 		driverToken: captureTestDriverToken(world, actorEntityId),
-		fromNode: fromNodeId,
-		toNode: toNodeId,
-		edgeId: String(edgeId),
-	});
-}
-
-/// Drive `r_move` with a raw `edgeId` string so a no-state-change rejection
-/// branch (e.g. a non-parseable edge ref) can be exercised. `moveActor` coerces
-/// a `bigint`; the provenance falsifiers need to pass deliberately invalid refs.
-export async function moveActorRaw(
-	world: TestWorld,
-	actorEntityId: bigint,
-	fromNodeId: string,
-	toNodeId: string,
-	edgeId: string,
-): Promise<void> {
-	await invokeLiveReducer(world.conn, "rMove", {
-		actorId: actorEntityId,
-		driverToken: captureTestDriverToken(world, actorEntityId),
-		fromNode: fromNodeId,
-		toNode: toNodeId,
 		edgeId,
 	});
 }
@@ -1243,7 +1222,7 @@ function terminalEventIdCount(value: unknown): number {
 	return 0;
 }
 
-/// Read `visible_evaluation_provenance` rows for one subject. The substrate
+/// Read `evaluation_provenance` rows for one subject. The substrate
 /// proof these back (#1219 stream B) is "a rejected no-state-change reducer
 /// branch writes a Failed provenance row" — the SDK can read this table
 /// directly, so the assertion ports cleanly from the deleted Rust twins.
@@ -1251,7 +1230,7 @@ export function failureProvenanceFor(
 	db: SnapshotDb,
 	subjectId: bigint | string,
 ): FailureProvenanceRow[] {
-	const handle = table(db, "visibleEvaluationProvenance", "visible_evaluation_provenance");
+	const handle = table(db, "evaluationProvenance", "evaluation_provenance");
 	const rows: FailureProvenanceRow[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1289,7 +1268,7 @@ export async function waitForFailureProvenance(
 }
 
 /// Resolve a manifest-authored entity by its `bundle:entity_key` manifest key
-/// (the `visible_manifest_authored_entity` projection). Runtime-spawned entities are not
+/// (the `manifest_authored_entity` projection). Runtime-spawned entities are not
 /// authored, so resolve those via `entityIdsByDefinition` instead.
 export function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigint | null {
 	// The pinned privileged-namespace predecessor predates admitted views. This
@@ -1301,7 +1280,7 @@ export function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigi
 		Boolean(process.env.SPELLKAVE_NAMESPACE_PREDECESSOR_CLIENT);
 	const handle = historical
 		? table(db, "manifestAuthoredEntity", "manifest_authored_entity")
-		: table(db, "visibleManifestAuthoredEntity", "visible_manifest_authored_entity");
+		: table(db, "manifestAuthoredEntity", "manifest_authored_entity");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.manifestKey ?? row.manifest_key) === manifestKey) {
@@ -1311,12 +1290,12 @@ export function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigi
 	return null;
 }
 
-/// All integer `visible_object_state` values for one (entity, state) pair. The
+/// All integer `object_state` values for one (entity, state) pair. The
 /// seed-collision proof asserts exactly one row survives (explicit author value
 /// wins over the definition seed), so callers need the full multiset, not the
 /// first match `intState` returns.
 export function objectStateInts(db: SnapshotDb, entityId: bigint, stateId: string): number[] {
-	const handle = table(db, "visibleObjectState", "visible_object_state");
+	const handle = table(db, "objectState", "object_state");
 	const values: number[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1347,7 +1326,7 @@ export function actorSpatialLocationRow(
 	db: SnapshotDb,
 	entityId: bigint,
 ): ActorSpatialLocationRow | null {
-	const handle = table(db, "visibleActorSpatialLocation", "visible_actor_spatial_location");
+	const handle = table(db, "actorSpatialLocation", "actor_spatial_location");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.entityId ?? row.entity_id) !== String(entityId)) continue;
@@ -1359,13 +1338,13 @@ export function actorSpatialLocationRow(
 	return null;
 }
 
-// `actor_identity` is private (#915 PR-5); every call site of this helper
+// `raw_actor_identity` is private (#915 PR-5); every call site of this helper
 // checks the CONNECTING client's own binding (post-claim, post-release, or a
 // spawn inheriting the summoner's own identity), so the self-only
-// `visible_actor_identity` view (ADR-0084 D-5 Family 1 shape) is sufficient —
+// `actor_identity` view (ADR-0084 D-5 Family 1 shape) is sufficient —
 // there is no cross-identity read here.
 export function actorIdentityRoles(db: SnapshotDb, actorId: bigint): string[] {
-	const handle = table(db, "visibleActorIdentity", "visible_actor_identity");
+	const handle = table(db, "actorIdentity", "actor_identity");
 	const roles: string[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1384,7 +1363,7 @@ function provenanceStatusTag(value: unknown): string {
 }
 
 export function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[] {
-	const handle = table(db, "visibleTargetCondition", "visible_target_condition");
+	const handle = table(db, "targetCondition", "target_condition");
 	const rows: ConditionRow[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1410,7 +1389,7 @@ export function hasCondition(
 }
 
 export function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow[] {
-	const handle = table(db, "visibleCapability", "visible_capability");
+	const handle = table(db, "capability", "capability");
 	const rows: CapabilityRow[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1424,12 +1403,12 @@ export function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow
 }
 
 /// True when a *Hidden*-visibility capability row for `entityId` is present in
-/// this connection's `visible_capability` projection. Hidden rows are only
+/// this connection's `capability` projection. Hidden rows are only
 /// projected to callers the see-as broadening admits, so this distinguishes a DM
 /// inside a grant's extent (sees the foreign body's Hidden capability) from a
 /// passive player outside it (does not). The SDK enum lands as `{ tag: "Hidden" }`.
 export function hasHiddenCapability(db: SnapshotDb, entityId: bigint): boolean {
-	const handle = table(db, "visibleCapability", "visible_capability");
+	const handle = table(db, "capability", "capability");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.entityId ?? row.entity_id) !== String(entityId)) continue;
@@ -1906,7 +1885,7 @@ niche_id = "${nicheId}"`;
 
 function entityAtNode(db: SnapshotDb, entityDefId: string, placeNodeId: string): bigint | null {
 	const entities = table(db, "entity");
-	const locations = table(db, "visibleEntityLocation", "visible_entity_location");
+	const locations = table(db, "entityLocation", "entity_location");
 	if (!entities || !locations) return null;
 	const atNode = new Set<string>();
 	for (const raw of locations.iter()) {
@@ -1939,7 +1918,7 @@ function requireActorForBody(db: SnapshotDb, bodyId: bigint): bigint {
 // Self-scoped (see `actorIdentityRoles` above): checks the connecting
 // client's own post-claim binding.
 function actorIdentityCount(db: SnapshotDb, actorId: bigint): number {
-	const identities = table(db, "visibleActorIdentity", "visible_actor_identity");
+	const identities = table(db, "actorIdentity", "actor_identity");
 	let count = 0;
 	for (const raw of identities?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -1960,7 +1939,7 @@ function table(db: SnapshotDb, ...names: string[]): { iter(): Iterable<unknown> 
 }
 
 function autonomyJobs(db: SnapshotDb, jobIdIncludes: string): Record<string, unknown>[] {
-	const handle = table(db, "visibleAutonomyJob", "visible_autonomy_job");
+	const handle = table(db, "autonomyJob", "autonomy_job");
 	return Array.from(handle?.iter() ?? [])
 		.map((row) => row as Record<string, unknown>)
 		.filter((row) => String(row.jobId ?? row.job_id).includes(jobIdIncludes));
@@ -2458,21 +2437,16 @@ export async function waitFor(
 	);
 }
 
-/** Live clients subscribe `visible_session` / `visible_session_participant`
- * (raw `session` is private, ADR-0057 / sk-2qt). Unit fixtures may still
- * inject the pre-privacy names — prefer the first populated handle. */
-export function iterVisibleSessionRows<T>(db: {
-	visible_session?: { iter(): Iterable<T> };
-	session?: { iter(): Iterable<T> };
-}): T[] {
-	return Array.from((db.visible_session ?? db.session)?.iter() ?? []);
+/** Live clients subscribe the per-caller `session` view (`raw_session` is
+ * private, ADR-0057 / sk-2qt). */
+export function iterVisibleSessionRows<T>(db: { session?: { iter(): Iterable<T> } }): T[] {
+	return Array.from(db.session?.iter() ?? []);
 }
 
 export function iterVisibleSessionParticipantRows<T>(db: {
-	visible_session_participant?: { iter(): Iterable<T> };
 	session_participant?: { iter(): Iterable<T> };
 }): T[] {
-	return Array.from((db.visible_session_participant ?? db.session_participant)?.iter() ?? []);
+	return Array.from(db.session_participant?.iter() ?? []);
 }
 
 /** Wait until THIS connection's snapshot lists `actorEntityId` as a
@@ -2538,8 +2512,8 @@ export interface VisibleModifierRow {
 	hasExpiry: boolean;
 }
 
-export function visibleModifier(db: SnapshotDb, modifierId: string): VisibleModifierRow | null {
-	const handle = table(db, "visibleModifier", "visible_modifier");
+export function modifier(db: SnapshotDb, modifierId: string): VisibleModifierRow | null {
+	const handle = table(db, "modifier", "modifier");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.modifierId ?? row.modifier_id) !== modifierId) continue;
@@ -2577,8 +2551,8 @@ export function eventApplyConsequence(
 	templateId: string,
 ): EventApplyConsequenceRow | null {
 	// event_apply_consequence is private (ADR-0120, #915); read the
-	// per-caller visible_event_apply_consequence view instead.
-	const handle = table(db, "visibleEventApplyConsequence", "visible_event_apply_consequence");
+	// per-caller event_apply_consequence view instead.
+	const handle = table(db, "eventApplyConsequence", "event_apply_consequence");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.templateId ?? row.template_id) !== templateId) continue;
@@ -2613,8 +2587,8 @@ export function eventActorBodySwapped(
 	consequenceTemplateId: string,
 ): ActorBodySwapRow | null {
 	// event_actor_body_swapped is private (ADR-0120, #915); read the
-	// per-caller visible_event_actor_body_swapped view instead.
-	const handle = table(db, "visibleEventActorBodySwapped", "visible_event_actor_body_swapped");
+	// per-caller event_actor_body_swapped view instead.
+	const handle = table(db, "eventActorBodySwapped", "event_actor_body_swapped");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.consequenceTemplateId ?? row.consequence_template_id) !== consequenceTemplateId)
@@ -2633,9 +2607,9 @@ export function eventActorBodySwapped(
 /// `Layer2:ApplyConsequence`, so a nested `EventKind::Layer2(Layer2Kind::…)`
 /// assertion ports without re-deriving the enum nesting at each call site.
 export function worldEventKindTag(db: SnapshotDb, eventId: bigint): string | null {
-	// `world_event` is private (#915 PR-8); read the per-caller
-	// `visible_world_event` dispatch view instead of the raw table.
-	const handle = table(db, "visibleWorldEvent", "visible_world_event");
+	// `raw_world_event` is private (#915 PR-8); read the per-caller
+	// `world_event` dispatch view instead of the raw table.
+	const handle = table(db, "worldEvent", "world_event");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.id) !== String(eventId)) continue;
@@ -2672,9 +2646,9 @@ function eventKindTagOf(row: Record<string, unknown>): string | null {
 /// returned as `{ id, tick }`. Used to assert e.g. a `Manual:ClockAdvance` event
 /// landed at a tick beyond a captured baseline.
 export function worldEventsByKind(db: SnapshotDb, kindTag: string): { id: bigint; tick: bigint }[] {
-	// `world_event` is private (#915 PR-8); read the per-caller
-	// `visible_world_event` dispatch view instead of the raw table.
-	const handle = table(db, "visibleWorldEvent", "visible_world_event");
+	// `raw_world_event` is private (#915 PR-8); read the per-caller
+	// `world_event` dispatch view instead of the raw table.
+	const handle = table(db, "worldEvent", "world_event");
 	const rows: { id: bigint; tick: bigint }[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -2698,7 +2672,7 @@ export function actorCurrentBody(db: SnapshotDb, actorId: bigint): bigint | null
 /// Read a `spatial_environment_state` row's `DslValue::Text` value by `state_id`
 /// (e.g. the seeded `core/weather.daylight_phase`).
 export function spatialEnvStateText(db: SnapshotDb, stateId: string): string | null {
-	const handle = table(db, "visibleSpatialEnvironmentState", "visible_spatial_environment_state");
+	const handle = table(db, "spatialEnvironmentState", "spatial_environment_state");
 	for (const raw of environmentStateReader.resolveEffectiveSpatialEnvironmentStates(
 		(handle?.iter() ?? []) as Iterable<SpatialEnvironmentStateRow>,
 	)) {
@@ -2741,7 +2715,7 @@ export async function ownerActorIdentities(actorId: bigint): Promise<string[]> {
 /// Stable, sorted `observer_knowledge` keys for one observer body — used to prove
 /// a body-swap leaves the OLD body's knowledge rows byte-equal (no churn).
 ///
-/// Reads the per-caller `visible_observer_knowledge` view (ADR-0120, #915
+/// Reads the per-caller `observer_knowledge` view (ADR-0120, #915
 /// sweep PR-2), so results are bounded to bodies the CONNECTED caller
 /// currently occupies. That is the correct read-visibility question for a
 /// live client, but NOT the right tool to prove a substrate invariant across
@@ -2750,7 +2724,7 @@ export async function ownerActorIdentities(actorId: bigint): Promise<string[]> {
 /// whether the underlying row still exists unmutated. Use
 /// [`ownerObserverKnowledgeKeys`] for that case instead.
 export function observerKnowledgeKeys(db: SnapshotDb, observerEntityId: bigint): string[] {
-	const handle = table(db, "visibleObserverKnowledge", "visible_observer_knowledge");
+	const handle = table(db, "observerKnowledge", "observer_knowledge");
 	const keys: string[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -2823,7 +2797,7 @@ async function ownerSqlRows(query: string): Promise<Record<string, unknown>[]> {
 }
 
 /// Stable, sorted `observer_knowledge` keys for one observer body, read via
-/// the OWNER-token raw table (not the per-caller `visible_observer_knowledge`
+/// the OWNER-token raw table (not the per-caller `observer_knowledge`
 /// view `observerKnowledgeKeys` reads). Use this to prove a SUBSTRATE
 /// invariant across an identity change (e.g. a body swap), since the
 /// connected caller's own visibility legitimately narrows once it no longer
@@ -2850,12 +2824,12 @@ export interface DeferralRequestRow {
 }
 
 /// Read `deferral_request` rows (a parked external resolution) via the
-/// per-caller `visible_deferral_request` view — the raw table is private
+/// per-caller `deferral_request` view — the raw table is private
 /// (ADR-0120, #915 PR-7). `cause` is a `DeferralCause` tagged enum;
 /// `originating_intent` is a nested `IntentSnapshot` struct whose
 /// `consequence_template_id` / `actor_ref` are lifted to the row.
 export function deferralRequests(db: SnapshotDb): DeferralRequestRow[] {
-	const handle = table(db, "visibleDeferralRequest", "visible_deferral_request");
+	const handle = table(db, "deferralRequest", "deferral_request");
 	const rows: DeferralRequestRow[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -2883,7 +2857,7 @@ export function deferralRequests(db: SnapshotDb): DeferralRequestRow[] {
 }
 
 export function placeKnown(db: SnapshotDb, observerEntityId: bigint, nodeId: string): boolean {
-	const handle = table(db, "visibleObserverPlaceKnowledge", "visible_observer_place_knowledge");
+	const handle = table(db, "observerPlaceKnowledge", "observer_place_knowledge");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.observerEntityId ?? row.observer_entity_id) !== String(observerEntityId))
@@ -2894,7 +2868,7 @@ export function placeKnown(db: SnapshotDb, observerEntityId: bigint, nodeId: str
 }
 
 export function entityKnowledgeCount(db: SnapshotDb, observerEntityId: bigint): number {
-	const handle = table(db, "visibleObserverKnowledge", "visible_observer_knowledge");
+	const handle = table(db, "observerKnowledge", "observer_knowledge");
 	let count = 0;
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -2915,7 +2889,7 @@ export function currentTick(db: SnapshotDb): bigint {
 }
 
 export function visibleTraceIdsByKind(db: SnapshotDb, kind: string): bigint[] {
-	const handle = table(db, "visibleTrace", "visible_trace");
+	const handle = table(db, "trace", "trace");
 	const ids: bigint[] = [];
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -2925,7 +2899,7 @@ export function visibleTraceIdsByKind(db: SnapshotDb, kind: string): bigint[] {
 	return ids;
 }
 
-/// The `(location_kind, location_ref)` anchor of a `visible_trace` row, or null
+/// The `(location_kind, location_ref)` anchor of a `trace` row, or null
 /// when the caller cannot see that trace. Bead sk-n16: the anchor answers WHERE
 /// a trace is and nothing else — who an utterance was aimed at lives in its
 /// payload — so a proof about anchoring reads exactly these two columns.
@@ -2933,7 +2907,7 @@ export function visibleTraceAnchor(
 	db: SnapshotDb,
 	traceId: bigint,
 ): { locationKind: string; locationRef: string } | null {
-	const handle = table(db, "visibleTrace", "visible_trace");
+	const handle = table(db, "trace", "trace");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (BigInt(String(row.traceId ?? row.trace_id)) !== traceId) continue;
@@ -2945,10 +2919,10 @@ export function visibleTraceAnchor(
 	return null;
 }
 
-/// The `trace_id` of the (first) `visible_trace` row whose `payload_json` matches,
+/// The `trace_id` of the (first) `trace` row whose `payload_json` matches,
 /// or null. Used to find a trace this test inscribed by its opaque content.
 export function visibleTraceIdByPayload(db: SnapshotDb, payloadJson: string): bigint | null {
-	const handle = table(db, "visibleTrace", "visible_trace");
+	const handle = table(db, "trace", "trace");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.payloadJson ?? row.payload_json) === payloadJson) {
@@ -2959,13 +2933,13 @@ export function visibleTraceIdByPayload(db: SnapshotDb, payloadJson: string): bi
 }
 
 /// `observer_trace_knowledge.content` durably captured by one observer for one
-/// trace (survives the source `visible_trace` row's decay), or null if uncaptured.
+/// trace (survives the source `trace` row's decay), or null if uncaptured.
 export function traceKnowledgeContent(
 	db: SnapshotDb,
 	observerEntityId: bigint,
 	traceId: bigint,
 ): string | null {
-	const handle = table(db, "visibleObserverTraceKnowledge", "visible_observer_trace_knowledge");
+	const handle = table(db, "observerTraceKnowledge", "observer_trace_knowledge");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.observerEntityId ?? row.observer_entity_id) !== String(observerEntityId))
@@ -2979,7 +2953,7 @@ export function traceKnowledgeContent(
 /// Count of `observer_trace_knowledge` rows referencing one trace (across all
 /// observers) — used to prove a Hidden trace is captured by nobody.
 export function traceKnowledgeCount(db: SnapshotDb, traceId: bigint): number {
-	const handle = table(db, "visibleObserverTraceKnowledge", "visible_observer_trace_knowledge");
+	const handle = table(db, "observerTraceKnowledge", "observer_trace_knowledge");
 	let n = 0;
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
@@ -2990,9 +2964,9 @@ export function traceKnowledgeCount(db: SnapshotDb, traceId: bigint): number {
 
 /// True if ANY observer captured `observer_trace_knowledge` with this content —
 /// used to prove a Hidden trace's payload is captured by nobody without needing
-/// its (presence-scoped, hidden-from-visible_trace) id.
+/// its (presence-scoped, hidden-from-trace) id.
 export function traceKnowledgeContentExists(db: SnapshotDb, content: string): boolean {
-	const handle = table(db, "visibleObserverTraceKnowledge", "visible_observer_trace_knowledge");
+	const handle = table(db, "observerTraceKnowledge", "observer_trace_knowledge");
 	for (const raw of handle?.iter() ?? []) {
 		const row = raw as Record<string, unknown>;
 		if (String(row.content ?? "") === content) return true;
@@ -3050,10 +3024,3 @@ export function modifierTemplate(db: SnapshotDb, templateId: string): ModifierTe
 	return null;
 }
 
-export async function bestEffortDeleteBundle(world: TestWorld, bundleId: string): Promise<void> {
-	try {
-		await invokeLiveReducer(world.conn, "bundleDelete", { bundleId, cascade: true });
-	} catch {
-		// Cleanup must not mask the real test failure.
-	}
-}

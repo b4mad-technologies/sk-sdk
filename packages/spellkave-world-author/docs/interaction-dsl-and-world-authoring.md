@@ -920,7 +920,7 @@ target:
 an item in a machine port or other slotted containment, an item held by a
 DIFFERENT actor's body, and nested containment (an item in a bag that is
 itself inside a chest — the bag has no `entity_location` row of its own).
-`visible_entity_containment`'s possession set is unaffected by any of this —
+`entity_containment`'s possession set is unaffected by any of this —
 these are independent, action-independent DISCLOSURE facts
 (`affordance_materialiser::observed_targets`), not a widening of what an
 actor's own inventory view returns (ADR-0120 postscript).
@@ -947,7 +947,7 @@ core-bundle content).
 Use `condition_definition` for named effects with lifecycle, stack count,
 observability, gates, or modifier behavior. Runtime application is a
 `target_condition` row. Client readers see the server-filtered
-`visible_target_condition` view. Mark a condition `observable = false` when the
+`target_condition` view. Mark a condition `observable = false` when the
 applied row should be hidden from unrelated clients; the runtime still shows it
 to the target body and the source body that applied it.
 

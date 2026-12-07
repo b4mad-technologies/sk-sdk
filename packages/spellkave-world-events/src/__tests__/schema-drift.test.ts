@@ -16,7 +16,7 @@ it("preserves each server source for merged target tags", () => {
 	), "utf8"));
 	expect(schema.properties.tags["x-source"]).toBe("derived");
 	expect(schema.properties.tags.items["x-source"]).toEqual([
-		"server:visible_entity_tag.tag",
+		"server:entity_tag.tag",
 		"server:entity_definition_tag.tag",
 	]);
 });
@@ -33,8 +33,8 @@ it("indexes nested fields and their full server provenance in the terms page", (
 	const terms = readFileSync(new URL("../../../../docs/reference/terms.md", import.meta.url), "utf8");
 	const rows = terms.split("\n").filter((line) => line.startsWith("| `tags` |"));
 	expect(rows).toHaveLength(1);
-	expect(rows[0]).toContain("`server:entity_definition_tag.tag`, `server:visible_entity_tag.tag`");
-	expect(rows[0]).toContain("tags[] (server:visible_entity_tag.tag, server:entity_definition_tag.tag)");
+	expect(rows[0]).toContain("`server:entity_definition_tag.tag`, `server:entity_tag.tag`");
+	expect(rows[0]).toContain("tags[] (server:entity_tag.tag, server:entity_definition_tag.tag)");
 	expect(rows[0]).toContain("Derived: [`ManipulationObservedTarget`]");
 	expect(terms).not.toContain("| `^.*$` |");
 });

@@ -16,7 +16,7 @@ function heldTable() {
 }
 
 function ownerCache() {
-	const db = { visibleManifestAuthoredEntity: heldTable(), actor: heldTable() };
+	const db = { manifestAuthoredEntity: heldTable(), actor: heldTable() };
 	const world = { conn: { db }, db: () => db } as unknown as TestWorld;
 	return { world, db };
 }
@@ -42,18 +42,18 @@ describe("namespace fixture delivery before actor resolution", () => {
 		await vi.advanceTimersByTimeAsync(0);
 		const resolvedBeforeDelivery = resolved;
 		const otherOwner = ownerCache();
-		otherOwner.db.visibleManifestAuthoredEntity.insert(entity);
+		otherOwner.db.manifestAuthoredEntity.insert(entity);
 		otherOwner.db.actor.insert(actor);
-		db.visibleManifestAuthoredEntity.insert({ manifestKey: "other:actor", entityId: 99n });
+		db.manifestAuthoredEntity.insert({ manifestKey: "other:actor", entityId: 99n });
 		db.actor.insert({ actorId: 9n, currentBody: 99n });
 		await vi.advanceTimersByTimeAsync(0);
 		const resolvedOnOtherRows = resolved;
-		if (order === "body-first") db.visibleManifestAuthoredEntity.insert(entity);
+		if (order === "body-first") db.manifestAuthoredEntity.insert(entity);
 		else db.actor.insert(actor);
 		await vi.advanceTimersByTimeAsync(0);
 		const resolvedAfterOneRow = resolved;
 		if (order === "body-first") db.actor.insert(actor);
-		else db.visibleManifestAuthoredEntity.insert(entity);
+		else db.manifestAuthoredEntity.insert(entity);
 		const result = await received;
 		expect(resolvedBeforeDelivery).toBe(false);
 		expect(resolvedOnOtherRows).toBe(false);
@@ -63,7 +63,7 @@ describe("namespace fixture delivery before actor resolution", () => {
 	});
 	it("reads an already hydrated owner cache without a subscription wait", async () => {
 		const { world, db } = ownerCache();
-		db.visibleManifestAuthoredEntity.insert(entity);
+		db.manifestAuthoredEntity.insert(entity);
 		db.actor.insert(actor);
 		await expect(receiveNamespaceActor(world, manifestKey)).resolves.toEqual({
 			body: 42n,
