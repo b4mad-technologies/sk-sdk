@@ -126,7 +126,9 @@ import {
 	DEFINE_BUNDLE_TOOL,
 	DEFINE_CAPABILITY_PARAMS,
 	DEFINE_CAPABILITY_TOOL,
+	DEFINE_MODIFIER_TARGET_PARAMS,
 	DEFINE_CONDITION_PARAMS,
+	DEFINE_MODIFIER_TARGET_TOOL,
 	DEFINE_CONDITION_TOOL,
 	DEFINE_CONSEQUENCE_PARAMS,
 	DEFINE_CONSEQUENCE_TOOL,
@@ -512,41 +514,92 @@ const SCAFFOLD_DEFAULT_EXTENT_PARAMS_JSON = '{"ball_radius":0}';
 /** Core pose component the verbs' inline node elevations are expressed in (MF-VAL-415). */
 const SCAFFOLD_ELEVATION_COMPONENT_ID = "elevation";
 
-/**
- * World epoch 3 (MF-VAL-225): every `applies_to` needs an authored modifier
- * target definition. The changelog keeps the legacy roll routing by marking
- * `ResolutionCheck` as `Target` and `ActorResolutionCheck` as `Actor`; this
- * scaffolds exactly those two when neither the workspace nor the target
- * defines them. Other targets stay the author's to declare.
+/** Both targets expose owner rows and bundle headers via lookup; validate-wasm
+ * 3.0.0 exposes no general dependency-closure query. Reuse the header traversal
+ * used by validation augmentation, accepting live comma-joined dependencies.
  */
-const LEGACY_ROLL_TARGETS: Readonly<Record<string, { axis: "Target" | "Actor"; name: string }>> = {
-	ResolutionCheck: { axis: "Target", name: "Resolution Check (against bearer)" },
-	ActorResolutionCheck: { axis: "Actor", name: "Resolution Check (by bearer)" },
-};
-
-function ensureLegacyRollTargets(
-	manifest: Record<string, unknown>,
-	bundleId: string,
-	appliesTo: readonly string[],
-	target: ReturnType<typeof resolveAuthorTarget>,
-): number {
-	let added = 0;
-	for (const targetId of new Set(appliesTo)) {
-		const legacy = LEGACY_ROLL_TARGETS[targetId];
-		if (legacy === undefined) continue;
-		const rows = rowArray(manifest, "modifier_target_definitions");
-		if (rows.some((row) => row.target_id === targetId)) continue;
-		if (target?.resolveRef("modifier_target_definitions", targetId)) continue;
-		rows.push({
-			target_id: targetId,
-			bundle_id: bundleId,
-			display_name: legacy.name,
-			shape: "Numeric",
-			roll_axis: legacy.axis,
-		});
-		added += 1;
+function bundleDependencyClosure(
+	bundleIds: readonly string[],
+	headers: Record<string, unknown>[],
+): Set<unknown> {
+	const byId = new Map(headers.map((row) => [row.bundle_id, row]));
+	const reachable = new Set<unknown>();
+	const pending: unknown[] = [...bundleIds];
+	while (pending.length > 0) {
+		const id = pending.pop();
+		if (reachable.has(id)) continue;
+		reachable.add(id);
+		const dependencies = byId.get(id)?.depends_on;
+		if (typeof dependencies === "string") pending.push(...dependencies.split(",").filter(Boolean));
+		else if (Array.isArray(dependencies)) pending.push(...dependencies);
 	}
-	return added;
+	return reachable;
+}
+
+function requireModifierTargets(
+	manifest: Record<string, unknown>,
+	bundle: string,
+	targetIds: readonly string[],
+	target: AuthorTarget | undefined,
+	toolName = DEFINE_CONDITION_TOOL,
+	param = "modifiers[].applies_to",
+): void {
+	if (!targetIds.some((id) => id !== "")) return;
+	const incoming = stringRows(manifest, "bundles");
+	const headers = target
+		? [...target.lookup("bundles"), ...withTargetBundleRows(incoming, target)]
+		: incoming;
+	const reachable = bundleDependencyClosure([bundle], headers);
+	const definitions = [
+		...(target?.lookup("modifier_target_definitions") ?? []),
+		...stringRows(manifest, "modifier_target_definitions"),
+	];
+	for (const id of new Set(targetIds)) {
+		if (
+			id === "" ||
+			definitions.some((row) => row.target_id === id && reachable.has(row.bundle_id))
+		)
+			continue;
+		throw new Error(
+			`${toolName}: modifier target '${id}' is not defined in bundle '${bundle}' or its depends_on closure; ` +
+				`define it with ${DEFINE_MODIFIER_TARGET_TOOL} or add its owning bundle to depends_on. ` +
+				`The offending param is \`${param}\`.`,
+		);
+	}
+}
+
+/** Refuse visible cross-owner replacement before either workspace write or apply. */
+export function assertModifierTargetAdmission(
+	manifest: Record<string, unknown>,
+	target: AuthorTarget | undefined,
+	toolName: string,
+): void {
+	const definitions = stringRows(manifest, "modifier_target_definitions");
+	const visible =
+		definitions.length > 0 ? (target?.lookup("modifier_target_definitions") ?? []) : [];
+	for (const row of definitions) {
+		const foreign = [...definitions, ...visible].find(
+			(candidate) => candidate.target_id === row.target_id && candidate.bundle_id !== row.bundle_id,
+		);
+		if (foreign !== undefined) {
+			throw new Error(
+				`${toolName}: modifier target '${row.target_id}' is owned by bundle '${foreign.bundle_id}'; add it to depends_on or pick another id. The offending param is \`target_id\`.`,
+			);
+		}
+	}
+	const modifiers = stringRows(manifest, "modifier_templates");
+	for (const bundle of new Set(modifiers.map((row) => String(row.bundle_id)))) {
+		requireModifierTargets(
+			manifest,
+			bundle,
+			modifiers
+				.filter((row) => row.bundle_id === bundle)
+				.map((row) => String(row.applies_to ?? "")),
+			target,
+			toolName,
+			"modifier_templates.applies_to",
+		);
+	}
 }
 
 function ensureBundleScaffold(manifest: Record<string, unknown>, bundleId: string): number {
@@ -887,7 +940,9 @@ function withBorrowedOwnerBundles(
 				owners.add(owner);
 		}
 	}
-	if (owners.size === 0) return;
+	// A workspace target can also be reached through a target-only intermediate
+	// header. Preserve that chain even when no definition row was borrowed.
+	if (owners.size === 0 && stringRows(manifest, "modifier_templates").length === 0) return;
 	let defined: Record<string, unknown>[];
 	try {
 		defined = target.lookup("bundles");
@@ -902,20 +957,19 @@ function withBorrowedOwnerBundles(
 				: [];
 	// Only owners inside the dependency closure: a borrowed foreign bundle
 	// must still be refused as outside the declared dependencies.
-	const byId = new Map(defined.map((row) => [row.bundle_id, row]));
-	const reachable = new Set<unknown>();
-	const pending = stringRows(augmented, "bundles").flatMap((row) => dependsOn(row));
-	while (pending.length > 0) {
-		const id = pending.pop();
-		if (reachable.has(id)) continue;
-		reachable.add(id);
-		pending.push(...dependsOn(byId.get(id)));
-	}
+	const incoming = stringRows(augmented, "bundles");
+	const reachable = bundleDependencyClosure(
+		incoming.flatMap((row) => dependsOn(row)) as string[],
+		[...defined, ...incoming],
+	);
+	// Keep intermediate dependency headers too: without house -> bridge ->
+	// library, Rust cannot establish transitive ownership of library's target.
 	const borrowed = defined
 		.filter(
 			(row) =>
 				typeof row.bundle_id === "string" &&
-				owners.has(row.bundle_id) &&
+				row.bundle_id !== "core" &&
+				!present.has(row.bundle_id) &&
 				reachable.has(row.bundle_id),
 		)
 		.map((row) => ({
@@ -1236,6 +1290,7 @@ function commitOrReport(
 	// standalone, honest fatal — offline single-file authoring stays exactly
 	// as strict as today.
 	const target = resolveAuthorTarget(context.target);
+	assertModifierTargetAdmission(manifest, target, toolName);
 	let validationToml = toml;
 	if (target !== undefined) {
 		try {
@@ -5983,6 +6038,65 @@ export const defineRollTableToolDef = defineTool({
 	},
 });
 
+export const defineModifierTargetToolDef = defineTool({
+	contract: DEFINE_MODIFIER_TARGET_TOOL,
+	schema: DEFINE_MODIFIER_TARGET_PARAMS,
+	exampleParams: {
+		bundle: "aoe_blast",
+		target_id: "aoe_blast/attack_roll",
+		display_name: "Attack roll",
+		shape: "Numeric",
+		roll_axis: "Actor",
+	},
+	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_MODIFIER_TARGET_PARAMS>) => {
+		const bundle = resolveBundle(context, params.bundle, DEFINE_MODIFIER_TARGET_TOOL);
+		if (params.shape === "Reference" && params.roll_axis !== undefined) {
+			throw new Error(
+				`${DEFINE_MODIFIER_TARGET_TOOL}: Reference targets cannot set \`roll_axis\`; omit the offending param \`roll_axis\`.`,
+			);
+		}
+		const manifest = requireManifest(context);
+		const existing = stringRows(manifest, "modifier_target_definitions");
+		const foreign = [
+			...existing,
+			...(resolveAuthorTarget(context.target)?.lookup("modifier_target_definitions") ?? []),
+		].find((row) => row.target_id === params.target_id && row.bundle_id !== bundle);
+		if (foreign !== undefined) {
+			throw new Error(
+				`${DEFINE_MODIFIER_TARGET_TOOL}: modifier target '${params.target_id}' is owned by bundle '${foreign.bundle_id}'; add it to depends_on or pick another id. The offending param is \`target_id\`.`,
+			);
+		}
+		const rowsAdded = ensureBundleScaffold(manifest, bundle) + 1;
+		const rowsReplaced = clearRowsByKey(
+			manifest,
+			"modifier_target_definitions",
+			"target_id",
+			params.target_id,
+		);
+		const row = {
+			target_id: params.target_id,
+			bundle_id: bundle,
+			display_name: resolveDisplayName(params.display_name, params.target_id),
+			shape: params.shape,
+			...(params.roll_axis === undefined ? {} : { roll_axis: params.roll_axis }),
+		};
+		rowArray(manifest, "modifier_target_definitions").push(row);
+		return commitOrReport(
+			context,
+			manifest,
+			rowsAdded,
+			rowsReplaced,
+			DEFINE_MODIFIER_TARGET_TOOL,
+			(d) =>
+				mapFoldedVerbParam(d, [
+					{ kind: "modifier_target_definitions", rows: [row], param: "target_id", isArray: false },
+				]),
+			{ target_id: params.target_id },
+			"fatal",
+		);
+	},
+});
+
 export const defineConditionToolDef = defineTool({
 	contract: DEFINE_CONDITION_TOOL,
 	schema: DEFINE_CONDITION_PARAMS,
@@ -6073,6 +6187,12 @@ export const defineConditionToolDef = defineTool({
 					"— the offending param is `modifier_template_id`.",
 			);
 		}
+		requireModifierTargets(
+			manifest,
+			bundle,
+			modifiers.map((modifier) => modifier.applies_to),
+			resolveAuthorTarget(context.target),
+		);
 		const modifierRows: Record<string, unknown>[] = [];
 		const modifierTagRows: Record<string, unknown>[] = [];
 		for (const modifier of modifiers) {
@@ -6110,12 +6230,6 @@ export const defineConditionToolDef = defineTool({
 		}
 		rowArray(manifest, "modifier_templates").push(...modifierRows);
 		rowsAdded += modifierRows.length;
-		rowsAdded += ensureLegacyRollTargets(
-			manifest,
-			bundle,
-			modifierRows.map((row) => String(row.applies_to ?? "")),
-			resolveAuthorTarget(context.target),
-		);
 		rowArray(manifest, "modifier_template_tag").push(...modifierTagRows);
 		rowsAdded += modifierTagRows.length;
 
@@ -7653,6 +7767,7 @@ export {
 	DEFINE_BEHAVIOR_TOOL,
 	DEFINE_BUNDLE_TOOL,
 	DEFINE_CAPABILITY_TOOL,
+	DEFINE_MODIFIER_TARGET_TOOL,
 	DEFINE_CONDITION_TOOL,
 	DEFINE_CONSEQUENCE_TOOL,
 	DEFINE_ENTITY_TYPE_TOOL,

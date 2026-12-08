@@ -22,6 +22,7 @@ export const DEFINE_RESOURCE_TOOL = "spellkave_define_resource";
 export const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
 export const DEFINE_ENTITY_TYPE_TOOL = "spellkave_define_entity_type";
 export const DEFINE_ROLL_TABLE_TOOL = "spellkave_define_roll_table";
+export const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
 export const DEFINE_CONDITION_TOOL = "spellkave_define_condition";
 export const DEFINE_NICHE_TOOL = "spellkave_define_niche";
 export const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";

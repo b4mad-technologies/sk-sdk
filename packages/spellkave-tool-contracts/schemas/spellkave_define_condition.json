@@ -194,7 +194,7 @@
 					},
 					"applies_to": {
 						"type": "string",
-						"description": "modifier_templates.applies_to — the composition-axis vocabulary id (an authored modifier_target_definitions row, e.g. 'ResolutionCheck'; open string).",
+						"description": "modifier_templates.applies_to — the composition-axis vocabulary id (an authored modifier_target_definitions row in this bundle or its depends_on closure; define it first with spellkave_define_modifier_target; open string).",
 						"x-source": "derived"
 					},
 					"modifier_expression_source": {

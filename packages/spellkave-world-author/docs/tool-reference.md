@@ -49,6 +49,7 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_define_behavior`](#spellkave_define_behavior) — Define Behavior (verb PoC)
 - [`spellkave_define_entity_type`](#spellkave_define_entity_type) — Define Entity Type (verb)
 - [`spellkave_define_roll_table`](#spellkave_define_roll_table) — Define Roll Table (verb)
+- [`spellkave_define_modifier_target`](#spellkave_define_modifier_target) — Define Modifier Target (verb)
 - [`spellkave_define_condition`](#spellkave_define_condition) — Define Condition (verb)
 - [`spellkave_define_niche`](#spellkave_define_niche) — Define Niche (verb)
 - [`spellkave_define_affordance`](#spellkave_define_affordance) — Define Affordance (verb)
@@ -3532,11 +3533,25 @@ Result:
 }
 ```
 
+## `spellkave_define_modifier_target`
+
+**Define Modifier Target (verb)** — execution mode `sequential`.
+
+Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `bundle` | no | string |  | Owning bundle_id. Omit to use context.defaultBundle. |
+| `display_name` | no | string |  | Display name; omit to derive a title-cased target_id. |
+| `roll_axis` | no | "Target" \\| "Actor" |  | Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis. |
+| `shape` | yes | "Numeric" \\| "Mode" \\| "Reference" |  | Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template. |
+| `target_id` | yes | string |  | Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool. |
+
 ## `spellkave_define_condition`
 
 **Define Condition (verb)** — execution mode `sequential`.
 
-Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -3570,7 +3585,7 @@ Author ONE condition_definitions row (+ condition_definition_tag satellites) in 
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `applies_to` | yes | string |  | modifier_templates.applies_to — the composition-axis vocabulary id (an authored modifier_target_definitions row, e.g. 'ResolutionCheck'; open string). |
+| `applies_to` | yes | string |  | modifier_templates.applies_to — the composition-axis vocabulary id (an authored modifier_target_definitions row in this bundle or its depends_on closure; define it first with spellkave_define_modifier_target; open string). |
 | `delta_kind` | no | "Advantage" \\| "Disadvantage" \\| "Plus" \\| "Times" \\| "FlatSet" \\| "Replace" |  | modifier_templates.delta_kind (default 'Plus') — the validator's OWN closed vocabulary (MF-VAL-243), not a PoC-narrower enum. |
 | `display_name` | no | string |  | modifier_templates.display_name. Omit to derive a title-cased `id` (smart default). |
 | `id` | yes | string |  | Local modifier_templates id stem; full id '<bundle>/<id>'. |
