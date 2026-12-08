@@ -21,7 +21,7 @@ describe("spellkave_session_status", () => {
 		const tool = createSessionStatusTool({
 			db: makeDb({
 				session: sessions,
-				session_participant: sessions.map(({ sessionId }) => ({
+				session_participant: sessions.map(({ sessionId }): FixtureRow<"session_participant"> => ({
 					sessionId,
 					actorId: sessionId === 1n ? "11" : "10",
 				})),

@@ -206,7 +206,7 @@ function cryptGridFixture(knownExtra: string[] = []) {
 	const known = ["dungeon/crypt/center", "dungeon/crypt/altar", ...gridCellIds, ...knownExtra];
 	return {
 		world_time: [{ tick: 5n }],
-		observer_place_knowledge: known.map((knownNodeId, i) => ({
+		observer_place_knowledge: known.map((knownNodeId, i): FixtureRow<"observer_place_knowledge"> => ({
 			knowledgeId: BigInt(i + 1),
 			observerEntityId: 1n,
 			knownNodeId,
@@ -255,7 +255,7 @@ function cryptGridFixture(knownExtra: string[] = []) {
 				poseElevationPresent: true,
 			},
 			...[0, 1, 2].flatMap((y) =>
-				[0, 1, 2].map((x) => ({
+				[0, 1, 2].map((x): FixtureRow<"place_node"> => ({
 					nodeId: `session_grid_9/c_${x}_${y}`,
 					placeGraphId: "session_grid_9",
 					localId: `c_${x}_${y}`,
@@ -311,7 +311,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 				{ entityId: 1n, placeNodeId: "session_grid_9/c_0_0" },
 				{ entityId: 2n, placeNodeId: "session_grid_9/c_1_0" },
 			],
-		};
+		} satisfies RowFixtureTables;
 	}
 
 	const tokenCells = ["session_grid_9/c_0_0", "session_grid_9/c_1_0"];
@@ -438,7 +438,7 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
-			observer_place_knowledge: gridCellIds.map((knownNodeId, i) => ({
+			observer_place_knowledge: gridCellIds.map((knownNodeId, i): FixtureRow<"observer_place_knowledge"> => ({
 				knowledgeId: BigInt(i + 1),
 				observerEntityId: 1n,
 				knownNodeId,
@@ -455,7 +455,7 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 				},
 			],
 			place_node: [0, 1, 2].flatMap((y) =>
-				[0, 1, 2].map((x) => ({
+				[0, 1, 2].map((x): FixtureRow<"place_node"> => ({
 					nodeId: `session_grid_9/c_${x}_${y}`,
 					placeGraphId: "session_grid_9",
 					localId: `c_${x}_${y}`,
@@ -901,7 +901,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 					entity_tag: [],
 					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					world_time: [{ tick: 5n }],
-					observer_place_knowledge: known.map((knownNodeId, i) => ({
+					observer_place_knowledge: known.map((knownNodeId, i): FixtureRow<"observer_place_knowledge"> => ({
 						knowledgeId: BigInt(i + 1),
 						observerEntityId: 1n,
 						knownNodeId,
@@ -928,7 +928,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 							posPresent: true,
 						},
 						...[0, 1, 2].flatMap((y) =>
-							[0, 1, 2].map((x) => ({
+							[0, 1, 2].map((x): FixtureRow<"place_node"> => ({
 								nodeId: `session_grid_9/c_${x}_${y}`,
 								placeGraphId: "session_grid_9",
 								localId: `c_${x}_${y}`,
@@ -940,7 +940,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 						),
 					],
 					place_edge: [],
-					map_layer: mapLayerRows(assetPath).map((row) => ({
+					map_layer: mapLayerRows(assetPath).map((row): FixtureRow<"map_layer"> => ({
 						...row,
 						mapLayerId: "crypt/backdrop",
 						placeGraphId: "dungeon/crypt",
@@ -1112,12 +1112,12 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
 			session: [{ sessionId, sessionDefId: "srd/combat", lifecycle: "active", currentActor: "1" }],
-			session_participant: participants.map((p) => ({
+			session_participant: participants.map((p): FixtureRow<"session_participant"> => ({
 				sessionId,
 				actorId: p.actorId,
 				ordinal: p.ordinal,
 			})),
-			actor_spatial_location: locations.map((l) => ({
+			actor_spatial_location: locations.map((l): FixtureRow<"actor_spatial_location"> => ({
 				entityId: l.entityId,
 				placeNodeId: l.placeNodeId,
 			})),
@@ -1197,16 +1197,16 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
 			session: [{ sessionId, sessionDefId: "srd/combat", lifecycle: "active", currentActor: "1" }],
-			session_participant: participants.map((p) => ({
+			session_participant: participants.map((p): FixtureRow<"session_participant"> => ({
 				sessionId,
 				actorId: p.actorId,
 				ordinal: p.ordinal,
 			})),
-			actor_spatial_location: locations.map((l) => ({
+			actor_spatial_location: locations.map((l): FixtureRow<"actor_spatial_location"> => ({
 				entityId: l.entityId,
 				placeNodeId: l.placeNodeId,
 			})),
-			entity: entityNames.map((e) => ({ entityId: e.entityId, name: e.name })),
+			entity: entityNames.map((e): FixtureRow<"entity"> => ({ entityId: e.entityId, name: e.name })),
 		});
 	}
 
