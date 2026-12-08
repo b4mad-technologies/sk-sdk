@@ -224,7 +224,7 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 	for (const [id, sourcePath] of [
 		["personas/access", "docs/guides/player-and-npc/persona-routes"],
 		["player/workflows", "docs/guides/player-and-npc/player-loop"],
-	]) {
+	] satisfies [string, string][]) {
 		const meta = JSON.parse(readFileSync(`${sourcePath}.meta.json`, "utf8")) as ExampleSidecar;
 		if (typeof meta.title !== "string" || typeof meta.intent !== "string" || !Array.isArray(meta.tags) || !meta.tags.every((tag) => typeof tag === "string")) throw new Error(`Invalid guide metadata: ${id}`);
 		packageGuides.push({ id, title: meta.title, kind: "guide", summary: meta.intent, tags: meta.tags,
@@ -241,7 +241,7 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 	for (const [id, title, summary] of [
 		["evidence/auth-56-hosted-mcp", "Caller MCP guidance evidence — AUTH-56-01/02", "Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim."],
 		["evidence/auth-56-hosted-mcp-transcript", "Historical caller MCP capture", "Identity, assertions and cost for the archived AUTH-56 integration run."],
-	]) {
+	] satisfies [string, string, string][]) {
 		const sourcePath = `packages/spellkave-world-author/docs/${id}.md`;
 		packageGuides.push({ id, title, kind: "reference", summary,
 			tags: ["evidence", "AUTH-56-01", "AUTH-56-02", "hosted-mcp"],

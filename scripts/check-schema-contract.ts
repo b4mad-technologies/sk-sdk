@@ -250,10 +250,17 @@ export function scanSources(texts: ReadonlyMap<string, string>, schema: SchemaSn
 			const sql = ts.isTemplateExpression(node)
 				? node.head.text + node.templateSpans.map(s => `?${s.literal.text}`).join("")
 				: node.text;
-			if (ts.isTemplateExpression(node) && /\b(?:FROM|JOIN)\s+$/.test(node.head.text))
-				names(node.templateSpans[0].expression, "table");
+			if (ts.isTemplateExpression(node) && /\b(?:FROM|JOIN)\s+$/.test(node.head.text)) {
+				const firstSpan = node.templateSpans[0];
+				if (!firstSpan) throw new Error("template expression has no span");
+				names(firstSpan.expression, "table");
+			}
 			if (/\bFROM\b/i.test(sql)) count(node, "subscriptionQueries");
-			for (const match of sql.matchAll(/\b(?:FROM|JOIN)\s+["`]?([a-zA-Z_]\w*)/gi)) report(node, "table", match[1]);
+			for (const match of sql.matchAll(/\b(?:FROM|JOIN)\s+["`]?([a-zA-Z_]\w*)/gi)) {
+				const table = match[1];
+				if (table === undefined) throw new Error("missing SQL table capture");
+				report(node, "table", table);
+			}
 		}
 		if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
 			node.expression.name.text === "map") {

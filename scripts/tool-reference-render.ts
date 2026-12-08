@@ -14,6 +14,8 @@
  * are plain JSON-Schema-shaped objects — no class, no $ref for inline
  * object/array nesting any registered tool's params use). */
 export interface JsonSchemaLike {
+	/** TypeBox Unknown schemas carry metadata without a JSON Schema type keyword. */
+	"~kind"?: string;
 	type?: string;
 	properties?: Record<string, JsonSchemaLike>;
 	required?: string[];
