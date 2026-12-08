@@ -18,11 +18,44 @@ import { readBindingsSnapshot } from "../packages/spellkave-sdk/scripts/generate
 import type { SchemaSnapshot } from "../packages/spellkave-sdk/src/core/world-contract/index.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+export const EXPECTED_CATALOG_CONSTANTS = [
+	"CONNECTION_BASELINE",
+	"READER_SCOPED_TABLES",
+	"REPLAY_PANEL_TABLES",
+	"OPTIONAL_SATELLITE_TABLES",
+	"SNAPSHOT_TABLE_NAMES",
+	"STRICT_REDUCERS",
+] as const;
+export interface ScanResult {
+	findings: Finding[];
+	catalogsFound: string[];
+	counts: {
+		catalogConstants: number;
+		tableNames: number;
+		reducerNames: number;
+		procedureNames: number;
+		subscriptionQueries: number;
+		fixtureConstructors: number;
+	};
+}
+
+export function coverageFailures(result: ScanResult): string[] {
+	return [
+		...EXPECTED_CATALOG_CONSTANTS
+			.filter(name => !result.catalogsFound.includes(name))
+			.map(name => `expected catalog constant not found: ${name}`),
+		...Object.entries(result.counts)
+			.filter(([, count]) => count === 0)
+			.map(([group]) => `no checks recorded for group: ${group}`),
+	];
+}
+
 type Surface = "table" | "reducer" | "procedure";
-export interface Finding { file: string; line: number; surface: Surface; name: string }
+export interface Finding { file: string; line: number; surface: Surface; name: string; }
 const camel = (name: string) => name.replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 const unwrap = (node: ts.Expression): ts.Expression =>
-	ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)
+	ts.isAsExpression(node) || ts.isSatisfiesExpression(node) ||
+		ts.isParenthesizedExpression(node) || ts.isNonNullExpression(node)
 		? unwrap(node.expression) : node;
 const key = (node: ts.Node | undefined): string | undefined => node &&
 	(ts.isIdentifier(node) || ts.isStringLiteralLike(node)) ? node.text : undefined;
@@ -30,13 +63,37 @@ const key = (node: ts.Node | undefined): string | undefined => node &&
 /** These are optional legacy authoring probes, never subscriptions. The published
  * bindings omit the private definition; the reader explicitly tolerates absence. */
 const optionalLookups = new Map([
-	["packages/spellkave-session/src/authoring/live-author-target.ts:containment_policy_definition", "optional legacy vocabulary probe"],
+	[
+		"packages/spellkave-session/src/authoring/live-author-target.ts:containment_policy_definition",
+		"optional legacy vocabulary probe",
+	],
 ]);
 
 export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaSnapshot): Finding[] {
+	return scanSources(texts, schema).findings;
+}
+
+export function scanSources(texts: ReadonlyMap<string, string>, schema: SchemaSnapshot): ScanResult {
+	const catalogsFound = new Set<string>();
+	const expectedCatalogs = new Set<string>(EXPECTED_CATALOG_CONSTANTS);
+	const counts: ScanResult["counts"] = {
+		catalogConstants: 0,
+		tableNames: 0,
+		reducerNames: 0,
+		procedureNames: 0,
+		subscriptionQueries: 0,
+		fixtureConstructors: 0,
+	};
+	const checked = new Set<string>();
+	function count(node: ts.Node, group: keyof ScanResult["counts"], name = "") {
+		const id = `${node.getSourceFile().fileName}:${node.pos}:${group}:${name}`;
+		if (checked.has(id)) return;
+		checked.add(id);
+		counts[group]++;
+	}
 	const surfaces = {
 		table: new Set([...Object.entries(schema.tables).filter(([, t]) => t.access === "public").map(([n]) => n),
-			...Object.entries(schema.views).filter(([, v]) => v.public).map(([n]) => n)]),
+		...Object.entries(schema.views).filter(([, v]) => v.public).map(([n]) => n)]),
 		reducer: new Set(Object.keys(schema.reducers)),
 		procedure: new Set(Object.keys(schema.procedures)),
 	};
@@ -69,7 +126,8 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 				const value = statement.declarationList.declarations.find(d => key(d.name) === name)?.initializer;
 				if (value) return value;
 			}
-			if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+			if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier ||
+				!ts.isStringLiteral(statement.moduleSpecifier)) continue;
 			const imported = importedSource(statement.moduleSpecifier.text, source);
 			if (!imported) continue;
 			if (!statement.exportClause) {
@@ -120,10 +178,13 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 	const findings = new Map<string, Finding>();
 	function report(node: ts.Node, surface: Surface, name: string, optional = false) {
 		const source = node.getSourceFile();
+		const groups = { table: "tableNames", reducer: "reducerNames", procedure: "procedureNames" } as const;
+		count(node, groups[surface], name);
 		if (surfaces[surface].has(name) && !(surface === "table" && /^raw[_A-Z]/.test(name))) return;
 		// Only available in server builds with the test-rng-seed feature; tick.ts
 		// checks for the function before calling. Never exempt subscriptions.
-		if (surface === "reducer" && name === "debugSetRngSeed" && source.fileName === "packages/spellkave-sdk/src/core/reducers/tick.ts") return;
+		if (surface === "reducer" && name === "debugSetRngSeed" &&
+			source.fileName === "packages/spellkave-sdk/src/core/reducers/tick.ts") return;
 		if (optional && optionalLookups.has(`${source.fileName}:${name}`)) return;
 		const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 		const finding = { file: source.fileName, line, surface, name };
@@ -151,18 +212,28 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 				else if (ts.isSpreadAssignment(property)) names(property.expression, surface, optional, new Set(seen));
 			}
 		} else if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
-			["values", "from"].includes(node.expression.name.text) && node.arguments[0]) names(node.arguments[0], surface, optional, seen);
+			["values", "from"].includes(node.expression.name.text) && node.arguments[0])
+			names(node.arguments[0], surface, optional, seen);
 
 	}
-	function member(node: ts.Expression): { base: ts.Expression; name?: string; location: ts.Node } | undefined {
+	function member(node: ts.Expression): { base: ts.Expression; name?: string; location: ts.Node; } | undefined {
 		node = unwrap(node);
-		if (ts.isPropertyAccessExpression(node)) return { base: unwrap(node.expression), name: node.name.text, location: node.name };
-		if (ts.isElementAccessExpression(node)) return { base: unwrap(node.expression), name: ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined, location: node };
+		if (ts.isPropertyAccessExpression(node)) {
+			return { base: unwrap(node.expression), name: node.name.text, location: node.name };
+		}
+		if (ts.isElementAccessExpression(node)) {
+			return {
+				base: unwrap(node.expression),
+				name: ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : undefined,
+				location: node,
+			};
+		}
 	}
 	function port(node: ts.Expression): Surface | undefined {
 		node = dereference(node, new Set());
 		const name = member(node)?.name;
-		if ((name === "reducers" || name === "procedures" || name === "controlReducers") && /(?:conn|connection|context|session)$/.test(member(node)!.base.getText()))
+		if ((name === "reducers" || name === "procedures" || name === "controlReducers") &&
+			/(?:conn|connection|context|session)$/.test(member(node)!.base.getText()))
 			return name === "procedures" ? "procedure" : "reducer";
 		if (ts.isIdentifier(node) && /^(?:reducers|procedures|controlReducers)$/.test(node.text))
 			return node.text === "procedures" ? "procedure" : "reducer";
@@ -176,11 +247,16 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 			if (init) query(init, seen);
 		}
 		if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
-			const sql = ts.isTemplateExpression(node) ? node.head.text + node.templateSpans.map(s => `?${s.literal.text}`).join("") : node.text;
-			if (ts.isTemplateExpression(node) && /\b(?:FROM|JOIN)\s+$/.test(node.head.text)) names(node.templateSpans[0].expression, "table");
+			const sql = ts.isTemplateExpression(node)
+				? node.head.text + node.templateSpans.map(s => `?${s.literal.text}`).join("")
+				: node.text;
+			if (ts.isTemplateExpression(node) && /\b(?:FROM|JOIN)\s+$/.test(node.head.text))
+				names(node.templateSpans[0].expression, "table");
+			if (/\bFROM\b/i.test(sql)) count(node, "subscriptionQueries");
 			for (const match of sql.matchAll(/\b(?:FROM|JOIN)\s+["`]?([a-zA-Z_]\w*)/gi)) report(node, "table", match[1]);
 		}
-		if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "map") {
+		if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+			node.expression.name.text === "map") {
 			// Query factories map a catalog to SELECT * FROM ${table}.
 			const callback = node.arguments[0] && dereference(node.arguments[0], new Set());
 			if (callback && /\bFROM\s+\$\{/.test(callback.getText())) names(node.expression.expression, "table");
@@ -188,6 +264,7 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 		if (ts.isPropertyAccessExpression(node) && key(unwrap(node.expression)) === "tables") {
 			for (let parent: ts.Node | undefined = node.parent; parent; parent = parent.parent) {
 				if (ts.isArrowFunction(parent) && parent.parameters.some(p => key(p.name) === "tables")) {
+					count(node, "subscriptionQueries");
 					report(node.name, "table", node.name.text);
 					break;
 				}
@@ -199,13 +276,20 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 		const fixture = /(?:__tests__|\/test\/|\.test\.|\.spec\.)/.test(source.fileName);
 		function visit(node: ts.Node) {
 			if (!fixture) {
-				if (ts.isVariableDeclaration(node) && node.initializer &&
-					(/^(?:CONNECTION_BASELINE|READER_SCOPED_TABLES|REPLAY_PANEL_TABLES|OPTIONAL_SATELLITE_TABLES|OWNER_SUBSCRIPTION_TABLES|SNAPSHOT_TABLE_NAMES|STRICT_REDUCERS)$/.test(key(node.name) ?? "") ||
-						(node.type?.getText(source).includes("RequiredTables") ?? false) || key(node.name) === "requiredTables"))
-					names(node.initializer, key(node.name) === "STRICT_REDUCERS" ? "reducer" : "table");
+				if (ts.isVariableDeclaration(node) && node.initializer) {
+					const name = key(node.name) ?? "";
+					const catalog = expectedCatalogs.has(name);
+					if (catalog) {
+						catalogsFound.add(name);
+						count(node, "catalogConstants");
+					}
+					if (catalog || node.type?.getText(source).includes("RequiredTables") || name === "requiredTables")
+						names(node.initializer, name === "STRICT_REDUCERS" ? "reducer" : "table");
+				}
 				if (ts.isPropertyAssignment(node) && key(node.name) === "requiredTables") names(node.initializer, "table");
 				// Author-target's data-driven lookup map supplies liveTableRows(accessor.table).
-				if (ts.isPropertyAssignment(node) && key(node.name) === "table" && source.fileName.endsWith("/live-author-target.ts")) names(node.initializer, "table", true);
+				if (ts.isPropertyAssignment(node) && key(node.name) === "table" &&
+					source.fileName.endsWith("/live-author-target.ts")) names(node.initializer, "table", true);
 				if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
 					const access = member(node)!;
 					const surface = port(access.base);
@@ -220,9 +304,12 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 				if (ts.isCallExpression(node)) {
 					const name = key(node.expression) ?? member(node.expression)?.name;
 					if (name === "invokeLiveReducer" && node.arguments[1]) names(node.arguments[1], "reducer");
-					if (name === "firstPopulatedHandle" || name === "tableRows" || name === "liveTableRows" || name === "liveTableRowsOptional" || name === "readLiveRows" || name === "readScopedTableRows" ||
+					if (name === "firstPopulatedHandle" || name === "tableRows" || name === "liveTableRows" ||
+						name === "liveTableRowsOptional" || name === "readLiveRows" || name === "readScopedTableRows" ||
 						(name === "rows" && key(node.arguments[0]) === "db")) {
-						const args = name === "liveTableRows" || name === "liveTableRowsOptional" || name === "readLiveRows" || name === "readScopedTableRows" ? node.arguments.slice(1, 2) : node.arguments.slice(1);
+						const args = name === "liveTableRows" || name === "liveTableRowsOptional" ||
+							name === "readLiveRows" || name === "readScopedTableRows"
+							? node.arguments.slice(1, 2) : node.arguments.slice(1);
 						for (const arg of args) names(arg, "table", name === "liveTableRowsOptional");
 					}
 					if (name === "subscribe" || name === "subscribeLiveQueries") for (const arg of node.arguments) query(arg);
@@ -231,29 +318,47 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 			// Fixture constructors take a map of table names, not manifest row kinds.
 			if (ts.isCallExpression(node) && /^(?:makeDb|snapshotDbFromFixture)$/.test(key(node.expression) ?? "")) {
 				const arg = node.arguments[0] && dereference(node.arguments[0], new Set());
-				if (arg && ts.isObjectLiteralExpression(arg)) for (const p of arg.properties) {
-					if (!ts.isPropertyAssignment(p)) continue;
-					const name = key(p.name);
-					// The helper's ordering test deliberately uses these two toy handles.
-					if (source.fileName === "packages/spellkave-sdk/src/__tests__/snapshot-rows.test.ts" &&
-						(name === "first" || name === "second")) continue;
-					if (name) report(p.name, "table", name);
+				if (arg && ts.isObjectLiteralExpression(arg)) {
+					count(node, "fixtureConstructors");
+					for (const p of arg.properties) {
+						if (!ts.isPropertyAssignment(p)) continue;
+						const name = key(p.name);
+						// The helper's ordering test deliberately uses these two toy handles.
+						if (source.fileName === "packages/spellkave-sdk/src/__tests__/snapshot-rows.test.ts" &&
+							(name === "first" || name === "second")) continue;
+						if (name) report(p.name, "table", name);
+					}
 				}
 			}
 			ts.forEachChild(node, visit);
 		}
 		visit(source);
 	}
-	return [...findings.values()].sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.name.localeCompare(b.name));
+	return {
+		findings: [...findings.values()].sort((a, b) =>
+			a.file.localeCompare(b.file) || a.line - b.line || a.name.localeCompare(b.name)),
+		catalogsFound: [...catalogsFound],
+		counts,
+	};
 }
 
-export function checkWorkspace(): Finding[] {
-	const files = ts.sys.readDirectory(join(root, "packages"), [".ts", ".tsx"], ["**/node_modules/**", "**/dist/**", "**/*.generated.ts"], ["*/src/**/*"]);
-	return checkSources(new Map(files.map(file => [relative(root, file), readFileSync(file, "utf8")])), readBindingsSnapshot());
+export function checkWorkspace(): ScanResult {
+	const files = ts.sys.readDirectory(
+		join(root, "packages"), [".ts", ".tsx"],
+		["**/node_modules/**", "**/dist/**", "**/*.generated.ts"], ["*/src/**/*"],
+	);
+	return scanSources(
+		new Map(files.map(file => [relative(root, file), readFileSync(file, "utf8")])),
+		readBindingsSnapshot(),
+	);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-	const findings = checkWorkspace();
-	for (const f of findings) console.error(`${f.file}:${f.line}: unknown public ${f.surface} ${f.name}`);
-	if (findings.length) process.exitCode = 1;
-	else console.log("Published schema names passed (catalogs, subscriptions, calls, lookups and fixture constructors).");
+	const result = checkWorkspace();
+	const coverageErrors = coverageFailures(result);
+	for (const f of result.findings)
+		console.error(`${f.file}:${f.line}: unknown public ${f.surface} ${f.name}`);
+	for (const error of coverageErrors) console.error(error);
+	if (result.findings.length || coverageErrors.length) process.exitCode = 1;
+	else console.log("Published schema names passed: " + Object.entries(result.counts)
+		.map(([group, count]) => `${group}=${count}`).join(", "));
 }
