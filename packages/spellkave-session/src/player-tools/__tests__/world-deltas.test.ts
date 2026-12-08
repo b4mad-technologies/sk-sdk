@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 // ADR-0083 Stage 2 (piggyback delta channel) — proves the registry wrapper
 // (`withWorldDeltas` in tools.ts, backed by `delta-tracker.ts`'s
 // `createDeltaTracker`) against the actual wired tool surface, not the
@@ -27,21 +28,18 @@
 // reference ONCE per test and calls `.execute` on that SAME reference across
 // turns, matching how a real session reuses one bound tool.
 
-import { type SnapshotDb, snapshotDbFromFixture } from "@spellkave/sdk";
+import { type SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 
 import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 
-function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
-	const out: SnapshotDb = {
-		entity_tag: { iter: () => [] },
-		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-	};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		out[accessor] = { iter: () => rows.values() };
-	}
-	return out;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 /** One `visible_affordance` row shape matching `readAffordances`'
@@ -51,6 +49,7 @@ function makeDb(parts: Record<string, Array<Record<string, unknown>>>): Snapshot
  * ignore — `derivedByTemplateId` (-> display_name) and `targetEntityId` (->
  * target_ref/target_entity_name) are the stable identity two DIFFERENT
  * affordance rows can still share. */
+// sk-4fic: retired affordance rows are disconnected from SnapshotDb, so these rows cannot exercise palette deltas.
 function affordanceRow(
 	affordanceId: bigint,
 	templateId: string,
@@ -80,13 +79,13 @@ function affordanceRow(
 function baseFixture(): {
 	db: SnapshotDb;
 	affordanceRows: Array<Record<string, unknown>>;
-	hpRow: Record<string, unknown>;
+	hpRow: FixtureRow<"owned_object_state">;
 } {
 	const affordanceRows: Array<Record<string, unknown>> = [
 		affordanceRow(1n, "test/attack", 99n, 1n),
 	];
-	const hpRow: Record<string, unknown> = {
-		rowId: 1n,
+	const hpRow: FixtureRow<"owned_object_state"> = {
+		key: "1",
 		targetKind: "entity",
 		targetId: "11",
 		stateId: "srd/hp",
@@ -159,6 +158,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		affordanceRows.push(affordanceRow(2n, "test/bandage", 99n, 2n));
 		const second = await selfStates.execute("c2", {});
 
+		// sk-4fic: vacuous palette assertion; affordanceRows mutations never reach SnapshotDb.
 		expect((second.details as { world_deltas?: unknown }).world_deltas).toBeUndefined();
 		expect(second.content).toHaveLength(1);
 
@@ -167,6 +167,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		// skipping the diff) — a later non-attributable call sees no NEW change
 		// either, since there was nothing left to catch up on.
 		const third = await selfStates.execute("c3", {});
+		// sk-4fic: the follow-up is also vacuous because no subscribed palette row changed.
 		expect((third.details as { world_deltas?: unknown }).world_deltas).toBeUndefined();
 		expect(third.content).toHaveLength(1);
 	});
@@ -191,6 +192,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		affordanceRows.push(affordanceRow(999n, "test/attack", 99n, 42n));
 		const second = await selfStates.execute("c2", {});
 
+		// sk-4fic: vacuous palette assertion; affordanceRows mutations never reach SnapshotDb.
 		expect((second.details as { world_deltas?: unknown }).world_deltas).toBeUndefined();
 		expect(second.content).toHaveLength(1);
 	});
@@ -256,7 +258,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		// Same working exit fixture shape as
 		// act-observation.test.ts's "spellkave_move (rev+handle mode) reports the
 		// destination's authored node_description on a successful move".
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
@@ -329,12 +331,12 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 	// swap on every single move.
 	function moveFixture(): {
 		db: SnapshotDb;
-		heroLocationRow: Record<string, unknown>;
-		companionLocationRow: Record<string, unknown>;
+		heroLocationRow: FixtureRow<"actor_spatial_location">;
+		companionLocationRow: FixtureRow<"actor_spatial_location">;
 	} {
-		const heroLocationRow: Record<string, unknown> = { entityId: 1n, placeNodeId: "tavern" };
-		const companionLocationRow: Record<string, unknown> = { entityId: 22n, placeNodeId: "tavern" };
-		const db = snapshotDbFromFixture({
+		const heroLocationRow: FixtureRow<"actor_spatial_location"> = { entityId: 1n, placeNodeId: "tavern" };
+		const companionLocationRow: FixtureRow<"actor_spatial_location"> = { entityId: 22n, placeNodeId: "tavern" };
+		const db = snapshotDbFromRows({
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
 			actor_spatial_location: [
@@ -374,29 +376,28 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 	 * on the SAME receipt-attributable move a scene delta already does,
 	 * without a bespoke manipulate-receipt fixture. `SnapshotDb` is a plain
 	 * index type (`snapshot.ts`), so layering extra table accessors onto an
-	 * already-built `snapshotDbFromFixture` result needs no cast. */
+	 * already-built `snapshotDbFromRows` result needs no cast. */
 	function moveFixtureWithHp(): ReturnType<typeof moveFixture> & {
-		hpRow: Record<string, unknown>;
+		hpRow: FixtureRow<"owned_object_state">;
 	} {
 		const base = moveFixture();
-		const hpRow: Record<string, unknown> = {
-			rowId: 1n,
+		const hpRow: FixtureRow<"owned_object_state"> = {
+			key: "1",
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/hp",
 			value: { tag: "Int", value: 11n },
 			setAtTick: 1n,
 		};
-		base.db.owned_object_state = { iter: () => [hpRow] };
-		base.db.resource_definition = {
-			iter: () => [{ resourceDefinitionId: "srd/hp", displayName: "Hit Points", valueKind: "int" }],
-		};
-		base.db.resource_definition_tag = { iter: () => [] };
-		// `readSelfStates` gates on `isDirectlyControlled` (self.ts) — absent from
-		// `moveFixture()`'s own db (it never needed self-state reads before D-3).
-		base.db.directly_controlled_actor_spatial_location = {
-			iter: () => [{ entityId: 1n, placeNodeId: "tavern" }],
-		};
+		Object.assign(base.db, snapshotDbFromRows({
+			owned_object_state: [hpRow],
+			resource_definition: [
+				{ resourceDefinitionId: "srd/hp", displayName: "Hit Points", valueKind: "int" },
+			],
+			resource_definition_tag: [],
+			// Self-state reads additionally require this directly controlled body projection.
+			directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "tavern" }],
+		}));
 		return { ...base, hpRow };
 	}
 

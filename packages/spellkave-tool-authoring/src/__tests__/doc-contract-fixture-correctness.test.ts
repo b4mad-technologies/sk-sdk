@@ -50,11 +50,12 @@
 // content-mechanics claim about the SRD bundle, so it did not move with the
 // SRD twins into `@spellkave/srd`.
 // ci-allow(embedded-manifest-schema): fixture-correctness counterexamples - deliberately incorrect TOML the docs warn about
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { inspectManifest, validateManifestToml } from "@spellkave/world-author";
 import { describe, expect, it } from "vitest";
 
 import type { AuthorToolContext, AuthorWorkspace } from "../authoring";
-import { createAuthorFacingBoundTools } from "../authoring";
+
 import type { VerbResult } from "../authoring-verbs";
 
 const SCHEMA = "#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json";

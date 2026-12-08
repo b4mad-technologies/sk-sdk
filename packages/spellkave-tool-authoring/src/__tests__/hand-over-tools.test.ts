@@ -1,3 +1,4 @@
+import { record, recordRows } from "./helpers/records";
 import { parseSchemaManifestToml } from "@spellkave/world-author/tooling";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorToolContext } from "../authoring";
@@ -94,7 +95,15 @@ describe("guarded handover consumers", () => {
 		expect(prepared.preview_is_frozen).toBe(false);
 		preview.expected_merged_role_digest = "e".repeat(64);
 		await handOverRole(context, input);
-		const manifest = parseSchemaManifestToml(apply.mock.calls[0]![0]);
+		const parsed = parseSchemaManifestToml(apply.mock.calls[0]![0]);
+		const manifest: Record<string, unknown> & {
+			binding_preconditions: Record<string, unknown>[];
+			metadata: Record<string, unknown>;
+		} = {
+			...parsed,
+			binding_preconditions: recordRows(parsed.binding_preconditions),
+			metadata: record(parsed.metadata),
+		};
 		expect(manifest.binding_preconditions[0]!.expected_merged_role_digest).toBe(
 			input.expected_merged_role_digest,
 		);

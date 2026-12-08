@@ -1,7 +1,7 @@
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import type { NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorTarget } from "../author-target.ts";
-import { createAuthorFacingBoundTools } from "../authoring.ts";
 
 const unused = (): never => {
 	throw new Error("the target adapter owns persistence");

@@ -50,6 +50,7 @@
 		"src"
 	],
 	"scripts": {
+		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"readme": "tsx src/docs/main.ts readme",
 		"build": "tsc -p tsconfig.build.json"

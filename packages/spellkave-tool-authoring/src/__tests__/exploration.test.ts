@@ -95,7 +95,7 @@ async function ex(
 	}
 	return explore(port, req);
 }
-const request = (partial: Omit<ExploreRequest, "source">): ExploreRequest => ({
+const request = (partial: ExploreRequest): ExploreRequest => ({
 	source: "local",
 	...partial,
 });
@@ -292,7 +292,7 @@ describe("WE01–08 admitted exploration engine (not live privacy proof)", () =>
 				request({
 					operation: "references",
 					direction: "inbound",
-					ref: { collection: "definitions", kind, id, bundle: "rules" },
+					ref: { kind, id, bundle: "rules" },
 					source_id: sourceId,
 				}),
 			);
@@ -338,7 +338,6 @@ describe("WE01–08 admitted exploration engine (not live privacy proof)", () =>
 					operation: "references",
 					direction: "inbound",
 					ref: {
-						collection: "definitions",
 						kind: "affordance_templates",
 						id: affordance.template_id,
 						bundle: "rules",
@@ -912,6 +911,7 @@ describe("WE01–08 admitted exploration engine (not live privacy proof)", () =>
 		expect(truncated.items).toEqual([]);
 		expect(truncated.completeness).toBe("incomplete");
 		const groups = truncated.source.coverage;
+		if (groups === "complete") throw new Error("expected incomplete coverage groups");
 		expect(groups).toHaveLength(1);
 		expect(groups[0]).toMatchObject({ state: "incomplete", reason: "examined_row_bound" });
 		// Only the family the request reads is reported; the tag family is not a searched kind.
@@ -1015,6 +1015,7 @@ describe("WE-11 Agent narrows, expands and counts within its visible scope", () 
 			shown_code_points: 512,
 			total_code_points: 1300,
 		});
+		if (!detail.next) throw new Error("missing detail follow-ups");
 		const hint = detail.next.find((x) => x.operation === "field" && x.field === "description");
 		expect(hint).toEqual({
 			operation: "field",
@@ -1042,6 +1043,7 @@ describe("WE-11 Agent narrows, expands and counts within its visible scope", () 
 			expect(page.page.total?.count).toBe(total);
 			expect(page.page.complete).toBe(page.page.next_cursor === undefined);
 			seen.push(...page.items.map((x) => x.ref.id));
+			if (!page.next) throw new Error("missing page follow-ups");
 			const next = page.next[0];
 			if (!page.page.next_cursor) break;
 			expect(next?.cursor).toBe(page.page.next_cursor);
@@ -1055,10 +1057,12 @@ describe("WE-11 Agent narrows, expands and counts within its visible scope", () 
 		const { port } = await setup(world);
 		const ref = await findRef(port, "c");
 		const detail = await ex(port, request({ operation: "detail", ref }));
+		if (!detail.next) throw new Error("missing detail follow-ups");
 		expect(detail.next.length).toBeLessThanOrEqual(4);
 		expect(detail.next.map((x) => x.operation)).toEqual(["field", "neighbors"]);
 		expect(detail.recovery).toBeUndefined();
 		const one = await ex(port, request({ operation: "search", text: "hall" }));
+		if (!one.next) throw new Error("missing search follow-ups");
 		expect(one.next.map((x) => x.operation)).toEqual(["detail", "neighbors"]);
 		expect(one.next.every((x) => x.ref?.id === "c")).toBe(true);
 	});
@@ -1124,6 +1128,7 @@ describe("WE-11 Agent narrows, expands and counts within its visible scope", () 
 			pages++;
 			if (!page.page.next_cursor) break;
 			expect(page.items.length).toBeLessThan(40);
+			if (!page.next) throw new Error("missing page follow-ups");
 			expect(page.next[0]?.cursor).toBe(page.page.next_cursor);
 			const next = page.next[0];
 			if (!next) throw new Error("missing next-page hint");
