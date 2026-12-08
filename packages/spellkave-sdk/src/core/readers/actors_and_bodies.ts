@@ -19,6 +19,7 @@ import {
 	rows,
 	tagString,
 } from "./_helpers";
+import { displayDslValue } from "./dsl_value";
 
 // manifest_authored_entity backs resolveEntityId (manifest-key refs). #504 L1.
 // `raw_actor_identity` is private (#915 PR-5); `actor_identity` is its
@@ -164,16 +165,10 @@ export function readObjectStatesForEntity(
 			key: asString(row.key),
 			target_id: asString(row.targetId),
 			state_id: asString(row.stateId),
-			value: stringifyValue(row.value),
+			value: displayDslValue(row.value),
 			source_template_id: asString(row.sourceTemplateId),
 			set_at_tick: asNumber(row.setAtTick),
 			expires_at_tick: asNumber(row.expiresAtTick),
 			bundle_id: asString(row.bundleId),
 		}));
-}
-
-function stringifyValue(value: unknown): string {
-	if (value === undefined || value === null) return "";
-	if (typeof value !== "object") return String(value);
-	return JSON.stringify(value, (_key, v: unknown) => (typeof v === "bigint" ? v.toString() : v));
 }
