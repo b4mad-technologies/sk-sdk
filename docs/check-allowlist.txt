@@ -3,68 +3,68 @@
 # and list fragment:path/to/page.md#N, with N the page's TypeScript block number.
 
 # Guide vocabulary outside the workspace API
-docs/guides/build-tools/world-map.md:tspan # SVG element rendered by the map package.
-docs/guides/build-tools/world-map.md:textContent # DOM property used to describe rendered SVG.
-docs/guides/build-tools/world-map.md:display # CSS property used to hide SVG markup.
-docs/guides/player-and-npc/README.md:window_key # Reaction and intervention listing output emitted by session/player/tools.ts.
+docs/authoring/world-map.md:tspan # SVG element rendered by the map package.
+docs/authoring/world-map.md:textContent # DOM property used to describe rendered SVG.
+docs/authoring/world-map.md:display # CSS property used to hide SVG markup.
+docs/sdk/bind-player-tools.md:window_key # Reaction and intervention listing output emitted by session/player/tools.ts.
 docs/guides/run-and-test/cli-workflows.md:dispatch # Internal operation dispatcher named in the patch command help.
 docs/guides/run-and-test/cli-workflows.md:counts_by_kind # TOON output from the CLI exploration formatter.
 docs/guides/run-and-test/cli-workflows.md:examined_row_bound # Exploration coverage reason, not a request field.
 docs/guides/run-and-test/cli-workflows.md:no_live_projection # Exploration coverage reason, not a request field.
 docs/guides/run-and-test/cli-workflows.md:timg # External image renderer used by the CLI.
-docs/guides/run-and-test/cli.md:timg # CLI image-mode alias for quarter.
+docs/cli/commands.md:timg # CLI image-mode alias for quarter.
 docs/guides/run-and-test/cli-workflows.md:inspect # CLI file command defined in cli.ts.
 docs/guides/run-and-test/cli-workflows.md:lint # CLI file command defined in cli.ts.
-docs/guides/run-and-test/cli.md:inspect # CLI file command defined in cli.ts.
-docs/guides/run-and-test/cli.md:typecheck # Package script listed in the CLI manifest.
-docs/guides/run-and-test/cli.md:core # Built-in bundle name used in the export explanation.
-docs/guides/run-and-test/cli.md:spellkave # Name of the separate Rust command discussed in the monorepo guide.
-docs/guides/run-and-test/cli.md:spacetimedb_token # Key in the SpacetimeDB client configuration.
-docs/guides/run-and-test/cli.md:source_unreadable # CLI error for an unreadable authoring input.
-docs/guides/run-and-test/cli.md:baseline_unavailable # Applyset diagnostic emitted when a live baseline cannot be read.
-docs/guides/run-and-test/cli.md:tool_list # CLI JSONL record discriminator.
-docs/guides/run-and-test/cli.md:skill_path # CLI JSONL record discriminator.
-docs/guides/run-and-test/cli.md:validate_result # CLI JSONL record discriminator.
-docs/guides/run-and-test/seed.md:seed_result # CLI JSONL record discriminator.
+docs/cli/commands.md:inspect # CLI file command defined in cli.ts.
+docs/cli/commands.md:typecheck # Package script listed in the CLI manifest.
+docs/cli/commands.md:core # Built-in bundle name used in the export explanation.
+docs/cli/commands.md:spellkave # Name of the separate Rust command discussed in the monorepo guide.
+docs/cli/commands.md:spacetimedb_token # Key in the SpacetimeDB client configuration.
+docs/cli/commands.md:source_unreadable # CLI error for an unreadable authoring input.
+docs/cli/commands.md:baseline_unavailable # Applyset diagnostic emitted when a live baseline cannot be read.
+docs/cli/commands.md:tool_list # CLI JSONL record discriminator.
+docs/cli/commands.md:skill_path # CLI JSONL record discriminator.
+docs/cli/commands.md:validate_result # CLI JSONL record discriminator.
+docs/cli/seed.md:seed_result # CLI JSONL record discriminator.
 tool_result # CLI JSONL record discriminator.
-docs/guides/run-and-test/cli.md:world_added_rows # Applyset diff result field emitted by applyset-tools.ts.
-docs/guides/run-and-test/cli.md:force_used # Applyset result field emitted by applyset-tools.ts.
-docs/guides/run-and-test/cli.md:root_takeover # Applyset force-use result value.
-docs/guides/run-and-test/cli.md:pruned # Applyset result status.
-docs/guides/run-and-test/cli.md:created # Applyset result status.
-docs/guides/run-and-test/cli.md:adopted # Applyset result status.
-docs/guides/run-and-test/cli.md:moved # Applyset result status.
-docs/guides/run-and-test/cli.md:actor_identities # Manifest row family discussed in the identity explanation.
-docs/guides/run-and-test/cli.md:initial_capability # Manifest row family discussed in the identity explanation.
-docs/guides/run-and-test/cli.md:initial_condition # Manifest row family discussed in the identity explanation.
-docs/guides/run-and-test/cli.md:consequence_frame_writes # Server-rendered manifest family used to explain apply ordering.
-docs/guides/write-worlds/world-author.md:nan # TOML literal discussed in metadata validation.
-docs/guides/write-worlds/world-author.md:inf # TOML literal discussed in metadata validation.
-docs/guides/write-worlds/world-author.md:entity_ids # Manifest metadata key interpreted by the Wasm validator.
-docs/guides/write-worlds/world-author.md:fk_refs # Manifest metadata key interpreted by the Wasm validator.
-docs/guides/write-worlds/world-author.md:object_state_definitions # Serialized TOML row family from world-author/src/manifest.ts.
-docs/guides/write-worlds/world-author.md:consequence_templates # Serialized TOML row family from world-author/src/manifest.ts.
-docs/guides/write-worlds/world-author.md:SetEntityFlag # Serialized TOML frame write from world-author/src/manifest.ts.
+docs/cli/commands.md:world_added_rows # Applyset diff result field emitted by applyset-tools.ts.
+docs/cli/commands.md:force_used # Applyset result field emitted by applyset-tools.ts.
+docs/cli/commands.md:root_takeover # Applyset force-use result value.
+docs/cli/commands.md:pruned # Applyset result status.
+docs/cli/commands.md:created # Applyset result status.
+docs/cli/commands.md:adopted # Applyset result status.
+docs/cli/commands.md:moved # Applyset result status.
+docs/cli/commands.md:actor_identities # Manifest row family discussed in the identity explanation.
+docs/cli/commands.md:initial_capability # Manifest row family discussed in the identity explanation.
+docs/cli/commands.md:initial_condition # Manifest row family discussed in the identity explanation.
+docs/cli/commands.md:consequence_frame_writes # Server-rendered manifest family used to explain apply ordering.
+docs/authoring/render-manifest.md:nan # TOML literal discussed in metadata validation.
+docs/authoring/render-manifest.md:inf # TOML literal discussed in metadata validation.
+docs/authoring/render-manifest.md:entity_ids # Manifest metadata key interpreted by the Wasm validator.
+docs/authoring/render-manifest.md:fk_refs # Manifest metadata key interpreted by the Wasm validator.
+docs/authoring/render-manifest.md:object_state_definitions # Serialized TOML row family from world-author/src/manifest.ts.
+docs/authoring/render-manifest.md:consequence_templates # Serialized TOML row family from world-author/src/manifest.ts.
+docs/authoring/render-manifest.md:SetEntityFlag # Serialized TOML frame write from world-author/src/manifest.ts.
 
 # Metric and log names emitted by the NPC host
-docs/guides/run-and-test/npc-memory.md:By # OpenTelemetry unit for bytes.
-docs/guides/run-and-test/npc-memory.md:process_rss_bytes # NPC host process metric.
-docs/guides/run-and-test/npc-memory.md:main_heap_used_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:main_heap_total_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:main_external_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:main_array_buffers_bytes # NPC host main-isolate metric.
-docs/guides/run-and-test/npc-memory.md:cgroup_current_bytes # NPC host cgroup metric.
-docs/guides/run-and-test/npc-memory.md:cgroup_peak_bytes # NPC host cgroup metric.
-docs/guides/run-and-test/npc-memory.md:cgroup_limit_bytes # NPC host cgroup metric.
-docs/guides/run-and-test/npc-memory.md:worker_heap_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_heap_total_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_external_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_array_buffers_bytes # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:worker_memory_sample_age_ms # NPC host worker metric.
-docs/guides/run-and-test/npc-memory.md:TypeError # JavaScript error class seen in exporter logs.
-docs/guides/run-and-test/npc-memory.md:log_export_dropped # Exporter log event.
-docs/guides/run-and-test/npc-memory.md:log_export_timed_out # Exporter log event.
-docs/guides/run-and-test/npc-memory.md:log_export_failed # Exporter log event.
+docs/sdk/npc-memory.md:By # OpenTelemetry unit for bytes.
+docs/sdk/npc-memory.md:process_rss_bytes # NPC host process metric.
+docs/sdk/npc-memory.md:main_heap_used_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:main_heap_total_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:main_external_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:main_array_buffers_bytes # NPC host main-isolate metric.
+docs/sdk/npc-memory.md:cgroup_current_bytes # NPC host cgroup metric.
+docs/sdk/npc-memory.md:cgroup_peak_bytes # NPC host cgroup metric.
+docs/sdk/npc-memory.md:cgroup_limit_bytes # NPC host cgroup metric.
+docs/sdk/npc-memory.md:worker_heap_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_heap_total_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_external_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_array_buffers_bytes # NPC host worker metric.
+docs/sdk/npc-memory.md:worker_memory_sample_age_ms # NPC host worker metric.
+docs/sdk/npc-memory.md:TypeError # JavaScript error class seen in exporter logs.
+docs/sdk/npc-memory.md:log_export_dropped # Exporter log event.
+docs/sdk/npc-memory.md:log_export_timed_out # Exporter log event.
+docs/sdk/npc-memory.md:log_export_failed # Exporter log event.
 
 # Historical map design
 docs/maintainers/player-scoped-map-view.md:spellkave_player_map # Historical tool name before the rename recorded in this design.
@@ -88,4 +88,4 @@ docs/maintainers/player-scoped-map-view.md:mapJpegStep # Historical test helper 
 docs/maintainers/player-scoped-map-view.md:mapStep # Historical test helper discussed in the design.
 
 # Snapshot subpath migration
-docs/guides/player-and-npc/typescript-sdk.md:@spellkave/sdk/replay # Retired subpath named only to direct existing snapshot imports to @spellkave/sdk/snapshot.
+docs/sdk/typescript-sdk.md:@spellkave/sdk/replay # Retired subpath named only to direct existing snapshot imports to @spellkave/sdk/snapshot.

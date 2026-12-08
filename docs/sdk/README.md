@@ -1,0 +1,31 @@
+# SDK
+
+For developers building TypeScript clients, NPC hosts, or integrations that run
+against a Spellkave world.
+
+## How-to guides
+
+- [Read a world with the TypeScript SDK](typescript-sdk.md)
+- [Bind player tools to a host](bind-player-tools.md)
+- [Follow the player loop](../guides/player-and-npc/player-loop.md)
+- [Use the test helpers](test-lab.md)
+- [Diagnose memory in an NPC host](npc-memory.md)
+
+## Reference
+
+- [TypeScript SDK API](../reference/sdk.md)
+- [TypeScript SDK package README](../../packages/spellkave-sdk/README.md)
+- [Sessions API](../reference/session.md)
+- [World events API](../reference/world-events.md)
+- [Tool contracts API](../reference/tool-contracts.md)
+- [Test helpers API](../reference/test-lab.md)
+- [Test helpers package README](../../packages/spellkave-test-lab/README.md)
+- [Behaviour test API](../reference/behaviour.md)
+- [Behaviour test package README](../../packages/spellkave-behaviour/README.md)
+- [Agent observability API](../reference/agent-observability.md)
+- [Player and DM tools](../reference/player-tools.md)
+- [Contract schemas](../reference/contracts.md)
+
+## Background
+
+- [Roles and access](../guides/player-and-npc/persona-routes.md)
