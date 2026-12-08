@@ -136,8 +136,8 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 	function port(node: ts.Expression): Surface | undefined {
 		node = dereference(node, new Set());
 		const name = member(node)?.name;
-		if ((name === "reducers" || name === "procedures") && /(?:conn|connection|context|session)$/.test(member(node)!.base.getText()))
-			return name === "reducers" ? "reducer" : "procedure";
+		if ((name === "reducers" || name === "procedures" || name === "controlReducers") && /(?:conn|connection|context|session)$/.test(member(node)!.base.getText()))
+			return name === "procedures" ? "procedure" : "reducer";
 		if (ts.isIdentifier(node) && /^(?:reducers|procedures|controlReducers)$/.test(node.text))
 			return node.text === "procedures" ? "procedure" : "reducer";
 		if (ts.isCallExpression(node) && key(node.expression) === "liveReducerPorts") return "reducer";
@@ -184,6 +184,12 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 					const access = member(node)!;
 					const surface = port(access.base);
 					if (surface && access.name) report(access.location, surface, access.name);
+				}
+				if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent) &&
+					ts.isVariableDeclaration(node.parent.parent) && node.parent.parent.initializer) {
+					const surface = port(node.parent.parent.initializer);
+					const name = key(node.propertyName ?? node.name);
+					if (surface && name) report(node, surface, name);
 				}
 				if (ts.isCallExpression(node)) {
 					const name = key(node.expression) ?? member(node.expression)?.name;

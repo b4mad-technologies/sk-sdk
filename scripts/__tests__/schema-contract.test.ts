@@ -59,6 +59,8 @@ test("reducer and procedure typos fail through snake/camel and cast/alias access
 	rejects('(session.conn.reducers as unknown as Ports).rRetiredReducer({});', "rRetiredReducer", "reducer");
 	rejects('const ports = liveReducerPorts(conn); ports.rRetiredReducer({});', "rRetiredReducer", "reducer");
 	rejects('session.conn.procedures.retiredProbe({});', "retiredProbe", "procedure");
+	rejects('context.controlReducers.rRetiredReducer({});', "rRetiredReducer", "reducer");
+	rejects('const { rRetiredReducer: call } = conn.reducers; call({});', "rRetiredReducer", "reducer");
 	assert.equal(check('invokeLiveReducer(conn, "rMove", {}); conn.reducers.r_move({}); conn.procedures.probeManipulate({});').length, 0);
 });
 
