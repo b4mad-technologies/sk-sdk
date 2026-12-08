@@ -27,6 +27,7 @@ export function documentationSidebars(root, pages, route) {
     items: entries(page, "Entry points").map(({ item }) => item),
   }));
   if (!packages.length) throw new Error("docs/reference/index.md: reference sidebar package list is empty");
+  const programs = entries("docs/reference/index.md", "Programs").map(({ item }) => item);
   const groups = [];
   const start = "docs/README.md";
   for (const section of readFileSync(join(root, start), "utf8").matchAll(/^## (.+)$/gm)) {
@@ -35,7 +36,7 @@ export function documentationSidebars(root, pages, route) {
       text,
       collapsed: true,
       items: entries(start, text).map(({ page, item }) => page === "docs/reference/index.md"
-        ? { ...item, collapsed: true, items: packages }
+        ? { ...item, collapsed: true, items: [...programs, ...packages] }
         : item),
     });
   }

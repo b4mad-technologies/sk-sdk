@@ -22,7 +22,7 @@ function workspaceManifests(root) {
 }
 
 // Public reference pages carry the API documentation without internal work IDs.
-function publicComment(text) {
+export function publicComment(text) {
   const bead = /sk-[a-z0-9]+(?:\.\d+)+/.source;
   return text.replace(new RegExp(` ?\\((?:bead )?${bead}\\)`, "g"), "")
     .replace(new RegExp(`\\b(?:bead )?${bead}: `, "g"), "")
@@ -184,7 +184,7 @@ export function workspaceAnalysis(root) {
   return result;
 }
 
-export function referencePages(root) {
+export function referencePages(root, programs = []) {
   const { manifests, program, entries: allEntries } = workspaceAnalysis(root);
   const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
   const declarations = exportDeclarations(program);
@@ -217,6 +217,7 @@ export function referencePages(root) {
   pages.set("docs/reference/index.md", [
     "# SDK reference", "",
     generated("scripts/lib/sdk-npm-packages.mjs, the package export maps, and the reference page list in scripts/lib/docs-reference.mjs"), "",
+    ...(programs.length ? ["## Programs", "", ...programs.map(([name, file]) => `- [\`${name}\`](${file})`), ""] : []),
     "## Packages on npm", "", ...packages, "",
     "## Contracts and compatibility", "",
     "- [Schemas](contracts.md)",
