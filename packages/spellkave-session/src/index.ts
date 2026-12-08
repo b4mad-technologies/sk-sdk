@@ -18,7 +18,13 @@ export {
 	type OpenSessionDeps,
 	OpenSessionTimeoutError,
 	openSession,
+	attachActorContext,
 	PLAY_CONNECT_PHASE_TIMEOUT_MS,
 	SessionClosedError,
 	type SessionPhase,
 } from "./session.ts";
+
+export {
+	openWorldBinding, requireSessionCredential, credentialDeadline, SessionAuthenticationError,
+	type WorldTarget, type AuthenticatedWorldKey, type WorldBinding, type WorldBindingDeps,
+} from "./world-binding";

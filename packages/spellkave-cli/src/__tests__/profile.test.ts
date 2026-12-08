@@ -201,6 +201,7 @@ describe("sk --profile", () => {
 		});
 
 		it("without --profile, SPELLKAVE_URL and SPELLKAVE_DB from the environment still choose the world", async () => {
+			process.env.SPELLKAVE_CONNECT_TOKEN = "test-env-credential";
 			process.env.SPELLKAVE_URL = "http://env.example:1";
 			process.env.SPELLKAVE_DB = "env-db";
 			process.env.SPELLKAVE_ACTOR = "env-actor";

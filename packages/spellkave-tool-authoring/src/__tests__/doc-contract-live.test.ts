@@ -17,10 +17,11 @@
 // see `doc-contract.test.ts`'s own header for the full anchor-convention
 // explanation; the `doc-promises` gate is the other half of this
 // honesty contract.
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { describe, expect, it } from "vitest";
 
 import type { AuthorToolContext, AuthorWorkspace } from "../authoring";
-import { createAuthorFacingBoundTools } from "../authoring";
+
 import type { VerbResult } from "../authoring-verbs";
 
 function fakeWorkspace(initial: string | null = null): AuthorWorkspace & {

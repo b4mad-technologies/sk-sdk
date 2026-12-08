@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 // sk-0m4.73: integration-level proof that `spellkave_communicate` fills
 // `conversation.response` synchronously from a
 // bounded event-driven reply window against a host-injected `WorldEventBuilder`
@@ -29,21 +30,18 @@ function slowTickEstimator(): SpellkaveSession["estimator"] {
 	return { estimateMs: () => 1_500 } as SpellkaveSession["estimator"];
 }
 
-function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
-	const out: SnapshotDb = {
-		entity_tag: { iter: () => [] },
-		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-	};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		out[accessor] = { iter: () => rows.values() };
-	}
-	return out;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 function textTraceRow(
 	traceId: number,
-	overrides: Partial<Record<string, unknown>> = {},
-): Record<string, unknown> {
+	overrides: FixtureRow<"trace"> = {},
+): FixtureRow<"trace"> {
 	return {
 		traceId: BigInt(traceId),
 		kind: "test/speech",
@@ -53,7 +51,7 @@ function textTraceRow(
 		inscribedAt: 1n,
 		expiresAt: undefined,
 		inscribedBy: NPC_ENTITY_ID,
-		visibility: "Local",
+		visibility: { tag: "Local" },
 		bundleId: "test",
 		...overrides,
 	};
@@ -68,9 +66,9 @@ function textTraceRow(
  */
 function fixture(): {
 	db: SnapshotDb;
-	traceRows: Record<string, unknown>[];
+	traceRows: FixtureRow<"trace">[];
 } {
-	const traceRows: Record<string, unknown>[] = [];
+	const traceRows: FixtureRow<"trace">[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 1n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -185,7 +183,7 @@ function scenario(
 				dispatch_text: "Hello?",
 			});
 		},
-		deliver(traceId = 1, row: Record<string, unknown> = {}) {
+		deliver(traceId = 1, row: FixtureRow<"trace"> = {}) {
 			traceRows.push(textTraceRow(traceId, row));
 			for (const notify of [...listeners]) notify();
 		},

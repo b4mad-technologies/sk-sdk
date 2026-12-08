@@ -1,11 +1,12 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "metadata editing proofs require exact root and attachment inputs to verify preservation"}
+import type { SetMetadataUpdate } from "@spellkave/tool-contracts/schemas";
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { inspectManifest } from "@spellkave/world-author";
 import { describe, expect, it } from "vitest";
 
 import {
 	type AuthorToolContext,
 	type AuthorWorkspace,
-	createAuthorFacingBoundTools,
 } from "../authoring";
 
 function workspace(initial: string | null = null): AuthorWorkspace & { current(): string | null } {
@@ -291,7 +292,7 @@ bundle_id = "srd"
 			workspace: space,
 			defaultBundle: "srd",
 		});
-		const update = {
+		const update: SetMetadataUpdate = {
 			target: { kind: "entity_definition", ref: "srd/rations" },
 			key: "srd.text",
 			value: { text: "Rations" },
@@ -305,11 +306,12 @@ bundle_id = "srd"
 			],
 		});
 		expect((batched.details as { ok: boolean }).ok).toBe(true);
-		for (const singletonUpdate of [
+		const singletonUpdates: SetMetadataUpdate[] = [
 			{ target: "manifest", key: "catalogue", value: ["rations"] },
 			{ target: "namespace", key: "srd.text", value: { audience: "public" } },
 			{ ...update, audience: undefined },
-		]) {
+		];
+		for (const singletonUpdate of singletonUpdates) {
 			const result = await metadataTool(context(singleton)).execute("singleton", singletonUpdate);
 			expect((result.details as { ok: boolean }).ok).toBe(true);
 		}

@@ -1,5 +1,6 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "Literal local bundle content exercises filesystem parsing and round-trip persistence."}
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed row envelopes isolate the target adapter’s staging, dependency and failure semantics."}
+import { checkedAuthorTool } from "../../__tests__/helpers/authoring";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -294,7 +295,7 @@ describe("verb validation against a dependent local root (sk-jay0.3.26.26)", () 
 			});
 			const defineAction = tools.find((t) => t.name === "spellkave_define_action");
 			if (!defineAction) throw new Error("missing spellkave_define_action");
-			const result = await defineAction.execute("action", {
+			const result = await checkedAuthorTool(defineAction).execute("action", {
 				bundle: "adventure",
 				id: "act/use",
 				required_capability: "rules/action/use",
@@ -329,7 +330,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 			const run = async (name: string, params: Record<string, unknown>) => {
 				const tool = tools.find((t) => t.name === name);
 				if (!tool) throw new Error(`missing ${name}`);
-				return (await tool.execute(name, params)).details as { ok: boolean };
+				return (await checkedAuthorTool(tool).execute(name, params)).details as { ok: boolean };
 			};
 			// World epoch 3: place nodes need a registered substrate and an extent,
 			// both from the core vocabulary.
@@ -428,7 +429,7 @@ describe("scratch dependency resolution before the first flush (sk-jay0.3.26.22)
 			const call = async (name: string, params: Record<string, unknown>) => {
 				const tool = tools.find((tool) => tool.name === `spellkave_${name}`);
 				if (!tool) throw new Error(`missing ${name}`);
-				const result = await tool.execute(name, params);
+				const result = await checkedAuthorTool(tool).execute(name, params);
 				expect(result.details).toMatchObject({ ok: true });
 			};
 			await call("define_bundle", {

@@ -11,6 +11,7 @@ let capturedOnUpdate: ((table?: string) => void) | undefined;
 let capturedConnectArgs: Record<string, unknown> | undefined;
 let capturedSession:
 	| {
+			authenticatedIdentity: { toHexString(): string };
 			ready: Promise<void>;
 			conn: object;
 			disconnect: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ vi.mock("@spellkave/sdk", async (importOriginal) => {
 				capturedConnectArgs = args;
 				capturedOnUpdate = callbacks.onUpdate;
 				capturedSession = {
+					authenticatedIdentity: { toHexString: () => "a".repeat(64) },
 					ready: Promise.resolve(),
 					conn: {},
 					disconnect: vi.fn(),
@@ -53,7 +55,12 @@ vi.mock("@spellkave/sdk", async (importOriginal) => {
 
 import { connect, readManipulationContext, resolveActor } from "@spellkave/sdk";
 import type { SessionBinding } from "../binding.ts";
-import { OpenSessionTimeoutError, openSession, SessionClosedError } from "../session.ts";
+import { OpenSessionTimeoutError, openSession as openActorSession, attachActorContext, SessionClosedError, type OpenSessionDeps } from "../session.ts";
+
+// The injected world authenticates this explicit test credential; no environment fallback.
+function openSession(binding: SessionBinding, deps: OpenSessionDeps) {
+	return openActorSession(binding, { token: "test-credential", leaseExpiresAt: Date.now() + 3_600_000, ...deps });
+}
 
 function restoreResolveActor(): void {
 	vi.mocked(resolveActor).mockImplementation(() => resolvedHero);
@@ -309,6 +316,7 @@ describe("openSession — ready/affordance-cache timeouts and onPhase (sk-jay0.6
 			capturedConnectArgs = args as unknown as Record<string, unknown>;
 			capturedOnUpdate = callbacks.onUpdate;
 			capturedSession = {
+				authenticatedIdentity: { toHexString: () => "a".repeat(64) },
 				ready: new Promise<void>(() => {}),
 				conn: {},
 				disconnect: vi.fn(),
@@ -396,7 +404,8 @@ describe("openSession — ready/affordance-cache timeouts and onPhase (sk-jay0.6
 				capturedConnectArgs = args as unknown as Record<string, unknown>;
 				capturedOnUpdate = callbacks.onUpdate;
 				capturedSession = {
-					ready: new Promise<void>((resolve) => {
+					authenticatedIdentity: { toHexString: () => "a".repeat(64) },
+				ready: new Promise<void>((resolve) => {
 						resolveReady = resolve;
 					}),
 					conn: {},
@@ -449,6 +458,20 @@ describe("openSession — ready/affordance-cache timeouts and onPhase (sk-jay0.6
 });
 
 describe("openSession — in-flight calls on closed session (sk-jay0.6.15.56.16.12.3)", () => {
+	it("preserves synchronous results and throws while refusing closed sync reads synchronously", async () => {
+		const methods = fakeActorClient as Record<string, unknown>;
+		methods.actorSnapshot = vi.fn(() => "snapshot");
+		methods.locationSnapshot = vi.fn(() => { throw new Error("sync failure"); });
+		methods.move = vi.fn(() => { throw new Error("sync dispatch failure"); });
+		const live = await openSession(binding, {});
+		expect(live.actorClient.actorSnapshot()).toBe("snapshot");
+		expect(() => live.actorClient.locationSnapshot()).toThrow("sync failure");
+		expect(() => live.actorClient.move("edge")).toThrow("sync dispatch failure");
+		live.close();
+		expect(() => live.actorClient.actorSnapshot()).toThrow(SessionClosedError);
+		await expect(live.actorClient.move("edge")).rejects.toThrow(SessionClosedError);
+	});
+
 	it("rejects in-flight actorClient calls when the session is closed", async () => {
 		let callSettled = false;
 		(fakeActorClient as Record<string, unknown>).move = vi.fn(
@@ -473,5 +496,23 @@ describe("openSession — in-flight calls on closed session (sk-jay0.6.15.56.16.
 		await expect(
 			(live.actorClient as unknown as { move: (id: string) => Promise<void> }).move("edge-2"),
 		).rejects.toThrow(SessionClosedError);
+		expect((fakeActorClient as Record<string, unknown>).move).toHaveBeenCalledOnce();
+	});
+});
+
+// Extraction contract: opening without an actor must not resolve one or build an ActorClient.
+describe("actor attachment to an authenticated world", () => {
+	it("rebuilds the actorless transport for actor provenance while retaining its authenticated owner", async () => {
+		const { openWorldBinding } = await import("../world-binding");
+		const world = await openWorldBinding(binding, { token: "test-credential", leaseExpiresAt: Date.now() + 3_600_000 });
+		const first = capturedSession!;
+		const generation = world.generation;
+		const actor = await attachActorContext(world, binding.actorId);
+		expect(first.disconnect).toHaveBeenCalledOnce();
+		expect(world.generation).toBe(generation + 1);
+		expect(actor.world).toBe(world);
+		expect(actor.binding.identity).toBe("a".repeat(64));
+		expect(capturedConnectArgs?.connectedActorId).toBe(binding.actorId);
+		actor.close();
 	});
 });

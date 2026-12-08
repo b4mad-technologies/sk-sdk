@@ -108,3 +108,7 @@ export {
 	type SessionWorldEventFeed,
 	type SessionWorldEventFeedDeps,
 } from "./world-events.ts";
+
+export { LOCAL_CREDENTIAL_LEASE_MS, localCredentialLeaseDeadline, validateLocalCredential } from "./local-credential.ts";
+
+export { attachLocalSessionDaemon } from "./local-client.ts";
