@@ -38,4 +38,10 @@ export {
 	type WorldCredential,
 	type WorldLease,
 } from "./world-registry";
-export { createActorlessSeatPorts, SEAT_READER_MANIFEST, type HeldWorldSeat } from "./seat-ports";
+export {
+	createActorlessSeatPorts,
+	SEAT_READER_MANIFEST,
+	type HeldWorldSeat,
+	type SeatReadOptions,
+	type ActorlessSeatPorts,
+} from "./seat-ports";

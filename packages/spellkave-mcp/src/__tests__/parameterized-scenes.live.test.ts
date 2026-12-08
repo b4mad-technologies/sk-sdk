@@ -13,6 +13,7 @@ import { resolve } from "node:path";
 import { execFileSyncGit } from "@spellkave/behaviour/git-env";
 import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/session";
 import { SessionDaemonClient, startDaemon } from "@spellkave/session/node";
 import {
 	applyManifestDelta,
@@ -46,6 +47,8 @@ describe.skipIf(!enabled)("caller-authenticated parameterized scene MCP", () => 
 		const author = await connectDedicatedClaimWorld({}, `${id}-author`);
 		const dir = mkdtempSync(resolve(tmpdir(), "scene50-mcp-"));
 		const handles: Awaited<ReturnType<typeof startDaemon>>[] = [];
+		const seatRegistry = createWorldBindingRegistry();
+		const seatPorts = createActorlessSeatPorts(seatRegistry);
 		const calls: unknown[] = [],
 			assertions: unknown[] = [];
 		let status = "failed";
@@ -134,8 +137,9 @@ describe.skipIf(!enabled)("caller-authenticated parameterized scene MCP", () => 
 		const caller = new JwtBoundPlayerSessionClient(
 			process.env.SPELLKAVE_URL!,
 			catalog,
-			(w, t) => probeWorldSeat(process.env.SPELLKAVE_URL!, w.db, t),
+			(w, t) => probeWorldSeat(seatPorts, process.env.SPELLKAVE_URL!, w.db, t),
 			{
+				seatPorts,
 				attach: async (binding, token) => {
 					const h = await startDaemon({
 						binding,
@@ -304,6 +308,7 @@ describe.skipIf(!enabled)("caller-authenticated parameterized scene MCP", () => 
 			).toHaveLength(1);
 			status = "passed";
 		} finally {
+			seatRegistry.close();
 			await service.close();
 
 			for (const h of handles) await h.close();

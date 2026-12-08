@@ -1,11 +1,5 @@
-import type { SnapshotDb } from "@spellkave/sdk";
-import {
-	readActorIdentityBindings,
-	readActorPrincipals,
-	readSelfCapabilities,
-	readWorldStatus,
-} from "@spellkave/sdk/readers";
-
+import { SeatClaimProbeError } from "./seat-claim.ts";
+import type { ActorlessSeatPorts } from "@spellkave/session";
 import { type CatalogWorld, type WorldCatalog, worldsToProbeForSeat } from "./world-catalog.ts";
 
 export const NO_SEAT_HINT =
@@ -68,158 +62,13 @@ export interface ProbeWorldSeat {
  * counts; without it the newest primary seat wins.
  */
 export async function probeWorldSeat(
+	ports: ActorlessSeatPorts,
 	url: string,
 	db: string,
 	token: string,
 	actorId?: string,
 ): Promise<ProbeWorldSeat | null> {
-	const { connect, snapshotDb } = await import("@spellkave/sdk");
-	const session = await connect(
-		{
-			url,
-			db,
-			token: token === "" ? null : token,
-			// Probe-only: no PLAYER session yet. Provenance filter is unused.
-			connectedActorId: "probe",
-		},
-		{ onError() {}, onDisconnect() {}, onUpdate() {} },
-	);
-	try {
-		await session.ready;
-		return readWorldSeat(snapshotDb(session), actorId);
-	} finally {
-		session.disconnect();
-	}
-}
-
-/** Project a seat from the caller-scoped, continuously updated SDK subscription. */
-export function readWorldSeat(
-	snap: SnapshotDb,
-	actorId?: string,
-	options: { includeSelfCapabilities?: boolean } = {},
-): ProbeWorldSeat | null {
-	const bindings = readActorIdentityBindings(snap);
-	if (bindings.length === 0) return null;
-	const principals = readActorPrincipals(snap);
-	const ranked = [...bindings]
-		.filter((binding) =>
-			principals.some(
-				(principal) =>
-					principal.actor_id === binding.actor_id &&
-					principal.current_body !== "" &&
-					principal.current_body !== "0",
-			),
-		)
-		.sort(
-			(left, right) =>
-				right.bound_at_tick - left.bound_at_tick ||
-				compareActorIds(String(left.actor_id), String(right.actor_id)),
-		);
-	const chosen =
-		actorId === undefined
-			? (ranked.find((row) => row.role === "primary") ?? ranked[0])
-			: ranked.find((row) => row.role === "primary" && String(row.actor_id) === actorId);
-	if (chosen === undefined) return null;
-	const actor = principals.find((row) => row.actor_id === chosen.actor_id);
-	if (actor === undefined || actor.current_body === "" || actor.current_body === "0") {
-		return null;
-	}
-	const currentTick = readWorldStatus(snap)?.tick;
-	const seat = {
-		actorId: actor.current_body,
-		boundAtTick: chosen.bound_at_tick,
-		role: chosen.role ?? "primary",
-		...(currentTick === undefined ? {} : { currentTick }),
-	};
-	// MCP routing needs only binding/body/role, not account navigation grants.
-	if (options.includeSelfCapabilities === false) return seat;
-	return {
-		...seat,
-		selfCapabilities: [
-			...new Set(
-				principals
-					.filter((principal) =>
-						bindings.some((binding) => binding.actor_id === principal.actor_id),
-					)
-					.map((principal) => principal.current_body)
-					.filter((body) => body !== "" && body !== "0"),
-			),
-		]
-			.flatMap((body) =>
-				readSelfCapabilities(snap, body, {
-					includeAuthoredGrantMetadata: true,
-				}),
-			)
-			.map((capability) => ({
-				capabilityId: capability.capability_id,
-				extentRef: capability.extent_ref ?? "",
-				extentKindRef: capability.extent_kind_ref ?? "",
-				elevationClass: capability.elevation_class ?? "",
-				...(capability.expires_at_tick === undefined
-					? {}
-					: { expiresAtTick: capability.expires_at_tick }),
-			})),
-	};
-}
-
-/** One seat the caller holds in a world (ADR-0161 D-5: there may be several). */
-export interface HeldSeat {
-	/** The actor id: what the seat board, claim and release routes name. */
-	seatActorId: string;
-	/** The actor's current body (the id a PLAYER session acts as); "0" when disembodied. */
-	bodyId: string;
-	boundAtTick: number;
-}
-
-/** Numeric actor ids compare as numbers; the tiebreak for equal bound ticks. */
-export function compareActorIds(left: string, right: string): number {
-	return left.length - right.length || (left < right ? -1 : left > right ? 1 : 0);
-}
-
-export function heldSeatsFromRows(
-	bindings: readonly { actor_id: string | number; role?: string | null; bound_at_tick: number }[],
-	principals: readonly { actor_id: string | number; current_body: string }[],
-): HeldSeat[] {
-	return bindings
-		.filter((binding) => (binding.role ?? "primary") === "primary")
-		.flatMap((binding) => {
-			const actor = principals.find((row) => String(row.actor_id) === String(binding.actor_id));
-			if (actor === undefined) return [];
-			return [
-				{
-					seatActorId: String(binding.actor_id),
-					bodyId: actor.current_body === "" ? "0" : actor.current_body,
-					boundAtTick: binding.bound_at_tick,
-				},
-			];
-		})
-		.sort(
-			(left, right) =>
-				right.boundAtTick - left.boundAtTick ||
-				compareActorIds(left.seatActorId, right.seatActorId),
-		);
-}
-
-/** Every seat the caller holds in one world (one probe connection). */
-export async function probeWorldHeldSeats(
-	url: string,
-	db: string,
-	token: string,
-): Promise<HeldSeat[]> {
-	const { connect, readActorIdentityBindings, readActorPrincipals, snapshotDb } = await import(
-		"@spellkave/sdk"
-	);
-	const session = await connect(
-		{ url, db, token: token === "" ? null : token, connectedActorId: "probe" },
-		{ onError() {}, onDisconnect() {}, onUpdate() {} },
-	);
-	try {
-		await session.ready;
-		const snap = snapshotDb(session);
-		return heldSeatsFromRows(readActorIdentityBindings(snap), readActorPrincipals(snap));
-	} finally {
-		session.disconnect();
-	}
+	return ports.findSeat({ url, db }, { token }, actorId, { includeSelfCapabilities: true });
 }
 
 /**
@@ -230,7 +79,8 @@ export async function probeWorldHeldSeats(
  * npc-host finishes scheduling, so the seat must stay reachable through that
  * window). See `worldsToProbeForSeat`.
  * World ticks are local to each database — they are not compared across worlds.
- * A dead world is skipped so one failed probe cannot fail the request.
+ * A failed world may be skipped when another world yields a seat. If no seat is
+ * found, a failed read is unavailable, never an empty result to negative-cache.
  */
 export async function resolveWorldRoute(
 	catalog: WorldCatalog,
@@ -243,6 +93,7 @@ export async function resolveWorldRoute(
 	onProbeError?: (world: CatalogWorld, error: unknown) => void,
 ): Promise<WorldRoute> {
 	const presences: WorldSeatHit[] = [];
+	let failedProbe = false;
 	for (const world of worldsToProbeForSeat(catalog, sub)) {
 		let seat: {
 			actorId: string;
@@ -254,6 +105,7 @@ export async function resolveWorldRoute(
 		try {
 			seat = await findSeat(world, token);
 		} catch (error) {
+			failedProbe = true;
 			if (onProbeError !== undefined) {
 				onProbeError(world, error);
 			} else {
@@ -289,5 +141,6 @@ export async function resolveWorldRoute(
 	if (presences.length > 1) throw new AmbiguousAuthorityWorldError();
 	const presence = presences[0];
 	if (presence) return { kind: "seat", hit: presence, others: [] };
+	if (failedProbe) throw new SeatClaimProbeError();
 	return { kind: "no_seat" };
 }

@@ -30,7 +30,9 @@ export class WorldMutationCapacityError extends Error {
 export interface WorldCredential {
 	/** Explicit bearer resolved by the host; no environment or anonymous fallback. */
 	token: string;
-	/** Required for a bearer without exp; an explicit earlier deadline shortens a JWT lease. */
+	/** Required without exp. Capture one stable absolute deadline per credential lease and reuse it
+	 * across acquires; recomputing now()+duration intentionally opens a different channel.
+	 * An explicit earlier deadline shortens a JWT lease. */
 	leaseExpiresAt?: number;
 }
 
@@ -43,7 +45,9 @@ export interface WorldLease {
 	revision(): number;
 	/** Synchronous projection of live caller-scoped rows; rejects after release, expiry or disconnect. */
 	read<T>(project: (snapshot: SnapshotDb) => T): T;
-	/** Serializes writes for the authenticated identity/world, using this exact credential. */
+	/** Serializes writes for the authenticated identity/world, using this exact credential.
+	 * A rejection after dispatch does not mean the write was not applied. Re-read authoritative
+	 * state before deciding the outcome; never retry a write blindly after a lost acknowledgement. */
 	mutate<T>(operation: (session: SpellkaveSession) => Promise<T>): Promise<T>;
 	/** Idempotent. Invalidates this lease; other leases and in-flight writes stay pinned. */
 	release(): void;
@@ -75,7 +79,7 @@ export interface WorldRegistryOptions {
 	maxBindings?: number;
 	/** Running plus queued mutations per authenticated identity/world. Default 32. */
 	maxPendingMutations?: number;
-	/** Evict after the last lease/write releases the channel. Default 60 seconds. */
+	/** Evict after the last lease/write releases the channel. Default 5 minutes. */
 	idleMs?: number;
 	/** Caller startup deadline. Late transports close and retain capacity until settled. Default 15 seconds. */
 	openTimeoutMs?: number;
@@ -93,7 +97,7 @@ export interface WorldRegistryOptions {
 export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 	const maxBindings = options.maxBindings ?? 64;
 	const maxPendingMutations = options.maxPendingMutations ?? 32;
-	const idleMs = options.idleMs ?? 60_000;
+	const idleMs = options.idleMs ?? 5 * 60_000;
 	const openTimeoutMs = options.openTimeoutMs ?? 15_000;
 	if (
 		!Number.isInteger(maxBindings) || maxBindings < 1 ||
@@ -147,7 +151,7 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 		const token = requireSessionCredential(credential.token);
 		const leaseExpiresAt = credential.leaseExpiresAt;
 		const requestedTarget = { url: target.url, db: target.db };
-		const requestedTables = [...new Set(readers.flatMap((reader) => [...reader.requiredTables]))];
+		const requestedTables = [...new Set(readers.flatMap((reader) => [...reader.requiredTables]))].sort();
 		const deadline = credentialDeadline(token, leaseExpiresAt, now());
 		const canonical = canonicalizeBinding({ ...requestedTarget, identity: "", actorId: "" });
 		const fingerprint = await webCryptoSha256Hex(token);
@@ -224,9 +228,9 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 			const wanted = requestedTables;
 			owned.hydrating = owned.hydrating.then(async () => {
 				if (wanted.every((table) => owned.readers.has(table))) return;
-				const union = new Set([...owned.readers, ...wanted]);
-				await world.replaceReaderManifests([{ requiredTables: [...union] }]);
-				owned.readers = union;
+				const union = [...new Set([...owned.readers, ...wanted])].sort();
+				await world.replaceReaderManifests([{ requiredTables: union }]);
+				owned.readers = new Set(union);
 			});
 			await owned.hydrating;
 			world.assertOpen();

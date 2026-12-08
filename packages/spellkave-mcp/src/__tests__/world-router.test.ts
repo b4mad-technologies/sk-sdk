@@ -5,6 +5,7 @@
 
 // keep-file(K2): injected seat probes, attach and clock
 
+import { unusedSeatPorts } from "./session-seat-fixture.ts";
 import {
 	type FindWorldSeat,
 	NO_SEAT_HINT,
@@ -182,6 +183,24 @@ describe("resolveWorldRoute", () => {
 });
 
 describe("JwtBoundPlayerSessionClient", () => {
+	it("does not cache a transport failure as no seat and recovers on the next request", async () => {
+		let unavailable = true;
+		const findSeat: FindWorldSeat = async (world) => {
+			if (unavailable) throw new Error("world offline");
+			return world.slug === "world-a" ? { actorId: "1", boundAtTick: 2 } : null;
+		};
+		const invoke = vi.fn(async () => ({ id: 1, ok: true as const, result: { content: [] } }));
+		const client = new JwtBoundPlayerSessionClient("url", catalog, findSeat, { seatPorts: unusedSeatPorts(), attach: async () => ({ invoke }),
+		});
+		const call = () => withRemoteMcpRequestSubject("alice", () =>
+			withRemoteMcpAccessToken("jwt", () => client.invoke("see", {})),
+		);
+		await expect(call()).rejects.toMatchObject({ code: "seat_probe_failed" });
+		unavailable = false;
+		await expect(call()).resolves.toMatchObject({ ok: true });
+		expect(invoke).toHaveBeenCalledOnce();
+	});
+
 	it("passes the catalog world slug when attaching a PLAYER daemon", async () => {
 		const invoke = vi.fn(async () => ({
 			id: 1,
@@ -193,7 +212,7 @@ describe("JwtBoundPlayerSessionClient", () => {
 			"http://127.0.0.1:3000",
 			catalog,
 			async (world) => (world.slug === "world-a" ? { actorId: "1", boundAtTick: 2 } : null),
-			{ attach },
+			{ seatPorts: unusedSeatPorts(), attach },
 		);
 
 		await withRemoteMcpRequestSubject("sub-a", () =>
@@ -221,7 +240,7 @@ describe("JwtBoundPlayerSessionClient", () => {
 				if (world.slug === "world-a") throw failure;
 				return world.slug === "world-b" ? { actorId: "9", boundAtTick: 4 } : null;
 			},
-			{ attach },
+			{ seatPorts: unusedSeatPorts(), attach },
 		);
 		const rows: Array<[string, Record<string, unknown>]> = [];
 		client.bindLifecycle((type, data) => rows.push([type, data ?? {}]));
@@ -254,6 +273,7 @@ describe("JwtBoundPlayerSessionClient", () => {
 		let clock = 1_000;
 		const findSeat = vi.fn<FindWorldSeat>(async () => null);
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			now: () => clock,
 			noSeatTtlMs: 30_000,
 		});
@@ -293,6 +313,7 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 			attachment: { socketPath: "/private/socket", spawned: false },
 		}));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -337,6 +358,7 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 		const invoke = vi.fn(async () => okResult);
 		const attach = vi.fn(async () => ({ invoke }));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -371,6 +393,7 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 			attachment: { socketPath: "/private/socket", spawned: true },
 		}));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -396,6 +419,7 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 			attachment: { socketPath: "/private/socket", spawned: false },
 		}));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -442,6 +466,7 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 			attachment: { socketPath: "/private/socket", spawned: true },
 		}));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -471,6 +496,7 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 		});
 		const attach = vi.fn(async () => ({ invoke: vi.fn(async () => okResult) }));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -480,15 +506,16 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 		);
 		rows.length = 0;
 		failWorldA = true;
-		const result = await withRemoteMcpRequestSubject("sub-a", () =>
+		const refreshedCall = () => withRemoteMcpRequestSubject("sub-a", () =>
 			withRemoteMcpAccessToken("jwt-b", () => client.invoke("see", {})),
 		);
-		if (!result.ok) throw new Error(result.error.message);
-		expect(result.result.content).toEqual([{ type: "text", text: NO_SEAT_HINT }]);
+		await expect(refreshedCall()).rejects.toMatchObject({ code: "seat_probe_failed" });
 		expect(rows.map(([type, data]) => [type, data.reason ?? data.phase])).toEqual([
 			["world_lifecycle", "route_probe_failed"],
-			["session_detach", SESSION_DETACH_REASON_ROUTE_CHANGED],
 		]);
+		failWorldA = false;
+		await expect(refreshedCall()).resolves.toMatchObject({ ok: true });
+		expect(attach).toHaveBeenCalledOnce();
 	});
 
 	it("reconnects a dropped session with the latest refreshed bearer, not the first one", async () => {
@@ -502,6 +529,7 @@ describe("JwtBoundPlayerSessionClient — route cache is per token (sk-jay0.6.37
 			.mockResolvedValue(okResult);
 		const attach = vi.fn(async () => ({ invoke }));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		await withRemoteMcpRequestSubject("sub-a", () =>
@@ -534,6 +562,7 @@ describe("JwtBoundPlayerSessionClient — lifecycle rows (sk-0m4.120.12)", () =>
 			attachment: { socketPath: "/private/socket", spawned: true },
 		}));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -573,6 +602,7 @@ describe("JwtBoundPlayerSessionClient — world reset notice (sk-uglp)", () => {
 			.mockResolvedValue(okResult("after"));
 		const attach = vi.fn(async () => ({ invoke }));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 
@@ -596,6 +626,7 @@ describe("JwtBoundPlayerSessionClient — world reset notice (sk-uglp)", () => {
 			.mockRejectedValueOnce(new SessionDaemonTransportError("/private/socket", "refused"))
 			.mockResolvedValue({ invoke: async () => okResult("first") });
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		await expect(asSubject(() => client.invoke("see", {}))).rejects.toBeInstanceOf(
@@ -619,6 +650,7 @@ describe("JwtBoundPlayerSessionClient — world reset notice (sk-uglp)", () => {
 			.mockResolvedValue(okResult("after-timeout"));
 		const attach = vi.fn(async () => ({ invoke }));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 
@@ -671,6 +703,7 @@ describe("JwtBoundPlayerSessionClient — world reset notice (sk-uglp)", () => {
 			attachment: { socketPath: "/private/socket", spawned: true },
 		}));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		const rows: Array<[string, Record<string, unknown>]> = [];
@@ -695,6 +728,7 @@ describe("JwtBoundPlayerSessionClient — world reset notice (sk-uglp)", () => {
 		const invoke = vi.fn().mockRejectedValueOnce(timedOut);
 		const attach = vi.fn(async () => ({ invoke }));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 		await expect(asSubject(() => client.invoke("spellkave_scene", {}))).rejects.toBe(timedOut);
@@ -709,6 +743,7 @@ describe("JwtBoundPlayerSessionClient — world reset notice (sk-uglp)", () => {
 			.mockResolvedValue(okResult("after"));
 		const attach = vi.fn(async () => ({ invoke }));
 		const client = new JwtBoundPlayerSessionClient("http://127.0.0.1:3000", catalog, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach,
 		});
 
@@ -737,6 +772,7 @@ describe("JwtBoundPlayerSessionClient — the hero picked on the consent screen 
 			catalog,
 			async () => ({ actorId: "999", boundAtTick: 1 }),
 			{
+				seatPorts: unusedSeatPorts(),
 				attach,
 				// actor 7 → body 107, actor 9 → body 109; both already held.
 				findClaimedSeat: async (_world, _token, actorId) => ({
@@ -779,6 +815,7 @@ describe("JwtBoundPlayerSessionClient — the hero picked on the consent screen 
 			catalog,
 			async () => ({ actorId: "999", boundAtTick: 1 }),
 			{
+				seatPorts: unusedSeatPorts(),
 				attach,
 				now: () => now,
 				noSeatTtlMs: 30_000,
@@ -820,6 +857,7 @@ describe("JwtBoundPlayerSessionClient — the hero picked on the consent screen 
 			catalog,
 			async () => ({ actorId: "999", boundAtTick: 1 }),
 			{
+				seatPorts: unusedSeatPorts(),
 				attach: vi.fn(async () => ({ invoke: vi.fn(async () => ok) })),
 				findClaimedSeat: async () => {
 					probes += 1;

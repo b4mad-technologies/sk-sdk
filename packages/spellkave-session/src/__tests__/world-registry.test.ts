@@ -55,12 +55,46 @@ describe("authenticated in-process world registry", () => {
 		} finally { h.registry.close(); }
 	});
 
+	it("keeps an idle channel through a two-minute pause and evicts five minutes after reuse", async () => {
+		vi.useFakeTimers();
+		const h = harness();
+		const stable = { token: "alice", leaseExpiresAt: Date.now() + 10 * 60_000 };
+		try {
+			const first = await h.registry.acquire(target, stable);
+			first.release();
+			await vi.advanceTimersByTimeAsync(2 * 60_000);
+			expect(h.channels[0]!.disconnect).not.toHaveBeenCalled();
+			const later = await h.registry.acquire(target, stable);
+			expect(later.generation).toBe(first.generation);
+			later.release();
+			await vi.advanceTimersByTimeAsync(5 * 60_000);
+			expect(h.channels[0]!.disconnect).toHaveBeenCalledOnce();
+		} finally { h.registry.close(); }
+	});
+
+	it("reuses a no-exp credential's stable host deadline across later acquires", async () => {
+		vi.useFakeTimers();
+		const h = harness();
+		const stable = credential();
+		try {
+			const first = await h.registry.acquire(target, stable);
+			first.release();
+			await vi.advanceTimersByTimeAsync(1000);
+			const later = await h.registry.acquire(target, stable);
+			try {
+				expect(h.connectFn).toHaveBeenCalledOnce();
+				expect(later.generation).toBe(first.generation);
+				expect(later.expiresAt).toBe(stable.leaseExpiresAt);
+			} finally { later.release(); }
+		} finally { h.registry.close(); }
+	});
+
 	it("captures the target, credential deadline and reader request before asynchronous lookup", async () => {
 		const h = harness();
 		const world = { ...target };
 		const auth = credential();
 		const originalDeadline = auth.leaseExpiresAt;
-		const tables: ReaderManifest["requiredTables"][number][] = ["actor"];
+		const tables: ReaderManifest["requiredTables"][number][] = ["world_time", "actor", "actor"];
 		try {
 			const pending = h.registry.acquire(world, auth, [{ requiredTables: tables }]);
 			world.db = "another-world";
@@ -70,7 +104,7 @@ describe("authenticated in-process world registry", () => {
 			expect(lease.binding.db).toBe(target.db);
 			expect(lease.expiresAt).toBe(originalDeadline);
 			expect(h.connectFn.mock.calls[0]![0]).toMatchObject({
-				db: target.db, readerManifests: [{ requiredTables: ["actor"] }],
+				db: target.db, readerManifests: [{ requiredTables: ["actor", "world_time"] }],
 			});
 			lease.release();
 		} finally { h.registry.close(); }
@@ -88,6 +122,11 @@ describe("authenticated in-process world registry", () => {
 			expect(one.binding.identity).toBe(alice);
 			expect(one.generation).toBe(two.generation);
 			expect(h.channels[0]!.replace).toHaveBeenCalledWith([{ requiredTables: ["actor", "seat"] }]);
+			const extra = await h.registry.acquire(target, auth, [{ requiredTables: ["config"] }]);
+			expect(h.channels[0]!.replace).toHaveBeenLastCalledWith([
+				{ requiredTables: ["actor", "config", "seat"] },
+			]);
+			extra.release();
 			h.channels[0]!.events.onUpdate("actor_identity");
 			expect(two.revision()).toBe(1);
 			one.release();

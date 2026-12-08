@@ -1,11 +1,24 @@
 import { invokeLiveReducer, type ReaderManifest } from "@spellkave/sdk";
-import { readActorIdentityBindings, readActorPrincipals, readSeats, readWorldStatus } from "@spellkave/sdk/readers";
+import { readActorIdentityBindings, readActorPrincipals, readSeats, readSelfCapabilities, readWorldStatus } from "@spellkave/sdk/readers";
 import type { WorldTarget } from "./world-binding";
 import type { WorldBindingRegistry, WorldCredential } from "./world-registry";
 
 export const SEAT_READER_MANIFEST: ReaderManifest = {
 	requiredTables: ["actor", "actor_identity", "seat", "world_time", "config"],
 };
+
+const SEAT_CAPABILITY_MANIFEST: ReaderManifest = {
+	requiredTables: [
+		"capability", "capability_definition", "manifest_authored_entity", "manifest_authored_entity_coverage",
+		"directly_controlled_actor_spatial_location", "entity", "entity_definition_tag", "tag_capability_grant",
+		"entity_tag", "entity_tag_coverage", "target_condition", "condition_definition",
+	],
+};
+
+export interface SeatReadOptions {
+	/** Include account navigation grants from every held character/presence. Default false. */
+	includeSelfCapabilities?: boolean;
+}
 
 export interface HeldWorldSeat {
 	seatActorId: string;
@@ -20,8 +33,11 @@ function compareIds(left: string, right: string): number {
 
 /** Actorless caller-scoped seat operations. No catalog routing, token resolution or actor setup. */
 export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
-	async function snapshot(target: WorldTarget, credential: WorldCredential) {
-		const lease = await registry.acquire(target, credential, [SEAT_READER_MANIFEST]);
+	async function snapshot(target: WorldTarget, credential: WorldCredential, options: SeatReadOptions = {}) {
+		const manifests = options.includeSelfCapabilities
+			? [SEAT_READER_MANIFEST, SEAT_CAPABILITY_MANIFEST]
+			: [SEAT_READER_MANIFEST];
+		const lease = await registry.acquire(target, credential, manifests);
 		try {
 			return lease.read((db) => {
 				const principals = readActorPrincipals(db);
@@ -35,7 +51,21 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 						boundAtTick: binding.bound_at_tick,
 					}] : [];
 				}).sort((a, b) => b.boundAtTick - a.boundAtTick || compareIds(a.seatActorId, b.seatActorId));
+				const selfCapabilities = options.includeSelfCapabilities
+					? [...new Set(principals.filter((principal) =>
+						bindings.some((binding) => binding.actor_id === principal.actor_id),
+					).map((principal) => principal.current_body).filter((body) => body !== "" && body !== "0"))]
+						.flatMap((body) => readSelfCapabilities(db, body, { includeAuthoredGrantMetadata: true }))
+						.map((capability) => ({
+							capabilityId: capability.capability_id,
+							extentRef: capability.extent_ref ?? "",
+							extentKindRef: capability.extent_kind_ref ?? "",
+							elevationClass: capability.elevation_class ?? "",
+							...(capability.expires_at_tick === undefined ? {} : { expiresAtTick: capability.expires_at_tick }),
+						}))
+					: undefined;
 				return {
+					...(selfCapabilities === undefined ? {} : { selfCapabilities }),
 					binding: lease.binding,
 					generation: lease.generation,
 					revision: lease.revision(),
@@ -52,13 +82,14 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 	}
 	return {
 		snapshot,
-		async findSeat(target: WorldTarget, credential: WorldCredential, actorId?: string) {
-			const state = await snapshot(target, credential);
+		async findSeat(target: WorldTarget, credential: WorldCredential, actorId?: string, options: SeatReadOptions = {}) {
+			const state = await snapshot(target, credential, options);
 			const embodied = state.claims.filter((claim) => claim.bodyId !== "0");
 			const chosen = actorId === undefined
 				? embodied.find((claim) => claim.role === "primary") ?? embodied[0]
 				: embodied.find((claim) => claim.role === "primary" && claim.seatActorId === actorId);
 			return chosen ? {
+				...(state.selfCapabilities === undefined ? {} : { selfCapabilities: state.selfCapabilities }),
 				actorId: chosen.bodyId,
 				boundAtTick: chosen.boundAtTick,
 				role: chosen.role,
@@ -84,3 +115,5 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 		},
 	};
 }
+
+export type ActorlessSeatPorts = ReturnType<typeof createActorlessSeatPorts>;

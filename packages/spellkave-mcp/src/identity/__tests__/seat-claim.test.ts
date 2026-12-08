@@ -171,6 +171,22 @@ describe("resolveClaimedSeatRoute", () => {
 		await expect(resolveClaimedSeatRoute(catalog, "user_1", "tok", kavemouth, world.ports)).resolves.toMatchObject({ kind: "seat", hit: { actorId: "109" } });
 	});
 
+	it("accepts a following own holding after refusal and never retries the write blindly", async () => {
+		const world = ports({ free: ["9"], claimFails: true });
+		const originalRead = world.ports.findClaimedSeat;
+		let reads = 0;
+		world.ports.findClaimedSeat = async (...args) => {
+			await originalRead(...args);
+			// Another connection of this caller acquired it before the follow-up read.
+			return ++reads === 1 ? null : { ...held, actorId: "109" };
+		};
+		for (let request = 0; request < 2; request++) {
+			await expect(resolveClaimedSeatRoute(catalog, "user_1", "tok", kavemouth, world.ports))
+				.resolves.toMatchObject({ kind: "seat", hit: { actorId: "109" } });
+		}
+		expect(world.calls.filter((call) => call === "claim:9")).toHaveLength(1);
+	});
+
 	it("treats a failed world read as transient and never claims", async () => {
 		const world = ports({ free: ["9"], probeFails: true });
 		await expect(
