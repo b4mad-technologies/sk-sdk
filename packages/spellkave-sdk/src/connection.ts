@@ -110,42 +110,7 @@ function ensurePromiseWithResolvers(): void {
 // raw_object_state, raw_world_event, raw_entity_tag, arbitration context and
 // autonomy jobs) are private server state. Clients subscribe the per-caller
 // views of the plain names instead (ADR-0175).
-/**
- * Raw world-state tables the publisher may subscribe (ADR-0150).
- * Add a table here only with a live row, and only when no ADR makes that
- * table's view the only client read. This set bypasses `buildSubscribeSet()`
- * and its filter on purpose: private base names are stripped on the
- * ordinary reader route.
- */
-export const OWNER_SUBSCRIPTION_TABLES = [
-	"operator_manifest_authored_entity",
-	"raw_entity_tag",
-	"raw_autonomy_job",
-	"raw_arbitration_request",
-	"raw_arbitration_response",
-	"raw_arbitration_rejection",
-	"raw_arbitration_fallback",
-	"raw_entity_containment",
-	"raw_entity_location",
-	"raw_object_state",
-	"raw_capability",
-	"raw_actor_identity",
-	"raw_actor_spatial_location",
-	"raw_entity_equipment_slot",
-	"raw_target_condition",
-] as const;
-
-/**
- * Test-only probe. Not a `ConnectArgs` field and not part of the public
- * connect contract. A live proof sets `appendBogusTable` so the owner
- * subscription is refused at subscribe time.
- */
-export const ownerSubscriptionTestProbe = { appendBogusTable: false };
-
 export const FILTERED_SUBSCRIPTION_TABLES = [
-	"manifest_applyset",
-	"manifest_applyset_part",
-	"manifest_applyset_export_hash",
 	"raw_manifest_authored_entity",
 	"raw_entity_tag",
 	"raw_autonomy_job",
@@ -182,7 +147,8 @@ export function buildSubscribeSet(manifests?: readonly ReaderManifest[]): string
 	const optional = new Set<string>(OPTIONAL_SATELLITE_TABLES);
 
 	return Array.from(new Set([...CONNECTION_BASELINE, ...readerTables])).filter(
-		(t) => !(FILTERED_SUBSCRIPTION_TABLES as readonly string[]).includes(t) && !optional.has(t),
+		(t) => !t.startsWith("raw_") &&
+			!(FILTERED_SUBSCRIPTION_TABLES as readonly string[]).includes(t) && !optional.has(t),
 	);
 }
 
@@ -235,13 +201,6 @@ export interface ConnectArgs {
 	provenanceBufferSize?: Partial<ProvenanceBufferConfig>;
 	/** Optional reader profile for callers that only need a narrowed live-cache slice. */
 	readerManifests?: readonly ReaderManifest[];
-	/**
-	 * When true, and only when this connection's identity is the module
-	 * publisher, open a second subscription over `OWNER_SUBSCRIPTION_TABLES`
-	 * after the reader subscription applies (ADR-0150). Default false. `sk`
-	 * is the one production caller.
-	 */
-	ownerTables?: boolean;
 	/**
 	 * Connect-time shape check mode (sk-jay0.7.389.3). `"strict"` (default:
 	 * CI, tests, local dev): throw {@link BindingShapeError} when the served
@@ -326,23 +285,9 @@ export interface SpellkaveSession {
 	 * `ledger/designs/session-owns-the-world-event-cursor.md`.
 	 */
 	readonly worldEvents: WorldEventFanout;
-	/** True only after the owner subscription's `onApplied`. */
+	/** Authenticated identity matches config.operatorIdentity after `ready`.
+	 * This identifies the publisher; cached views still have per-caller scope. */
 	readonly readsAsPublisher: boolean;
-	/** Last subscribe-time error of the owner subscription, if any. */
-	readonly ownerSubscriptionError: Error | null;
-	/**
-	 * Resolves when the owner subscription applies, or at once when the
-	 * option is off or the identity is not the publisher. Rejects on a
-	 * subscribe-time owner error, which is stored in `ownerSubscriptionError`.
-	 * If still pending when the connection ends, it rejects as a connection
-	 * failure and that rejection is not stored in `ownerSubscriptionError`.
-	 * An error after the owner subscription has applied disconnects the whole
-	 * connection and cannot be attributed to this query
-	 * (`db_connection_impl.ts:1019-1031`, `:1390`, tag `v2.10.0`). A settled
-	 * promise is not settled again. The SDK attaches a no-op `catch`.
-	 * `ready` does not wait for this.
-	 */
-	readonly ownerRowsReady: Promise<void>;
 }
 
 /**
@@ -438,40 +383,6 @@ export async function connect(
 		resolveReady = resolve;
 		rejectReady = reject;
 	});
-	let resolveOwnerReady: () => void;
-	let rejectOwnerReady: (err: Error) => void;
-	const ownerRowsReady = new Promise<void>((resolve, reject) => {
-		resolveOwnerReady = resolve;
-		rejectOwnerReady = reject;
-	});
-	// An unobserved rejection must not end the process.
-	ownerRowsReady.catch(() => {});
-	let ownerSettled = false;
-	const settleOwnerReady = (): void => {
-		if (ownerSettled) return;
-		ownerSettled = true;
-		resolveOwnerReady();
-	};
-	const rejectOwnerWait = (error: Error, attributedToOwnerQuery: boolean): void => {
-		if (ownerSettled) return;
-		ownerSettled = true;
-		if (attributedToOwnerQuery) ownerSubscriptionError = error;
-		readsAsPublisher = false;
-		rejectOwnerReady(error);
-	};
-	const failOwnerConnection = (err: unknown): void => {
-		if (!args.ownerTables) return;
-		rejectOwnerWait(
-			err instanceof Error
-				? err
-				: new Error(String(err ?? "connection ended before owner rows were ready")),
-			false,
-		);
-	};
-	let readsAsPublisher = false;
-	let ownerSubscriptionError: Error | null = null;
-	let ownerOpened = false;
-	if (!args.ownerTables) settleOwnerReady();
 
 	let applied = false;
 	const failInitialConnection = (error?: Error): void => {
@@ -506,34 +417,6 @@ export async function connect(
 				),
 			);
 
-	const openOwnerSubscription = (live: DbConnection): void => {
-		if (!args.ownerTables || ownerOpened) return;
-		ownerOpened = true;
-		if (!isPublisherIdentity(live, authenticatedIdentity)) {
-			settleOwnerReady();
-			return;
-		}
-		const tables: string[] = [...OWNER_SUBSCRIPTION_TABLES];
-		if (ownerSubscriptionTestProbe.appendBogusTable) {
-			tables.push("spellkave_owner_probe_missing_table");
-		}
-		live
-			.subscriptionBuilder()
-			.onApplied(() => {
-				if (ownerSettled) return;
-				readsAsPublisher = true;
-				settleOwnerReady();
-			})
-			.onError((_ctx: unknown, err?: unknown) => {
-				rejectOwnerWait(toSubscriptionError(err ?? _ctx), true);
-			})
-			.subscribe(
-				tables.map(
-					// ci-allow(raw-sql): ADR-0150 owner set bypasses buildSubscribeSet and its filter on purpose.
-					(table) => `SELECT * FROM ${table}`,
-				),
-			);
-	};
 
 	const replaceReaderManifests = (manifests: readonly ReaderManifest[]): Promise<void> => {
 		const operation = subscriptionTail.then(
@@ -601,7 +484,6 @@ export async function connect(
 					if (!applied) {
 						applied = true;
 						resolveReady();
-						openOwnerSubscription(live);
 					}
 					callbacks.onUpdate(CACHE_APPLIED_MARKER);
 				},
@@ -628,12 +510,10 @@ export async function connect(
 		.onConnectError((_ctx, err) => {
 			callbacks.onError(err);
 			if (!applied) rejectReady(err);
-			failOwnerConnection(err);
 		})
 		.onDisconnect((_ctx, err) => {
 			failInitialConnection(err);
 			callbacks.onDisconnect(err);
-			failOwnerConnection(err);
 		});
 
 	const token = args.token === null ? undefined : (args.token ?? resolveConnectTokenFromEnv());
@@ -671,7 +551,6 @@ export async function connect(
 		replaceReaderManifests,
 		disconnect() {
 			failInitialConnection();
-			failOwnerConnection(new Error("connection ended before owner rows were ready"));
 			try {
 				(conn ?? built).disconnect();
 			} catch {
@@ -693,12 +572,8 @@ export async function connect(
 			return 0n;
 		},
 		get readsAsPublisher(): boolean {
-			return readsAsPublisher;
+			return applied && isPublisherIdentity(conn ?? built, authenticatedIdentity);
 		},
-		get ownerSubscriptionError(): Error | null {
-			return ownerSubscriptionError;
-		},
-		ownerRowsReady,
 		get worldEvents(): WorldEventFanout {
 			// CONSTRUCTS only — never primes. Priming is a host decision (see
 			// the doc comment on `SpellkaveSession.worldEvents`).
@@ -714,11 +589,6 @@ export async function connect(
 		},
 	};
 	return session;
-}
-
-function toSubscriptionError(value: unknown): Error {
-	if (value instanceof Error) return value;
-	return new Error(String(value ?? "owner subscription failed"));
 }
 
 function identityHex(value: unknown): string {

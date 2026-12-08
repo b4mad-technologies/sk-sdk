@@ -1,0 +1,166 @@
+[
+  {
+    "schema": {
+      "elements": [
+        {
+          "name": {
+            "some": "entity_id"
+          },
+          "algebraic_type": {
+            "U64": []
+          }
+        },
+        {
+          "name": {
+            "some": "wide_id"
+          },
+          "algebraic_type": {
+            "U128": []
+          }
+        },
+        {
+          "name": {
+            "some": "signed_value"
+          },
+          "algebraic_type": {
+            "I64": []
+          }
+        },
+        {
+          "name": {
+            "some": "identity"
+          },
+          "algebraic_type": {
+            "Product": {
+              "elements": [
+                {
+                  "name": {
+                    "some": "__identity__"
+                  },
+                  "algebraic_type": {
+                    "U256": []
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": {
+            "some": "optional_id"
+          },
+          "algebraic_type": {
+            "Sum": {
+              "variants": [
+                {
+                  "name": {
+                    "some": "some"
+                  },
+                  "algebraic_type": {
+                    "U64": []
+                  }
+                },
+                {
+                  "name": {
+                    "some": "none"
+                  },
+                  "algebraic_type": {
+                    "Product": {
+                      "elements": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": {
+            "some": "absent_id"
+          },
+          "algebraic_type": {
+            "Sum": {
+              "variants": [
+                {
+                  "name": {
+                    "some": "some"
+                  },
+                  "algebraic_type": {
+                    "U64": []
+                  }
+                },
+                {
+                  "name": {
+                    "some": "none"
+                  },
+                  "algebraic_type": {
+                    "Product": {
+                      "elements": []
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": {
+            "some": "visibility"
+          },
+          "algebraic_type": {
+            "Sum": {
+              "variants": [
+                {
+                  "name": {
+                    "some": "Public"
+                  },
+                  "algebraic_type": {
+                    "Product": {
+                      "elements": []
+                    }
+                  }
+                },
+                {
+                  "name": {
+                    "some": "Internal"
+                  },
+                  "algebraic_type": {
+                    "I64": []
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "rows": [
+      [
+        18446744073709551615,
+        340282366920938463463374607431768211455,
+        -9223372036854775808,
+        [
+          "0xabcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+        ],
+        [
+          0,
+          9007199254740993
+        ],
+        [
+          1,
+          []
+        ],
+        [
+          1,
+          -9007199254740993
+        ]
+      ]
+    ],
+    "total_duration_micros": 0,
+    "stats": {
+      "rows_inserted": 0,
+      "rows_deleted": 0,
+      "rows_updated": 0
+    }
+  }
+]

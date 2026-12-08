@@ -175,7 +175,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				publisher,
 				"SELECT work_ref, lane FROM control_continuation",
 			);
-			const pending = (await rows(publisher, "SELECT pending_id, lane FROM pending_resolution"))
+			const pending = (await rows(publisher, "SELECT pending_id, lane FROM raw_pending_resolution"))
 				.map(
 					(row): Record<string, unknown> => ({
 						...row,
