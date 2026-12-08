@@ -118,6 +118,8 @@ export function createLiveApplysetPort(deps: {
 	scopedSnapshot?: ScopedSnapshotPort;
 	/** Detached publisher HTTP SQL rows. Private tables are never subscribed. */
 	publisherSnapshot?: () => SnapshotLike;
+	/** A failed optional inspection must not disable unrelated authoring operations. */
+	publisherInspectionError?: string;
 }): ApplysetPort {
 	const current = (): Session =>
 		typeof deps.session === "function" ? (deps.session as () => Session)() : deps.session;
@@ -414,6 +416,8 @@ export function createLiveApplysetPort(deps: {
 		readsAsPublisher: () => current().readsAsPublisher === true,
 		worldRows: (entityId) => {
 			const session = current();
+			if (session.readsAsPublisher === true && deps.publisherInspectionError)
+				throw Object.assign(new Error(deps.publisherInspectionError), { code: "reader_unavailable" });
 			if (session.readsAsPublisher !== true || deps.definitionTablesSubscribed !== true ||
 				!deps.publisherSnapshot) {
 				return "not_subscribed";

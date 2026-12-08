@@ -4237,6 +4237,8 @@ function createLiveApplysetPort(deps: {
     scopedSnapshot?: ScopedSnapshotPort;
     /** Detached publisher HTTP SQL rows. Private tables are never subscribed. */
     publisherSnapshot?: () => SnapshotLike;
+    /** A failed optional inspection must not disable unrelated authoring operations. */
+    publisherInspectionError?: string;
 }): ApplysetPort;
 ```
 

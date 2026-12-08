@@ -272,3 +272,18 @@ function snapshotProxy(): { db: SnapshotLike; accessed: Set<string> } {
 	});
 	return { db, accessed };
 }
+
+it("defers a publisher inspection failure to prune inspection without disabling baseline reads", async () => {
+	const value = session({ publisher: true, db: {
+		operatorManifestApplyset: { iter: () => [] },
+		operatorManifestApplysetPart: { iter: () => [] },
+		operatorManifestApplysetExportHash: { iter: () => [] },
+	} });
+	const port = createLiveApplysetPort({
+		session: value, rootPathFor: (file) => file, definitionTablesSubscribed: true,
+		publisherInspectionError: "publisher inspection unavailable: publisher SQL refused: HTTP 403",
+	});
+	await expect(port.readApplyset("test")).resolves.toBeNull();
+	expect(port.livePlaces?.()).toBe("not_subscribed");
+	expect(() => port.worldRows?.("10")).toThrow("publisher inspection unavailable:");
+});

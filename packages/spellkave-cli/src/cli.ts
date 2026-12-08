@@ -926,11 +926,19 @@ async function defaultConnectLive(resolved: {
 				close: () => session.disconnect(),
 			};
 		if (session.readsAsPublisher) liveAuthorProgress("publisher_sql");
-		const publisherSnapshot = session.readsAsPublisher
-			? await readPublisherSnapshot(createPublisherSqlReader({
-				url: resolved.url, db: resolved.db, token: session.authenticatedToken ?? resolved.token ?? "",
-			}))
-			: undefined;
+		let inspectionSnapshot: OwnerSnapshot | undefined;
+		let publisherInspectionError: string | undefined;
+		if (session.readsAsPublisher) {
+			try {
+				inspectionSnapshot = await readPublisherSnapshot(createPublisherSqlReader({
+					url: resolved.url, db: resolved.db, token: session.authenticatedToken ?? resolved.token ?? "",
+				}));
+			} catch (error) {
+				publisherInspectionError = `publisher inspection unavailable: ${error instanceof Error ? error.message : "SQL read failed"}`;
+				console.warn(`sk: ${publisherInspectionError}`);
+			}
+		}
+		const publisherSnapshot = inspectionSnapshot;
 		const publisherSnapshotTick = session.currentWorldTick();
 		// The export view is subscribed only when the module lists it
 		// (`manifest_export_result`). `manifest_export` is no longer written.
@@ -1011,6 +1019,7 @@ async function defaultConnectLive(resolved: {
 				rootPathFor: applysetRootPath,
 				definitionTablesSubscribed: true,
 				publisherSnapshot: publisherSnapshot ? () => publisherSnapshot : undefined,
+				publisherInspectionError,
 				scopedSnapshot,
 			}),
 			canI: createLiveCanIPort({
@@ -1032,17 +1041,22 @@ async function defaultConnectLive(resolved: {
 						return readActorIdentityBindings(db)
 							.filter((binding) => actorIds.has(String(binding.actor_id)))
 							.map((binding) => binding.identity);
+					if (publisherInspectionError)
+						throw Object.assign(new Error(publisherInspectionError), { code: "reader_unavailable" });
 					return [...(publisherSnapshot?.raw_actor_identity?.iter() ?? [])]
 						.filter((binding) => actorIds.has(String(binding.actorId ?? binding.actor_id)))
 						.map((binding) => connectedIdentityHex(binding.identity));
 				},
 			},
 			readInstance: session.readsAsPublisher
-				? createOwnerInstanceRead({
-						snapshot: () => publisherSnapshot as OwnerSnapshot,
-						worldTick: () => publisherSnapshotTick,
-						readsAsPublisher: session.readsAsPublisher,
-					})
+				? publisherInspectionError ? {
+					get: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
+					describe: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
+				} : createOwnerInstanceRead({
+					snapshot: () => publisherSnapshot as OwnerSnapshot,
+					worldTick: () => publisherSnapshotTick,
+					readsAsPublisher: session.readsAsPublisher,
+				})
 				: createScopedInstanceRead(scopedSnapshot),
 			exploration,
 			readsAsPublisher: session.readsAsPublisher,

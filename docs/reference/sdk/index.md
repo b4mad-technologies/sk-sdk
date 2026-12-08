@@ -4618,9 +4618,21 @@ function createManifestApplyLane(): ManifestApplyLane;
 
 [Source](../../../packages/spellkave-sdk/src/publisher-sql.ts)
 
-Publisher HTTP SQL reader. This never registers tables with the WebSocket client.
-Integer literals retain their precision; products and sums use the row shapes
-consumed by the SDK projectors. Requires JSON.parse reviver sources (Node 24).
+Publisher HTTP SQL reader; never registers WebSocket tables.
+Wire contract (pinned 2.16.3): crates/client-api/src/routes/database.rs::sql
+returns Json<Vec<SqlStmtResult<ProductValue>>>; SqlStmtResult is in
+crates/client-api-messages/src/http.rs. SATS ser/impls.rs serializes
+ProductValue as a sequence and SumValue as [tag, payload]; Option metadata
+uses named some/none variants. ser/serde.rs emits u64/u128/i64 as JSON
+numbers and delegates u256 to ethnum's 0x-prefixed string serializer.
+Identity is a one-field __identity__: U256 product (crates/lib/src/identity.rs).
+Sources (all pinned):
+https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/client-api-messages/src/http.rs
+https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/sats/src/ser/impls.rs
+https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/sats/src/ser/serde.rs
+ethnum 1.5.3 src/serde.rs::Serialize for U256 emits the 0x prefix.
+Exact serialized example and its Rust generator: __tests__/fixtures/publisher-sql-2.16.3/.
+Integer precision requires JSON.parse reviver sources (Node 24).
 
 ```ts
 function createPublisherSqlReader(args: {

@@ -1,15 +1,34 @@
 import { Identity } from "spacetimedb";
 
-type Element = { name: { some?: string } | string; algebraic_type: SqlType };
-type SqlType = string | {
+type Element = { name: { some?: string; none?: unknown }; algebraic_type: SqlType };
+type SqlType = {
 	Product?: { elements: Element[] };
 	Sum?: { variants: Element[] };
 	Array?: SqlType;
+	[scalar: string]: unknown;
 };
 
-/** Publisher HTTP SQL reader. This never registers tables with the WebSocket client.
- * Integer literals retain their precision; products and sums use the row shapes
- * consumed by the SDK projectors. Requires JSON.parse reviver sources (Node 24).
+class DecodeFailure extends Error {
+	constructor(readonly step: string, readonly path: string) {
+		super(`publisher SQL decode ${step} failed at ${path}`);
+	}
+}
+
+/** Publisher HTTP SQL reader; never registers WebSocket tables.
+ * Wire contract (pinned 2.16.3): crates/client-api/src/routes/database.rs::sql
+ * returns Json<Vec<SqlStmtResult<ProductValue>>>; SqlStmtResult is in
+ * crates/client-api-messages/src/http.rs. SATS ser/impls.rs serializes
+ * ProductValue as a sequence and SumValue as [tag, payload]; Option metadata
+ * uses named some/none variants. ser/serde.rs emits u64/u128/i64 as JSON
+ * numbers and delegates u256 to ethnum's 0x-prefixed string serializer.
+ * Identity is a one-field __identity__: U256 product (crates/lib/src/identity.rs).
+ * Sources (all pinned):
+ * https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/client-api-messages/src/http.rs
+ * https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/sats/src/ser/impls.rs
+ * https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/sats/src/ser/serde.rs
+ * ethnum 1.5.3 src/serde.rs::Serialize for U256 emits the 0x prefix.
+ * Exact serialized example and its Rust generator: __tests__/fixtures/publisher-sql-2.16.3/.
+ * Integer precision requires JSON.parse reviver sources (Node 24).
  */
 export function createPublisherSqlReader(args: {
 	url: string;
@@ -33,61 +52,86 @@ export function createPublisherSqlReader(args: {
 			throw new Error("publisher SQL transport failed");
 		}
 		if (!response.ok) throw new Error(`publisher SQL refused: HTTP ${response.status}`);
+		let body: string;
+		try { body = await response.text(); }
+		catch { throw new Error("publisher SQL body read failed"); }
+		let statements: unknown;
 		try {
-			const statements = JSON.parse(await response.text(), (_key, value, context?: { source: string }) => {
+			statements = JSON.parse(body, (_key, value, context?: { source: string }) => {
 				if (typeof value !== "number" || Number.isSafeInteger(value)) return value;
-				if (!context) throw new Error("lossless SQL requires JSON reviver sources");
+				if (!context) throw new DecodeFailure("integer precision", "JSON");
 				return /^-?\d+$/.test(context.source) ? BigInt(context.source) : value;
-			}) as Array<{ schema: { elements: Element[] }; rows: unknown[][] }>;
-			if (statements.length !== 1 || !Array.isArray(statements[0]?.rows) ||
-				!Array.isArray(statements[0]?.schema?.elements)) throw new Error();
-			const { schema, rows } = statements[0];
-			return rows.map((row) => product(schema.elements, row));
-		} catch {
-			// Response bodies and transport causes may contain credentials. Do not echo them.
-			throw new Error("invalid publisher SQL result");
+			});
+		} catch (error) {
+			// SyntaxError can echo response text. Only our own fixed diagnostics escape.
+			if (error instanceof DecodeFailure) throw error;
+			throw new Error("publisher SQL JSON parse failed");
+		}
+		if (!Array.isArray(statements) || statements.length !== 1)
+			throw new DecodeFailure("statement array", "response");
+		const statement = statements[0] as { schema?: { elements?: Element[] }; rows?: unknown[][] };
+		if (!Array.isArray(statement?.schema?.elements) || !Array.isArray(statement.rows))
+			throw new DecodeFailure("schema/rows", "statement[0]");
+		try {
+			return statement.rows.map((row, i) => product(statement.schema!.elements!, row, `row[${i}]`));
+		} catch (error) {
+			if (error instanceof DecodeFailure) throw error;
+			throw new DecodeFailure("schema/type", "statement[0]");
 		}
 	};
 }
 
-function nameOf(element: Element): string {
-	const name = typeof element.name === "string" ? element.name : element.name.some;
-	if (name === undefined) throw new Error("unnamed SQL field");
+function nameOf(element: Element, path: string): string {
+	const name = element?.name?.some;
+	if (typeof name !== "string") throw new DecodeFailure("field name", path);
 	return name;
 }
 
-function product(elements: Element[], row: unknown): Record<string, unknown> {
-	if (!Array.isArray(row) || row.length !== elements.length) throw new Error("invalid SQL product");
-	return Object.fromEntries(elements.map((element, index) => [
-		nameOf(element), decode(element.algebraic_type, row[index]),
-	]));
+function product(elements: Element[], row: unknown, path: string): Record<string, unknown> {
+	if (!Array.isArray(row) || row.length !== elements.length) throw new DecodeFailure("product", path);
+	return Object.fromEntries(elements.map((element, index) => {
+		const fieldPath = `${path}.field[${index}]`;
+		return [nameOf(element, fieldPath), decode(element.algebraic_type, row[index], fieldPath)];
+	}));
 }
 
-function decode(type: SqlType, value: unknown): unknown {
-	if (typeof type === "string") return value;
+function decode(type: SqlType, value: unknown, path: string): unknown {
+	if (!type || typeof type !== "object" || Array.isArray(type)) throw new DecodeFailure("type", path);
 	if (type.Product) {
-		const decoded = product(type.Product.elements, value);
-		if ("__identity__" in decoded)
-			return new Identity(BigInt(String(decoded.__identity__))).toHexString();
+		const decoded = product(type.Product.elements, value, path);
+		if ("__identity__" in decoded) {
+			// SQL ProductValue uses ethnum's default 0x-prefixed U256 string.
+			// Bare hex and numeric identities are not the verified 2.16.3 output format.
+			const raw = decoded.__identity__;
+			if (typeof raw !== "string" || !/^0x[0-9a-f]+$/i.test(raw))
+				throw new DecodeFailure("identity", path);
+			return new Identity(BigInt(raw)).toHexString();
+		}
 		return decoded;
 	}
 	if (type.Sum) {
 		const variants = type.Sum.variants;
-		const entries = value && typeof value === "object" && !Array.isArray(value)
-			? Object.entries(value) : [];
-		const tag = Array.isArray(value)
-			? Number(value[0]) : variants.findIndex((v) => nameOf(v) === entries[0]?.[0]);
-		const variant = variants[tag];
-		if (!variant) throw new Error("invalid SQL sum");
-		const name = nameOf(variant);
-		const payload = Array.isArray(value) ? value[1] : entries[0]?.[1];
+		if (!Array.isArray(value) || value.length !== 2 || !Number.isInteger(value[0]))
+			throw new DecodeFailure("sum", path);
+		const variant = variants[Number(value[0])];
+		if (!variant) throw new DecodeFailure("sum tag", path);
+		const name = nameOf(variant, `${path}.variant`);
+		const decoded = decode(variant.algebraic_type, value[1], `${path}.payload`);
 		if (name === "none") return undefined;
-		if (name === "some") return decode(variant.algebraic_type, payload);
-		return { tag: name, value: decode(variant.algebraic_type, payload) };
+		if (name === "some") return decoded;
+		return { tag: name, value: decoded };
 	}
 	if (type.Array) {
-		if (!Array.isArray(value)) throw new Error("invalid SQL array");
-		return value.map((entry) => decode(type.Array as SqlType, entry));
+		// SATS byte arrays serialize as hex strings; other arrays as JSON arrays.
+		if ("U8" in type.Array && typeof value === "string") return value;
+		if (!Array.isArray(value)) throw new DecodeFailure("array", path);
+		return value.map((entry, i) => decode(type.Array!, entry, `${path}[${i}]`));
 	}
+	if (["U64", "U128", "I64", "I128"].some((tag) => tag in type)) {
+		if (typeof value !== "bigint" && !(typeof value === "number" && Number.isSafeInteger(value)))
+			throw new DecodeFailure("integer", path);
+	}
+	// Ref schemas are not verified for publisher SQL; never interpret them as scalar rows.
+	if ("Ref" in type) throw new DecodeFailure("unsupported Ref schema (not verified)", path);
 	return value;
 }

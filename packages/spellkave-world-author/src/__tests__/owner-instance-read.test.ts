@@ -982,7 +982,7 @@ it("loads raw publisher tables and public catalogs through an independent SQL re
 	expect(query.mock.calls).not.toContainEqual(["SELECT * FROM capability"]);
 	expect([...snapshot.raw_capability!.iter()]).toEqual([{ entity_id: 9007199254740993n }]);
 	const refused = vi.fn(async () => { throw new Error("SQL denied"); });
-	await expect(readPublisherSnapshot(refused)).rejects.toThrow("SQL denied");
+	await expect(readPublisherSnapshot(refused)).rejects.toThrow("publisher inspection table raw_manifest_authored_entity: SQL denied");
 });
 
 it("refuses an incomplete raw snapshot rather than falling back to the caller capability view", () => {

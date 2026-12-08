@@ -40,8 +40,12 @@ export async function readPublisherSnapshot(
 	const snapshot: OwnerSnapshot = {};
 	for (const name of [...PUBLISHER_INSTANCE_TABLES, "raw_actor_identity", "raw_target_condition"]) {
 		// ci-allow(raw-sql): publisher-only HTTP SQL, never a WebSocket subscription.
-		const rows = await query(`SELECT * FROM ${name}`);
-		snapshot[name] = { iter: () => rows };
+		try {
+			const rows = await query(`SELECT * FROM ${name}`);
+			snapshot[name] = { iter: () => rows };
+		} catch (error) {
+			throw new Error(`publisher inspection table ${name}: ${error instanceof Error ? error.message : "SQL read failed"}`);
+		}
 	}
 	return snapshot;
 }
