@@ -8,6 +8,11 @@ import { describe, expect, it } from "vitest";
 import { effectiveOsmEnvironmentRows } from "../osm-model";
 
 describe("OSM model environment ownership", () => {
+	it("normalizes the wire cell_res_10 field without losing precision", () => {
+		const [row] = effectiveOsmEnvironmentRows([{ state_id: "open", cell_res_10: "622215095455449087" }]);
+		expect(row?.cellRes10).toBe(622215095455449087n);
+	});
+
 	it("renders a world override and excludes its newer baseline", () => {
 		const baseline = {
 			bundleId: "adventure",

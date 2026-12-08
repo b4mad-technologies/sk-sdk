@@ -196,8 +196,6 @@ describe("snapshotFromDb live-binding adapter", () => {
 		);
 		expect(call).toEqual({
 			actor_id: "scout-01",
-			from_node: "tavern",
-			to_node: "square",
 			edge_id: "42",
 		});
 	});

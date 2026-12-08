@@ -204,9 +204,6 @@ export const REPLAY_PANEL_TABLES = [
 	"entity_location",
 	"notable_events",
 	"event_create_entity",
-	"visible_event_move",
-	"visible_event_take",
-	"visible_event_drop",
 	"mod_bundle",
 	// manifest_apply_digest / manifest_apply_outcome: drain-wait bookkeeping
 	// (`connectTestWorld`'s `MANIFEST_SETUP_READER_MANIFEST` in `test-lab/live.ts`

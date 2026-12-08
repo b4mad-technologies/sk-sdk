@@ -20,6 +20,7 @@ import {
 	type FrameNode,
 	type PlaceFrames,
 } from "../place_frame";
+import { geographicDisplacement } from "../place_frame_geo";
 import { asString, buildEntityFactionMap, buildEntityNameMap, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
@@ -63,8 +64,8 @@ export interface LocationOutgoingEdge {
 	 * the departure (world epoch 3): the source graph's authored side bearing
 	 * for `from_anchor_side` when registered, else the bearing between the two
 	 * resolved positions on one map. Larger `pos_y` is further south on an
-	 * unrotated graph. `null` for coincident points, different substrates or
-	 * datums, or rows the caller cannot see.
+	 * unrotated graph. `null` for coincident points, different substrates,
+	 * invalid geographic datums, or rows the caller cannot see.
 	 */
 	direction: CompassLabel | null;
 	/**
@@ -216,6 +217,7 @@ export function readLocationSnapshot(db: SnapshotDb, nodeId: string): LocationSn
 							here,
 							frames.mapPosition(r.toNodeId),
 							frames.sideBearing(node.placeGraphId, r.fromAnchorSide),
+							geographicDisplacement,
 						);
 			return {
 				edge_id: asString(r.edgeId),

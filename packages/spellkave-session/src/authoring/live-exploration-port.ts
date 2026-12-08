@@ -238,7 +238,7 @@ export function createLiveExplorationPort(deps: {
 				);
 			}
 			// Place families are complete relative to the caller's spatial admission:
-			// the visible_place_* views ARE that admitted projection (design inventory).
+			// the place_* views ARE that admitted projection (design inventory).
 			// Public catalogs are complete up to the projector's examined-row bound.
 			for (const kind of [
 				...CATALOG_KINDS,

@@ -406,7 +406,7 @@ const FIXTURE: SnapshotDb = {
 		{ placeGraphId: "session_grid_1", anchorNodeId: "node-1", isEphemeralInstance: true },
 	]),
 	place_edge: fakeHandle([
-		{ edgeId: "e1", placeGraphId: "session_grid_1", fromNodeId: "node-1", toNodeId: "node-2" },
+		{ edgeId: 1n, placeGraphId: "session_grid_1", fromNodeId: "node-1", toNodeId: "node-2" },
 	]),
 	map_layer: fakeHandle([
 		{
