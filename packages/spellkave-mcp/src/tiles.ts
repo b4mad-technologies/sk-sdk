@@ -9,7 +9,7 @@
 
 import { existsSync } from "node:fs";
 import { open, readFile, stat, realpath } from "node:fs/promises";
-import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	backdropsOf,
@@ -386,6 +386,18 @@ export function defaultMapsDemoPath(): string {
 	return resolve(packageDir(), "static/maps-demo.html");
 }
 
+async function publisherSatelliteArchive(options: WorldTilesHandlerOptions, slug: string): Promise<string | null> {
+	if (!options.access?.satelliteAllowed) return null;
+	const archive = satelliteArchivePath(options.worldAssetsRoot, slug);
+	if (!archive) return null;
+	try {
+		const root = await realpath(join(options.worldAssetsRoot!, slug));
+		const file = await realpath(archive);
+		const rel = relative(root, file);
+		return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel) ? file : null;
+	} catch { return null; }
+}
+
 export async function handleWorldTilesRequest(
 	request: Request,
 	parsed: WorldTilesPath,
@@ -417,7 +429,7 @@ export async function handleWorldTilesRequest(
 	// Static demo / fonts / assets may not need the full export cache.
 	if (parsed.kind === "satellite") {
 		if (!options.access?.satelliteAllowed) return withCors(request, { status: 404 }, "Not found.");
-		const archive = satelliteArchivePath(options.worldAssetsRoot, slug);
+		const archive = await publisherSatelliteArchive(options, slug);
 		if (archive === null) return withCors(request, { status: 404 }, "Satellite archive not found.");
 		try {
 			return await serveSatelliteArchive(request, archive, options.access.validator);
@@ -516,10 +528,14 @@ export async function handleWorldTilesRequest(
 			return withCors(request, { status: 404 }, "Not found.");
 		}
 		try {
+			const worldRoot = await realpath(overlay!);
 			const moduleRoot = await realpath(join(overlay!, parsedAsset.module));
+			const moduleRel = relative(worldRoot, moduleRoot);
+			if (moduleRel === "" || moduleRel.startsWith("..") || isAbsolute(moduleRel))
+				return withCors(request, { status: 404 }, "Not found.");
 			const file = await realpath(abs);
 			const rel = relative(moduleRoot, file);
-			if (rel.startsWith("..") || rel === "" || (!options.access.satelliteAllowed && /\.pmtiles$/i.test(file)))
+			if (rel.startsWith("..") || isAbsolute(rel) || rel === "" || (!options.access.satelliteAllowed && /\.pmtiles$/i.test(file)))
 				return withCors(request, { status: 404 }, "Not found.");
 			return await serveSatelliteArchive(request, file, options.access.validator, contentTypeForExt(extname(file)));
 		} catch {
@@ -586,7 +602,7 @@ export async function handleWorldTilesRequest(
 	}
 	if (parsed.kind === "style") {
 		const plain = buildMapLibreStyle(cache, baseUrl);
-		const archive = options.access?.satelliteAllowed ? satelliteArchivePath(options.worldAssetsRoot, slug) : null;
+		const archive = await publisherSatelliteArchive(options, slug);
 		const style =
 			archive === null
 				? plain

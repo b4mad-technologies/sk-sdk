@@ -1,6 +1,6 @@
 // Contract-authored view/SQL fixtures; no server or recordings.
 // keep-file(K2): identity/lease and filesystem interleavings require injected SDK and file ports.
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, unlinkSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as fsSync from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,9 +25,12 @@ function harness() {
 	mkdirSync(join(root, "demo", "satellite"));
 	writeFileSync(join(root, "demo", "satellite", "outdoor.pmtiles"), "PRIVATE ARCHIVE");
 	symlinkSync(join(root, "demo", "satellite", "outdoor.pmtiles"), join(root, "demo", "module", "alias.webp"));
+	mkdirSync(join(root, "outside")); writeFileSync(join(root, "outside", "secret.webp"), "OTHER WORLD ART");
+	symlinkSync(join(root, "outside"), join(root, "demo", "escaped"));
 	const nodes: FixtureRow<"place_node">[] = [{ nodeId: "visible", displayName: "Alice place", placeGraphId: "g", substrateId: "outdoor", posPresent: true, posX: 0, posY: 0 }];
 	const layers: FixtureRow<"map_layer">[] = [{ mapLayerId: "image", assetModule: "module", assetPath: "visible.webp", placeGraphId: "g", imageWidthPx: 256, imageHeightPx: 256, gridSizePx: 64, gridDistanceM: 1, localWidthCells: 4, localHeightCells: 4 },
-		{ mapLayerId: "alias", assetModule: "module", assetPath: "alias.webp" }];
+		{ mapLayerId: "alias", assetModule: "module", assetPath: "alias.webp" },
+		{ mapLayerId: "escaped", assetModule: "escaped", assetPath: "secret.webp" }];
 	const events = new Map<string, Parameters<typeof connect>[1]>();
 	const connectFn: typeof connect = async (args, callbacks) => {
 		events.set(args.token!, callbacks);
@@ -113,6 +116,7 @@ it("checks admission before filesystem reads for ordinary, HEAD, range and condi
 		const head = await h.request("assets/module/visible.webp", "alice", { method: "HEAD" });
 		expect(head.status).toBe(200); expect(await head.text()).toBe("");
 		expect((await h.request("assets/module/alias.webp")).status).toBe(404);
+		expect((await h.request("assets/escaped/secret.webp")).status).toBe(404);
 		h.layers.splice(0); h.events.get("alice")!.onUpdate("map_layer");
 		for (const init of [{}, { method: "HEAD" }, { headers: { range: "bytes=0-2", "if-none-match": tag } }])
 			expect((await h.request("assets/module/visible.webp", "alice", init)).status).toBe(404);
@@ -127,6 +131,10 @@ it("hides satellite reads, root advertisement and style from non-publishers for 
 		for (const path of ["", "style.json"]) expect(await (await h.request(path)).text()).not.toContain("satellite");
 		expect((await h.request("satellite.pmtiles", "publisher", { headers: { range: "bytes=0-2" } })).status).toBe(206);
 		expect(await (await h.request("style.json", "publisher")).text()).toContain("satellite.pmtiles");
+		const archive = join(h.root, "demo", "satellite", "outdoor.pmtiles");
+		unlinkSync(archive); symlinkSync(join(h.root, "outside", "secret.webp"), archive);
+		expect((await h.request("satellite.pmtiles", "publisher")).status).toBe(404);
+		expect(await (await h.request("style.json", "publisher")).text()).not.toContain("satellite.pmtiles");
 	} finally { h.close(); }
 });
 
@@ -156,6 +164,7 @@ it("returns unavailable with Retry-After instead of a stale publisher response o
 		h.query.mockRejectedValue(new Error("private SQL diagnostic"));
 		const failed = await h.request("tiles.json", "publisher", { headers: { "if-none-match": previous.headers.get("etag")! } });
 		expect(failed.status).toBe(503); expect(failed.headers.get("retry-after")).toBe("1");
+		expect(failed.headers.get("X-Spellkave-Map-Scope")).toBe("publisher-full");
 		const text = await failed.text();
 		expect(text).not.toContain("PUBLISHER SECRET"); expect(text).not.toContain("private SQL diagnostic");
 	} finally { h.close(); }

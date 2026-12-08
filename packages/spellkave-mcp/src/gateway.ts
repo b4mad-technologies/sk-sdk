@@ -675,7 +675,7 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 					auth: "rejected",
 				};
 			}
-			// Delegate body to http.ts OSM branch (auth already accepted).
+			// Read the actorless map with this request's verified bearer.
 			const response = serveMap ? await serveMap(request, { token: authInfo.token, leaseExpiresAt: authInfo.expiresAt === undefined ? undefined : authInfo.expiresAt * 1000 }) : new Response("Map endpoints unavailable.", { status: 503, headers: { "retry-after": "1" } });
 			return { response, auth: "accepted" };
 		}

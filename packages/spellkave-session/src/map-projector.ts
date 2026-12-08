@@ -32,11 +32,13 @@ export interface BuiltMapExport extends MapExportHeader, MapProjection {
 }
 export type MapExportReply = BuiltMapExport | (MapExportHeader & { unchanged: true });
 export class MapUnavailableError extends Error {
+	scope?: MapScope;
 	readonly code = "map_unavailable";
 	constructor() { super("Map export unavailable; retry shortly"); this.name = "MapUnavailableError"; }
 }
 class MapChurnError extends MapUnavailableError {}
 export class MapBusyError extends Error {
+	scope?: MapScope;
 	readonly code = "map_busy";
 	constructor() { super("Map export capacity is busy; retry shortly"); this.name = "MapBusyError"; }
 }
@@ -194,7 +196,7 @@ export function createMapProjector(
 			activeBuilds--;
 		}
 	}
-	return {
+	const projector = {
 		async mapExport(request: MapExportRequest = {}): Promise<MapExportReply> {
 			check();
 			if (cached && (cached.satellite_allowed !== publisher() || (publisher() && now() >= validUntil))) invalidate();
@@ -220,6 +222,18 @@ export function createMapProjector(
 				return { scope, authenticated_identity, generation, revision, lease_expiry, satellite_allowed, unchanged: true };
 			}
 			return cached;
+		},
+	};
+	return {
+		async mapExport(request?: MapExportRequest): Promise<MapExportReply> {
+			try { return await projector.mapExport(request); }
+			catch (error) {
+				// Report scope on resolved failures, only while the authenticated channel is valid.
+				world.assertOpen();
+				if (error instanceof MapUnavailableError || error instanceof MapBusyError)
+					error.scope = publisher() ? "publisher-full" : "caller-scoped";
+				throw error;
+			}
 		},
 	};
 }

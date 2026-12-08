@@ -191,7 +191,7 @@ describe("actorless map exports", () => {
 			await vi.advanceTimersByTimeAsync(1);
 			h.query.mockRejectedValue(new Error("secret SQL error text"));
 			await expect(h.ports.mapExport(target, auth, { if_generation: one.generation, if_revision: one.revision }))
-				.rejects.toEqual(new MapUnavailableError());
+				.rejects.toMatchObject({ code: "map_unavailable", scope: "publisher-full" });
 			expect(h.project).toHaveBeenCalledOnce();
 			h.query.mockResolvedValue([]);
 			const recovered = await h.ports.mapExport(target, auth);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import ts from "typescript";
+import { fileURLToPath } from "node:url";
 import { mcpConnectViolations } from "../mcp-connect-seam";
 
 function check(text: string) {
@@ -36,3 +37,16 @@ for (const source of [
 	'import type { connect } from "@spellkave/sdk"; const fake: typeof connect = async () => {}; fake();',
 	'const server = { connect(_transport: unknown) {} }; server.connect({});',
 ]) test(`allows readers/types/server transport: ${source}`, () => assert.deepEqual(check(source), []));
+
+// Resolve the real workspace SDK too: the declaration-path check must not silently miss it.
+test("rejects connect through actual workspace package resolution", () => {
+	const root = fileURLToPath(new URL("../../packages/spellkave-mcp/src", import.meta.url));
+	const file = root + "/__connect_guard_probe.ts";
+	const host = ts.createCompilerHost({});
+	const original = host.getSourceFile.bind(host);
+	host.getSourceFile = (name, language, ...rest) => name === file
+		? ts.createSourceFile(name, 'import { connect as renamed } from "@spellkave/sdk"; const forwarded = renamed;', language, true)
+		: original(name, language, ...rest);
+	const program = ts.createProgram([file], { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler }, host);
+	assert.notEqual(mcpConnectViolations(program, root).length, 0);
+});

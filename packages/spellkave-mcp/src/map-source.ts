@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
-import { MapBusyError, type createActorlessMapPorts, type BuiltMapExport, type WorldCredential } from "@spellkave/session";
+import { MapBusyError, MapUnavailableError, type createActorlessMapPorts, type BuiltMapExport, type WorldCredential } from "@spellkave/session";
 import { buildWorldTilesCacheFromExport } from "@spellkave/world-map/tiles";
 import { createStaticWorldOsmCache, TilesModelStore } from "./osm-model";
 import { serveOsmApi, osmCorsHeaders, parseWorldApiPath } from "./osm-api";
@@ -58,9 +58,11 @@ export function createGatewayMapSource(options: GatewayMapOptions, publicBaseUrl
 					satelliteAllowed: result.satellite_allowed, validator: etag,
 					async assetAdmission(asset) {
 						const admitted = await options.ports.assetAdmission(target, credential, asset);
-						return admitted.admitted && admitted.generation === exported.generation &&
-							admitted.revision === exported.revision && admitted.scope === exported.scope &&
-							admitted.authenticated_identity === exported.authenticated_identity;
+						if (admitted.generation !== exported.generation || admitted.revision !== exported.revision ||
+							admitted.scope !== exported.scope || admitted.authenticated_identity !== exported.authenticated_identity) {
+							const changed = new MapUnavailableError(); changed.scope = admitted.scope; throw changed;
+						}
+						return admitted.admitted;
 					},
 				};
 				response = await handleWorldTilesRequest(request, tiles, {
@@ -92,7 +94,7 @@ export function createGatewayMapSource(options: GatewayMapOptions, publicBaseUrl
 				return error(503, "Map changed; retry shortly.", current.scope);
 			return scopedMapResponse(request, response, result.scope);
 		} catch (cause) {
-			return error(503, cause instanceof MapBusyError ? "Map capacity busy; retry shortly." : "Map export unavailable; retry shortly.", result?.scope);
+			return error(503, cause instanceof MapBusyError ? "Map capacity busy; retry shortly." : "Map export unavailable; retry shortly.", cause instanceof MapBusyError || cause instanceof MapUnavailableError ? cause.scope : undefined);
 		}
 	};
 }

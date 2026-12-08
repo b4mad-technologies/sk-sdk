@@ -287,6 +287,7 @@ interface MapAssetReference {
 
 ```ts
 class MapBusyError extends Error {
+    scope?: MapScope;
     readonly code = "map_busy";
     constructor();
 }
@@ -396,6 +397,7 @@ type MapScope = "publisher-full" | "caller-scoped";
 
 ```ts
 class MapUnavailableError extends Error {
+    scope?: MapScope;
     readonly code = "map_unavailable";
     constructor();
 }
