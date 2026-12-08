@@ -28,8 +28,10 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 // reference ONCE per test and calls `.execute` on that SAME reference across
 // turns, matching how a real session reuses one bound tool.
 
-import { type SnapshotDb } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
+import { createCompanionWorldDeltaSource, createDeltaTracker } from "../../player/delta-tracker";
+import { dispatchGate } from "./helpers/dispatch-gate";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 
 import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
@@ -42,48 +44,17 @@ function makeDb(parts: RowFixtureTables): SnapshotDb {
 	});
 }
 
-/** One `visible_affordance` row shape matching `readAffordances`'
- * expectations (act-observation.test.ts's working movement-affordance
- * fixture, adapted to a manipulate verb): `affordanceId`/`derivedAtTick`
- * are the churny, handle/rev-like fields a semantic fingerprint must
- * ignore — `derivedByTemplateId` (-> display_name) and `targetEntityId` (->
- * target_ref/target_entity_name) are the stable identity two DIFFERENT
- * affordance rows can still share. */
-// sk-4fic: retired affordance rows are disconnected from SnapshotDb, so these rows cannot exercise palette deltas.
-function affordanceRow(
-	affordanceId: bigint,
-	templateId: string,
-	targetEntityId: bigint,
-	derivedAtTick: bigint,
-): Record<string, unknown> {
-	return {
-		affordanceId,
-		perceiverEntityId: 11n,
-		targetEntityId,
-		targetRef: { tag: "Entity", value: targetEntityId },
-		derivedByTemplateId: templateId,
-		actionId: "core/attack",
-		interactionDescriptor: "manipulation.action_id=core/attack",
-		derivedFrom: "",
-		expiresAtTick: undefined,
-		derivedAtTick,
-		bundleId: "test",
-	};
+// SDK inputs are caller-scoped epoch-3 projections; no fixture derives offers.
+function actionRow(actionId: string): FixtureRow<"manipulation_available_action"> {
+	return { perceiverEntityId: 11n, actionId, templateIds: [], nicheIds: [] };
 }
 
-/** Actor "11" = entity 11, directly controlled, seated at "tavern", one
- * `srd/hp` state pool, one manipulate affordance targeting "Slime Scout"
- * (entity 99). Callers mutate the passed-in arrays/objects between
- * `.execute()` calls to simulate a world change landing in the subscription
- * cache. */
 function baseFixture(): {
 	db: SnapshotDb;
-	affordanceRows: Array<Record<string, unknown>>;
+	actionRows: FixtureRow<"manipulation_available_action">[];
 	hpRow: FixtureRow<"owned_object_state">;
 } {
-	const affordanceRows: Array<Record<string, unknown>> = [
-		affordanceRow(1n, "test/attack", 99n, 1n),
-	];
+	const actionRows = [actionRow("core/attack")];
 	const hpRow: FixtureRow<"owned_object_state"> = {
 		key: "1",
 		targetKind: "entity",
@@ -98,6 +69,20 @@ function baseFixture(): {
 		actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [],
+		manipulation_context: [{ perceiverEntityId: 11n, schemaVersion: 1, revision: 1n, ready: true }],
+		manipulation_available_action: actionRows,
+		manipulation_observed_target: [{
+			perceiverEntityId: 11n, targetFactId: "target:11:entity:99",
+			targetRef: { tag: "Entity", value: 99n }, nicheIds: [],
+		}],
+		outcome_template: [
+			{ outcomeTemplateId: "attack", manipulationActionId: "core/attack" },
+			{ outcomeTemplateId: "bandage", manipulationActionId: "core/bandage" },
+		],
+		action_definition: [
+			{ actionId: "core/attack", displayName: "Melee Attack" },
+			{ actionId: "core/bandage", displayName: "Bandage Wound" },
+		],
 		owned_object_state: [hpRow],
 		resource_definition: [
 			{ resourceDefinitionId: "srd/hp", displayName: "Hit Points", valueKind: "int" },
@@ -121,7 +106,7 @@ function baseFixture(): {
 		entity_containment: [],
 		trace: [],
 	});
-	return { db, affordanceRows, hpRow };
+	return { db, actionRows, hpRow };
 }
 
 function boundSelfStatesTool(context: SpellkaveToolContext): AgentTool {
@@ -142,59 +127,49 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		expect(first.content).toHaveLength(1);
 	});
 
-	it("ADR-0093 D-3: a NEW affordance is real but reports NOTHING on a non-attributable (read-only) call", async () => {
-		const { db, affordanceRows } = baseFixture();
-		const context: SpellkaveToolContext = { db, act: { actorId: "11" } };
-		const selfStates = boundSelfStatesTool(context);
-
-		await selfStates.execute("c1", {});
-
-		// A genuinely NEW affordance (different template -> different
-		// display_name, same target) — not a rematerialization of the
-		// existing one (that is the separate "stays quiet" test below). The
-		// change is real; `spellkave_self_states` is a pure read with no
-		// receipt of its own to attribute it to, so D-3 trims it to push
-		// (P2) instead of this piggyback note.
-		affordanceRows.push(affordanceRow(2n, "test/bandage", 99n, 2n));
-		const second = await selfStates.execute("c2", {});
-
-		// sk-4fic: vacuous palette assertion; affordanceRows mutations never reach SnapshotDb.
-		expect((second.details as { world_deltas?: unknown }).world_deltas).toBeUndefined();
-		expect(second.content).toHaveLength(1);
-
-		// The cursor still advanced past the change (delta-tracker.ts's own
-		// `receiptAttributable` contract: trim at the reporting edge, never by
-		// skipping the diff) — a later non-attributable call sees no NEW change
-		// either, since there was nothing left to catch up on.
-		const third = await selfStates.execute("c3", {});
-		// sk-4fic: the follow-up is also vacuous because no subscribed palette row changed.
-		expect((third.details as { world_deltas?: unknown }).world_deltas).toBeUndefined();
-		expect(third.content).toHaveLength(1);
+	it("reports a semantic action addition from epoch-3 rows on an attributable sample", () => {
+		const { db, actionRows } = baseFixture();
+		const tracker = createDeltaTracker(() => db, () => asEntityRef("11"));
+		expect(tracker.diffAndAdvance({ receiptAttributable: true })).toBeNull();
+		actionRows.push(actionRow("core/bandage"));
+		expect(tracker.diffAndAdvance({ receiptAttributable: true })).toEqual({
+			affordance: { added: ["Bandage Wound"], removed: [], more: 0 },
+		});
+		expect(tracker.diffAndAdvance({ receiptAttributable: true })).toBeNull();
 	});
 
-	it("a wholesale rematerialization with IDENTICAL semantic content stays quiet (semantic fingerprint, not row identity — doubly true post-D-3, since this call is also non-attributable)", async () => {
-		// The refinement's central guarantee: `visible_affordance` rematerializes
-		// almost wholesale on nearly every manipulate (ADR-0083 Context, spike
-		// finding) — every row gets a NEW affordanceId/derivedAtTick even when
-		// the palette's meaning is unchanged. A fingerprint keyed on
-		// affordanceId/handle/rev would misreport that as permanent churn; one
-		// keyed on verb_class+display_name+target_ref must not.
-		const { db, affordanceRows } = baseFixture();
-		const context: SpellkaveToolContext = { db, act: { actorId: "11" } };
-		const selfStates = boundSelfStatesTool(context);
+	it("advances past an unattributable palette change without leaking it to a later receipt", () => {
+		const { db, actionRows } = baseFixture();
+		const tracker = createDeltaTracker(() => db, () => asEntityRef("11"));
+		tracker.diffAndAdvance();
+		actionRows.push(actionRow("core/bandage"));
+		expect(tracker.diffAndAdvance({ receiptAttributable: false })).toBeNull();
+		expect(tracker.diffAndAdvance({ receiptAttributable: true })).toBeNull();
+	});
 
-		await selfStates.execute("c1", {});
-
-		// Wholesale replace: same template (-> same display_name), same target,
-		// but a brand-new affordanceId and derivedAtTick — as if the entire
-		// palette re-derived from scratch.
-		affordanceRows.length = 0;
-		affordanceRows.push(affordanceRow(999n, "test/attack", 99n, 42n));
-		const second = await selfStates.execute("c2", {});
-
-		// sk-4fic: vacuous palette assertion; affordanceRows mutations never reach SnapshotDb.
-		expect((second.details as { world_deltas?: unknown }).world_deltas).toBeUndefined();
-		expect(second.content).toHaveLength(1);
+	it("ignores rematerialized row identities and context revisions with the same palette", () => {
+		const { db, actionRows } = baseFixture();
+		const source = createCompanionWorldDeltaSource(() => db, () => asEntityRef("11"));
+		const tracker = createDeltaTracker(() => db, () => asEntityRef("11"));
+		tracker.diffAndAdvance();
+		expect(source.sample().affordance).toEqual([
+			{ fingerprint: "action:core/attack", name: "Melee Attack" },
+			{ fingerprint: "target:target:11:entity:99", name: "entity:99" },
+		]);
+		actionRows.splice(0, actionRows.length, actionRow("core/attack"));
+		Object.assign(db, snapshotDbFromRows({
+			manipulation_context: [{ perceiverEntityId: 11n, schemaVersion: 1, revision: 42n, ready: true }],
+			manipulation_observed_target: [{
+				perceiverEntityId: 11n, targetFactId: "target:11:entity:99",
+				targetRef: { tag: "Entity", value: 99n }, nicheIds: [],
+			}],
+		}));
+		expect(tracker.diffAndAdvance({ receiptAttributable: true })).toBeNull();
+		// Positive control: this same reader/tracker must observe a semantic removal.
+		actionRows.length = 0;
+		expect(tracker.diffAndAdvance({ receiptAttributable: true })).toEqual({
+			affordance: { added: [], removed: ["Melee Attack"], more: 0 },
+		});
 	});
 
 	it("ADR-0093 D-3: a self-state change (HP 11 -> 9) is real but reports NOTHING on a non-attributable call (was: surfaced via `self`, #1936/G-2 — now trimmed to push, the exact mechanism finding #98's regression probe migrates to)", async () => {
@@ -212,6 +187,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 
 	it("ADR-0093 D-3: a self-state change DOES ride world_deltas.self on a receipt-attributable successful own move (the trim is domain-wide, not scene-only)", async () => {
 		const { db, heroLocationRow, hpRow } = moveFixtureWithHp();
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
@@ -219,8 +195,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 				actorClient: {
 					// biome-ignore lint/suspicious/noExplicitAny: minimal success-shaped verdict.
 					move: async (edgeId: string): Promise<any> => {
-						heroLocationRow.placeNodeId = "square";
-						hpRow.value = { tag: "Int", value: 9n }; // e.g. a hazardous crossing
+						await gate.dispatch();
 						return {
 							status: "success",
 							actor_id: "1",
@@ -241,10 +216,16 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 
 		const sceneResult = await scene.execute("s", { kind: "exit" });
 		const { items } = sceneResult.details as { items: { rev: string; handle: string }[] };
-		const result = await moveTool.execute("a", {
+		const pending = moveTool.execute("a", {
 			rev: items[0]?.rev ?? "",
 			handle: items[0]?.handle ?? "",
 		});
+
+		await gate.started;
+		heroLocationRow.placeNodeId = "square";
+		hpRow.value = { tag: "Int", value: 9n };
+		gate.finish();
+		const result = await pending;
 
 		const deltas = (
 			result.details as {
@@ -403,6 +384,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 
 	it("Filter 2: a successful own move suppresses scene 'removed', keeps 'added'", async () => {
 		const { db, heroLocationRow } = moveFixture();
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
@@ -410,7 +392,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 				actorClient: {
 					// biome-ignore lint/suspicious/noExplicitAny: minimal success-shaped verdict.
 					move: async (edgeId: string): Promise<any> => {
-						heroLocationRow.placeNodeId = "square"; // the "reducer" moved the actor
+						await gate.dispatch();
 						return {
 							status: "success",
 							actor_id: "1",
@@ -431,10 +413,15 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 
 		const sceneResult = await scene.execute("s", { kind: "exit" });
 		const { items } = sceneResult.details as { items: { rev: string; handle: string }[] };
-		const result = await moveTool.execute("a", {
+		const pending = moveTool.execute("a", {
 			rev: items[0]?.rev ?? "",
 			handle: items[0]?.handle ?? "",
 		});
+
+		await gate.started;
+		heroLocationRow.placeNodeId = "square";
+		gate.finish();
+		const result = await pending;
 
 		const deltas = (
 			result.details as {
