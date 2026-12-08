@@ -103,17 +103,21 @@ describe("scene_detail addresses a target by typed id (sk-jay0.1.46)", () => {
 		expect(byHandle).toMatchObject({ details: { status: "ok", target: { id: "3" } } });
 	});
 
-	it("refuses a mixed or empty addressing and an unknown target", async () => {
+	it("both detail tools refuse empty, incomplete and mixed addressing; scene refuses an unknown target", async () => {
 		const map = createPlayerFacingToolMap({
 			db: sceneDb,
 			act: { actorId: "1" },
 		} as SpellkaveToolContext);
-		expect(await map.sceneDetail.execute("detail", {})).toMatchObject({
-			details: { status: "invalid_detail_params" },
-		});
-		expect(
-			await map.sceneDetail.execute("detail", { target_ref: "entity:3", handle: "s:actor:3" }),
-		).toMatchObject({ details: { status: "invalid_detail_params" } });
+		for (const tool of [map.sceneDetail, map.itemDetail]) {
+			for (const params of [{}, { handle: "s:actor:3" }, { rev: "r1" },
+				{ target_ref: "entity:3", handle: "s:actor:3" },
+				{ target_ref: "entity:3", rev: "r1" },
+				{ target_ref: "entity:3", handle: "s:actor:3", rev: "r1" }]) {
+				expect(await tool.execute("detail", params)).toMatchObject({
+					details: { status: "invalid_detail_params" },
+				});
+			}
+		}
 		expect(await map.sceneDetail.execute("detail", { target_ref: "entity:99" })).toMatchObject({
 			details: { status: "unknown_target", target_ref: "entity:99" },
 		});

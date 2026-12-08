@@ -178,6 +178,9 @@ export const SCENE_DETAIL_PARAMS = Type.Object({
 				"Alternative addressing, the same typed reference spellkave_manipulate and spellkave_communicate take (entity:156, item:157, actor:7): reads a current scene target or an item:N child disclosed through an exposed container, and returns its rev. One of {handle, rev} or target_ref.",
 		}),
 	),
+}, {
+	additionalProperties: false,
+	description: "Read one scene target. The runtime requires exactly one addressing mode: target_ref alone, or handle plus rev. Empty, incomplete and mixed modes return invalid_detail_params. Unknown keys, including legacy target_id, are rejected.",
 });
 
 export const MAP_PARAMS = Type.Object({
@@ -331,6 +334,9 @@ export const ITEM_DETAIL_PARAMS = Type.Object({
 				"Alternative addressing, the same typed reference spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_ref.",
 		}),
 	),
+}, {
+	additionalProperties: false,
+	description: "Read one inventory target. The runtime requires exactly one addressing mode: target_ref alone, or handle plus rev. Empty, incomplete and mixed modes return invalid_detail_params. Unknown keys, including legacy target_id, are rejected.",
 });
 
 export const SESSION_STATUS_PARAMS = Type.Object({
