@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withMermaid } from "vitepress-plugin-mermaid";
+import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { excludedPages, githubSlug, localLink, markdownPages } from "../scripts/lib/docs-links.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -78,22 +77,9 @@ function provenance(markdown) {
   });
 }
 
-// The second-level headings and list links on the start page define the sidebar.
-function sidebarGroups() {
-  const groups = [];
-  for (const line of readFileSync(join(root, startPage), "utf8").split("\n")) {
-    const heading = /^## (.+)$/.exec(line);
-    if (heading) groups.push({ text: heading[1], items: [] });
-    const entry = /^- \[([^\]]+)\]\(([^)]+)\)/.exec(line);
-    if (!entry) continue;
-    const [, text, href] = entry;
-    const target = localLink(root, pages, startPage, href);
-    if (!target?.page) throw new Error(`${startPage}: sidebar link has no page: ${href}`);
-    const path = readmeRoute(target.page).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1");
-    groups.at(-1).items.push({ text, link: "/" + path + target.suffix });
-  }
-  return groups;
-}
+// Keep Markdown indexes authoritative for grouping and generated API order.
+const sidebars = documentationSidebars(root, pages, (file) =>
+  "/" + readmeRoute(file).replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"));
 
 const config = withMermaid({
   title: "Spellkave SDK",
@@ -133,7 +119,7 @@ const config = withMermaid({
       { text: "Start here", link: "/" },
       { text: "SDK reference", link: "/docs/reference/" },
     ],
-    sidebar: sidebarGroups(),
+    sidebar: sidebars,
   },
 });
 
