@@ -273,7 +273,7 @@ async function computeApplyset(
 			exports.push({ bundle_id: bundle, manifest_json: row.manifestJson });
 			live.exported.push(bundle);
 		} catch (err) {
-			// `core`, over-limit bundles (MF-EXPORT-010/011) and export failures:
+			// Over-limit bundles (MF-EXPORT-011) and export failures:
 			// drift is information only, so the diff goes on without it.
 			live.not_exported.push({
 				bundle_id: bundle,
