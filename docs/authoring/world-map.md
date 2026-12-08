@@ -24,6 +24,20 @@ One geometry, three outputs — so a new map artefact never means touching two p
 
 Import spatial products directly from `@spellkave/world-map/svg` or `@spellkave/world-map/node`. Terminal/TUI hosts that need pi-tui capability detection import `@spellkave/world-map/node/terminal` — never pull those helpers through `./node` (hosted PLAYER MCP loads `./node` under prod deploys without pi-tui).
 
+## Render spatial rows as SVG
+
+Pass the caller-visible spatial graph rows to the SVG builder. Return the
+SVG when present, or show an empty-map state:
+
+```ts
+import { buildSpatialGraphSvgView } from "@spellkave/world-map/svg";
+
+export function renderMap(rows: Parameters<typeof buildSpatialGraphSvgView>[0]) {
+  const view = buildSpatialGraphSvgView(rows);
+  return view.svg ?? null;
+}
+```
+
 ## SVG class hooks
 
 A host that inlines the spatial-graph SVG restyles or hides parts by class; it
