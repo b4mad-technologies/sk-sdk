@@ -52,6 +52,7 @@ Entry point: `packages/spellkave-tool-authoring/src/node/index.ts`
 - [`DEFINE_CONDITION_TOOL`](#export-define_condition_tool)
 - [`DEFINE_CONSEQUENCE_TOOL`](#export-define_consequence_tool)
 - [`DEFINE_ENTITY_TYPE_TOOL`](#export-define_entity_type_tool)
+- [`DEFINE_MODIFIER_TARGET_TOOL`](#export-define_modifier_target_tool)
 - [`DEFINE_NICHE_TOOL`](#export-define_niche_tool)
 - [`DEFINE_RESOURCE_TOOL`](#export-define_resource_tool)
 - [`DEFINE_ROLL_TABLE_TOOL`](#export-define_roll_table_tool)
@@ -150,6 +151,7 @@ Entry point: `packages/spellkave-tool-authoring/src/node/index.ts`
 - [`WriteRowsExtra`](#export-writerowsextra)
 - [`annotatePlaceToolDef`](#export-annotateplacetooldef)
 - [`applysetRootPath`](#export-applysetrootpath)
+- [`assertModifierTargetAdmission`](#export-assertmodifiertargetadmission)
 - [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
 - [`authorFacingToolDefinitions`](#export-authorfacingtooldefinitions)
 - [`authorPlaceToolDef`](#export-authorplacetooldef)
@@ -175,6 +177,7 @@ Entry point: `packages/spellkave-tool-authoring/src/node/index.ts`
 - [`defineConditionToolDef`](#export-defineconditiontooldef)
 - [`defineConsequenceToolDef`](#export-defineconsequencetooldef)
 - [`defineEntityTypeToolDef`](#export-defineentitytypetooldef)
+- [`defineModifierTargetToolDef`](#export-definemodifiertargettooldef)
 - [`defineNicheToolDef`](#export-definenichetooldef)
 - [`defineResourceToolDef`](#export-defineresourcetooldef)
 - [`defineRollTableToolDef`](#export-definerolltabletooldef)
@@ -928,6 +931,16 @@ const DEFINE_CONSEQUENCE_TOOL = "spellkave_define_consequence";
 
 ```ts
 const DEFINE_ENTITY_TYPE_TOOL = "spellkave_define_entity_type";
+```
+
+<a id="export-define_modifier_target_tool"></a>
+
+### `DEFINE_MODIFIER_TARGET_TOOL`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
+
+```ts
+const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
 ```
 
 <a id="export-define_niche_tool"></a>
@@ -2479,6 +2492,18 @@ Relative to the git worktree root; the absolute path outside a worktree.
 function applysetRootPath(absoluteRootFile: string): string;
 ```
 
+<a id="export-assertmodifiertargetadmission"></a>
+
+### `assertModifierTargetAdmission`
+
+[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+Refuse visible cross-owner replacement before either workspace write or apply.
+
+```ts
+function assertModifierTargetAdmission(manifest: Record<string, unknown>, target: AuthorTarget | undefined, toolName: string): void;
+```
+
 <a id="export-attachmaplayertooldef"></a>
 
 ### `attachMapLayerToolDef`
@@ -2973,6 +2998,12 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         weight: import("typebox").TOptional<import("typebox").TNumber>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     }>>;
+}>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    bundle: import("typebox").TOptional<import("typebox").TString>;
+    target_id: import("typebox").TString;
+    display_name: import("typebox").TOptional<import("typebox").TString>;
+    shape: import("typebox").TUnion<[import("typebox").TLiteral<"Numeric">, import("typebox").TLiteral<"Mode">, import("typebox").TLiteral<"Reference">]>;
+    roll_axis: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Target">, import("typebox").TLiteral<"Actor">]>>;
 }>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
@@ -3816,6 +3847,22 @@ const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<Autho
         equipped_entity_def_id: import("typebox").TString;
         slot_id: import("typebox").TString;
     }>>>;
+}>, VerbResult, NodeToolCapabilities>;
+```
+
+<a id="export-definemodifiertargettooldef"></a>
+
+### `defineModifierTargetToolDef`
+
+[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+
+```ts
+const defineModifierTargetToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    bundle: import("typebox").TOptional<import("typebox").TString>;
+    target_id: import("typebox").TString;
+    display_name: import("typebox").TOptional<import("typebox").TString>;
+    shape: import("typebox").TUnion<[import("typebox").TLiteral<"Numeric">, import("typebox").TLiteral<"Mode">, import("typebox").TLiteral<"Reference">]>;
+    roll_axis: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Target">, import("typebox").TLiteral<"Actor">]>>;
 }>, VerbResult, NodeToolCapabilities>;
 ```
 

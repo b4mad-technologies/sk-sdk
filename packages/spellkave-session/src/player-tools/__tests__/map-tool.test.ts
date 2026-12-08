@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/sdk/testing";
 import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { createMapTool as createPortableMapTool } from "@spellkave/session/player";
 import type { NodeMapPort } from "@spellkave/tool-contracts/runtime";
@@ -35,12 +35,12 @@ const FFMPEG_AVAILABLE = hasFfmpeg();
 // in the view rows at all; the client no longer filters against
 // `observer_place_knowledge`.
 function fogOfWarDb() {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 5n }],
 		place_graph_definition: [
-			{ placeGraphId: "town", description: "A small town.", scale: 1 },
+			{ placeGraphId: "town", description: "A small town." },
 		],
 		place_node: [
 			{
@@ -94,7 +94,7 @@ describe("spellkave_map (fog-of-war)", () => {
 	});
 
 	it("returns an empty map when the module admitted no place rows", async () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
@@ -116,7 +116,7 @@ describe("spellkave_map (fog-of-war)", () => {
 	// pins that a real host's manifest-key actorId still renders the admitted
 	// topology (session-grid composition still needs actorId for roster/grid).
 	it("draws the module-admitted topology for a manifest-key actorId", async () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
@@ -129,7 +129,7 @@ describe("spellkave_map (fog-of-war)", () => {
 				},
 			],
 			place_graph_definition: [
-				{ placeGraphId: "town", description: "A small town.", scale: 1 },
+				{ placeGraphId: "town", description: "A small town." },
 			],
 			place_node: [
 				{
@@ -174,7 +174,7 @@ describe("spellkave_map (fog-of-war)", () => {
 	// Module filtering is per-connection: a PLAYER cache never holds another
 	// observer's nodes. Fixture the empty admitted set and pin no leak.
 	it("must never leak 'dungeon' when the module did not admit it", async () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
@@ -206,7 +206,7 @@ function cryptGridFixture(knownExtra: string[] = []) {
 	const known = ["dungeon/crypt/center", "dungeon/crypt/altar", ...gridCellIds, ...knownExtra];
 	return {
 		world_time: [{ tick: 5n }],
-		observer_place_knowledge: known.map((knownNodeId, i) => ({
+		observer_place_knowledge: known.map((knownNodeId, i): FixtureRow<"observer_place_knowledge"> => ({
 			knowledgeId: BigInt(i + 1),
 			observerEntityId: 1n,
 			knownNodeId,
@@ -217,14 +217,12 @@ function cryptGridFixture(knownExtra: string[] = []) {
 				placeGraphId: "dungeon/crypt",
 				displayName: "Crypt",
 				substrateId: "indoor",
-				scale: 5,
 				anchorNodeId: "dungeon/crypt/center",
 			},
 			{
 				placeGraphId: "session_grid_9",
 				displayName: "Session 9 tactical grid",
 				substrateId: "tactical",
-				scale: 5,
 				bearing: 0,
 				parentGraphId: "dungeon/crypt",
 				anchorNodeId: "dungeon/crypt/center",
@@ -257,7 +255,7 @@ function cryptGridFixture(knownExtra: string[] = []) {
 				poseElevationPresent: true,
 			},
 			...[0, 1, 2].flatMap((y) =>
-				[0, 1, 2].map((x) => ({
+				[0, 1, 2].map((x): FixtureRow<"place_node"> => ({
 					nodeId: `session_grid_9/c_${x}_${y}`,
 					placeGraphId: "session_grid_9",
 					localId: `c_${x}_${y}`,
@@ -279,7 +277,7 @@ function cryptGridFixture(knownExtra: string[] = []) {
 				toNodeId: "dungeon/crypt/altar",
 			},
 		],
-	};
+	} satisfies RowFixtureTables;
 }
 
 // open: add an isolated live cellar-map scenario when a rig slot is available.
@@ -313,12 +311,12 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 				{ entityId: 1n, placeNodeId: "session_grid_9/c_0_0" },
 				{ entityId: 2n, placeNodeId: "session_grid_9/c_1_0" },
 			],
-		};
+		} satisfies RowFixtureTables;
 	}
 
 	const tokenCells = ["session_grid_9/c_0_0", "session_grid_9/c_1_0"];
 	const context = (fixture = floorFixture()) => ({
-		db: snapshotDbFromFixture(fixture),
+		db: snapshotDbFromRows(fixture),
 		act: { actorId: "1" },
 	});
 	const detailsOf = (result: { details?: unknown }) =>
@@ -405,7 +403,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 
 describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 	function cryptGridDb(knownExtra: string[] = []) {
-		return snapshotDbFromFixture(cryptGridFixture(knownExtra));
+		return snapshotDbFromRows(cryptGridFixture(knownExtra));
 	}
 
 	it("draws the grid composed over the crypt's own known topology by default", async () => {
@@ -436,29 +434,28 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 		const gridCellIds = [0, 1, 2].flatMap((y) =>
 			[0, 1, 2].map((x) => `session_grid_9/c_${x}_${y}`),
 		);
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
-			observer_place_knowledge: gridCellIds.map((knownNodeId, i) => ({
+			observer_place_knowledge: gridCellIds.map((knownNodeId, i): FixtureRow<"observer_place_knowledge"> => ({
 				knowledgeId: BigInt(i + 1),
 				observerEntityId: 1n,
 				knownNodeId,
 				learnedAtTick: 1n,
 			})),
 			place_graph_definition: [
-				{ placeGraphId: "dungeon/crypt", substrateId: "indoor", scale: 5 },
+				{ placeGraphId: "dungeon/crypt", substrateId: "indoor" },
 				{
 					placeGraphId: "session_grid_9",
 					substrateId: "tactical",
-					scale: 5,
 					parentGraphId: "dungeon/crypt",
 					anchorNodeId: "dungeon/crypt/center",
 					isEphemeralInstance: true,
 				},
 			],
 			place_node: [0, 1, 2].flatMap((y) =>
-				[0, 1, 2].map((x) => ({
+				[0, 1, 2].map((x): FixtureRow<"place_node"> => ({
 					nodeId: `session_grid_9/c_${x}_${y}`,
 					placeGraphId: "session_grid_9",
 					localId: `c_${x}_${y}`,
@@ -490,7 +487,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 	/** Adds the rows `readParticipantSessionStatus` needs to see an active
 	 * session for entity 1, on top of the D-2 crypt/grid fixture. */
 	function cryptGridDbInSession(sessionId = 9n) {
-		return snapshotDbFromFixture({
+		return snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
@@ -530,7 +527,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 	it("leaves the world map alone when the actor is in no session", async () => {
 		// Regression guard: a player NOT fighting must see exactly the pre-D-3
 		// behaviour, not a grid leaked in from somebody else's session.
-		const context = { db: snapshotDbFromFixture(cryptGridFixture()), act: { actorId: "1" } };
+		const context = { db: snapshotDbFromRows(cryptGridFixture()), act: { actorId: "1" } };
 		const result = await createMapTool(context).execute("auto3", {});
 		const explicit = await createMapTool(context).execute("auto3b", { graph: "dungeon/crypt" });
 		expect((result.details as { inventory: string }).inventory).not.toContain("session_grid");
@@ -559,7 +556,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 // not PNG (operator decision 2026-08-13) — a full-resolution PNG exceeds the
 // repo's committed-file size gate; see spatial-graph/jpeg-write.ts.
 describe("spellkave_map (JPEG-with-backdrop mode)", () => {
-	function mapLayerRows(assetPath: string) {
+	function mapLayerRows(assetPath: string): FixtureRow<"map_layer">[] {
 		return [
 			{
 				mapLayerId: "town/backdrop",
@@ -587,7 +584,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 	}
 
 	function jpegModeDb(assetPath: string) {
-		return snapshotDbFromFixture({
+		return snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
@@ -596,7 +593,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 				{ knowledgeId: 2n, observerEntityId: 1n, knownNodeId: "town/road", learnedAtTick: 2n },
 			],
 			place_graph_definition: [
-				{ placeGraphId: "town", description: "A small town.", scale: 1 },
+				{ placeGraphId: "town", description: "A small town." },
 			],
 			place_node: [
 				{
@@ -778,7 +775,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 			const assetPath = join(dir, "asset.png");
 			writeFileSync(assetPath, Buffer.from(TINY_PNG_BASE64, "base64"));
 			try {
-				const oneNodeDb = snapshotDbFromFixture({
+				const oneNodeDb = snapshotDbFromRows({
 					entity_tag: [],
 					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					world_time: [{ tick: 5n }],
@@ -786,7 +783,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 						{ knowledgeId: 1n, observerEntityId: 1n, knownNodeId: "town/inn", learnedAtTick: 1n },
 					],
 					place_graph_definition: [
-						{ placeGraphId: "town", description: "A small town.", scale: 1 },
+						{ placeGraphId: "town", description: "A small town." },
 					],
 					place_node: [
 						{
@@ -900,22 +897,21 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 					[0, 1, 2].map((x) => `session_grid_9/c_${x}_${y}`),
 				);
 				const known = ["dungeon/crypt/center", ...gridCellIds];
-				const db = snapshotDbFromFixture({
+				const db = snapshotDbFromRows({
 					entity_tag: [],
 					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					world_time: [{ tick: 5n }],
-					observer_place_knowledge: known.map((knownNodeId, i) => ({
+					observer_place_knowledge: known.map((knownNodeId, i): FixtureRow<"observer_place_knowledge"> => ({
 						knowledgeId: BigInt(i + 1),
 						observerEntityId: 1n,
 						knownNodeId,
 						learnedAtTick: 1n,
 					})),
 					place_graph_definition: [
-						{ placeGraphId: "dungeon/crypt", substrateId: "indoor", scale: 5 },
+						{ placeGraphId: "dungeon/crypt", substrateId: "indoor" },
 						{
 							placeGraphId: "session_grid_9",
 							substrateId: "tactical",
-							scale: 5,
 							parentGraphId: "dungeon/crypt",
 							anchorNodeId: "dungeon/crypt/center",
 							isEphemeralInstance: true,
@@ -932,7 +928,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 							posPresent: true,
 						},
 						...[0, 1, 2].flatMap((y) =>
-							[0, 1, 2].map((x) => ({
+							[0, 1, 2].map((x): FixtureRow<"place_node"> => ({
 								nodeId: `session_grid_9/c_${x}_${y}`,
 								placeGraphId: "session_grid_9",
 								localId: `c_${x}_${y}`,
@@ -944,7 +940,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 						),
 					],
 					place_edge: [],
-					map_layer: mapLayerRows(assetPath).map((row) => ({
+					map_layer: mapLayerRows(assetPath).map((row): FixtureRow<"map_layer"> => ({
 						...row,
 						mapLayerId: "crypt/backdrop",
 						placeGraphId: "dungeon/crypt",
@@ -1005,7 +1001,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 // computing (and the response to carrying) exactly ONE artifact.
 describe("spellkave_map (output_type selectivity)", () => {
 	function singleGraphDb() {
-		return snapshotDbFromFixture({
+		return snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 5n }],
@@ -1014,7 +1010,7 @@ describe("spellkave_map (output_type selectivity)", () => {
 				{ knowledgeId: 2n, observerEntityId: 1n, knownNodeId: "town/road", learnedAtTick: 2n },
 			],
 			place_graph_definition: [
-				{ placeGraphId: "town", description: "A small town.", scale: 1 },
+				{ placeGraphId: "town", description: "A small town." },
 			],
 			place_node: [
 				{
@@ -1111,17 +1107,17 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 		],
 	) {
 		const sessionId = 9n;
-		return snapshotDbFromFixture({
+		return snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
 			session: [{ sessionId, sessionDefId: "srd/combat", lifecycle: "active", currentActor: "1" }],
-			session_participant: participants.map((p) => ({
+			session_participant: participants.map((p): FixtureRow<"session_participant"> => ({
 				sessionId,
 				actorId: p.actorId,
 				ordinal: p.ordinal,
 			})),
-			actor_spatial_location: locations.map((l) => ({
+			actor_spatial_location: locations.map((l): FixtureRow<"actor_spatial_location"> => ({
 				entityId: l.entityId,
 				placeNodeId: l.placeNodeId,
 			})),
@@ -1174,7 +1170,7 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 	});
 
 	it("no open session means no occupants (pre-change behaviour, unchanged)", async () => {
-		const db = snapshotDbFromFixture(cryptGridFixture());
+		const db = snapshotDbFromRows(cryptGridFixture());
 		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("occ4", {
 			graph: "session_grid_9",
 		});
@@ -1196,21 +1192,21 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 		entityNames: { entityId: bigint; name: string }[] = [],
 	) {
 		const sessionId = 9n;
-		return snapshotDbFromFixture({
+		return snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			...cryptGridFixture(),
 			session: [{ sessionId, sessionDefId: "srd/combat", lifecycle: "active", currentActor: "1" }],
-			session_participant: participants.map((p) => ({
+			session_participant: participants.map((p): FixtureRow<"session_participant"> => ({
 				sessionId,
 				actorId: p.actorId,
 				ordinal: p.ordinal,
 			})),
-			actor_spatial_location: locations.map((l) => ({
+			actor_spatial_location: locations.map((l): FixtureRow<"actor_spatial_location"> => ({
 				entityId: l.entityId,
 				placeNodeId: l.placeNodeId,
 			})),
-			entity: entityNames.map((e) => ({ entityId: e.entityId, name: e.name })),
+			entity: entityNames.map((e): FixtureRow<"entity"> => ({ entityId: e.entityId, name: e.name })),
 		});
 	}
 
@@ -1305,7 +1301,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 	// Field presence itself is the "in a session" signal: absent (never an
 	// empty array) when the caller is in no session at all.
 	it("is absent (not an empty array) when the caller is in no session", async () => {
-		const db = snapshotDbFromFixture(cryptGridFixture());
+		const db = snapshotDbFromRows(cryptGridFixture());
 		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok6", {
 			graph: "session_grid_9",
 		});

@@ -64,6 +64,7 @@
 		"spellkave_define_behavior",
 		"spellkave_define_entity_type",
 		"spellkave_define_roll_table",
+		"spellkave_define_modifier_target",
 		"spellkave_define_condition",
 		"spellkave_define_niche",
 		"spellkave_define_affordance",

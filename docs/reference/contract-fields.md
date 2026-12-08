@@ -1026,6 +1026,16 @@
 | `entries[].tags` | `derived` |
 | `entries[].tags[]` | `derived` |
 
+### spellkave_define_modifier_target
+
+| Field | Source |
+| --- | --- |
+| `bundle` | `derived` |
+| `target_id` | `derived` |
+| `display_name` | `derived` |
+| `shape` | `derived` |
+| `roll_axis` | `derived` |
+
 ### spellkave_define_condition
 
 | Field | Source |

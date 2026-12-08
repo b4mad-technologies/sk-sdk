@@ -1,4 +1,5 @@
-import { asEntityRef, type SnapshotDb, snapshotDbFromFixture } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { REACT_OPTION_PARAMS, REACTION_OPTIONS_PARAMS } from "@spellkave/tool-contracts/schemas";
 import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
@@ -7,7 +8,7 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 const ACTOR_ID = asEntityRef("1");
 
 function fixture(includeSecond = true): SnapshotDb {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -325,7 +326,7 @@ describe("queryable reaction tools", () => {
 
 describe("reaction listing faction disclosure", () => {
 	it("does not disclose entity_tag without a visible affordance on the target", async () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity: [
@@ -369,7 +370,7 @@ describe("reaction listing faction disclosure", () => {
 	});
 
 	it("copies faction only when this perceiver already has a disclosed factored target", async () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity: [
@@ -421,7 +422,7 @@ describe("reaction listing faction disclosure", () => {
 	});
 
 	it("does not disclose faction when world_time is unavailable (same as readAffordances)", async () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity: [

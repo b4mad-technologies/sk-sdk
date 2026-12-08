@@ -73,6 +73,7 @@ versioned live evidence is linked from the implementing change.
 | spellkave_define_behavior | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_define_entity_type | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_define_roll_table | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
+| spellkave_define_modifier_target | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_define_condition | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_define_niche | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_define_affordance | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |

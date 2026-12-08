@@ -1,17 +1,17 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 
 import { createSpellkaveTools } from "../tools";
 
-function trace(traceId: bigint, locationRef: string, kind: string, payloadJson: string) {
+function trace(traceId: bigint, locationRef: string, kind: string, payloadJson: string): FixtureRow<"trace"> {
 	return {
 		traceId,
 		kind,
 		locationKind: "place_node",
 		locationRef,
 		payloadJson,
-		inscribedAt: Number(traceId),
+		inscribedAt: traceId,
 		expiresAt: undefined,
 		inscribedBy: "1",
 		visibility: { tag: "Local" },
@@ -26,7 +26,7 @@ function tools(
 		trace(3n, "remote", "secret", '{"text":"unperceived"}'),
 	],
 ) {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
@@ -57,8 +57,8 @@ function text(result: { content: Array<{ type: string; text?: string }> }): stri
 describe("dual-shape traces tool (#1931 merge)", () => {
 	it("latest-one and its cursor preserve numeric order when speech shares a tick", async () => {
 		const registry = tools([
-			{ ...trace(98n, "near", "speech", '{"text":"old menu"}'), inscribedAt: 0 },
-			{ ...trace(108n, "near", "speech", '{"text":"new name prompt"}'), inscribedAt: 0 },
+			{ ...trace(98n, "near", "speech", '{"text":"old menu"}'), inscribedAt: 0n },
+			{ ...trace(108n, "near", "speech", '{"text":"new name prompt"}'), inscribedAt: 0n },
 		]);
 		const readPage = async (cursor?: string) => {
 			const page = await requiredTool(registry, "spellkave_traces").execute("latest-one", {
@@ -104,7 +104,7 @@ describe("dual-shape traces tool (#1931 merge)", () => {
 	it("caps authored kind groups with truthful overflow metadata, in both branches", async () => {
 		const registry = new Map(
 			createSpellkaveTools({
-				db: snapshotDbFromFixture({
+				db: snapshotDbFromRows({
 					entity_tag: [],
 					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
