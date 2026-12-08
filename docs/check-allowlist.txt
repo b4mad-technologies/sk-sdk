@@ -86,3 +86,6 @@ docs/maintainers/player-scoped-map-view.md:isAbsolute # Node path helper referen
 docs/maintainers/player-scoped-map-view.md:mkdtempSync # Node filesystem helper referenced by the design.
 docs/maintainers/player-scoped-map-view.md:mapJpegStep # Historical test helper discussed in the design.
 docs/maintainers/player-scoped-map-view.md:mapStep # Historical test helper discussed in the design.
+
+# Snapshot subpath migration
+docs/guides/player-and-npc/typescript-sdk.md:@spellkave/sdk/replay # Retired subpath named only to direct existing snapshot imports to @spellkave/sdk/snapshot.

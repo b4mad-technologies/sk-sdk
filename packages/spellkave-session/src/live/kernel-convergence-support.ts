@@ -10,7 +10,7 @@ import {
 	readObjectStateInt,
 	readWorldStatus,
 } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import type { Scene, TestWorld } from "@spellkave/test-lab";
 import { applySceneExtras } from "./support";
 

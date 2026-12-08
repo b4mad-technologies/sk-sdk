@@ -58,7 +58,7 @@ import {
 	type ReaderManifest,
 	STRICT_TABLES,
 } from "./reader-manifest";
-import type { SnapshotDb } from "./replay";
+import type { SnapshotDb } from "./snapshot";
 import { createWorldEventBuilder } from "./world-events/builder.ts";
 
 export {
@@ -75,13 +75,10 @@ export {
 	type TableName,
 } from "./reader-manifest";
 export {
-	captureSnapshotFrame,
-	type SnapshotCaptureFrame,
 	type SnapshotDb,
 	type SnapshotFixtureTables,
-	snapshotDbFromCaptureFrame,
 	snapshotDbFromFixture,
-} from "./replay";
+} from "./snapshot";
 
 type PromiseWithResolversResult<T> = {
 	promise: Promise<T>;

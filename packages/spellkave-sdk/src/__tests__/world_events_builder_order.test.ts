@@ -1,4 +1,4 @@
-import { snapshotDbFromFixture } from "../replay";
+import { snapshotDbFromFixture } from "../snapshot";
 // sk-jay0.1.8.96 / .101 — the ORDER guarantee of one drain (2026-11-12
 // compatibility decision, `ledger/designs/unified-world-event-stream.md`):
 //   - resource-delta and condition-delta events of one drain come out

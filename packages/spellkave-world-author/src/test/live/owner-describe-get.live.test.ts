@@ -7,7 +7,7 @@
  */
 import { READER_SCOPED_TABLES } from "@spellkave/sdk";
 import { readCurrentScene } from "@spellkave/sdk/readers";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import { manipulateAction, type Scene, waitForEvent } from "@spellkave/test-lab";
 import { afterAll, describe, expect, it } from "vitest";
 import { AUTHORED_ENTITIES_ONLY } from "../../owner-instance-read";
