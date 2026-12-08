@@ -213,6 +213,7 @@ Entry point: `packages/spellkave-world-author/src/tooling.ts`
 - [`prepareActorExportToml`](#export-prepareactorexporttoml)
 - [`queryAuthoringDocs`](#export-queryauthoringdocs)
 - [`queryAuthoringExamples`](#export-queryauthoringexamples)
+- [`readPublisherSnapshot`](#export-readpublishersnapshot)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
 - [`renderCompleteManifest`](#export-rendercompletemanifest)
 - [`renderFile`](#export-renderfile)
@@ -2980,6 +2981,9 @@ function createInstanceProjector(args: {
 
 [Source](../../../packages/spellkave-world-author/src/owner-instance-read.ts)
 
+Project a detached publisher HTTP SQL snapshot. Private inputs must have raw_* names;
+per-caller view handles are never used as a fallback for full-world reads.
+
 ```ts
 function createOwnerInstanceRead(args: {
     snapshot: () => OwnerSnapshot;
@@ -3715,6 +3719,18 @@ function queryAuthoringDocs(query: string, limit?: number): CorpusQueryResult<Au
 
 ```ts
 function queryAuthoringExamples(query: string, limit?: number): CorpusQueryResult<AuthoringExample>[];
+```
+
+<a id="export-readpublishersnapshot"></a>
+
+### `readPublisherSnapshot`
+
+[Source](../../../packages/spellkave-world-author/src/owner-instance-read.ts)
+
+Detached publisher read, one HTTP SQL statement per table; not an atomic world snapshot.
+
+```ts
+function readPublisherSnapshot(query: (sql: string) => Promise<Record<string, unknown>[]>): Promise<OwnerSnapshot>;
 ```
 
 <a id="export-reftagoutboundrefs"></a>

@@ -67,7 +67,7 @@ export async function forceActorHomeNode(
 		bundleId,
 	});
 	const row = spacetimeSql(
-		`SELECT place_node_id FROM entity_location WHERE entity_id = ${actorEntityId}`,
+		`SELECT place_node_id FROM raw_entity_location WHERE entity_id = ${actorEntityId}`,
 	);
 	if (!row.includes(homeNodeId)) {
 		throw new Error(`actor ${actorEntityId} did not land on '${homeNodeId}' after reset: ${row}`);

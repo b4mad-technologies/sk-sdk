@@ -525,7 +525,9 @@ An answered question exits 0, including a refusal. `--expect refused` exits
 `sk get <kind> [<key>]` and `sk describe entities <key>` read placed instance
 rows from the publisher `sk` session (the same connection `diff`/`apply`/`can-i`
 open). They connect on the author path — current context, env, or `--profile`;
-no `--live`, no `r_export_manifest`, no second `ownerTables`. The eight kinds
+no `--live` or `r_export_manifest` is needed. Publisher instance reads use detached
+HTTP SQL snapshots of `raw_*` tables; these tables are never subscribed. Each
+table is read separately, so the snapshot is not atomic across tables. The eight kinds
 are `entities`, `actors`, `actor_spatial_locations`, `actor_capabilities`,
 `actor_equipment_slots`, `entity_containment`, `entity_tag`, `object_state`.
 Answers carry session `world_time` as `tick` and the label `authored_entities_only`.
@@ -537,7 +539,7 @@ A listing or row exits 0 (including an empty listing). Not the publisher, an
 unknown authored key, or a bundle clash exits 2. Usage (wrong kind, `describe`
 of anything but `entities`) or an unreachable world exits 1. `sk query --kind
 entities` without `--live` still does not connect — that path is workspace/
-target catalog, not the owner cache.
+target catalog, not the publisher instance snapshot.
 
 Do not use `just sql` or the observability CLI for these instance facts; `sk
 get` / `sk describe` are the publisher read. The loft chest (`kavemouth/adventure/item/loft_chest_1`)
@@ -652,7 +654,7 @@ of the decisions actually used (`root_takeover`, `world_added_rows`,
    The world still refuses that without `--force` (`MF-APPLY-031`).
 3. **World-added rows on a retracted entity** (change
    `applyset-prune-placed-entities` D-8): before `r_apply_bundle`, a prune
-   that retracts an entity reads the owner-subscription rows on that entity
+   that retracts an entity reads the publisher HTTP SQL rows on that entity
    and subtracts the expected set (memory rows that name it, definition
    seeds, and the place/position reconstructed from the unmasked live export
    plus the live `place_node_id`, hashing against the applyset memory hash;
@@ -676,7 +678,7 @@ of the decisions actually used (`root_takeover`, `world_added_rows`,
 | publisher | none | sends, exit `0` | same |
 | publisher | some | refuses, exit `2`, lists them, names `--force` | sends; reports each row under its heading |
 | non-publisher | baseline unavailable until .160 | refuses with `baseline_unavailable`, exit `2` | same refusal |
-| publisher, cache without the owner tables or the five `initial_*` tables | cannot look | same | sends |
+| publisher, missing SQL snapshot or the five `initial_*` tables | cannot look | same | sends |
 
 D-8 **expected-set** table (Raw table / Expected from / World-added when):
 
