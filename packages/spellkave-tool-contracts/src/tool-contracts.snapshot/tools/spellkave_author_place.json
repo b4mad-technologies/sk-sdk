@@ -67,7 +67,8 @@
 						},
 						"cell_res10": {
 							"type": "string",
-							"description": "Optional outdoor H3 res10 cell as decimal u64 string (parents res7/res4 derived via h3-js). Prefer strings so values above MAX_SAFE_INTEGER stay exact."
+							"maxLength": 0,
+							"description": "Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres."
 						},
 						"description": {
 							"type": "string",

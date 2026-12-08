@@ -655,7 +655,7 @@ interface AuthorToolContext {
     /**
      * Live `r_export_manifest` port (an earlier change, ADR-0149). Absent =
      * `spellkave_export` refuses as not-connected. The reducer answers the
-     * module publisher only; a non-publisher is refused with MF-EXPORT-001.
+     * module publisher only; a non-publisher is refused with AUTH-DIRECT-001.
      * Hosts that already wire `--live` pass the same session they use for
      * `applyDelta`.
      */

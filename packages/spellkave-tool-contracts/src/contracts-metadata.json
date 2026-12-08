@@ -1779,7 +1779,7 @@
 		{
 			"name": "spellkave_export",
 			"label": "Export Manifest",
-			"description": "Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with MF-EXPORT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.",
+			"description": "Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.",
 			"executionMode": "sequential",
 			"promptSnippet": "Export a live bundle (optionally one actor) to TOML via r_export_manifest",
 			"promptGuidelines": [

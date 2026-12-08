@@ -8,7 +8,7 @@ parameter schemas a host binds to `createAuthorFacingTools` and hands to an
 agent's tool-calling loop. Every name, required/optional flag, type, default,
 and description below is the tool's own runtime schema, not hand-copied prose:
 if a verb's parameters change, this page changes with it (the
-`authoring-tool-reference-drift` skgate registry gate fails the build otherwise). Every tool below that declares an offline-executable
+`pnpm docs:check` CI gate fails the build otherwise). Every tool below that declares an offline-executable
 example also carries a real, EXECUTED "Example" call + result — never
 hand-typed — run against a bespoke in-memory scratch workspace by this
 generator; a tool whose `run` requires a live connection instead carries an
@@ -2619,7 +2619,7 @@ PoC : author ONE place_graph + its place_nodes (+ optional place_edges) in a sin
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `cell_res10` | no | string |  | Optional outdoor H3 res10 cell as decimal u64 string (parents res7/res4 derived via h3-js). Prefer strings so values above MAX_SAFE_INTEGER stay exact. |
+| `cell_res10` | no | string |  | Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres. |
 | `description` | no | string |  | Sets THIS node's own `place_nodes.description` column (T5 follow-up, pattern: a first-class field, never a metadata_attachments detour — same shape as the top-level `description` param below, which sets the GRAPH's own description instead). Read by movement-observation tools (e.g. spellkave_move) as the arrival prose for THIS node; falls back to the graph's own description only on a graph-crossing move when omitted. |
 | `elevation` | no | number |  | Optional graph-local pose_elevation (metres-ish via graph metres_per_unit). Use for floors/cellars (e.g. 0 ground, -3 cellar). Omit for 0 with pose_elevation_present=true. |
 | `extent_params_json` | no | string |  | place_nodes.extent_params_json — the params_json paired with `extent_shape_id` (e.g. '{"radius_m": 2.5}' for core/area/sphere). Only meaningful alongside `extent_shape_id`. |
@@ -2761,7 +2761,7 @@ Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or p
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  |  |
-| `h3_origin_res10` | no | number |  | When target_kind=place_graph, stamp origin_cell_res10 (and anchor node cell_res10 if anchor known). Must be within Number.MAX_SAFE_INTEGER. Real H3 encoding later. |
+| `h3_origin_res10` | no | string |  | When target_kind=place_graph, stamp origin_cell_res10 (res7/res4 parents derived) as a resolution-10 H3 cell in decimal u64 form (it exceeds Number.MAX_SAFE_INTEGER). The server derives node cells from the projected positions. |
 | `namespace` | no | string |  | Override namespace (default terrain.hint when terrain set, else "place.note"). |
 | `payload` | no | object |  |  |
 | `target_kind` | yes | "place_graph" \\| "place_node" \\| "place_edge" |  | What the annotation attaches to. |
@@ -3009,7 +3009,7 @@ verb-UX round 6: bind an already-placed actor's identity (actor_identities, upse
 | `capabilities` | no | array<object> |  | actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role. |
 | `entity_key` | yes | string |  | entity_key of an already-placed actor (e.g. via spellkave_place_actor) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one. |
 | `identity` | no | string |  | actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead. |
-| `role` | no | string |  | actor_identities.role. Default 'primary' (the corpus-dominant value; 'dm' is the one observed override). NOT a cosmetic label: r_claim_actor refuses every value but 'primary', so authoring 'dm' deliberately makes the seat un-self-claimable — right for a human DM anchor handed over by the operator, wrong for a programmatic seat that wants the self-claim path. It never affects visibility or write authority, which come from the capability grant alone. |
+| `role` | no | string |  | actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone. |
 
 #### `capabilities[]`
 
@@ -3097,12 +3097,15 @@ Result:
 
 ```json
 {
-  "ok": true,
-  "rows_added": 1,
-  "diagnostics": [],
-  "actor_entity_key": "aoe_blast/caster_1",
-  "item_entity_key": "aoe_blast/lever_1",
-  "slot_id": "core/slot/main_hand"
+  "ok": false,
+  "diagnostics": [
+    {
+      "code": "MF-VAL-319",
+      "severity": "fatal",
+      "message": "actor_equipment_slot actor 'aoe_blast/caster_1' item_key 'aoe_blast/lever_1' slot_id 'core/slot/main_hand' does not resolve to any equipment_slot_definition",
+      "path": "actor_equipment_slots.slot_id"
+    }
+  ]
 }
 ```
 
@@ -3444,14 +3447,14 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag",
       "param": "tags[0].tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "entity_definition_tag.tag",
       "param": "tags[0].tag"
     }
@@ -3634,14 +3637,14 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag",
       "param": "tags[1].tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag",
       "param": "tags[0].tag"
     }
@@ -3731,25 +3734,25 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "niche_definition_tag.tag",
       "param": "tags[0].tag"
     }
@@ -3824,25 +3827,25 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "niche_definition_tag.tag"
     }
   ],
@@ -3912,20 +3915,20 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag",
       "param": "tags[0].tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     }
   ],
@@ -3996,19 +3999,19 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     }
   ],
@@ -4042,7 +4045,7 @@ Author ONE action_definitions row (+ action_definition_tag satellites) in a sing
 | `resumable` | no | boolean |  | action_definitions.resumable — interrupted long-running progress is credited on the next matching promotion (same actor, action, target). Omit for the schema default (false). |
 | `self_eligible` | no | boolean |  | action_definitions.self_eligible. Omit for the schema default (false). |
 | `self_only` | no | boolean |  | action_definitions.self_only (ADR-0075). Omit for the schema default (false). |
-| `session_def_id` | no | string |  | action_definitions.session_def_id. Omit for the schema default (empty string). |
+| `session_def_id` | no | string |  | action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string). |
 | `spends_channel` | no | string |  | action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent). |
 | `tags` | no | array<string> |  | One action_definition_tag row per tag. |
 
@@ -4088,19 +4091,19 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     }
   ],
@@ -4122,8 +4125,8 @@ Author ONE session_definitions row in a single call — the first-class shape fo
 | `busy_break_pred` | no | string |  | session_definitions.busy_break_pred — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none. |
 | `combat_grid_blueprint_id` | no | string |  | session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty). |
 | `description` | no | string |  | session_definitions.description (first-class column). |
-| `grid_edge_affordance_bindings_json` | no | string |  | session_definitions.grid_edge_affordance_bindings_json. Omit for the schema default (empty). |
-| `grid_edge_affordance_template_id` | no | string |  | session_definitions.grid_edge_affordance_template_id. Omit for the schema default (empty). |
+| `grid_edge_affordance_bindings_json` | no | string |  | Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused. |
+| `grid_edge_affordance_template_id` | no | string |  | Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused. |
 | `id` | yes | string |  | Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action'). |
 | `initial_state` | no | string |  | session_definitions.initial_state (JSON). Omit for the schema default (empty). |
 | `legal_moves_csv` | no | string |  | session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` accepts. Omit for the schema default (empty). |
@@ -4173,7 +4176,7 @@ Author ONE action-verb chain — action_definitions + outcome_templates + afford
 | `resolution_scope` | no | string |  | action_definitions.resolution_scope — open authored id selecting scoped actor-side roll modifiers. Omit for no narrow scope. |
 | `self_eligible` | no | boolean |  | action_definitions.self_eligible. Omit for the schema default (false). |
 | `self_only` | no | boolean |  | action_definitions.self_only (ADR-0075). Omit for the schema default (false). |
-| `session_def_id` | no | string |  | action_definitions.session_def_id. Omit for the schema default (empty string). |
+| `session_def_id` | no | string |  | action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string). |
 | `spends_channel` | no | string |  | action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent). |
 | `spends_channel_placement` | no | "affordance" \\| "action" \\| "both" |  | sk-9ll.6: where a set `spends_channel` value is written. Default 'both' (this verb's original mirrored behavior) — the server reads `spends_channel` off BOTH rows for DIFFERENT purposes: an on-turn action reads the resolved affordance template, while an off-turn reaction uses the originating action definition. A reaction action with no action-row spends_channel is UNMETERED (free). Pass 'affordance' to write it only on affordance_templates (a non-reaction, on-turn-only verb where the action-row copy is genuinely dead), or 'action' to write it only on action_definitions. Ignored when `spends_channel` itself is omitted. |
 | `tags` | no | array<string> |  | One action_definition_tag row per tag. |
@@ -4235,25 +4238,25 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "niche_definition_tag.tag"
     }
   ],
@@ -4393,33 +4396,33 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'hazard' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'hazard' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag",
       "param": "rows[0].tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag",
       "param": "rows[0].tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure, or 'core' — add a matching '[[bundle.tag_prefixes]]' entry",
+      "message": "niche_definition_tag row 'aoe_blast/trap/plate' has tag 'trap' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "niche_definition_tag.tag"
     }
   ],
@@ -4442,7 +4445,7 @@ Commit/flush authored rows to the ACTIVE connection-level target ('connection-le
 
 **Export Manifest** — execution mode `sequential`.
 
-Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with MF-EXPORT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true only after the publisher subscription applies. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true only after the publisher subscription applies. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4571,7 +4574,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Can I** — execution mode `sequential`.
 
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true only after the publisher subscription applies. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true only after the publisher subscription applies. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4585,7 +4588,7 @@ Ask a running world whether one body may perform one action on one target now, a
 
 **Spellkave Explain** — execution mode `parallel`.
 
-Read authored role, binding, capability or extent-kind vocabulary. Files include the workspace closure and kernel bootstrap; live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.
+Read authored role, binding, capability or extent-kind vocabulary. Files read the workspace closure (world epoch 3 seeds no roles or capabilities, so vocabulary comes from authored bundles such as the core fixture); live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
