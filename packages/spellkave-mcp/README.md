@@ -185,6 +185,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | keeps the attachment on an invoke timeout — a busy daemon, not a lost subscription (sk-0m4.121) | [`runtime.test.ts`](src/__tests__/runtime.test.ts) | K2: injected session client times out on invoke |
 | reattaches after transport loss without replaying the uncertain invocation | [`runtime.test.ts`](src/__tests__/runtime.test.ts) | K2: injected session client drops the transport |
 | is ready when the issuer JWKS is reachable, without any attached session | [`runtime.test.ts`](src/__tests__/runtime.test.ts) | K2: injected clock for the 60 s readiness cache |
+| all 1 tests in the file | [`seat-parity.test.ts`](src/__tests__/seat-parity.test.ts) | K1: seat projection, authority metadata and numeric tie breaks retain the prior literal results. |
 | all 6 tests in the file | [`seat-probes.test.ts`](src/__tests__/seat-probes.test.ts) | K2: connection counts, caller-scoped row delivery and transport faults require an injected SDK transport. |
 | all 2 tests in the file | [`status-writer-permissions.test.ts`](src/__tests__/status-writer-permissions.test.ts) | K2: injected chmod faults |
 | all 17 tests in the file | [`tiles.test.ts`](src/__tests__/tiles.test.ts) | K1: tile path parsing, MVT encode, TileJSON/style over the demo fixture; served tiles need a world export the offline gateway cannot make |
@@ -194,10 +195,9 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | prefers extra.org_id, then JWT, then fallback | [`user-api-keys.test.ts`](src/__tests__/user-api-keys.test.ts) | K1: pure organization resolver |
 | all 5 tests in the file | [`user-api-keys.test.ts`](src/__tests__/user-api-keys.test.ts) | K2: injected WorkOS fetch |
 | all 12 tests in the file | [`world-catalog.test.ts`](src/__tests__/world-catalog.test.ts) | K1: catalog parser and claim rule |
-| all 29 tests in the file | [`world-router.test.ts`](src/__tests__/world-router.test.ts) | K2: injected seat probes, attach and clock |
+| all 30 tests in the file | [`world-router.test.ts`](src/__tests__/world-router.test.ts) | K2: injected seat probes, attach and clock |
 | identity docs were generated from the current .feature files | [`docs.test.ts`](src/identity/__tests__/docs.test.ts) | K4: guide drift gate |
 | every @code tag in the identity suite names an existing file and symbol | [`docs.test.ts`](src/identity/__tests__/docs.test.ts) | K4: every scenario's code link names code that exists |
-| all 2 tests in the file | [`held-seats.test.ts`](src/identity/__tests__/held-seats.test.ts) | K1: which bindings count as a held seat (ADR-0161 D-5), as pure rows. |
 | reports a non-JSON JWT segment as a TokenError, never a bare SyntaxError | [`jwt-issuer.test.ts`](src/identity/__tests__/jwt-issuer.test.ts) | K2: a gateway sends a bearer that is not JWT-shaped to the API-key path (looksLikeJwt), so no request reaches this guard |
 | accepts only decimal unix seconds | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K1: rule space of a pure parser over what WorkOS metadata may hold |
 | counts a token as revoked when iat is before the cutoff minus the skew, or missing | [`logout-cutoff.test.ts`](src/identity/__tests__/logout-cutoff.test.ts) | K1: rule space of a pure predicate |
@@ -208,11 +208,11 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | all 11 tests in the file | [`navigation-capabilities.test.ts`](src/identity/__tests__/navigation-capabilities.test.ts) | K1: rule cases of one pure capability projection |
 | all 4 tests in the file | [`operator.test.ts`](src/identity/__tests__/operator.test.ts) | K1: rule cases of the pure roles reader; the gateway's verifier already filters roles, so a request never reaches these guards |
 | refuses the User Management issuer by name and accepts an AuthKit domain | [`refresh-auth.test.ts`](src/identity/__tests__/refresh-auth.test.ts) | K1: rule cases of the pure issuer check; its message is not visible from the command |
-| all 11 tests in the file | [`seat-claim.test.ts`](src/identity/__tests__/seat-claim.test.ts) | K2: routing decisions over injected per-world probe/claim fakes; the outside would need live worlds and a WorkOS token with a custom claim |
+| all 12 tests in the file | [`seat-claim.test.ts`](src/identity/__tests__/seat-claim.test.ts) | K2: routing decisions over injected per-world probe/claim fakes; the outside would need live worlds and a WorkOS token with a custom claim |
 | all 3 tests in the file | [`user-management-token.test.ts`](src/identity/__tests__/user-management-token.test.ts) | K2: UM-token refusals the login site's fake WorkOS never sends (no sid, Connect issuer, key rotation) |
 | is identical for an interactive AuthKit JWT and a machine-path JWT with the same iss\|sub | [`world-identity.test.ts`](src/identity/__tests__/world-identity.test.ts) | K5: pins the iss\|sub preimage SpacetimeDB hashes into the world identity |
 | differs when the same person is minted under the User Management issuer | [`world-identity.test.ts`](src/identity/__tests__/world-identity.test.ts) | K5: pins the iss\|sub preimage SpacetimeDB hashes into the world identity |
-| all 9 tests in the file | [`world-router.test.ts`](src/identity/__tests__/world-router.test.ts) | K2: the multi-world cases need injected per-world probes; the outside would need several live worlds |
+| all 7 tests in the file | [`world-router.test.ts`](src/identity/__tests__/world-router.test.ts) | K2: the multi-world cases need injected per-world probes; the outside would need several live worlds |
 
 **Open (2)**: reachable from outside; each goes once a scenario covers it.
 

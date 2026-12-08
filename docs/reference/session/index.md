@@ -11,6 +11,7 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`AUTHORITY_TOOL_READER_MANIFEST`](#export-authority_tool_reader_manifest)
 - [`ActingContextChoice`](#export-actingcontextchoice)
 - [`ActingContextError`](#export-actingcontexterror)
+- [`ActorlessSeatPorts`](#export-actorlessseatports)
 - [`AuthenticatedWorldKey`](#export-authenticatedworldkey)
 - [`BINDING_HASH_LENGTH`](#export-binding_hash_length)
 - [`CanonicalBinding`](#export-canonicalbinding)
@@ -20,6 +21,7 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`OpenSessionTimeoutError`](#export-opensessiontimeouterror)
 - [`PLAY_CONNECT_PHASE_TIMEOUT_MS`](#export-play_connect_phase_timeout_ms)
 - [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
+- [`SeatReadOptions`](#export-seatreadoptions)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
 - [`SessionBinding`](#export-sessionbinding)
 - [`SessionClosedError`](#export-sessionclosederror)
@@ -92,6 +94,16 @@ class ActingContextError extends Error {
     readonly choices: readonly ActingContextChoice[];
     constructor(code: string, choices: readonly ActingContextChoice[]);
 }
+```
+
+<a id="export-actorlessseatports"></a>
+
+### `ActorlessSeatPorts`
+
+[Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+```ts
+type ActorlessSeatPorts = ReturnType<typeof createActorlessSeatPorts>;
 ```
 
 <a id="export-authenticatedworldkey"></a>
@@ -340,6 +352,19 @@ const PLAY_CONNECT_PHASE_TIMEOUT_MS = 30000;
 const SEAT_READER_MANIFEST: ReaderManifest;
 ```
 
+<a id="export-seatreadoptions"></a>
+
+### `SeatReadOptions`
+
+[Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+```ts
+interface SeatReadOptions {
+    /** Include account navigation grants from every held character/presence. Default false. */
+    includeSelfCapabilities?: boolean;
+}
+```
+
 <a id="export-sessionauthenticationerror"></a>
 
 ### `SessionAuthenticationError`
@@ -479,7 +504,9 @@ type WorldBindingRegistry = ReturnType<typeof createWorldBindingRegistry>;
 interface WorldCredential {
     /** Explicit bearer resolved by the host; no environment or anonymous fallback. */
     token: string;
-    /** Required for a bearer without exp; an explicit earlier deadline shortens a JWT lease. */
+    /** Required without exp. Capture one stable absolute deadline per credential lease and reuse it
+     * across acquires; recomputing now()+duration intentionally opens a different channel.
+     * An explicit earlier deadline shortens a JWT lease. */
     leaseExpiresAt?: number;
 }
 ```
@@ -500,7 +527,9 @@ interface WorldLease {
     revision(): number;
     /** Synchronous projection of live caller-scoped rows; rejects after release, expiry or disconnect. */
     read<T>(project: (snapshot: SnapshotDb) => T): T;
-    /** Serializes writes for the authenticated identity/world, using this exact credential. */
+    /** Serializes writes for the authenticated identity/world, using this exact credential.
+     * A rejection after dispatch does not mean the write was not applied. Re-read authoritative
+     * state before deciding the outcome; never retry a write blindly after a lost acknowledgement. */
     mutate<T>(operation: (session: SpellkaveSession) => Promise<T>): Promise<T>;
     /** Idempotent. Invalidates this lease; other leases and in-flight writes stay pinned. */
     release(): void;
@@ -545,7 +574,7 @@ interface WorldRegistryOptions {
     maxBindings?: number;
     /** Running plus queued mutations per authenticated identity/world. Default 32. */
     maxPendingMutations?: number;
-    /** Evict after the last lease/write releases the channel. Default 60 seconds. */
+    /** Evict after the last lease/write releases the channel. Default 5 minutes. */
     idleMs?: number;
     /** Caller startup deadline. Late transports close and retain capacity until settled. Default 15 seconds. */
     openTimeoutMs?: number;
@@ -740,7 +769,7 @@ Actorless caller-scoped seat operations. No catalog routing, token resolution or
 
 ```ts
 function createActorlessSeatPorts(registry: WorldBindingRegistry): {
-    snapshot: (target: WorldTarget, credential: WorldCredential) => Promise<{
+    snapshot: (target: WorldTarget, credential: WorldCredential, options?: SeatReadOptions) => Promise<{
         binding: import("./world-binding").AuthenticatedWorldKey;
         generation: number;
         revision: number;
@@ -758,12 +787,26 @@ function createActorlessSeatPorts(registry: WorldBindingRegistry): {
             boundAtTick: number;
         }[];
         currentTick: number | undefined;
+        selfCapabilities?: {
+            expiresAtTick?: number | undefined;
+            capabilityId: string;
+            extentRef: string;
+            extentKindRef: string;
+            elevationClass: string;
+        }[] | undefined;
     }>;
-    findSeat(target: WorldTarget, credential: WorldCredential, actorId?: string): Promise<{
+    findSeat(target: WorldTarget, credential: WorldCredential, actorId?: string, options?: SeatReadOptions): Promise<{
         currentTick?: number | undefined;
         actorId: string | import("@spellkave/sdk").EntityId;
         boundAtTick: number;
         role: string;
+        selfCapabilities?: {
+            expiresAtTick?: number | undefined;
+            capabilityId: string;
+            extentRef: string;
+            extentKindRef: string;
+            elevationClass: string;
+        }[] | undefined;
     } | null>;
     heldSeats(target: WorldTarget, credential: WorldCredential): Promise<HeldWorldSeat[]>;
     claim(target: WorldTarget, credential: WorldCredential, actorId: string): Promise<void>;

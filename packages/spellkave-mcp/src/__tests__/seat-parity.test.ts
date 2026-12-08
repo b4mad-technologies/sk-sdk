@@ -1,4 +1,5 @@
-// Same typed 3.0 rows through the existing MCP projections and the session ports; no server.
+// Contract-derived 3.0 rows with literal pre-migration MCP results; no server.
+// keep-file(K1): seat projection, authority metadata and numeric tie breaks retain the prior literal results.
 import type { connect, SpellkaveSession } from "@spellkave/sdk";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import {
