@@ -14,7 +14,7 @@
  * step helpers refuse to run in a lane file without `// live-phase: final`.
  */
 
-import { SenderError } from "spacetimedb";
+import { parseReducerRefusal } from "@spellkave/sdk";
 import {
 	type ApplyManifestOptions,
 	applyManifestDelta,
@@ -31,11 +31,11 @@ import { countedStep, MAX_STEPS, requireFinalPhase } from "./steps";
 
 /**
  * The outcome of an action. `ok: false` is a server refusal only: the reducer
- * returned an error (`SenderError`), directly or as the cause of a wrapper
+ * returned a structured refusal envelope, directly or as the cause of a wrapper
  * such as `ManifestApplyError`. A refusal the action reports as data (a
  * PLAYER tool's `rejected` status) is an `ok: true` value.
  */
-export type Verdict<T> = { ok: true; value: T } | { ok: false; error: Error };
+export type Verdict<T> = { ok: true; value: T } | { ok: false; error: Error; code: string; retryable: boolean };
 
 export interface EntityChange {
 	entityId: bigint;
@@ -85,11 +85,7 @@ export function diffSnapshots(before: SceneSnapshot, after: SceneSnapshot): Scen
 
 /** True when `error`, or an error in its `cause` chain, is a reducer's own refusal. */
 export function isServerRefusal(error: unknown): boolean {
-	for (let e: unknown = error, depth = 0; e instanceof Error && depth < 8; depth++) {
-		if (e instanceof SenderError) return true;
-		e = e.cause;
-	}
-	return false;
+	return parseReducerRefusal(error) !== undefined;
 }
 
 /**
@@ -102,8 +98,9 @@ async function settle<T>(act: () => Promise<T>): Promise<Verdict<T>> {
 	try {
 		return { ok: true, value: await act() };
 	} catch (cause) {
-		if (!isServerRefusal(cause)) throw cause;
-		return { ok: false, error: cause as Error };
+		const refusal = parseReducerRefusal(cause);
+		if (refusal === undefined) throw cause;
+		return { ok: false, error: cause as Error, code: refusal.code, retryable: refusal.retryable };
 	}
 }
 

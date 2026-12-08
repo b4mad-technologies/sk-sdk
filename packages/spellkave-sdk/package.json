@@ -50,6 +50,10 @@
 		"./environment-state": {
 			"types": "./src/core/effective_environment_state.ts",
 			"default": "./src/core/effective_environment_state.ts"
+		},
+		"./testing": {
+			"types": "./src/testing.ts",
+			"default": "./src/testing.ts"
 		}
 	},
 	"files": [

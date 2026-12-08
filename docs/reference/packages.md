@@ -86,7 +86,7 @@ flowchart BT
 | `@spellkave/cli` | `.` |
 | `@spellkave/cli-plugin` | `.` |
 | `@spellkave/player-mcp` | `.`, `./identity` |
-| `@spellkave/sdk` | `.`, `./readers`, `./schema-surface`, `./replay`, `./actor-control`, `./profiles`, `./node`, `./world-events`, `./place-frame`, `./place-frame-geo`, `./environment-state` |
+| `@spellkave/sdk` | `.`, `./readers`, `./schema-surface`, `./replay`, `./actor-control`, `./profiles`, `./node`, `./world-events`, `./place-frame`, `./place-frame-geo`, `./environment-state`, `./testing` |
 | `@spellkave/session` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./player` |
 | `@spellkave/test-lab` | `.`, `./environment-ownership-fixture`, `./seal-break-evidence`, `./seal-break-fixture`, `./lanes`, `./live`, `./sql-snapshot` |
 | `@spellkave/tool-authoring` | `.`, `./browser`, `./node`, `./node/authoring` |

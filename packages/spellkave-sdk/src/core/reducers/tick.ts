@@ -1,3 +1,4 @@
+import { rethrowReducerRefusal } from "../../provenance";
 import type { SpellkaveSession } from "../../connection";
 
 export async function pauseWorldTicks(session: SpellkaveSession): Promise<void> {
@@ -5,7 +6,7 @@ export async function pauseWorldTicks(session: SpellkaveSession): Promise<void> 
 		session.conn.reducers as unknown as {
 			pauseTick(args: Record<string, never>): Promise<void>;
 		}
-	).pauseTick({});
+	).pauseTick({}).catch(rethrowReducerRefusal);
 }
 
 // Advances one world clock tick at a logical scene boundary.
@@ -20,7 +21,7 @@ export async function advanceScene(session: SpellkaveSession): Promise<void> {
 		session.conn.reducers as unknown as {
 			manualTick(args: Record<string, never>): Promise<void>;
 		}
-	).manualTick({});
+	).manualTick({}).catch(rethrowReducerRefusal);
 }
 
 export async function advanceScenes(session: SpellkaveSession, ticks: number): Promise<void> {
@@ -31,7 +32,7 @@ export async function advanceScenes(session: SpellkaveSession, ticks: number): P
 		session.conn.reducers as unknown as {
 			manualTicks(args: { ticks: number }): Promise<void>;
 		}
-	).manualTicks({ ticks });
+	).manualTicks({ ticks }).catch(rethrowReducerRefusal);
 }
 
 export async function advanceTurns(
@@ -46,7 +47,7 @@ export async function advanceTurns(
 		session.conn.reducers as unknown as {
 			rAdvanceTurns(args: { sessionId: bigint; count: number }): Promise<void>;
 		}
-	).rAdvanceTurns({ sessionId, count });
+	).rAdvanceTurns({ sessionId, count }).catch(rethrowReducerRefusal);
 }
 
 export async function setDebugRngSeed(
@@ -61,5 +62,5 @@ export async function setDebugRngSeed(
 			"debugSetRngSeed reducer is unavailable; publish the module with --features test-rng-seed",
 		);
 	}
-	await reducers.debugSetRngSeed({ seed: seed === null ? undefined : BigInt(seed) });
+	await reducers.debugSetRngSeed({ seed: seed === null ? undefined : BigInt(seed) }).catch(rethrowReducerRefusal);
 }

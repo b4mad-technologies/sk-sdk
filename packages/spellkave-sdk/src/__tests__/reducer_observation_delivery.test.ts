@@ -1,5 +1,6 @@
 // keep-file(K2): control reducer and cache delivery independently to prove wakeups and cleanup without clock races.
-import { DisconnectedError, InternalError, SenderError, UnknownCallResultError } from "spacetimedb";
+import { refusalError } from "../testing";
+import { DisconnectedError, InternalError, UnknownCallResultError } from "spacetimedb";
 import { afterEach, expect, it, vi } from "vitest";
 import { observeReducerAttempt } from "../provenance";
 import type { SnapshotDb } from "../replay";
@@ -283,7 +284,7 @@ it("retains the exact refusal code when failure provenance arrives before the ca
 });
 
 it.each([
-	[new SenderError("the reducer refused"), "rejected"],
+	[refusalError("REDUCER-ERROR-001"), "rejected"],
 	[new InternalError("the reducer failed"), "rejected"],
 	[new UnknownCallResultError(), "unobservable"],
 	[new Error("WebSocket closed while suspended"), "unobservable"],
@@ -301,7 +302,11 @@ it.each([
 		pollMs: 5,
 	});
 	expect(result.status).toBe(status);
-	expect(result).not.toHaveProperty("refusal_code");
+	if (error === undefined || status !== "rejected" || error instanceof InternalError) {
+		expect(result).not.toHaveProperty("refusal_code");
+	} else {
+		expect(result).toMatchObject({ refusal_code: "REDUCER-ERROR-001", reason: "REDUCER-ERROR-001", retryable: false });
+	}
 });
 
 
