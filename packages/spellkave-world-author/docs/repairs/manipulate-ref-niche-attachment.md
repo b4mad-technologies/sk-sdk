@@ -4,12 +4,13 @@
 Phandelver bundle and its walkthrough, deleted 2026-08-14 — recoverable only
 via `git log`/`git show`, see `archive/README.md`; the rules still hold.)
 
-**Gotcha — an item-scoped niche on the default `place` provider needs its
+**Gotcha — an item-scoped niche on the explicit `place` provider needs its
 own `spatial_niche_attachment`** (`niche_id` = the item's own
 `niche_definitions` row, predicate `target.has_niche(...)`, no
 `on_consume_consequence_id` link — RH7's `study_journal` shape). A
-`niche_definitions` row with an empty `provider` resolves to `place`, and
-`r_manipulate` then requires an attachment binding the niche at the hosting
+`niche_definitions` row must set `provider = "place"` explicitly; an empty
+provider refuses epoch-3 manifest apply (`MF-VAL-392`). For `place`,
+`r_manipulate` requires an attachment binding the niche at the hosting
 node — the SAME per-niche opt-in as `srd/niche/strikeable_target` and CC2's
 custom-capability niches. Without it the act rejects
 `r_manipulate: no authored affordance_template selected action_definition '…'
