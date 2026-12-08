@@ -12623,6 +12623,19 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 			"ann",
 		);
 		expect((ann.details as VerbResult).ok).toBe(true);
+		// A valid H3 cell of another resolution is not a resolution-10 datum.
+		await expect(
+			annotatePlaceToolDef.run(
+				contextWith({ workspace }),
+				{
+					bundle: "tb",
+					target_kind: "place_graph",
+					target_ref: "tb/g",
+					h3_origin_res10: "631049724520936959",
+				},
+				"ann-res12",
+			),
+		).rejects.toThrow(/resolution 12, not 10/);
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
 		expect(tableRows(manifest, "map_layers")[0]).toMatchObject({
 			place_graph_id: "tb/g",

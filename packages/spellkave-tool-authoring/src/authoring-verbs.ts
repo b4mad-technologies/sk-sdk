@@ -234,12 +234,15 @@ async function resolveH3CellFamily(
 	const raw = String(cellRes10).trim();
 	if (raw === "" || raw === "0") return null;
 	try {
-		const { cellToParent, isValidCell } = await import("h3-js");
+		const { cellToParent, getResolution, isValidCell } = await import("h3-js");
 		const hex = /^\d+$/.test(raw)
 			? BigInt(raw).toString(16)
 			: raw.replace(/^0x/i, "").toLowerCase();
 		if (!isValidCell(hex)) {
 			throw new Error(`invalid H3 cell '${raw}'`);
+		}
+		if (getResolution(hex) !== 10) {
+			throw new Error(`H3 cell '${raw}' has resolution ${getResolution(hex)}, not 10`);
 		}
 		const toDec = (h: string) => BigInt(`0x${h}`).toString();
 		return {
@@ -685,8 +688,11 @@ function lookupForAugment(target: AuthorTarget, kind: string): Record<string, un
 	if (!OPTIONAL_AUGMENT_KINDS.has(kind)) return target.lookup(kind) as Record<string, unknown>[];
 	try {
 		return target.lookup(kind) as Record<string, unknown>[];
-	} catch {
-		return [];
+	} catch (err) {
+		// Only a connection that does not carry the table at all (an older or
+		// narrowed reader set) skips the kind; any other read failure surfaces.
+		if (err instanceof Error && err.message.includes("has no live accessor")) return [];
+		throw err;
 	}
 }
 
