@@ -1,0 +1,15 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"exactOptionalPropertyTypes": false
+	},
+	"include": [
+		"scripts/**/*",
+		"packages/*/scripts/**/*",
+		"packages/*/vitest*.config.ts",
+		"packages/spellkave-sdk/test/**/*"
+	]
+}
