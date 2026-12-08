@@ -25,12 +25,13 @@ function productionSources(directory: string): string[] {
 	});
 }
 
+// Both import regexes always capture a specifier in group 1.
 function importSpecifiers(source: string): string[] {
 	const staticImports = [
 		...source.matchAll(/\b(?:import|export)\s+(?:[^"'();]*?\s+from\s+)?["']([^"']+)["']/g),
-	].map((match) => match[1]);
+	].map((match) => match[1]!);
 	const dynamicImports = [...source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)].map(
-		(match) => match[1],
+		(match) => match[1]!,
 	);
 	return [...staticImports, ...dynamicImports];
 }

@@ -1,9 +1,10 @@
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
 // sk-jay0.1.47 (run 3): a prompt-bound answer through spellkave_communicate
 // carries the next open prompt row on its receipt, waited for inside what is
 // left of the reply window, so a creation choice costs one call instead of
 // communicate + manipulation_context(wait_for_prompt_ms). Same fake clock and
 // fake cache notification as manipulation-context-wait.test.ts.
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import type { ReplyWindowClock } from "../reply-window";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -18,18 +19,18 @@ const ANSWERED = {
 	responseActionIds: ["dm/creation/input/name"],
 	openedAtTick: 2n,
 	consumed: false,
-};
+} satisfies FixtureRow<"manipulation_prompt">;
 const NEXT = {
 	...ANSWERED,
 	promptFactId: "prompt:1:102",
 	occurrenceId: 102n,
 	promptDefId: "dm/creation/class",
-};
+} satisfies FixtureRow<"manipulation_prompt">;
 
-function snapshot(prompts: (typeof ANSWERED)[]) {
-	return snapshotDbFromFixture({
+function snapshot(prompts: FixtureRow<"manipulation_prompt">[]) {
+	return snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 1n }],
 		entity: [
 			{ entityId: 1n, name: "Actor" },
@@ -77,7 +78,7 @@ function snapshot(prompts: (typeof ANSWERED)[]) {
 		],
 		public_metadata_attachment: [
 			{
-				rowId: 1n,
+				key: "1",
 				namespace: "ui.affordance_input",
 				targetKind: "affordance_template",
 				targetRef: "dm/creation/input/name/template",
@@ -91,7 +92,7 @@ function snapshot(prompts: (typeof ANSWERED)[]) {
 	});
 }
 
-function harness(options: { prompts?: (typeof ANSWERED)[] } = {}) {
+function harness(options: { prompts?: FixtureRow<"manipulation_prompt">[] } = {}) {
 	let now = 0;
 	let db = snapshot(options.prompts ?? [ANSWERED]);
 	const timers = new Set<{ at: number; callback: () => void }>();
@@ -153,7 +154,7 @@ function harness(options: { prompts?: (typeof ANSWERED)[] } = {}) {
 			};
 			notifyAll();
 		},
-		deliverPrompts(prompts: (typeof ANSWERED)[]) {
+		deliverPrompts(prompts: FixtureRow<"manipulation_prompt">[]) {
 			db = snapshot(prompts);
 			notifyAll();
 		},

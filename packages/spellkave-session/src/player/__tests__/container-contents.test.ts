@@ -1,4 +1,5 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/sdk/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
@@ -10,7 +11,7 @@ it.each([
 	"truncated",
 ] as const)("scene detail preserves %s contents and nested admission", async (status) => {
 	const disclosed = status === "available" || status === "truncated";
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -27,7 +28,7 @@ it.each([
 			},
 		],
 		place_graph_definition: [{ placeGraphId: "test", description: "" }],
-		entity: [1, 2, 3, 4].map((id) => ({
+		entity: [1, 2, 3, 4].map((id): FixtureRow<"entity"> => ({
 			entityId: BigInt(id),
 			entityDefId: "test/item",
 			name: `Object ${id}`,
@@ -57,7 +58,7 @@ it.each([
 								},
 							]
 						: [],
-				}),
+				} satisfies RowFixtureTables),
 	});
 	const tools = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
 	const root = (await tools.sceneDetail.execute("root", { target_ref: "entity:2" })).details as {

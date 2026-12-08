@@ -45,6 +45,7 @@ jobs:
         run: |
           base=$(git merge-base "$HEAD_SHA" "$BASE_SHA")
           pnpm --filter @spellkave/tool-contracts run check-compat --base-commit "$base"
+      - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
       - run: pnpm -r run test:browser-gate

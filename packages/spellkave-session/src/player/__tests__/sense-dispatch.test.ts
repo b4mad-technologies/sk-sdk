@@ -1,4 +1,5 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -10,9 +11,9 @@ describe("PLAYER direct sensing", () => {
 			provenance: { selected_template_ids: ["demo/look", "demo/look/outcome"] },
 		}));
 		const map = createPlayerFacingToolMap({
-			db: snapshotDbFromFixture({
+			db: snapshotDbFromRows({
 				entity_tag: [],
-				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				entity: [{ entityId: 1n, name: "Observer" }],
 				actor_spatial_location: [{ entityId: 1n, placeNodeId: "inn/bar" }],
 				spatial_niche_attachment: [{ nicheId: "place:inn/bar", placeNodeId: "inn/bar" }],
@@ -29,7 +30,7 @@ describe("PLAYER direct sensing", () => {
 					{
 						outcomeTemplateId: "demo/look/outcome",
 						senseQueryKind: "look",
-						senseVisibility: "Local",
+						senseVisibility: { tag: "Local" },
 						displayName: "Look Around",
 					},
 				],

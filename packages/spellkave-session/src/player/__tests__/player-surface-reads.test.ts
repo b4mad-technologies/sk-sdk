@@ -1,4 +1,5 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools.ts";
 
@@ -7,8 +8,8 @@ import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools.t
 // (kept only for scene_detail), so a corpse and a threat read identically.
 // The listing now carries each actor's condition ids compactly.
 // ---------------------------------------------------------------------------
-const sceneDb = snapshotDbFromFixture({
-	entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+const sceneDb = snapshotDbFromRows({
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 20n }],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "cellar" }],
 	actor_spatial_location: [
@@ -42,7 +43,7 @@ const sceneDb = snapshotDbFromFixture({
 			conditionDefinitionId: "srd/condition/dead",
 			appliedAtTick: 16n,
 			expiresAtTick: undefined,
-			stackCount: 1n,
+			stackCount: 1,
 			bundleId: "srd",
 			sourceId: "actor_ref:entity:2",
 		},
@@ -52,7 +53,7 @@ const sceneDb = snapshotDbFromFixture({
 			conditionDefinitionId: "srd/condition/incapacitated",
 			appliedAtTick: 16n,
 			expiresAtTick: undefined,
-			stackCount: 1n,
+			stackCount: 1,
 			bundleId: "srd",
 			sourceId: "actor_ref:entity:2",
 		},
@@ -124,8 +125,8 @@ describe("scene_detail addresses a target by typed id (sk-jay0.1.46)", () => {
 // player could not tell who they were without a second self_states call. The
 // tool now re-surfaces a COMPACT identity (tag + prefix, no verbose prose).
 // ---------------------------------------------------------------------------
-const selfDb = snapshotDbFromFixture({
-	entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+const selfDb = snapshotDbFromRows({
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 5n }],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
 	actor_spatial_location: [
@@ -144,14 +145,14 @@ const selfDb = snapshotDbFromFixture({
 	],
 	entity_definition_tag: [
 		{
-			rowId: 1n,
+			key: "1",
 			entityDefId: "srd/hero",
 			tag: "srd.species.human",
 			bundleId: "srd",
 			source: "test",
 		},
 		{
-			rowId: 2n,
+			key: "2",
 			entityDefId: "srd/hero",
 			tag: "srd.class.fighter",
 			bundleId: "srd",
@@ -160,7 +161,7 @@ const selfDb = snapshotDbFromFixture({
 		// Extra facets so the hero has more than the old 4-item bound and species
 		// sorts LAST alphabetically — the exact live shape that dropped species.
 		{
-			rowId: 4n,
+			key: "4",
 			entityDefId: "srd/hero",
 			tag: "srd.communication.vocal",
 			bundleId: "srd",
@@ -168,7 +169,7 @@ const selfDb = snapshotDbFromFixture({
 		},
 		{ key: "k5", entityDefId: "srd/hero", tag: "srd.creature", bundleId: "srd", source: "test" },
 		{
-			rowId: 6n,
+			key: "6",
 			entityDefId: "srd/hero",
 			tag: "srd.language.common",
 			bundleId: "srd",
@@ -176,7 +177,7 @@ const selfDb = snapshotDbFromFixture({
 		},
 		// A companion's own tag — must never leak into the hero's identity.
 		{
-			rowId: 3n,
+			key: "3",
 			entityDefId: "srd/companion",
 			tag: "srd.species.elf",
 			bundleId: "srd",
@@ -193,7 +194,7 @@ const selfDb = snapshotDbFromFixture({
 	],
 	owned_object_state: [
 		{
-			rowId: 1n,
+			key: "1",
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/hp",
@@ -207,7 +208,7 @@ const selfDb = snapshotDbFromFixture({
 	resource_definition_tag: [{ resourceDefinitionId: "srd/hp", tag: "core" }],
 	public_metadata_attachment: [
 		{
-			rowId: 1n,
+			key: "1",
 			targetKind: "resource_definition",
 			targetRef: "srd/hp",
 			namespace: "ui.self_summary",

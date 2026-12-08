@@ -1,11 +1,13 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromFixture } from "@spellkave/sdk/replay";
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
 it("carries authored detail through the inventory handle contract", async () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [],
 		public_metadata_attachment: [
@@ -30,16 +32,20 @@ it("carries authored detail through the inventory handle contract", async () => 
 		],
 		entity_definition: [{ entityDefId: "test/blade", description: "A carefully balanced blade." }],
 		resource_definition: [{ resourceDefinitionId: "test/quality", displayName: "Craftsmanship" }],
+	});
+	// legacy or malformed shape on purpose: scalar DSL value; fixed separately in sk-jay0.7.405.73.17.
+	Object.assign(db, snapshotDbFromFixture({
 		owned_object_state: [
 			{ targetKind: "entity", targetId: "2", stateId: "test/quality", value: "Fine" },
 		],
-	});
+	}));
 	const map = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
 	const inventory = (await map.inventory.execute("inventory", {})) as {
 		details: { items: { handle: string; rev: string }[] };
 	};
 	const item = inventory.details.items[0];
 	expect(item).toBeDefined();
+	if (!item) throw new Error("expected inventory item");
 	const result = await map.itemDetail.execute("detail", { handle: item.handle, rev: item.rev });
 	expect(result).toMatchObject({
 		details: {
@@ -61,9 +67,9 @@ it("carries authored detail through the inventory handle contract", async () => 
 });
 
 it("item_detail addresses a carried item by typed id and returns its handle and rev (sk-jay0.1.46)", async () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [],
 		public_metadata_attachment: [],
