@@ -2347,8 +2347,8 @@ interface LocationOutgoingEdge {
      * the departure (world epoch 3): the source graph's authored side bearing
      * for `from_anchor_side` when registered, else the bearing between the two
      * resolved positions on one map. Larger `pos_y` is further south on an
-     * unrotated graph. `null` for coincident points, different substrates or
-     * datums, or rows the caller cannot see.
+     * unrotated graph. `null` for coincident points, different substrates,
+     * invalid geographic datums, or rows the caller cannot see.
      */
     direction: CompassLabel | null;
     /**
