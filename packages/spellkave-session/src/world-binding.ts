@@ -18,7 +18,7 @@ export function requireSessionCredential(token: string | undefined): string {
 }
 
 /** Expiry is a bound, not authentication. The world still verifies the bearer at handshake. */
-export function credentialDeadline(token: string, leaseExpiresAt?: number, now = Date.now()): number {
+export function credentialExpiry(token: string): number | undefined {
 	requireSessionCredential(token);
 	let expiry: number | undefined;
 	const parts = token.split(".");
@@ -30,17 +30,31 @@ export function credentialDeadline(token: string, leaseExpiresAt?: number, now =
 				if (typeof claims.exp !== "number" || !Number.isFinite(claims.exp)) throw new Error();
 				expiry = claims.exp * 1000;
 			}
-		} catch { throw new SessionAuthenticationError("Credential expiry is invalid"); }
+		} catch {
+			throw new SessionAuthenticationError("Credential expiry is invalid");
+		}
 	}
+	return expiry;
+}
+
+export function credentialDeadline(token: string, leaseExpiresAt?: number, now = Date.now()): number {
+	const expiry = credentialExpiry(token);
 	if (leaseExpiresAt !== undefined && (!Number.isFinite(leaseExpiresAt) || leaseExpiresAt <= now))
 		throw new SessionAuthenticationError("Credential lease is expired or invalid");
 	const deadline = Math.min(expiry ?? Infinity, leaseExpiresAt ?? Infinity);
-	if (!Number.isFinite(deadline) || deadline <= now) throw new SessionAuthenticationError("Credential needs a future exp or an explicit host lease deadline");
+	if (!Number.isFinite(deadline) || deadline <= now) {
+		throw new SessionAuthenticationError("Credential needs a future exp or an explicit host lease deadline");
+	}
 	return deadline;
 }
 
-export interface WorldTarget { readonly url: string; readonly db: string }
-export interface AuthenticatedWorldKey extends WorldTarget { readonly identity: string }
+export interface WorldTarget {
+	readonly url: string;
+	readonly db: string;
+}
+export interface AuthenticatedWorldKey extends WorldTarget {
+	readonly identity: string;
+}
 export interface WorldBindingDeps {
 	token?: string;
 	/** Epoch milliseconds. May shorten a JWT exp; mandatory for a bearer without exp. */
@@ -101,16 +115,16 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 	let revision = 0;
 	let preparing: Promise<void> | undefined;
 	let timer: ReturnType<typeof setTimeout>;
-	function close(error?: Error): void {
+	function close(error?: Error, notify = false): void {
 		if (lifetime.signal.aborted) return;
 		lifetime.abort(new SessionClosedError());
 		clearTimeout(timer);
 		listeners.clear();
 		session?.disconnect();
-		deps.onDisconnect?.(error);
+		if (notify) deps.onDisconnect?.(error);
 	}
 	function assertOpen(): void {
-		if (Date.now() >= expiresAt) close();
+		if (Date.now() >= expiresAt) close(new SessionClosedError("Credential expired; reconnect required"), true);
 		if (lifetime.signal.aborted) throw new SessionClosedError();
 	}
 	async function run<T>(work: () => Promise<T>): Promise<T> {
@@ -128,11 +142,13 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 			assertOpen();
 			if (startedGeneration !== generation) throw new SessionClosedError("World generation changed");
 			return result;
-		} finally { lifetime.signal.removeEventListener("abort", onAbort); }
+		} finally {
+			lifetime.signal.removeEventListener("abort", onAbort);
+		}
 	}
 	function armExpiry(): void {
 		timer = setTimeout(() => {
-			if (Date.now() >= expiresAt) close();
+			if (Date.now() >= expiresAt) close(new SessionClosedError("Credential expired; reconnect required"), true);
 			else armExpiry(); // Node timers cannot represent more than 2^31-1 ms.
 		}, Math.min(expiresAt - Date.now(), 2_147_483_647));
 		timer.unref?.();
@@ -150,10 +166,12 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 			...(readerManifests === undefined ? {} : { readerManifests }),
 			...(deps.onDiagnostic === undefined ? {} : { onDiagnostic: deps.onDiagnostic }),
 		}, {
-			onError: (error) => { if (attempt === generation) deps.onError?.(error); },
+			onError: (error) => {
+				if (attempt === generation) deps.onError?.(error);
+			},
 			onDisconnect: (error) => {
 				if (attempt !== generation || lifetime.signal.aborted) return;
-				close(error);
+				close(error, true);
 			},
 			onUpdate: (table) => {
 				if (attempt !== generation || lifetime.signal.aborted) return;
@@ -175,26 +193,52 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 		identity = authenticated;
 		deps.onReady?.(Date.now() - started);
 	}
-	try { await open(actor, deps.readerManifests); }
-	catch (error) { close(); throw error; }
+	try {
+		await open(actor, deps.readerManifests);
+	} catch (error) {
+		close();
+		throw error;
+	}
 	const binding = Object.freeze({ url: canonical.url, db: canonical.db, identity: identity! });
 	return {
 		binding, key: JSON.stringify([binding.url, binding.db, binding.identity]), expiresAt,
 		get generation() { return generation; },
-		get session() { assertOpen(); if (!session) throw new SessionClosedError("World is rebuilding"); return session; },
+		get session() {
+			assertOpen();
+			if (!session) throw new SessionClosedError("World is rebuilding");
+			return session;
+		},
 		signal: lifetime.signal, assertOpen, run, close,
-		snapshot() { assertOpen(); if (!session) throw new SessionClosedError("World is rebuilding"); return snapshotDb(session); },
-		onUpdate(listener) { assertOpen(); listeners.add(listener); return () => { listeners.delete(listener); }; },
+		snapshot() {
+			assertOpen();
+			if (!session) throw new SessionClosedError("World is rebuilding");
+			return snapshotDb(session);
+		},
+		onUpdate(listener) {
+			assertOpen();
+			listeners.add(listener);
+			return () => { listeners.delete(listener); };
+		},
 		revision: () => revision,
 		replaceReaderManifests: (manifests) => run(() => session!.replaceReaderManifests(manifests)),
 		async prepareActor(actorId, manifests) {
 			assertOpen();
 			if (!actorId.trim()) throw new Error("A controlled actor is required");
 			if (actor && actor !== actorId) throw new Error("World binding already belongs to another actor context");
-			if (actor === actorId) { if (preparing) await preparing; return; }
+			if (actor === actorId) {
+				if (preparing) await preparing;
+				return;
+			}
 			actor = actorId;
 			preparing = open(actorId, [...(deps.readerManifests ?? []), ...manifests]);
-			try { await preparing; } catch (error) { close(); throw error; } finally { preparing = undefined; }
+			try {
+				await preparing;
+			} catch (error) {
+				close();
+				throw error;
+			} finally {
+				preparing = undefined;
+			}
 		},
 	};
 }

@@ -246,19 +246,41 @@ export async function openSession(
 		readerManifests: deps.authorityTools
 			? [...(deps.readerManifests ?? [defaultReaderManifest()]), AUTHORITY_TOOL_READER_MANIFEST]
 			: deps.readerManifests,
-		onDiagnostic: deps.onDiagnostic, onError: deps.onError, onDisconnect: deps.onDisconnect,
-		onUpdate: deps.onUpdate, readyTimeoutMs: deps.readyTimeoutMs,
+		onDiagnostic: deps.onDiagnostic,
+		onError: deps.onError,
+		onDisconnect: deps.onDisconnect,
+		onUpdate: deps.onUpdate,
+		readyTimeoutMs: deps.readyTimeoutMs,
 		onReady: (elapsed) => deps.onPhase?.("ready", elapsed),
 	});
 	try {
 		const actor = await attachActorContext(world, binding.actorId, deps);
-		return { ...actor, binding, get session() { return world.session; } }; // Preserve the existing host routing hint; world.binding is authoritative.
-	} catch (error) { world.close(); throw error; }
+		// Preserve the existing host routing hint; world.binding is authoritative.
+		return {
+			...actor,
+			binding,
+			get session() { return world.session; },
+		};
+	} catch (error) {
+		world.close();
+		throw error;
+	}
 }
 
+const SYNC_ACTOR_METHODS = new Set<PropertyKey>([
+	"actorSnapshot", "locationSnapshot", "adjacentMoves", "suggestNextAction",
+]);
+
 /** Attach one controlled actor on this credential's connection; no seat is needed to open the world. */
-export async function attachActorContext(world: WorldBinding, actorId: string,
-	deps: Pick<OpenSessionDeps, "setup" | "setupTimeoutMs" | "resolveTimeoutMs" | "factualContextTimeoutMs" | "actorClientOptions" | "onPhase" | "authorityTools" | "readerManifests"> = {},
+type ActorContextDeps = Pick<OpenSessionDeps,
+	"setup" | "setupTimeoutMs" | "resolveTimeoutMs" | "factualContextTimeoutMs" |
+	"actorClientOptions" | "onPhase" | "authorityTools" | "readerManifests"
+>;
+
+export async function attachActorContext(
+	world: WorldBinding,
+	actorId: string,
+	deps: ActorContextDeps = {},
 ): Promise<LiveSession> {
 	const manifests = deps.authorityTools
 		? [...(deps.readerManifests ?? [defaultReaderManifest()]), AUTHORITY_TOOL_READER_MANIFEST]
@@ -268,7 +290,9 @@ export async function attachActorContext(world: WorldBinding, actorId: string,
 	const binding: SessionBinding = { ...world.binding, actorId };
 	const listeners = new Set<(table?: string) => void>();
 	const abortWaits = new Set<(err: Error) => void>();
-	const unsubscribe = world.onUpdate((table) => { for (const listener of listeners) listener(table); });
+	const unsubscribe = world.onUpdate((table) => {
+		for (const listener of listeners) listener(table);
+	});
 	world.signal.addEventListener("abort", () => {
 		for (const reject of abortWaits) reject(new SessionClosedError());
 		listeners.clear();
@@ -284,15 +308,24 @@ export async function attachActorContext(world: WorldBinding, actorId: string,
 					return value;
 				}
 				if (prop === "withDriverToken") {
-					return (...args: unknown[]) => { world.assertOpen(); return wrapActorClient(Reflect.apply(value, target, args)); };
+					return (...args: unknown[]) => {
+						world.assertOpen();
+						return wrapActorClient(Reflect.apply(value, target, args));
+					};
 				}
 				return function (this: unknown, ...args: unknown[]) {
 					try {
 						world.assertOpen();
-						const result = Reflect.apply(value, this === receiver ? target : this, args);
-						const pending = result as PromiseLike<unknown> | undefined;
-						return pending && typeof pending.then === "function" ? world.run(() => Promise.resolve(pending)) : result;
-					} catch (error) { return Promise.reject(error); }
+					} catch (error) {
+						if (SYNC_ACTOR_METHODS.has(prop)) throw error;
+						return Promise.reject(error);
+					}
+					// Preserve synchronous results and throws; only returned promises are wrapped.
+					const result = Reflect.apply(value, this === receiver ? target : this, args);
+					const pending = result as PromiseLike<unknown> | undefined;
+					return pending && typeof pending.then === "function"
+						? world.run(() => Promise.resolve(pending))
+						: result;
 				};
 			},
 		});

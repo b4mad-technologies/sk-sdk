@@ -2939,7 +2939,7 @@ async function runPlayerTool(
 	const client = await attachSessionDaemon(binding, {
 		ensureDaemonFn,
 		token: validateLocalCredential(token),
-		leaseExpiresAt: localCredentialLeaseDeadline(),
+		leaseExpiresAt: localCredentialLeaseDeadline(token),
 		command: sessionDaemonCommand(),
 	});
 	// Successful use of an EXPLICITLY named `--profile` becomes the new
@@ -3195,7 +3195,7 @@ async function runEventsCommand(
 	const client = await attachSessionDaemon(binding, {
 		ensureDaemonFn,
 		token: validateLocalCredential(token),
-		leaseExpiresAt: localCredentialLeaseDeadline(),
+		leaseExpiresAt: localCredentialLeaseDeadline(token),
 		command: sessionDaemonCommand(),
 	});
 	if (profile !== undefined && profile.source === "flag") {

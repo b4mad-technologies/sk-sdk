@@ -93,6 +93,19 @@ describe("authenticated world lifecycle without an actor", () => {
 		expect(h.opened[0]!.disconnect).toHaveBeenCalledOnce();
 	});
 
+	it("keeps owner close distinct from transport loss and expiry", async () => {
+		const h = transport();
+		const lost = vi.fn();
+		const world = await openWorldBinding(target, {
+			token: "test", leaseExpiresAt: Date.now() + 1000,
+			connectFn: h.connectFn, onDisconnect: lost,
+		});
+		world.close();
+		h.callbacks[0]!.onDisconnect(undefined);
+		expect(lost).not.toHaveBeenCalled();
+		expect(world.signal.aborted).toBe(true);
+	});
+
 	it("disconnects on ready rejection or world loss and refuses reads of the old cache", async () => {
 		const failed = transport([alice], Promise.reject(new Error("subscription refused")));
 		await expect(openWorldBinding(target, { token: "test", leaseExpiresAt: Date.now()+1000, connectFn: failed.connectFn })).rejects.toThrow("subscription refused");

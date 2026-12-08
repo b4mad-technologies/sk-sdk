@@ -458,6 +458,20 @@ describe("openSession — ready/affordance-cache timeouts and onPhase (sk-jay0.6
 });
 
 describe("openSession — in-flight calls on closed session (sk-jay0.6.15.56.16.12.3)", () => {
+	it("preserves synchronous results and throws while refusing closed sync reads synchronously", async () => {
+		const methods = fakeActorClient as Record<string, unknown>;
+		methods.actorSnapshot = vi.fn(() => "snapshot");
+		methods.locationSnapshot = vi.fn(() => { throw new Error("sync failure"); });
+		methods.move = vi.fn(() => { throw new Error("sync dispatch failure"); });
+		const live = await openSession(binding, {});
+		expect(live.actorClient.actorSnapshot()).toBe("snapshot");
+		expect(() => live.actorClient.locationSnapshot()).toThrow("sync failure");
+		expect(() => live.actorClient.move("edge")).toThrow("sync dispatch failure");
+		live.close();
+		expect(() => live.actorClient.actorSnapshot()).toThrow(SessionClosedError);
+		await expect(live.actorClient.move("edge")).rejects.toThrow(SessionClosedError);
+	});
+
 	it("rejects in-flight actorClient calls when the session is closed", async () => {
 		let callSettled = false;
 		(fakeActorClient as Record<string, unknown>).move = vi.fn(

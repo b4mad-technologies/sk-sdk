@@ -28,7 +28,7 @@ import {
 	resolveSpacetimeLoginToken,
 } from "@spellkave/sdk/node";
 import type { SessionBinding } from "@spellkave/session";
-import { attachSessionDaemon, localCredentialLeaseDeadline, type SessionDaemonClient } from "@spellkave/session/node";
+import { attachLocalSessionDaemon, type SessionDaemonClient } from "@spellkave/session/node";
 import {
 	createSessionToolHandler,
 	type PlayerSessionClient,
@@ -334,13 +334,12 @@ export async function createLocalPlayerMcp(
 	options: CreateLocalPlayerMcpOptions = {},
 ): Promise<LocalPlayerMcp> {
 	const resolved = resolveLocalPlayerBinding(options);
-	const attach =
-		options.attach ??
-		(async (binding: SessionBinding, token: string) =>
-			adaptDaemonClient(
-				await attachSessionDaemon(binding, { token, leaseExpiresAt: localCredentialLeaseDeadline(), command: localSessionDaemonCommand() }),
-			));
-	const client = await attach(resolved.binding, resolved.token);
+	const client = options.attach
+		? await options.attach(resolved.binding, resolved.token)
+		: adaptDaemonClient(await attachLocalSessionDaemon(
+			() => resolveLocalPlayerBinding(options),
+			{ command: localSessionDaemonCommand() },
+		));
 	const env = options.env ?? process.env;
 	const ghRepo = env[LOCAL_FEEDBACK_GH_REPO_ENV]?.trim();
 	const jsonlSink = createLocalFeedbackSink(resolved.worktreeRoot);
