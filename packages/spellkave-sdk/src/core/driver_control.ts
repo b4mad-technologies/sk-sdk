@@ -47,6 +47,7 @@ export type ControlReducerPort = Pick<
 	| "rTakeNpcControl"
 	| "rReturnNpcControl"
 	| "rPrepareSteeredActor"
+	| "rReleaseActor"
 	| "rMove"
 	| "rManipulate"
 	| "rSense"

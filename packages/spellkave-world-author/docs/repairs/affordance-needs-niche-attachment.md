@@ -5,20 +5,14 @@ Granting a capability via `actor_capabilities` does not, by itself, make an
 affordance derivable. The `capability:<id>` prefix some `niche_id` values use
 is a naming convention; nothing in the kernel matches on the `"capability:"`
 string. What decides admission is the niche's `niche_definitions.provider`,
-which resolves to a `niche_provider_definition` row whose flags both the
-perceive side and the act side read
-(the world API;
-act-side branch in the world API,
-the `resolve_niche_provider_flags` call before the attachment lookup).
+which names a closed kernel type shared by perception and act admission.
+Epoch 3 has three fixed providers; there is no provider-definition table.
+Every niche must explicitly name one. An empty or unknown provider refuses
+manifest apply with `MF-VAL-392`.
 
-The three seeded providers:
-
-- **`place`** (also what an empty `provider`, or a niche with no
-  `niche_definitions` row, falls back to) — the niche exists only where a
+- **`place`** — the niche exists only where a
   `spatial_niche_attachment` binds it to the node the perceiving actor
-  occupies. This is where the original symptom comes from: no attachment at
-  the actor's node, no affordance, and the act fails with
-  `r_manipulate: precondition failed (element=attachment_presence): no spatial_niche_attachment for niche '…'`.
+  occupies. Without an attachment there, the affordance is unavailable.
   The `self_eligible = true` flag does not change this.
 - **`entity`** — a candidate entity affords the niche through its own
   authored tags/state satisfying the niche predicate; no attachment row.

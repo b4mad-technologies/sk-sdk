@@ -53,7 +53,6 @@ export function readDeadEntityIds(
 		db,
 		"targetCondition",
 		"target_condition",
-		"target_condition",
 	)) {
 		const row = raw as Record<string, unknown>;
 		const conditionId = fieldOf(

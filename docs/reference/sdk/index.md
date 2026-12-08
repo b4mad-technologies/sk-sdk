@@ -33,6 +33,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`ActorPrincipalRow`](#export-actorprincipalrow)
 - [`ActorReactResult`](#export-actorreactresult)
 - [`ActorReleaseClaimResult`](#export-actorreleaseclaimresult)
+- [`ActorReleaseResult`](#export-actorreleaseresult)
 - [`ActorSenseRejected`](#export-actorsenserejected)
 - [`ActorSenseResult`](#export-actorsenseresult)
 - [`ActorSenseSuccess`](#export-actorsensesuccess)
@@ -140,7 +141,6 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`MetadataAttachmentRow`](#export-metadataattachmentrow)
 - [`MoveCall`](#export-movecall)
 - [`OPTIONAL_SATELLITE_TABLES`](#export-optional_satellite_tables)
-- [`OWNER_SUBSCRIPTION_TABLES`](#export-owner_subscription_tables)
 - [`ObjectStateRef`](#export-objectstateref)
 - [`ObservationEpoch`](#export-observationepoch)
 - [`ObserveReducerAttemptOpts`](#export-observereducerattemptopts)
@@ -168,6 +168,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`RManipulateFn`](#export-rmanipulatefn)
 - [`RMoveFn`](#export-rmovefn)
 - [`RReactFn`](#export-rreactfn)
+- [`RReleaseActorFn`](#export-rreleaseactorfn)
 - [`RReleaseClaimFn`](#export-rreleaseclaimfn)
 - [`RSenseFn`](#export-rsensefn)
 - [`RSessionCloseFn`](#export-rsessionclosefn)
@@ -256,6 +257,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`createActorClient`](#export-createactorclient)
 - [`createAttempt`](#export-createattempt)
 - [`createManifestApplyLane`](#export-createmanifestapplylane)
+- [`createPublisherSqlReader`](#export-createpublishersqlreader)
 - [`createRejectionLedger`](#export-createrejectionledger)
 - [`decodeRustSdkCredentialToken`](#export-decoderustsdkcredentialtoken)
 - [`defaultReaderManifest`](#export-defaultreadermanifest)
@@ -307,6 +309,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`profileFile`](#export-profilefile)
 - [`profilesDir`](#export-profilesdir)
 - [`projectWatchFrame`](#export-projectwatchframe)
+- [`rReleaseActorWrapper`](#export-rreleaseactorwrapper)
 - [`readActionTags`](#export-readactiontags)
 - [`readActiveSessionForActor`](#export-readactivesessionforactor)
 - [`readActorBodySwapEvents`](#export-readactorbodyswapevents)
@@ -980,6 +983,24 @@ interface ActorReleaseClaimResult {
 }
 ```
 
+<a id="export-actorreleaseresult"></a>
+
+### `ActorReleaseResult`
+
+[Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_actor.ts)
+
+```ts
+interface ActorReleaseResult {
+    status: "submitted" | "rejected" | "unobservable";
+    /** Selected actor, or omitted for all bindings admitted by the caller's seat claim. */
+    actor_id?: ActorId;
+    reason?: string;
+    host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
+}
+```
+
 <a id="export-actorsenserejected"></a>
 
 ### `ActorSenseRejected`
@@ -1575,13 +1596,6 @@ interface ConnectArgs {
     /** Optional reader profile for callers that only need a narrowed live-cache slice. */
     readerManifests?: readonly ReaderManifest[];
     /**
-     * When true, and only when this connection's identity is the module
-     * publisher, open a second subscription over `OWNER_SUBSCRIPTION_TABLES`
-     * after the reader subscription applies (ADR-0150). Default false. `sk`
-     * is the one production caller.
-     */
-    ownerTables?: boolean;
-    /**
      * Connect-time shape check mode. `"strict"` (default:
      * CI, tests, local dev): throw {@link BindingShapeError} when the served
      * world module breaks a consumed row or reducer shape. `"warn"` (hosted
@@ -1631,7 +1645,7 @@ interface ContextGenerationInput {
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
 
 ```ts
-type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWithdrawControl" | "rTakeNpcControl" | "rReturnNpcControl" | "rPrepareSteeredActor" | "rMove" | "rManipulate" | "rSense">;
+type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWithdrawControl" | "rTakeNpcControl" | "rReturnNpcControl" | "rPrepareSteeredActor" | "rReleaseActor" | "rMove" | "rManipulate" | "rSense">;
 ```
 
 <a id="export-credentialref"></a>
@@ -2086,7 +2100,7 @@ interface EventApplyConsequenceEntry {
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
 
 ```ts
-const FILTERED_SUBSCRIPTION_TABLES: readonly ["manifest_applyset", "manifest_applyset_part", "manifest_applyset_export_hash", "raw_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_actor_identity", "raw_actor_driver_control", "raw_actor_control_transition", "raw_control_continuation", "raw_control_continuation_refusal", "raw_event_steering", "raw_evaluation_provenance", "raw_object_state", "raw_target_condition", "raw_turn_state", "raw_world_event"];
+const FILTERED_SUBSCRIPTION_TABLES: readonly ["raw_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_actor_identity", "raw_actor_driver_control", "raw_actor_control_transition", "raw_control_continuation", "raw_control_continuation_refusal", "raw_event_steering", "raw_evaluation_provenance", "raw_object_state", "raw_target_condition", "raw_turn_state", "raw_world_event"];
 ```
 
 <a id="export-factoredmanipulationattempt"></a>
@@ -2877,8 +2891,6 @@ type MetadataAttachmentRow = PublicMetadataAttachmentRow;
 ```ts
 interface MoveCall {
     actor_id: string;
-    from_node: string;
-    to_node: string;
     edge_id: string;
 }
 ```
@@ -2896,22 +2908,6 @@ reconstructs `session_definitions.turn_eligibility_pred` from it).
 
 ```ts
 const OPTIONAL_SATELLITE_TABLES: readonly ["condition_definition_description", "session_turn_eligibility", "observed_container_content", "observed_container_coverage", "manifest_export_result", "clock_pacer", "event_pace_time", "manifest_apply_provenance", "manipulation_contract"];
-```
-
-<a id="export-owner_subscription_tables"></a>
-
-### `OWNER_SUBSCRIPTION_TABLES`
-
-[Source](../../../packages/spellkave-sdk/src/connection.ts)
-
-Raw world-state tables the publisher may subscribe (ADR-0150).
-Add a table here only with a live row, and only when no ADR makes that
-table's view the only client read. This set bypasses `buildSubscribeSet()`
-and its filter on purpose: private base names are stripped on the
-ordinary reader route.
-
-```ts
-const OWNER_SUBSCRIPTION_TABLES: readonly ["operator_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_entity_containment", "raw_entity_location", "raw_object_state", "raw_capability", "raw_actor_identity", "raw_actor_spatial_location", "raw_entity_equipment_slot", "raw_target_condition"];
 ```
 
 <a id="export-objectstateref"></a>
@@ -3318,6 +3314,16 @@ type RMoveFn = DbConnection["reducers"]["rMove"];
 
 ```ts
 type RReactFn = DbConnection["reducers"]["rReact"];
+```
+
+<a id="export-rreleaseactorfn"></a>
+
+### `RReleaseActorFn`
+
+[Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_actor.ts)
+
+```ts
+type RReleaseActorFn = DbConnection["reducers"]["rReleaseActor"];
 ```
 
 <a id="export-rreleaseclaimfn"></a>
@@ -3995,23 +4001,9 @@ interface SpellkaveSession {
      * `ledger/designs/session-owns-the-world-event-cursor.md`.
      */
     readonly worldEvents: WorldEventFanout;
-    /** True only after the owner subscription's `onApplied`. */
+    /** Authenticated identity matches config.operatorIdentity after `ready`.
+     * This identifies the publisher; cached views still have per-caller scope. */
     readonly readsAsPublisher: boolean;
-    /** Last subscribe-time error of the owner subscription, if any. */
-    readonly ownerSubscriptionError: Error | null;
-    /**
-     * Resolves when the owner subscription applies, or at once when the
-     * option is off or the identity is not the publisher. Rejects on a
-     * subscribe-time owner error, which is stored in `ownerSubscriptionError`.
-     * If still pending when the connection ends, it rejects as a connection
-     * failure and that rejection is not stored in `ownerSubscriptionError`.
-     * An error after the owner subscription has applied disconnects the whole
-     * connection and cannot be attributed to this query
-     * (`db_connection_impl.ts:1019-1031`, `:1390`, tag `v2.10.0`). A settled
-     * promise is not settled again. The SDK attaches a no-op `catch`.
-     * `ready` does not wait for this.
-     */
-    readonly ownerRowsReady: Promise<void>;
 }
 ```
 
@@ -4704,6 +4696,37 @@ Caller-owned single-flight lane. Failures do not stall later callers.
 function createManifestApplyLane(): ManifestApplyLane;
 ```
 
+<a id="export-createpublishersqlreader"></a>
+
+### `createPublisherSqlReader`
+
+[Source](../../../packages/spellkave-sdk/src/publisher-sql.ts)
+
+Publisher HTTP SQL reader; never registers WebSocket tables.
+Wire contract (pinned 2.16.3): crates/client-api/src/routes/database.rs::sql
+returns Json<Vec<SqlStmtResult<ProductValue>>>; SqlStmtResult is in
+crates/client-api-messages/src/http.rs. SATS ser/impls.rs serializes
+ProductValue as a sequence and SumValue as [tag, payload]; Option metadata
+uses named some/none variants. ser/serde.rs emits u64/u128/i64 as JSON
+numbers and delegates u256 to ethnum's 0x-prefixed string serializer.
+Identity is a one-field __identity__: U256 product (crates/lib/src/identity.rs).
+Sources (all pinned):
+https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/client-api-messages/src/http.rs
+https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/sats/src/ser/impls.rs
+https://github.com/clockworklabs/SpacetimeDB/blob/v2.16.3/crates/sats/src/ser/serde.rs
+ethnum 1.5.3 src/serde.rs::Serialize for U256 emits the 0x prefix.
+Exact serialized example and its Rust generator: __tests__/fixtures/publisher-sql-2.16.3/.
+Integer precision requires JSON.parse reviver sources (Node 24).
+
+```ts
+function createPublisherSqlReader(args: {
+    url: string;
+    db: string;
+    token: string;
+    fetch?: typeof fetch;
+}): (sql: string) => Promise<Record<string, unknown>[]>;
+```
+
 <a id="export-createrejectionledger"></a>
 
 ### `createRejectionLedger`
@@ -5361,6 +5384,21 @@ function profilesDir(paths: CliPaths): string;
 
 ```ts
 function projectWatchFrame(db: SnapshotDb, tick: number): WatchFrame;
+```
+
+<a id="export-rreleaseactorwrapper"></a>
+
+### `rReleaseActorWrapper`
+
+[Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_actor.ts)
+
+Release the caller's bindings to one actor, or all eligible actors when actorId is omitted.
+The server applies seat-claim restrictions, keeps presence-body bindings and releases
+dependent bindings. No driver token is required. An acknowledged call is submitted;
+it may select no bindings. Confirm the resulting bindings through actor_identity.
+
+```ts
+function rReleaseActorWrapper(rReleaseActor: RReleaseActorFn, actorId?: ActorId): Promise<ActorReleaseResult>;
 ```
 
 <a id="export-readactiontags"></a>

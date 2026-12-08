@@ -24,8 +24,8 @@ authored — missing any one makes the act silently unselectable:
 ### Anchoring depends on the niche's `provider` (changed by actor-carried-verbs)
 
 Whether a niche needs spatial anchoring is now declared on the niche itself:
-`niche_definitions.provider` resolves to a `niche_provider_definition` row
-whose typed flags drive admission. Three seeded providers:
+`niche_definitions.provider` names a closed kernel type. Every authored
+niche must explicitly select one of three fixed providers:
 
 - `provider = "actor"` — the actor's capability carries the verb everywhere;
   **no attachment row is needed** (a target is an argument, not a
@@ -33,23 +33,16 @@ whose typed flags drive admission. Three seeded providers:
   `capability:*`-style verbs like attacks, Dodge or Rest.
 - `provider = "entity"` — a candidate entity affords the niche through its
   own tags/state satisfying the niche predicate; no attachment row.
-- `provider = ""` / `"place"` (the default for ordinary niches, and the
-  fail-closed fallback for a niche with no `niche_definitions` row at all) —
-  the pre-existing rule below applies unchanged: the niche exists only where
-  a `spatial_niche_attachment` anchors it.
+- `provider = "place"` — the niche exists only where a
+  `spatial_niche_attachment` anchors it.
 
-**`capability:*` niches are the exception: `provider` is required.** Do not
-rely on the empty/place fallback for a capability-shaped niche. A missing or
-empty provider fails closed *silently* — the verb becomes place-provided
-without anyone saying so, and is dead everywhere an attachment was never
-authored. That is how Fighter Second Wind vanished from the crypt (sk-0m4.69).
-Author the row with an explicit `provider` (`actor` for carrier-bound class
-features and self-verbs; `place` only when you mean room-scoping). Do **not**
-flip the default to actor: capabilities are an authorization surface, and
-fail-open would make every granted capability a verb everywhere. The
-world-author pre-flight rejects the miss as **`WA-CAP-002`** (fatal, same
-family as `WA-CAP-001`) so the next forgotten capability is caught by a gate,
-not a playtest.
+**Every niche requires a provider.** Epoch 3 refuses an empty or unknown
+provider at manifest apply (`MF-VAL-392`); an empty string no longer means
+`place`. The provider-definition table and its create reducer are removed.
+Choose `actor` for carrier-bound class features and self-verbs, `entity` for
+target-provided verbs, and `place` for room-scoped verbs. The world-author
+pre-flight also reports **`WA-CAP-002`** for a capability-shaped niche with
+no explicit provider.
 
 For a **place-provided** niche, authoring the capability and granting it is
 not enough — without a `spatial_niche_attachment` binding `capability:C` to

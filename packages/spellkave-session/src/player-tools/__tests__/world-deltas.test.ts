@@ -114,7 +114,6 @@ function baseFixture(): {
 			},
 		],
 		entity_tag: [],
-		visible_affordance: affordanceRows,
 		affordance_template: [
 			{ templateId: "test/attack", displayName: "Melee Attack", capabilityId: "" },
 			{ templateId: "test/bandage", displayName: "Bandage Wound", capabilityId: "" },
@@ -275,21 +274,6 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 			],
 			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
 			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
-			visible_affordance: [
-				{
-					affordanceId: 70n,
-					perceiverEntityId: 1n,
-					targetEntityId: 0n,
-					targetRef: { tag: "PlaceEdge", value: 7n },
-					derivedByTemplateId: "test/walk/affordance",
-					actionId: "",
-					interactionDescriptor: "movement.descriptor=test/walk",
-					derivedFrom: "",
-					expiresAtTick: undefined,
-					derivedAtTick: 1n,
-					bundleId: "test",
-				},
-			],
 			affordance_template: [
 				{ templateId: "test/walk/affordance", displayName: "Take road", capabilityId: "" },
 			],
@@ -376,21 +360,6 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 			],
 			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
 			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
-			visible_affordance: [
-				{
-					affordanceId: 70n,
-					perceiverEntityId: 1n,
-					targetEntityId: 0n,
-					targetRef: { tag: "PlaceEdge", value: 7n },
-					derivedByTemplateId: "test/walk/affordance",
-					actionId: "",
-					interactionDescriptor: "movement.descriptor=test/walk",
-					derivedFrom: "",
-					expiresAtTick: undefined,
-					derivedAtTick: 1n,
-					bundleId: "test",
-				},
-			],
 			affordance_template: [
 				{ templateId: "test/walk/affordance", displayName: "Take road", capabilityId: "" },
 			],

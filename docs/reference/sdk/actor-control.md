@@ -26,6 +26,7 @@ Entry point: `packages/spellkave-sdk/src/core/actor_control.ts`
 - [`ActorMoveUnobservedTimeout`](#export-actormoveunobservedtimeout)
 - [`ActorReactResult`](#export-actorreactresult)
 - [`ActorReleaseClaimResult`](#export-actorreleaseclaimresult)
+- [`ActorReleaseResult`](#export-actorreleaseresult)
 - [`ActorSenseRejected`](#export-actorsenserejected)
 - [`ActorSenseResult`](#export-actorsenseresult)
 - [`ActorSenseSuccess`](#export-actorsensesuccess)
@@ -45,6 +46,7 @@ Entry point: `packages/spellkave-sdk/src/core/actor_control.ts`
 - [`RManipulateFn`](#export-rmanipulatefn)
 - [`RMoveFn`](#export-rmovefn)
 - [`RReactFn`](#export-rreactfn)
+- [`RReleaseActorFn`](#export-rreleaseactorfn)
 - [`RReleaseClaimFn`](#export-rreleaseclaimfn)
 - [`RSenseFn`](#export-rsensefn)
 - [`RSessionCloseFn`](#export-rsessionclosefn)
@@ -55,6 +57,7 @@ Entry point: `packages/spellkave-sdk/src/core/actor_control.ts`
 - [`SessionOpenResult`](#export-sessionopenresult)
 - [`VisibilityClass`](#export-visibilityclass)
 - [`createActorClient`](#export-createactorclient)
+- [`rReleaseActorWrapper`](#export-rreleaseactorwrapper)
 - [`resolveObservationTimeoutMs`](#export-resolveobservationtimeoutms)
 
 ## Export declarations
@@ -493,6 +496,24 @@ interface ActorReleaseClaimResult {
 }
 ```
 
+<a id="export-actorreleaseresult"></a>
+
+### `ActorReleaseResult`
+
+[Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_actor.ts)
+
+```ts
+interface ActorReleaseResult {
+    status: "submitted" | "rejected" | "unobservable";
+    /** Selected actor, or omitted for all bindings admitted by the caller's seat claim. */
+    actor_id?: ActorId;
+    reason?: string;
+    host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
+}
+```
+
 <a id="export-actorsenserejected"></a>
 
 ### `ActorSenseRejected`
@@ -643,7 +664,7 @@ type AdvanceTurnResult = {
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
 
 ```ts
-type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWithdrawControl" | "rTakeNpcControl" | "rReturnNpcControl" | "rPrepareSteeredActor" | "rMove" | "rManipulate" | "rSense">;
+type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWithdrawControl" | "rTakeNpcControl" | "rReturnNpcControl" | "rPrepareSteeredActor" | "rReleaseActor" | "rMove" | "rManipulate" | "rSense">;
 ```
 
 <a id="export-default_observation_poll_ms"></a>
@@ -762,6 +783,16 @@ type RMoveFn = DbConnection["reducers"]["rMove"];
 
 ```ts
 type RReactFn = DbConnection["reducers"]["rReact"];
+```
+
+<a id="export-rreleaseactorfn"></a>
+
+### `RReleaseActorFn`
+
+[Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_actor.ts)
+
+```ts
+type RReleaseActorFn = DbConnection["reducers"]["rReleaseActor"];
 ```
 
 <a id="export-rreleaseclaimfn"></a>
@@ -895,6 +926,21 @@ type VisibilityClass = Parameters<RInscribeTraceFn>[0]["visibility"];
 
 ```ts
 function createActorClient(source: ActorClientSource, actorId: string, options?: ActorClientOptions): ActorClient;
+```
+
+<a id="export-rreleaseactorwrapper"></a>
+
+### `rReleaseActorWrapper`
+
+[Source](../../../packages/spellkave-sdk/src/core/reducers/r_release_actor.ts)
+
+Release the caller's bindings to one actor, or all eligible actors when actorId is omitted.
+The server applies seat-claim restrictions, keeps presence-body bindings and releases
+dependent bindings. No driver token is required. An acknowledged call is submitted;
+it may select no bindings. Confirm the resulting bindings through actor_identity.
+
+```ts
+function rReleaseActorWrapper(rReleaseActor: RReleaseActorFn, actorId?: ActorId): Promise<ActorReleaseResult>;
 ```
 
 <a id="export-resolveobservationtimeoutms"></a>

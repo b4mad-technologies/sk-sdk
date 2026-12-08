@@ -1,6 +1,6 @@
 # DSL grammar
 
-<!-- Synced by scripts/sync-grimoire-reference-docs.mjs from b4mad-technologies/sk-grimoire docs/dsl-grammar.md at commit 7c157a7978b1a568e03e5470285259390dee5574. Do not edit by hand. -->
+<!-- Synced by scripts/sync-grimoire-reference-docs.mjs from b4mad-technologies/sk-grimoire docs/dsl-grammar.md at commit e08fdff232ec74a9907967ca3bd636d33b6f514b. Do not edit by hand. -->
 
 Manifest fields whose name ends in `_source` hold Spellkave DSL text: a
 predicate (a guard that is true or false) or an outcome expression. This page
@@ -105,6 +105,44 @@ Written as DSL text.
 Examples:
 
 - `actor.stat('core/strength')`
+
+### ReadTargetPlacement
+
+Expression kind: `predicate`. Returns: `Bool`.
+
+Written as DSL text.
+
+| Arg | Shape |
+|---|---|
+| `term` | target.grounded\|target.owned\|target.contained |
+
+- `target.grounded` is true for every entity target, including self and entities selected by binding extent. For an item target it tests whether the item itself is on the ground. `target.owned` includes items carried or equipped by the acting body. `target.contained` tests loose carriage directly inside a grounded non-body container.
+- Exactly one term is true for a classified target. Reading placement without a classification raises an unknown-field error.
+- Replace `target.has_niche('core/<term>')` and `target.state('core/<term>')` with `target.<term>`. Replace `actor.has_capability('core/owned')` with `target.owned`. Reapply the manifest to recompile stored expressions. To expose a niche to clients, define a bundle-owned niche with a placement predicate.
+
+Examples:
+
+- `target.grounded`
+
+### ReadKernelFact
+
+Expression kind: `predicate|outcome`. Returns: `Int`.
+
+Written as DSL text.
+
+| Arg | Shape |
+|---|---|
+| `term` | world.tick\|actor.dispatch_arg_quantity\|actor.resolution_roll_modifier\|target.distance_to_actor_mm\|actor.distance_to_departed_mm\|actor.distance_to_destination_mm\|target.entity_id\|target.session_id |
+
+- Reads a value the kernel computes (ADR-0175). Each term has one subject; on another subject it does not parse.
+- `world.tick` is the current world tick; `actor.dispatch_arg_quantity` the `quantity` argument of the dispatching action; `actor.resolution_roll_modifier` the composed roll modifier of the resolution (1 advantage, -1 disadvantage, 0 neither).
+- `target.distance_to_actor_mm` is the actor-target distance in millimetres; `actor.distance_to_departed_mm` and `actor.distance_to_destination_mm` are a reacting actor's distances to the node a mover leaves and enters.
+- `target.entity_id` and `target.session_id` name the condition holder a hook runs for.
+- A fact the caller did not compute is missing, never zero: a predicate reading it is an unknown-field error. The old spelling `<subject>.stat('core/<term>')` is refused.
+
+Examples:
+
+- `actor.dispatch_arg_quantity`
 
 ### ReadEffectiveInt
 
@@ -706,8 +744,8 @@ Expression kind: `outcome`. Returns: `Outcome`.
 - The `Op::EmitTrace` AST node has no parser surface, and there is no `EmitTrace` frame write.
 - The trace write is the `Inscribe` frame write: a `[[consequence_frame_writes]]` row whose `frame_write` is `{ Inscribe = { kind, location_kind, location_ref, payload_json } }` (optional `expires_at_tick`, `expires_after_ticks`, `carry_dispatch_text`, `carry_addressee`, `carry_dispatch_options`, `carry_occurrence`, `carry_dispatch_context`).
 - `carry_dispatch_options` copies bounded `dispatch_options` labels as `options` and parallel optional `dispatch_option_refs` as `option_definition_refs` (null means no description). References are exact static authored ids, never eligibility-derived.
-- `carry_dispatch_context` copies the dispatch's `dispatch_context` (one JSON object sent as text, at most 8 KiB) onto the payload under `context`. The kernel checks only that it is an object within the bound and reads no key of it; it is presentation content for readers of the trace, and no prompt binding, response set or predicate depends on it. A speaker uses it for the machine side of a question (see [guided dialogue](patterns/guided-dialogue.md)).
-- `carry_occurrence` copies only the admitted occurrence id into answer history as a decimal string; unbound actions omit it. Response tags `ui.response-slot=<positive integer>` identify syntax without parsing action ids or labels. See [the carriage contracts](interaction-dsl-and-world-authoring.md#recording-an-answered-occurrence-carry_occurrence).
+- `carry_dispatch_context` copies the dispatch's `dispatch_context` (one JSON object sent as text, at most 8 KiB) onto the payload under `context`. The kernel checks only that it is an object within the bound and reads no key of it; it is presentation content for readers of the trace, and no prompt binding, response set or predicate depends on it. A speaker uses it for the machine side of a question (see [guided dialogue](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-author/docs/patterns/guided-dialogue.md)).
+- `carry_occurrence` copies only the admitted occurrence id into answer history as a decimal string; unbound actions omit it. Response tags `ui.response-slot=<positive integer>` identify syntax without parsing action ids or labels. See [the carriage contracts](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-world-author/docs/interaction-dsl-and-world-authoring.md#recording-an-answered-occurrence-carry_occurrence).
 
 Examples:
 
