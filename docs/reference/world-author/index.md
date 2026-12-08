@@ -1987,7 +1987,7 @@ type RowIdentity = {
 crates/spellkave-schema SERVICE_ONLY_AUDIENCE_TAG. A capability whose
 definition carries it is a metadata audience for service identities only:
 the server gives a person no document through it
-(`visible_metadata_attachment`). Every read capability of private NPC
+(`metadata_attachment`). Every read capability of private NPC
 configuration carries it. A test reads the Rust constant.
 
 ```ts
@@ -2424,7 +2424,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:fe2cfaad21db517a40502bcb8e1868d52ba88c3d2c04490f79639c124136aa03";
+const authoringCorpusRevision = "sha256:97730e77a56525bcfde40313c1616946721c325b78799efba96a1c045ea0d032";
 ```
 
 <a id="export-authoringdocmetadata"></a>

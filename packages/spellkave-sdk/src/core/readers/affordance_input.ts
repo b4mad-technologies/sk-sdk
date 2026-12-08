@@ -7,8 +7,8 @@ import { asString } from "./_helpers";
 import { readMetadataAttachmentRows } from "./metadata_rows";
 
 export const requiredTables: RequiredTables<
-	["public_metadata_attachment", "visible_metadata_attachment"]
-> = ["public_metadata_attachment", "visible_metadata_attachment"];
+	["public_metadata_attachment", "metadata_attachment"]
+> = ["public_metadata_attachment", "metadata_attachment"];
 registerReaderManifest({ requiredTables });
 
 const PUBLIC_AUDIENCE = "public";

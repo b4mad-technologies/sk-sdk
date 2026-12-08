@@ -179,8 +179,8 @@ function fakeHandle(rows: FakeRow[]): { iter(): Iterable<FakeRow> } {
 }
 
 const FIXTURE: SnapshotDb = {
-	visible_entity_tag: fakeHandle([]),
-	visible_entity_tag_coverage: fakeHandle([{ status: "complete", projectionVersion: 1 }]),
+	entity_tag: fakeHandle([]),
+	entity_tag_coverage: fakeHandle([{ status: "complete", projectionVersion: 1 }]),
 	observer_knowledge: fakeHandle([
 		{ knowledgeId: 1n, observerId: "a1", knownEntityId: "core/item/inn_door", learnedAtTick: 2n },
 	]),
@@ -205,10 +205,10 @@ const FIXTURE: SnapshotDb = {
 	]),
 	world_time: fakeHandle([{ tick: 5n }]),
 	config: fakeHandle([{ worldName: "Test", agentsEnabled: true, eventRetentionLimit: 50 }]),
-	// `world_event` is private (#915 PR-8); the reader reads the per-caller
-	// `visible_world_event` dispatch view instead.
-	visible_world_event: fakeHandle([{ id: 1n, tick: 3, kind: { tag: "Tick" }, summary: "s" }]),
-	visible_event_actor_body_swapped: fakeHandle([
+	// `raw_world_event` is private (#915 PR-8); the reader reads the per-caller
+	// `world_event` dispatch view instead.
+	world_event: fakeHandle([{ id: 1n, tick: 3, kind: { tag: "Tick" }, summary: "s" }]),
+	event_actor_body_swapped: fakeHandle([
 		{
 			eventId: 1n,
 			actorId: 7n,
@@ -230,7 +230,7 @@ const FIXTURE: SnapshotDb = {
 	// Same actor/channel/window as `event_channel_spend` above so
 	// `readSelfEconomyChannelSpends` exercises its `last_spend` join, not just
 	// the bare state row (#2083/#2096).
-	visible_economy_channel_spend: fakeHandle([
+	economy_channel_spend: fakeHandle([
 		{
 			rowId: 1n,
 			actorId: 1n,
@@ -239,7 +239,7 @@ const FIXTURE: SnapshotDb = {
 			windowStartMs: 0n,
 		},
 	]),
-	visible_economy_channel_budget: fakeHandle([
+	economy_channel_budget: fakeHandle([
 		{
 			actorId: 1n,
 			channelId: "core/action_class/primary",
@@ -270,7 +270,7 @@ const FIXTURE: SnapshotDb = {
 	event_action_recharge_fired: fakeHandle([
 		{ eventId: 5n, actor: 1n, affordance: "demo/breath", boundary: "turn_start" },
 	]),
-	visible_condition_boundary_expiry: fakeHandle([
+	condition_boundary_expiry: fakeHandle([
 		{
 			targetConditionRowId: 6n,
 			ownerActor: 1n,
@@ -279,14 +279,14 @@ const FIXTURE: SnapshotDb = {
 			outOfSessionDueTick: 1n,
 		},
 	]),
-	visible_actor_spatial_location: fakeHandle([
+	actor_spatial_location: fakeHandle([
 		{ entityId: 1n, placeNodeId: "node-1" },
 		{ entityId: 2n, placeNodeId: "node-2" },
 	]),
 	actor: fakeHandle([{ actorId: 7n, name: "Player-Actor", currentBody: 1n, createdAtTick: 5n }]),
-	// `actor_identity` is private (#915 PR-5); readers consume its self-only
-	// `visible_actor_identity` view.
-	visible_actor_identity: fakeHandle([
+	// `raw_actor_identity` is private (#915 PR-5); readers consume its self-only
+	// `actor_identity` view.
+	actor_identity: fakeHandle([
 		{ rowId: 1n, actorId: 7n, identity: "0".repeat(64), role: "primary", boundAtTick: 5n },
 	]),
 	entity: fakeHandle([
@@ -318,7 +318,7 @@ const FIXTURE: SnapshotDb = {
 			ownedByEntityId: 0n,
 		},
 	]),
-	visible_object_state: fakeHandle([
+	object_state: fakeHandle([
 		{
 			rowId: 1n,
 			targetKind: "entity",
@@ -331,7 +331,7 @@ const FIXTURE: SnapshotDb = {
 			bundleId: "actors_and_bodies",
 		},
 	]),
-	visible_target_condition: fakeHandle([
+	target_condition: fakeHandle([
 		{
 			rowId: 1n,
 			targetKind: "entity",
@@ -343,10 +343,10 @@ const FIXTURE: SnapshotDb = {
 			bundleId: "core",
 		},
 	]),
-	visible_manifest_authored_entity_coverage: fakeHandle([
+	manifest_authored_entity_coverage: fakeHandle([
 		{ status: "complete", projectionVersion: 1 },
 	]),
-	visible_manifest_authored_entity: fakeHandle([
+	manifest_authored_entity: fakeHandle([
 		{ manifestKey: "core:a1", bundleId: "core", entityId: 1n },
 		{ manifestKey: "core:core/item/sword", bundleId: "core", entityId: 10n },
 	]),
@@ -360,7 +360,7 @@ const FIXTURE: SnapshotDb = {
 		},
 	]),
 	directly_controlled_actor_spatial_location: fakeHandle([{ entityId: 1n, placeNodeId: "node-1" }]),
-	visible_capability: fakeHandle([
+	capability: fakeHandle([
 		{
 			rowId: 1n,
 			entityId: 1n,
@@ -389,7 +389,7 @@ const FIXTURE: SnapshotDb = {
 			defaultCompatibilityPredicate: "tag('weapon')",
 		},
 	]),
-	visible_entity_equipment_slot: fakeHandle([
+	entity_equipment_slot: fakeHandle([
 		{
 			rowId: 1n,
 			entityId: 1n,
@@ -398,17 +398,17 @@ const FIXTURE: SnapshotDb = {
 			equippedAtTick: 5n,
 		},
 	]),
-	visible_entity_containment: fakeHandle([
+	entity_containment: fakeHandle([
 		{ entityId: 10n, containerId: 1n, slotId: "", direction: "in", insertedAtTick: 5n },
 	]),
-	visible_place_node: fakeHandle([{ nodeId: "node-1" }, { nodeId: "node-2" }]),
-	visible_place_graph_definition: fakeHandle([
+	place_node: fakeHandle([{ nodeId: "node-1" }, { nodeId: "node-2" }]),
+	place_graph_definition: fakeHandle([
 		{ placeGraphId: "session_grid_1", anchorNodeId: "node-1", isEphemeralInstance: true },
 	]),
-	visible_place_edge: fakeHandle([
+	place_edge: fakeHandle([
 		{ edgeId: "e1", placeGraphId: "session_grid_1", fromNodeId: "node-1", toNodeId: "node-2" },
 	]),
-	visible_map_layer: fakeHandle([
+	map_layer: fakeHandle([
 		{
 			mapLayerId: "kavemouth/inn/backdrop",
 			bundleId: "kavemouth",
@@ -446,21 +446,14 @@ const FIXTURE: SnapshotDb = {
 			description: "Indoor",
 		},
 	]),
-	visible_session: fakeHandle([
-		{ sessionId: 1n, sessionDefId: "srd/session/combat", lifecycle: "active", currentActor: "1" },
-	]),
 	session: fakeHandle([
 		{ sessionId: 1n, sessionDefId: "srd/session/combat", lifecycle: "active", currentActor: "1" },
-	]),
-	visible_session_participant: fakeHandle([
-		{ sessionId: 1n, actorId: "1", ordinal: 0, joinedAt: 5n },
-		{ sessionId: 1n, actorId: "2", ordinal: 1, joinedAt: 5n },
 	]),
 	session_participant: fakeHandle([
 		{ sessionId: 1n, actorId: "1", ordinal: 0, joinedAt: 5n },
 		{ sessionId: 1n, actorId: "2", ordinal: 1, joinedAt: 5n },
 	]),
-	visible_pending_resolution: fakeHandle([
+	pending_resolution: fakeHandle([
 		{
 			pendingId: 42n,
 			originatingActionId: "core/wisdom_check",
@@ -474,7 +467,7 @@ const FIXTURE: SnapshotDb = {
 			bundleId: "core",
 		},
 	]),
-	visible_pending_stochastic_resolution: fakeHandle([
+	pending_stochastic_resolution: fakeHandle([
 		{
 			pendingId: 42n,
 			draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14 }],
@@ -486,7 +479,7 @@ const FIXTURE: SnapshotDb = {
 			bundleId: "core",
 		},
 	]),
-	visible_evaluation_provenance: fakeHandle([
+	evaluation_provenance: fakeHandle([
 		{
 			provenanceId: "p1",
 			kind: { tag: "Predicate" },
@@ -656,7 +649,7 @@ describe("manifest completeness — Proxy harness", () => {
 	it("readTracesAt accesses exactly its declared tables", () => {
 		const { proxy, accessed } = makeProxyDb({
 			...FIXTURE,
-			visible_trace: fakeHandle([
+			trace: fakeHandle([
 				{
 					traceId: 1n,
 					locationKind: "place_node",
@@ -665,7 +658,7 @@ describe("manifest completeness — Proxy harness", () => {
 				},
 			]),
 			action_definition_tag: fakeHandle([{ actionId: "response", tag: "ui.response-slot=1" }]),
-			visible_prompt_occurrence: fakeHandle([
+			prompt_occurrence: fakeHandle([
 				{
 					occurrenceId: 7n,
 					promptDefId: "prompt",
@@ -674,7 +667,7 @@ describe("manifest completeness — Proxy harness", () => {
 				},
 			]),
 			public_metadata_attachment: fakeHandle([]),
-			visible_metadata_attachment: fakeHandle([]),
+			metadata_attachment: fakeHandle([]),
 		});
 		readTracesAt(proxy, "place_node", "node-1");
 		assertExact(accessed, tracesRequiredTables, "readTracesAt");
@@ -683,7 +676,7 @@ describe("manifest completeness — Proxy harness", () => {
 	it("readCurrentTraceProjection accesses exactly its declared tables", () => {
 		const { proxy, accessed } = makeProxyDb({
 			...FIXTURE,
-			visible_trace: fakeHandle([
+			trace: fakeHandle([
 				{
 					traceId: 1n,
 					locationKind: "place_node",
@@ -692,7 +685,7 @@ describe("manifest completeness — Proxy harness", () => {
 				},
 			]),
 			action_definition_tag: fakeHandle([{ actionId: "response", tag: "ui.response-slot=1" }]),
-			visible_prompt_occurrence: fakeHandle([
+			prompt_occurrence: fakeHandle([
 				{
 					occurrenceId: 7n,
 					promptDefId: "prompt",
@@ -701,7 +694,7 @@ describe("manifest completeness — Proxy harness", () => {
 				},
 			]),
 			public_metadata_attachment: fakeHandle([]),
-			visible_metadata_attachment: fakeHandle([]),
+			metadata_attachment: fakeHandle([]),
 		});
 		readCurrentTraceProjection(proxy, asEntityRef("1"));
 		assertExact(accessed, currentTraceProjectionRequiredTables, "readCurrentTraceProjection");
@@ -802,13 +795,13 @@ describe("manifest completeness — Proxy harness", () => {
 // ---------------------------------------------------------------------------
 
 describe("manifest completeness — negative cases", () => {
-	it("under-declared: reader declares ['visible_actor_spatial_location'] but accesses visible_place_node — both names in error", () => {
-		// Synthetic reader: declares only actor_spatial_location, but reads visible_place_node too.
+	it("under-declared: reader declares ['actor_spatial_location'] but accesses place_node — both names in error", () => {
+		// Synthetic reader: declares only actor_spatial_location, but reads place_node too.
 		function syntheticUnderDeclared(db: SnapshotDb): void {
-			const _loc = db.visible_actor_spatial_location;
-			const _node = db.visible_place_node;
+			const _loc = db.actor_spatial_location;
+			const _node = db.place_node;
 		}
-		const declared = ["visible_actor_spatial_location"] as const;
+		const declared = ["actor_spatial_location"] as const;
 		const { proxy, accessed } = makeProxyDb(FIXTURE);
 		syntheticUnderDeclared(proxy);
 		let errorMsg = "";
@@ -818,15 +811,15 @@ describe("manifest completeness — negative cases", () => {
 			errorMsg = (e as Error).message;
 		}
 		expect(errorMsg).toMatch(/actor_spatial_location/);
-		expect(errorMsg).toMatch(/visible_place_node/);
+		expect(errorMsg).toMatch(/place_node/);
 	});
 
-	it("over-declared: reader declares ['visible_actor_spatial_location','visible_place_node'] but only accesses actor_spatial_location — both names in error", () => {
+	it("over-declared: reader declares ['actor_spatial_location','place_node'] but only accesses actor_spatial_location — both names in error", () => {
 		// Synthetic reader: declares two tables but only reads one.
 		function syntheticOverDeclared(db: SnapshotDb): void {
-			const _loc = db.visible_actor_spatial_location;
+			const _loc = db.actor_spatial_location;
 		}
-		const declared = ["visible_actor_spatial_location", "visible_place_node"] as const;
+		const declared = ["actor_spatial_location", "place_node"] as const;
 		const { proxy, accessed } = makeProxyDb(FIXTURE);
 		syntheticOverDeclared(proxy);
 		let errorMsg = "";
@@ -836,6 +829,6 @@ describe("manifest completeness — negative cases", () => {
 			errorMsg = (e as Error).message;
 		}
 		expect(errorMsg).toMatch(/actor_spatial_location/);
-		expect(errorMsg).toMatch(/visible_place_node/);
+		expect(errorMsg).toMatch(/place_node/);
 	});
 });

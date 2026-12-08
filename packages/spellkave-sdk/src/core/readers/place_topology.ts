@@ -8,8 +8,8 @@ import {
 import { asString, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
-	["visible_place_node", "visible_place_edge", "visible_place_graph_definition"]
-> = ["visible_place_node", "visible_place_edge", "visible_place_graph_definition"];
+	["place_node", "place_edge", "place_graph_definition"]
+> = ["place_node", "place_edge", "place_graph_definition"];
 registerReaderManifest({ requiredTables });
 
 export interface PlaceTopology {
@@ -26,9 +26,9 @@ export interface PlaceTopology {
 export function readPlaceTopology(db: SnapshotDb): PlaceTopology {
 	return projectPlaceTopology(
 		db,
-		"visible_place_graph_definition",
-		"visible_place_node",
-		"visible_place_edge",
+		"place_graph_definition",
+		"place_node",
+		"place_edge",
 	);
 }
 

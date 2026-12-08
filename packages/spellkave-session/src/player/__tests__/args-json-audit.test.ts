@@ -13,8 +13,8 @@ function fixture(
 	options: { channel?: "utterance" } = {},
 ) {
 	const db = admittedFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 		public_metadata_attachment:
 			options.channel === undefined
 				? []
@@ -32,7 +32,7 @@ function fixture(
 							}),
 						},
 					],
-		visible_metadata_attachment: [],
+		metadata_attachment: [],
 		world_time: [{ tick: 1n }],
 		entity: [
 			{ entityId: 1n, name: "Actor" },
@@ -53,7 +53,7 @@ function fixture(
 				manipulationActionId: "dm/creation/input/name",
 			},
 		],
-		visible_manipulation_available_action: [
+		manipulation_available_action: [
 			{
 				perceiverEntityId: 1n,
 				actionId: "dm/creation/input/name",
@@ -61,10 +61,10 @@ function fixture(
 				nicheIds: [],
 			},
 		],
-		visible_manipulation_context: [
+		manipulation_context: [
 			{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 		],
-		visible_manipulation_observed_target: [
+		manipulation_observed_target: [
 			{
 				targetFactId: "target:1:entity:3",
 				perceiverEntityId: 1n,
@@ -242,8 +242,8 @@ describe("receipts name ignored args_json keys", () => {
 
 function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 	return admittedFixtureSource({
-		visible_manifest_authored_entity: [],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		...parts,
 	});
 }

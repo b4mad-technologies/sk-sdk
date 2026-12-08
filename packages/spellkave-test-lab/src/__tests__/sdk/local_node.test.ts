@@ -224,7 +224,7 @@ describeLocal("SDK live local-node integration — manipulate()", () => {
 			"core/pickup",
 			"{}",
 			(liveDb) => {
-				const handle = liveDb.visibleEntityContainment ?? liveDb.visible_entity_containment;
+				const handle = liveDb.entityContainment ?? liveDb.entity_containment;
 				if (!handle) return false;
 				for (const row of handle.iter() as Iterable<Record<string, unknown>>) {
 					const entityId = String(row.entityId ?? row.entity_id ?? "");
@@ -233,7 +233,7 @@ describeLocal("SDK live local-node integration — manipulate()", () => {
 				return false;
 			},
 			(liveDb) => {
-				const handle = liveDb.visibleEntityContainment ?? liveDb.visible_entity_containment;
+				const handle = liveDb.entityContainment ?? liveDb.entity_containment;
 				if (!handle) return null;
 				const items: string[] = [];
 				for (const row of handle.iter() as Iterable<Record<string, unknown>>) {

@@ -449,7 +449,7 @@ interface ApplysetPort {
     /** Rows on one retracted entity, or `"not_subscribed"` when the owner
      * tables or the five definition-seed catalogs are not in cache. */
     worldRows?(entityId: string): WorldRowsOnEntity | "not_subscribed";
-    /** Numeric id from the cached `visible_manifest_authored_entity` row. */
+    /** Numeric id from the cached `manifest_authored_entity` row. */
     authoredEntityId?(bundleId: string, entityKey: string): string | null;
     /** Owner-subscription places for prune reconstruction, or not subscribed. */
     livePlaces?(): LivePlace[] | "not_subscribed";
@@ -1254,7 +1254,7 @@ const EVAL_TOOL = "spellkave_eval";
 Public catalogs and the redacting binding view; no owner-table subscription.
 
 ```ts
-const EXPLAIN_VOCABULARY_TABLES: readonly ["role_definition", "role_aggregation", "visible_role_binding", "capability_definition", "extent_kind_definition", "affordance_template", "action_definition", "visible_place_graph_definition", "visible_place_node", "visible_place_seal", "visible_place_seal_break"];
+const EXPLAIN_VOCABULARY_TABLES: readonly ["role_definition", "role_aggregation", "role_binding", "capability_definition", "extent_kind_definition", "affordance_template", "action_definition", "place_graph_definition", "place_node", "place_seal", "place_seal_break"];
 ```
 
 <a id="export-exploration_argument_reasons"></a>

@@ -20,8 +20,8 @@ function attachmentRow(overrides: Record<string, unknown>) {
 describe("readSurfaceMembership", () => {
 	it("returns slot/order membership for the matching namespace and target_kind", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({})],
 		});
 		const membership = readSurfaceMembership(db, "ui.self_summary", "resource_definition");
@@ -30,8 +30,8 @@ describe("readSurfaceMembership", () => {
 
 	it("ignores rows from an unrelated namespace or target_kind", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachmentRow({ rowId: 2n, namespace: "editorial.note", targetRef: "srd/ac" }),
 				attachmentRow({ rowId: 3n, targetKind: "entity", targetRef: "phandelver/hero" }),
@@ -43,8 +43,8 @@ describe("readSurfaceMembership", () => {
 
 	it("unions membership additively across bundles", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachmentRow({ rowId: 1n, bundleId: "srd", targetRef: "srd/hp" }),
 				attachmentRow({
@@ -62,8 +62,8 @@ describe("readSurfaceMembership", () => {
 
 	it("keeps the lowest order when two bundles attach the same target_ref", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachmentRow({ rowId: 1n, bundleId: "srd", payloadJson: '{"slot":"vitals","order":30}' }),
 				attachmentRow({
@@ -79,8 +79,8 @@ describe("readSurfaceMembership", () => {
 
 	it("skips a row whose payload_json is not JSON", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ payloadJson: "{not json" })],
 		});
 		expect(readSurfaceMembership(db, "ui.self_summary", "resource_definition").size).toBe(0);
@@ -88,8 +88,8 @@ describe("readSurfaceMembership", () => {
 
 	it("skips a row whose payload_json is missing slot/order", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ payloadJson: '{"order":10}' })],
 		});
 		expect(readSurfaceMembership(db, "ui.self_summary", "resource_definition").size).toBe(0);
@@ -97,8 +97,8 @@ describe("readSurfaceMembership", () => {
 
 	it("filters out non-public audience rows (ADR-0073 D-2/D-3, no audience-scoped subscription yet)", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ audience: "author" })],
 		});
 		expect(readSurfaceMembership(db, "ui.self_summary", "resource_definition").size).toBe(0);

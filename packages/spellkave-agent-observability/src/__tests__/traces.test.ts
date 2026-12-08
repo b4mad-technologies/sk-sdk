@@ -91,7 +91,7 @@ describe("OTLP world-actor tracer", () => {
 		});
 		const span = tracer.startSpan("spellkave.reducer_attempt", {
 			"spellkave.actor_id": "aldwin",
-			"spellkave.cause_kind": "visible_trace",
+			"spellkave.cause_kind": "trace",
 			"spellkave.cause_id": "trace-character-confirmed-7",
 			"spellkave.action_id": "equip-creation-longsword",
 			private: speechCanary,

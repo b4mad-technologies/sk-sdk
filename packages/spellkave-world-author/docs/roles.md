@@ -222,7 +222,7 @@ and `bound_to` lists their authored bindings. Binding answers select the exact
 `binding_id`, report planned (files), inert or realised (live) state, extent,
 merged capabilities, expiry and derived read class. A connected ordinary caller
 sees its own identity mirrors. The server stores `role_binding` privately and
-serves admitted rows through `visible_role_binding`: subject-owned bindings,
+serves admitted rows through `role_binding`: subject-owned bindings,
 durable primary NPC membership, D-6-manageable bindings and publisher inventory.
 Inaccessible rows are absent, including their ids and counts; subject-only
 descriptions are omitted. Empty subjects fail `MF-VAL-370` and the commit path
@@ -294,7 +294,7 @@ without a recorded sender/verdict fail closed and need resubmission; authors
 must not supply server admission hints. See the [live apply contract](./getting-started-with-verbs.md#authority-reconciliation-during-live-apply).
 
 The privacy fix in `sk-jay0.3.24.89` changes shipped live readers: subscribe to
-`visible_role_binding`, including AUTHOR explain/MCP, live AuthorTarget and the
+`role_binding`, including AUTHOR explain/MCP, live AuthorTarget and the
 Rust role-binding list/inspect and doctor surfaces. Authored manifest rows and
 publisher bundle export keep their original subject values. Grant-verb narrows
 the projection further: inaccessible bindings are omitted rather than returning

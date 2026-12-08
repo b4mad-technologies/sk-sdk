@@ -28,8 +28,8 @@ function table(rows: MutableRows): { iter: () => Iterable<FakeRow> } {
 
 function makeDb(parts: Record<string, MutableRows>): SnapshotDb {
 	const db: SnapshotDb = {
-		visible_entity_tag: table([]),
-		visible_entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
+		entity_tag: table([]),
+		entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		db[accessor] = table(rows);
@@ -50,9 +50,9 @@ describe("createActorClient — move() unobserved (mocked, cannot be reproduced 
 			placeNodeId: "tavern",
 		};
 		const db = makeDb({
-			visible_actor_spatial_location: [actorRow],
-			visible_place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }],
-			visible_place_edge: [
+			actor_spatial_location: [actorRow],
+			place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }],
+			place_edge: [
 				{
 					edgeId: "1",
 					fromNodeId: "tavern",
@@ -84,9 +84,9 @@ describe("createActorClient — move() unobserved (mocked, cannot be reproduced 
 describe("createActorClient — move() strict actor model (mocked)", () => {
 	it("fails closed before reducer for an unresolved actor", async () => {
 		const db = makeDb({
-			visible_actor_spatial_location: [],
-			visible_place_node: [],
-			visible_place_edge: [],
+			actor_spatial_location: [],
+			place_node: [],
+			place_edge: [],
 		});
 
 		let reducerCalled = false;
@@ -106,9 +106,9 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 	it("passes through to reducer even for non-adjacent edge (server-authoritative)", async () => {
 		const actorRow = { entityId: 1n, placeNodeId: "tavern" };
 		const db = makeDb({
-			visible_actor_spatial_location: [actorRow],
-			visible_place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }, { nodeId: "vault" }],
-			visible_place_edge: [
+			actor_spatial_location: [actorRow],
+			place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }, { nodeId: "vault" }],
+			place_edge: [
 				{ edgeId: "1", fromNodeId: "tavern", toNodeId: "hall" },
 				{ edgeId: "2", fromNodeId: "hall", toNodeId: "vault" },
 			],
@@ -144,9 +144,9 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 	])("keeps only a structured reducer refusal code", async ({ message, code }) => {
 		const actorRow = { entityId: 1n, placeNodeId: "tavern" };
 		const db = makeDb({
-			visible_actor_spatial_location: [actorRow],
-			visible_place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }],
-			visible_place_edge: [{ edgeId: "1", fromNodeId: "tavern", toNodeId: "hall" }],
+			actor_spatial_location: [actorRow],
+			place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }],
+			place_edge: [{ edgeId: "1", fromNodeId: "tavern", toNodeId: "hall" }],
 		});
 
 		const actor = createActorClient(db, "1", {
@@ -170,7 +170,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 	it("refuses enrollment against an older contract before any RPC", async () => {
 		let called = false;
 		const actor = createActorClient(
-			makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] }),
+			makeDb({ actor_spatial_location: [{ entityId: 1n }] }),
 			"1",
 			{
 				rManipulate: async () => {
@@ -195,7 +195,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 	});
 	it("returns uncertainty when snapshot-only host cannot attribute the changed state", async () => {
 		let itemInInventory = false;
-		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] });
+		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
 
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 500,
@@ -225,7 +225,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 	});
 
 	it("returns rejected when reducer throws (server-side failure)", async () => {
-		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] });
+		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
 
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 200,
@@ -250,7 +250,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 	});
 
 	it("returns rejected when reducer throws for unknown target", async () => {
-		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] });
+		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
 
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 200,
@@ -272,7 +272,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 	});
 
 	it("reports malformed args before dispatch", async () => {
-		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] });
+		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
 		const dispatch = vi.fn(async () => {});
 		const actor = createActorClient(db, "1", { rManipulate: dispatch });
 
@@ -283,7 +283,7 @@ describe("createActorClient — manipulate() (mocked)", () => {
 	});
 
 	it("returns unobserved when reducer fires but successPredicate never satisfies", async () => {
-		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] });
+		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
 
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 100,
@@ -316,7 +316,7 @@ describe("createActorClient — sessionClose() (mocked)", () => {
 		const sessionRow = { sessionId: 7n, lifecycle: "active", lastAdvancedAt: 10n };
 		const db = makeDb({
 			world_time: [{ tick: 11n }],
-			visible_actor_spatial_location: [{ entityId: 1n }],
+			actor_spatial_location: [{ entityId: 1n }],
 			session: [sessionRow],
 		});
 
@@ -342,7 +342,7 @@ describe("createActorClient — immutable multi-Service close observations", () 
 		const sessionRow = { sessionId: 7n, lifecycle: "active", lastAdvancedAt: 10n };
 		const db = makeDb({
 			world_time: [{ tick: 11n }],
-			visible_actor_spatial_location: [{ entityId: 1n }],
+			actor_spatial_location: [{ entityId: 1n }],
 			session: [sessionRow],
 		});
 		const original = { worldInstanceId: "world", actorId: 1n, bodyEntityId: 1n, generation: 2n };
@@ -384,7 +384,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 		const session = activeSession("1");
 		let calls = 0;
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
+			actor_spatial_location: [{ entityId: 1n }],
 			session: [session],
 			session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 		});
@@ -409,7 +409,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 		// the session. currentActor and lastAdvancedAt stay the same.
 		const session = activeSession("1");
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
+			actor_spatial_location: [{ entityId: 1n }],
 			session: [session],
 			session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 		});
@@ -428,7 +428,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 		const session = activeSession("1");
 		const turnState = { id: 0, turn: 5n, currentActor: 1n, scopeSessionId: 7n };
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
+			actor_spatial_location: [{ entityId: 1n }],
 			session: [session],
 			session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 			turn_state: [turnState],
@@ -447,7 +447,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 	it("emits reducer-attempt telemetry for end-turn", async () => {
 		const session = activeSession("1");
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
+			actor_spatial_location: [{ entityId: 1n }],
 			session: [session],
 			session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 		});
@@ -491,7 +491,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 		let calls = 0;
 		const offTurn = createActorClient(
 			makeDb({
-				visible_actor_spatial_location: [{ entityId: 1n }],
+				actor_spatial_location: [{ entityId: 1n }],
 				session: [activeSession("2")],
 				session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 			}),
@@ -506,7 +506,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 
 		const noSession = createActorClient(
 			makeDb({
-				visible_actor_spatial_location: [{ entityId: 1n }],
+				actor_spatial_location: [{ entityId: 1n }],
 				session: [],
 				session_participant: [],
 			}),
@@ -528,7 +528,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 		let called = false;
 		const dm = createActorClient(
 			makeDb({
-				visible_actor_spatial_location: [{ entityId: 99n }, { entityId: 1n }],
+				actor_spatial_location: [{ entityId: 99n }, { entityId: 1n }],
 				session: [activeSession("1")],
 				session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 			}),
@@ -552,7 +552,7 @@ describe("createActorClient — sessionMove() (mocked)", () => {
 		const sessionRow = { sessionId: 9n, lifecycle: "active", lastAdvancedAt: 20n };
 		const db = makeDb({
 			world_time: [{ tick: 21n }],
-			visible_actor_spatial_location: [{ entityId: 1n }],
+			actor_spatial_location: [{ entityId: 1n }],
 			session: [sessionRow],
 		});
 
@@ -620,7 +620,7 @@ describe("exact owned placeless body resolution", () => {
 		let acted = false;
 		const db = makeDb({
 			actor: [{ actorId: 5n, currentBody: 9n }],
-			visible_actor_identity: [{ actorId: 5n, identity: "caller", role: "presence" }],
+			actor_identity: [{ actorId: 5n, identity: "caller", role: "presence" }],
 		});
 		const client = createActorClient(db, "entity:9", {
 			rManipulate: async (args) => {
@@ -646,8 +646,8 @@ describe("exact owned placeless body resolution", () => {
 		const rows: MutableRows = [];
 		const db = makeDb({
 			actor: [{ actorId: 5n, currentBody: 9n }],
-			visible_actor_identity: [{ actorId: 5n, identity: "caller", role: "presence" }],
-			visible_evaluation_provenance: rows,
+			actor_identity: [{ actorId: 5n, identity: "caller", role: "presence" }],
+			evaluation_provenance: rows,
 			world_time: [{ tick: 66n }],
 		});
 		let calls = 0;
@@ -676,7 +676,7 @@ describe("exact owned placeless body resolution", () => {
 
 	it("does not dispatch claim release for a placeless foreign body", () => {
 		let calls = 0;
-		const db = makeDb({ actor: [{ actorId: 5n, currentBody: 9n }], visible_actor_identity: [] });
+		const db = makeDb({ actor: [{ actorId: 5n, currentBody: 9n }], actor_identity: [] });
 		const client = createActorClient(db, "entity:9", {
 			rReleaseClaim: async () => {
 				calls++;
@@ -686,7 +686,7 @@ describe("exact owned placeless body resolution", () => {
 		expect(calls).toBe(0);
 	});
 	it("does not infer control of a placeless foreign body", () => {
-		const db = makeDb({ actor: [{ actorId: 5n, currentBody: 9n }], visible_actor_identity: [] });
+		const db = makeDb({ actor: [{ actorId: 5n, currentBody: 9n }], actor_identity: [] });
 		const client = createActorClient(db, "entity:9");
 		expect(() =>
 			client.manipulate(
@@ -721,7 +721,7 @@ it.each([
 	[async () => { throw new DisconnectedError(); }, "not_connected"],
 ] as const)("returns local manipulation refusal %s", async (rManipulate, host_code) => {
 	const actor = createActorClient(
-		makeDb({ visible_actor_spatial_location: [{ entityId: 1n }] }),
+		makeDb({ actor_spatial_location: [{ entityId: 1n }] }),
 		"1",
 		{ rManipulate },
 	);

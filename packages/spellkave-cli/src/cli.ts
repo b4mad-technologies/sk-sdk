@@ -935,7 +935,7 @@ async function defaultConnectLive(resolved: {
 			}
 		}
 		// The export view is subscribed only when the module lists it
-		// (`visible_manifest_export_result`). `manifest_export` is no longer written.
+		// (`manifest_export_result`). `manifest_export` is no longer written.
 		liveAuthorProgress("manifest_subscription");
 		await subscribeLiveManifestApplyWait(session.conn);
 		const scopedSnapshot = createLiveScopedSnapshotPort({
@@ -983,7 +983,7 @@ async function defaultConnectLive(resolved: {
 				await new Promise((r) => setTimeout(r, 10));
 			}
 			throw new Error(
-				`manifest export: timed out waiting for visible_manifest_export_result row for '${bundleId}' ` +
+				`manifest export: timed out waiting for manifest_export_result row for '${bundleId}' ` +
 					`(tickBefore=${tickBefore})`,
 			);
 		};
@@ -1033,7 +1033,7 @@ async function defaultConnectLive(resolved: {
 						return readActorIdentityBindings(db)
 							.filter((binding) => actorIds.has(String(binding.actor_id)))
 							.map((binding) => binding.identity);
-					return [...(db.actorIdentity?.iter() ?? [])]
+					return [...(db.rawActorIdentity?.iter() ?? [])]
 						.filter((binding) => actorIds.has(String(binding.actorId)))
 						.map((binding) => connectedIdentityHex(binding.identity));
 				},

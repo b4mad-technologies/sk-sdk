@@ -21,14 +21,14 @@ function trace(traceId: bigint, locationRef: string, kind: string, payloadJson: 
 }
 
 const db = snapshotDbFromFixture({
-	visible_entity_tag: [],
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [
+	entity_tag: [],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [
 		{ manifestKey: "test:test/hero", bundleId: "test", entityId: 1n },
 	],
-	visible_trace: [
+	trace: [
 		trace(1n, "near", "footprint", '{"direction":"north"}'),
 		trace(2n, "near", "speech", '{"text":"hello"}'),
 		trace(3n, "remote", "secret", '{"text":"unperceived"}'),
@@ -38,12 +38,12 @@ const db = snapshotDbFromFixture({
 describe("readCurrentTraceProjection", () => {
 	it("orders equal-tick trace IDs numerically without losing u64 precision", () => {
 		const fixture = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_trace: [
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			trace: [
 				...[108n, 98n, 18446744073709551615n, 9007199254740993n, 9007199254740992n].map((id) => ({
 					...trace(id, "near", "speech", "{}"),
 					inscribedAt: 0,
@@ -92,12 +92,12 @@ describe("readCurrentTraceProjection", () => {
 		expect(
 			readCurrentTraceProjection(
 				snapshotDbFromFixture({
-					visible_entity_tag: [],
-					visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-					visible_actor_spatial_location: [],
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					visible_manifest_authored_entity: [],
-					visible_trace: [],
+					entity_tag: [],
+					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+					actor_spatial_location: [],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity: [],
+					trace: [],
 				}),
 				asEntityRef("1"),
 			),

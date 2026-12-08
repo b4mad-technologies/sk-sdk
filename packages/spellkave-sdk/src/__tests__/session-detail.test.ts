@@ -11,11 +11,11 @@ function fixture(
 	extra: Record<string, Record<string, unknown>[]> = {},
 ) {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
-		visible_session: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		session: [
 			{
 				sessionId: 7n,
 				sessionDefId: "test/work",
@@ -30,7 +30,7 @@ function fixture(
 				...overrides,
 			},
 		],
-		visible_session_participant: [{ sessionId: 7n, actorId: "10", ordinal: 0, joinedAt: 20n }],
+		session_participant: [{ sessionId: 7n, actorId: "10", ordinal: 0, joinedAt: 20n }],
 		session_definition: [
 			{ sessionDefId: "test/work", turnRule: "Simultaneous", busyAllowPred: "private expression" },
 		],
@@ -66,7 +66,7 @@ describe("participant session detail", () => {
 			const db = fixture(
 				{ originatingTarget: { tag: "Item", value: 99n } },
 				{
-					visible_entity_containment: [
+					entity_containment: [
 						{ entityId: 99n, containerId, slotId: "", insertedAtTick: 1n },
 					],
 				},
@@ -80,13 +80,13 @@ describe("participant session detail", () => {
 		const db = fixture(
 			{},
 			{
-				visible_session: [
+				session: [
 					{ sessionId: 12n, sessionDefId: "test/work", lifecycle: "active" },
 					{ sessionId: 2n, sessionDefId: "test/work", lifecycle: "completed" },
 					{ sessionId: 1n, sessionDefId: "test/work", lifecycle: "active" },
 					{ sessionId: 7n, sessionDefId: "test/work", lifecycle: "waiting-on-external" },
 				],
-				visible_session_participant: [
+				session_participant: [
 					{ sessionId: 12n, actorId: "10" },
 					{ sessionId: 2n, actorId: "10" },
 					{ sessionId: 1n, actorId: "11" },
@@ -188,7 +188,7 @@ describe("participant session detail", () => {
 	});
 	it("discloses only the requesting actor's known target", () => {
 		const own = {
-			visible_observer_knowledge: [
+			observer_knowledge: [
 				{ observerEntityId: 10n, knownEntityId: 99n, learnedAtTick: 0n },
 			],
 		};
@@ -196,7 +196,7 @@ describe("participant session detail", () => {
 			readParticipantSessionDetail(fixture({}, own), asEntityRef("10"))?.originating_target,
 		).toBe("entity:99");
 		const foreign = {
-			visible_observer_knowledge: [
+			observer_knowledge: [
 				{ observerEntityId: 11n, knownEntityId: 99n, learnedAtTick: 0n },
 			],
 		};
@@ -208,7 +208,7 @@ describe("participant session detail", () => {
 		const db = fixture(
 			{ originatingTarget: { tag: "PlaceNode", value: "test/destination" } },
 			{
-				visible_observer_place_knowledge: [
+				observer_place_knowledge: [
 					{ observerEntityId: 10n, knownNodeId: "test/destination", learnedAtTick: 0n },
 				],
 			},

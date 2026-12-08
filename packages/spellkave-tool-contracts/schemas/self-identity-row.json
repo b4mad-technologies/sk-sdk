@@ -6,7 +6,7 @@
 		"tag": {
 			"type": "string",
 			"x-source": [
-				"server:visible_entity_tag.tag",
+				"server:entity_tag.tag",
 				"server:entity_definition_tag.tag"
 			]
 		},

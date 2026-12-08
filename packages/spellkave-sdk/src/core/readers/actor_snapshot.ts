@@ -1,5 +1,5 @@
-// Reader: actor snapshot (actor_spatial_location + visible_target_condition).
-// Conditions on an actor are stored in the server-filtered `visible_target_condition`
+// Reader: actor snapshot (actor_spatial_location + target_condition).
+// Conditions on an actor are stored in the server-filtered `target_condition`
 // table keyed by (target_kind="entity", target_id=<entity_id u64>). The
 // reader resolves the caller's actor_id string to a numeric entity_id by
 // accepting "entity:N", bare N, or a manifest-authored entity key suffix.
@@ -24,28 +24,28 @@ import { type ActorStateEntry, type ReadActorStatesOptions, readActorStates } fr
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_actor_spatial_location",
-		"visible_target_condition",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"actor_spatial_location",
+		"target_condition",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"owned_object_state",
 		"resource_definition",
 		"resource_definition_tag",
 		"entity",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
+		"entity_tag",
+		"entity_tag_coverage",
 	]
 > = [
-	"visible_actor_spatial_location",
-	"visible_target_condition",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"actor_spatial_location",
+	"target_condition",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"owned_object_state",
 	"resource_definition",
 	"resource_definition_tag",
 	"entity",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
+	"entity_tag",
+	"entity_tag_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -102,7 +102,7 @@ export function readActorSnapshot(
 ): ActorSnapshot | null {
 	const entityId = resolveEntityId(db, actorId);
 	if (entityId === undefined) return null;
-	const locRows = rows<ActorSpatialLocationRow>(db, "visible_actor_spatial_location");
+	const locRows = rows<ActorSpatialLocationRow>(db, "actor_spatial_location");
 	const entityIdText = String(entityId);
 	const loc = locRows.find((r) => String(r.entityId) === entityIdText);
 	if (!loc) return null;
@@ -129,7 +129,7 @@ export function readActorSnapshot(
  *
  * `readActorSnapshot` is location-gated (co-located scene roster). Act receipts
  * must not be: targeting reach can outrun co-location (ranged), while
- * `visible_target_condition` already discloses what the caller is entitled to
+ * `target_condition` already discloses what the caller is entitled to
  * know about that body (Public/`observable` conditions such as `dead`).
  * Returns `null` only when `actorId` does not resolve to an entity id.
  */
@@ -144,7 +144,7 @@ export function readActorConditions(
 
 /**
  * Map of entity id (string) -> its visible conditions, built once from
- * `visible_target_condition` — batch form of the per-entity filter above
+ * `target_condition` — batch form of the per-entity filter above
  * (same "batch join" pattern as `buildEntityFactionMap`/`buildEntityNameMap`,
  * `_helpers.ts`), for a reader that enriches many entities per call (scene
  * actor detail, U4 — `tool-ux-decision-log.md`). `readActorSnapshot` itself
@@ -152,7 +152,7 @@ export function readActorConditions(
  */
 export function buildEntityConditionsMap(db: SnapshotDb): Map<string, ActorConditionRow[]> {
 	const out = new Map<string, ActorConditionRow[]>();
-	for (const r of rows<TargetConditionRow>(db, "visible_target_condition")) {
+	for (const r of rows<TargetConditionRow>(db, "target_condition")) {
 		const tk = r.targetKind as unknown as { tag?: string } | string;
 		// Accept either the new tagged shape (live SDK) or the legacy
 		// lowercase string (snapshot-host fakes that haven't regenerated).

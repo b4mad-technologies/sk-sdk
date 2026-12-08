@@ -20,38 +20,38 @@ import { readEntityTags } from "./tag_reads";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_capability",
+		"capability",
 		"capability_definition",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"directly_controlled_actor_spatial_location",
 		"actor",
 		"entity",
 		"entity_definition_tag",
 		"tag_capability_grant",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
-		"visible_target_condition",
+		"entity_tag",
+		"entity_tag_coverage",
+		"target_condition",
 		"condition_definition",
 		"world_time",
-		"visible_actor_identity",
+		"actor_identity",
 	]
 > = [
-	"visible_capability",
+	"capability",
 	"capability_definition",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"directly_controlled_actor_spatial_location",
 	"actor",
 	"entity",
 	"entity_definition_tag",
 	"tag_capability_grant",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
-	"visible_target_condition",
+	"entity_tag",
+	"entity_tag_coverage",
+	"target_condition",
 	"condition_definition",
 	"world_time",
-	"visible_actor_identity",
+	"actor_identity",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -92,7 +92,7 @@ export function readSelfCapabilities(
 	const entityId = resolveEntityId(db, actorId);
 	if (entityId === undefined) return [];
 	const definitions = rows<CapabilityDefinitionRow>(db, "capability_definition");
-	const direct = rows<VisibleCapabilityRow>(db, "visible_capability")
+	const direct = rows<VisibleCapabilityRow>(db, "capability")
 		.filter((row) => String(row.entityId) === String(entityId))
 		.map((row) => {
 			const def = definitions.find((d) => d.capabilityId === row.capabilityId);
@@ -138,7 +138,7 @@ export function readSelfCapabilities(
 	}
 	const tick = rows<WorldTimeRow>(db, "world_time")[0]?.tick;
 	const conditions = rows<ConditionDefinitionRow>(db, "condition_definition");
-	for (const row of rows<TargetConditionRow>(db, "visible_target_condition")) {
+	for (const row of rows<TargetConditionRow>(db, "target_condition")) {
 		if (
 			tagString(row.targetKind) !== "Entity" ||
 			String(row.targetId) !== String(entityId) ||

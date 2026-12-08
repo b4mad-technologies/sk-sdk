@@ -19,8 +19,8 @@ const OTHER_ATTACKER_ID = "9";
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -49,15 +49,15 @@ function attackFixture(): {
 	const resourceDeltaRows: Record<string, unknown>[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 3n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		session: [],
 		session_participant: [],
-		visible_turn_state: [],
-		visible_pending_resolution: [],
-		visible_pending_resolution_reactor: [],
-		visible_pending_stochastic_resolution: [],
-		visible_event_resource_delta: resourceDeltaRows,
+		turn_state: [],
+		pending_resolution: [],
+		pending_resolution_reactor: [],
+		pending_stochastic_resolution: [],
+		event_resource_delta: resourceDeltaRows,
 		visible_affordance: [
 			{
 				affordanceId: 8n,
@@ -80,12 +80,12 @@ function attackFixture(): {
 				capabilityId: "srd/attack/melee",
 			},
 		],
-		visible_trace: [],
+		trace: [],
 		entity: [
 			{ entityId: 1n, name: "Hero" },
 			{ entityId: 2n, name: "Crypt Warden" },
 		],
-		visible_entity_tag: [],
+		entity_tag: [],
 	});
 	return { db, resourceDeltaRows };
 }
@@ -101,15 +101,15 @@ function braceFixture(): {
 	const resourceDeltaRows: Record<string, unknown>[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 3n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		session: [],
 		session_participant: [],
-		visible_turn_state: [],
-		visible_pending_resolution: [],
-		visible_pending_resolution_reactor: [],
-		visible_pending_stochastic_resolution: [],
-		visible_event_resource_delta: resourceDeltaRows,
+		turn_state: [],
+		pending_resolution: [],
+		pending_resolution_reactor: [],
+		pending_stochastic_resolution: [],
+		event_resource_delta: resourceDeltaRows,
 		visible_affordance: [
 			{
 				affordanceId: 9n,
@@ -128,9 +128,9 @@ function braceFixture(): {
 		affordance_template: [
 			{ templateId: "test/brace/affordance", displayName: "Brace", capabilityId: "test/brace" },
 		],
-		visible_trace: [],
+		trace: [],
 		entity: [{ entityId: 1n, name: "Hero" }],
-		visible_entity_tag: [],
+		entity_tag: [],
 	});
 	return { db, resourceDeltaRows };
 }
@@ -333,27 +333,27 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 		const worldTimeRows: Record<string, unknown>[] = [{ tick: 3n }];
 		const db = makeDb({
 			world_time: worldTimeRows,
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
 			session: [],
 			session_participant: [],
-			visible_turn_state: [],
-			visible_pending_resolution: [],
-			visible_pending_resolution_reactor: [],
-			visible_pending_stochastic_resolution: [],
-			visible_event_resource_delta: resourceDeltaRows,
+			turn_state: [],
+			pending_resolution: [],
+			pending_resolution_reactor: [],
+			pending_stochastic_resolution: [],
+			event_resource_delta: resourceDeltaRows,
 			visible_affordance: [],
 			affordance_template: [],
-			visible_trace: [],
+			trace: [],
 			entity: [{ entityId: 1n, name: "Hero" }],
-			visible_entity_tag: [],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "inn" }],
-			visible_place_node: [
+			entity_tag: [],
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: "inn" }],
+			place_node: [
 				{ nodeId: "inn", placeGraphId: "town", description: "Warm light.", posPresent: false },
 				{ nodeId: "road", placeGraphId: "town", description: "Remote.", posPresent: false },
 			],
-			visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-			visible_place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
+			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+			place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
 		});
 		return { db, resourceDeltaRows, worldTimeRows };
 	}

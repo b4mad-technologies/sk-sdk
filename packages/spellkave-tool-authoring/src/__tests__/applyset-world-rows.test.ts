@@ -43,7 +43,7 @@ describe("world-added expected set", () => {
 		expect(
 			added({
 				entity: [{ entityId: "10", entityDefId: "a/hero-def" }],
-				entityLocation: [{ entityId: "10", placeNodeId: "a/cell" }],
+				rawEntityLocation: [{ entityId: "10", placeNodeId: "a/cell" }],
 			}),
 		).toEqual([]);
 	});
@@ -53,7 +53,7 @@ describe("world-added expected set", () => {
 			added(
 				{
 					entity: [{ entityId: "10", entityDefId: "a/hero-def" }],
-					entityLocation: [{ entityId: "10", placeNodeId: "a/yard" }],
+					rawEntityLocation: [{ entityId: "10", placeNodeId: "a/yard" }],
 				},
 				{ entityKey: "a/hero", placeNodeId: "a/yard" },
 			),
@@ -65,11 +65,11 @@ describe("world-added expected set", () => {
 			added(
 				{
 					entity: [{ entityId: "10", entityDefId: "a/hero-def" }],
-					entityLocation: [{ entityId: "10", placeNodeId: "a/cell" }],
-					capability: [{ entityId: "10", capabilityId: "a/walk" }],
-					objectState: [{ targetId: "10", stateId: "a/hp" }],
-					targetCondition: [{ targetId: "10", conditionDefinitionId: "a/blessed" }],
-					entityEquipmentSlot: [{ entityId: "10", slotId: "main_hand", equippedEntityId: "11" }],
+					rawEntityLocation: [{ entityId: "10", placeNodeId: "a/cell" }],
+					rawCapability: [{ entityId: "10", capabilityId: "a/walk" }],
+					rawObjectState: [{ targetId: "10", stateId: "a/hp" }],
+					rawTargetCondition: [{ targetId: "10", conditionDefinitionId: "a/blessed" }],
+					rawEntityEquipmentSlot: [{ entityId: "10", slotId: "main_hand", equippedEntityId: "11" }],
 					entityDefinitionInitialCapability: [
 						{ entityDefId: "a/hero-def", capabilityId: "a/walk" },
 					],
@@ -103,7 +103,7 @@ describe("world-added expected set", () => {
 					{ entityId: "10", manifestKey: "a:a/hero" },
 					{ entityId: "11", manifestKey: "a:a/sword-1" },
 				],
-				entityEquipmentSlot: [{ entityId: "10", slotId: "main_hand", equippedEntityId: "11" }],
+				rawEntityEquipmentSlot: [{ entityId: "10", slotId: "main_hand", equippedEntityId: "11" }],
 			}),
 			"11",
 		);
@@ -127,7 +127,7 @@ describe("world-added expected set", () => {
 					{ entityId: "9", manifestKey: "a:a/other" },
 					{ entityId: "11", manifestKey: "a:a/sword-1" },
 				],
-				entityEquipmentSlot: [{ entityId: "9", slotId: "main_hand", equippedEntityId: "11" }],
+				rawEntityEquipmentSlot: [{ entityId: "9", slotId: "main_hand", equippedEntityId: "11" }],
 			}),
 			"11",
 		);
@@ -163,7 +163,7 @@ describe("world-added expected set", () => {
 					{ entityId: "10", manifestKey: "a:a/chest" },
 					{ entityId: "11", manifestKey: "a:a/potion-1" },
 				],
-				entityContainment: [{ entityId: "11", containerId: "10" }],
+				rawEntityContainment: [{ entityId: "11", containerId: "10" }],
 			}),
 			"10",
 		);
@@ -180,8 +180,8 @@ describe("world-added expected set", () => {
 		expect(
 			added({
 				entity: [{ entityId: "10", entityDefId: "a/hero-def" }],
-				entityLocation: [{ entityId: "10", placeNodeId: "a/cell" }],
-				entityContainment: [{ entityId: "10", containerId: "99" }],
+				rawEntityLocation: [{ entityId: "10", placeNodeId: "a/cell" }],
+				rawEntityContainment: [{ entityId: "10", containerId: "99" }],
 			}),
 		).toEqual([{ table: "entity_containment", key: "content:99", heading: "taken" }]);
 	});
@@ -190,8 +190,8 @@ describe("world-added expected set", () => {
 		expect(
 			added({
 				entity: [{ entityId: "10", entityDefId: "a/chest" }],
-				entityContainment: [{ entityId: "22", containerId: "10" }],
-				targetCondition: [{ targetId: "10", conditionDefinitionId: "a/wet" }],
+				rawEntityContainment: [{ entityId: "22", containerId: "10" }],
+				rawTargetCondition: [{ targetId: "10", conditionDefinitionId: "a/wet" }],
 			}),
 		).toEqual(
 			expect.arrayContaining([
@@ -209,7 +209,7 @@ describe("world-added expected set", () => {
 					{ actorId: "7", currentBody: "10" },
 					{ actorId: "10", currentBody: "99" },
 				],
-				actorIdentity: [
+				rawActorIdentity: [
 					{ actorId: "7", identity: "aa" },
 					{ actorId: "10", identity: "bb" },
 				],
@@ -239,7 +239,7 @@ describe("world-added expected set", () => {
 		expect(
 			added({
 				entity: [{ entityId: "10", entityDefId: "a/hero-def" }],
-				entityLocation: [{ entityId: "10", placeNodeId: "a/elsewhere" }],
+				rawEntityLocation: [{ entityId: "10", placeNodeId: "a/elsewhere" }],
 			}),
 		).toEqual([]);
 	});
@@ -283,7 +283,7 @@ describe("world-added expected set", () => {
 					{ entityId: "11", entityDefId: "a/potion" },
 					{ entityId: "12", entityDefId: "a/potion" },
 				],
-				entityContainment: [
+				rawEntityContainment: [
 					{ entityId: "11", containerId: "10" },
 					{ entityId: "12", containerId: "10" },
 				],
@@ -328,7 +328,7 @@ describe("world-added expected set", () => {
 		const collected = collectWorldRows(
 			snapshotFromTables({
 				entity: [{ entityId: "10", entityDefId: "a/def" }],
-				objectState: [{ targetId: "10", stateId: "a/bonus" }],
+				rawObjectState: [{ targetId: "10", stateId: "a/bonus" }],
 			}),
 			"10",
 		);
@@ -348,7 +348,7 @@ describe("world-added expected set", () => {
 						{ entityId: "11", manifestKey: "a:a/potion" },
 						{ entityId: "10", manifestKey: "a:a/chest" },
 					],
-					entityContainment: [{ entityId: "11", containerId: "10" }],
+					rawEntityContainment: [{ entityId: "11", containerId: "10" }],
 				}),
 			),
 		).toEqual(expect.arrayContaining([{ kind: "entities", key: "a/potion", place_node_id: "" }]));

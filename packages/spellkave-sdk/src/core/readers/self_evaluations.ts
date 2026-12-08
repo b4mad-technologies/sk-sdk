@@ -10,15 +10,15 @@ import { isDirectlyControlled } from "./self";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_evaluation_provenance",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"evaluation_provenance",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"directly_controlled_actor_spatial_location",
 	]
 > = [
-	"visible_evaluation_provenance",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"evaluation_provenance",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"directly_controlled_actor_spatial_location",
 ];
 registerReaderManifest({ requiredTables });
@@ -79,7 +79,7 @@ export function toCompactSelfEvaluation(row: EvaluationProvenanceRow): CompactSe
 }
 
 /** Full authorized self-evaluation projection: the connected actor's OWN
- * body's recent `visible_evaluation_provenance` rows, most-recent-first,
+ * body's recent `evaluation_provenance` rows, most-recent-first,
  * capped at `SELF_EVALUATION_HISTORY_CAP`. Content-neutral — projects
  * whatever `stochastic_draws` the row carries (possibly empty) without
  * interpreting them; the consumer knows whether a draw is a d20 or
@@ -97,7 +97,7 @@ export function readSelfRecentEvaluations(
 	if (!isDirectlyControlled(db, actorId)) return [];
 	const entityId = resolveEntityId(db, actorId);
 	if (entityId === undefined) return [];
-	return rows<EvaluationProvenanceRow>(db, "visible_evaluation_provenance")
+	return rows<EvaluationProvenanceRow>(db, "evaluation_provenance")
 		.filter((row) => String(row.ownerBodyEntityId) === String(entityId))
 		.map(toCompactSelfEvaluation)
 		.sort((a, b) => {
@@ -120,7 +120,7 @@ export function readSelfEvaluationById(
 	const entityId = resolveEntityId(db, actorId);
 	if (entityId === undefined) return null;
 	const targetId = provenanceId.trim();
-	const match = rows<EvaluationProvenanceRow>(db, "visible_evaluation_provenance").find(
+	const match = rows<EvaluationProvenanceRow>(db, "evaluation_provenance").find(
 		(row) =>
 			String(row.ownerBodyEntityId) === String(entityId) && asString(row.provenanceId) === targetId,
 	);

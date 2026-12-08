@@ -549,7 +549,7 @@ one of the world's existing `VisibilityClass` tokens, the strict owner token
 | Audience | Admits the caller when |
 |---|---|
 | `public`/`Public`, `local`/`Local` | always, subject to the caller being able to see the target |
-| `hidden`/`Hidden`, `internal`/`Internal`, `discoverable`/`Discoverable` | resolved exactly like `visible_object_state`: the target is an `entity` whose body is in the caller's `visible_bodies` (see-as scope) and that class's `owner_delivery_admits` gate passes for the body. Metadata carries no per-row knowledge substrate (no "learned" state), so `Discoverable` admits a plain owner exactly when `Internal` would — only through a [DM elevation grant](dm-oversight.md) (`elevation_class = "internal"`), never on ordinary ownership or an unelevated party extent |
+| `hidden`/`Hidden`, `internal`/`Internal`, `discoverable`/`Discoverable` | resolved exactly like `object_state`: the target is an `entity` whose body is in the caller's `visible_bodies` (see-as scope) and that class's `owner_delivery_admits` gate passes for the body. Metadata carries no per-row knowledge substrate (no "learned" state), so `Discoverable` admits a plain owner exactly when `Internal` would — only through a [DM elevation grant](dm-oversight.md) (`elevation_class = "internal"`), never on ordinary ownership or an unelevated party extent |
 | `owned` | the target is an `entity` whose body the caller directly controls — the strict `owned_object_state` relation (steering the body), not merely seeing it |
 | any other value | it names a `capability_definition`, and the caller holds a live grant of it that reaches the target (extent-bounded: a grant reaches the caller's own bodies, bodies and places inside its extent, and catalog/bundle targets unconditionally) |
 
@@ -637,10 +637,10 @@ two shared views admit the same rows for every caller
 |---|---|
 | `public_metadata_attachment` | audience `public` or `local`, not `on_demand`, target not a place |
 | `public_reference_metadata` | audience `public` or `local`, `on_demand`, target not a place |
-| `visible_metadata_attachment` | every other row the caller is admitted to (per-caller: visibility-class relations, the strict `owned` relation, or capability audiences, plus place targets), both delivery modes |
+| `metadata_attachment` | every other row the caller is admitted to (per-caller: visibility-class relations, the strict `owned` relation, or capability audiences, plus place targets), both delivery modes |
 
 A normal play session subscribes `public_metadata_attachment` together with
-`visible_metadata_attachment` — the live-session content path. Player clients
+`metadata_attachment` — the live-session content path. Player clients
 never receive `on_demand` rows, public or restricted, unless they explicitly
 subscribe `public_reference_metadata` (reference/character-creation/authoring
 tooling does this); a restricted `on_demand` row still requires the caller's

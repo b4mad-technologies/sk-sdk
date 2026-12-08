@@ -145,7 +145,7 @@ describeLocal.skip("packaged authoring-doc example behaviour anchor (live) — d
 			"dm_oversight:dm_oversight/guardian",
 		);
 
-		// `visible_capability` is caller-scoped row-level security — a
+		// `capability` is caller-scoped row-level security — a
 		// manifest-authored `[[actor_identities]] identity = "$sender"` row does
 		// NOT reliably push a re-evaluated result to an ALREADY-SUBSCRIBED
 		// connection for rows that existed before the binding landed. The
@@ -214,7 +214,7 @@ describeLocal.skip(
 				"authored_dark_cave:authored_dark_cave/delver",
 			);
 
-			// `visible_affordance` is caller-scoped the same way `visible_capability`
+			// `visible_affordance` is caller-scoped the same way `capability`
 			// is (see the dm-oversight scenario above) — dedicated claim connections
 			// instead of a manifest-authored `$sender` row.
 			scoutClaimWorld = await connectDedicatedClaimWorld({}, "sdk-doc-example-dark-cave-scout");
@@ -325,8 +325,8 @@ describeLocal.skip(
 				string,
 				{ iter(): Iterable<Record<string, unknown>> } | undefined
 			>;
-			const nodes = () => db.visiblePlaceNode ?? db.visible_place_node;
-			const edges = () => db.visiblePlaceEdge ?? db.visible_place_edge;
+			const nodes = () => db.placeNode ?? db.place_node;
+			const edges = () => db.placeEdge ?? db.place_edge;
 
 			await waitFor(
 				() =>

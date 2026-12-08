@@ -101,17 +101,17 @@ export interface LiveWorldOsmCacheOptions {
 const OSM_READER_MANIFESTS: ReaderManifest[] = [
 	{
 		requiredTables: [
-			"visible_place_node",
-			"visible_place_edge",
-			"visible_place_graph_definition",
-			"visible_map_layer",
+			"place_node",
+			"place_edge",
+			"place_graph_definition",
+			"map_layer",
 			"substrate_definition",
 			"world_time",
 			"public_metadata_attachment",
-			"visible_metadata_attachment",
+			"metadata_attachment",
 			"place_edge_affordance",
-			"visible_spatial_environment_state",
-			"visible_spatial_niche_attachment",
+			"spatial_environment_state",
+			"spatial_niche_attachment",
 		],
 	},
 ];
@@ -227,14 +227,14 @@ function buildSnapshot(session: SpellkaveSession): WorldOsmSnapshot {
 	const rawStates =
 		(
 			snap as {
-				visible_spatial_environment_state?: { iter?: () => Iterable<Record<string, unknown>> };
+				spatial_environment_state?: { iter?: () => Iterable<Record<string, unknown>> };
 			}
-		).visible_spatial_environment_state ??
+		).spatial_environment_state ??
 		(
 			snap as {
-				visibleSpatialEnvironmentState?: { iter?: () => Iterable<Record<string, unknown>> };
+				spatialEnvironmentState?: { iter?: () => Iterable<Record<string, unknown>> };
 			}
-		).visibleSpatialEnvironmentState;
+		).spatialEnvironmentState;
 	if (rawStates?.iter !== undefined) {
 		for (const r of effectiveOsmEnvironmentRows(rawStates.iter())) {
 			if (
@@ -263,14 +263,14 @@ function buildSnapshot(session: SpellkaveSession): WorldOsmSnapshot {
 	const rawNiches =
 		(
 			snap as {
-				visible_spatial_niche_attachment?: { iter?: () => Iterable<Record<string, unknown>> };
+				spatial_niche_attachment?: { iter?: () => Iterable<Record<string, unknown>> };
 			}
-		).visible_spatial_niche_attachment ??
+		).spatial_niche_attachment ??
 		(
 			snap as {
-				visibleSpatialNicheAttachment?: { iter?: () => Iterable<Record<string, unknown>> };
+				spatialNicheAttachment?: { iter?: () => Iterable<Record<string, unknown>> };
 			}
-		).visibleSpatialNicheAttachment;
+		).spatialNicheAttachment;
 	if (rawNiches?.iter !== undefined) {
 		for (const r of rawNiches.iter()) {
 			spatialNiches.push({

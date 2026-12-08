@@ -6,9 +6,9 @@ export const presenceActRequiredTables = [
 	"config",
 	"world_time",
 	"actor",
-	"visible_actor_identity",
-	"visible_role_binding",
-	"visible_capability",
+	"actor_identity",
+	"role_binding",
+	"capability",
 	"role_definition",
 	"role_aggregation",
 	"affordance_template",
@@ -21,7 +21,7 @@ export function presenceActBodies(port: PaceTimePort): EntityRef[] {
 	const publisher = readLiveRows(conn, "config")[0]?.operatorIdentity.toHexString();
 	if (!identity || !publisher || identity === publisher) return [];
 	const owned = new Set(
-		readLiveRows(conn, "visibleActorIdentity")
+		readLiveRows(conn, "actorIdentity")
 			.filter((row) => row.identity.toHexString() === identity)
 			.map((row) => row.actorId),
 	);
@@ -39,8 +39,8 @@ export function presenceActBodies(port: PaceTimePort): EntityRef[] {
 	);
 	const roles = readLiveRows(conn, "roleDefinition");
 	const aggregations = readLiveRows(conn, "roleAggregation");
-	const capabilities = readLiveRows(conn, "visibleCapability");
-	return readLiveRows(conn, "visibleRoleBinding")
+	const capabilities = readLiveRows(conn, "capability");
+	return readLiveRows(conn, "roleBinding")
 		.filter((binding) => {
 			if (
 				!bodies.has(binding.presenceEntityId) ||

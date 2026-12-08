@@ -21,9 +21,9 @@ import { describe, expect, it } from "vitest";
 const tables = [
 	"role_definition",
 	"role_aggregation",
-	"visible_role_binding",
-	"visible_capability",
-	"visible_actor_identity",
+	"role_binding",
+	"capability",
+	"actor_identity",
 	"entity",
 	"actor",
 	"capability_definition",
@@ -72,7 +72,7 @@ describe.skipIf(process.env.SPELLKAVE_ESCALATION_REHEARSAL !== "1")(
 						header +
 							`[[role_bindings]]\nbinding_id = "escalation_proof/rehearsal"\nbundle_id = "escalation_proof"\nsubject = "${caller.identity}"\nrole_id = "escalation_proof/only-apply"\nextent_kind_ref = "bundle"\nextent_ref = "escalation_proof"\ndescription = "Forward-fix refusal witness"\n`,
 					);
-				const bindings = rows(owner, "visible_role_binding");
+				const bindings = rows(owner, "role_binding");
 				expect(
 					bindings.some(
 						(r) => r.bindingId === "escalation_proof/retained-inert" && r.presenceEntityId === 0n,

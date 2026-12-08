@@ -16,15 +16,15 @@ import {
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_entity_containment",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"entity_containment",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"entity",
 	]
 > = [
-	"visible_entity_containment",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"entity_containment",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"entity",
 ];
 registerReaderManifest({ requiredTables });
@@ -77,7 +77,7 @@ export function readInventoryProjection(
 	const maxItems = Math.max(1, Math.min(1_000, Math.trunc(options.maxItems ?? DEFAULT_MAX_ITEMS)));
 	const summaries = buildEntitySummaryMap(db);
 	const byContainer = new Map<string, DbEntityContainmentRow[]>();
-	for (const row of rows<DbEntityContainmentRow>(db, "visible_entity_containment")) {
+	for (const row of rows<DbEntityContainmentRow>(db, "entity_containment")) {
 		const key = String(row.containerId);
 		const bucket = byContainer.get(key) ?? [];
 		bucket.push(row);

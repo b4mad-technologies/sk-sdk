@@ -12,10 +12,9 @@
 import type { ResolvedActor } from "./actor";
 
 export interface PlaceEdgeRow {
-	/** Stringified `edge_id`. The generated table column is `u64`, but
-	 * `r_move` accepts a string `edgeId` in its reducer schema. We carry the
-	 * stringified form throughout so widget rendering, LLM tool input, and
-	 * reducer invocation all share one identifier shape. */
+	/** Decimal string of the `u64` `edge_id`. The SDK carries this form
+	 * throughout so widget rendering, LLM tool input and reducer invocation
+	 * share one identifier shape; `r_move` parses it back to `u64`. */
 	edge_id: string;
 	from_node_id: string;
 	to_node_id: string;

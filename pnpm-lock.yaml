@@ -262,8 +262,8 @@ importers:
         specifier: workspace:*
         version: link:../spellkave-agent-observability
       '@spellkave/bindings':
-        specifier: 2.1.0
-        version: 2.1.0(vue@3.5.46(typescript@5.9.3))
+        specifier: 3.0.0
+        version: 3.0.0(vue@3.5.46(typescript@5.9.3))
       '@spellkave/world-events':
         specifier: workspace:*
         version: link:../spellkave-world-events
@@ -271,8 +271,8 @@ importers:
         specifier: ^1.9.1
         version: 1.9.1
       spacetimedb:
-        specifier: 2.14.1
-        version: 2.14.1(vue@3.5.46(typescript@5.9.3))
+        specifier: 2.16.3
+        version: 2.16.3(vue@3.5.46(typescript@5.9.3))
     devDependencies:
       '@spellkave/validate-wasm':
         specifier: 0.1.0
@@ -336,8 +336,8 @@ importers:
         specifier: ^1.9.1
         version: 1.9.1
       spacetimedb:
-        specifier: 2.14.1
-        version: 2.14.1(vue@3.5.46(typescript@5.9.3))
+        specifier: 2.16.3
+        version: 2.16.3(vue@3.5.46(typescript@5.9.3))
     devDependencies:
       '@spellkave/validate-wasm':
         specifier: 0.1.0
@@ -1548,8 +1548,8 @@ packages:
   '@spellkave/authoring-wasm@0.1.0':
     resolution: {integrity: sha512-NRoqAwJGO7sCP/XVJBu+nPPMY8fTqoEyA9x0csv+FICXowT8l5+KJgmO1jit6dGX8VqdUC62adnvRI87toF8nQ==}
 
-  '@spellkave/bindings@2.1.0':
-    resolution: {integrity: sha512-Iug2bTlaq3lyLHmmA8wG1Ups1aykb8mamx5tLMdx+N98rCkrCLz80ddwqf7RdI5BFtQISpYy70SO7EnfyNiO0A==}
+  '@spellkave/bindings@3.0.0':
+    resolution: {integrity: sha512-yheq+im0xzNNDyFxDytbmZn1JSYzMION5VNRjpUh2vqIqAhNb4Gr7yreTZ0Sf2ik30m7RNb/bjXnMmIAJWgRLw==}
 
   '@spellkave/validate-wasm@0.1.0':
     resolution: {integrity: sha512-CA2PwrGxIAwdzk7KAx67D8mvT9MgjoBf8KPWqrGy9JoErm/x8zAU7Wwoz/8guh5P/RDaJvAlHg5b4NO8dZQT4Q==}
@@ -3000,8 +3000,8 @@ packages:
   space-separated-tokens@2.0.2:
     resolution: {integrity: sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q==}
 
-  spacetimedb@2.14.1:
-    resolution: {integrity: sha512-UZXX5Dao7BA749xs2iAsOUl1Oglp8xuL9aiojdoNKkEuJm41NWinGMfor2j93QvxEOnyzIvegzDRZ61mO7WNIg==}
+  spacetimedb@2.16.3:
+    resolution: {integrity: sha512-Nn1yyU4/PSBTqwXbfzfRJ2/cQZ6xgIs5UDZp0jQrk5BiKF6kq2pmmOYX9gNqpXhdD0xZmZZbySRMkD7vw/Dptg==}
     engines: {node: ^22.23.4 || ^24.22.1 || >=26.12.1}
     peerDependencies:
       '@angular/core': '>=17.0.0'
@@ -4572,9 +4572,9 @@ snapshots:
 
   '@spellkave/authoring-wasm@0.1.0': {}
 
-  '@spellkave/bindings@2.1.0(vue@3.5.46(typescript@5.9.3))':
+  '@spellkave/bindings@3.0.0(vue@3.5.46(typescript@5.9.3))':
     dependencies:
-      spacetimedb: 2.14.1(vue@3.5.46(typescript@5.9.3))
+      spacetimedb: 2.16.3(vue@3.5.46(typescript@5.9.3))
     transitivePeerDependencies:
       - '@angular/core'
       - '@tanstack/react-query'
@@ -6168,7 +6168,7 @@ snapshots:
 
   space-separated-tokens@2.0.2: {}
 
-  spacetimedb@2.14.1(vue@3.5.46(typescript@5.9.3)):
+  spacetimedb@2.16.3(vue@3.5.46(typescript@5.9.3)):
     dependencies:
       base64-js: 1.5.1
       headers-polyfill: 4.0.3

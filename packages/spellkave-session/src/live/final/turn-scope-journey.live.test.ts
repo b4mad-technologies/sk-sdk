@@ -6,7 +6,7 @@
  *
  * `turn_state` is one row per world. The world-tick heartbeat of a promoted clock-only session
  * used to record that session as the turn scope on every tick and to reset the scope to 0 when
- * it closed. A fight running beside it then lost its row in `visible_turn_state`, and no
+ * it closed. A fight running beside it then lost its row in `turn_state`, and no
  * participant was delivered its turn again.
  *
  * The scene is two rooms that never meet: an arena with a fight (hero, foe; the fastlane combat

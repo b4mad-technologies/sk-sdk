@@ -11,17 +11,17 @@ import { isDirectlyControlled } from "./self";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_economy_channel_spend",
+		"economy_channel_spend",
 		"event_channel_spend",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"directly_controlled_actor_spatial_location",
 	]
 > = [
-	"visible_economy_channel_spend",
+	"economy_channel_spend",
 	"event_channel_spend",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"directly_controlled_actor_spatial_location",
 ];
 registerReaderManifest({ requiredTables });
@@ -37,7 +37,7 @@ export interface CompactSelfEconomyLastSpend {
 export interface CompactSelfEconomySpend {
 	channel_id: string;
 	/** Cumulative fiction-ms spent from this channel in `window_start_ms`
-	 * (current-window standing, `visible_economy_channel_spend`). */
+	 * (current-window standing, `economy_channel_spend`). */
 	spent_ms: string;
 	window_start_ms: string;
 	/** The most recent same-window `event_channel_spend` line for this
@@ -52,7 +52,7 @@ export interface CompactSelfEconomySpend {
 }
 
 /** Full authorized self-economy projection: the connected actor's OWN
- * `visible_economy_channel_spend` current-window standing (owner-body-bounded
+ * `economy_channel_spend` current-window standing (owner-body-bounded
  * by the server view, ADR-0120, #915), one row per channel the actor has
  * touched, joined against the latest same-window `event_channel_spend` row
  * for that channel's exact `cost_ms`/`remaining_ms` (#2083's typed-reader-home
@@ -69,7 +69,7 @@ export function readSelfEconomyChannelSpends(
 	if (!isDirectlyControlled(db, actorId)) return [];
 	const entityId = resolveEntityId(db, actorId);
 	if (entityId === undefined) return [];
-	const state = rows<VisibleEconomyChannelSpendRow>(db, "visible_economy_channel_spend").filter(
+	const state = rows<VisibleEconomyChannelSpendRow>(db, "economy_channel_spend").filter(
 		(row) => String(row.actorId) === String(entityId),
 	);
 	const events = readRecentChannelSpends(db, RECENT_EVENT_SCAN_CAP).filter(

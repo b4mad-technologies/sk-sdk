@@ -47,7 +47,7 @@
 	"dependencies": {
 		"@spellkave/sdk": "workspace:*",
 		"smol-toml": "^1.9.1",
-		"spacetimedb": "2.14.1"
+		"spacetimedb": "2.16.3"
 	},
 	"peerDependencies": {
 		"vitest": "^3.2.6"

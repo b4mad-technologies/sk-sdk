@@ -1,8 +1,8 @@
 // Offline SDK-wrapper unit tests for the two actor verbs promoted to full
 // ActorClient methods (parity with already-implemented server reducers):
-//   - inscribeTrace (#510) — STATE-OBSERVED via the subscribed `visible_trace` view.
+//   - inscribeTrace (#510) — STATE-OBSERVED via the subscribed `trace` view.
 //   - react (#509)        — STATE-OBSERVED via the subscribed
-//                           `visible_pending_resolution_reactor` view.
+//                           `pending_resolution_reactor` view.
 //
 // Mirrors the SnapshotDb fake pattern in actor_control.test.ts: drive the
 // reducer override, mutate the fake subscribed cache, assert the observed verdict.
@@ -34,11 +34,11 @@ function wait(ms: number): Promise<void> {
 // ── inscribeTrace() — state-observed ─────────────────────────────────────────
 
 describe("createActorClient — inscribeTrace() (mocked, state-observed)", () => {
-	it("returns success when the trace row appears in the subscribed visible_trace view", async () => {
+	it("returns success when the trace row appears in the subscribed trace view", async () => {
 		const traceRows: MutableRows = [];
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
-			visible_trace: traceRows,
+			actor_spatial_location: [{ entityId: 1n }],
+			trace: traceRows,
 		});
 
 		const actor = createActorClient(db, "1", {
@@ -79,8 +79,8 @@ describe("createActorClient — inscribeTrace() (mocked, state-observed)", () =>
 	it("passes expiresAtTick through to the reducer", async () => {
 		const traceRows: MutableRows = [];
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
-			visible_trace: traceRows,
+			actor_spatial_location: [{ entityId: 1n }],
+			trace: traceRows,
 		});
 
 		let seenExpiry: bigint | undefined;
@@ -99,7 +99,7 @@ describe("createActorClient — inscribeTrace() (mocked, state-observed)", () =>
 	});
 
 	it("returns rejected when the reducer throws", async () => {
-		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }], visible_trace: [] });
+		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }], trace: [] });
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 100,
 			observationPollMs: 20,
@@ -120,7 +120,7 @@ describe("createActorClient — inscribeTrace() (mocked, state-observed)", () =>
 	});
 
 	it("returns unobservable when the trace never appears after the reducer returns", async () => {
-		const db = makeDb({ visible_actor_spatial_location: [{ entityId: 1n }], visible_trace: [] });
+		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }], trace: [] });
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 80,
 			observationPollMs: 20,
@@ -151,8 +151,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 	it("returns success when the subscribed seat flips to reacted", async () => {
 		const seats: MutableRows = [seat()];
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
-			visible_pending_resolution_reactor: seats,
+			actor_spatial_location: [{ entityId: 1n }],
+			pending_resolution_reactor: seats,
 		});
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 500,
@@ -176,8 +176,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 	it("returns success when closing the window removes the subscribed seat", async () => {
 		const seats: MutableRows = [seat()];
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
-			visible_pending_resolution_reactor: seats,
+			actor_spatial_location: [{ entityId: 1n }],
+			pending_resolution_reactor: seats,
 		});
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 500,
@@ -193,8 +193,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 
 	it("returns rejected when the reducer throws", async () => {
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
-			visible_pending_resolution_reactor: [seat()],
+			actor_spatial_location: [{ entityId: 1n }],
+			pending_resolution_reactor: [seat()],
 		});
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 100,
@@ -209,8 +209,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 
 	it("returns unobservable when an eligible seat never changes", async () => {
 		const db = makeDb({
-			visible_actor_spatial_location: [{ entityId: 1n }],
-			visible_pending_resolution_reactor: [seat()],
+			actor_spatial_location: [{ entityId: 1n }],
+			pending_resolution_reactor: [seat()],
 		});
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 80,
@@ -224,7 +224,7 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 	});
 
 	// #2058: post-roll intervention windows carry NO reactor-seat row at all —
-	// the eligible responder is `target_actor` on `visible_pending_resolution`
+	// the eligible responder is `target_actor` on `pending_resolution`
 	// itself. Success there is observed as that row disappearing outright.
 	describe("no-seat (post-roll intervention window) shape", () => {
 		function pendingRow(): FakeRow {
@@ -234,8 +234,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 		it("returns success when the pending_resolution row disappears, with no seat table at all", async () => {
 			const pendingRows: MutableRows = [pendingRow()];
 			const db = makeDb({
-				visible_actor_spatial_location: [{ entityId: 1n }],
-				visible_pending_resolution: pendingRows,
+				actor_spatial_location: [{ entityId: 1n }],
+				pending_resolution: pendingRows,
 			});
 			const actor = createActorClient(db, "1", {
 				observationTimeoutMs: 500,
@@ -265,8 +265,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 		it("forwards selectedDrawIndex to the reducer and echoes it on success", async () => {
 			const pendingRows: MutableRows = [pendingRow()];
 			const db = makeDb({
-				visible_actor_spatial_location: [{ entityId: 1n }],
-				visible_pending_resolution: pendingRows,
+				actor_spatial_location: [{ entityId: 1n }],
+				pending_resolution: pendingRows,
 			});
 			const actor = createActorClient(db, "1", {
 				observationTimeoutMs: 500,
@@ -289,8 +289,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 
 		it("returns unobservable when the row never disappears (no seat to fall back on)", async () => {
 			const db = makeDb({
-				visible_actor_spatial_location: [{ entityId: 1n }],
-				visible_pending_resolution: [pendingRow()],
+				actor_spatial_location: [{ entityId: 1n }],
+				pending_resolution: [pendingRow()],
 			});
 			const actor = createActorClient(db, "1", {
 				observationTimeoutMs: 80,
@@ -305,8 +305,8 @@ describe("createActorClient — react() (mocked, state-observed)", () => {
 
 		it("never reports success when no matching pending row existed at baseline", async () => {
 			const db = makeDb({
-				visible_actor_spatial_location: [{ entityId: 1n }],
-				visible_pending_resolution: [],
+				actor_spatial_location: [{ entityId: 1n }],
+				pending_resolution: [],
 			});
 			const actor = createActorClient(db, "1", {
 				observationTimeoutMs: 80,

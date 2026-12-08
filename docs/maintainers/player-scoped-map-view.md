@@ -130,7 +130,7 @@ tool's row filter.
 
 AUTHOR mode's badges come from `actor_spatial_locations` (workspace/target
 rows, unfiltered). The nearest PLAYER-legal equivalent,
-`visible_actor_spatial_location`, is bounded to bodies **co-located with the
+`actor_spatial_location`, is bounded to bodies **co-located with the
 caller's own current node**. Feeding that into the map would
 show an accurate count only at the actor's current node and a misleading `0`
 at every other known-but-distant node — indistinguishable from "genuinely
@@ -360,8 +360,8 @@ vocabulary — pure rendering/plumbing, plus a rename. Verdict unchanged:
 ## Amendment (2026-08-22) — module-side row filter (sk-adr8.7)
 
 The fog-of-war row filter moved into the module (the world API).
-Clients read only `visible_place_node` / `visible_place_edge` /
-`visible_place_graph_definition` / `visible_map_layer` via the SDK one-reader
+Clients read only `place_node` / `place_edge` /
+`place_graph_definition` / `map_layer` via the SDK one-reader
 pair `readPlaceTopology` / `readMapLayers`. PLAYER admission matches scene:
 known nodes plus the current node's exits (frontier). Edge admission is
 **from a core node to an admitted node** (not the older "both endpoints known"

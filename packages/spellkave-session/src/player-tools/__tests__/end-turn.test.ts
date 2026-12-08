@@ -7,8 +7,8 @@ const db: SnapshotDb = {};
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [name, rows] of Object.entries(parts)) out[name] = { iter: () => rows.values() };
 	return out;
@@ -51,8 +51,8 @@ describe("spellkave_end_turn", () => {
 	it("piggybacks the new session state on a successful advance", async () => {
 		const endTurn = vi.fn(async () => ({ status: "success" as const, sessionId: 7n }));
 		const piggybackDb = makeDb({
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 10n },
 			],
 			session: [

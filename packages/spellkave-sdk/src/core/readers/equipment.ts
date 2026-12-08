@@ -13,18 +13,18 @@ import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_entity_equipment_slot",
+		"entity_equipment_slot",
 		"equipment_slot_definition",
 		"entity",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
-	"visible_entity_equipment_slot",
+	"entity_equipment_slot",
 	"equipment_slot_definition",
 	"entity",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -48,14 +48,14 @@ export interface EquipmentSnapshot {
 
 export function readEquipment(db: SnapshotDb, actorKey: EntityRef): EquipmentSnapshot | null {
 	const actorEntityId = resolveEntityId(db, actorKey);
-	const equipmentRows = rows<EntityEquipmentSlotRow>(db, "visible_entity_equipment_slot");
+	const equipmentRows = rows<EntityEquipmentSlotRow>(db, "entity_equipment_slot");
 	const slotDefs = new Map(
 		rows<EquipmentSlotDefinitionRow>(db, "equipment_slot_definition").map((r) => [r.slotId, r]),
 	);
 	const entities = rows<EntityRow>(db, "entity");
 	const authored = rows<{ manifestKey: string; entityId: bigint }>(
 		db,
-		"visible_manifest_authored_entity",
+		"manifest_authored_entity",
 	);
 	if (actorEntityId === undefined) return null;
 

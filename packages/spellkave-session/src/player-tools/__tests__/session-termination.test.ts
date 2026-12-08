@@ -21,7 +21,7 @@ function makeMutableDb(initial: TableRows): { db: SnapshotDb; set: (next: TableR
 	const db = new Proxy({} as SnapshotDb, {
 		get(_target, prop: string) {
 			const rows =
-				prop === "visible_entity_tag_coverage"
+				prop === "entity_tag_coverage"
 					? [{ status: "complete", projectionVersion: 1 }]
 					: parts[prop];
 			return rows ? { iter: () => rows.values() } : { iter: () => [].values() };
@@ -58,9 +58,9 @@ function closedSessionWithOpponentCondition(conditionDefinitionId: string | unde
 		: {
 				session: [],
 				session_participant: [],
-				visible_actor_spatial_location: [{ entityId: 9n, placeNodeId: "arena" }],
+				actor_spatial_location: [{ entityId: 9n, placeNodeId: "arena" }],
 				entity: [{ entityId: 9n, entityDefId: "srd/monster", name: "Slime Scout" }],
-				visible_target_condition: [
+				target_condition: [
 					{
 						rowId: 1n,
 						targetKind: "entity",
@@ -110,9 +110,9 @@ describe("session termination (U2)", () => {
 		set({
 			session: [],
 			session_participant: [],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "arena" }],
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: "arena" }],
 			entity: [{ entityId: 1n, entityDefId: "srd/hero", name: "Hero" }],
-			visible_target_condition: [
+			target_condition: [
 				{
 					rowId: 1n,
 					targetKind: "entity",

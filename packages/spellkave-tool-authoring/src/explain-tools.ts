@@ -16,15 +16,15 @@ import { defineTool } from "./tool-registry";
 export const EXPLAIN_VOCABULARY_TABLES = [
 	"role_definition",
 	"role_aggregation",
-	"visible_role_binding",
+	"role_binding",
 	"capability_definition",
 	"extent_kind_definition",
 	"affordance_template",
 	"action_definition",
-	"visible_place_graph_definition",
-	"visible_place_node",
-	"visible_place_seal",
-	"visible_place_seal_break",
+	"place_graph_definition",
+	"place_node",
+	"place_seal",
+	"place_seal_break",
 ] as const;
 
 export const explainToolDef = defineTool<

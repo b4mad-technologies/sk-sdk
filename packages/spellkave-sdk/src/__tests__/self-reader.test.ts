@@ -15,13 +15,13 @@ const conditions = [4, 1, 5, 0, 3, 2].map((index) => ({
 }));
 
 const fixture = {
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "village" },
 		{ entityId: 2n, placeNodeId: "village" },
 	],
-	visible_target_condition: conditions,
+	target_condition: conditions,
 	condition_definition: [
 		{ conditionDefinitionId: "condition/0" },
 		{ conditionDefinitionId: "condition/1" },
@@ -32,13 +32,13 @@ const fixture = {
 		{ conditionDefinitionId: "condition/1", description: "  " },
 		{ conditionDefinitionId: "condition/unrelated", description: "An unrelated explanation." },
 	],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	entity: [
 		{ entityId: 1n, entityDefId: "srd/hero", name: "Hero" },
 		{ entityId: 2n, entityDefId: "srd/companion", name: "Companion" },
 	],
-	visible_entity_tag: [],
+	entity_tag: [],
 	entity_definition_tag: [
 		{
 			rowId: 1n,
@@ -166,7 +166,7 @@ describe("self reader projections", () => {
 	it("sorts condition rows stably across cache permutations", () => {
 		const reversedDb = snapshotDbFromFixture({
 			...fixture,
-			visible_target_condition: [...conditions].reverse(),
+			target_condition: [...conditions].reverse(),
 		});
 		const expected = Array.from({ length: 6 }, (_, index) => `condition/${index}`);
 		expect(

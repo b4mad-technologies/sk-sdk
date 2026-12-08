@@ -179,10 +179,10 @@ function tools(context: AuthorToolContext, files: Record<string, string>) {
 function scopedChest(place = "", status = "complete"): ScopedInstanceSnapshot {
 	return {
 		snapshot: {
-			visible_manifest_authored_entity_coverage: {
+			manifest_authored_entity_coverage: {
 				iter: () => [{ status: "complete", projectionVersion: 1 }],
 			},
-			visible_manifest_authored_entity: {
+			manifest_authored_entity: {
 				iter: () => [{ manifestKey: "demo:demo/chest", entityId: 10n, bundleId: "demo" }],
 			},
 			entity: {

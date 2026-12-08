@@ -118,10 +118,20 @@ function optionalDestination(raw: Record<string, unknown>): FrameItemDestination
 			return { tag: "ObjectContainer", value: String(payload) } as FrameItemDestinationArg;
 		case "MachinePort":
 		case "machine_port":
-			return { tag: "MachinePort", value: String(payload) } as FrameItemDestinationArg;
+			return { tag: "MachinePort", value: machinePortFromUnknown(payload) } as FrameItemDestinationArg;
 		default:
 			throw new Error(`unsupported destination '${tag}'`);
 	}
+}
+
+/** World epoch 3: a machine destination names its port and slot. */
+function machinePortFromUnknown(value: unknown): { machinePortRef: string; slotId: string } {
+	if (!isRecord(value)) throw new Error("machine_port destination needs machine_port_ref and slot_id");
+	const machinePortRef = String(value.machinePortRef ?? value.machine_port_ref ?? "");
+	const slotId = String(value.slotId ?? value.slot_id ?? "");
+	if (machinePortRef === "" || slotId === "")
+		throw new Error("machine_port destination needs machine_port_ref and slot_id");
+	return { machinePortRef, slotId };
 }
 
 function optionalSpatialRef(

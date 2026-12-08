@@ -7,8 +7,8 @@ import { asString } from "./_helpers";
 import { readMetadataAttachmentRows } from "./metadata_rows";
 
 export const requiredTables: RequiredTables<
-	["public_metadata_attachment", "visible_metadata_attachment"]
-> = ["public_metadata_attachment", "visible_metadata_attachment"];
+	["public_metadata_attachment", "metadata_attachment"]
+> = ["public_metadata_attachment", "metadata_attachment"];
 registerReaderManifest({ requiredTables });
 
 const PUBLIC_AUDIENCE = "public";
@@ -48,7 +48,7 @@ function parseMembershipPayload(payloadJson: unknown): SurfaceMembership | undef
  * both claiming the same membership) keeps the LOWEST `order` — deterministic
  * precedence, not "last bundle iterated wins".
  *
- * Filters to `public`-audience rows only: `visible_metadata_attachment`
+ * Filters to `public`-audience rows only: `metadata_attachment`
  * (ADR-0130 D-5) can carry non-public rows this caller is admitted to
  * (visibility-class relations like `hidden`/`internal`, the strict `owned`
  * relation, or capability audiences), so a PLAYER-facing reader must not

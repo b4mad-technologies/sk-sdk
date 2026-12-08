@@ -20,129 +20,125 @@ export const CONNECTION_BASELINE = [
 // completeness CI gate asserts every entry here has at least one declaring
 // reader — silent dead subscriptions are a build error, not a runtime surprise.
 export const READER_SCOPED_TABLES = [
-	// `world_event` is private (#915 PR-8); the per-caller
-	// `visible_world_event` dispatch view is the read model.
-	"visible_world_event",
+	// `raw_world_event` is private (#915 PR-8); the per-caller
+	// `world_event` dispatch view is the read model.
+	"world_event",
 	// event_apply_consequence / event_resource_delta / event_actor_body_swapped
-	// are private (ADR-0120, #915); readers declare the visible_* views below.
-	"visible_event_apply_consequence",
-	"visible_event_resource_delta",
+	// are private (ADR-0120, #915); readers declare the views below.
+	"event_apply_consequence",
+	"event_resource_delta",
 	// event_condition_delta is private (ADR-0120, K-B Part B); the per-caller
-	// visible_event_condition_delta view is the read model (same shape as
-	// visible_event_resource_delta above).
-	"visible_event_condition_delta",
-	"visible_event_actor_body_swapped",
+	// event_condition_delta view is the read model (same shape as
+	// event_resource_delta above).
+	"event_condition_delta",
+	"event_actor_body_swapped",
 	"event_channel_spend",
 	"event_boundary_fired",
 	"event_channel_window_refresh",
 	"event_action_recharge_fired",
-	"visible_condition_boundary_expiry",
-	// `economy_channel_spend` is private (ADR-0120, #915); the per-caller
-	// `visible_economy_channel_spend` view is the current-window standing read
+	"condition_boundary_expiry",
+	// `raw_economy_channel_spend` is private (ADR-0120, #915); the per-caller
+	// `economy_channel_spend` view is the current-window standing read
 	// model (#2083/#2096) — cumulative `spent_ms`/`window_start_ms` per
 	// channel, distinct from `event_channel_spend`'s per-spend delta above.
-	"visible_economy_channel_spend",
-	"visible_economy_channel_budget",
+	"economy_channel_spend",
+	"economy_channel_budget",
 	"actor",
-	// `actor_identity` is private (#915 PR-5, ADR-0084 D-5 Family 1); the
+	// `raw_actor_identity` is private (#915 PR-5, ADR-0084 D-5 Family 1); the
 	// self-only view is what readers actually declare/subscribe.
-	"visible_actor_identity",
-	"visible_actor_driver_control",
-	"visible_actor_control_transition",
-	"visible_control_continuation",
-	"visible_control_continuation_refusal",
-	"visible_event_steering",
+	"actor_identity",
+	"actor_driver_control",
+	"actor_control_transition",
+	"control_continuation",
+	"control_continuation_refusal",
+	"event_steering",
 	// `seat`: public playable-seat catalog (sk-pka5.4, ADR-0102 D-2) — playable /
 	// embodied / claimed per actor, never the occupant identity; declared by
 	// core/readers/seats.ts (readSeats).
 	"seat",
-	"visible_actor_spatial_location",
+	"actor_spatial_location",
 	"entity",
 	"owned_object_state",
-	"visible_object_state",
-	"visible_target_condition",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
-	"visible_place_node",
-	"visible_place_edge",
-	"visible_place_graph_definition",
-	"visible_map_layer",
+	"object_state",
+	"target_condition",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
+	"place_node",
+	"place_edge",
+	"place_graph_definition",
+	"map_layer",
 	// Public substrate catalog (indoor/outdoor class via coordinate_kind_id).
 	// Declared by core/readers/substrate_definitions.ts for OSM export (ADR-0123).
 	"substrate_definition",
-	// visible_turn_state: per-caller view over the private turn-scheduler
-	// singleton (sk-jay0.6.15.56.16.12.5.2.1; the raw `turn_state` moved here
+	// turn_state: per-caller view over the private turn-scheduler
+	// singleton (sk-jay0.6.15.56.16.12.5.2.1; the `raw_turn_state` moved here
 	// from REPLAY_PANEL_TABLES under ADR-0093 D-6) — `readTurnState`
 	// (core/readers/turn_state.ts) is its declaring reader. session_participant
-	// is private (ADR-0057, sk-2qt); clients subscribe visible_session_participant
+	// is private (ADR-0057, sk-2qt); clients subscribe session_participant
 	// (session.ts, combat_session.ts).
-	"visible_turn_state",
-	"visible_session_participant",
+	"turn_state",
+	"session_participant",
 	// "item" / "item_location" / "entity_inventory" / "manifest_authored_item" —
 	// removed; dissolved in Phase 2 entity-unification (Items 3, 5, 13).
-	// Items are now entity rows accessed via "visible_manifest_authored_entity".
+	// Items are now entity rows accessed via "manifest_authored_entity".
 	"action_definition",
 	// ADR-0141: per-perceiver lifecycle/readiness generation and independently
 	// disclosed action/target/participant facts for direct manipulation.
-	"visible_manipulation_context",
-	"visible_manipulation_available_action",
-	"visible_manipulation_observed_target",
-	"visible_manipulation_participant_context",
-	"visible_manipulation_participant_binding",
+	"manipulation_context",
+	"manipulation_available_action",
+	"manipulation_observed_target",
+	"manipulation_participant_context",
+	"manipulation_participant_binding",
 	// ADR-0142 D-6: per-perceiver dialogue-prompt projection.
-	"visible_manipulation_prompt",
-	"visible_prompt_occurrence",
+	"manipulation_prompt",
+	"prompt_occurrence",
 	"affordance_template",
 	// `niche_definition` is public (actor-carried-verbs D1/D2); the `provider`
-	// column names WHO offers the niche (`place`/`entity`/`actor`, empty =
-	// `place` — `resolve_niche_provider`). Read for the affordances reader's
+	// column names WHO offers the niche: `place`, `entity` or `actor`, the
+	// closed kernel type `NicheProvider` (ADR-0174 D-3.4). Read for the affordances reader's
 	// `provider` join (ledger/designs/play-interaction-axioms.md W1).
 	"niche_definition",
-	// Provider flags are the authored, open classification used by direct
-	// manipulation-context readers to rank separately disclosed niche facts.
-	"niche_provider_definition",
 	// outcome_template: public Layer-3 definition table (like action_definition
 	// above), read for its `description` column — the authored source of the
 	// PLAYER manipulate/sensing observation narrative (#1968 B-9).
 	"outcome_template",
-	"visible_evaluation_provenance",
+	"evaluation_provenance",
 	// `pending_resolution` and its reactor working-set are private (ADR-0120);
 	// subscribe the per-caller views.
-	"visible_pending_resolution",
-	"visible_pending_resolution_reactor",
+	"pending_resolution",
+	"pending_resolution_reactor",
 	// The frozen stochastic-draw extension row for a parked pending_resolution
 	// (post-roll intervention windows, #2058) — private, per-caller view.
-	"visible_pending_stochastic_resolution",
-	"reservation",
-	// `session` is private (ADR-0057, sk-2qt); the per-caller
-	// `visible_session` view is the participation-bounded read model.
-	"visible_session",
+	"pending_stochastic_resolution",
+	// `raw_session` is private (ADR-0057, sk-2qt); the per-caller
+	// `session` view is the participation-bounded read model.
+	"session",
 	// Public authored turn semantics; runtime session state stays participant-scoped.
 	"session_definition",
 	// entity_tag / action_definition_tag: relational + action tags. Subscribed so
 	// a host can read author-given tags (faction:*, combat/attack:*) for NPC-bot
 	// decisioning without coupling to the raw binding accessor (world-explorer).
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
+	"entity_tag",
+	"entity_tag_coverage",
 	"action_definition_tag",
 	// `observer_knowledge` / `observer_place_knowledge` / `observer_trace_knowledge`
-	// are private (ADR-0120, #915 sweep PR-2); the per-caller `visible_*` views
+	// are private (ADR-0120, #915 sweep PR-2); the per-caller views
 	// are the perception-bounded read models.
-	"visible_observer_knowledge",
-	"visible_observer_place_knowledge",
-	"visible_observer_trace_knowledge",
-	// `trace` is private (ADR-0120, #915); the per-caller `visible_trace` view is
+	"observer_knowledge",
+	"observer_place_knowledge",
+	"observer_trace_knowledge",
+	// `raw_trace` is private (ADR-0120, #915); the per-caller `trace` view is
 	// the perception-bounded read model.
-	"visible_trace",
+	"trace",
 	"capability_definition",
-	// visible_capability: per-caller view (ADR-0120) over entity-bound
+	// capability: per-caller view (ADR-0120) over entity-bound
 	// capability grants — subscribed so a player can perceive their own
 	// trained capabilities (finding #11).
-	"visible_capability",
-	// `entity_equipment_slot` is private (ADR-0120, #915 PR-6); the per-caller
-	// `visible_entity_equipment_slot` view is the owner/DM-extent-bounded read
+	"capability",
+	// `raw_entity_equipment_slot` is private (ADR-0120, #915 PR-6); the per-caller
+	// `entity_equipment_slot` view is the owner/DM-extent-bounded read
 	// model.
-	"visible_entity_equipment_slot",
+	"entity_equipment_slot",
 	"equipment_slot_definition",
 	"resource_definition",
 	// resource_definition_tag: authored tags on a pool definition (quest, currency,
@@ -155,17 +151,17 @@ export const READER_SCOPED_TABLES = [
 	// above, applied to the sibling entity-definition tag table (#2094).
 	"entity_definition_tag",
 	"tag_capability_grant",
-	// visible_entity_containment: post Phase 2 (entity-unification), items carried in
+	// entity_containment: post Phase 2 (entity-unification), items carried in
 	// actor inventory appear here. Subscribed so SDK readers can expose
 	// inventory state without coupling scripts to the raw binding accessor.
-	"visible_entity_containment",
+	"entity_containment",
 	"entity_description",
 	// spatial_environment_state: room/edge-topology env-state (ADR-0056), the
 	// carrier for the ActorReachableNodes N-hop fanout (ADR-0076). Private
-	// (ADR-0120, #915 sweep PR-4); the per-caller visible_* view is the
+	// (ADR-0120, #915 sweep PR-4); the per-caller view is the
 	// bounded read model.
-	"visible_spatial_environment_state",
-	"visible_spatial_niche_attachment",
+	"spatial_environment_state",
+	"spatial_niche_attachment",
 	// metadata_attachment is private (ADR-0130 D-1); clients read through
 	// these two play views instead — `readMetadataAttachmentRows`
 	// (`core/readers/metadata_rows.ts`) unions them. Subscribed so
@@ -174,7 +170,7 @@ export const READER_SCOPED_TABLES = [
 	// `vitals`/`quest` buckets (#2119) — the same "authored data, not a
 	// magic literal" pattern as `resource_definition_tag` above.
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
+	"metadata_attachment",
 	// tag_value_definition: public bundle-authored catalog for exact tag
 	// values (prefix + description). Subscribed so `readSelfIdentity` can
 	// enrich an actor's own `entity_definition_tag` rows with authored
@@ -190,24 +186,24 @@ export const REPLAY_PANEL_TABLES = [
 	// Public AUTHOR explain vocabulary; opted in by its catalog reader manifest.
 	"role_definition",
 	"role_aggregation",
-	"visible_role_binding",
+	"role_binding",
 	"grant_inventory",
-	"visible_place_seal",
-	"visible_place_seal_break",
+	"place_seal",
+	"place_seal_break",
 	"extent_kind_definition",
 	"area_shape_definition",
-	"visible_autonomy_job",
+	"autonomy_job",
 	// Direct arbitration participants opt into their recipient-authorized payloads.
-	"visible_arbitration_request",
-	"visible_arbitration_response",
-	"visible_arbitration_rejection",
-	"visible_arbitration_fallback",
+	"arbitration_request",
+	"arbitration_response",
+	"arbitration_rejection",
+	"arbitration_fallback",
 	"coordinate_kind_definition",
 	"event_autonomy_job",
 	"place_edge_affordance",
-	"visible_entity_location",
+	"entity_location",
 	"notable_events",
-	"visible_event_create_entity",
+	"event_create_entity",
 	"visible_event_move",
 	"visible_event_take",
 	"visible_event_drop",
@@ -243,10 +239,10 @@ export const REPLAY_PANEL_TABLES = [
 	"metadata_namespace_definition",
 	// ADR-0149 export view. Known so the reader may declare it. Not in the
 	// strict baseline: connection.ts subscribes it only when the module lists it.
-	"visible_observed_container_content",
-	"visible_observed_container_coverage",
-	"visible_manifest_export_result",
-	"visible_manifest_apply_provenance",
+	"observed_container_content",
+	"observed_container_coverage",
+	"manifest_export_result",
+	"manifest_apply_provenance",
 	// Applyset prune D-8: definition seeds for the expected-set of a retracted entity.
 	"entity_definition_initial_state",
 	"entity_definition_initial_capability",
@@ -312,8 +308,8 @@ export function getRegisteredReaderTables(): Set<string> {
  * — a caller that forgets this silently narrows its own subscription to only
  * what it explicitly listed, plus `CONNECTION_BASELINE`. That is exactly what
  * happened to Play (sk-jay0.1.1.14 investigation of #3487): its `readerManifests`
- * carried only `WATCH_BUFFER_REQUIRED_TABLES`, so `visible_place_node`,
- * `visible_place_edge`, `place_edge_affordance` and every other default
+ * carried only `WATCH_BUFFER_REQUIRED_TABLES`, so `place_node`,
+ * `place_edge`, `place_edge_affordance` and every other default
  * reader-scoped table were never subscribed, leaving `readCurrentScene`
  * (`scene.ts`) permanently unable to resolve a scene for ANY actor.
  */

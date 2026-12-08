@@ -4,10 +4,10 @@ import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
 function fixture(status: string) {
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
-		visible_manifest_authored_entity: [],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 1n }],
 		entity: [
 			{ entityId: 1n, name: "Actor" },
@@ -16,7 +16,7 @@ function fixture(status: string) {
 		action_definition: [
 			{ actionId: "lab/act", displayName: "Act", selfOnly: false, selfEligible: false },
 		],
-		visible_manipulation_context: [
+		manipulation_context: [
 			{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 		],
 	});

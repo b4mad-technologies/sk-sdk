@@ -1,7 +1,7 @@
 // Per-reducer wrapper for r_inscribe_trace (#510 — leave-a-mark).
 //
-// STATE-OBSERVED. The reducer inserts into private `trace`; success is observed
-// through subscribed `visible_trace` when the matching row reaches the cache.
+// STATE-OBSERVED. The reducer inserts into private `raw_trace`; success is observed
+// through subscribed `trace` when the matching row reaches the cache.
 
 import type { DbConnection } from "@spellkave/bindings";
 import type { SnapshotDb } from "../../connection";

@@ -34,7 +34,7 @@ describe("manifest export view subscription", () => {
 
 	it("reads the caller's row from the view", () => {
 		const db = {
-			visibleManifestExportResult: {
+			manifestExportResult: {
 				iter: () => [
 					{
 						bundleId: "kavemouth",

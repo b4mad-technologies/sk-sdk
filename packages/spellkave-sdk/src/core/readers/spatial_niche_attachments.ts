@@ -9,13 +9,13 @@ import {
 } from "../../reader-manifest";
 import { asString, rows } from "./_helpers";
 
-export const requiredTables: RequiredTables<["visible_spatial_niche_attachment"]> = [
-	"visible_spatial_niche_attachment",
+export const requiredTables: RequiredTables<["spatial_niche_attachment"]> = [
+	"spatial_niche_attachment",
 ];
 registerReaderManifest({ requiredTables });
 
 export function readVisibleSpatialNicheAttachments(db: SnapshotDb): Record<string, unknown>[] {
-	return rows<VisibleSpatialNicheAttachmentRow>(db, "visible_spatial_niche_attachment").map(
+	return rows<VisibleSpatialNicheAttachmentRow>(db, "spatial_niche_attachment").map(
 		(row) => ({
 			attachment_id: row.attachmentId,
 			niche_id: asString(row.nicheId),

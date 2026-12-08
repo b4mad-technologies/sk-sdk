@@ -124,7 +124,7 @@ interface ActorClient {
     /**
      * Inscribe a trace (leave-a-mark, #510). The acting actor is the trace's
      * `inscribed_by`. State-observed: success when the trace row appears in the
-     * subscribed `visible_trace` view. `expiresAtTick` is optional (None = permanent).
+     * subscribed `trace` view. `expiresAtTick` is optional (None = permanent).
      * SDK does NO argument validation — all args pass 1:1 to r_inscribe_trace.
      */
     inscribeTrace(kind: string, locationKind: string, locationRef: string, payloadJson: string, visibility: VisibilityClass, bundleId: string, expiresAtTick?: bigint): Promise<InscribeTraceResult>;
@@ -135,7 +135,7 @@ interface ActorClient {
      * or disappearing, or — when this reactor holds no seat row at all, the
      * shape a post-roll intervention window takes (#2058: the eligible
      * responder is `target_actor` on `pending_resolution` itself, not a seat)
-     * — the matching `visible_pending_resolution` row disappearing. SDK does
+     * — the matching `pending_resolution` row disappearing. SDK does
      * NO argument validation — all args pass 1:1 to r_react. `selectedDrawIndex`
      * is the intervention-window accept case: which already-drawn face to
      * replace; omit it to decline (keep the original result, spend nothing).

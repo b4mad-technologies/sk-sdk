@@ -8,7 +8,7 @@ import {
 import { rows } from "./_helpers";
 import { parseDialogueGuide } from "./dialogue_guide";
 import type { DialoguePromptPresentation } from "./dialogue_prompt_presentation";
-export const requiredTables: RequiredTables<["visible_trace"]> = ["visible_trace"];
+export const requiredTables: RequiredTables<["trace"]> = ["trace"];
 registerReaderManifest({ requiredTables });
 
 export function readAudienceTracePresentation(
@@ -19,7 +19,7 @@ export function readAudienceTracePresentation(
 ): DialoguePromptPresentation | undefined {
 	if (authored?.presentation !== "audience_trace") return authored;
 	const fallback = Object.fromEntries(responseIds.map((id, index) => [id, String(index + 1)]));
-	const trace = rows<TraceRow>(db, "visible_trace").find((row) => String(row.traceId) === traceId);
+	const trace = rows<TraceRow>(db, "trace").find((row) => String(row.traceId) === traceId);
 	let payload: unknown;
 	try {
 		payload = JSON.parse(trace?.payloadJson ?? "null");

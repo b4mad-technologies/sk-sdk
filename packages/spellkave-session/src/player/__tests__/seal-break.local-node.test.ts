@@ -57,9 +57,9 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				publisher,
 				sealBreakFixture(b, warden.identity!, publisher.identity!),
 			);
-			await warden.subscribeReaders([{ requiredTables: ["visible_role_binding"] }]);
+			await warden.subscribeReaders([{ requiredTables: ["role_binding"] }]);
 			const binding = () =>
-				readLiveRows(warden.conn, "visibleRoleBinding").find((row) => row.bindingId === `${b}/dm`);
+				readLiveRows(warden.conn, "roleBinding").find((row) => row.bindingId === `${b}/dm`);
 			await waitForEvent(warden, () => !!binding()?.presenceEntityId, "portable-tool warden");
 			const body = binding()!.presenceEntityId,
 				actorId = `entity:${body}`;

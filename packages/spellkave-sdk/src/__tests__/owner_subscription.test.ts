@@ -37,7 +37,7 @@ vi.mock("@spellkave/bindings", () => {
 		},
 		subscribe: (queries: string[]) => {
 			subscriptionQueries.push(queries);
-			const owner = queries.some((query) => query.endsWith(" entity_containment"));
+			const owner = queries.some((query) => query.endsWith(" raw_entity_containment"));
 			if (owner ? !holdOwnerApply : !holdReaderApply) ownerApplied?.();
 			return { unsubscribe: () => {} };
 		},
@@ -103,20 +103,20 @@ import { servedSchema } from "./served_schema_fixture";
 
 const EXPECTED_OWNER_SUBSCRIPTION_TABLES = [
 	"operator_manifest_authored_entity",
-	"entity_tag",
-	"autonomy_job",
-	"arbitration_request",
-	"arbitration_response",
-	"arbitration_rejection",
-	"arbitration_fallback",
-	"entity_containment",
-	"entity_location",
-	"object_state",
-	"capability",
-	"actor_identity",
-	"actor_spatial_location",
-	"entity_equipment_slot",
-	"target_condition",
+	"raw_entity_tag",
+	"raw_autonomy_job",
+	"raw_arbitration_request",
+	"raw_arbitration_response",
+	"raw_arbitration_rejection",
+	"raw_arbitration_fallback",
+	"raw_entity_containment",
+	"raw_entity_location",
+	"raw_object_state",
+	"raw_capability",
+	"raw_actor_identity",
+	"raw_actor_spatial_location",
+	"raw_entity_equipment_slot",
+	"raw_target_condition",
 ] as const;
 
 function schema() {
@@ -329,7 +329,7 @@ describe("owner subscription", () => {
 	it("names the fifteen owner tables independently of the export", () => {
 		expect([...OWNER_SUBSCRIPTION_TABLES]).toEqual([...EXPECTED_OWNER_SUBSCRIPTION_TABLES]);
 		expect(EXPECTED_OWNER_SUBSCRIPTION_TABLES).toEqual(
-			expect.arrayContaining(["object_state", "target_condition", "actor_identity"]),
+			expect.arrayContaining(["raw_object_state", "raw_target_condition", "raw_actor_identity"]),
 		);
 	});
 

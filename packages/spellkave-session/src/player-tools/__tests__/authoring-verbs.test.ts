@@ -12500,7 +12500,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 
 	it("bind_edge_affordance inherit_movement_default: rejects an edge that exists only live/target, not in this workspace", async () => {
 		const fakeDb = emptyLiveDb({
-			visible_place_edge: {
+			place_edge: {
 				iter: () => [
 					{
 						edgeId: 1n,

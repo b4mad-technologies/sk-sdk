@@ -11,24 +11,24 @@ import { readTraceResponse, type TraceResponse } from "./trace_response";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_actor_spatial_location",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
-		"visible_trace",
+		"actor_spatial_location",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
+		"trace",
 		"action_definition_tag",
-		"visible_prompt_occurrence",
+		"prompt_occurrence",
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
+		"metadata_attachment",
 	]
 > = [
-	"visible_actor_spatial_location",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
-	"visible_trace",
+	"actor_spatial_location",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
+	"trace",
 	"action_definition_tag",
-	"visible_prompt_occurrence",
+	"prompt_occurrence",
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
+	"metadata_attachment",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -67,12 +67,12 @@ export function readCurrentTraceProjection(
 ): CurrentTraceProjection | null {
 	const entityId = resolveEntityId(db, actorId);
 	if (entityId === undefined) return null;
-	const location = rows<ActorSpatialLocationRow>(db, "visible_actor_spatial_location").find(
+	const location = rows<ActorSpatialLocationRow>(db, "actor_spatial_location").find(
 		(row) => String(row.entityId) === String(entityId),
 	);
 	if (location === undefined) return null;
 	const currentNodeId = asString(location.placeNodeId);
-	const entries = rows<DbTraceRow>(db, "visible_trace")
+	const entries = rows<DbTraceRow>(db, "trace")
 		.filter((row) => asString(row.locationKind) === "place_node")
 		.filter((row) => asString(row.locationRef) === currentNodeId)
 		.map((row) => toTraceQueryEntry(row, db))

@@ -26,8 +26,8 @@ const continuation = {
 };
 function db(pending: Record<string, unknown>[], provenance: Record<string, unknown>[] = []) {
 	return {
-		visible_pending_stochastic_resolution: { iter: () => pending },
-		visible_evaluation_provenance: { iter: () => provenance },
+		pending_stochastic_resolution: { iter: () => pending },
+		evaluation_provenance: { iter: () => provenance },
 	};
 }
 

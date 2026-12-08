@@ -18,8 +18,8 @@ type Rows = Record<string, unknown>[];
 
 function makeDb(parts: Record<string, Rows>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -44,28 +44,26 @@ function harness(options: { replyWindowCapMs?: number; withUpdates?: boolean } =
 	const worldTime: Rows = [{ tick: 3n }];
 	const db = makeDb({
 		world_time: worldTime,
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
-		visible_session: sessions,
-		visible_session_participant: participants,
-		session: [],
-		session_participant: [],
-		visible_turn_state: [],
-		visible_pending_resolution: [],
-		visible_pending_resolution_reactor: [],
-		visible_pending_stochastic_resolution: [],
-		visible_event_resource_delta: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
+		session: sessions,
+		session_participant: participants,
+		turn_state: [],
+		pending_resolution: [],
+		pending_resolution_reactor: [],
+		pending_stochastic_resolution: [],
+		event_resource_delta: [],
 		visible_affordance: [],
 		affordance_template: [],
-		visible_trace: [],
+		trace: [],
 		entity: [{ entityId: 1n, name: "Hero" }],
-		visible_actor_spatial_location: location,
-		visible_place_node: [
+		actor_spatial_location: location,
+		place_node: [
 			{ nodeId: "inn", placeGraphId: "town", description: "Warm light.", posPresent: false },
 			{ nodeId: "road", placeGraphId: "town", description: "Remote.", posPresent: false },
 		],
-		visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-		visible_place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
+		place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+		place_edge: [{ edgeId: 7n, fromNodeId: "inn", toNodeId: "road" }],
 	});
 	const startJourney = () => {
 		sessions.push({

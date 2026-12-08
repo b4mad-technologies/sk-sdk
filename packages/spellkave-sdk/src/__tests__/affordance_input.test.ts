@@ -21,8 +21,8 @@ function attachmentRow(overrides: Record<string, unknown>) {
 describe("readAffordanceInputSchemas", () => {
 	it("projects a strictly-shaped, world-authored form schema", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({})],
 		});
 		expect(readAffordanceInputSchemas(db).get("homebrew/inscribe/affordance")).toEqual({
@@ -40,8 +40,8 @@ describe("readAffordanceInputSchemas", () => {
 
 	it("projects a field's transport channel and drops an unknown one", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachmentRow({
 					payloadJson: JSON.stringify({
@@ -63,8 +63,8 @@ describe("readAffordanceInputSchemas", () => {
 
 	it("keeps an explicit empty schema and rejects malformed fields", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachmentRow({
 					rowId: 1n,

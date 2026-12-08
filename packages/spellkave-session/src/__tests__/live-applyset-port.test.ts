@@ -33,7 +33,7 @@ describe("createLiveApplysetPort worldRows", () => {
 		>;
 		const handle = (values: Record<string, unknown>[]) => ({ iter: () => values });
 		const db = {
-			visible_actor_identity: handle([
+			actor_identity: handle([
 				{ actorId: 1n, identity: self },
 				{ actorId: 2n, identity: "perceived" },
 			]),
@@ -41,7 +41,7 @@ describe("createLiveApplysetPort worldRows", () => {
 				{ actorId: 1n, currentBody: 10n },
 				{ actorId: 2n, currentBody: 20n },
 			]),
-			visible_capability: handle([
+			capability: handle([
 				{
 					entityId: 10n,
 					capabilityId: "custom/a",
@@ -59,7 +59,7 @@ describe("createLiveApplysetPort worldRows", () => {
 					expiresAtTick: undefined,
 				},
 			]),
-			visible_role_binding: handle([
+			role_binding: handle([
 				{
 					bindingId: "public",
 					bundleId: "own",
@@ -109,13 +109,13 @@ describe("createLiveApplysetPort worldRows", () => {
 		const pruneOwnerTables = OWNER_SUBSCRIPTION_TABLES.filter(
 			(table) =>
 				![
-					"entity_tag",
-					"autonomy_job",
+					"raw_entity_tag",
+					"raw_autonomy_job",
 					"operator_manifest_authored_entity",
-					"arbitration_request",
-					"arbitration_response",
-					"arbitration_rejection",
-					"arbitration_fallback",
+					"raw_arbitration_request",
+					"raw_arbitration_response",
+					"raw_arbitration_rejection",
+					"raw_arbitration_fallback",
 				].includes(table),
 		);
 		expect(pruneOwnerTables).toHaveLength(8);

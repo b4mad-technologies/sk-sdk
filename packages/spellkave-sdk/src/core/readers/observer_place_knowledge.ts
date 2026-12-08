@@ -6,10 +6,10 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
-// `observer_place_knowledge` is private (ADR-0120, #915 sweep PR-2);
-// subscribe + read the per-caller `visible_observer_place_knowledge` view.
-export const requiredTables: RequiredTables<["visible_observer_place_knowledge"]> = [
-	"visible_observer_place_knowledge",
+// `raw_observer_place_knowledge` is private (ADR-0120, #915 sweep PR-2);
+// subscribe + read the per-caller `observer_place_knowledge` view.
+export const requiredTables: RequiredTables<["observer_place_knowledge"]> = [
+	"observer_place_knowledge",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -27,7 +27,7 @@ export function readObserverPlaceKnowledge(
 	db: SnapshotDb,
 	observerEntityId: string,
 ): ObserverPlaceKnowledgeEntry[] {
-	return rows<ObserverPlaceKnowledgeRow>(db, "visible_observer_place_knowledge")
+	return rows<ObserverPlaceKnowledgeRow>(db, "observer_place_knowledge")
 		.filter((r) => asString(r.observerEntityId) === observerEntityId)
 		.map((r) => ({
 			observer_entity_id: asString(r.observerEntityId),

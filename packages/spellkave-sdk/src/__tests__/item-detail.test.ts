@@ -4,8 +4,8 @@ import { asEntityRef } from "../core/ids";
 import { readAuthorizedItemDetail } from "../core/readers/item_detail";
 
 const db = snapshotDbFromFixture({
-	visible_entity_tag: [],
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	entity_tag: [],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	public_metadata_attachment: [
 		{
 			namespace: "test.art.image",
@@ -20,8 +20,8 @@ const db = snapshotDbFromFixture({
 			}),
 		},
 	],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	entity_definition: [{ entityDefId: "srd/longsword", description: "A versatile steel blade." }],
 	entity_description: [{ entityId: 3n, description: "A small blue bottle." }],
 	resource_definition: [
@@ -38,7 +38,7 @@ const db = snapshotDbFromFixture({
 		{ entityId: 4n, name: "Torch", entityDefId: "srd/torch", kind: "item", quantity: 1n },
 		{ entityId: 9n, name: "Remote Key", entityDefId: "test/key", kind: "item", quantity: 1n },
 	],
-	visible_entity_containment: [
+	entity_containment: [
 		{ entityId: 2n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 1n },
 		{ entityId: 3n, containerId: 1n, slotId: "belt", direction: "", insertedAtTick: 2n },
 		{ entityId: 4n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 3n },
@@ -51,7 +51,7 @@ const db = snapshotDbFromFixture({
 			defaultCompatibilityPredicate: "",
 		},
 	],
-	visible_entity_equipment_slot: [
+	entity_equipment_slot: [
 		{ rowId: 1n, entityId: 1n, slotId: "srd/main_hand", equippedEntityId: 2n, equippedAtTick: 4n },
 	],
 	owned_object_state: [

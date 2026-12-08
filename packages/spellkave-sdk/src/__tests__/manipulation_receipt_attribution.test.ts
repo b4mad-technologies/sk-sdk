@@ -26,7 +26,7 @@ function host(copyOuterParams = false) {
 		new Promise<void>((resolve, reject) => {
 			calls.push({ args: copyOuterParams ? { ...args } : args, resolve, reject });
 		});
-	const db = { visible_evaluation_provenance: table } as unknown as SnapshotDb;
+	const db = { evaluation_provenance: table } as unknown as SnapshotDb;
 	return {
 		calls,
 		inserts,

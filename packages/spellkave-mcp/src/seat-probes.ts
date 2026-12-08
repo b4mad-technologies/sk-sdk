@@ -49,7 +49,7 @@ export function createSeatProbes(options: { idleMs?: number; connectFn?: typeof 
 							connectedActorId: "probe",
 							// Routing needs no world-state, authoring, or action cache. In
 							// particular a DM must not hydrate the default PLAYER profile.
-							readerManifests: [{ requiredTables: ["actor", "visible_actor_identity"] }],
+							readerManifests: [{ requiredTables: ["actor", "actor_identity"] }],
 						},
 						{
 							onError() {

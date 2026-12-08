@@ -84,10 +84,10 @@ describe("host capability-bound tool definitions", () => {
 		const definition = companionDefinition("spellkave_map");
 		const context = {
 			db: snapshotDbFromFixture({
-				visible_manifest_authored_entity: [],
-				visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-				visible_entity_tag: [],
-				visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+				manifest_authored_entity: [],
+				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+				entity_tag: [],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				world_time: [{ tick: 1n }],
 			}),
 			act: { actorId: "actor:map" },
@@ -113,10 +113,10 @@ describe("host capability-bound tool definitions", () => {
 		const result = await orient.run(
 			{
 				db: snapshotDbFromFixture({
-					visible_manifest_authored_entity: [],
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					visible_entity_tag: [],
-					visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity: [],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					entity_tag: [],
+					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					world_time: [{ tick: 1n }],
 				}),
 				act: { actorId: "actor:orientation" },

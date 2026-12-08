@@ -30,10 +30,10 @@ const BASELINE_QUERIES = [
 	"operator_manifest_applyset_export_hash",
 ].map(applysetQuery);
 const AUTHORITY_QUERIES = [
-	"visible_capability",
-	"visible_actor_identity",
+	"capability",
+	"actor_identity",
 	"actor",
-	"visible_role_binding",
+	"role_binding",
 	"extent_kind_definition",
 	"world_time",
 	"role_definition",
@@ -210,9 +210,9 @@ export function createLiveApplysetPort(deps: {
 			const session = current();
 			const { db, roots, parts: baselineParts } = await readBaseline(session);
 			await subscribe(session, authority, AUTHORITY_QUERIES);
-			const bindings = rows(db.visible_role_binding ?? db.visibleRoleBinding);
+			const bindings = rows(db.role_binding ?? db.roleBinding);
 			const controlledActors = new Set(
-				rows(db.visible_actor_identity ?? db.visibleActorIdentity)
+				rows(db.actor_identity ?? db.actorIdentity)
 					.filter(
 						(row) => identityText(row.identity) === identityText(session.authenticatedIdentity),
 					)
@@ -225,7 +225,7 @@ export function createLiveApplysetPort(deps: {
 			);
 			const presenceBodies = new Set(bindings.map((row) => String(row.presenceEntityId)));
 			const tick = BigInt(String(rows(db.world_time ?? db.worldTime)[0]?.tick ?? 0));
-			const grants = rows(db.visible_capability ?? db.visibleCapability).filter(
+			const grants = rows(db.capability).filter(
 				(row) =>
 					row.capabilityId === "frontier.apply_manifest" &&
 					controlledBodies.has(String(row.entityId)) &&
@@ -283,7 +283,7 @@ export function createLiveApplysetPort(deps: {
 			await subscribe(session, authority, AUTHORITY_QUERIES);
 			const db = snapshotDb(session) as Record<string, { iter(): Iterable<unknown> } | undefined>;
 			const actors = new Set(
-				rows(db.visible_actor_identity ?? db.visibleActorIdentity)
+				rows(db.actor_identity ?? db.actorIdentity)
 					.filter(
 						(row) => identityText(row.identity) === identityText(session.authenticatedIdentity),
 					)
@@ -294,12 +294,12 @@ export function createLiveApplysetPort(deps: {
 					.filter((row) => actors.has(String(row.actorId)))
 					.map((row) => String(row.currentBody)),
 			);
-			const bindings = rows(db.visible_role_binding ?? db.visibleRoleBinding);
+			const bindings = rows(db.role_binding ?? db.roleBinding);
 			const presences = new Set(bindings.map((row) => String(row.presenceEntityId)));
 			const tick = Number(rows(db.world_time ?? db.worldTime)[0]?.tick ?? 0);
 			const live = (expiry: unknown) =>
 				expiry == null || Number(expiry) === 0 || tick < Number(expiry);
-			const grants = rows(db.visible_capability ?? db.visibleCapability).filter(
+			const grants = rows(db.capability).filter(
 				(row) =>
 					bodies.has(String(row.entityId)) &&
 					(row.expiresAtTick == null || tick < Number(row.expiresAtTick)) &&
@@ -326,12 +326,12 @@ export function createLiveApplysetPort(deps: {
 					]),
 				),
 				complete: [
-					"visible_role_binding",
+					"role_binding",
 					"role_definition",
 					"role_aggregation",
 					"capability_definition",
-					"visible_capability",
-					"visible_actor_identity",
+					"capability",
+					"actor_identity",
 					"actor",
 					"world_time",
 				].every((name) => db[name] !== undefined),

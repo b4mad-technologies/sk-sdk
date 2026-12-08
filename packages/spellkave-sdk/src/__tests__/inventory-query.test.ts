@@ -4,10 +4,10 @@ import { asEntityRef } from "../core/ids";
 import { readInventoryProjection } from "../core/readers/inventory_query";
 
 const db = snapshotDbFromFixture({
-	visible_entity_tag: [],
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [
+	entity_tag: [],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [
 		{ manifestKey: "test:test/hero", entityId: 1n },
 		{ manifestKey: "test:test/remote", entityId: 99n },
 	],
@@ -23,7 +23,7 @@ const db = snapshotDbFromFixture({
 		{ entityId: 4n, name: "Potion", entityDefId: "test/potion", kind: "item", quantity: 2n },
 		{ entityId: 90n, name: "Remote Sword", entityDefId: "test/sword", kind: "item", quantity: 1n },
 	],
-	visible_entity_containment: [
+	entity_containment: [
 		{ entityId: 3n, containerId: 2n, slotId: "", direction: "", insertedAtTick: 2n },
 		{ entityId: 4n, containerId: 1n, slotId: "belt", direction: "", insertedAtTick: 3n },
 		{ entityId: 2n, containerId: 1n, slotId: "", direction: "", insertedAtTick: 1n },

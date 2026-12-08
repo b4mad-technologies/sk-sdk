@@ -8,8 +8,8 @@ import type { DialogueGuide } from "./dialogue_guide";
 import { readMetadataAttachmentRows } from "./metadata_rows";
 
 export const requiredTables: RequiredTables<
-	["public_metadata_attachment", "visible_metadata_attachment"]
-> = ["public_metadata_attachment", "visible_metadata_attachment"];
+	["public_metadata_attachment", "metadata_attachment"]
+> = ["public_metadata_attachment", "metadata_attachment"];
 registerReaderManifest({ requiredTables });
 
 const PUBLIC_AUDIENCE = "public";
@@ -68,7 +68,7 @@ function parsePresentationPayload(payloadJson: unknown): DialoguePromptPresentat
  * namespace `dialogue.prompt`, payload `{ "question": string?, "responses":
  * { "<action_id>": "<label>" } }`. Public-audience only, the same rule
  * {@link readAffordanceGroupMembership}/{@link readAffordanceDefinitionRefs}
- * apply: `visible_metadata_attachment` can carry non-public rows this caller
+ * apply: `metadata_attachment` can carry non-public rows this caller
  * happens to be admitted to, and a PLAYER-facing reader must not trust
  * "present in the union" to mean "public". Deliberately optional per
  * `prompt_def_id`: a prompt with no authored presentation still opens and

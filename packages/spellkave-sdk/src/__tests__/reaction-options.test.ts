@@ -6,13 +6,13 @@ import { readReactionOptionsForActor } from "../core/readers/reaction_options";
 
 function db() {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 		],
-		visible_pending_resolution: [
+		pending_resolution: [
 			{
 				pendingId: 8n,
 				originatingActionId: "core/counter",
@@ -38,7 +38,7 @@ function db() {
 				bundleId: "core",
 			},
 		],
-		visible_pending_resolution_reactor: [
+		pending_resolution_reactor: [
 			{
 				rowId: 1n,
 				pendingId: 8n,
@@ -118,12 +118,12 @@ describe("readReactionOptionsForActor", () => {
 
 	it("uses the factored target disclosure for reaction faction classification", () => {
 		const snapshot = snapshotDbFromFixture({
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 			],
-			visible_pending_resolution: [
+			pending_resolution: [
 				{
 					pendingId: 7n,
 					originatingActionId: "core/shield",
@@ -137,7 +137,7 @@ describe("readReactionOptionsForActor", () => {
 					bundleId: "core",
 				},
 			],
-			visible_pending_resolution_reactor: [
+			pending_resolution_reactor: [
 				{
 					rowId: 1n,
 					pendingId: 7n,
@@ -147,14 +147,14 @@ describe("readReactionOptionsForActor", () => {
 					bundleId: "core",
 				},
 			],
-			visible_manipulation_observed_target: [
+			manipulation_observed_target: [
 				{
 					targetFactId: "target:9",
 					perceiverEntityId: 1n,
 					targetRef: { tag: "Entity", value: 9n },
 				},
 			],
-			visible_entity_tag: [{ entityId: 9n, tag: "faction:monsters" }],
+			entity_tag: [{ entityId: 9n, tag: "faction:monsters" }],
 		});
 		expect(readReactionOptionsForActor(snapshot, asEntityRef("1"))[0]?.target_entity_faction).toBe(
 			"monsters",

@@ -9,10 +9,10 @@ export function findTraceId(
 	locationRef: string,
 	inscribedBy: string,
 ): bigint | undefined {
-	// `trace` is private (ADR-0120, #915); read back through `visible_trace`. The
+	// `raw_trace` is private (ADR-0120, #915); read back through `trace`. The
 	// inscriber perceives its own fresh trace at inscription time (ADR-0040 seam A),
 	// so the just-written row is in the inscriber's perception-bounded view.
-	const handle = db.visible_trace;
+	const handle = db.trace;
 	if (!handle) return undefined;
 	for (const raw of handle.iter()) {
 		const r = raw as unknown as {

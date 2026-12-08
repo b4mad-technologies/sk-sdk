@@ -10,7 +10,7 @@ import { rows } from "./_helpers";
 // they surface author-given tags so a host (e.g. the world-explorer NPC bot) can
 // classify by tag instead of by hard-coded identity:
 //
-//   - visible_entity_tag (X11/CR-4): admitted instance tags (by numeric entity_id).
+//   - entity_tag (X11/CR-4): admitted instance tags (by numeric entity_id).
 //     The bot reads `faction:*` here to know whom to oppose.
 //   - action_definition_tag: tags on an action (by action_id string). The bot
 //     reads `combat` / `attack:*` here to know which affordances are hostile.
@@ -21,8 +21,8 @@ import { rows } from "./_helpers";
 // def-tag union should gate through an affordance predicate, not re-derive it.
 
 export const entityTagTables: RequiredTables<
-	["visible_entity_tag", "visible_entity_tag_coverage"]
-> = ["visible_entity_tag", "visible_entity_tag_coverage"];
+	["entity_tag", "entity_tag_coverage"]
+> = ["entity_tag", "entity_tag_coverage"];
 export const actionTagTables: RequiredTables<["action_definition_tag"]> = ["action_definition_tag"];
 registerReaderManifest({ requiredTables: entityTagTables });
 registerReaderManifest({ requiredTables: actionTagTables });
@@ -30,7 +30,7 @@ registerReaderManifest({ requiredTables: actionTagTables });
 /** All admitted instance tags set on an entity, by its numeric entity id. */
 export function readEntityTags(db: SnapshotDb, entityId: string | bigint): string[] {
 	const target = String(entityId);
-	return rows<EntityTagRow>(db, "visible_entity_tag")
+	return rows<EntityTagRow>(db, "entity_tag")
 		.filter((row) => String((row as unknown as { entityId: unknown }).entityId) === target)
 		.map((row) => (row as unknown as { tag: string }).tag);
 }

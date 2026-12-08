@@ -6,7 +6,7 @@ import {
 } from "../../reader-manifest";
 import { rows, tagString } from "./_helpers";
 
-export const requiredTables: RequiredTables<["visible_object_state"]> = ["visible_object_state"];
+export const requiredTables: RequiredTables<["object_state"]> = ["object_state"];
 registerReaderManifest({ requiredTables });
 
 export interface ObjectStateRef {
@@ -27,7 +27,7 @@ const DEFAULT_TIMEOUT_MS = 2_000;
 const DEFAULT_POLL_MS = 40;
 
 export function readObjectStateInt(db: SnapshotDb, ref: ObjectStateRef): bigint | null {
-	const row = rows<ObjectStateRow>(db, "visible_object_state").find(
+	const row = rows<ObjectStateRow>(db, "object_state").find(
 		(candidate) =>
 			targetKindMatches(candidate.targetKind, ref.targetKind) &&
 			String(candidate.targetId) === String(ref.targetId) &&
@@ -56,7 +56,7 @@ export function readEntityIntStates(
 	targetId: string | number | bigint,
 ): EntityIntState[] {
 	const wanted = String(targetId);
-	return rows<ObjectStateRow>(db, "visible_object_state")
+	return rows<ObjectStateRow>(db, "object_state")
 		.filter((row) => targetKindMatches(row.targetKind, "entity") && String(row.targetId) === wanted)
 		.map((row) => ({ stateId: String(row.stateId), value: dslIntValue(row.value) }))
 		.filter((state): state is EntityIntState => state.value !== null)

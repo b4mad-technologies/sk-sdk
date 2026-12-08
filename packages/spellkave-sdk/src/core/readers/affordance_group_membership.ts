@@ -7,8 +7,8 @@ import { asString } from "./_helpers";
 import { readMetadataAttachmentRows } from "./metadata_rows";
 
 export const requiredTables: RequiredTables<
-	["public_metadata_attachment", "visible_metadata_attachment"]
-> = ["public_metadata_attachment", "visible_metadata_attachment"];
+	["public_metadata_attachment", "metadata_attachment"]
+> = ["public_metadata_attachment", "metadata_attachment"];
 registerReaderManifest({ requiredTables });
 
 const PUBLIC_AUDIENCE = "public";
@@ -40,7 +40,7 @@ function parseGroupPayload(payloadJson: unknown): string | undefined {
  * template MAY carry more than one group attachment (different bundles, or a
  * future multi-group template), so this returns every group per target_ref
  * rather than resolving one winner. Filters to `public`-audience rows only:
- * `visible_metadata_attachment` (ADR-0130 D-5) can carry non-public rows this
+ * `metadata_attachment` (ADR-0130 D-5) can carry non-public rows this
  * caller is admitted to (visibility-class relations like `hidden`/`internal`,
  * the strict `owned` relation, or capability audiences), so a PLAYER-facing
  * reader must not trust "present in the union" to mean "public" — the

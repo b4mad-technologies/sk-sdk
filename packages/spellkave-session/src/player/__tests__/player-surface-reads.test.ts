@@ -8,34 +8,34 @@ import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools.t
 // The listing now carries each actor's condition ids compactly.
 // ---------------------------------------------------------------------------
 const sceneDb = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 	world_time: [{ tick: 20n }],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "cellar" }],
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "cellar" },
 		{ entityId: 2n, placeNodeId: "cellar" },
 		{ entityId: 3n, placeNodeId: "cellar" },
 	],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [
 		{ manifestKey: "test:test/hero", entityId: 1n, bundleId: "test" },
 	],
-	visible_place_node: [
+	place_node: [
 		{ nodeId: "cellar", placeGraphId: "inn", description: "A dank cellar.", posPresent: false },
 	],
-	visible_place_graph_definition: [{ placeGraphId: "inn", description: "The Lamp and Ladle." }],
-	visible_place_edge: [],
+	place_graph_definition: [{ placeGraphId: "inn", description: "The Lamp and Ladle." }],
+	place_edge: [],
 	entity: [
 		{ entityId: 1n, name: "Hero", entityDefId: "hero", kind: "actor", quantity: 1n },
 		{ entityId: 2n, name: "Cellar Rat 1", entityDefId: "rat", kind: "actor", quantity: 1n },
 		{ entityId: 3n, name: "Cellar Rat 3", entityDefId: "rat", kind: "actor", quantity: 1n },
 	],
-	visible_entity_tag: [],
+	entity_tag: [],
 	entity_description: [],
-	visible_object_state: [],
-	visible_entity_location: [],
-	visible_trace: [],
-	visible_target_condition: [
+	object_state: [],
+	entity_location: [],
+	trace: [],
+	target_condition: [
 		{
 			targetKind: { tag: "Entity" },
 			targetId: 2n,
@@ -125,21 +125,21 @@ describe("scene_detail addresses a target by typed id (sk-jay0.1.46)", () => {
 // tool now re-surfaces a COMPACT identity (tag + prefix, no verbose prose).
 // ---------------------------------------------------------------------------
 const selfDb = snapshotDbFromFixture({
-	visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 	world_time: [{ tick: 5n }],
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-	visible_actor_spatial_location: [
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "village" },
 		{ entityId: 2n, placeNodeId: "village" },
 	],
-	visible_target_condition: [],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	target_condition: [],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	entity: [
 		{ entityId: 1n, entityDefId: "srd/hero", name: "Hero" },
 		{ entityId: 2n, entityDefId: "srd/companion", name: "Companion" },
 	],
-	visible_entity_tag: [
+	entity_tag: [
 		{ key: "k10", entityId: 1n, tag: "srd.background.soldier", bundleId: "srd", source: "test" },
 	],
 	entity_definition_tag: [

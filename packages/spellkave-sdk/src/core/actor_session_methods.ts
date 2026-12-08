@@ -200,7 +200,7 @@ interface AdvanceTurnSnapshot {
 }
 
 function findSession(db: SnapshotDb, sessionId: bigint): AdvanceTurnSnapshot | undefined {
-	const handle = firstPopulatedHandle(db, "visible_session", "session");
+	const handle = firstPopulatedHandle(db, "session");
 	if (!handle) return undefined;
 	for (const raw of handle.iter()) {
 		const r = raw as unknown as {
@@ -222,7 +222,7 @@ function findSession(db: SnapshotDb, sessionId: bigint): AdvanceTurnSnapshot | u
 }
 
 function findSessionTurn(db: SnapshotDb, sessionId: bigint): bigint | undefined {
-	const handle = firstPopulatedHandle(db, "visible_turn_state", "turn_state");
+	const handle = firstPopulatedHandle(db, "turn_state");
 	if (!handle) return undefined;
 	for (const raw of handle.iter()) {
 		const r = raw as unknown as { turn: unknown; scopeSessionId?: unknown };

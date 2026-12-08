@@ -13,7 +13,7 @@ export function activeSessionForParticipant(
 	db: SnapshotDb,
 	actorId: string,
 ): { session: SessionSnapshot; participants: SessionParticipant[] } | null {
-	const active = rows<SessionRow>(db, "visible_session", "session")
+	const active = rows<SessionRow>(db, "session")
 		.map((row) => {
 			const r = row as unknown as {
 				sessionId: unknown;

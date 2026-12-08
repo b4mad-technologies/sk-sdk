@@ -34,8 +34,8 @@ function fakeWorld(sessions: unknown[] = [], driverControl: unknown[] = []) {
 		rAdvanceTurn: vi.fn(async () => {}),
 	};
 	const db = {
-		visibleSession: { iter: () => sessions },
-		visibleActorDriverControl: { iter: () => driverControl },
+		session: { iter: () => sessions },
+		actorDriverControl: { iter: () => driverControl },
 	};
 	const world = {
 		identity: "c0ffee",

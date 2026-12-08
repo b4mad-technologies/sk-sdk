@@ -480,7 +480,7 @@ prompt IDs outside `<adventure>/prompt/runtime/`; `.92` owns its runtime-state
 replacement. Shared `dm` and foreign-adventure definition edits remain refused.
 
 The applier and publisher can read `applied_by` and `applied_via` through
-`visible_manifest_apply_provenance` and existing manifest/applyset readers.
+`manifest_apply_provenance` and existing manifest/applyset readers.
 Unrelated callers see commit metadata without principal fields. Denied enqueue
 writes no memory; later refusals preserve earlier admitted commits and the
 existing quarantine/unknown-base recovery. The live admission and independent

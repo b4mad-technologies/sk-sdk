@@ -42,7 +42,7 @@ Entry point: `packages/spellkave-session/src/index.ts`
 
 ```ts
 const AUTHORITY_TOOL_READER_MANIFEST: {
-    requiredTables: ("actor" | "capability_definition" | "role_definition" | "role_aggregation" | "visible_role_binding" | "extent_kind_definition" | "world_time" | "grant_inventory" | "visible_actor_identity" | "visible_capability")[];
+    requiredTables: ("actor" | "capability" | "capability_definition" | "role_binding" | "actor_identity" | "role_definition" | "role_aggregation" | "extent_kind_definition" | "world_time" | "grant_inventory")[];
 };
 ```
 

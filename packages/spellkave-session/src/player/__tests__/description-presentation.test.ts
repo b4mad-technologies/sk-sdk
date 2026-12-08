@@ -37,12 +37,12 @@ it("carries only owned state prose and available affordance explanations through
 		},
 	];
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
 		public_metadata_attachment: groupRows,
 		world_time: [{ tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		directly_controlled_actor_spatial_location: [{ entityId: 1n }],
 		owned_object_state: [
 			{ targetKind: "entity", targetId: "1", stateId: "test/beacon", value: 0n },
@@ -57,7 +57,7 @@ it("carries only owned state prose and available affordance explanations through
 		],
 		resource_definition_tag: [{ resourceDefinitionId: "test/beacon", tag: "quest" }],
 		affordance_template: templates,
-		visible_manipulation_context: [
+		manipulation_context: [
 			{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 		],
 		action_definition: [
@@ -66,7 +66,7 @@ it("carries only owned state prose and available affordance explanations through
 		outcome_template: [
 			{ outcomeTemplateId: "test/inspect/outcome", manipulationActionId: "test/inspect" },
 		],
-		visible_manipulation_available_action: [
+		manipulation_available_action: [
 			{
 				perceiverEntityId: 1n,
 				actionId: "test/inspect",
@@ -74,7 +74,7 @@ it("carries only owned state prose and available affordance explanations through
 				nicheIds: [],
 			},
 		],
-		visible_manipulation_observed_target: [
+		manipulation_observed_target: [
 			{
 				targetFactId: "target:1:entity:2",
 				perceiverEntityId: 1n,

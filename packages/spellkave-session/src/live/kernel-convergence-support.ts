@@ -107,7 +107,7 @@ export function provenanceOf(world: TestWorld): SeenProvenance[] | null {
 		string,
 		{ iter(): Iterable<Record<string, unknown>> } | undefined
 	>;
-	const handle = db.visibleEvaluationProvenance ?? db.visible_evaluation_provenance;
+	const handle = db.evaluationProvenance ?? db.evaluation_provenance;
 	if (handle === undefined) return null;
 	return [...handle.iter()].map((row) => {
 		const draws = (row.stochasticDraws ?? row.stochastic_draws ?? []) as {

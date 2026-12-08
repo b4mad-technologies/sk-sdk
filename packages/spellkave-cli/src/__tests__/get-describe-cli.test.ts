@@ -389,7 +389,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{
 							manifestKey: "kavemouth:kavemouth/adventure/item/loft_chest_1",
@@ -436,7 +436,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		const port = createOwnerInstanceRead({
 			snapshot: () =>
 				snap({
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					operator_manifest_authored_entity: [
 						{
 							manifestKey: "kavemouth:kavemouth/adventure/item/loft_chest_1",

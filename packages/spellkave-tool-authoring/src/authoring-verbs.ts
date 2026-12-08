@@ -2620,7 +2620,7 @@ function resolveAt(
 ): void {
 	const inWorkspace = stringRows(manifest, "place_nodes").some((r) => r.node_id === at);
 	const inLive = db
-		? liveTable(db, "visible_place_node").some((r) => (r.nodeId ?? r.node_id) === at)
+		? liveTable(db, "place_node").some((r) => (r.nodeId ?? r.node_id) === at)
 		: false;
 	const inTarget = target ? target.resolveRef("place_nodes", at) : false;
 	if (!inWorkspace && !inLive && !inTarget) {
@@ -3199,7 +3199,7 @@ function placeEdgeExists(
 	if (stringRows(manifest, "place_edges").some((r) => r.edge_key === edgeKeyValue)) return true;
 	if (
 		db !== undefined &&
-		liveTable(db, "visible_place_edge").some((r) => (r.edgeKey ?? r.edge_key) === edgeKeyValue)
+		liveTable(db, "place_edge").some((r) => (r.edgeKey ?? r.edge_key) === edgeKeyValue)
 	) {
 		return true;
 	}
@@ -3355,7 +3355,7 @@ function placeGraphExists(
 	}
 	if (
 		db !== undefined &&
-		liveTable(db, "visible_place_graph_definition").some(
+		liveTable(db, "place_graph_definition").some(
 			(r) => (r.placeGraphId ?? r.place_graph_id) === placeGraphId,
 		)
 	) {
@@ -3709,9 +3709,9 @@ function authoredEntityKeyFromManifestKey(manifestKey: unknown): string {
 }
 
 /** Live ASL is `entity_id`-keyed and often invisible on the public view.
- * `visible_manifest_authored_entity` + `entity.kind` is the honest "this actor exists". */
+ * `manifest_authored_entity` + `entity.kind` is the honest "this actor exists". */
 function liveAuthoredActorExists(db: AuthorSnapshotDb, entityKey: string): boolean {
-	const authored = liveTable(db, "visible_manifest_authored_entity");
+	const authored = liveTable(db, "manifest_authored_entity");
 	const entities = liveTable(db, "entity");
 	const entityById = new Map<string, Record<string, unknown>>();
 	for (const row of entities) {

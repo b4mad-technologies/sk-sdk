@@ -10,8 +10,8 @@ import {
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -19,18 +19,18 @@ function makeDb(parts: Record<string, Array<Record<string, unknown>>>): Snapshot
 	return out;
 }
 
-// A db where "actor:scout" resolves (via visible_manifest_authored_entity alias) to
+// A db where "actor:scout" resolves (via manifest_authored_entity alias) to
 // entity 11 with a spatial location, so the SDK's resolvedActorId() succeeds.
 function actorDb(): SnapshotDb {
 	return makeDb({
 		world_time: [{ tick: 1n }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n },
 		],
-		visible_actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
-		visible_place_node: [{ nodeId: "tavern" }],
-		visible_place_edge: [],
+		actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
+		place_node: [{ nodeId: "tavern" }],
+		place_edge: [],
 	});
 }
 
@@ -331,12 +331,12 @@ describe("companion act tools", () => {
 });
 
 describe("spellkave_manipulate targets a carried item as item: (sk-jay0.3.26.29)", () => {
-	// Actor 11 carries entity 3 (visible_entity_containment); entity 9 lies elsewhere.
+	// Actor 11 carries entity 3 (entity_containment); entity 9 lies elsewhere.
 	function carryingDb(): SnapshotDb {
 		const base = actorDb();
 		return {
 			...base,
-			visible_entity_containment: {
+			entity_containment: {
 				iter: () =>
 					[
 						{ entityId: 3n, containerId: 11n, slotId: "", direction: "", insertedAtTick: 1n },

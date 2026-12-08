@@ -30,9 +30,9 @@ function evalRow(overrides: Record<string, unknown>) {
 
 const fixture = {
 	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
-	visible_evaluation_provenance: [
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
+	evaluation_provenance: [
 		evalRow({
 			provenanceId: "eval:success",
 			status: { tag: "Succeeded" },
@@ -125,9 +125,9 @@ describe("readSelfRecentEvaluations", () => {
 	it("caps at SELF_EVALUATION_HISTORY_CAP (50), keeping the most recent rows", () => {
 		const rowsFixture = {
 			directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "village" }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_evaluation_provenance: Array.from({ length: 60 }, (_, i) =>
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			evaluation_provenance: Array.from({ length: 60 }, (_, i) =>
 				evalRow({ provenanceId: `eval:${i}`, createdAtTick: BigInt(i) }),
 			),
 		};

@@ -32,7 +32,7 @@ export function watchProvenanceFor(
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	// biome-ignore lint/suspicious/noExplicitAny: pre-existing debt from #1368 biome onboarding, tracked in #1455
 	const handle = conn.subscriptionBuilder().subscribe((tables: any) =>
-		tables.visible_evaluation_provenance.where(
+		tables.evaluation_provenance.where(
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
 			// biome-ignore lint/suspicious/noExplicitAny: pre-existing debt from #1368 biome onboarding, tracked in #1455
 			(p: any) => p.subjectId.eq(actorId),
@@ -42,7 +42,7 @@ export function watchProvenanceFor(
 	// Per-row onInsert callback: receives the single new row directly.
 	// Storing the reference so removeOnInsert() can deregister it in close().
 	const db = conn.db as unknown as Record<string, TableHandle | undefined>;
-	const tableHandle = db.visible_evaluation_provenance ?? db.evaluation_provenance;
+	const tableHandle = db.evaluation_provenance;
 
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	// biome-ignore lint/suspicious/noExplicitAny: pre-existing debt from #1368 biome onboarding, tracked in #1455

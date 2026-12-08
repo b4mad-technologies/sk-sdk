@@ -196,11 +196,11 @@ const readers = operatorScopeManifest("independent drift proof", [
 	"operator_manifest_applyset_part",
 	"operator_manifest_applyset_export_hash",
 	"manifest_apply_digest",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
-	"visible_pending_manifest_apply",
-	"visible_object_state",
-	"visible_actor_driver_control",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
+	"pending_manifest_apply",
+	"object_state",
+	"actor_driver_control",
 	"entity_location",
 ]);
 
@@ -329,7 +329,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		expect(applied.exit, applied.stdout + applied.stderr).toBe(0);
 		let before = await snapshot();
 		expect(before.hashes.length).toBeGreaterThan(0);
-		const authored = rows(owner, "visibleManifestAuthoredEntity");
+		const authored = rows(owner, "manifestAuthoredEntity");
 		const caster = BigInt(
 			String(authored.find((r) => r.manifestKey === "drift:drift/caster")?.entityId),
 		);
@@ -339,7 +339,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		await manipulateAction(owner, caster, chest, "drift/touch");
 		await snapshot();
 		expect(
-			rows(owner, "visibleObjectState").find(
+			rows(owner, "objectState").find(
 				(r) => String(r.targetId) === String(chest) && r.stateId === "drift/charges",
 			)?.value,
 		).toMatchObject({ tag: "Int", value: 1n });
@@ -365,7 +365,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		expect(refusal.result?.sent).toBe(false);
 		const afterRefusal = await snapshot();
 		expect(afterRefusal).toEqual(before);
-		expect(rows(owner, "visiblePendingManifestApply")).toEqual([]);
+		expect(rows(owner, "pendingManifestApply")).toEqual([]);
 		assertions.push({
 			checkpoint: "refusal",
 			conflicts: 2,
@@ -381,7 +381,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		expect(forced.result?.force_used).toEqual(["world_changed"]);
 		await snapshot();
 		expect(
-			rows(owner, "visibleObjectState").find(
+			rows(owner, "objectState").find(
 				(r) => String(r.targetId) === String(chest) && r.stateId === "drift/charges",
 			)?.value,
 		).toMatchObject({ tag: "Int", value: 0n });
@@ -412,7 +412,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		expect(adopted.every((row) => row.result === "adopted")).toBe(true);
 		await snapshot();
 		expect(
-			rows(owner, "visibleObjectState").find(
+			rows(owner, "objectState").find(
 				(r) => String(r.targetId) === String(chest) && r.stateId === "drift/charges",
 			)?.value,
 		).toMatchObject({ tag: "Int", value: 0n });
@@ -437,7 +437,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		expect(observed.exit, observed.stdout + observed.stderr).toBe(2);
 		expect(observed.stdout + observed.stderr).toContain("baseline_unavailable");
 		expect(await snapshot()).toEqual(beforeRegionalRead);
-		expect(rows(owner, "visiblePendingManifestApply")).toEqual([]);
+		expect(rows(owner, "pendingManifestApply")).toEqual([]);
 		assertions.push({
 			scenarioId: "AUTH-37-02",
 			status: "verified regional baseline refusal before enqueue",
@@ -470,7 +470,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 				?.generation,
 		).toBe(1n);
 		expect(
-			rows(owner, "visibleManifestAuthoredEntity").find(
+			rows(owner, "manifestAuthoredEntity").find(
 				(r) => r.manifestKey === "drift:drift/chest:colon",
 			)?.entityId,
 		).toBe(chest);
@@ -493,7 +493,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		expect(refusedForce.exit, refusedForce.stdout + refusedForce.stderr).toBe(2);
 		expect(refusedForce.stdout + refusedForce.stderr).toContain("baseline_unavailable");
 		expect(await snapshot()).toEqual(beforeUncheckedForce);
-		expect(rows(owner, "visiblePendingManifestApply")).toEqual([]);
+		expect(rows(owner, "pendingManifestApply")).toEqual([]);
 		assertions.push({
 			scenarioId: "AUTH-37-02",
 			uncheckedForceRefused: true,

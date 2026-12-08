@@ -6,13 +6,13 @@ import { readInterventionWindowsForActor } from "../core/readers/intervention_wi
 
 function db() {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 		],
-		visible_pending_resolution: [
+		pending_resolution: [
 			// A plain multi-actor reaction seat window (no stochastic sibling) —
 			// must NOT surface as an intervention window.
 			{
@@ -55,7 +55,7 @@ function db() {
 				bundleId: "core",
 			},
 		],
-		visible_pending_stochastic_resolution: [
+		pending_stochastic_resolution: [
 			{
 				pendingId: 7n,
 				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14 }],
@@ -108,13 +108,13 @@ describe("readInterventionWindowsForActor", () => {
 
 	it("orders faces by draw index for a two-draw Advantage window", () => {
 		const withAdvantage = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:core/hero", bundleId: "core", entityId: 1n },
 			],
-			visible_pending_resolution: [
+			pending_resolution: [
 				{
 					pendingId: 9n,
 					originatingActionId: "core/wisdom_check",
@@ -128,7 +128,7 @@ describe("readInterventionWindowsForActor", () => {
 					bundleId: "core",
 				},
 			],
-			visible_pending_stochastic_resolution: [
+			pending_stochastic_resolution: [
 				{
 					pendingId: 9n,
 					// Recorded out of order — the reader must sort by drawIndex.

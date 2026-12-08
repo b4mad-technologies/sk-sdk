@@ -6,13 +6,13 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
-// `observer_trace_knowledge` is private (ADR-0120, #915 sweep PR-2);
-// subscribe + read the per-caller `visible_observer_trace_knowledge` view.
-// NOT to be confused with `visible_trace` (traces.ts), which reads this
+// `raw_observer_trace_knowledge` is private (ADR-0120, #915 sweep PR-2);
+// subscribe + read the per-caller `observer_trace_knowledge` view.
+// NOT to be confused with `trace` (traces.ts), which reads this
 // table server-internally to gate delivery of the (also private) `trace`
 // row itself.
-export const requiredTables: RequiredTables<["visible_observer_trace_knowledge"]> = [
-	"visible_observer_trace_knowledge",
+export const requiredTables: RequiredTables<["observer_trace_knowledge"]> = [
+	"observer_trace_knowledge",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -34,7 +34,7 @@ export function readObserverTraceKnowledge(
 	db: SnapshotDb,
 	observerEntityId: string,
 ): ObserverTraceKnowledgeEntry[] {
-	return rows<ObserverTraceKnowledgeRow>(db, "visible_observer_trace_knowledge")
+	return rows<ObserverTraceKnowledgeRow>(db, "observer_trace_knowledge")
 		.filter((r) => asString(r.observerEntityId) === observerEntityId)
 		.map((r) => ({
 			observer_entity_id: asString(r.observerEntityId),

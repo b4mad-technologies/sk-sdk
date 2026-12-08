@@ -20,8 +20,8 @@ function attachment(overrides: Record<string, unknown> = {}) {
 describe("readAffordanceDefinitionRefs", () => {
 	it("projects the exact public definition reference for an affordance template", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachment()],
 		});
 		expect(readAffordanceDefinitionRefs(db)).toEqual(
@@ -31,8 +31,8 @@ describe("readAffordanceDefinitionRefs", () => {
 
 	it("rejects malformed, non-public, and unrelated attachments", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachment({ rowId: 2n, payloadJson: "not-json" }),
 				attachment({ rowId: 3n, audience: "author" }),

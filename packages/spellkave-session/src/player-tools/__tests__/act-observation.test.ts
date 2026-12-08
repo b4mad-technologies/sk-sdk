@@ -14,8 +14,8 @@ const ACTOR_ID = asEntityRef("1");
 
 function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = { iter: () => rows.values() };
@@ -48,8 +48,8 @@ async function nonManipulationHandle(context: SpellkaveToolContext): Promise<str
 
 const DIRECT_MANIPULATION_ROWS = {
 	world_time: [{ tick: 1n }],
-	visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-	visible_manifest_authored_entity: [],
+	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+	manifest_authored_entity: [],
 	// readSelfStates (the before/after resource-delta source) gates on
 	// directly_controlled_actor_spatial_location, distinct from the
 	// perceiver-scoped visible_affordance rows below.
@@ -206,7 +206,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 		const db = makeDb({
 			...DIRECT_MANIPULATION_ROWS,
 			entity: [{ entityId: 10n, name: "Crypt Warden" }],
-			visible_manipulation_context: [
+			manipulation_context: [
 				{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true, nicheIds: [] },
 			],
 			action_definition: [
@@ -222,7 +222,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			],
 			// The action label comes from the actor-scoped factored context,
 			// rather than the retired eager affordance cache.
-			visible_manipulation_available_action: [
+			manipulation_available_action: [
 				{
 					actionFactId: "action:1:srd/attack/melee",
 					perceiverEntityId: 1n,
@@ -231,7 +231,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 					templateIds: ["srd/attack/melee/affordance"],
 				},
 			],
-			visible_manipulation_observed_target: [
+			manipulation_observed_target: [
 				{
 					targetFactId: "target:1:entity:10",
 					nicheIds: [],
@@ -311,7 +311,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 		const db = makeDb({
 			...DIRECT_MANIPULATION_ROWS,
 			entity: [{ entityId: 10n, name: "Crypt Warden" }],
-			visible_manipulation_context: [
+			manipulation_context: [
 				{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true, nicheIds: [] },
 			],
 			action_definition: [
@@ -327,7 +327,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			],
 			// The action label comes from the actor-scoped factored context,
 			// rather than the retired eager affordance cache.
-			visible_manipulation_available_action: [
+			manipulation_available_action: [
 				{
 					actionFactId: "action:1:srd/attack/melee",
 					perceiverEntityId: 1n,
@@ -336,7 +336,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 					templateIds: ["srd/attack/melee/affordance"],
 				},
 			],
-			visible_manipulation_observed_target: [
+			manipulation_observed_target: [
 				{
 					targetFactId: "target:1:entity:10",
 					nicheIds: [],
@@ -508,10 +508,10 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				},
 			],
 			entity: [{ entityId: 1n, name: "Lyra" }],
-			visible_entity_tag: [],
-			visible_target_condition: [],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
+			entity_tag: [],
+			target_condition: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
 		});
 		const context: SpellkaveToolContext = {
 			db,
@@ -565,18 +565,18 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 	/*
 		const db = makeDb({
 			world_time: [{ tick: 1n }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "graph/a" }],
-			visible_target_condition: [],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: "graph/a" }],
+			target_condition: [],
 			entity: [],
-			visible_entity_tag: [],
+			entity_tag: [],
 			owned_object_state: [],
 			resource_definition: [],
 			resource_definition_tag: [],
-			visible_place_node: [],
-			visible_place_graph_definition: [],
-			visible_place_edge: [],
+			place_node: [],
+			place_graph_definition: [],
+			place_edge: [],
 			outcome_template: [
 				{ outcomeTemplateId: "core/look/outcome", description: "Dust motes drift in the light." },
 			],
@@ -646,13 +646,13 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 		// only survives spellkave_scene's filter once it has a backing
 		// materialised movement affordance, not just raw place_edge geometry.
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
-			visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "tavern" }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [],
-			visible_place_node: [
+			actor_spatial_location: [{ entityId: 1n, placeNodeId: "tavern" }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [],
+			place_node: [
 				{ nodeId: "tavern", placeGraphId: "town", description: "", posPresent: false },
 				{
 					nodeId: "square",
@@ -661,8 +661,8 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 					posPresent: false,
 				},
 			],
-			visible_place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
-			visible_place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
+			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
+			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
 			visible_affordance: [
 				{
 					affordanceId: 70n,

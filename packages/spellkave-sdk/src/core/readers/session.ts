@@ -6,7 +6,7 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
-// Reader over the (already-subscribed) `visible_session` view (raw `session` is
+// Reader over the (already-subscribed) `session` view (`raw_session` is
 // private, ADR-0057 / sk-2qt). The turn kernel mirrors
 // the active turn's actor onto `session.current_actor` (server
 // `r_advance_turn` D-2), so a turn-gated client can answer "is it my turn?"
@@ -16,7 +16,7 @@ import { asNumber, asString, rows } from "./_helpers";
 // domain reads the kernel-authoritative singleton directly rather than this
 // mirror. Type-level read only — no runtime semantic validation (SDK §1).
 
-export const requiredTables: RequiredTables<["visible_session"]> = ["visible_session"];
+export const requiredTables: RequiredTables<["session"]> = ["session"];
 registerReaderManifest({ requiredTables });
 
 export interface SessionSnapshot {
@@ -95,7 +95,7 @@ export function isLiveSessionLifecycle(lifecycle: string): boolean {
 /** Sessions in a terminal lifecycle (`completed` / `failed`), most recent
  * first. Pure read over subscribed rows (SDK §1). */
 export function readTerminalSessions(db: SnapshotDb): SessionSnapshot[] {
-	return rows<SessionRow>(db, "visible_session", "session")
+	return rows<SessionRow>(db, "session")
 		.map(toSnapshot)
 		.filter((s) => s.lifecycle === "completed" || s.lifecycle === "failed")
 		.sort((a, b) => (a.sessionId < b.sessionId ? 1 : a.sessionId > b.sessionId ? -1 : 0));
@@ -103,7 +103,7 @@ export function readTerminalSessions(db: SnapshotDb): SessionSnapshot[] {
 
 /** The open session for a given definition id, if one exists. */
 export function readSession(db: SnapshotDb, sessionDefId: string): SessionSnapshot | null {
-	const row = rows<SessionRow>(db, "visible_session", "session").find(
+	const row = rows<SessionRow>(db, "session").find(
 		(candidate) => (candidate as unknown as { sessionDefId: string }).sessionDefId === sessionDefId,
 	);
 	return row ? toSnapshot(row) : null;
@@ -111,7 +111,7 @@ export function readSession(db: SnapshotDb, sessionDefId: string): SessionSnapsh
 
 /** The session row by its numeric id, if present. */
 export function readSessionById(db: SnapshotDb, sessionId: bigint): SessionSnapshot | null {
-	const row = rows<SessionRow>(db, "visible_session", "session").find((candidate) => {
+	const row = rows<SessionRow>(db, "session").find((candidate) => {
 		const raw = (candidate as unknown as { sessionId: unknown }).sessionId;
 		const id = typeof raw === "bigint" ? raw : BigInt(String(raw ?? 0));
 		return id === sessionId;
@@ -128,7 +128,7 @@ export function readSessionCurrentActor(db: SnapshotDb, sessionDefId: string): s
 
 /** The active session in which it is currently `actorEntityId`'s turn, if any.
  *
- * Pure read over subscribed `visible_session` rows (SDK §1 — no validation). Lets a host
+ * Pure read over subscribed `session` rows (SDK §1 — no validation). Lets a host
  * resolve "the session I am taking my turn in" without knowing its numeric id:
  * `r_advance_turn` is scoped to a specific session, and an actor can only end the
  * turn of a session where it is the current actor, so matching on `current_actor`
@@ -138,7 +138,7 @@ export function readActiveSessionForActor(
 	db: SnapshotDb,
 	actorEntityId: string,
 ): SessionSnapshot | null {
-	const matches = rows<SessionRow>(db, "visible_session", "session")
+	const matches = rows<SessionRow>(db, "session")
 		.map(toSnapshot)
 		.filter((s) => isLiveSessionLifecycle(s.lifecycle) && s.currentActor === String(actorEntityId))
 		.sort((a, b) => (a.sessionId < b.sessionId ? -1 : a.sessionId > b.sessionId ? 1 : 0));
@@ -148,8 +148,8 @@ export function readActiveSessionForActor(
 // session_participant carries the turn roster (ordinal order). A turn-gated
 // client reads it to render "who is in this fight and in what order" — the
 // current actor is `session.current_actor`, mirrored by the turn kernel.
-export const participantRequiredTables: RequiredTables<["visible_session_participant"]> = [
-	"visible_session_participant",
+export const participantRequiredTables: RequiredTables<["session_participant"]> = [
+	"session_participant",
 ];
 registerReaderManifest({ requiredTables: participantRequiredTables });
 
@@ -163,7 +163,7 @@ export interface SessionParticipant {
  * actor_id ASC)` turn order (server D-I3). Pure read over subscribed rows. */
 export function readSessionParticipants(db: SnapshotDb, sessionId: bigint): SessionParticipant[] {
 	const wanted = String(sessionId);
-	return rows<SessionParticipantRow>(db, "visible_session_participant", "session_participant")
+	return rows<SessionParticipantRow>(db, "session_participant")
 		.filter((row) => String((row as unknown as { sessionId: unknown }).sessionId) === wanted)
 		.map((row) => {
 			const r = row as unknown as { actorId: unknown; ordinal: unknown; joinedAt: unknown };
@@ -193,7 +193,7 @@ export function readActiveSessionWithRosterForParticipant(
 	actorEntityId: string,
 ): { session: SessionSnapshot; participants: SessionParticipant[] } | null {
 	const wanted = String(actorEntityId);
-	const active = rows<SessionRow>(db, "visible_session", "session")
+	const active = rows<SessionRow>(db, "session")
 		.map(toSnapshot)
 		.filter((s) => isLiveSessionLifecycle(s.lifecycle))
 		.sort((a, b) => (a.sessionId < b.sessionId ? -1 : a.sessionId > b.sessionId ? 1 : 0));

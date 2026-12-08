@@ -7,10 +7,10 @@ import { readParticipantSessionStatus } from "../core/readers/session_status";
 
 function dbWithSessions() {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:core/hero", bundleId: "core", entityId: 10n },
 		],
 		session: [
@@ -82,10 +82,10 @@ describe("readParticipantSessionStatus", () => {
 // report its true lifecycle, and must still exclude terminal / pre-active rows.
 function dbWithLifecycle(lifecycle: string) {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [],
 		session: [
 			{
 				sessionId: 4n,
@@ -125,8 +125,8 @@ describe("readParticipantSessionStatus lifecycle set", () => {
 describe("readSessionById lastAdvancedAt projection", () => {
 	it("projects a present lastAdvancedAt", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			session: [
 				{
 					sessionId: 7n,
@@ -143,8 +143,8 @@ describe("readSessionById lastAdvancedAt projection", () => {
 
 	it("projects a missing lastAdvancedAt as null, not 0n", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			session: [
 				{
 					sessionId: 7n,

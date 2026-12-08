@@ -7,7 +7,7 @@ import type {
 
 /** Use actor-authorized projections on the canonical connection, including after reconnect. */
 export const PENDING_PROBE_READER_MANIFEST = {
-	requiredTables: ["visible_pending_stochastic_resolution", "visible_evaluation_provenance"],
+	requiredTables: ["pending_stochastic_resolution", "evaluation_provenance"],
 } as const;
 
 function requiredRows<T>(db: SnapshotDb, table: string): T[] {
@@ -23,7 +23,7 @@ export function capturePendingResolution(
 ): PendingStochasticResolutionRow {
 	const matches = requiredRows<PendingStochasticResolutionRow>(
 		db,
-		"visible_pending_stochastic_resolution",
+		"pending_stochastic_resolution",
 	).filter((row) => row.pendingId === pendingId);
 	strictEqual(matches.length, 1, `Expected one visible pending payload for ${pendingId}`);
 	const row = matches[0];
@@ -51,14 +51,14 @@ export function assertPendingResolutionDeclined(
 ): EvaluationProvenanceRow {
 	const pending = requiredRows<PendingStochasticResolutionRow>(
 		db,
-		"visible_pending_stochastic_resolution",
+		"pending_stochastic_resolution",
 	);
 	strictEqual(
 		pending.some((row) => row.pendingId === before.pendingId),
 		false,
 		"Pending remains",
 	);
-	const provenance = requiredRows<EvaluationProvenanceRow>(db, "visible_evaluation_provenance");
+	const provenance = requiredRows<EvaluationProvenanceRow>(db, "evaluation_provenance");
 	const originals = provenance.filter((row) => row.provenanceId === before.originalProvenanceId);
 	strictEqual(originals.length, 1, "Expected the original provenance in the observed scope");
 	deepStrictEqual(

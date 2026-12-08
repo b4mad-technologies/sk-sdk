@@ -35,42 +35,42 @@ const APPEARANCE_STATE_ID = "srd/appearance";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_actor_spatial_location",
-		"visible_place_node",
-		"visible_place_edge",
+		"actor_spatial_location",
+		"place_node",
+		"place_edge",
 		"place_edge_affordance",
-		"visible_place_graph_definition",
+		"place_graph_definition",
 		"entity",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
-		"visible_entity_location",
-		"visible_trace",
-		"visible_target_condition",
+		"entity_tag",
+		"entity_tag_coverage",
+		"entity_location",
+		"trace",
+		"target_condition",
 		"entity_description",
-		"visible_object_state",
+		"object_state",
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"metadata_attachment",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
-	"visible_actor_spatial_location",
-	"visible_place_node",
-	"visible_place_edge",
+	"actor_spatial_location",
+	"place_node",
+	"place_edge",
 	"place_edge_affordance",
-	"visible_place_graph_definition",
+	"place_graph_definition",
 	"entity",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
-	"visible_entity_location",
-	"visible_trace",
-	"visible_target_condition",
+	"entity_tag",
+	"entity_tag_coverage",
+	"entity_location",
+	"trace",
+	"target_condition",
 	"entity_description",
-	"visible_object_state",
+	"object_state",
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"metadata_attachment",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -152,7 +152,7 @@ function dslTextValue(value: unknown): string | null {
 
 function buildAppearanceMap(db: SnapshotDb): Map<string, string> {
 	const out = new Map<string, string>();
-	for (const row of rows<ObjectStateRow>(db, "visible_object_state")) {
+	for (const row of rows<ObjectStateRow>(db, "object_state")) {
 		if (asString(row.stateId) !== APPEARANCE_STATE_ID) continue;
 		const targetKind = tagString(row.targetKind);
 		if (targetKind !== "entity" && targetKind !== "Entity") continue;
@@ -170,7 +170,7 @@ export function readCurrentScene(
 ): CurrentSceneProjection | null {
 	const selfId = resolveEntityId(db, actorId);
 	if (selfId === undefined) return null;
-	const locationRow = rows<ActorSpatialLocationRow>(db, "visible_actor_spatial_location").find(
+	const locationRow = rows<ActorSpatialLocationRow>(db, "actor_spatial_location").find(
 		(row) => String(row.entityId) === String(selfId),
 	);
 	if (locationRow === undefined) return null;
@@ -188,7 +188,7 @@ export function readCurrentScene(
 		summaries,
 	);
 	const actorIds = new Set(location.actors_here);
-	const entities: SceneTarget[] = rows<EntityLocationRow>(db, "visible_entity_location")
+	const entities: SceneTarget[] = rows<EntityLocationRow>(db, "entity_location")
 		.filter((row) => String(row.placeNodeId) === nodeId)
 		.filter((row) => !actorIds.has(String(row.entityId)))
 		.map((row) => {
@@ -241,7 +241,7 @@ export function readCurrentScene(
 			continue;
 		}
 		if (target.kind === "exit") {
-			const edge = rows<PlaceEdgeRow>(db, "visible_place_edge").find(
+			const edge = rows<PlaceEdgeRow>(db, "place_edge").find(
 				(row) => asString(row.edgeId) === target.id,
 			);
 			const edgeKey = edge ? asString(edge.edgeKey) : "";
@@ -253,7 +253,7 @@ export function readCurrentScene(
 		}
 	}
 	const graphId = asString(
-		rows<PlaceNodeRow>(db, "visible_place_node").find((row) => asString(row.nodeId) === nodeId)
+		rows<PlaceNodeRow>(db, "place_node").find((row) => asString(row.nodeId) === nodeId)
 			?.placeGraphId,
 	);
 	const placeArt = lookupPublicSubjectArt(artIndex, [

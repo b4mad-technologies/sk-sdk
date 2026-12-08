@@ -6,7 +6,7 @@ const action = "some/response";
 function fixture(audience = true) {
 	return snapshotDbFromFixture({
 		action_definition_tag: [{ actionId: action, tag: "ui.response-slot=2" }],
-		visible_prompt_occurrence: audience
+		prompt_occurrence: audience
 			? [
 					{
 						occurrenceId: 11n,
@@ -33,7 +33,7 @@ function fixture(audience = true) {
 				payloadJson: '{"presentation":"audience_trace"}',
 			},
 		],
-		visible_trace: [
+		trace: [
 			{ traceId: 101n, payloadJson: '{"options":["First","Answered words"]}' },
 			{ traceId: 102n, payloadJson: '{"options":["Later","Successor words"]}' },
 		],
@@ -88,7 +88,7 @@ it("does not trust private raw occurrences when the visible audience view is emp
 it("resolves closed authored prompts by exact response identity, regardless of the response name", () => {
 	const db = snapshotDbFromFixture({
 		action_definition_tag: [{ actionId: action, tag: "ui.response-slot=2" }],
-		visible_prompt_occurrence: [
+		prompt_occurrence: [
 			{
 				occurrenceId: 11n,
 				promptDefId: "static",

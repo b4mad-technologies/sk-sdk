@@ -143,7 +143,7 @@ describe("@spellkave/sdk/replay", () => {
 	it("replays captured world events without the live connection entry", () => {
 		// Deliberately keyed under the OLD `world_event` accessor (pre-#915
 		// PR-8, when the raw table was public) — `readRecentEvents` tries
-		// `visible_world_event` first and falls back to this name, so
+		// `world_event` first and falls back to this name, so
 		// pre-existing frozen captures (e.g.
 		// apps/world-review/src/fixtures/review-capture.json) keep replaying.
 		// The `Tick` row is deliberately kept: this fixture stands in for a
@@ -151,8 +151,8 @@ describe("@spellkave/sdk/replay", () => {
 		// really did reach the view — replay must still decode it correctly
 		// even though the live server no longer writes one.
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_event: [
 				{ id: 1n, tick: 1n, kind: { tag: "tick" }, summary: { some: "World tick 1" } },
 				{ id: 2n, tick: 2n, kind: { tag: "intent" }, summary: { some: "Player looked" } },

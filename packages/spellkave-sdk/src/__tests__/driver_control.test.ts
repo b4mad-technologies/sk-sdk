@@ -21,7 +21,6 @@ describe("frozen driver decision transport", () => {
 		const sent: Record<string, unknown>[] = [];
 		const names = [
 			"rAdvanceTurn",
-			"mtAdvanceCompoundIntent",
 			"commitPendingResolution",
 			"arbitrationRequestCreate",
 			"arbitrationAnswerSubmit",
@@ -61,11 +60,11 @@ describe("frozen driver decision transport", () => {
 			tombstone: false,
 		};
 		const db = snapshotDbFromFixture({
-			visible_actor_driver_control: [row],
-			visible_actor_control_transition: [{ actorId: 7n }],
-			visible_control_continuation: [{ workRef: "work" }],
-			visible_control_continuation_refusal: [{ workRef: "work" }],
-			visible_event_steering: [{ eventId: 1n }],
+			actor_driver_control: [row],
+			actor_control_transition: [{ actorId: 7n }],
+			control_continuation: [{ workRef: "work" }],
+			control_continuation_refusal: [{ workRef: "work" }],
+			event_steering: [{ eventId: 1n }],
 		});
 		const captured = captureDriverToken(db, 9n);
 		row.generation = 99n;

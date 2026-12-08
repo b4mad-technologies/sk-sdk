@@ -11,12 +11,12 @@ const TRAVEL_STATE = JSON.stringify({
 });
 
 describe("travelSessionForActor (sk-2qt)", () => {
-	it("answers for a participant whose visible_session carries TravelState", () => {
+	it("answers for a participant whose session carries TravelState", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 20n }],
-			visible_session: [
+			session: [
 				{
 					sessionId: 9n,
 					sessionDefId: "core/long_running_action",
@@ -28,7 +28,7 @@ describe("travelSessionForActor (sk-2qt)", () => {
 					originatingAction: "core/walk",
 				},
 			],
-			visible_session_participant: [{ sessionId: 9n, actorId: "11", ordinal: 0, joinedAt: 10n }],
+			session_participant: [{ sessionId: 9n, actorId: "11", ordinal: 0, joinedAt: 10n }],
 		});
 		expect(travelSessionForActor(db, "11", 20n)).toEqual({
 			sessionId: 9n,
@@ -40,13 +40,13 @@ describe("travelSessionForActor (sk-2qt)", () => {
 		});
 	});
 
-	it("returns null when the caller has no visible_session rows (unrelated connection)", () => {
+	it("returns null when the caller has no session rows (unrelated connection)", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 20n }],
-			visible_session: [],
-			visible_session_participant: [],
+			session: [],
+			session_participant: [],
 		});
 		expect(travelSessionForActor(db, "11", 20n)).toBeNull();
 	});

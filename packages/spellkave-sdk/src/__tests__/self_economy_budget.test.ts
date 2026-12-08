@@ -37,11 +37,11 @@ function budgetRow(overrides: BudgetRowOverrides = {}) {
 
 function fixture(rows = [budgetRow()], controlled = [1n], withWorldTime = true) {
 	return snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: withWorldTime ? [{ tick: 12n }] : [],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "proof:owner", entityId: 1n },
 			{ manifestKey: "proof:peer", entityId: 2n },
 		],
@@ -49,7 +49,7 @@ function fixture(rows = [budgetRow()], controlled = [1n], withWorldTime = true) 
 			entityId,
 			placeNodeId: "proof/cell",
 		})),
-		visible_economy_channel_budget: rows,
+		economy_channel_budget: rows,
 	});
 }
 

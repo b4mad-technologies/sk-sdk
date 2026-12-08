@@ -17,24 +17,24 @@ import { asString, buildEntityFactionMap, buildEntityNameMap, rows } from "./_he
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_place_node",
-		"visible_place_edge",
+		"place_node",
+		"place_edge",
 		"place_edge_affordance",
-		"visible_actor_spatial_location",
-		"visible_place_graph_definition",
+		"actor_spatial_location",
+		"place_graph_definition",
 		"entity",
-		"visible_entity_tag",
-		"visible_entity_tag_coverage",
+		"entity_tag",
+		"entity_tag_coverage",
 	]
 > = [
-	"visible_place_node",
-	"visible_place_edge",
+	"place_node",
+	"place_edge",
 	"place_edge_affordance",
-	"visible_actor_spatial_location",
-	"visible_place_graph_definition",
+	"actor_spatial_location",
+	"place_graph_definition",
 	"entity",
-	"visible_entity_tag",
-	"visible_entity_tag_coverage",
+	"entity_tag",
+	"entity_tag_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -149,15 +149,15 @@ function metricDirection(fromX: number, fromY: number, toX: number, toY: number)
 }
 
 /**
- * Read per-location snapshot. Returns `null` if `visible_place_node` does not contain `nodeId`.
+ * Read per-location snapshot. Returns `null` if `place_node` does not contain `nodeId`.
  */
 export function readLocationSnapshot(db: SnapshotDb, nodeId: string): LocationSnapshot | null {
-	const allNodes = rows<PlaceNodeRow>(db, "visible_place_node");
+	const allNodes = rows<PlaceNodeRow>(db, "place_node");
 	const nodeMap = new Map(allNodes.map((n) => [n.nodeId, n]));
 	const node = nodeMap.get(nodeId);
 	if (!node) return null;
 
-	const graphRow = rows<PlaceGraphDefinitionRow>(db, "visible_place_graph_definition").find(
+	const graphRow = rows<PlaceGraphDefinitionRow>(db, "place_graph_definition").find(
 		(g) => g.placeGraphId === node.placeGraphId,
 	);
 
@@ -175,7 +175,7 @@ export function readLocationSnapshot(db: SnapshotDb, nodeId: string): LocationSn
 		else list.push(binding);
 	}
 
-	const outgoing_edges = rows<PlaceEdgeRow>(db, "visible_place_edge")
+	const outgoing_edges = rows<PlaceEdgeRow>(db, "place_edge")
 		.filter((r) => r.fromNodeId === nodeId)
 		.map((r): LocationOutgoingEdge => {
 			const toNode = nodeMap.get(r.toNodeId);
@@ -193,7 +193,7 @@ export function readLocationSnapshot(db: SnapshotDb, nodeId: string): LocationSn
 
 	const entityNames = buildEntityNameMap(db);
 	const entityFactions = buildEntityFactionMap(db);
-	const actors_here = rows<ActorSpatialLocationRow>(db, "visible_actor_spatial_location")
+	const actors_here = rows<ActorSpatialLocationRow>(db, "actor_spatial_location")
 		.filter((r) => r.placeNodeId === nodeId)
 		.map((r) => String(r.entityId))
 		.filter((s) => s.length > 0);

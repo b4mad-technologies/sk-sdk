@@ -24,8 +24,8 @@ export const actionRechargeFiredRequiredTables: RequiredTables<["event_action_re
 	"event_action_recharge_fired",
 ];
 export const conditionBoundaryExpiryRequiredTables: RequiredTables<
-	["visible_condition_boundary_expiry"]
-> = ["visible_condition_boundary_expiry"];
+	["condition_boundary_expiry"]
+> = ["condition_boundary_expiry"];
 registerReaderManifest({ requiredTables: channelSpendRequiredTables });
 registerReaderManifest({ requiredTables: boundaryFiredRequiredTables });
 registerReaderManifest({ requiredTables: channelWindowRefreshRequiredTables });
@@ -133,7 +133,7 @@ export function readRecentActionRechargeFirings(
 /** Owner-scoped condition expiry arms. A caller never receives another
  * actor's rows because the server view applies the visibility boundary. */
 export function readConditionBoundaryExpiries(db: SnapshotDb): ConditionBoundaryExpiryRow[] {
-	return rows<DbConditionBoundaryExpiryRow>(db, "visible_condition_boundary_expiry")
+	return rows<DbConditionBoundaryExpiryRow>(db, "condition_boundary_expiry")
 		.map((row) => ({
 			target_condition_row_id: asString(row.targetConditionRowId),
 			owner_actor: asString(row.ownerActor),

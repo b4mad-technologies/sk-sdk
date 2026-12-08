@@ -27,14 +27,14 @@ function tools(
 	],
 ) {
 	const db = snapshotDbFromFixture({
-		visible_entity_tag: [],
-		visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "test:test/hero", bundleId: "test", entityId: 1n },
 		],
-		visible_trace: traces,
+		trace: traces,
 	});
 	return new Map(
 		createSpellkaveTools({ db, act: { actorId: "test/hero" } }).map((tool) => [
@@ -105,12 +105,12 @@ describe("dual-shape traces tool (#1931 merge)", () => {
 		const registry = new Map(
 			createSpellkaveTools({
 				db: snapshotDbFromFixture({
-					visible_entity_tag: [],
-					visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-					visible_actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
-					visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					visible_manifest_authored_entity: [],
-					visible_trace: Array.from({ length: 14 }, (_, index) =>
+					entity_tag: [],
+					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+					actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
+					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+					manifest_authored_entity: [],
+					trace: Array.from({ length: 14 }, (_, index) =>
 						trace(BigInt(index + 1), "near", `kind-${String(index).padStart(2, "0")}`, "{}"),
 					),
 				}),

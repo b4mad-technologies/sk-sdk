@@ -25,11 +25,11 @@ import {
 } from "../connection";
 
 // Compile-time evidence: known retained factual surfaces are admissible.
-const _goodManifest: RequiredTables<["visible_manipulation_context", "visible_world_event"]> = [
-	"visible_manipulation_context",
-	"visible_world_event",
+const _goodManifest: RequiredTables<["manipulation_context", "world_event"]> = [
+	"manipulation_context",
+	"world_event",
 ];
-const _scopedEntry: TableName = "visible_manipulation_context";
+const _scopedEntry: TableName = "manipulation_context";
 
 import { resolveActor } from "../core/actor";
 import { asEntityId } from "../core/ids";
@@ -51,14 +51,14 @@ describe("snapshotFromDb live-binding adapter", () => {
 	it("subscribes the visible captured trace when only the manipulation-context reader is selected", () => {
 		expect(
 			buildSubscribeSet([{ requiredTables: readManipulationContextRequiredTables }]),
-		).toContain("visible_trace");
+		).toContain("trace");
 	});
 	it("subscribes to actor concept tables for the actors_and_bodies reader", () => {
 		expect((SUBSCRIBED_TABLES as readonly string[]).includes("actor")).toBe(true);
-		// `actor_identity` is private (#915 PR-5); this is its self-only view.
-		expect((SUBSCRIBED_TABLES as readonly string[]).includes("visible_actor_identity")).toBe(true);
+		// `raw_actor_identity` is private (#915 PR-5); this is its self-only view.
+		expect((SUBSCRIBED_TABLES as readonly string[]).includes("actor_identity")).toBe(true);
 		expect(
-			(SUBSCRIBED_TABLES as readonly string[]).includes("visible_actor_spatial_location"),
+			(SUBSCRIBED_TABLES as readonly string[]).includes("actor_spatial_location"),
 		).toBe(true);
 		expect(
 			(SUBSCRIBED_TABLES as readonly string[]).includes(
@@ -67,70 +67,69 @@ describe("snapshotFromDb live-binding adapter", () => {
 		).toBe(true);
 	});
 
-	it("contains exactly 78 entries including public session definitions, factored manipulation facts, and paired authored mapping coverage", () => {
-		expect(SUBSCRIBED_TABLES.length).toBe(78);
+	it("contains exactly 76 entries including public session definitions, factored manipulation facts, and paired authored mapping coverage", () => {
+		expect(SUBSCRIBED_TABLES.length).toBe(76);
 		const tables = SUBSCRIBED_TABLES as readonly string[];
-		expect(tables).toContain("visible_manifest_authored_entity");
-		expect(tables).toContain("visible_prompt_occurrence");
-		expect(tables).toContain("visible_manifest_authored_entity_coverage");
-		expect(tables).not.toContain("manifest_authored_entity");
+		expect(tables).toContain("manifest_authored_entity");
+		expect(tables).toContain("prompt_occurrence");
+		expect(tables).toContain("manifest_authored_entity_coverage");
+		expect(tables).not.toContain("raw_manifest_authored_entity");
 		// `pending_resolution` and its reactor working-set are private (ADR-0120);
 		// the per-caller views are subscribed.
-		expect(tables).toContain("visible_pending_resolution");
-		expect(tables).toContain("visible_pending_resolution_reactor");
+		expect(tables).toContain("pending_resolution");
+		expect(tables).toContain("pending_resolution_reactor");
 		// The frozen stochastic-draw extension row for a parked pending_resolution
 		// (post-roll intervention windows, #2058).
-		expect(tables).toContain("visible_pending_stochastic_resolution");
-		expect(tables).toContain("reservation");
-		expect(tables).toContain("visible_session");
+		expect(tables).toContain("pending_stochastic_resolution");
+		expect(tables).toContain("session");
 		expect(tables).toContain("session_definition");
 		expect(tables).toContain("action_definition");
-		expect(tables).toContain("visible_manipulation_context");
-		expect(tables).toContain("visible_manipulation_observed_target");
-		expect(tables).toContain("visible_manipulation_participant_context");
-		expect(tables).toContain("visible_manipulation_participant_binding");
-		// `trace` is private (ADR-0120, #915); the per-caller view is subscribed.
-		expect(tables).toContain("visible_trace");
+		expect(tables).toContain("manipulation_context");
+		expect(tables).toContain("manipulation_observed_target");
+		expect(tables).toContain("manipulation_participant_context");
+		expect(tables).toContain("manipulation_participant_binding");
+		// `raw_trace` is private (ADR-0120, #915); the per-caller view is subscribed.
+		expect(tables).toContain("trace");
 		expect(tables).toContain("capability_definition");
 		// Derived self capabilities join authored identity bridges (ADR-0155 D-2).
 		expect(tables).toContain("tag_capability_grant");
-		// `capability` is private (ADR-0120); the per-caller view is subscribed
+		// `raw_capability` is private (ADR-0120); the per-caller view is subscribed
 		// so a player can perceive their own trained capabilities (finding #11).
-		expect(tables).toContain("visible_capability");
-		expect(tables).toContain("visible_entity_equipment_slot");
+		expect(tables).toContain("capability");
+		expect(tables).toContain("entity_equipment_slot");
 		expect(tables).toContain("equipment_slot_definition");
 		expect(tables).toContain("resource_definition");
 		expect(tables).toContain("event_channel_spend");
 		expect(tables).toContain("event_boundary_fired");
 		expect(tables).toContain("event_channel_window_refresh");
 		expect(tables).toContain("event_action_recharge_fired");
-		expect(tables).toContain("visible_condition_boundary_expiry");
-		// `visible_economy_channel_spend`: current-window spend standing view
+		expect(tables).toContain("condition_boundary_expiry");
+		// `economy_channel_spend`: current-window spend standing view
 		// (ADR-0120, #915), typed reader home added #2083/#2096.
-		expect(tables).toContain("visible_economy_channel_spend");
-		expect(tables).toContain("visible_economy_channel_budget");
-		// `metadata_attachment` is private (ADR-0130); these two play views
+		expect(tables).toContain("economy_channel_spend");
+		expect(tables).toContain("economy_channel_budget");
+		// `raw_metadata_attachment` is private (ADR-0130); these two play views
 		// back `readSurfaceMembership`'s `ui.self_summary` join (#2119).
 		expect(tables).toContain("public_metadata_attachment");
-		expect(tables).toContain("visible_metadata_attachment");
+		expect(tables).toContain("metadata_attachment");
 		// `tag_value_definition`: public bundle-authored catalog rows backing
 		// `readSelfIdentity`'s prefix/description enrichment (#2119 follow-up).
 		expect(tables).toContain("tag_value_definition");
 		// ADR-0149: the public export table leaves the reader baseline. The
 		// view is subscribed only when the module lists it.
 		expect(tables).not.toContain("manifest_export");
-		expect(tables).not.toContain("visible_manifest_export_result");
-		// `event_condition_delta` is private (ADR-0120, K-B Part B); the
+		expect(tables).not.toContain("raw_manifest_export_result");
+		// `raw_event_condition_delta` is private (ADR-0120, K-B Part B); the
 		// per-caller view is subscribed (same shape as event_resource_delta).
-		expect(tables).toContain("visible_event_condition_delta");
+		expect(tables).toContain("event_condition_delta");
 		// `niche_definition` is public (actor-carried-verbs D1/D2); the
 		// affordances reader joins it for `provider` (W1).
 		expect(tables).toContain("niche_definition");
 	});
 
-	it("CONNECTION_BASELINE has 3 entries and READER_SCOPED_TABLES has 75; sets are disjoint", () => {
+	it("CONNECTION_BASELINE has 3 entries and READER_SCOPED_TABLES has 73; sets are disjoint", () => {
 		expect(CONNECTION_BASELINE.length).toBe(3);
-		expect(READER_SCOPED_TABLES.length).toBe(75);
+		expect(READER_SCOPED_TABLES.length).toBe(73);
 		const baseline = new Set<string>(CONNECTION_BASELINE);
 		const scoped = new Set<string>(READER_SCOPED_TABLES);
 		for (const t of baseline) {
@@ -142,7 +141,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 
 	it("derives actor existence + current node from camelCase actor_spatial_location rows", () => {
 		const snap = snapshotFromDb({
-			visibleActorSpatialLocation: fakeHandle([
+			actorSpatialLocation: fakeHandle([
 				// shape mirrors `@spellkave/bindings`: `actor_spatial_location_table.ts`
 				{ entityId: 1n, placeNodeId: "tavern", updatedAtTick: 7n },
 				{ entityId: 2n, placeNodeId: "study", updatedAtTick: 7n },
@@ -155,7 +154,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 
 	it("keeps broad visibility separate from server-attested direct control", () => {
 		const snap = snapshotFromDb({
-			visibleActorSpatialLocation: fakeHandle([
+			actorSpatialLocation: fakeHandle([
 				{ entityId: 1n, placeNodeId: "near" },
 				{ entityId: 2n, placeNodeId: "near" },
 				{ entityId: 3n, placeNodeId: "extent" },
@@ -175,14 +174,14 @@ describe("snapshotFromDb live-binding adapter", () => {
 		// The adapter must coerce so the widget, the tool, and the reducer all
 		// see the same value form.
 		const snap = snapshotFromDb({
-			visiblePlaceEdge: fakeHandle([
+			placeEdge: fakeHandle([
 				{
 					edgeId: 42n,
 					fromNodeId: "tavern",
 					toNodeId: "square",
 				},
 			]),
-			visiblePlaceNode: fakeHandle([{ nodeId: "square" }, { nodeId: "tavern" }]),
+			placeNode: fakeHandle([{ nodeId: "square" }, { nodeId: "tavern" }]),
 		});
 		const adjacent = listAdjacentMoves(
 			{ body_entity_id: asEntityId("scout-01"), current_node_id: "tavern" },
@@ -207,7 +206,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 		// The schema has no `bidirectional` column on place_edge; the adapter
 		// must not invent one.
 		const snap = snapshotFromDb({
-			visiblePlaceEdge: fakeHandle([
+			placeEdge: fakeHandle([
 				// only the `bidirectional` field would matter if we still honored it
 				{
 					edgeId: 1n,
@@ -216,7 +215,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 					bidirectional: true,
 				},
 			]),
-			visiblePlaceNode: fakeHandle([{ nodeId: "tavern" }, { nodeId: "square" }]),
+			placeNode: fakeHandle([{ nodeId: "tavern" }, { nodeId: "square" }]),
 		});
 		const adjacent = listAdjacentMoves(
 			{ body_entity_id: asEntityId("scout-01"), current_node_id: "tavern" },
@@ -237,7 +236,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 		// must surface `current_node_id: undefined` (not the string "null"), so
 		// resolveActor still considers the actor present.
 		const snap = snapshotFromDb({
-			visibleActorSpatialLocation: fakeHandle([
+			actorSpatialLocation: fakeHandle([
 				{ entityId: 1n, placeNodeId: null },
 				{ entityId: 2n, placeNodeId: "" },
 			]),
@@ -253,29 +252,29 @@ describe("snapshotFromDb live-binding adapter", () => {
 describe("snapshot capture frames", () => {
 	it("captures selected binding-backed tables into a replayable checkpoint", () => {
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			// `world_event` is private (#915 PR-8); a live connection populates
-			// `visible_world_event` instead. The two rows are arbitrary filler
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			// `raw_world_event` is private (#915 PR-8); a live connection populates
+			// `world_event` instead. The two rows are arbitrary filler
 			// for the capture/replay mechanism under test, not a claim about
 			// which kinds a live server emits — deliberately `manual` and
 			// `intent` rather than `tick`, since the server no longer admits
 			// `EventKind::Tick` to this view at all (scope-tick-event-visibility).
-			visible_world_event: [
+			world_event: [
 				{ id: 1n, tick: 1n, kind: { tag: "manual" }, summary: { some: "World tick 1" } },
 				{ id: 2n, tick: 2n, kind: { tag: "intent" }, summary: { some: "Player looked" } },
 			],
-			visible_place_node: [{ nodeId: "ignored" }],
+			place_node: [{ nodeId: "ignored" }],
 		});
 
-		const frame = captureSnapshotFrame(db, { tick: 2, tables: ["visible_world_event"] });
+		const frame = captureSnapshotFrame(db, { tick: 2, tables: ["world_event"] });
 
 		expect(frame).toEqual({
 			kind: "spellkave.snapshot_frame",
 			version: 1,
 			tick: 2,
 			tables: {
-				visible_world_event: [
+				world_event: [
 					{ id: 1, tick: 1, kind: { tag: "manual" }, summary: { some: "World tick 1" } },
 					{ id: 2, tick: 2, kind: { tag: "intent" }, summary: { some: "Player looked" } },
 				],
@@ -290,14 +289,14 @@ describe("snapshot capture frames", () => {
 	it("keeps oversized bigint ids JSON-representable without losing precision", () => {
 		const large = 9_007_199_254_740_993n;
 		const db = snapshotDbFromFixture({
-			visible_entity_tag: [],
-			visible_entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_world_event: [{ id: large, tick: 1n, kind: { tag: "manual" } }],
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			world_event: [{ id: large, tick: 1n, kind: { tag: "manual" } }],
 		});
 
-		const frame = captureSnapshotFrame(db, { tick: 1, tables: ["visible_world_event"] });
+		const frame = captureSnapshotFrame(db, { tick: 1, tables: ["world_event"] });
 
-		expect(frame.tables.visible_world_event?.[0]?.id).toBe(large.toString());
+		expect(frame.tables.world_event?.[0]?.id).toBe(large.toString());
 	});
 });
 
@@ -416,7 +415,7 @@ describe("installRefreshHooks", () => {
 	it("falls back to the snake_case accessor when camelCase is missing", () => {
 		const handle = fakeTable();
 		// place_edge has the most camel→snake distance among subscribed names.
-		const db = { visible_place_edge: handle };
+		const db = { place_edge: handle };
 		installRefreshHooks(fakeConn(db), () => {});
 		expect(handle.fired).toEqual({ insert: 1, update: 1, delete: 1 });
 	});
@@ -444,10 +443,10 @@ describe("installRefreshHooks", () => {
 describe("ReaderManifest registry", () => {
 	it("getRegisteredReaderTables reflects a registered stub manifest", () => {
 		const before = new Set(getRegisteredReaderTables());
-		registerReaderManifest({ requiredTables: ["visible_world_event", "visible_target_condition"] });
+		registerReaderManifest({ requiredTables: ["world_event", "target_condition"] });
 		const after = getRegisteredReaderTables();
-		expect(after.has("visible_world_event")).toBe(true);
-		expect(after.has("visible_target_condition")).toBe(true);
+		expect(after.has("world_event")).toBe(true);
+		expect(after.has("target_condition")).toBe(true);
 		// entries present before are still there (union, no eviction)
 		for (const t of before) {
 			expect(after.has(t)).toBe(true);
@@ -455,11 +454,11 @@ describe("ReaderManifest registry", () => {
 	});
 
 	it("unions tables from multiple registered manifests", () => {
-		registerReaderManifest({ requiredTables: ["visible_place_node"] });
-		registerReaderManifest({ requiredTables: ["visible_place_edge", "visible_place_node"] });
+		registerReaderManifest({ requiredTables: ["place_node"] });
+		registerReaderManifest({ requiredTables: ["place_edge", "place_node"] });
 		const result = getRegisteredReaderTables();
-		expect(result.has("visible_place_node")).toBe(true);
-		expect(result.has("visible_place_edge")).toBe(true);
+		expect(result.has("place_node")).toBe(true);
+		expect(result.has("place_edge")).toBe(true);
 	});
 });
 
@@ -496,7 +495,7 @@ describe("buildSubscribeSet", () => {
 		// Slice B2 (session-owns-the-world-event-cursor.md) made `connection.ts`
 		// import `./world-events/builder.ts`, which needs `readCurrentScene` and
 		// therefore loads `core/readers/scene.ts`, whose registration declares
-		// `visible_entity_location` and `place_edge_affordance`. That is why THIS
+		// `entity_location` and `place_edge_affordance`. That is why THIS
 		// test's expectation grew.
 		//
 		// It is NOT a wire change for any deployed connection. Every production
@@ -515,13 +514,15 @@ describe("buildSubscribeSet", () => {
 			[
 				...CONNECTION_BASELINE,
 				...READER_SCOPED_TABLES,
-				"visible_entity_location",
+				"entity_location",
 				"place_edge_affordance",
 				// Item detail joins public authored descriptions and state labels.
 				"entity_definition",
 				"object_state_definition",
 				"condition_definition",
-			].filter((t) => !["evaluation_provenance", "object_state", "target_condition"].includes(t)),
+			].filter(
+				(t) => !["raw_evaluation_provenance", "raw_object_state", "raw_target_condition"].includes(t),
+			),
 		);
 	});
 
@@ -529,22 +530,22 @@ describe("buildSubscribeSet", () => {
 		const set = buildSubscribeSet([
 			{
 				requiredTables: [
-					"visible_place_edge",
-					"visible_actor_spatial_location",
-					"target_condition",
+					"place_edge",
+					"actor_spatial_location",
+					"raw_target_condition",
 				],
 			} as unknown as ReaderManifest,
-			{ requiredTables: ["visible_place_node", "visible_place_edge"] },
+			{ requiredTables: ["place_node", "place_edge"] },
 		]);
 		expect(set).toEqual([
 			"config",
 			"world_time",
 			"directly_controlled_actor_spatial_location",
-			"visible_place_edge",
-			"visible_actor_spatial_location",
-			"visible_place_node",
+			"place_edge",
+			"actor_spatial_location",
+			"place_node",
 		]);
-		expect(set).not.toContain("target_condition");
+		expect(set).not.toContain("raw_target_condition");
 	});
 
 	// sk-jay0.1.1.14 (#3487 root cause): `defaultReaderManifest()` exists so a
@@ -559,13 +560,13 @@ describe("buildSubscribeSet", () => {
 	it("defaultReaderManifest() plus extra tables subscribes the default union AND the extras (the Play/watch-buffer shape)", () => {
 		const set = buildSubscribeSet([
 			{
-				requiredTables: [...defaultReaderManifest().requiredTables, "visible_entity_location"],
+				requiredTables: [...defaultReaderManifest().requiredTables, "entity_location"],
 			},
 		]);
 		// Everything the no-manifest default carries...
 		for (const t of buildSubscribeSet()) expect(set).toContain(t);
 		// ...plus explicitly widened tables, without duplicates.
-		expect(set).toContain("visible_entity_location");
+		expect(set).toContain("entity_location");
 		expect(set.length).toBe(new Set(set).size);
 	});
 });

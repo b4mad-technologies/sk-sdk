@@ -39,8 +39,8 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 			operatorScopeManifest("caster-placement-author", [
 				"entity",
 				"entity_definition",
-				"visible_place_node",
-				"visible_actor_spatial_location",
+				"place_node",
+				"actor_spatial_location",
 			]),
 		]);
 		target = createLiveAuthorTarget({
@@ -77,7 +77,7 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 		await syncConnection(player);
 		const entity = readLiveRows(mine.owner.conn, "entity").find((row) => row.entityId === entityId);
 		expect(entity?.kind).toBe("player");
-		const placed = readLiveRows(player.conn, "visibleActorSpatialLocation").find(
+		const placed = readLiveRows(player.conn, "actorSpatialLocation").find(
 			(row) => row.entityId === entityId,
 		);
 		expect(placed?.placeNodeId).toBe(node);

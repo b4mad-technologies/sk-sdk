@@ -88,7 +88,7 @@ export async function buildChestScene(): Promise<Scene> {
 	const s = await scene(w);
 	s.place("yard")
 		.npc("chest", { at: "yard", def: "core/item/wayfarer_pack" })
-		.hero("hero", { at: "yard", capabilities: ["core/inspect"] });
+		.hero("hero", { at: "yard", capabilities: ["core/inspect", "core/pickup"] });
 	await s.apply();
 	const p = s.prefix;
 	const yard = s.reads.nodeId("yard");

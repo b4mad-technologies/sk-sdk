@@ -6,12 +6,12 @@ import type { SnapshotDb } from "../reader-manifest";
 function snapshot(status?: string, version = 1): SnapshotDb {
 	return new Proxy(
 		{
-			visible_manifest_authored_entity: {
+			manifest_authored_entity: {
 				iter: () => [{ manifestKey: "fixture:no-tags", entityId: 7n }],
 			},
 			...(status
 				? {
-						visible_manifest_authored_entity_coverage: {
+						manifest_authored_entity_coverage: {
 							iter: () => [{ status, projectionVersion: version }],
 						},
 					}
@@ -19,7 +19,7 @@ function snapshot(status?: string, version = 1): SnapshotDb {
 		},
 		{
 			get(target, key) {
-				if (key === "manifest_authored_entity") throw new Error("private base read attempted");
+				if (key === "raw_manifest_authored_entity") throw new Error("private base read attempted");
 				return Reflect.get(target, key);
 			},
 		},

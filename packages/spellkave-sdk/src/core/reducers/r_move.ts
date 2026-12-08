@@ -30,6 +30,12 @@ function lookupEdge(db: SnapshotDb, edgeId: string): PlaceEdgeRow | undefined {
 	return undefined;
 }
 
+/** The decimal `edge_id` string the SDK carries, as the reducer's `u64`. */
+function edgeIdArg(edgeId: string): bigint {
+	if (!/^\d+$/.test(edgeId)) throw new Error(`edge_id '${edgeId}' is not a decimal edge ID`);
+	return BigInt(edgeId);
+}
+
 export async function rMoveWrapper(
 	actorId: EntityRef,
 	edgeId: string,
@@ -47,7 +53,8 @@ export async function rMoveWrapper(
 	const result = await observeReducerAttempt({
 		db: snapshotDb,
 		subjectId: actorId,
-		invoke: () => rMove({ actorId: actorEntityId(actorId), fromNode, toNode, edgeId }),
+		// World epoch 3: the exit row's numeric edge ID names both endpoints.
+		invoke: () => rMove({ actorId: actorEntityId(actorId), edgeId: edgeIdArg(edgeId) }),
 		successPredicate: (db) =>
 			toNode !== "" && readActorSnapshot(db, actorId)?.current_node_id === toNode,
 		collectSnapshot: (db) => readActorSnapshot(db, actorId),

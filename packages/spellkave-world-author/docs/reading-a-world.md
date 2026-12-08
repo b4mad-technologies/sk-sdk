@@ -24,7 +24,7 @@ keep `value_int`/`value_bool`. Unsupported kinds return a usage error.
 Keys retain `{bundle_id}:{entity_key}` in private storage. Publisher reads use
 `operator_manifest_authored_entity`; scoped authoring reads use
 `authoring_manifest_authored_entity`. Gameplay uses
-`visible_manifest_authored_entity` with complete version-1 coverage.
+`manifest_authored_entity` with complete version-1 coverage.
 Answers emit the stripped `entity_key`. Omit `--bundle` when that key is unique
 within admitted rows; ambiguity reports admitted bundles only. A token that is
 one entity's key and another admitted entity's numeric id is refused as usage.

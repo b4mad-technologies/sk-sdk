@@ -14,8 +14,8 @@ function table(rows: FakeRow[]): { iter: () => Iterable<FakeRow> } {
 
 function makeDb(parts: Record<string, FakeRow[]>): SnapshotDb {
 	const out: SnapshotDb = {
-		visible_entity_tag: { iter: () => [] },
-		visible_entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
+		entity_tag: { iter: () => [] },
+		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
 	};
 	for (const [accessor, rows] of Object.entries(parts)) {
 		out[accessor] = table(rows);
@@ -30,20 +30,20 @@ function fixtureDb(): SnapshotDb {
 	return makeDb({
 		world_time: [{ tick: 42n }],
 		config: [{ worldName: "Spellkave", agentsEnabled: true, eventRetentionLimit: 100 }],
-		visible_world_event: [
+		world_event: [
 			{ id: 1n, tick: 40, kind: { tag: "Tick" }, summary: "world warmed" },
 			{ id: 2n, tick: 42, kind: { tag: "ActorMoved" }, summary: "scout moved" },
 		],
-		visible_actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
+		actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
 		// spellkave_self_summary/self_states (the PLAYER replacements for the
 		// deleted spellkave_actor_snapshot) additionally require the actor to be
 		// "directly controlled" by the connection.
 		directly_controlled_actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
-		visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-		visible_manifest_authored_entity: [
+		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+		manifest_authored_entity: [
 			{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n },
 		],
-		visible_target_condition: [
+		target_condition: [
 			{
 				rowId: 1n,
 				targetKind: { tag: "Entity" },
@@ -78,8 +78,8 @@ function fixtureDb(): SnapshotDb {
 			{ resourceDefinitionId: "srd/hp", tag: "core" },
 			{ resourceDefinitionId: "story/objective", tag: "quest" },
 		],
-		visible_place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
-		visible_place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
+		place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
+		place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
 		visible_affordance: [
 			{
 				affordanceId: 5n,
@@ -147,13 +147,13 @@ describe("Spellkave companion AgentTool layer", () => {
 		const db = makeDb({
 			world_time: [{ tick: 42n }],
 			config: [{ worldName: "Spellkave", agentsEnabled: true, eventRetentionLimit: 100 }],
-			visible_actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
-			visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-			visible_manifest_authored_entity: [
+			actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [
 				{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n },
 			],
-			visible_place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
-			visible_place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
+			place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
+			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
 			visible_affordance: [
 				{
 					affordanceId: 9n,
@@ -240,17 +240,17 @@ describe("Spellkave companion AgentTool layer", () => {
 			db: makeDb({
 				world_time: [{ tick: 42n }],
 				config: [{ worldName: "Spellkave", agentsEnabled: true, eventRetentionLimit: 100 }],
-				visible_world_event: [
+				world_event: [
 					{ id: 1n, tick: 40, kind: { tag: "Tick" }, summary: "world warmed" },
 					{ id: 2n, tick: 42, kind: { tag: "ActorMoved" }, summary: "scout moved" },
 				],
-				visible_actor_spatial_location: [actorRow],
-				visible_manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-				visible_manifest_authored_entity: [
+				actor_spatial_location: [actorRow],
+				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+				manifest_authored_entity: [
 					{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n },
 				],
-				visible_place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
-				visible_place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
+				place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
+				place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
 			}),
 			move: {
 				actorId: () => "11",
@@ -279,9 +279,7 @@ describe("Spellkave companion AgentTool layer", () => {
 		expect(reducerCalls).toEqual([
 			{
 				actorId: 11n,
-				fromNode: "tavern",
-				toNode: "square",
-				edgeId: "7",
+				edgeId: 7n,
 			},
 		]);
 		expect(state.inFlight).toBe(false);
@@ -310,13 +308,13 @@ describe("Spellkave companion AgentTool layer", () => {
 		let settled = false;
 		const pending = tools
 			.get("spellkave_move")
-			?.execute("move", { edge_id: "missing" })
+			?.execute("move", { edge_id: "999" })
 			.then((result) => {
 				settled = true;
 				return result;
 			});
 		await vi.advanceTimersByTimeAsync(1_999);
-		expect(reducerCalls).toEqual([{ actorId: 11n, fromNode: "", toNode: "", edgeId: "missing" }]);
+		expect(reducerCalls).toEqual([{ actorId: 11n, edgeId: 999n }]);
 		expect(settled).toBe(false);
 		await vi.advanceTimersByTimeAsync(1);
 		// The observer checks the deadline itself without a polling overshoot.
@@ -326,7 +324,7 @@ describe("Spellkave companion AgentTool layer", () => {
 			status: expect.stringMatching(/^(unobserved_|unobservable$)/),
 			reason: expect.stringMatching(/did not reach/),
 		});
-		expect(reducerCalls).toEqual([{ actorId: 11n, fromNode: "", toNode: "", edgeId: "missing" }]);
+		expect(reducerCalls).toEqual([{ actorId: 11n, edgeId: 999n }]);
 	});
 
 	it("rejects concurrent movement before invoking r_move", async () => {

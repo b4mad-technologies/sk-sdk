@@ -25,7 +25,7 @@ const STUB_SCHEMA = {
 		},
 		{
 			Views: [
-				{ source_name: "visible_evaluation_provenance", is_public: true },
+				{ source_name: "evaluation_provenance", is_public: true },
 				{ source_name: "private_debug_view", is_public: false },
 			],
 		},
@@ -62,7 +62,7 @@ describe("fetchServerSurface", () => {
 
 	it("returns sorted table and reducer names", async () => {
 		await expect(fetchServerSurface("http://localhost:3000", "spellkave-dev")).resolves.toEqual({
-			tables: ["config", "unrelated_table", "visible_evaluation_provenance", "world_time"],
+			tables: ["config", "evaluation_provenance", "unrelated_table", "world_time"],
 			reducers: ["other_reducer", "r_move", "r_sense"],
 		});
 	});

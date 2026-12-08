@@ -21,20 +21,20 @@ import {
 	rows,
 } from "./_helpers";
 
-// visible_manifest_authored_entity is required so a caller may pass a manifest key
+// manifest_authored_entity is required so a caller may pass a manifest key
 // (e.g. "core/player") instead of a numeric entity id — resolveEntityId reads it.
 // entity is required for the #1227 name/kind/entity_def_id/quantity join below.
 export const requiredTables: RequiredTables<
 	[
-		"visible_entity_containment",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"entity_containment",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 		"entity",
 	]
 > = [
-	"visible_entity_containment",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"entity_containment",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 	"entity",
 ];
 registerReaderManifest({ requiredTables });
@@ -76,7 +76,7 @@ export function readEntityContainment(
 	const containerIdBigInt = resolveEntityId(db, containerEntityId);
 	if (containerIdBigInt === undefined) return [];
 	const summaries = buildEntitySummaryMap(db);
-	return rows<DbEntityContainmentRow>(db, "visible_entity_containment")
+	return rows<DbEntityContainmentRow>(db, "entity_containment")
 		.filter((r) => r.containerId === containerIdBigInt)
 		.map((r) => {
 			const direction = optString(r.direction);
@@ -102,7 +102,7 @@ export function readEntityContainer(
 ): EntityContainmentRow | null {
 	const entityIdBigInt = resolveEntityId(db, entityId);
 	if (entityIdBigInt === undefined) return null;
-	const found = rows<DbEntityContainmentRow>(db, "visible_entity_containment").find(
+	const found = rows<DbEntityContainmentRow>(db, "entity_containment").find(
 		(r) => r.entityId === entityIdBigInt,
 	);
 	if (!found) return null;

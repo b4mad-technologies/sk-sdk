@@ -18,16 +18,16 @@ import { resolveEntityId, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
 	[
-		"visible_actor_spatial_location",
-		"visible_entity_location",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"actor_spatial_location",
+		"entity_location",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
-	"visible_actor_spatial_location",
-	"visible_entity_location",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"actor_spatial_location",
+	"entity_location",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -56,10 +56,10 @@ export function readActorCoLocation(db: SnapshotDb, entityRef: EntityRef): Actor
 	const entityId = resolveEntityId(db, entityRef);
 	if (entityId === undefined) return null;
 
-	const spatial = rows<ActorSpatialLocationRow>(db, "visible_actor_spatial_location").find(
+	const spatial = rows<ActorSpatialLocationRow>(db, "actor_spatial_location").find(
 		(r) => String(r.entityId) === String(entityId),
 	);
-	const entity = rows<EntityLocationRow>(db, "visible_entity_location").find(
+	const entity = rows<EntityLocationRow>(db, "entity_location").find(
 		(r) => String(r.entityId) === String(entityId),
 	);
 

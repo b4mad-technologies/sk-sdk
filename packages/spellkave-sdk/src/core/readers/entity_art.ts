@@ -10,15 +10,15 @@ import { readMetadataAttachmentRows } from "./metadata_rows";
 export const requiredTables: RequiredTables<
 	[
 		"public_metadata_attachment",
-		"visible_metadata_attachment",
-		"visible_manifest_authored_entity",
-		"visible_manifest_authored_entity_coverage",
+		"metadata_attachment",
+		"manifest_authored_entity",
+		"manifest_authored_entity_coverage",
 	]
 > = [
 	"public_metadata_attachment",
-	"visible_metadata_attachment",
-	"visible_manifest_authored_entity",
-	"visible_manifest_authored_entity_coverage",
+	"metadata_attachment",
+	"manifest_authored_entity",
+	"manifest_authored_entity_coverage",
 ];
 registerReaderManifest({ requiredTables });
 
@@ -92,7 +92,7 @@ function isAdmittedKind(kind: string): kind is PublicArtTargetKind {
 }
 
 /** Public art attachments keyed by `${kind}\0${ref}` — one pass over
- * `metadata_attachment` (plus the `visible_manifest_authored_entity` alias for
+ * `metadata_attachment` (plus the `manifest_authored_entity` alias for
  * `entity` rows), reusable across many subject lookups. Payloads stay raw
  * until a lookup asks for that key, so a reader wanting one subject does not
  * pay for parsing every art row. Build it once per reader call that
@@ -112,7 +112,7 @@ export function buildPublicArtIndex(db: SnapshotDb): PublicArtIndex {
 	// manifest key (`<bundle>:<ref>`) → authored entity ids it names, so an
 	// `entity` attachment authored by ref also answers a lookup by entity id.
 	const aliases = new Map<string, string[]>();
-	for (const entry of rows<ManifestAuthoredEntityRow>(db, "visible_manifest_authored_entity")) {
+	for (const entry of rows<ManifestAuthoredEntityRow>(db, "manifest_authored_entity")) {
 		const key = asString(entry.manifestKey);
 		const ids = aliases.get(key);
 		if (ids) ids.push(String(entry.entityId));
