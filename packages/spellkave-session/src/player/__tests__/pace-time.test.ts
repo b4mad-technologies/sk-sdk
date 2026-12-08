@@ -1,3 +1,4 @@
+import { refusalError } from "@spellkave/sdk/testing";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -66,6 +67,16 @@ describe("capability-owned time factory", () => {
 		);
 		expect(p.paceTime).not.toHaveBeenCalled();
 	});
+	it("returns a structured refusal and preserves transport failures", async () => {
+		const p = port();
+		const tool = createPaceTimeTools(p.port)[0]!;
+		p.paceTime.mockRejectedValueOnce(refusalError("PACE-DUPLICATE-001"));
+		await expect(tool.execute("refused", { op: "pause" })).resolves.toMatchObject({ details: { status: "rejected", refusal_code: "PACE-DUPLICATE-001", retryable: false } });
+		const transport = new Error("disconnected");
+		p.paceTime.mockRejectedValueOnce(transport);
+		await expect(tool.execute("transport", { op: "pause" })).rejects.toBe(transport);
+	});
+
 	it("returns its correlated id rather than a concurrent caller's newer header", async () => {
 		const p = port();
 		const tool = createPaceTimeTools(p.port)[0];

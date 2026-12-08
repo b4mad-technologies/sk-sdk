@@ -149,7 +149,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | all 2 tests in the file | [`attached-gateway.test.ts`](src/__tests__/attached-gateway.test.ts) | K2: option seam of createAttachedPlayerMcpGateway with injected attach, env and fetch |
 | all 12 tests in the file | [`authority-tools.live.test.ts`](src/__tests__/authority-tools.live.test.ts) | K2: live caller-authenticated journeys against a staged world; the offline behaviour suite has no world |
 | all 1 tests in the file | [`correlation-integration.test.ts`](src/__tests__/correlation-integration.test.ts) | K2: injected session and reducer evidence |
-| all 24 tests in the file | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K2: injected daemon frames, timeouts and socket loss |
+| all 25 tests in the file | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K2: injected daemon frames, timeouts and socket loss |
 | normalizeMapsBaseUrl strips trailing slashes and treats blank as unset | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure URL normalizer |
 | withMapDeepLink is a no-op for other tools, missing URL/slug, or errors | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure result decorator |
 | README, guide and @code tags match the .feature files and the source | [`docs.test.ts`](src/__tests__/docs.test.ts) | K4: README, guide and code-link drift gate |
@@ -208,7 +208,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | all 11 tests in the file | [`navigation-capabilities.test.ts`](src/identity/__tests__/navigation-capabilities.test.ts) | K1: rule cases of one pure capability projection |
 | all 4 tests in the file | [`operator.test.ts`](src/identity/__tests__/operator.test.ts) | K1: rule cases of the pure roles reader; the gateway's verifier already filters roles, so a request never reaches these guards |
 | refuses the User Management issuer by name and accepts an AuthKit domain | [`refresh-auth.test.ts`](src/identity/__tests__/refresh-auth.test.ts) | K1: rule cases of the pure issuer check; its message is not visible from the command |
-| all 9 tests in the file | [`seat-claim.test.ts`](src/identity/__tests__/seat-claim.test.ts) | K2: routing decisions over injected per-world probe/claim fakes; the outside would need live worlds and a WorkOS token with a custom claim |
+| all 11 tests in the file | [`seat-claim.test.ts`](src/identity/__tests__/seat-claim.test.ts) | K2: routing decisions over injected per-world probe/claim fakes; the outside would need live worlds and a WorkOS token with a custom claim |
 | all 3 tests in the file | [`user-management-token.test.ts`](src/identity/__tests__/user-management-token.test.ts) | K2: UM-token refusals the login site's fake WorkOS never sends (no sid, Connect issuer, key rotation) |
 | is identical for an interactive AuthKit JWT and a machine-path JWT with the same iss\|sub | [`world-identity.test.ts`](src/identity/__tests__/world-identity.test.ts) | K5: pins the iss\|sub preimage SpacetimeDB hashes into the world identity |
 | differs when the same person is minted under the User Management issuer | [`world-identity.test.ts`](src/identity/__tests__/world-identity.test.ts) | K5: pins the iss\|sub preimage SpacetimeDB hashes into the world identity |

@@ -134,13 +134,13 @@ Parameter schema: [`spellkave_sense`](../../packages/spellkave-tool-contracts/sc
 
 ### spellkave_offer_control (PLAYER)
 
-Offer consent for an authorized identity to steer your primary Person body. Consent grants no direct control or sight.
+Offer consent for an authorized identity to steer your primary Person body. Consent grants no direct control or sight. Returned reducer refusals have status rejected, refusal_code, reason and retryable.
 
 Parameter schema: [`spellkave_offer_control`](../../packages/spellkave-tool-contracts/schemas/spellkave_offer_control.json).
 
 ### spellkave_withdraw_control (PLAYER)
 
-Withdraw steering consent from your primary body immediately. Pending steering work is invalidated.
+Withdraw steering consent from your primary body immediately. Pending steering work is invalidated. Returned reducer refusals have status rejected, refusal_code, reason and retryable.
 
 Parameter schema: [`spellkave_withdraw_control`](../../packages/spellkave-tool-contracts/schemas/spellkave_withdraw_control.json).
 
@@ -238,12 +238,12 @@ Parameter schema: [`spellkave_wake_up`](../../packages/spellkave-tool-contracts/
 
 ### spellkave_take_npc_control (DM)
 
-Hold an observed non-Person NPC exclusively until explicit return. Supply the generation and world instance observed before the request; idle time never returns it.
+Hold an observed non-Person NPC exclusively until explicit return. Supply the generation and world instance observed before the request; idle time never returns it. Returned reducer refusals have status rejected, refusal_code, reason and retryable.
 
 Parameter schema: [`spellkave_take_npc_control`](../../packages/spellkave-tool-contracts/schemas/spellkave_take_npc_control.json).
 
 ### spellkave_return_npc_control (DM)
 
-Surrender your recorded NPC hold using the observed generation. The recorded holder may return even after losing steering authority.
+Surrender your recorded NPC hold using the observed generation. The recorded holder may return even after losing steering authority. Returned reducer refusals have status rejected, refusal_code, reason and retryable.
 
 Parameter schema: [`spellkave_return_npc_control`](../../packages/spellkave-tool-contracts/schemas/spellkave_return_npc_control.json).

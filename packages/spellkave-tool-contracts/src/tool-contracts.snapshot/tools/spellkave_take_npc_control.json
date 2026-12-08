@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_take_npc_control",
 	"label": "Take NPC Control",
-	"description": "Hold an observed non-Person NPC exclusively until explicit return. Supply the generation and world instance observed before the request; idle time never returns it.",
+	"description": "Hold an observed non-Person NPC exclusively until explicit return. Supply the generation and world instance observed before the request; idle time never returns it. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
 	"parameters": {
 		"type": "object",
 		"required": [

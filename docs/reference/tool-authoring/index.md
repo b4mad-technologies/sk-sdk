@@ -775,6 +775,7 @@ interface CanIPort {
 ```ts
 type CanIProbeAnswer = {
     kind: "refused_caller";
+    code?: string;
 } | {
     kind: "verdict";
     verdict: CanIVerdict;

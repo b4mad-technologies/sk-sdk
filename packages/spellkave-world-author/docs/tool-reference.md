@@ -4574,7 +4574,7 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Can I** — execution mode `sequential`.
 
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true only after the publisher subscription applies. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true only after the publisher subscription applies. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|

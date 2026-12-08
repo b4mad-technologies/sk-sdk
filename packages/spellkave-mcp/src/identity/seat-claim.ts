@@ -10,6 +10,7 @@
  * every write of that connection to the pinned actor (seat_pin.rs).
  */
 
+import { parseReducerRefusal } from "@spellkave/sdk";
 import { decodeJwtUnverified } from "./jwt.ts";
 import {
 	type CatalogWorld,
@@ -32,7 +33,7 @@ export interface SeatClaim {
 export class SeatClaimUnavailableError extends Error {
 	readonly code = "seat_unavailable";
 	readonly claim: SeatClaim | undefined;
-	constructor(claim: SeatClaim | undefined) {
+	constructor(claim: SeatClaim | undefined, readonly refusal_code?: string) {
 		super(`seat_unavailable: ${SEAT_UNAVAILABLE_HINT}`);
 		this.claim = claim;
 	}
@@ -140,10 +141,14 @@ export async function resolveClaimedSeatRoute(
 		if (!offered) throw new SeatClaimUnavailableError(claim);
 		try {
 			await ports.claimSeat(world, token, claim.actorId);
-		} catch {
-			throw new SeatClaimUnavailableError(claim);
+		} catch (error) {
+			const refusal = parseReducerRefusal(error);
+			if (refusal !== undefined) throw new SeatClaimUnavailableError(claim, refusal.code);
+			// An uncertain acknowledgement may have committed; re-read the picked seat.
+			seat = await probe(() => ports.findClaimedSeat(world, token, claim.actorId));
+			if (seat === null) throw new SeatClaimProbeError();
 		}
-		seat = await probe(() => ports.findClaimedSeat(world, token, claim.actorId));
+		seat = seat ?? await probe(() => ports.findClaimedSeat(world, token, claim.actorId));
 		if (seat === null) throw new SeatClaimUnavailableError(claim);
 	}
 	const hit: WorldSeatHit = {

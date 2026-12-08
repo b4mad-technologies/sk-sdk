@@ -58,6 +58,13 @@ describe("describeRefusal", () => {
 		expect(describeRefusalToolHint("brand_new_engine_code")).toBeUndefined();
 	});
 
+	it.each(["AUTH-CONTROL-001", "SEAT-PIN-001", "MOVE-LANDING-001", "SESSION-PARTICIPANTS-001", "SENSE-QUERY-001", "REACTION-ERROR-001", "reaction_depth_exceeded", "ACTOR-DRIVER-001", "SPATIAL-POSITION-001", "SESSION-ERROR-001", "REDUCER-ERROR-001", "driver_control_held", "driver_control_missing_state", "driver_control_missing_token", "driver_control_stale_generation", "driver_control_wrong_world", "steering_requires_person_consent", "steering_requires_impersonate_extent"])("renders returned code %s", (code) => {
+		expect(describeRefusal(code)).not.toBe("That did not work.");
+		expect(describeRefusal(code)).not.toMatch(ENGINE_TOKEN);
+		const result = slimActResultForPlayer({ status: "rejected", refusal_code: code, provenance: { failure_detail: LIVE_BUDGET_DETAIL } });
+		expect(result.player_message).toBe(describeRefusal(code));
+	});
+
 	it("uses the generic fallback for an unknown code so a future reason cannot leak raw", () => {
 		expect(describeRefusal("brand_new_engine_code")).toBe("That did not work.");
 		expect(describeRefusal("")).toBe("That did not work.");
