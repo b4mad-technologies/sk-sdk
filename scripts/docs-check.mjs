@@ -39,7 +39,7 @@ const expected = new Map([...referencePages(root, [["sk command and flag referen
 expected.set("docs/reference/cli.md", cliReferencePage());
 const pages = markdownPages(root);
 expected.set("docs/reference/bindings.md", bindingsPage(root));
-expected.set("docs/reference/packages.md", packagesPage(root, pages));
+expected.set("docs/reference/packages.md", packagesPage(root, new Set([...pages, ...expected.keys()])));
 const retired = new Set([
   "docs/bindings.md",
   "docs/packages.md",

@@ -370,7 +370,7 @@ export function packagesPage(root, pages) {
   const table = manifests.map((manifest) => {
     const { name, directory } = manifest;
     const readme = pages.has(`${directory}/README.md`) ? `[\`${name}\`](../../${directory}/README.md)` : `\`${name}\``;
-    const reference = published.has(name) ? `[yes](${short(name)}.md)` : "no";
+    const reference = pages.has(`docs/reference/${short(name)}.md`) ? `[yes](${short(name)}.md)` : "no";
     const reach = direct.has(name) ? `direct \`${manifest.dependencies[bindings]}\`` : via(name) ? "indirect" : "—";
     const commands = Object.keys(typeof manifest.bin === "string" ? { [short(name)]: 1 } : manifest.bin ?? {});
     const guides = [...pages].filter((file) => file.startsWith(directory + "/") && file !== `${directory}/README.md`).length;
