@@ -9528,6 +9528,8 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 						node_id: "gap2_live/node",
 						bundle_id: "gap2_live",
 						place_graph_id: "gap2_live/graph",
+						pos_x: 0,
+						pos_y: 0,
 						local_id: "node",
 						substrate_id: "outdoor",
 						display_name: "Node",
@@ -9692,6 +9694,10 @@ describe("#1968 verb-UX round 3 (shape 4) — place-graph target-augmentation, l
 				version: "0.0.0",
 				depends_on: [],
 				description: "target folder for shape-4 tests",
+				// World epoch 3 seeds no spatial vocabulary: this standalone bundle
+				// registers its own substrate and default extent below.
+				default_extent_shape_id: "gap4_target/area/node",
+				default_extent_params_json: '{"ball_radius":0}',
 			},
 			{ bundle: "gap4_target", profile: "gap4_target" },
 			["base/spatial.toml"],
@@ -9699,6 +9705,40 @@ describe("#1968 verb-UX round 3 (shape 4) — place-graph target-augmentation, l
 				{
 					relPath: "base/spatial.toml",
 					groups: [
+						{
+							kind: "coordinate_kind_definitions",
+							rows: [
+								{
+									coordinate_kind_id: "gap4_target/graph_local",
+									bundle_id: "gap4_target",
+									description: "",
+									encoding: "GraphLocal",
+								},
+							],
+						},
+						{
+							kind: "substrate_definitions",
+							rows: [
+								{
+									substrate_id: "outdoor",
+									bundle_id: "gap4_target",
+									coordinate_kind_id: "gap4_target/graph_local",
+									description: "",
+								},
+							],
+						},
+						{
+							kind: "area_shape_definitions",
+							rows: [
+								{
+									shape_id: "gap4_target/area/node",
+									bundle_id: "gap4_target",
+									description: "",
+									parameter_schema_json: '{"ball_radius": "u32"}',
+									geometry: "NodeBall",
+								},
+							],
+						},
 						{
 							kind: "place_graphs",
 							rows: [
@@ -9727,6 +9767,8 @@ describe("#1968 verb-UX round 3 (shape 4) — place-graph target-augmentation, l
 						node_id: "gap4_target/town/inn",
 						bundle_id: "gap4_target",
 						place_graph_id: "gap4_target/town", // owned by the SIBLING fragment above, not this call
+						pos_x: 0,
+						pos_y: 0,
 						local_id: "inn",
 						substrate_id: "outdoor",
 						display_name: "The Inn",
@@ -9809,6 +9851,8 @@ describe("#1968 verb-UX round 3 (shape 4) — place-graph target-augmentation, l
 						node_id: "gap4_main/inn",
 						bundle_id: "gap4_main",
 						place_graph_id: "gap4_dep/town", // a DIFFERENT bundle's graph — must stay unresolved
+						pos_x: 0,
+						pos_y: 0,
 						local_id: "inn",
 						substrate_id: "outdoor",
 						display_name: "The Inn",
@@ -9835,6 +9879,8 @@ describe("#1968 verb-UX round 3 (shape 4) — place-graph target-augmentation, l
 						node_id: "gap4_live/inn",
 						bundle_id: "gap4_live",
 						place_graph_id: "gap4_live/town", // never authored anywhere in this test
+						pos_x: 0,
+						pos_y: 0,
 						local_id: "inn",
 						substrate_id: "outdoor",
 						display_name: "The Inn",
@@ -10285,16 +10331,18 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		// namespaced (unlike the real 'frontier.apply_manifest', which is a KNOWN
 		// accepted-warning cross-namespace id, MF-VAL-291 — this test proves the
 		// bind+grant MECHANISM, not that specific real capability's own namespace
-		// exception, so it stays warning-free).
+		// exception, so it stays warning-free). It lives in the test bundle: a
+		// workspace bundle named `core` would shadow the validator's core
+		// vocabulary (world epoch 3), hiding the substrates and pose components.
 		await writeRowsToolDef.run(
 			contextWith({ workspace }),
 			{
-				bundle: "core",
+				bundle: "us_dungeon",
 				kind: "capability_definitions",
 				rows: [
 					{
-						capability_id: "core/frontier_apply_manifest",
-						bundle_id: "core",
+						capability_id: "us_dungeon/frontier_apply_manifest",
+						bundle_id: "us_dungeon",
 						actor_kind: "entity",
 						display_name: "Apply Manifest",
 						description: "test stand-in for the real bootstrap-seeded frontier.apply_manifest.",
@@ -10308,7 +10356,7 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 			{
 				bundle: "us_dungeon",
 				entity_key: "us_dungeon/npc_1",
-				capabilities: [{ capability_id: "core/frontier_apply_manifest", source: "core" }],
+				capabilities: [{ capability_id: "us_dungeon/frontier_apply_manifest", source: "core" }],
 			},
 			"bind",
 		);
@@ -10327,7 +10375,7 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		expect(tableRows(manifest, "actor_capabilities")).toMatchObject([
 			{
 				actor_entity_key: "us_dungeon/npc_1",
-				capability_id: "core/frontier_apply_manifest",
+				capability_id: "us_dungeon/frontier_apply_manifest",
 				source: "core",
 				bundle_id: "us_dungeon",
 			},
@@ -10344,7 +10392,7 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		);
 		const second = await bindActorToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", role: "dm" },
+			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", role: "co-pilot" },
 			"bind-2",
 		);
 		const details = second.details as VerbResult;
@@ -10355,7 +10403,7 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 			{
 				entity_key: "us_dungeon/npc_1",
 				identity: "$sender",
-				role: "dm",
+				role: "co-pilot",
 				bundle_id: "us_dungeon",
 			},
 		]);
@@ -10398,12 +10446,15 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 		await writeRowsToolDef.run(
 			contextWith({ workspace }),
 			{
-				bundle: "core",
+				// World epoch 3 seeds no equipment slots, and a workspace bundle named
+				// `core` would shadow the validator's core vocabulary: the slot lives
+				// in the test bundle.
+				bundle: "adv",
 				kind: "equipment_slot_definitions",
 				rows: [
 					{
-						slot_id: "core/slot/main_hand",
-						bundle_id: "core",
+						slot_id: "adv/slot/main_hand",
+						bundle_id: "adv",
 						label: "Main Hand",
 					},
 				],
@@ -10642,7 +10693,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 					bundle: "adv",
 					actor_entity_key: "adv/hero_1",
 					item_entity_key: "adv/sword_1",
-					slot_id: "core/slot/main_hand",
+					slot_id: "adv/slot/main_hand",
 				},
 				"equip",
 			);
@@ -10654,7 +10705,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 			expect(tableRows(manifest, "actor_equipment_slots")).toEqual([
 				{
 					actor_entity_key: "adv/hero_1",
-					slot_id: "core/slot/main_hand",
+					slot_id: "adv/slot/main_hand",
 					item_key: "adv/sword_1",
 				},
 			]);
@@ -10667,7 +10718,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 				bundle: "adv",
 				actor_entity_key: "adv/hero_1",
 				item_entity_key: "adv/sword_1",
-				slot_id: "core/slot/main_hand",
+				slot_id: "adv/slot/main_hand",
 			};
 			await equipItemToolDef.run(contextWith({ workspace }), params, "equip-1");
 			const second = await equipItemToolDef.run(contextWith({ workspace }), params, "equip-2");
@@ -10695,7 +10746,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 					bundle: "adv",
 					actor_entity_key: "adv/hero_1",
 					item_entity_key: "adv/sword_1",
-					slot_id: "core/slot/main_hand",
+					slot_id: "adv/slot/main_hand",
 				},
 				"equip-sword",
 			);
@@ -10706,7 +10757,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 						bundle: "adv",
 						actor_entity_key: "adv/hero_1",
 						item_entity_key: "adv/torch_1",
-						slot_id: "core/slot/main_hand",
+						slot_id: "adv/slot/main_hand",
 					},
 					"equip-torch",
 				),
@@ -10741,7 +10792,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 						bundle: "adv",
 						actor_entity_key: "adv/hero_1",
 						item_entity_key: "adv/sword_1",
-						slot_id: "core/slot/main_hand",
+						slot_id: "adv/slot/main_hand",
 					},
 					"equip",
 				),
@@ -10758,7 +10809,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 						bundle: "adv",
 						actor_entity_key: "adv/hero_1",
 						item_entity_key: "adv/ghost_sword",
-						slot_id: "core/slot/main_hand",
+						slot_id: "adv/slot/main_hand",
 					},
 					"equip",
 				),
@@ -10775,7 +10826,7 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 						bundle: "adv",
 						actor_entity_key: "adv/ghost",
 						item_entity_key: "adv/sword_1",
-						slot_id: "core/slot/main_hand",
+						slot_id: "adv/slot/main_hand",
 					},
 					"equip",
 				),
@@ -11388,6 +11439,7 @@ describe("spellkave_define_action resumable (#2022 verb parity)", () => {
 			{ bundle: "kernel_pack", id: "craft", actor_kind: "entity", description: "Can craft." },
 			"capability",
 		);
+		await defineSessionToolDef.run(context, { bundle: "kernel_pack", id: "crafting" }, "session");
 		await defineActionToolDef.run(
 			context,
 			{
@@ -11396,6 +11448,9 @@ describe("spellkave_define_action resumable (#2022 verb parity)", () => {
 				required_capability: "kernel_pack/craft",
 				on_success: "kernel_pack/craft/success",
 				cost_time_ms: 600000,
+				// World epoch 3 (MF-VAL-395): an action that costs time and promotes
+				// to a session names its session definition.
+				session_def_id: "kernel_pack/crafting",
 				resumable: true,
 			},
 			"action",
@@ -12563,7 +12618,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 				target_kind: "place_graph",
 				target_ref: "tb/g",
 				terrain: ["settlement", "palisade"],
-				h3_origin_res10: 4242424242424,
+				h3_origin_res10: "622051492129996799",
 			},
 			"ann",
 		);
@@ -12575,7 +12630,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 			posture: "cc-by-4.0",
 			source_kind: "first-party",
 		});
-		expect(Number(tableRows(manifest, "place_graphs")[0]?.origin_cell_res10)).toBe(4242424242424);
+		expect(String(tableRows(manifest, "place_graphs")[0]?.origin_cell_res10)).toBe("622051492129996799");
 		const meta = tableRows(manifest, "metadata_attachments");
 		expect(meta.some((m) => m.namespace === "terrain.hint")).toBe(true);
 		// The provenance stamp carries only what the caller gave: no built-in

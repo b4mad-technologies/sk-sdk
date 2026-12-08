@@ -966,6 +966,8 @@ describe("createLocalAuthorTarget", () => {
 									node_id: "target_test_dep/area/anchor",
 									bundle_id: "target_test_dep",
 									place_graph_id: "target_test_dep/area",
+									pos_x: 0,
+									pos_y: 0,
 									local_id: "anchor",
 									substrate_id: "outdoor",
 									display_name: "Anchor",
