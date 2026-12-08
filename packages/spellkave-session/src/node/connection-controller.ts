@@ -1,3 +1,4 @@
+import { localCredentialLeaseDeadline } from "./local-credential";
 import {
 	type ActorClient,
 	checkedProfileFile,
@@ -447,6 +448,7 @@ export function createSdkConnectionController(
 			const live = await openSession(binding, {
 				authorityTools: true,
 				token: input.token,
+				leaseExpiresAt: localCredentialLeaseDeadline(),
 				onDisconnect: callbacks.onDisconnect,
 				actorClientOptions: {
 					// Generic PLAYER tools cannot provide a world-state predicate for

@@ -118,6 +118,7 @@ describe("sk <player tool>", () => {
 		let socketPath: string;
 
 		beforeEach(() => {
+			process.env.SPELLKAVE_CONNECT_TOKEN = "test-player-credential";
 			dir = mkdtempSync(join(tmpdir(), "sk-player-daemon-"));
 			socketPath = join(dir, "session.sock");
 		});

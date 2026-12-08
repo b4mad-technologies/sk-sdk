@@ -16,7 +16,8 @@
 // socket — a session daemon is keyed by where a caller SHOULD attach, not by
 // how they happened to type it.
 
-/** The tuple that identifies one live session. */
+/** Legacy actor/daemon routing tuple. identity is a host lookup hint, not authentication.
+ * AuthenticatedWorldKey on the owning WorldBinding carries the handshake identity. */
 export interface SessionBinding {
 	readonly url: string;
 	readonly db: string;

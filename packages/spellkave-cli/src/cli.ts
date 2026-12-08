@@ -147,6 +147,8 @@ import {
 } from "@spellkave/session/authoring";
 import {
 	attachSessionDaemon,
+	localCredentialLeaseDeadline,
+	validateLocalCredential,
 	type DaemonCommand,
 	ensureDaemon as defaultEnsureDaemon,
 	socketPath as deriveSessionSocketPath,
@@ -659,8 +661,7 @@ const LIVE_CONNECTED_ACTOR_ID = "sk-live-author";
  * an explicit override, then the credential file the Rust seed CLI persisted
  * for this url+db (`just seed`'s own identity — the one manifest `$sender`
  * macros and `frontier.apply_manifest` grants resolve to locally), then the
- * per-worktree `SPACETIME_CONFIG_PATH` token. `undefined` falls through to
- * `connect()`'s own anonymous-connection default.
+ * per-worktree `SPACETIME_CONFIG_PATH` token. Missing credentials fail closed.
  */
 function resolveLiveToken(url: string, db: string): string | undefined {
 	const explicit = process.env.SPELLKAVE_CONNECT_TOKEN;
@@ -873,7 +874,7 @@ async function defaultConnectLive(resolved: {
 		{
 			url: resolved.url,
 			db: resolved.db,
-			token: resolved.token,
+			token: validateLocalCredential(resolved.token),
 			connectedActorId: LIVE_CONNECTED_ACTOR_ID,
 			onDiagnostic: (line) => {
 				const diagnostic = line as Record<string, unknown>;
@@ -2937,7 +2938,8 @@ async function runPlayerTool(
 	}
 	const client = await attachSessionDaemon(binding, {
 		ensureDaemonFn,
-		...(token === undefined ? {} : { token }),
+		token: validateLocalCredential(token),
+		leaseExpiresAt: localCredentialLeaseDeadline(),
 		command: sessionDaemonCommand(),
 	});
 	// Successful use of an EXPLICITLY named `--profile` becomes the new
@@ -3192,7 +3194,8 @@ async function runEventsCommand(
 	}
 	const client = await attachSessionDaemon(binding, {
 		ensureDaemonFn,
-		...(token === undefined ? {} : { token }),
+		token: validateLocalCredential(token),
+		leaseExpiresAt: localCredentialLeaseDeadline(),
 		command: sessionDaemonCommand(),
 	});
 	if (profile !== undefined && profile.source === "flag") {

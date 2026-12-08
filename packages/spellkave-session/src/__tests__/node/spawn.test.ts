@@ -148,6 +148,7 @@ describe("ensureDaemon", () => {
 			pollIntervalMs: 1,
 			readyTimeoutMs: 1_000,
 			token: "tok-xyz",
+			leaseExpiresAt: 123_456_789,
 			worldSlug: " kavemouth-1 ",
 			idleTimeoutMs: 42,
 			command: { command: "fake-daemon", args: ["--flag"] },
@@ -163,8 +164,21 @@ describe("ensureDaemon", () => {
 		expect(options.env[DAEMON_ENV.binding]).toBe(JSON.stringify(binding));
 		expect(options.env[DAEMON_ENV.socket]).toBe(socketPath);
 		expect(options.env[DAEMON_ENV.token]).toBe("tok-xyz");
+		expect(options.env[DAEMON_ENV.leaseExpiresAt]).toBe("123456789");
 		expect(options.env[DAEMON_ENV.worldSlug]).toBe("kavemouth-1");
 		expect(options.env[DAEMON_ENV.idleTimeoutMs]).toBe("42");
+	});
+
+	it("does not inherit another daemon's credential or host lease", async () => {
+		vi.stubEnv(DAEMON_ENV.token, "stale-parent-credential");
+		vi.stubEnv(DAEMON_ENV.leaseExpiresAt, "123456789");
+		try {
+			const spawnFn = fakeSpawnFn();
+			let probes = 0;
+			await ensureDaemon(binding, { socketPath, probeFn: async () => ++probes > 1, spawnFn });
+			expect(spawnFn.mock.calls[0]![2].env[DAEMON_ENV.token]).toBeUndefined();
+			expect(spawnFn.mock.calls[0]![2].env[DAEMON_ENV.leaseExpiresAt]).toBeUndefined();
+		} finally { vi.unstubAllEnvs(); }
 	});
 
 	it("throws a readiness-timeout error when the daemon never comes up", async () => {

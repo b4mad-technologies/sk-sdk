@@ -23,6 +23,8 @@ import {
 	subscribeLiveManifestApplyWait,
 } from "@spellkave/sdk";
 
+import { validateLocalCredential } from "@spellkave/session/node";
+
 import { UsageError } from "./args.ts";
 import { readBundleBodies } from "./bundle.ts";
 
@@ -146,7 +148,7 @@ export const connectSeedTarget: ConnectSeed = async (resolved) => {
 		{
 			url: resolved.url,
 			db: resolved.db,
-			token: resolved.token,
+			token: validateLocalCredential(resolved.token),
 			connectedActorId: SEED_CONNECTED_ACTOR_ID,
 			// A fresh world has no content yet. Ask for one small public table
 			// instead of the full reader set.

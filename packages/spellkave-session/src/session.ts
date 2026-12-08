@@ -1,4 +1,5 @@
-// Isomorphic session lifecycle: resolve -> connect -> bind identity/actor ->
+// Actor adapter over the authenticated, optionally actorless world lifecycle.
+// Resolve -> openWorldBinding -> attachActorContext ->
 // subscribe-on-connect -> return a handle. This is the ONE place that
 // sequence happens (#1990 decision 4) — the daemon, the Pi extension, and any
 // future browser host are meant to call `openSession` instead of re-spelling
@@ -40,10 +41,8 @@
 //    default) is unchanged behavior: `connect()` falls back to
 //    `READER_SCOPED_TABLES` ∪ the registered-reader union, same as before
 //    this field existed.
-// 3. Subscribe-less passive observer: always-subscribe, always-an-ActorClient
-//    is the point of this seam (#1987) — a session that never subscribes is
-//    not an `openSession` variant. A passive observer in a live test is a
-//    scene hero connection that never gets an action client.
+// 3. Actorless reads use openWorldBinding; openSession remains the actor adapter.
+//    Both paths authenticate explicitly and subscribe before returning.
 // 4. `openSession` still resolves an already-controlled actor; a caller may
 //    run ONE setup step on the session's own connection before resolution
 //    (claim, bind, self-grant). Dual-identity test flows remain a
@@ -56,7 +55,6 @@ import {
 	type ActorClient,
 	type ActorClientOptions,
 	asEntityRef,
-	connect,
 	createActorClient,
 	defaultReaderManifest,
 	type ReaderManifest,
@@ -70,6 +68,9 @@ import {
 
 import { AUTHORITY_TOOL_READER_MANIFEST, callerActingContexts } from "./acting-context";
 import type { SessionBinding } from "./binding.ts";
+import { openWorldBinding, type WorldBinding, type WorldBindingDeps } from "./world-binding";
+import { awaitWithTimeout, OpenSessionTimeoutError, SessionClosedError, withPhase, type SessionPhase } from "./session-errors";
+export { OpenSessionTimeoutError, SessionClosedError, type SessionPhase } from "./session-errors";
 
 /**
  * Shared default for `setupTimeoutMs` and `resolveTimeoutMs` (ADR-0103 D-3).
@@ -101,42 +102,13 @@ const DEFAULT_OPEN_SESSION_TIMEOUT_MS = 4_000;
  */
 export const PLAY_CONNECT_PHASE_TIMEOUT_MS = 30_000;
 
-/**
- * Which `openSession` step is in flight or failed. Attached to every error
- * this function throws after `connect()` returns (sk-jay0.6.38.25), so a
- * caller (or its telemetry) can tell "the WS never opened" apart from "the
- * WS opened but the affordance-cache subscribe never replied" without
- * parsing error text.
- */
-export type SessionPhase = "ready" | "setup" | "resolve_actor" | "factual_context";
-
-/**
- * Thrown when a bounded `openSession` phase does not complete in time. The
- * message stays the same shape prior callers already match on
- * (`"<label> timed out after <ms>ms"`); `phase`/`timeoutMs` are additive.
- */
-export class OpenSessionTimeoutError extends Error {
-	readonly phase: SessionPhase;
-	readonly timeoutMs: number;
-	constructor(phase: SessionPhase, timeoutMs: number, message: string) {
-		super(message);
-		this.name = "OpenSessionTimeoutError";
-		this.phase = phase;
-		this.timeoutMs = timeoutMs;
-	}
-}
-
-/** Tags any thrown `Error` with the `openSession` phase it failed in, without
- * altering its message — callers that already assert on error text (e.g. the
- * unchanged "not found in live actor_spatial_location" message) keep passing. */
-function withPhase(err: unknown, phase: SessionPhase): unknown {
-	if (err instanceof Error) (err as Error & { phase?: SessionPhase }).phase = phase;
-	return err;
-}
-
 export interface OpenSessionDeps {
-	/** Auth token for the connection. `undefined` connects anonymously. */
+	/** Explicit caller bearer. Missing credentials fail before opening a connection. */
 	token?: string;
+	/** Explicit host deadline in epoch milliseconds, required when the bearer has no exp. */
+	leaseExpiresAt?: number;
+	/** Injected connection port for offline lifecycle tests. */
+	connectFn?: WorldBindingDeps["connectFn"];
 	/** Optional JSONL diagnostic sink, forwarded to `connect()`. */
 	onDiagnostic?: (line: object) => void;
 	/** Optional transport error hook, forwarded to `connect()`. */
@@ -209,8 +181,11 @@ export interface OpenSessionDeps {
  * `disconnect()`.
  */
 export interface LiveSession {
+	/** Existing actor/daemon lookup hint; world.binding contains the authenticated identity. */
 	readonly binding: SessionBinding;
 	readonly session: SpellkaveSession;
+	/** Owns the authenticated connection and its expiry; identity comes from the handshake. */
+	readonly world: WorldBinding;
 	/** Resolved body entity id from `resolveActor`. Named `actorId` because hosts (`@spellkave/npc` seats, daemon wiring) consume this field; renaming would leak. */
 	readonly actorId: string;
 	readonly actorClient: ActorClient;
@@ -251,17 +226,6 @@ export interface LiveSession {
 }
 
 /**
- * Thrown when an async operation on an `ActorClient` is aborted or attempted
- * after its owning `LiveSession` has closed (sk-jay0.6.15.56.16.12.3).
- */
-export class SessionClosedError extends Error {
-	constructor(message = "Session is closed") {
-		super(message);
-		this.name = "SessionClosedError";
-	}
-}
-
-/**
  * Open a session for `binding`: connect, await `ready`, run optional `setup`
  * on this connection, validate the actor is directly controlled (bounded
  * wait on the cache-mutation fan-out if the row is not yet present), build
@@ -274,64 +238,43 @@ export async function openSession(
 	binding: SessionBinding,
 	deps: OpenSessionDeps = {},
 ): Promise<LiveSession> {
+	const world = await openWorldBinding(binding, {
+		token: deps.token,
+		leaseExpiresAt: deps.leaseExpiresAt,
+		connectFn: deps.connectFn,
+		connectedActorId: binding.actorId,
+		readerManifests: deps.authorityTools
+			? [...(deps.readerManifests ?? [defaultReaderManifest()]), AUTHORITY_TOOL_READER_MANIFEST]
+			: deps.readerManifests,
+		onDiagnostic: deps.onDiagnostic, onError: deps.onError, onDisconnect: deps.onDisconnect,
+		onUpdate: deps.onUpdate, readyTimeoutMs: deps.readyTimeoutMs,
+		onReady: (elapsed) => deps.onPhase?.("ready", elapsed),
+	});
+	try {
+		const actor = await attachActorContext(world, binding.actorId, deps);
+		return { ...actor, binding, get session() { return world.session; } }; // Preserve the existing host routing hint; world.binding is authoritative.
+	} catch (error) { world.close(); throw error; }
+}
+
+/** Attach one controlled actor on this credential's connection; no seat is needed to open the world. */
+export async function attachActorContext(world: WorldBinding, actorId: string,
+	deps: Pick<OpenSessionDeps, "setup" | "setupTimeoutMs" | "resolveTimeoutMs" | "factualContextTimeoutMs" | "actorClientOptions" | "onPhase" | "authorityTools" | "readerManifests"> = {},
+): Promise<LiveSession> {
+	const manifests = deps.authorityTools
+		? [...(deps.readerManifests ?? [defaultReaderManifest()]), AUTHORITY_TOOL_READER_MANIFEST]
+		: deps.readerManifests ?? [defaultReaderManifest()];
+	await world.prepareActor(actorId, manifests);
+	const session = world.session;
+	const binding: SessionBinding = { ...world.binding, actorId };
 	const listeners = new Set<(table?: string) => void>();
-	let cacheRevision = 0;
-	function onUpdate(listener: (table?: string) => void): () => void {
-		listeners.add(listener);
-		return () => listeners.delete(listener);
-	}
-	function revision(): number {
-		return cacheRevision;
-	}
-
-	const session = await connect(
-		{
-			url: binding.url,
-			db: binding.db,
-			token: deps.token,
-			connectedActorId: binding.actorId,
-			...(deps.onDiagnostic === undefined ? {} : { onDiagnostic: deps.onDiagnostic }),
-			...(deps.authorityTools
-				? {
-						readerManifests: [
-							...(deps.readerManifests ?? [defaultReaderManifest()]),
-							AUTHORITY_TOOL_READER_MANIFEST,
-						],
-					}
-				: deps.readerManifests === undefined
-					? {}
-					: { readerManifests: deps.readerManifests }),
-		},
-		{
-			onError: deps.onError ?? (() => {}),
-			onDisconnect: deps.onDisconnect ?? (() => {}),
-			onUpdate: (table) => {
-				cacheRevision += 1;
-				deps.onUpdate?.(table);
-				for (const listener of listeners) listener(table);
-			},
-		},
-	);
-
-	let closed = false;
-	const inFlightRejections = new Set<(err: Error) => void>();
-
 	const abortWaits = new Set<(err: Error) => void>();
-
-	function close(): void {
-		if (closed) return;
-		closed = true;
-		session.disconnect();
-		const closeErr = new SessionClosedError("Session is closed");
-		for (const reject of inFlightRejections) {
-			reject(closeErr);
-		}
-		inFlightRejections.clear();
-		for (const reject of abortWaits) {
-			reject(closeErr);
-		}
-		abortWaits.clear();
-	}
+	const unsubscribe = world.onUpdate((table) => { for (const listener of listeners) listener(table); });
+	world.signal.addEventListener("abort", () => {
+		for (const reject of abortWaits) reject(new SessionClosedError());
+		listeners.clear();
+		unsubscribe();
+	}, { once: true });
+	const close = () => world.close();
 
 	function wrapActorClient(raw: ActorClient): ActorClient {
 		return new Proxy(raw, {
@@ -341,37 +284,15 @@ export async function openSession(
 					return value;
 				}
 				if (prop === "withDriverToken") {
-					return (...args: unknown[]) => wrapActorClient(Reflect.apply(value, target, args));
+					return (...args: unknown[]) => { world.assertOpen(); return wrapActorClient(Reflect.apply(value, target, args)); };
 				}
 				return function (this: unknown, ...args: unknown[]) {
-					const thisArg = this === receiver ? target : this;
-					const result = Reflect.apply(value, thisArg, args);
-					if (
-						result !== null &&
-						typeof result === "object" &&
-						typeof (result as PromiseLike<unknown>).then === "function"
-					) {
-						if (closed) {
-							return Promise.reject(new SessionClosedError("Session is closed"));
-						}
-						return new Promise((resolve, reject) => {
-							const rejectInFlight = (err: Error) => {
-								reject(err);
-							};
-							inFlightRejections.add(rejectInFlight);
-							Promise.resolve(result).then(
-								(val) => {
-									inFlightRejections.delete(rejectInFlight);
-									resolve(val);
-								},
-								(err) => {
-									inFlightRejections.delete(rejectInFlight);
-									reject(err);
-								},
-							);
-						});
-					}
-					return result;
+					try {
+						world.assertOpen();
+						const result = Reflect.apply(value, this === receiver ? target : this, args);
+						const pending = result as PromiseLike<unknown> | undefined;
+						return pending && typeof pending.then === "function" ? world.run(() => Promise.resolve(pending)) : result;
+					} catch (error) { return Promise.reject(error); }
 				};
 			},
 		});
@@ -379,25 +300,14 @@ export async function openSession(
 
 	const resolveTimeoutMs = deps.resolveTimeoutMs ?? DEFAULT_OPEN_SESSION_TIMEOUT_MS;
 	const setupTimeoutMs = deps.setupTimeoutMs ?? DEFAULT_OPEN_SESSION_TIMEOUT_MS;
-	// Opt-in (#3477 RUM-lane review): `undefined` stays unbounded — see the
-	// two fields' own JSDoc above and `PLAY_CONNECT_PHASE_TIMEOUT_MS`.
-	const readyTimeoutMs = deps.readyTimeoutMs;
 	const factualContextTimeoutMs = deps.factualContextTimeoutMs;
 
 	try {
 		let phaseStartedAt = Date.now();
-		await awaitWithTimeout(
-			session.ready,
-			readyTimeoutMs,
-			`openSession: session.ready timed out after ${readyTimeoutMs}ms`,
-			"ready",
-		);
-		deps.onPhase?.("ready", Date.now() - phaseStartedAt);
-
 		if (deps.setup !== undefined) {
 			phaseStartedAt = Date.now();
 			await awaitWithTimeout(
-				deps.setup(session),
+				world.run(() => deps.setup!(session)),
 				setupTimeoutMs,
 				`OpenSessionDeps.setup timed out after ${setupTimeoutMs}ms`,
 				"setup",
@@ -410,7 +320,7 @@ export async function openSession(
 		);
 		const resolved =
 			presence === undefined
-				? await resolveControlledActor(binding.actorId, session, listeners, resolveTimeoutMs)
+				? await world.run(() => resolveControlledActor(binding.actorId, session, listeners, resolveTimeoutMs, abortWaits))
 				: { body_entity_id: presence.bodyId };
 		deps.onPhase?.("resolve_actor", Date.now() - phaseStartedAt);
 		const rawActorClient = createActorClient(session, resolved.body_entity_id, {
@@ -424,22 +334,23 @@ export async function openSession(
 		const actorClient = wrapActorClient(rawActorClient);
 		phaseStartedAt = Date.now();
 		if (presence === undefined)
-			await awaitFactualContext(
+			await world.run(() => awaitFactualContext(
 				resolved.body_entity_id,
 				session,
 				listeners,
 				factualContextTimeoutMs,
 				abortWaits,
-			);
+			));
 		deps.onPhase?.("factual_context", Date.now() - phaseStartedAt);
 		return {
 			binding,
-			session,
+			get session() { return world.session; },
+			world,
 			actorId: resolved.body_entity_id,
 			actorClient,
-			replaceReaderManifests: (manifests) => session.replaceReaderManifests(manifests),
-			onUpdate,
-			revision,
+			replaceReaderManifests: (manifests) => world.replaceReaderManifests(manifests),
+			onUpdate: (listener) => world.onUpdate(listener),
+			revision: () => world.revision(),
 			close,
 		};
 	} catch (err) {
@@ -524,6 +435,7 @@ function resolveControlledActor(
 	session: SpellkaveSession,
 	listeners: Set<(table?: string) => void>,
 	timeoutMs: number,
+	abortWaits: Set<(err: Error) => void>,
 ): Promise<ResolvedActor> {
 	try {
 		return Promise.resolve(tryResolveActor(actorId, session));
@@ -538,6 +450,7 @@ function resolveControlledActor(
 			settled = true;
 			clearTimeout(timer);
 			listeners.delete(onCacheUpdate);
+			abortWaits.delete(onAbort);
 			fn();
 		};
 		const attempt = (): boolean => {
@@ -556,6 +469,8 @@ function resolveControlledActor(
 		const onCacheUpdate = (): void => {
 			attempt();
 		};
+		const onAbort = (error: Error) => finish(() => reject(error));
+		abortWaits.add(onAbort);
 		listeners.add(onCacheUpdate);
 		const timer = setTimeout(() => {
 			try {
@@ -567,38 +482,4 @@ function resolveControlledActor(
 		}, timeoutMs);
 		attempt();
 	});
-}
-
-/** `timeoutMs === undefined` runs `work` with no bound at all (no timer is
- * even created) — the compat default for `readyTimeoutMs`/
- * `factualContextTimeoutMs` (#3477 RUM-lane review). */
-async function awaitWithTimeout<T>(
-	work: Promise<T>,
-	timeoutMs: number | undefined,
-	message: string,
-	phase: SessionPhase,
-): Promise<T> {
-	if (timeoutMs === undefined) {
-		try {
-			return await work;
-		} catch (err) {
-			throw withPhase(err, phase);
-		}
-	}
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	try {
-		return await Promise.race([
-			work,
-			new Promise<T>((_, reject) => {
-				timer = setTimeout(
-					() => reject(new OpenSessionTimeoutError(phase, timeoutMs, message)),
-					timeoutMs,
-				);
-			}),
-		]);
-	} catch (err) {
-		throw withPhase(err, phase);
-	} finally {
-		if (timer !== undefined) clearTimeout(timer);
-	}
 }

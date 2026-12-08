@@ -20,11 +20,13 @@ async function main(): Promise<void> {
 	const binding = readBinding();
 	const socketPath = process.env[DAEMON_ENV.socket];
 	const token = process.env[DAEMON_ENV.token];
+	const leaseExpiresAt = process.env[DAEMON_ENV.leaseExpiresAt];
 	const idleTimeoutRaw = process.env[DAEMON_ENV.idleTimeoutMs];
 	const handle = await startDaemon({
 		binding,
 		...(socketPath === undefined ? {} : { socketPath }),
 		...(token === undefined ? {} : { token }),
+		...(leaseExpiresAt === undefined ? {} : { leaseExpiresAt: Number(leaseExpiresAt) }),
 		...(idleTimeoutRaw === undefined ? {} : { idleTimeoutMs: Number(idleTimeoutRaw) }),
 		// sk-uglp: the daemon already closed its socket + session; nothing
 		// useful is left in this process. Exit so the next attach spawns fresh.

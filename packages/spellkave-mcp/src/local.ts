@@ -28,7 +28,7 @@ import {
 	resolveSpacetimeLoginToken,
 } from "@spellkave/sdk/node";
 import type { SessionBinding } from "@spellkave/session";
-import { attachSessionDaemon, type SessionDaemonClient } from "@spellkave/session/node";
+import { attachSessionDaemon, localCredentialLeaseDeadline, type SessionDaemonClient } from "@spellkave/session/node";
 import {
 	createSessionToolHandler,
 	type PlayerSessionClient,
@@ -338,7 +338,7 @@ export async function createLocalPlayerMcp(
 		options.attach ??
 		(async (binding: SessionBinding, token: string) =>
 			adaptDaemonClient(
-				await attachSessionDaemon(binding, { token, command: localSessionDaemonCommand() }),
+				await attachSessionDaemon(binding, { token, leaseExpiresAt: localCredentialLeaseDeadline(), command: localSessionDaemonCommand() }),
 			));
 	const client = await attach(resolved.binding, resolved.token);
 	const env = options.env ?? process.env;

@@ -203,14 +203,14 @@ describe("author-path connection ladder", () => {
 			const login = vi.spyOn(sdkNode, "resolveSpacetimeLoginToken");
 			try {
 				login.mockReturnValue("t-unrelated-login");
-				expect((await playerBindingToken(name)) === "t-node-publisher").toBe(false);
+				expect((await playerBindingToken(name, target.db !== "other-db")) === "t-node-publisher").toBe(false);
 				login.mockImplementation(() => {
 					throw new Error("no spacetime login token found");
 				});
 				expect(
 					(await playerBindingToken(
 						name,
-						target.name !== "ordinary" && target.url !== "https://hosted.example",
+						target.name !== "ordinary" && target.url !== "https://hosted.example" && target.db !== "other-db",
 					)) === "t-node-publisher",
 				).toBe(false);
 			} finally {
