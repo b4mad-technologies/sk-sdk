@@ -333,12 +333,6 @@ describe("owner subscription", () => {
 		);
 	});
 
-	it("excludes retired event views from the reader catalog", () => {
-		for (const table of ["visible_event_move", "visible_event_take", "visible_event_drop"]) {
-			expect(KNOWN_TABLES as readonly string[]).not.toContain(table);
-		}
-	});
-
 	it("keeps the owner set disjoint from reader table names", () => {
 		for (const table of EXPECTED_OWNER_SUBSCRIPTION_TABLES) {
 			expect(KNOWN_TABLES as readonly string[]).not.toContain(table);

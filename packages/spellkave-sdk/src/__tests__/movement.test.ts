@@ -74,9 +74,9 @@ describe("validateMove", () => {
 		).toThrow(/not adjacent/);
 	});
 
-	it("rejects a 3 edge traversed against direction", () => {
+	it("rejects a one-way edge traversed against direction", () => {
 		// `place_edge` rows have no `bidirectional` column in the schema; every
-		// edge is treated 3 (from → to). A reverse traversal is stale by
+		// edge is treated one-way (from → to). A reverse traversal is stale by
 		// construction.
 		expect(() =>
 			validateMove(
