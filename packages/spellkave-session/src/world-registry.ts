@@ -151,7 +151,7 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 		const token = requireSessionCredential(credential.token);
 		const leaseExpiresAt = credential.leaseExpiresAt;
 		const requestedTarget = { url: target.url, db: target.db };
-		const requestedTables = [...new Set(readers.flatMap((reader) => [...reader.requiredTables]))];
+		const requestedTables = [...new Set(readers.flatMap((reader) => [...reader.requiredTables]))].sort();
 		const deadline = credentialDeadline(token, leaseExpiresAt, now());
 		const canonical = canonicalizeBinding({ ...requestedTarget, identity: "", actorId: "" });
 		const fingerprint = await webCryptoSha256Hex(token);
@@ -228,9 +228,9 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 			const wanted = requestedTables;
 			owned.hydrating = owned.hydrating.then(async () => {
 				if (wanted.every((table) => owned.readers.has(table))) return;
-				const union = new Set([...owned.readers, ...wanted]);
-				await world.replaceReaderManifests([{ requiredTables: [...union] }]);
-				owned.readers = union;
+				const union = [...new Set([...owned.readers, ...wanted])].sort();
+				await world.replaceReaderManifests([{ requiredTables: union }]);
+				owned.readers = new Set(union);
 			});
 			await owned.hydrating;
 			world.assertOpen();

@@ -94,7 +94,7 @@ describe("authenticated in-process world registry", () => {
 		const world = { ...target };
 		const auth = credential();
 		const originalDeadline = auth.leaseExpiresAt;
-		const tables: ReaderManifest["requiredTables"][number][] = ["actor"];
+		const tables: ReaderManifest["requiredTables"][number][] = ["world_time", "actor", "actor"];
 		try {
 			const pending = h.registry.acquire(world, auth, [{ requiredTables: tables }]);
 			world.db = "another-world";
@@ -104,7 +104,7 @@ describe("authenticated in-process world registry", () => {
 			expect(lease.binding.db).toBe(target.db);
 			expect(lease.expiresAt).toBe(originalDeadline);
 			expect(h.connectFn.mock.calls[0]![0]).toMatchObject({
-				db: target.db, readerManifests: [{ requiredTables: ["actor"] }],
+				db: target.db, readerManifests: [{ requiredTables: ["actor", "world_time"] }],
 			});
 			lease.release();
 		} finally { h.registry.close(); }
@@ -122,6 +122,11 @@ describe("authenticated in-process world registry", () => {
 			expect(one.binding.identity).toBe(alice);
 			expect(one.generation).toBe(two.generation);
 			expect(h.channels[0]!.replace).toHaveBeenCalledWith([{ requiredTables: ["actor", "seat"] }]);
+			const extra = await h.registry.acquire(target, auth, [{ requiredTables: ["config"] }]);
+			expect(h.channels[0]!.replace).toHaveBeenLastCalledWith([
+				{ requiredTables: ["actor", "config", "seat"] },
+			]);
+			extra.release();
 			h.channels[0]!.events.onUpdate("actor_identity");
 			expect(two.revision()).toBe(1);
 			one.release();
