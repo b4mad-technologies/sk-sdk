@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { mcpConnectViolations } from "./mcp-connect-seam";
 import assert from "node:assert/strict";
 
 const packagesDir = fileURLToPath(new URL("../packages/", import.meta.url));
@@ -55,6 +56,7 @@ function checkConsumerAccess() {
 		allowJs: true,
 		skipLibCheck: true,
 	});
+	assert.deepEqual(mcpConnectViolations(program, join(packagesDir, "spellkave-mcp", "src")), []);
 	const checker = program.getTypeChecker();
 	const violations: string[] = [];
 	const isGenerated = (file: string) => file.includes("/@spellkave/bindings/");

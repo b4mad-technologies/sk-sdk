@@ -8,7 +8,7 @@
  */
 
 import { existsSync } from "node:fs";
-import { open, readFile, stat } from "node:fs/promises";
+import { open, readFile, stat, realpath } from "node:fs/promises";
 import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -20,6 +20,7 @@ import {
 	type WorldTilesCache,
 } from "@spellkave/world-map/tiles";
 
+import { normalizeMapAsset, type MapAssetReference } from "@spellkave/session";
 import type { TilesModelStore } from "./osm-model.ts";
 
 /** `/w/<slug>/…` path parser. */
@@ -75,11 +76,11 @@ export function openTilesCorsHeaders(request: Request): Record<string, string> {
 	const headers: Record<string, string> = {
 		"access-control-allow-origin": allowOrigin,
 		"access-control-allow-methods": "GET, HEAD, POST, OPTIONS",
-		"access-control-allow-headers": "authorization, content-type, range",
-		"access-control-expose-headers": "accept-ranges, content-length, content-range, etag",
+		"access-control-allow-headers": "authorization, content-type, range, if-none-match, if-range",
+		"access-control-expose-headers": "accept-ranges, content-length, content-range, etag, X-Spellkave-Map-Scope, Retry-After",
 		"access-control-max-age": "600",
 	};
-	if (allowOrigin !== "*") headers.vary = "Origin";
+	headers.vary = "Authorization, Origin";
 	return headers;
 }
 
@@ -225,6 +226,8 @@ export {
 
 export interface WorldTilesHandlerOptions {
 	store: TilesModelStore;
+	/** Required caller scope; absence fails closed for art and satellite. */
+	access?: { satelliteAllowed: boolean; validator?: string; assetAdmission(asset: MapAssetReference): Promise<boolean> };
 	/** Resolve / refresh cache for a catalog slug. */
 	loadCache: (slug: string) => Promise<WorldTilesCache | null>;
 	/** Per-slug overlay root (`<root>/<slug>/<module>/…`). Absent → no art. */
@@ -317,16 +320,17 @@ export function addSatelliteToStyle(
 	};
 }
 
-async function serveSatelliteArchive(request: Request, path: string): Promise<Response> {
+async function serveSatelliteArchive(request: Request, path: string, validator = "", contentType = "application/vnd.pmtiles"): Promise<Response> {
 	const file = await stat(path);
 	const size = file.size;
-	const etag = `"${size.toString(16)}-${Math.trunc(file.mtimeMs).toString(16)}"`;
+	const etag = `"${validator.replaceAll('"', "")}-${size.toString(16)}-${Math.trunc(file.mtimeMs).toString(16)}"`;
 	const headers: Record<string, string> = {
 		"accept-ranges": "bytes",
-		"cache-control": "public, max-age=3600",
-		"content-type": "application/vnd.pmtiles",
+		"cache-control": "private, no-store",
+		"content-type": contentType,
 		etag,
 	};
+	if (request.headers.get("if-none-match") === etag) return withCors(request, { status: 304, headers });
 	const range = request.headers.get("range");
 	if (!range) {
 		headers["content-length"] = String(size);
@@ -365,7 +369,8 @@ async function serveSatelliteArchive(request: Request, path: string): Promise<Re
 		const handle = await open(path, "r");
 		try {
 			body = Buffer.allocUnsafe(length);
-			await handle.read(body, 0, length, start);
+			const { bytesRead } = await handle.read(body, 0, length, start);
+			if (bytesRead !== length) throw new Error("Asset changed during range read");
 		} finally {
 			await handle.close();
 		}
@@ -411,10 +416,11 @@ export async function handleWorldTilesRequest(
 
 	// Static demo / fonts / assets may not need the full export cache.
 	if (parsed.kind === "satellite") {
+		if (!options.access?.satelliteAllowed) return withCors(request, { status: 404 }, "Not found.");
 		const archive = satelliteArchivePath(options.worldAssetsRoot, slug);
 		if (archive === null) return withCors(request, { status: 404 }, "Satellite archive not found.");
 		try {
-			return await serveSatelliteArchive(request, archive);
+			return await serveSatelliteArchive(request, archive, options.access.validator);
 		} catch {
 			return withCors(request, { status: 404 }, "Satellite archive not found.");
 		}
@@ -498,8 +504,9 @@ export async function handleWorldTilesRequest(
 	}
 
 	if (parsed.kind === "asset") {
-		const parsedAsset = parseAssetUrlPath(parsed.assetPath);
-		if (!parsedAsset) {
+		const pointer = parseAssetUrlPath(parsed.assetPath);
+		const parsedAsset = pointer && normalizeMapAsset(pointer.module, pointer.path);
+		if (!parsedAsset || !options.access || !(await options.access.assetAdmission(parsedAsset))) {
 			return withCors(request, { status: 404 }, "Not found.");
 		}
 		const overlay =
@@ -509,18 +516,12 @@ export async function handleWorldTilesRequest(
 			return withCors(request, { status: 404 }, "Not found.");
 		}
 		try {
-			const buf = await readFile(abs);
-			return withCors(
-				request,
-				{
-					status: 200,
-					headers: {
-						"content-type": contentTypeForExt(extname(abs)),
-						"cache-control": "public, max-age=3600",
-					},
-				},
-				request.method === "HEAD" ? null : buf,
-			);
+			const moduleRoot = await realpath(join(overlay!, parsedAsset.module));
+			const file = await realpath(abs);
+			const rel = relative(moduleRoot, file);
+			if (rel.startsWith("..") || rel === "" || (!options.access.satelliteAllowed && /\.pmtiles$/i.test(file)))
+				return withCors(request, { status: 404 }, "Not found.");
+			return await serveSatelliteArchive(request, file, options.access.validator, contentTypeForExt(extname(file)));
 		} catch {
 			return withCors(request, { status: 404 }, "Asset not found.");
 		}
@@ -534,7 +535,7 @@ export async function handleWorldTilesRequest(
 				"tiles/{z}/{x}/{y}.pbf",
 				"backdrops.json",
 				"style.json",
-				"satellite.pmtiles",
+				...(options.access?.satelliteAllowed ? ["satellite.pmtiles"] : []),
 				"maps-demo",
 				"assets/<module>/<path>",
 				"fonts/{fontstack}/{range}.pbf",
@@ -577,7 +578,7 @@ export async function handleWorldTilesRequest(
 			{
 				v: "spellkave-backdrops/v1",
 				backdrops,
-				loaded: worldAssetsLoaded(options.worldAssetsRoot, slug),
+				loaded: backdrops.length > 0 && worldAssetsLoaded(options.worldAssetsRoot, slug),
 			},
 			200,
 			cache.etag,
@@ -585,7 +586,7 @@ export async function handleWorldTilesRequest(
 	}
 	if (parsed.kind === "style") {
 		const plain = buildMapLibreStyle(cache, baseUrl);
-		const archive = satelliteArchivePath(options.worldAssetsRoot, slug);
+		const archive = options.access?.satelliteAllowed ? satelliteArchivePath(options.worldAssetsRoot, slug) : null;
 		const style =
 			archive === null
 				? plain

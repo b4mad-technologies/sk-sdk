@@ -1,38 +1,18 @@
 /**
- * Per-world OSM export + MVT vector tiles cache for the player-mcp gateway (ADR-0123 / sk-adr8.13 / sk-adr8.14).
- *
- * Connects with the configured identity; public views return its caller-scoped catalog. Rebuilds via
- * `@spellkave/world-map` `exportWorld(rows)` on subscription `onUpdate`
- * (debounced ≤1 s). Lazily computes and caches MVT GeoJSON layers and
- * geojson-vt indexes for `/tiles/…` routes.
+ * Pure OSM selection helpers and request-local export adapters.
  *
  * Bbox index: simple linear scan over nodes. Fine for <10k nodes (kavemouth
  * is ~280); replace with an R-tree when a world exceeds that.
  */
 
-import type { CatalogWorld, WorldCatalog } from "@spellkave/player-mcp/identity";
-import {
-	connect,
-	type ReaderManifest,
-	readMapLayers,
-	readMetadataAttachmentRows,
-	readPlaceTopology,
-	readSubstrateDefinitions,
-	readWorldStatus,
-	resolveEffectiveSpatialEnvironmentStates,
-	type SpellkaveSession,
-	snapshotDb,
-} from "@spellkave/sdk";
 import {
 	type BackdropEntry,
 	type ExportManifest,
 	type ExportWorldResult,
-	exportWorld,
 	type OsmDocument,
 	type OsmNode,
 	type OsmRelation,
 	type OsmWay,
-	type WorldOsmInput,
 } from "@spellkave/world-map";
 import {
 	backdropsOf,
@@ -47,8 +27,6 @@ import {
 	vectorLayerFields,
 	type WorldTilesCache,
 } from "@spellkave/world-map/tiles";
-
-export const OSM_REFRESH_DEBOUNCE_MS = 1_000;
 
 /** OSM API 0.6 `map` / Overpass default area cap (square degrees). */
 export const OSM_AREA_MAXIMUM_DEG2 = 0.25;
@@ -72,7 +50,7 @@ export interface OsmElementSet {
 }
 
 export interface WorldOsmCache {
-	/** Ensure a live operator connection (or static seed) for the slug. */
+	/** Request-local export already authenticated by session; static fixture adapter in tests. */
 	ensure(slug: string): Promise<void>;
 	get(slug: string): WorldOsmSnapshot | undefined;
 	getTiles(slug: string): WorldTilesCache | undefined;
@@ -85,240 +63,6 @@ export interface WorldOsmCache {
 		top: number,
 	): OsmElementSet | undefined;
 	close(): Promise<void>;
-}
-
-export interface LiveWorldOsmCacheOptions {
-	worldUrl: string;
-	catalog: WorldCatalog;
-	/** Operator / module-publisher token. `null` = anonymous (not full world). */
-	token?: string | null;
-	debounceMs?: number;
-	/** Test seam. */
-	connectFn?: typeof connect;
-}
-
-const OSM_READER_MANIFESTS: ReaderManifest[] = [
-	{
-		requiredTables: [
-			"place_node",
-			"place_edge",
-			"place_graph_definition",
-			"map_layer",
-			"substrate_definition",
-			"world_time",
-			"public_metadata_attachment",
-			"metadata_attachment",
-			"place_edge_affordance",
-			"spatial_environment_state",
-			"spatial_niche_attachment",
-		],
-	},
-];
-
-function catalogWorld(catalog: WorldCatalog, slug: string): CatalogWorld | undefined {
-	return catalog.worlds.find((w) => w.slug === slug);
-}
-
-function timestampFromSnap(snap: ReturnType<typeof snapshotDb>): string {
-	const status = readWorldStatus(snap);
-	// Prefer world_time if the row exposes lastTickAt via raw accessor.
-	const timeRows = (snap as { world_time?: { iter?: () => Iterable<Record<string, unknown>> } })
-		.world_time;
-	if (timeRows?.iter !== undefined) {
-		for (const row of timeRows.iter()) {
-			const last = row.lastTickAt ?? row.last_tick_at;
-			if (last !== undefined && last !== null) {
-				if (typeof last === "string") return last.replace(/\.\d{3}Z$/, "Z");
-				if (typeof last === "object" && last !== null && "microsSinceUnixEpoch" in last) {
-					const micros = Number(
-						(last as { microsSinceUnixEpoch: bigint | number }).microsSinceUnixEpoch,
-					);
-					if (Number.isFinite(micros)) {
-						return new Date(micros / 1_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-					}
-				}
-				if (
-					typeof last === "object" &&
-					last !== null &&
-					"__timestamp_micros_since_unix_epoch__" in last
-				) {
-					const micros = Number(
-						(last as { __timestamp_micros_since_unix_epoch__: bigint | number })
-							.__timestamp_micros_since_unix_epoch__,
-					);
-					if (Number.isFinite(micros)) {
-						return new Date(micros / 1_000).toISOString().replace(/\.\d{3}Z$/, "Z");
-					}
-				}
-			}
-		}
-	}
-	void status;
-	return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-}
-
-/** Effective map rows from the already-visible state stream. */
-export function effectiveOsmEnvironmentRows(
-	input: Iterable<Record<string, unknown>>,
-): Record<string, unknown>[] {
-	return resolveEffectiveSpatialEnvironmentStates(
-		[...input].map((raw) => ({
-			...raw,
-			bundleId: String(raw.bundleId ?? raw.bundle_id ?? ""),
-			stateId: String(raw.stateId ?? raw.state_id ?? ""),
-			stateRowId: BigInt(String(raw.stateRowId ?? raw.state_row_id ?? 0)),
-			updatedTick: BigInt(String(raw.updatedTick ?? raw.updated_tick ?? 0)),
-			targetKind: String(raw.targetKind ?? raw.target_kind ?? ""),
-			targetRef: raw.targetRef ?? raw.target_ref,
-			placeNodeId: String(raw.placeNodeId ?? raw.place_node_id ?? ""),
-			placeEdgeId: BigInt(String(raw.placeEdgeId ?? raw.place_edge_id ?? 0)),
-			locationDefId: String(raw.locationDefId ?? raw.location_def_id ?? ""),
-			cellRes10: BigInt(String(raw.cellRes10 ?? raw.cell_res_10 ?? 0)),
-			cellRes7: BigInt(String(raw.cellRes7 ?? raw.cell_res7 ?? 0)),
-			cellRes4: BigInt(String(raw.cellRes4 ?? raw.cell_res4 ?? 0)),
-			substrateId: String(raw.substrateId ?? raw.substrate_id ?? ""),
-		})),
-	);
-}
-
-function buildSnapshot(session: SpellkaveSession): WorldOsmSnapshot {
-	const snap = snapshotDb(session);
-	const topology = readPlaceTopology(snap);
-	const mapLayers = readMapLayers(snap);
-	const substrates = readSubstrateDefinitions(snap);
-	const status = readWorldStatus(snap);
-	const tick = status?.tick ?? 0;
-	const timestamp = timestampFromSnap(snap);
-	const metaRows: Record<string, unknown>[] = [];
-	for (const r of readMetadataAttachmentRows(snap)) {
-		metaRows.push({
-			attachment_id: r.key ?? "",
-			bundle_id: r.bundleId ?? "",
-			target_kind: r.targetKind ?? "",
-			target_ref: r.targetRef ?? "",
-			namespace: r.namespace ?? "",
-			payload_json: r.payloadJson ?? "{}",
-			audience: r.audience ?? "public",
-			on_demand: r.onDemand ?? false,
-			source: r.source ?? "manifest",
-		});
-	}
-
-	const edgeAffordances: Record<string, unknown>[] = [];
-	const rawAffs =
-		(snap as { place_edge_affordance?: { iter?: () => Iterable<Record<string, unknown>> } })
-			.place_edge_affordance ??
-		(snap as { placeEdgeAffordance?: { iter?: () => Iterable<Record<string, unknown>> } })
-			.placeEdgeAffordance;
-	if (rawAffs?.iter !== undefined) {
-		for (const r of rawAffs.iter()) {
-			edgeAffordances.push({
-				edge_key: r.edge_key ?? r.edgeKey ?? "",
-				affordance_template_id: r.affordance_template_id ?? r.affordanceTemplateId ?? "",
-				mode_id: r.mode_id ?? r.modeId ?? "",
-				bindings_json: r.bindings_json ?? r.bindingsJson ?? "",
-			});
-		}
-	}
-
-	const edgeStates: Record<string, unknown>[] = [];
-	const nodeStates: Record<string, unknown>[] = [];
-	const rawStates =
-		(
-			snap as {
-				spatial_environment_state?: { iter?: () => Iterable<Record<string, unknown>> };
-			}
-		).spatial_environment_state ??
-		(
-			snap as {
-				spatialEnvironmentState?: { iter?: () => Iterable<Record<string, unknown>> };
-			}
-		).spatialEnvironmentState;
-	if (rawStates?.iter !== undefined) {
-		for (const r of effectiveOsmEnvironmentRows(rawStates.iter())) {
-			if (
-				r.target_kind === "place_edge" ||
-				r.targetKind === "place_edge" ||
-				r.place_edge_id ||
-				r.placeEdgeId
-			) {
-				edgeStates.push({
-					edge_id: r.place_edge_id ?? r.placeEdgeId ?? r.edge_id ?? r.edgeId,
-					edge_key: r.place_edge_key ?? r.placeEdgeKey,
-					state_id: r.state_id ?? r.stateId ?? "",
-					value: r.value,
-				});
-			} else {
-				nodeStates.push({
-					place_node_id: r.place_node_id ?? r.placeNodeId ?? r.target_ref ?? r.targetRef,
-					state_id: r.state_id ?? r.stateId ?? "",
-					value: r.value,
-				});
-			}
-		}
-	}
-
-	const spatialNiches: Record<string, unknown>[] = [];
-	const rawNiches =
-		(
-			snap as {
-				spatial_niche_attachment?: { iter?: () => Iterable<Record<string, unknown>> };
-			}
-		).spatial_niche_attachment ??
-		(
-			snap as {
-				spatialNicheAttachment?: { iter?: () => Iterable<Record<string, unknown>> };
-			}
-		).spatialNicheAttachment;
-	if (rawNiches?.iter !== undefined) {
-		for (const r of rawNiches.iter()) {
-			spatialNiches.push({
-				place_node_id: r.place_node_id ?? r.placeNodeId ?? r.target_ref ?? r.targetRef ?? "",
-				niche_id: r.niche_id ?? r.nicheId ?? "",
-				condition_bool: r.condition_bool ?? r.conditionBool,
-			});
-		}
-	}
-
-	const nicheDefs: Record<string, unknown>[] = [];
-	const rawNicheDefs =
-		(snap as { niche_definition?: { iter?: () => Iterable<Record<string, unknown>> } })
-			.niche_definition ??
-		(snap as { nicheDefinition?: { iter?: () => Iterable<Record<string, unknown>> } })
-			.nicheDefinition;
-	if (rawNicheDefs?.iter !== undefined) {
-		for (const r of rawNicheDefs.iter()) {
-			nicheDefs.push({
-				niche_id: r.niche_id ?? r.nicheId ?? "",
-				display_name: r.display_name ?? r.displayName ?? "",
-				description: r.description,
-			});
-		}
-	}
-
-	const result = exportWorld(
-		{
-			place_graphs: topology.place_graphs,
-			place_nodes: topology.place_nodes,
-			place_edges: topology.place_edges,
-			map_layers: mapLayers,
-			substrate_definitions: substrates,
-			metadata_attachments: metaRows,
-			place_edge_affordances: edgeAffordances,
-			edge_states: edgeStates,
-			spatial_niche_attachments: spatialNiches,
-			niche_definitions: nicheDefs,
-			spatial_environment_states: nodeStates,
-		},
-		{ tick, timestamp },
-	);
-	return {
-		doc: result.doc,
-		backdrops: result.backdrops,
-		manifest: result.manifest,
-		tick,
-		builtAt: new Date().toISOString(),
-	};
 }
 
 // Tile layer split / geojson-vt / WorldTilesCache: @spellkave/world-map/tiles
@@ -433,105 +177,6 @@ export function bboxAreaDeg2(left: number, bottom: number, right: number, top: n
 	return Math.abs(right - left) * Math.abs(top - bottom);
 }
 
-/** Live per-world operator cache. */
-export function createLiveWorldOsmCache(options: LiveWorldOsmCacheOptions): WorldOsmCache {
-	const debounceMs = options.debounceMs ?? OSM_REFRESH_DEBOUNCE_MS;
-	const connectFn = options.connectFn ?? connect;
-	const sessions = new Map<string, SpellkaveSession>();
-	const snapshots = new Map<string, WorldOsmSnapshot>();
-	const pending = new Map<string, ReturnType<typeof setTimeout>>();
-	const ensuring = new Map<string, Promise<void>>();
-
-	function scheduleRebuild(slug: string): void {
-		const previous = pending.get(slug);
-		if (previous !== undefined) clearTimeout(previous);
-		pending.set(
-			slug,
-			setTimeout(() => {
-				pending.delete(slug);
-				const session = sessions.get(slug);
-				if (session === undefined) return;
-				try {
-					snapshots.set(slug, buildSnapshot(session));
-				} catch (error) {
-					const message = error instanceof Error ? error.message : String(error);
-					console.warn(`osm-model: rebuild failed for ${slug}: ${message}`);
-				}
-			}, debounceMs),
-		);
-	}
-
-	async function ensure(slug: string): Promise<void> {
-		if (snapshots.has(slug) && sessions.has(slug)) return;
-		const inflight = ensuring.get(slug);
-		if (inflight !== undefined) {
-			await inflight;
-			return;
-		}
-		const work = (async () => {
-			const world = catalogWorld(options.catalog, slug);
-			if (world === undefined) throw new Error(`unknown catalog world: ${slug}`);
-			if (sessions.has(slug)) return;
-			const session = await connectFn(
-				{
-					url: options.worldUrl,
-					db: world.db,
-					token: options.token === undefined ? undefined : options.token,
-					connectedActorId: "osm-operator",
-					readerManifests: OSM_READER_MANIFESTS,
-				},
-				{
-					onError(err) {
-						console.warn(`osm-model: ${slug} error: ${err.message}`);
-					},
-					onDisconnect() {
-						sessions.delete(slug);
-					},
-					onUpdate() {
-						scheduleRebuild(slug);
-					},
-				},
-			);
-			await session.ready;
-			sessions.set(slug, session);
-			snapshots.set(slug, buildSnapshot(session));
-		})();
-		ensuring.set(slug, work);
-		try {
-			await work;
-		} finally {
-			ensuring.delete(slug);
-		}
-	}
-
-	return {
-		ensure,
-		get(slug) {
-			return snapshots.get(slug);
-		},
-		getTiles(slug) {
-			const snap = snapshots.get(slug);
-			if (snap === undefined) return undefined;
-			if (snap.tiles === undefined) {
-				snap.tiles = buildWorldTilesCacheFromSnapshot(slug, snap);
-			}
-			return snap.tiles;
-		},
-		elementsInBbox(slug, left, bottom, right, top) {
-			const snap = snapshots.get(slug);
-			if (snap === undefined) return undefined;
-			return elementsInBboxFromDoc(snap.doc, left, bottom, right, top);
-		},
-		async close() {
-			for (const timer of pending.values()) clearTimeout(timer);
-			pending.clear();
-			for (const session of sessions.values()) session.disconnect();
-			sessions.clear();
-			snapshots.clear();
-		},
-	};
-}
-
 /** Static cache for unit tests — seed from a prebuilt `exportWorld` result. */
 export function createStaticWorldOsmCache(bySlug: Record<string, WorldOsmSnapshot>): WorldOsmCache {
 	const map = new Map(Object.entries(bySlug));
@@ -562,7 +207,7 @@ export function createStaticWorldOsmCache(bySlug: Record<string, WorldOsmSnapsho
 }
 
 export function snapshotFromExport(
-	result: ReturnType<typeof exportWorld>,
+	result: Pick<ExportWorldResult, "doc" | "backdrops" | "manifest">,
 	tick = result.manifest.tick,
 ): WorldOsmSnapshot {
 	return {

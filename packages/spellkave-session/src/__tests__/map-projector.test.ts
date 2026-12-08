@@ -37,6 +37,7 @@ function harness(project: MapProjectionPort = async (rows, stamp) => exportWorld
 		return session;
 	});
 	// SQL rows use the SDK HTTP decoder's snake_case contract, not binding rows.
+	// DslValue tags follow server/src/engine/kernel/dsl/mirror.rs (Bool/Int/Text).
 	const sqlRows: Record<string, Record<string, unknown>[]> = {
 		raw_place_graph_definition: [{ place_graph_id: "secret", origin_cell_res10: origin, substrate_id: "outdoor", metres_per_unit: 1 }],
 		raw_place_node: [{ node_id: "hidden", place_graph_id: "secret", substrate_id: "outdoor", display_name: "Hidden place", pos_present: true, pos_x: 0, pos_y: 0 }],
@@ -132,17 +133,51 @@ describe("actorless map exports", () => {
 		} finally { before.registry.close(); after.registry.close(); }
 	});
 
-	it("never publishes a build completed after a relevant update", async () => {
+	it("rebuilds once for all waiters after a retraction instead of publishing interrupted work", async () => {
 		const gate = deferred<void>();
 		const h = harness(async (rows, stamp) => { await gate.promise; return exportWorld(rows, stamp); });
+		const auth = credential();
+		try {
+			const first = h.ports.mapExport(target, auth), second = h.ports.mapExport(target, auth);
+			await vi.waitFor(() => expect(h.project).toHaveBeenCalledOnce());
+			h.nodes.splice(0); h.channels[0]!.events.onUpdate("place_node"); gate.resolve();
+			const [one, two] = await Promise.all([first, second]);
+			expect(one).toBe(two);
+			expect(JSON.stringify(one)).not.toContain("Visible place");
+			expect(h.project).toHaveBeenCalledTimes(2);
+		} finally { h.registry.close(); }
+	});
+
+	it("stops after the second interrupted build", async () => {
+		const h = harness(async (rows, stamp) => {
+			h.channels[0]!.events.onUpdate("spatial_environment_state");
+			return exportWorld(rows, stamp);
+		});
+		try {
+			await expect(h.ports.mapExport(target, credential())).rejects.toBeInstanceOf(MapUnavailableError);
+			expect(h.project).toHaveBeenCalledTimes(2);
+		} finally { h.registry.close(); }
+	});
+
+	it("keeps the automatic retry inside the first build's 30-second budget", async () => {
+		vi.useFakeTimers();
+		const first = deferred<void>();
+		let calls = 0;
+		const h = harness(async (rows, stamp, signal) => {
+			if (++calls === 1) { await first.promise; return exportWorld(rows, stamp); }
+			return new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new Error("cancelled")), { once: true }));
+		});
 		try {
 			const pending = h.ports.mapExport(target, credential());
-			const rejection = expect(pending).rejects.toBeInstanceOf(MapUnavailableError);
+			const rejected = expect(pending).rejects.toBeInstanceOf(MapUnavailableError);
 			await vi.waitFor(() => expect(h.project).toHaveBeenCalledOnce());
-			h.channels[0]!.events.onUpdate("map_layer");
-			gate.resolve();
-			await rejection;
-		} finally { h.registry.close(); }
+			await vi.advanceTimersByTimeAsync(29_000);
+			h.channels[0]!.events.onUpdate("map_layer"); first.resolve();
+			await vi.waitFor(() => expect(h.project).toHaveBeenCalledTimes(2));
+			await vi.advanceTimersByTimeAsync(1_000);
+			await rejected;
+			expect(h.project).toHaveBeenCalledTimes(2);
+		} finally { first.resolve(); h.registry.close(); }
 	});
 
 	it("renews publisher SQL at 30 seconds; refusal never falls back to views or stale full data", async () => {
@@ -162,6 +197,16 @@ describe("actorless map exports", () => {
 			const recovered = await h.ports.mapExport(target, auth);
 			expect(recovered.revision).toBeGreaterThan(one.revision);
 			expect(JSON.stringify(recovered)).not.toContain("Hidden place");
+		} finally { h.registry.close(); }
+	});
+
+	it("does not retry a refused SQL statement even when a map update races with it", async () => {
+		const h = harness();
+		h.query.mockImplementation(async () => { h.channels[0]!.events.onUpdate("map_layer"); throw new Error("SQL refused"); });
+		try {
+			await expect(h.ports.mapExport(target, credential("publisher"))).rejects.toBeInstanceOf(MapUnavailableError);
+			expect(h.query).toHaveBeenCalledOnce();
+			expect(h.project).not.toHaveBeenCalled();
 		} finally { h.registry.close(); }
 	});
 
@@ -243,7 +288,7 @@ describe("actorless map exports", () => {
 		h.sqlRows.raw_metadata_attachment = [{ key: "poi", target_kind: "place_node", target_ref: "hidden", namespace: "maps.poi", payload_json: '{"icon":"temple"}' }];
 		h.sqlRows.raw_spatial_niche_attachment = [{ place_node_id: "hidden", niche_id: "custom" }];
 		h.sqlRows.niche_definition = [{ niche_id: "custom", display_name: "Acid" }];
-		h.sqlRows.raw_spatial_environment_state = [{ state_row_id: 1n, bundle_id: "one", target_kind: "place_edge", place_edge_id: 18_446_744_073_709_551_600n, state_id: "door.open", updated_tick: 10n, value: { tag: "bool", value: false } }];
+		h.sqlRows.raw_spatial_environment_state = [{ state_row_id: 1n, bundle_id: "one", target_kind: "place_edge", place_edge_id: 18_446_744_073_709_551_600n, state_id: "door.open", updated_tick: 10n, value: { tag: "Bool", value: false } }];
 		try {
 			const result = await h.ports.mapExport(target, credential("publisher"));
 			if (result.unchanged) throw new Error("Expected full export");

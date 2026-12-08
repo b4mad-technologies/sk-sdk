@@ -35,6 +35,7 @@ export class MapUnavailableError extends Error {
 	readonly code = "map_unavailable";
 	constructor() { super("Map export unavailable; retry shortly"); this.name = "MapUnavailableError"; }
 }
+class MapChurnError extends MapUnavailableError {}
 export class MapBusyError extends Error {
 	readonly code = "map_busy";
 	constructor() { super("Map export capacity is busy; retry shortly"); this.name = "MapBusyError"; }
@@ -109,22 +110,24 @@ export function createMapProjector(
 			invalidate();
 		}
 	}
-	async function build(): Promise<BuiltMapExport> {
+	async function build(deadline: number): Promise<BuiltMapExport> {
 		if (activeBuilds >= MAX_BUILDS) throw new MapBusyError();
 		activeBuilds++;
 		const controller = new AbortController();
 		building = controller;
-		const timeout = setTimeout(() => controller.abort(), BUILD_TIMEOUT_MS);
+		const timeout = setTimeout(() => controller.abort(), Math.max(1, deadline - now()));
 		const startedRevision = revision;
 		const startedGeneration = world.generation;
-		const full = publisher();
+		let full = false;
 		const started = now();
 		function current(): void {
 			check();
-			if (controller.signal.aborted || revision !== startedRevision || world.generation !== startedGeneration || publisher() !== full)
-				throw new MapUnavailableError();
+			if (now() >= deadline) throw new MapUnavailableError();
+			if (revision !== startedRevision || world.generation !== startedGeneration) throw new MapChurnError();
+			if (controller.signal.aborted || publisher() !== full) throw new MapUnavailableError();
 		}
 		try {
+			full = publisher();
 			let input: WorldOsmInput;
 			let stamp: { tick: number; timestamp: string };
 			if (full) {
@@ -149,7 +152,9 @@ export function createMapProjector(
 						}
 					} catch (error) { controller.abort(); throw error; }
 				}));
-				if (reads.some((read) => read.status === "rejected")) throw new MapUnavailableError();
+				const failures = reads.filter((read) => read.status === "rejected");
+				if (failures.some((read) => !(read.reason instanceof MapChurnError))) throw new MapUnavailableError();
+				if (failures.length) throw new MapChurnError();
 				input = publisherMapRows(tables);
 				stamp = mapStamp(tables.world_time[0], started);
 			} else {
@@ -181,7 +186,7 @@ export function createMapProjector(
 			controller.abort();
 			cached = undefined;
 			// Never expose SQL response/credential text or fall back from a failed full export.
-			if (error instanceof MapBusyError) throw error;
+			if (error instanceof MapBusyError || error instanceof MapChurnError) throw error;
 			throw new MapUnavailableError();
 		} finally {
 			clearTimeout(timeout);
@@ -196,7 +201,14 @@ export function createMapProjector(
 			if (!cached) {
 				if (waiters >= 32) throw new MapBusyError();
 				if (!pending) {
-					pending = build().finally(() => { pending = undefined; });
+					const initialRevision = revision;
+					const deadline = now() + BUILD_TIMEOUT_MS;
+					pending = build(deadline).catch((error) => {
+						// One shared rebuild for all waiters, only for churn, within the original budget.
+						if (error instanceof MapChurnError && revision !== initialRevision &&
+							!world.signal.aborted && now() < deadline) return build(deadline);
+						throw error;
+					}).finally(() => { pending = undefined; });
 				}
 				waiters++;
 				try { await world.run(() => pending!); } finally { waiters--; }

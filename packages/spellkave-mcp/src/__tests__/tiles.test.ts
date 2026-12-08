@@ -107,6 +107,7 @@ describe("satellite raster pyramid", () => {
 		expect(satelliteArchivePath(overlay, "demo")).toBe(archive);
 		const cache = await sampleCache();
 		const options = {
+			access: { satelliteAllowed: true, assetAdmission: async () => true },
 			store: new TilesModelStore(),
 			loadCache: async () => cache,
 			worldAssetsRoot: overlay,
@@ -347,6 +348,7 @@ describe("HTTP handler", () => {
 		const store = new TilesModelStore();
 		store.set(cache);
 		const options = {
+			access: { satelliteAllowed: true, assetAdmission: async () => true },
 			store,
 			loadCache: async () => null,
 			fontsRoot,
@@ -376,6 +378,7 @@ describe("HTTP handler", () => {
 		const store = new TilesModelStore();
 		store.set(cache);
 		const options = {
+			access: { satelliteAllowed: true, assetAdmission: async () => true },
 			store,
 			loadCache: async () => null,
 			fontsRoot,
@@ -498,6 +501,7 @@ describe("HTTP handler", () => {
 			mkdirSync(moduleDir, { recursive: true });
 			writeFileSync(join(moduleDir, "overlay.jpg"), "jpeg-bytes");
 			const options = {
+			access: { satelliteAllowed: true, assetAdmission: async () => true },
 				store,
 				loadCache: async () => null,
 				fontsRoot,

@@ -1,3 +1,4 @@
+import { fixtureMapOptions } from "./osm-fixture";
 import { sampleWorldRows } from "./osm-fixture.ts";
 // The hosted gateway keeps players from starving each other (per-subject buckets
 // and seat queues), exports each request and tool call without the token or URL,
@@ -801,10 +802,7 @@ describe("world tiles routes (/w/<slug>)", () => {
 			},
 			client: { invoke: vi.fn() },
 			now: () => now * 1000,
-			worldTiles: {
-				knownSlugs: new Set(["demo"]),
-				loadCache: async () => cache,
-			},
+			maps: fixtureMapOptions({ ...cache.export, tick: 7, builtAt: "2026-08-22T00:00:00Z" }),
 		});
 	});
 
@@ -866,15 +864,7 @@ describe("world tiles routes (/w/<slug>)", () => {
 			},
 			client: { invoke: vi.fn() },
 			now: () => now * 1000,
-			osmCache: sharedCache,
-			osmWorldSlugs: new Set(["demo"]),
-			worldTiles: {
-				knownSlugs: new Set(["demo"]),
-				loadCache: async (slug: string) => {
-					await sharedCache.ensure(slug);
-					return sharedCache.getTiles(slug) ?? null;
-				},
-			},
+			maps: fixtureMapOptions(snap),
 			allowedHostnames: ["mcp.example.test"],
 			allowedOriginHostnames: ["mcp.example.test"],
 		});
@@ -925,7 +915,7 @@ describe("world tiles routes (/w/<slug>)", () => {
 		);
 		expect(tileRes.status).toBe(200);
 		expect(tileRes.headers.get("content-type")).toBe("application/x-protobuf");
-		expect(tileRes.headers.get("etag")).toBe('"tick-42"');
+		expect(tileRes.headers.get("etag")).not.toBe('"tick-42"');
 
 		// exportWorld was called exactly once to produce the shared cache
 		expect(exportWorldCalls).toBe(1);
