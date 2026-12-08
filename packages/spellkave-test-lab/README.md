@@ -8,4 +8,4 @@ and the helpers in `patterns.ts` to record before-and-after state.
 npm install -D @spellkave/test-lab
 ```
 
-[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/guides/run-and-test/test-lab.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/test-lab.md)
+[Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/sdk/test-lab.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/test-lab.md)
