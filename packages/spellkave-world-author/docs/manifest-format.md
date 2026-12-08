@@ -1,6 +1,6 @@
 # Manifest format
 
-<!-- Synced by scripts/sync-grimoire-reference-docs.mjs from b4mad-technologies/sk-grimoire docs/manifest-format.md at commit 7c157a7978b1a568e03e5470285259390dee5574. Do not edit by hand. -->
+<!-- Synced by scripts/sync-grimoire-reference-docs.mjs from b4mad-technologies/sk-grimoire docs/manifest-format.md at commit e08fdff232ec74a9907967ca3bd636d33b6f514b. Do not edit by hand. -->
 
 A Spellkave content bundle is a set of TOML manifests. This page lists the
 top-level fields and every row kind a manifest may hold. It comes from
@@ -64,6 +64,7 @@ Each row kind is an array of tables: `[[name]]`.
 | `cost_time_ms` | no | `integer` | `0` |  |
 | `description` | no | `string` |  | Authored description (#1968) — open string, never load-bearing. |
 | `display_name` | yes | `string` |  |  |
+| `no_contact` | no | `boolean` |  | The act does not touch its target: the world server takes no claim on it, skips the self-target rule and checks no spatial precondition of the target. Speech is the usual case. Default `false`. |
 | `non_steering` | no | `boolean` |  | Explicit author assertion that this action's target writes are non-steering and therefore do not require a target claim. False keeps the conservative runtime classifier. Marking a hostile effect true is a content-authoring bug, not a kernel inference. |
 | `on_failure` | no | `string` | `""` |  |
 | `on_success` | yes | `string` |  |  |
@@ -205,6 +206,7 @@ Item 29 — area-shape vocabulary row. `parameter_schema_json` is a JSON object 
 |---|---|---|---|---|
 | `bundle_id` | yes | `string` |  |  |
 | `description` | no | `string` | `""` |  |
+| `geometry` | yes | `string` |  | The geometry the world server evaluates: `"Sphere"`, `"Cone"`, `"Line"`, `"Cube"` or `"NodeBall"` (its closed `AreaGeometry`). The server reads the geometry, never the shape id; the validator refuses an unknown value (MF-VAL-393). |
 | `parameter_schema_json` | yes | `string` |  |  |
 | `shape_id` | yes | `string` |  |  |
 
@@ -332,12 +334,14 @@ Reusable session-grid authoring surface. Runtime opens still mint an ephemeral A
 | `accepts_stacked_occupancy` | no | `boolean` | `false` | ADR-0134 D-3: the kernel no longer vetoes a step onto an occupied cell; occupancy is a clause the edge template authors through `occupants_at(...)`. A blueprint whose `edge_affordance_template_id` template reads no `occupants_at` therefore lets actors stack, and the validator refuses that silently permissive shape (MF-VAL-333) unless the author states the intent here (the ADR-0027 D-1 `accepts_global_storm` pattern: intent lives in a manifest column, not in a no-op predicate). Default `false`. |
 | `blueprint_id` | yes | `string` |  |  |
 | `bundle_id` | yes | `string` |  |  |
+| `cell_shape_id` | yes | `string` |  | Cube-geometry area shape stamped on every generated grid cell. The shape must belong to this bundle or a transitive `depends_on` bundle. |
 | `cell_size_m` | no | `number` | `1.524` |  |
 | `description` | no | `string` |  | Authored description (#1968) — open string, never load-bearing. |
 | `distance_metric_id` | no | `string` or `null` |  | ADR-0134 D-1: `distance_metric_definition.metric_id` the minted grid measures pairwise node distances under (e.g. `core/metric/chebyshev` for SRD 5.2's "every square is 5 ft"). Omitted ⇒ Euclidean, the ADR-0053 D-2 formula. An unknown id is a validation error (MF-VAL-332). |
 | `edge_affordance_bindings_json` | no | `string` | `"{}"` |  |
 | `edge_affordance_template_id` | yes | `string` |  |  |
 | `edge_overrides_json` | no | `string` | `"[]"` |  |
+| `elevation_component_id` | no | `string` |  | Pose component ID stamped on the generated graph for its inline cell elevations. Required and resolved in the blueprint's dependency scope. |
 | `height` | yes | `integer` |  |  |
 | `topology` | no | `string` | `"4"` |  |
 | `width` | yes | `integer` |  |  |
@@ -374,6 +378,8 @@ While an admitted condition is active on a body, derive this capability and exte
 | Field | Required | Type | Default | Description |
 |---|---|---|---|---|
 | `bundle_id` | yes | `string` |  |  |
+| `claim_contended_outcome_id` | no | `string` | `""` | Outcome template whose outcome expression runs on claim contention. The expression must have Arbitrate at its root. Only a claim lock condition may set this. An empty value gives a plain refusal. |
+| `claim_lock` | no | `boolean` | `false` | Marks the condition a steering claim applies as its lock. At most one condition definition per world may set this to true. |
 | `condition_definition_id` | yes | `string` |  |  |
 | `description` | no | `string` |  | Authored description (#1968) — open string, never load-bearing. |
 | `display_name` | yes | `string` |  |  |
@@ -407,7 +413,7 @@ While an admitted condition is active on a body, derive this capability and exte
 
 | Field | Required | Type | Default | Description |
 |---|---|---|---|---|
-| `frame_write` | yes | any value |  | Externally tagged frame operation; the unit BreakPlaceSeal is a JSON/TOML string. |
+| `frame_write` | yes | any value |  | Externally tagged frame operation; the unit BreakPlaceSeal is a JSON/TOML string. For production, `InsertItem.destination.MachinePort` takes `machine_port_ref = "machine_port_key:<entity_key>"` and `slot_id`. The slot must name an in-scope `out` port on that entity's definition (MF-VAL-408). Live admission also resolves runtime `machine_port:<id>` refs. |
 | `ordinal` | yes | `integer` |  |  |
 | `template_id` | yes | `string` |  |  |
 
@@ -443,6 +449,7 @@ While an admitted condition is active on a body, derive this capability and exte
 | `bundle_id` | yes | `string` |  |  |
 | `coordinate_kind_id` | yes | `string` |  |  |
 | `description` | no | `string` | `""` |  |
+| `encoding` | yes | `string` |  | How a `Tile` value of this kind is written: `"H3Cell"` or `"GraphLocal"` (the closed `TileEncoding` of spellkave-dsl). The world server reads the encoding, never the kind id; the validator refuses an unknown value (MF-VAL-394). |
 
 ### distance_metric_definitions
 
@@ -675,6 +682,19 @@ sk-84i.2 (widened G-1): one authored DSL-source slot on an `entity_definition` (
 | `slot_compatibility_predicate` | no | `string` | `""` | Closed three-form slot-compatibility grammar (ADR-0118), not `spellkave-dsl`. Empty/`true` = any slot; `false` = none; `slot_id == "<id>"` = that slot only. Evaluated by `spellkave_validate::equip_predicate`. |
 | `stackable` | no | `boolean` | `false` | Whether authored entities of this definition may use `quantity > 1`. |
 
+### entity_port_definitions
+
+`[[entity_port_definitions]]`, schema type `EntityPortDefinitionRow`.
+
+A named port shared by all instances of an entity definition. The owner must have the entity definition in its transitive dependency scope. MF-VAL-407 checks the port's key and ownership.
+
+| Field | Required | Type | Default | Description |
+|---|---|---|---|---|
+| `bundle_id` | yes | `string` |  |  |
+| `direction` | yes | [`EntityPortDirection`](#entityportdirection) |  |  |
+| `entity_def_id` | yes | `string` |  |  |
+| `slot_id` | yes | `string` |  | An authored slot ID unique within the entity definition. |
+
 ### entity_resource_bound
 
 `[[entity_resource_bound]]`, schema type `EntityResourceBoundRow`.
@@ -831,13 +851,14 @@ The instance sibling of the `*_definition_tag` rows above: those anchor on a def
 
 Authoring shape for `modifier_target_definition` (Item 15 / Issue #314).
 
-Modders add new composition-axis vocabulary by writing `[[modifier_target_definitions]]` rows in their bundle TOML. The kernel composes by `shape` (`Numeric` / `Mode` / `Reference`), not by `target_id`. Core targets ship as seeded rows under `bundle_id="core"` — modders should NOT re-author those.
+Modders add new composition-axis vocabulary by writing `[[modifier_target_definitions]]` rows in their bundle TOML. The kernel composes by `shape` (`Numeric` / `Mode` / `Reference`), not by `target_id`. Each target referenced by a modifier template needs an authored definition in the bundle or one of its dependencies, including legacy target IDs.
 
 | Field | Required | Type | Default | Description |
 |---|---|---|---|---|
 | `bundle_id` | yes | `string` |  |  |
 | `description` | no | `string` |  | Authored description (#1968) — open string, never load-bearing. |
 | `display_name` | yes | `string` |  |  |
+| `roll_axis` | no | [`RollAxis`](#rollaxis) or `null` | `null` | Routes this modifier target to action rolls for the selected bearer. Omit for no roll routing. Reference-shaped targets cannot set an axis. |
 | `shape` | yes | `string` |  | Fold algebra. Must be one of `"Numeric"` / `"Mode"` / `"Reference"` (the closed `ModifierTargetShape` enum). The manifest loader rejects unknown values. |
 | `target_id` | yes | `string` |  |  |
 
@@ -905,7 +926,7 @@ Modders add new composition-axis vocabulary by writing `[[modifier_target_defini
 | `display_name` | yes | `string` |  |  |
 | `niche_id` | yes | `string` |  |  |
 | `predicate_source` | no | `string` | `""` | DSL predicate source (empty → trivially-true; matches any candidate target). Added in Brief 11 D2 to replace `target_kind` pre-categorisation. |
-| `provider` | no | `string` |  | actor-carried-verbs D1/D2 (canon-warden amendment): FK into `niche_provider_definition.provider_id` — WHO provides this niche (`place` \| `entity` \| `actor`). Empty resolves to `place`, preserving today's place-attachment-gated behaviour for every pre-existing niche. |
+| `provider` | no | `string` |  | WHO provides this niche: `place` \| `entity` \| `actor`, the wire strings of a closed kernel type of the world server. There is no default: the server refuses an empty or unknown provider. |
 
 ### object_state
 
@@ -1088,6 +1109,7 @@ Item 28 — metric place-graph embedding. `bearing` and `metres_per_unit` are op
 | `bundle_id` | yes | `string` |  |  |
 | `description` | no | `string` | `""` |  |
 | `display_name` | yes | `string` |  |  |
+| `elevation_component_id` | no | `string` |  | Pose component ID for inline node elevations and edge deltas. Required when either presence flag is true. The definition must belong to this graph's bundle or a transitive dependency. A cross-graph edge with a delta requires both endpoint graphs to select the same ID. |
 | `is_ephemeral_instance` | no | `boolean` | `false` |  |
 | `metres_per_unit` | no | `number` | `1.0` | Ratio: how many world metres one graph-local unit represents; 1.0 = identity. |
 | `origin_cell_res10` | no | `integer` | `0` |  |
@@ -1145,6 +1167,19 @@ A seal belongs to the bundle owning the graph's root. Instances inherit copies.
 | `description` | no | `string` | `""` |  |
 | `place_graph_id` | yes | `string` |  |  |
 
+### pose_component_definitions
+
+`[[pose_component_definitions]]`, schema type `PoseComponentDefinitionRow`.
+
+Registers the unit of a pose component (ADR-0174, step 6).
+
+| Field | Required | Type | Default | Description |
+|---|---|---|---|---|
+| `bundle_id` | yes | `string` |  |  |
+| `component_id` | yes | `string` |  |  |
+| `description` | no | `string` | `""` |  |
+| `unit` | yes | `string` |  |  |
+
 ### prompt_definitions
 
 `[[prompt_definitions]]`, schema type `PromptDefinitionRow`.
@@ -1194,7 +1229,7 @@ A dialogue prompt contract (ADR-0142). The locality fields mirror those on [`Aff
 
 `[[retractions]]`, schema type `RetractionRow`.
 
-ADR-0085 D-6: one authored deletion tombstone. `row_kind` selects which commit-time cascade resolves `authored_key`; `authored_key` is the exact natural/provenance key the corresponding live table already stores (for `row_kind = "entity"`, this is `manifest_authored_entity.manifest_key`, i.e. `"{bundle_id}:{entity_key}"`. `spellkave-validate` checks the retraction vocabulary (`SUPPORTED_RETRACTION_ROW_KINDS` in `crates/spellkave-validate/src/retractions.rs`) and rejects any other `row_kind` Fatal rather than silently accepting a tombstone the server cannot execute.
+Authored deletion tombstone (ADR-0085 D-6). `row_kind` selects the commit-time cascade and `authored_key` identifies the authored row. For `entity`, use `manifest_authored_entity.manifest_key` (`"{bundle_id}:{entity_key}"`). For `object_state`, use the canonical JSON array `["entity_key","state_id"]` emitted by `row_identity::row_key_of`. `spellkave-validate` rejects row kinds outside `SUPPORTED_RETRACTION_ROW_KINDS`.
 
 | Field | Required | Type | Default | Description |
 |---|---|---|---|---|
@@ -1306,12 +1341,10 @@ ADR-0037 D-H: authored session template. Mirrors the live `session_definition` t
 | `busy_break_pred` | no | `string` or `null` | `null` | Actions satisfying this predicate abandon the session before proceeding. |
 | `combat_grid_blueprint_id` | no | `string` | `""` | Optional FK into `combat_grid_blueprint.blueprint_id`. Empty = no automatic grid unless the reducer caller passes explicit grid extent. |
 | `description` | no | `string` |  | Authored description (#1968) — open string, never load-bearing. |
-| `grid_edge_affordance_bindings_json` | no | `string` | `""` | Optional bindings JSON copied onto each generated tactical-grid edge affordance. Empty = no bindings. |
-| `grid_edge_affordance_template_id` | no | `string` | `""` | Affordance template copied onto generated tactical-grid edges. Empty = the session definition does not author grid traversal. |
 | `initial_state` | no | `string` | `""` |  |
 | `legal_moves_csv` | no | `string` | `""` |  |
 | `on_terminate` | no | `string` | `""` |  |
-| `participants_pred` | no | `string` | `""` |  |
+| `participants_pred` | no | `string` | `""` | Optional Bool DSL predicate that each participant the caller directly controls must satisfy when a player opens the session, with that participant as the DSL `actor` subject. Empty = every participant is admitted. Only actor-subject reads are admitted (MF-VAL-398). |
 | `round_duration_ms` | no | `integer` | `0` | Fiction milliseconds to advance per rotation wrap. `0` = unbound. Positive values must be a whole number of configured world ticks. |
 | `session_def_id` | yes | `string` |  |  |
 | `stakes_required` | no | `string` | `""` |  |
@@ -1451,6 +1484,7 @@ Field names mirror the table columns 1:1 (deliberate mapping, not drift — per 
 |---|---|---|---|---|
 | `bundle_id` | yes | `string` |  | Owning mod bundle (cleared/reinserted on re-apply). |
 | `description` | no | `string` | `""` | Human-readable description for authors and operator tooling. |
+| `kernel_role` | no | `string` |  | The trace the world server writes itself with this kind: `"Departure"` (a body leaves a place node) or `"InterruptedWork"` (a promoted action is interrupted), the closed `TraceKindRole` of the server. Empty for an ordinary kind. At most one kind per role; the validator refuses an unknown value or a second kind (MF-VAL-396). |
 | `kind_id` | yes | `string` |  | Stable namespaced identifier (PK in `trace_kind_definition`). |
 | `location_kinds` | yes | `string` |  | Comma-joined registered scopes the trace can attach to (e.g. `"place_node,place_edge"`). Each entry must be a registered scope id. |
 | `perceptible_for_ticks` | no | `integer` or `null` | `null` | How many ticks after inscription this kind of trace stays admissible to an ARRIVING observer (ADR-0040 seam B, `observer_knowledge:: learn_at_node`). Absent = unbounded: the trace is a standing mark that anyone who later walks in can find — footprints, a slime trail, a scorch. `0` = perceptible only at the moment it is inscribed (seam A alone): an EVENT, not a mark — a sound, heard by whoever was present and by nobody who arrives afterwards (bead sk-n16). This is NOT a lifetime. The trace row survives regardless — the room keeps its history for an elevated/DM read-back; what expires is only the chance to perceive it by walking in. Deleting the row instead (`Inscribe.expires_at_tick`) would un-hear listeners who already heard, because the player read path resolves remembered traces back through the `trace` table and skips dangling ids. |
@@ -1514,11 +1548,21 @@ One ordered, typed parameter in a [`DslMacroDefinitionRow`].
 
 Type: one of `"player"`, `"npc"`, `"item"`, `"place"`.
 
+### EntityPortDirection
+
+Type: one of `"in"`, `"out"`.
+
 ### MetadataValue
 
 An open, JSON-compatible value authored under a manifest's `[metadata]` table. The deliberately small number range keeps a TOML → wasm JSON → JS → TOML round trip exact: JavaScript cannot represent integers above `2^53 - 1` without loss. TOML datetimes, `nan`/`inf`, and JSON `null` have no lossless representation in that cross-runtime contract and are rejected at the parsing boundary.
 
 Type: `boolean` or `integer` or `number` or `string` or array of [`MetadataValue`](#metadatavalue) or table of [`MetadataValue`](#metadatavalue).
+
+### RollAxis
+
+Selects whose conditions can apply this modifier target to an action roll.
+
+Type: one of `"Target"` or one of `"Actor"`.
 
 ### SchemaVersion
 
