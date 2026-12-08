@@ -62,18 +62,12 @@ import {
 	withRemoteMcpRequestSubject,
 } from "./observability.ts";
 import { osmPreflightResponse, parseWorldApiPath } from "./osm-api.ts";
-import type { WorldOsmCache } from "./osm-model.ts";
-import { TilesModelStore } from "./osm-model.ts";
+import { createGatewayMapSource, type GatewayMapOptions } from "./map-source";
 import { PlayerSeatBusyError } from "./session-errors.ts";
 import {
-	defaultFontsRoot,
-	defaultMapsDemoPath,
-	defaultWorldAssetsRoot,
-	handleWorldTilesRequest,
 	openTilesCorsHeaders,
 	parseWorldTilesPath,
 	tilesPreflightResponse,
-	type WorldTilesHandlerOptions,
 } from "./tiles.ts";
 import { hashTranscriptSubject, type PublicTranscriptRecorder } from "./transcript.ts";
 import {
@@ -157,19 +151,8 @@ export interface PlayerMcpGatewayOptions {
 	publicTranscriptSlugs?: ReadonlySet<string>;
 	readTranscriptFile?: TranscriptFileReader;
 	statusWriter?: PlayerMcpStatusWriter<PlayerMcpGatewayStatus>;
-	/** Per-world OSM export cache (operator identity). */
-	osmCache?: WorldOsmCache;
-	/** Catalog world slugs served by OSM routes. */
-	osmWorldSlugs?: ReadonlySet<string>;
-	/** MVT / MapLibre routes under `/w/<slug>/…` (sk-adr8.14). */
-	worldTiles?: {
-		knownSlugs: ReadonlySet<string>;
-		loadCache: WorldTilesHandlerOptions["loadCache"];
-		worldAssetsRoot?: string;
-		fontsRoot?: string;
-		mapsDemoPath?: string;
-		store?: TilesModelStore;
-	};
+	/** Authenticated actorless session map source; no operator cache. */
+	maps?: GatewayMapOptions;
 }
 
 export interface AttachedPlayerMcpGatewayOptions extends Omit<PlayerMcpGatewayOptions, "client"> {
@@ -439,8 +422,6 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 		readiness: options.readiness,
 		runObserver: options.runObserver,
 		transcriptRecorder: options.transcriptRecorder,
-		...(options.osmCache === undefined ? {} : { osmCache: options.osmCache }),
-		...(options.osmWorldSlugs === undefined ? {} : { osmWorldSlugs: options.osmWorldSlugs }),
 		feedback: feedbackOptions,
 		...(options.mapLink === undefined ? {} : { mapLink: options.mapLink }),
 	});
@@ -453,21 +434,7 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 	});
 	const transcriptDirectory = options.transcriptDirectory?.trim() ?? "";
 	const publicTranscriptSlugs = options.publicTranscriptSlugs ?? new Set<string>();
-	const tilesStore = options.worldTiles?.store ?? new TilesModelStore();
-	const tilesHandlerOptions: WorldTilesHandlerOptions | undefined =
-		options.worldTiles === undefined
-			? undefined
-			: {
-					store: tilesStore,
-					loadCache: options.worldTiles.loadCache,
-					worldAssetsRoot: options.worldTiles.worldAssetsRoot ?? defaultWorldAssetsRoot(),
-					fontsRoot: options.worldTiles.fontsRoot ?? defaultFontsRoot(),
-					mapsDemoPath: options.worldTiles.mapsDemoPath ?? defaultMapsDemoPath(),
-					knownSlugs: options.worldTiles.knownSlugs,
-					// Links inside tiles.json / style.json / backdrops.json must point at
-					// the PUBLIC origin (Cloudflare Tunnel → loopback bind otherwise).
-					publicBaseUrl: resourceConfig.canonicalOrigin,
-				};
+	const serveMap = options.maps && createGatewayMapSource(options.maps, resourceConfig.canonicalOrigin);
 	// Per-subject admission: over the cap a request waits for a slot instead of
 	// being rejected — one client's own parallel tools/call batch must not 429
 	// itself (sk-0m4.88).
@@ -708,8 +675,8 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 					auth: "rejected",
 				};
 			}
-			// Delegate body to http.ts OSM branch (auth already accepted).
-			const response = await mcp.fetch(request);
+			// Read the actorless map with this request's verified bearer.
+			const response = serveMap ? await serveMap(request, { token: authInfo.token, leaseExpiresAt: authInfo.expiresAt === undefined ? undefined : authInfo.expiresAt * 1000 }) : new Response("Map endpoints unavailable.", { status: 503, headers: { "retry-after": "1" } });
 			return { response, auth: "accepted" };
 		}
 
@@ -719,7 +686,7 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 			if (request.method === "OPTIONS") {
 				return { response: tilesPreflightResponse(request), auth: "not_applicable" };
 			}
-			if (tilesHandlerOptions === undefined) {
+			if (serveMap === undefined) {
 				return {
 					response: new Response("Not found.", {
 						status: 404,
@@ -747,7 +714,7 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 					auth: "rejected",
 				};
 			}
-			const response = await handleWorldTilesRequest(request, worldTilesPath, tilesHandlerOptions);
+			const response = await serveMap(request, { token: authInfo.token, leaseExpiresAt: authInfo.expiresAt === undefined ? undefined : authInfo.expiresAt * 1000 });
 			return { response, auth: "accepted" };
 		}
 
@@ -1047,9 +1014,7 @@ export async function createAttachedPlayerMcpGateway(
 		publicTranscriptSlugs: options.publicTranscriptSlugs,
 		readTranscriptFile: options.readTranscriptFile,
 		statusWriter,
-		...(options.osmCache === undefined ? {} : { osmCache: options.osmCache }),
-		...(options.osmWorldSlugs === undefined ? {} : { osmWorldSlugs: options.osmWorldSlugs }),
-		worldTiles: options.worldTiles,
+		maps: options.maps,
 	});
 	void (async () => {
 		try {

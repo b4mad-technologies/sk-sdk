@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { createPlayerMcpGateway } from "../gateway.ts";
 import { createStaticWorldOsmCache, elementsInBboxFromDoc } from "../osm-model.ts";
 import { createTestSigner } from "./jwt-helpers.ts";
-import { sampleOsmSnapshot } from "./osm-fixture.ts";
+import { sampleOsmSnapshot, fixtureMapOptions } from "./osm-fixture.ts";
 
 const origin = "https://mcp.example.test";
 const issuer = "https://authkit.example.test";
@@ -35,8 +35,7 @@ describe("OSM API 0.6 read endpoints", () => {
 				}),
 			},
 			now: () => now * 1000,
-			osmCache: cache,
-			osmWorldSlugs: new Set(["demo"]),
+			maps: fixtureMapOptions(snap),
 			allowedHostnames: ["mcp.example.test"],
 			allowedOriginHostnames: ["mcp.example.test"],
 		});

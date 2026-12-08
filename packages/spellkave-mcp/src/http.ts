@@ -24,9 +24,7 @@ import {
 } from "./daemon-handler.ts";
 import type { FeedbackToolOptions } from "./feedback.ts";
 import type { RemoteMcpRunObserver } from "./observability.ts";
-import { parseWorldApiPath, serveOsmApi } from "./osm-api.ts";
-import type { WorldOsmCache } from "./osm-model.ts";
-import { serveOverpass } from "./overpass.ts";
+import { parseWorldApiPath } from "./osm-api.ts";
 
 // World tiles (/w/<slug>/…) are Bearer-gated in gateway.ts (open CORS), same
 // pattern as GET /transcripts/* — keep this file free of auth/catalog wiring.
@@ -52,14 +50,9 @@ export interface PlayerMcpHttpOptions {
 	runObserver?: RemoteMcpRunObserver;
 	/** Public spectator transcript for catalog seats flagged `publicTranscript`. */
 	transcriptRecorder?: PublicTranscriptRecorder;
-	/** Per-world OSM export cache (ADR-0123 / sk-adr8.13). */
-	osmCache?: WorldOsmCache;
-	/** Catalog slugs the OSM routes may serve (any running catalog world). */
-	osmWorldSlugs?: ReadonlySet<string>;
-	/** Gateway-local spellkave_feedback sink + rate limit (sk-rax8.5). */
 	feedback?: FeedbackToolOptions;
-	/** Optional maps.spellkave.com deep link on spellkave_map results. */
 	mapLink?: MapDeepLinkOptions;
+
 }
 
 export interface PlayerMcpHttpService {
@@ -153,8 +146,6 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 			maxRequestBodySize: maxBodyBytes,
 		},
 	);
-	const osmCache = options.osmCache;
-	const osmWorldSlugs = options.osmWorldSlugs ?? new Set<string>();
 
 	return {
 		async fetch(request, requestOptions): Promise<Response> {
@@ -169,26 +160,6 @@ export function createPlayerMcpHttpService(options: PlayerMcpHttpOptions): Playe
 			if (pathname === "/healthz") {
 				if (request.method !== "GET") return new Response("Method not allowed.", { status: 405 });
 				return healthResponse(options.readiness);
-			}
-			// OSM API 0.6 + Overpass under /w/<slug>/api/* (auth enforced by gateway).
-			if (worldApi !== null) {
-				if (osmCache === undefined) {
-					return new Response("OSM endpoints not configured.", { status: 503 });
-				}
-				const catalogHasSlug = osmWorldSlugs.has(worldApi.slug);
-				if (worldApi.kind === "interpreter") {
-					return serveOverpass(request, {
-						cache: osmCache,
-						slug: worldApi.slug,
-						catalogHasSlug,
-					});
-				}
-				return serveOsmApi(request, {
-					cache: osmCache,
-					slug: worldApi.slug,
-					rest: worldApi.rest || "/",
-					catalogHasSlug,
-				});
 			}
 			if (pathname !== "/mcp") return new Response("Not found.", { status: 404 });
 			if (request.method === "POST") {

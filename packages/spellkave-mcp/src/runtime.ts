@@ -26,7 +26,7 @@ import {
 	type WorldCatalog,
 	type WorldRoute,
 } from "@spellkave/player-mcp/identity";
-import { createWorldBindingRegistry, type ActorlessSeatPorts, type SessionBinding } from "@spellkave/session";
+import { createWorldBindingRegistry, createActorlessMapPorts, type ActorlessSeatPorts, type SessionBinding } from "@spellkave/session";
 import {
 	attachSessionDaemon,
 	type SessionDaemonStatus,
@@ -42,7 +42,7 @@ import {
 	currentRemoteMcpRequestSubject,
 	type RemoteMcpLifecycleEmit,
 } from "./observability.ts";
-import { createLiveWorldOsmCache, type WorldOsmCache } from "./osm-model.ts";
+import { projectMapInWorker } from "@spellkave/session/node";
 import { createSeatProbes, GATEWAY_WORLD_BINDING_IDLE_MS } from "./seat-probes.ts";
 import { isInvokeTimeout, unknownErrorClass } from "./session-errors.ts";
 import {
@@ -99,23 +99,6 @@ type AttachBoundSessionClient = (
 	token: string,
 	worldSlug: string,
 ) => Promise<PlayerSessionClient>;
-
-/** Module-publisher token for full-world OSM export (ADR-0123). */
-function resolveOsmOperatorToken(env: NodeJS.ProcessEnv): string | undefined {
-	const explicit =
-		env.SPELLKAVE_OSM_OPERATOR_TOKEN?.trim() || env.SPELLKAVE_CONNECT_TOKEN?.trim() || "";
-	if (explicit !== "") return explicit;
-	const configPath = env.SPACETIME_CONFIG_PATH?.trim();
-	if (configPath === undefined || configPath === "") return undefined;
-	try {
-		const text = readFileSync(configPath, "utf8");
-		const match = /spacetimedb_token\s*=\s*"([^"]+)"/.exec(text);
-		const token = match?.[1]?.trim() ?? "";
-		return token === "" ? undefined : token;
-	} catch {
-		return undefined;
-	}
-}
 
 function requiredEnv(env: NodeJS.ProcessEnv, name: string): string {
 	const value = env[name]?.trim();
@@ -914,7 +897,7 @@ export async function startPlayerMcpRuntime(
 	config: PlayerMcpRuntimeConfig = loadPlayerMcpRuntimeConfig(),
 ): Promise<RunningPlayerMcpRuntime> {
 	const catalog = loadWorldCatalog(config.catalogPath);
-	const worldBindings = createWorldBindingRegistry({ idleMs: GATEWAY_WORLD_BINDING_IDLE_MS });
+	const worldBindings = createWorldBindingRegistry({ idleMs: GATEWAY_WORLD_BINDING_IDLE_MS, map: { project: projectMapInWorker } });
 	const seatProbes = createSeatProbes(worldBindings);
 	const client = new JwtBoundPlayerSessionClient(
 		config.worldUrl,
@@ -927,15 +910,6 @@ export async function startPlayerMcpRuntime(
 		},
 	);
 	const publicSlugs = publicWorldSlugs(catalog);
-	const osmWorldSlugs = new Set(catalog.worlds.map((w) => w.slug));
-	// Operator / module-publisher token for full-world OSM export (ADR-0123).
-	// Prefer explicit env, then SPELLKAVE_CONNECT_TOKEN, then local cli.toml owner.
-	const osmToken = resolveOsmOperatorToken(process.env);
-	const osmCache: WorldOsmCache = createLiveWorldOsmCache({
-		worldUrl: config.worldUrl,
-		catalog,
-		...(osmToken === undefined ? {} : { token: osmToken }),
-	});
 	const transcriptRecorder =
 		config.publicTranscriptDir === ""
 			? NOOP_PUBLIC_TRANSCRIPT_RECORDER
@@ -944,13 +918,6 @@ export async function startPlayerMcpRuntime(
 					publicSlugs,
 					worldForSubject: (subject) => client.routedWorld(subject),
 				});
-	const worldTiles = {
-		knownSlugs: osmWorldSlugs,
-		loadCache: async (slug: string) => {
-			await osmCache.ensure(slug);
-			return osmCache.getTiles(slug) ?? null;
-		},
-	};
 	const canonicalHostname = new URL(config.resourceConfig.canonicalOrigin).hostname.toLowerCase();
 	const allowedHostnames = [canonicalHostname];
 	const gateway = await createAttachedPlayerMcpGateway({
@@ -964,9 +931,7 @@ export async function startPlayerMcpRuntime(
 		transcriptRecorder,
 		transcriptDirectory: config.publicTranscriptDir,
 		publicTranscriptSlugs: publicSlugs,
-		osmCache,
-		osmWorldSlugs,
-		worldTiles,
+		maps: { ports: createActorlessMapPorts(worldBindings), worldUrl: config.worldUrl, worlds: catalog.worlds },
 		...(config.mapsBaseUrl === undefined ? {} : { mapLink: { mapsBaseUrl: config.mapsBaseUrl } }),
 	});
 	const handler = createPlayerMcpNodeHandler(gateway);
@@ -996,7 +961,6 @@ export async function startPlayerMcpRuntime(
 				await gateway.close();
 			} finally {
 				worldBindings.close();
-				await osmCache.close();
 			}
 		},
 	};

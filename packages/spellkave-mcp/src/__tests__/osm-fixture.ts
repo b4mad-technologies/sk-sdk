@@ -50,3 +50,16 @@ export const sampleWorldRows: WorldOsmInput = {
 			image_origin_x: 20, image_origin_y: 20,
 		}],
 	};
+
+export function fixtureMapOptions(snapshot: WorldOsmSnapshot) {
+	const result = { ...snapshot, scope: "caller-scoped" as const, authenticated_identity: "fixture",
+		generation: "fixture-generation", revision: 1, lease_expiry: Date.now() + 60000,
+		satellite_allowed: false, admitted_assets: [], built_at: snapshot.builtAt, unchanged: false as const };
+	return { worldUrl: "http://fixture.invalid", worlds: [{ slug: "demo", db: "demo" }], ports: {
+		async mapExport(_target: unknown, _credential: unknown, condition?: { if_generation?: string; if_revision?: number }) {
+			return condition?.if_generation === result.generation && condition?.if_revision === result.revision
+				? { ...result, unchanged: true as const } : result;
+		},
+		async assetAdmission() { return { ...result, admitted: false }; },
+	} };
+}

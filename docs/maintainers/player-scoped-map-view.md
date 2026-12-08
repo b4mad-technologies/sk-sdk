@@ -13,8 +13,8 @@ Status: **implemented**. Package: `@spellkave/session/player` (+ one new
 > art is denied. An admitted layer may be displayed whole. Satellite archives
 > and their style advertisement are publisher-only. These rules supersede this
 > document's older unrestricted-art policy for the OSM/tiles migration.
-> The session projector is preparatory: existing gateway HTTP routes have not
-> switched to it yet. See [the session export contract](./session-map-export.md).
+> The gateway map routes now use the authenticated session projector; their
+> operator-token fallback and shared live map caches have been removed. See [the session export contract](./session-map-export.md).
 
 > **Placement note.** This design was originally briefed to land under
 > `packages/spellkave-srd-cc/ledger/designs/`. That directory is **frozen for

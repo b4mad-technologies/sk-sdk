@@ -2,8 +2,10 @@
 
 The session registry owns map projection per authenticated credential channel.
 No actor attachment, roster routing, world-event cursor or mutation queue is
-involved. The gateway HTTP map routes still use their existing implementation;
-the caller/scope migration is a subsequent change.
+involved. The gateway OSM, Overpass, tiles and world-art routes now use this port with
+the verified request bearer. The old operator connection/token resolver and
+slug-only live caches are removed. A schema gate rejects runtime SDK connect
+imports/re-exports in MCP, including aliases, namespaces and dynamic imports.
 
 A Node host opts in explicitly:
 
@@ -64,6 +66,10 @@ projection time. Failure or timeout returns **map_unavailable**; there is no sta
 or caller-view fallback labelled full. Relevant row updates, subscription apply,
 config changes and connection generation changes invalidate immediately. A
 withdrawn row cannot survive via a conditional reply or a late build result.
+An interrupted build retries once for all coalesced waiters within the original
+30-second budget. A second interruption returns HTTP 503 with Retry-After: 1;
+SQL failures do not trigger this churn retry. The HTTP adapter also revalidates
+generation/revision after asynchronous file/index work and discards late data.
 World-time ticks alone do not invalidate geometry: tick/time describe the built
 snapshot. Caller snapshots otherwise remain valid until a relevant update or
 credential/channel invalidation.
@@ -85,10 +91,14 @@ admitted, including a layer whose graph is not yet placed. Absolute paths,
 traversal segments, URL escapes and ambiguous URL characters are rejected;
 separators are normalized. PMTiles layer references require publisher scope.
 `satellite_allowed` expresses publisher policy without inspecting installed
-files. The session core performs no filesystem reads. The HTTP adapter must use
-the same normalization, check admission before file resolution (including
-HEAD/range/conditional requests), enforce real file containment, and restrict
-satellite/style advertisement to publishers. Generic authenticated fonts and
+files. The session core performs no filesystem reads. The HTTP adapter uses
+the same normalization, checks assetAdmission before file resolution (including
+HEAD/range/conditional requests), enforces real file containment, and restricts
+satellite/style advertisement to publishers. Every resolved successful map/art
+response carries X-Spellkave-Map-Scope, private,no-store and Vary:
+Authorization,Origin; CORS exposes scope and validators. Authentication failures
+carry no map scope or data. Derived indexes use world/actual identity/scope/
+generation/revision keys, at most 64 entries, with live validation on every read. Generic authenticated fonts and
 libraries are separate infrastructure. No pixel fog or tile encoding is added.
 
 Tests use contract-derived `snapshotDbFromRows` fixtures and an injected SQL

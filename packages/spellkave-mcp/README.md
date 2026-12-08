@@ -153,7 +153,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | normalizeMapsBaseUrl strips trailing slashes and treats blank as unset | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure URL normalizer |
 | withMapDeepLink is a no-op for other tools, missing URL/slug, or errors | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure result decorator |
 | README, guide and @code tags match the .feature files and the source | [`docs.test.ts`](src/__tests__/docs.test.ts) | K4: README, guide and code-link drift gate |
-| all 2 tests in the file | [`environment-ownership.test.ts`](src/__tests__/environment-ownership.test.ts) | K1: pure OSM model rule |
+| all 1 tests in the file | [`environment-ownership.test.ts`](src/__tests__/environment-ownership.test.ts) | K1: pure OSM model rule |
 | all 16 tests in the file | [`feedback.test.ts`](src/__tests__/feedback.test.ts) | K2: injected sinks, must-gather status and rate limiter for a seated player |
 | logs a category instead of reflecting an untrusted issuer | [`gateway.test.ts`](src/__tests__/gateway.test.ts) | K2: malicious claim text and injected operational sink prove redaction. |
 | all 14 tests in the file | [`gateway.test.ts`](src/__tests__/gateway.test.ts) | K2: injected client, run-event sinks, small rate limits and tile caches |
@@ -169,6 +169,8 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | accepts an SDK authoring example and refuses cap+1 before dispatch | [`http.test.ts`](src/__tests__/http.test.ts) | K1: GHSA-46jr-4wx8-v453 must be bounded before SDK schema validation. |
 | preserves the 1 MiB, 128-fragment source inside the 8 MiB HTTP envelope | [`http.test.ts`](src/__tests__/http.test.ts) | K2: max-size portable source through both real SDK HTTP body readers. |
 | all 10 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node |
+| all 4 tests in the file | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: identity/lease and filesystem interleavings require injected SDK and file ports. |
+| returns unavailable with Retry-After instead of a stale publisher response on SQL refusal | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: SQL refusal after TTL must not turn a full export into a stale 304. |
 | all 13 tests in the file | [`must-gather.test.ts`](src/__tests__/must-gather.test.ts) | K1: bundle builders and redaction rule space over pure functions |
 | all 11 tests in the file | [`observability.test.ts`](src/__tests__/observability.test.ts) | K2: OTLP and run-event projection into injected sinks |
 | all 2 tests in the file | [`osm-api.test.ts`](src/__tests__/osm-api.test.ts) | K2: OSM API handler over a static world cache; the offline gateway has no world export |

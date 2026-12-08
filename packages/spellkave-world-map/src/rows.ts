@@ -384,9 +384,9 @@ function toEdgeState(row: Record<string, unknown>): EdgeStateRow {
 		else if ("text" in rawVal) val = String(rawVal.text);
 		else if ("int" in rawVal) val = Number(rawVal.int);
 		else if ("tag" in rawVal && "value" in rawVal) {
-			if (rawVal.tag === "bool") val = Boolean(rawVal.value);
-			else if (rawVal.tag === "text") val = String(rawVal.value);
-			else if (rawVal.tag === "int") val = Number(rawVal.value);
+			if (String(rawVal.tag).toLowerCase() === "bool") val = Boolean(rawVal.value);
+			else if (String(rawVal.tag).toLowerCase() === "text") val = String(rawVal.value);
+			else if (String(rawVal.tag).toLowerCase() === "int") val = Number(rawVal.value);
 			else val = rawVal;
 		} else {
 			val = rawVal;
@@ -434,9 +434,9 @@ function toNodeState(row: Record<string, unknown>): NodeStateRow | null {
 		else if ("text" in rawVal) val = String(rawVal.text);
 		else if ("int" in rawVal) val = Number(rawVal.int);
 		else if ("tag" in rawVal && "value" in rawVal) {
-			if (rawVal.tag === "bool") val = Boolean(rawVal.value);
-			else if (rawVal.tag === "text") val = String(rawVal.value);
-			else if (rawVal.tag === "int") val = Number(rawVal.value);
+			if (String(rawVal.tag).toLowerCase() === "bool") val = Boolean(rawVal.value);
+			else if (String(rawVal.tag).toLowerCase() === "text") val = String(rawVal.value);
+			else if (String(rawVal.tag).toLowerCase() === "int") val = Number(rawVal.value);
 			else val = rawVal;
 		} else {
 			val = rawVal;

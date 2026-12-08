@@ -59,10 +59,11 @@ export function osmCorsHeaders(request: Request): Record<string, string> {
 	const allowOrigin = origin !== null && origin !== "" ? origin : "*";
 	return {
 		"access-control-allow-origin": allowOrigin,
-		"access-control-allow-methods": "GET, POST, OPTIONS",
-		"access-control-allow-headers": "authorization, content-type, accept",
+		"access-control-allow-methods": "GET, HEAD, POST, OPTIONS",
+		"access-control-allow-headers": "authorization, content-type, accept, range, if-none-match, if-range",
 		"access-control-max-age": "600",
-		vary: "Origin",
+		vary: "Authorization, Origin",
+		"access-control-expose-headers": "X-Spellkave-Map-Scope, ETag, Retry-After",
 	};
 }
 
