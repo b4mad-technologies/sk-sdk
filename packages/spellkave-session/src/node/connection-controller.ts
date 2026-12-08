@@ -1,3 +1,4 @@
+import { localCredentialLeaseDeadline } from "./local-credential";
 import {
 	type ActorClient,
 	checkedProfileFile,
@@ -136,6 +137,7 @@ export interface SessionPort {
  * to `openSession` for this (#1990/#1983); tests inject a fake.
  */
 export interface OpenedConnection {
+	expiresAt?: number;
 	session: SessionPort;
 	onUpdate?: (notify: (table?: string) => void) => () => void;
 	/** The resolved actor id — same value as the requested `actor`, after direct-control validation. */
@@ -144,6 +146,7 @@ export interface OpenedConnection {
 }
 
 export interface ConnectionControllerDeps {
+	now?: () => number;
 	resolveSharedConnection(input: { profile?: string; url?: string; db?: string }): {
 		url: string;
 		db: string;
@@ -165,6 +168,7 @@ export interface ConnectionControllerDeps {
 }
 
 export interface ActiveConnection {
+	expiresAt?: number;
 	session: SessionPort;
 	onUpdate?: (notify: (table?: string) => void) => () => void;
 	actor: string;
@@ -182,6 +186,8 @@ export interface ConnectionController {
 	connect(input: ConnectToolInput): Promise<ConnectionResult>;
 	disconnect(): Promise<void>;
 	active(): ActiveConnection | undefined;
+	/** Async host dispatch must await this before reading synchronous context ports. */
+	ensureActive(): Promise<ActiveConnection | undefined>;
 	onDisconnected(listener: () => void): () => void;
 }
 
@@ -194,6 +200,10 @@ interface EffectiveConnection {
 }
 
 export function createConnectionController(deps: ConnectionControllerDeps): ConnectionController {
+	const now = deps.now ?? Date.now;
+	let reconnectInput: ConnectToolInput | undefined;
+	let expired = false;
+	let recovering: Promise<ActiveConnection | undefined> | undefined;
 	let current: ActiveConnection | undefined;
 	let candidate: SessionPort | undefined;
 	let nextAttempt = 0;
@@ -259,7 +269,7 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 		};
 	}
 
-	return {
+	const controller: ConnectionController = {
 		async connect(input) {
 			if (current !== undefined || candidate !== undefined || pendingAttempt !== undefined) {
 				return {
@@ -299,6 +309,9 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 									disconnectedBeforeOwnership = true;
 									return;
 								}
+								if (current?.session === opened.session || candidate === opened.session) {
+									expired = opened.expiresAt !== undefined && now() >= opened.expiresAt;
+								}
 								clearOwned(opened.session);
 							},
 						},
@@ -311,7 +324,10 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 				candidate = opened.session;
 				if (disconnectedBeforeOwnership) throw new Error("transport disconnected during connect");
 
+				reconnectInput = structuredClone(input);
+				expired = false;
 				current = {
+					expiresAt: opened.expiresAt,
 					session: opened.session,
 					onUpdate: opened.onUpdate,
 					actor: opened.actorId,
@@ -357,6 +373,8 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 		},
 
 		async disconnect() {
+			reconnectInput = undefined;
+			expired = false;
 			pendingAttempt = undefined;
 			const owned = current?.session ?? candidate;
 			current = undefined;
@@ -368,7 +386,26 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 		},
 
 		active() {
+			if (current?.expiresAt !== undefined && now() >= current.expiresAt) {
+				expired = true;
+				clearOwned(current.session);
+			}
+			if (expired) throw new Error("Credential expired; reconnect required: await controller.ensureActive() before dispatch");
 			return current;
+		},
+
+		async ensureActive() {
+			try {
+				return controller.active();
+			} catch (error) {
+				if (!expired || reconnectInput === undefined) throw error;
+			}
+			recovering ??= (async () => {
+				const result = await controller.connect(reconnectInput!);
+				if (!result.ok) throw new Error(`Reconnect required: ${result.error}`);
+				return current;
+			})().finally(() => { recovering = undefined; });
+			return recovering;
 		},
 
 		onDisconnected(listener) {
@@ -376,6 +413,7 @@ export function createConnectionController(deps: ConnectionControllerDeps): Conn
 			return () => disconnectedListeners.delete(listener);
 		},
 	};
+	return controller;
 }
 
 function resolveInputCredential(input: ConnectToolInput, deps: ConnectionControllerDeps): string {
@@ -447,6 +485,7 @@ export function createSdkConnectionController(
 			const live = await openSession(binding, {
 				authorityTools: true,
 				token: input.token,
+				leaseExpiresAt: localCredentialLeaseDeadline(input.token),
 				onDisconnect: callbacks.onDisconnect,
 				actorClientOptions: {
 					// Generic PLAYER tools cannot provide a world-state predicate for
@@ -456,6 +495,7 @@ export function createSdkConnectionController(
 				},
 			});
 			return {
+				expiresAt: live.world.expiresAt,
 				session: live.session,
 				onUpdate: (notify) => live.onUpdate(notify),
 				actorId: live.actorId,

@@ -14,6 +14,7 @@ vi.mock("@spellkave/sdk", async (importOriginal) => ({
 describe("CLI live connection diagnostics", () => {
 	beforeEach(() => {
 		vi.stubEnv("SPELLKAVE_URL", "http://127.0.0.1:4001");
+		vi.stubEnv("SPELLKAVE_CONNECT_TOKEN", "test-credential");
 	});
 
 	afterEach(() => {

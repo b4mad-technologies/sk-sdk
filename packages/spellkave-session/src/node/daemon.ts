@@ -463,6 +463,7 @@ export interface StartDaemonOptions {
 	/** Select events only when the client has a suitable event return channel. */
 	replyDelivery?: "bundled" | "events";
 	token?: string;
+	leaseExpiresAt?: number;
 	idleTimeoutMs?: number;
 	socketPath?: string;
 	onDiagnostic?: OpenSessionDeps["onDiagnostic"];
@@ -572,6 +573,7 @@ export async function startDaemon(options: StartDaemonOptions): Promise<DaemonHa
 	const live = await openSession(options.binding, {
 		authorityTools: true,
 		...(options.token === undefined ? {} : { token: options.token }),
+		leaseExpiresAt: options.leaseExpiresAt,
 		...(options.onDiagnostic === undefined ? {} : { onDiagnostic: options.onDiagnostic }),
 		...(causalTelemetry === undefined
 			? {}

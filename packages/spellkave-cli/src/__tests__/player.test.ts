@@ -15,7 +15,7 @@ import {
 import { PLAYER_TOOL_NAMES as PLAYER_FACING_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
 import { Type } from "typebox";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	type ConnectLive,
@@ -118,6 +118,7 @@ describe("sk <player tool>", () => {
 		let socketPath: string;
 
 		beforeEach(() => {
+			process.env.SPELLKAVE_CONNECT_TOKEN = "test-player-credential";
 			dir = mkdtempSync(join(tmpdir(), "sk-player-daemon-"));
 			socketPath = join(dir, "session.sock");
 		});
@@ -137,6 +138,31 @@ describe("sk <player tool>", () => {
 				execute,
 			};
 		}
+
+		it("re-resolves credentials and attaches with a fresh lease on the next CLI call after expiry", async () => {
+			let now = 1000;
+			vi.spyOn(Date, "now").mockImplementation(() => now);
+			const daemon = await serveDaemon({
+				binding: { url: "x", db: "x", identity: "x", actorId: "x" },
+				tools: [fakeTool(async () => ({ content: [], details: {} }))], socketPath,
+			});
+			const ensureDaemonFn = vi.fn<EnsureDaemon>(async () => ({ socketPath, spawned: true }));
+			try {
+				for (const token of ["credential-before", "credential-after"]) {
+					process.env.SPELLKAVE_CONNECT_TOKEN = token;
+					expect(await runCli(["--actor", "hero-1", "scene"], collect().io,
+						unreachableConnectLive, ensureDaemonFn)).toBe(EXIT_OK);
+					now += 3_600_000;
+				}
+				expect(ensureDaemonFn.mock.calls.map((call) => call[1]?.token)).toEqual([
+					"credential-before", "credential-after",
+				]);
+				expect(ensureDaemonFn.mock.calls.map((call) => call[1]?.leaseExpiresAt)).toEqual([3601000, 7201000]);
+			} finally {
+				vi.restoreAllMocks();
+				await daemon.close();
+			}
+		});
 
 		it("attaches via an explicit command override — never the default tsx-shebang spawn target", async () => {
 			const calls: unknown[] = [];
