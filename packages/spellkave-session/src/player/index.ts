@@ -11,6 +11,7 @@ export * from "./presence-acts.ts";
 export * from "./push-events.ts";
 export * from "./query-protocol.ts";
 export * from "./refusal-prose.ts";
+export * from "./refusal-result.ts";
 export * from "./resolution.ts";
 export * from "./session-world-events.ts";
 export * from "./spawn-observation.ts";

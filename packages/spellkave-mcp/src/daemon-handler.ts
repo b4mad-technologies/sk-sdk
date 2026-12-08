@@ -1,8 +1,7 @@
-import { parseReducerRefusal } from "@spellkave/sdk";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { WorldActorCausalContext } from "@spellkave/agent-observability";
 import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/session/node";
-import { renderWorldEventLine, type WorldEvent } from "@spellkave/session/player-tools";
+import { refusalResult, renderWorldEventLine, type WorldEvent } from "@spellkave/session/player-tools";
 import { TOOL_CONTRACTS } from "@spellkave/tool-contracts";
 import { type FeedbackToolOptions, handleSpellkaveFeedback } from "./feedback.ts";
 import { SPELLKAVE_FEEDBACK_TOOL } from "./feedback-constants.ts";
@@ -327,14 +326,8 @@ export function createSessionToolHandler(
 		}
 
 		if (!response.ok) {
-			const refusal = parseReducerRefusal(new Error(response.error.message));
-			if (refusal !== undefined) {
-				const details = {
-					status: "rejected",
-					refusal_code: refusal.code,
-					reason: refusal.message,
-					retryable: refusal.retryable,
-				};
+			const details = refusalResult(new Error(response.error.message));
+			if (details !== undefined) {
 				return withNotices(
 					withWorldEvents(
 						{ content: [{ type: "text", text: JSON.stringify(details) }], structuredContent: details },

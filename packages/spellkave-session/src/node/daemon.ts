@@ -22,12 +22,7 @@
 import { unlinkSync } from "node:fs";
 import * as net from "node:net";
 
-import {
-	asEntityRef,
-	liveReducerPorts,
-	parseReducerRefusal,
-	snapshotDb,
-} from "@spellkave/sdk";
+import { asEntityRef, liveReducerPorts, snapshotDb } from "@spellkave/sdk";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
@@ -35,6 +30,7 @@ import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
 import { createCallerSessionTools } from "../authoring/caller-tools";
 import type { SessionBinding } from "../binding.ts";
 import type { ToolResult } from "../player-tools/tool-registry.ts";
+import { refusalResult } from "../player/refusal-result";
 import { type OpenSessionDeps, openSession } from "../session.ts";
 import {
 	createSessionCausalTelemetry,
@@ -305,14 +301,8 @@ export class SessionDispatcher {
 				request.tool === PLAYER_ORIENT_TOOL_NAME,
 			);
 		} catch (err) {
-			const refusal = parseReducerRefusal(err);
-			if (refusal !== undefined) {
-				const details = {
-					status: "rejected",
-					refusal_code: refusal.code,
-					reason: refusal.message,
-					retryable: refusal.retryable,
-				};
+			const details = refusalResult(err);
+			if (details !== undefined) {
 				return this.withPushes(
 					{
 						id: request.id,

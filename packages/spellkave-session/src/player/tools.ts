@@ -3,7 +3,6 @@ import {
 	composeFactoredManipulationAttempt,
 	type EntityRef,
 	ReducerPreDispatchError,
-	parseReducerRefusal,
 	type SpellkaveSession,
 	travelSessionForActor,
 } from "@spellkave/sdk";
@@ -214,6 +213,7 @@ type ManipulationPromptRow = NonNullable<
 	Extract<ReturnType<typeof readManipulationContext>, { status: "ready" }>["prompts"]
 >[number];
 
+import { refusalResult } from "./refusal-result";
 import {
 	describeResolutionOutcome,
 	parseResolutionSummary,
@@ -591,6 +591,23 @@ async function steeringContext(
 		act: { ...context.act, actorId, actorClient },
 		move: { actorId, callRMove: (args) => reducers.rMove({ ...args, driverToken }) },
 	};
+}
+
+/** Prepare steering once and keep returned refusals separate from transport failures. */
+async function steeringContextResult(
+	context: SpellkaveToolContext,
+	params: { as_body_id?: string; control_token?: OriginalControlToken },
+): Promise<
+	| { context: SpellkaveToolContext }
+	| { refusal: NonNullable<ReturnType<typeof refusalResult>> }
+> {
+	try {
+		return { context: await steeringContext(context, params) };
+	} catch (error) {
+		const refusal = refusalResult(error);
+		if (refusal === undefined) throw error;
+		return { refusal };
+	}
 }
 
 function requireActorId(context: SpellkaveToolContext): {
@@ -1509,18 +1526,9 @@ const moveToolDef = defineTool<SpellkaveToolContext, typeof MOVE_PARAMS, unknown
 	contract: SPELLKAVE_MOVE_TOOL,
 	schema: MOVE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof MOVE_PARAMS>) => {
-		try {
-			context = await steeringContext(context, params);
-		} catch (error) {
-			const refusal = parseReducerRefusal(error);
-			if (refusal === undefined) throw error;
-			return toolResult({
-				status: "rejected" as const,
-				refusal_code: refusal.code,
-				reason: refusal.message,
-				retryable: refusal.retryable,
-			});
-		}
+		const steering = await steeringContextResult(context, params);
+		if ("refusal" in steering) return toolResult(steering.refusal);
+		context = steering.context;
 		const edgeGiven = params.edge_id !== undefined;
 		const sceneGiven = params.rev !== undefined || params.handle !== undefined;
 		if (edgeGiven && sceneGiven) {
@@ -2292,18 +2300,9 @@ const manipulationContextExecution = {
 		context: SpellkaveToolContext,
 		params: Static<typeof MANIPULATION_CONTEXT_PARAMS>,
 	) => {
-		try {
-			context = await steeringContext(context, params);
-		} catch (error) {
-			const refusal = parseReducerRefusal(error);
-			if (refusal === undefined) throw error;
-			return toolResult({
-				status: "rejected" as const,
-				refusal_code: refusal.code,
-				reason: refusal.message,
-				retryable: refusal.retryable,
-			});
-		}
+		const steering = await steeringContextResult(context, params);
+		if ("refusal" in steering) return toolResult(steering.refusal);
+		context = steering.context;
 		const { actorId } = requireActorId(context);
 		const read = () => {
 			const registry = readManipulationContext(currentDb(context), actorId);
@@ -3203,18 +3202,9 @@ const senseExecution = {
 	contract: SPELLKAVE_SENSE_TOOL,
 	schema: SENSE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof SENSE_PARAMS>) => {
-		try {
-			context = await steeringContext(context, params);
-		} catch (error) {
-			const refusal = parseReducerRefusal(error);
-			if (refusal === undefined) throw error;
-			return toolResult({
-				status: "rejected" as const,
-				refusal_code: refusal.code,
-				reason: refusal.message,
-				retryable: refusal.retryable,
-			});
-		}
+		const steering = await steeringContextResult(context, params);
+		if ("refusal" in steering) return toolResult(steering.refusal);
+		context = steering.context;
 		const { act, actorId } = requireActorId(context);
 		const sense = dispatchAct(
 			currentActorClient(act)?.sense,
@@ -3386,18 +3376,9 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 	contract: SPELLKAVE_MANIPULATE_TOOL,
 	schema: MANIPULATE_PARAMS,
 	run: async (context, params) => {
-		try {
-			context = await steeringContext(context, params);
-		} catch (error) {
-			const refusal = parseReducerRefusal(error);
-			if (refusal === undefined) throw error;
-			return toolResult({
-				status: "rejected" as const,
-				refusal_code: refusal.code,
-				reason: refusal.message,
-				retryable: refusal.retryable,
-			});
-		}
+		const steering = await steeringContextResult(context, params);
+		if ("refusal" in steering) return toolResult(steering.refusal);
+		context = steering.context;
 		params = { ...params, target_ref: carriedItemTarget(params.target_ref) };
 		const { act, actorId } = requireActorId(context);
 		// ADR-0139 migration path: when the caller has a complete factored
@@ -4669,14 +4650,9 @@ async function controlAttempt(call: () => Promise<unknown>) {
 	try {
 		await call();
 	} catch (error) {
-		const refusal = parseReducerRefusal(error);
+		const refusal = refusalResult(error);
 		if (refusal === undefined) throw error;
-		return {
-			status: "rejected" as const,
-			refusal_code: refusal.code,
-			reason: refusal.message,
-			retryable: refusal.retryable,
-		};
+		return refusal;
 	}
 }
 

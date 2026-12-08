@@ -2,13 +2,13 @@
 import {
 	connectionIdentity,
 	invokeLiveReducer,
-	parseReducerRefusal,
 	readLiveRows,
 	type SpellkaveSession,
 } from "@spellkave/sdk";
 import { PACE_TIME_PARAMS, SPELLKAVE_PACE_TIME_TOOL } from "@spellkave/tool-contracts/schemas";
 import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 import type { Static } from "typebox";
+import { refusalResult } from "./refusal-result";
 
 export interface PaceTimePort {
 	connection: SpellkaveSession["conn"];
@@ -78,14 +78,8 @@ export const paceTimeToolDefinition = defineTool({
 				requestId: nonce,
 			});
 		} catch (error) {
-			const refusal = parseReducerRefusal(error);
-			if (refusal === undefined) throw error;
-			const details = {
-				status: "rejected" as const,
-				refusal_code: refusal.code,
-				reason: refusal.message,
-				retryable: refusal.retryable,
-			};
+			const details = refusalResult(error);
+			if (details === undefined) throw error;
 			return { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
 		}
 		const event = readLiveRows(conn, "worldEvent").find((e) => e.requestId === nonce);
