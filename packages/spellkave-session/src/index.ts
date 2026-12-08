@@ -45,3 +45,11 @@ export {
 	type SeatReadOptions,
 	type ActorlessSeatPorts,
 } from "./seat-ports";
+
+export {
+	createActorlessMapPorts, MapUnavailableError, MapBusyError, PUBLISHER_MAP_TTL_MS,
+	type MapProjectionPort, type MapProjection, type MapProjectorOptions,
+	type MapScope, type MapExportRequest, type MapExportHeader, type BuiltMapExport, type MapExportReply,
+} from "./map-projector";
+export { MAP_READER_MANIFEST } from "./map-rows";
+export { normalizeMapAsset, type MapAssetReference, type AdmittedMapAsset } from "./map-assets";

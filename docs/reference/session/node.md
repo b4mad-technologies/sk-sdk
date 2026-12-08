@@ -106,6 +106,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`piAgentArtifactPath`](#export-piagentartifactpath)
 - [`piAgentRunId`](#export-piagentrunid)
 - [`probeSocket`](#export-probesocket)
+- [`projectMapInWorker`](#export-projectmapinworker)
 - [`requestId`](#export-requestid)
 - [`requireSessionResult`](#export-requiresessionresult)
 - [`resolveReducerAttemptTelemetry`](#export-resolvereducerattempttelemetry)
@@ -1684,6 +1685,19 @@ Connect-probe a unix socket path. `false` covers both "no file" and "file presen
 
 ```ts
 function probeSocket(path: string, timeoutMs?: number): Promise<boolean>;
+```
+
+<a id="export-projectmapinworker"></a>
+
+### `projectMapInWorker`
+
+[Source](../../../packages/spellkave-session/src/node/map-project.ts)
+
+A short-lived worker per coalesced build. The core admits at most two builds process-wide.
+tsx is the same source-package runtime used by the session daemon.
+
+```ts
+const projectMapInWorker: MapProjectionPort;
 ```
 
 <a id="export-requestid"></a>
