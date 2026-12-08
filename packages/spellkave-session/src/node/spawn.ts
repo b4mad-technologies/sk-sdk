@@ -24,6 +24,7 @@ const DEFAULT_PROBE_TIMEOUT_MS = 500;
 const BINDING_ENV = "SPELLKAVE_SESSION_BINDING";
 const SOCKET_ENV = "SPELLKAVE_SESSION_SOCKET";
 const TOKEN_ENV = "SPELLKAVE_SESSION_TOKEN";
+const LEASE_EXPIRY_ENV = "SPELLKAVE_SESSION_LEASE_EXPIRES_AT";
 const IDLE_TIMEOUT_ENV = "SPELLKAVE_SESSION_IDLE_TIMEOUT_MS";
 const WORLD_SLUG_ENV = "SPELLKAVE_WORLD_SLUG";
 
@@ -58,6 +59,7 @@ export type SpawnDaemonFn = (
 
 export interface EnsureDaemonOptions {
 	token?: string;
+	leaseExpiresAt?: number;
 	/** Stable catalog identity for this daemon's single world. */
 	worldSlug?: string;
 	idleTimeoutMs?: number;
@@ -163,11 +165,15 @@ function spawnDaemonProcess(
 		// vars exactly as they read HERE, once, never re-read afterward — a
 		// binding-keyed daemon's env is fixed at spawn; changing observability
 		// config means `sk session stop` + respawn, same as any other daemon env.
+		const inherited = { ...process.env };
+		delete inherited[TOKEN_ENV];
+		delete inherited[LEASE_EXPIRY_ENV];
 		const env: NodeJS.ProcessEnv = {
-			...process.env,
+			...inherited,
 			[BINDING_ENV]: JSON.stringify(binding),
 			[SOCKET_ENV]: socketPathValue,
 			...(options.token === undefined ? {} : { [TOKEN_ENV]: options.token }),
+			...(options.leaseExpiresAt === undefined ? {} : { [LEASE_EXPIRY_ENV]: String(options.leaseExpiresAt) }),
 			...(options.worldSlug?.trim() ? { [WORLD_SLUG_ENV]: options.worldSlug.trim() } : {}),
 			...(options.idleTimeoutMs === undefined
 				? {}
@@ -221,5 +227,6 @@ export const DAEMON_ENV = {
 	socket: SOCKET_ENV,
 	token: TOKEN_ENV,
 	worldSlug: WORLD_SLUG_ENV,
+	leaseExpiresAt: LEASE_EXPIRY_ENV,
 	idleTimeoutMs: IDLE_TIMEOUT_ENV,
 } as const;

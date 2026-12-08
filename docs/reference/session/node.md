@@ -37,6 +37,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`InvokableTool`](#export-invokabletool)
 - [`InvokeRequest`](#export-invokerequest)
 - [`JsonlFrameDecoder`](#export-jsonlframedecoder)
+- [`LOCAL_CREDENTIAL_LEASE_MS`](#export-local_credential_lease_ms)
 - [`NO_VALID_PROFILE_RECOVERY`](#export-no_valid_profile_recovery)
 - [`OFF_SESSION_RUN_OBSERVER`](#export-off_session_run_observer)
 - [`OkResponse`](#export-okresponse)
@@ -78,6 +79,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`StartDaemonOptions`](#export-startdaemonoptions)
 - [`StatusRequest`](#export-statusrequest)
 - [`applyLiveDelta`](#export-applylivedelta)
+- [`attachLocalSessionDaemon`](#export-attachlocalsessiondaemon)
 - [`attachSessionDaemon`](#export-attachsessiondaemon)
 - [`bindingHash12`](#export-bindinghash12)
 - [`connectSetupSession`](#export-connectsetupsession)
@@ -95,6 +97,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`isOkResponse`](#export-isokresponse)
 - [`isRequest`](#export-isrequest)
 - [`isResponse`](#export-isresponse)
+- [`localCredentialLeaseDeadline`](#export-localcredentialleasedeadline)
 - [`logPath`](#export-logpath)
 - [`otlpLogsHeadersFromEnv`](#export-otlplogsheadersfromenv)
 - [`parseRunEventsMaxBytes`](#export-parseruneventsmaxbytes)
@@ -115,6 +118,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`sha256HexNode`](#export-sha256hexnode)
 - [`socketPath`](#export-socketpath)
 - [`startDaemon`](#export-startdaemon)
+- [`validateLocalCredential`](#export-validatelocalcredential)
 
 ## Export declarations
 
@@ -126,6 +130,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 
 ```ts
 interface ActiveConnection {
+    expiresAt?: number;
     session: SessionPort;
     onUpdate?: (notify: (table?: string) => void) => () => void;
     actor: string;
@@ -218,6 +223,8 @@ interface ConnectionController {
     connect(input: ConnectToolInput): Promise<ConnectionResult>;
     disconnect(): Promise<void>;
     active(): ActiveConnection | undefined;
+    /** Async host dispatch must await this before reading synchronous context ports. */
+    ensureActive(): Promise<ActiveConnection | undefined>;
     onDisconnected(listener: () => void): () => void;
 }
 ```
@@ -230,6 +237,7 @@ interface ConnectionController {
 
 ```ts
 interface ConnectionControllerDeps {
+    now?: () => number;
     resolveSharedConnection(input: {
         profile?: string;
         url?: string;
@@ -318,6 +326,7 @@ const DAEMON_ENV: {
     readonly socket: "SPELLKAVE_SESSION_SOCKET";
     readonly token: "SPELLKAVE_SESSION_TOKEN";
     readonly worldSlug: "SPELLKAVE_WORLD_SLUG";
+    readonly leaseExpiresAt: "SPELLKAVE_SESSION_LEASE_EXPIRES_AT";
     readonly idleTimeoutMs: "SPELLKAVE_SESSION_IDLE_TIMEOUT_MS";
 };
 ```
@@ -499,6 +508,7 @@ type EnsureDaemon = (binding: SessionBinding, options?: EnsureDaemonOptions) => 
 ```ts
 interface EnsureDaemonOptions {
     token?: string;
+    leaseExpiresAt?: number;
     /** Stable catalog identity for this daemon's single world. */
     worldSlug?: string;
     idleTimeoutMs?: number;
@@ -619,6 +629,18 @@ class JsonlFrameDecoder {
 }
 ```
 
+<a id="export-local_credential_lease_ms"></a>
+
+### `LOCAL_CREDENTIAL_LEASE_MS`
+
+[Source](../../../packages/spellkave-session/src/node/local-credential.ts)
+
+Local CLI/stdio host lease for credentials without exp: one hour.
+
+```ts
+const LOCAL_CREDENTIAL_LEASE_MS: number;
+```
+
 <a id="export-no_valid_profile_recovery"></a>
 
 ### `NO_VALID_PROFILE_RECOVERY`
@@ -675,6 +697,7 @@ to `openSession` for this (#1990/#1983); tests inject a fake.
 
 ```ts
 interface OpenedConnection {
+    expiresAt?: number;
     session: SessionPort;
     onUpdate?: (notify: (table?: string) => void) => () => void;
     /** The resolved actor id — same value as the requested `actor`, after direct-control validation. */
@@ -1268,6 +1291,7 @@ interface StartDaemonOptions {
     /** Select events only when the client has a suitable event return channel. */
     replyDelivery?: "bundled" | "events";
     token?: string;
+    leaseExpiresAt?: number;
     idleTimeoutMs?: number;
     socketPath?: string;
     onDiagnostic?: OpenSessionDeps["onDiagnostic"];
@@ -1303,6 +1327,26 @@ interface StatusRequest {
 
 ```ts
 function applyLiveDelta(session: SpellkaveSession, toml: string, label: string, options?: ApplyLiveDeltaOptions): Promise<void>;
+```
+
+<a id="export-attachlocalsessiondaemon"></a>
+
+### `attachLocalSessionDaemon`
+
+[Source](../../../packages/spellkave-session/src/node/local-client.ts)
+
+Resolve and probe before each new request; never replay a request already sent.
+
+```ts
+function attachLocalSessionDaemon(resolve: () => {
+    binding: SessionBinding;
+    token: string;
+} | Promise<{
+    binding: SessionBinding;
+    token: string;
+}>, options?: AttachSessionDaemonOptions & {
+    now?: () => number;
+}): Promise<SessionDaemonClient>;
 ```
 
 <a id="export-attachsessiondaemon"></a>
@@ -1514,6 +1558,18 @@ function isRequest(value: unknown): value is Request;
 
 ```ts
 function isResponse(value: unknown): value is Response;
+```
+
+<a id="export-localcredentialleasedeadline"></a>
+
+### `localCredentialLeaseDeadline`
+
+[Source](../../../packages/spellkave-session/src/node/local-credential.ts)
+
+Hosts never parse JWTs: exp-bearing credentials keep their own deadline.
+
+```ts
+function localCredentialLeaseDeadline(token: string | undefined, now?: number): number | undefined;
 ```
 
 <a id="export-logpath"></a>
@@ -1805,4 +1861,16 @@ leaves behind a half-open run.
 
 ```ts
 function startDaemon(options: StartDaemonOptions): Promise<DaemonHandle>;
+```
+
+<a id="export-validatelocalcredential"></a>
+
+### `validateLocalCredential`
+
+[Source](../../../packages/spellkave-session/src/node/local-credential.ts)
+
+Validate an explicit local credential; OAuth gateway callers must use their verified exp instead.
+
+```ts
+function validateLocalCredential(token: string | undefined, now?: number): string;
 ```

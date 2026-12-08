@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 // ADR-0093 P1 (D-2) — offline proof of `createWorldEventBuilder`
 // (`push-events.ts`), sibling to `world-deltas.test.ts`'s delta-tracker
 // proof: same fake-`SnapshotDb`-rows harness (no live node), same
@@ -16,15 +17,12 @@ import {
 
 const ACTOR_ID = "1";
 
-function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
-	const out: SnapshotDb = {
-		entity_tag: { iter: () => [] },
-		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-	};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		out[accessor] = { iter: () => rows.values() };
-	}
-	return out;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 /** One actor (entity 1, "Hero"), no session, no pending windows, no resource
@@ -32,37 +30,36 @@ function makeDb(parts: Record<string, Array<Record<string, unknown>>>): Snapshot
  * pushes into the SAME array references between `diffAndAdvance()` calls. */
 function baseFixture(): {
 	db: SnapshotDb;
-	sessionRows: Record<string, unknown>[];
-	participantRows: Record<string, unknown>[];
-	turnStateRows: Record<string, unknown>[];
-	reactionRows: Record<string, unknown>[];
-	reactorRows: Record<string, unknown>[];
-	resourceDeltaRows: Record<string, unknown>[];
-	conditionDeltaRows: Record<string, unknown>[];
-	manipulationContextRows: Record<string, unknown>[];
-	manipulationAvailableActionRows: Record<string, unknown>[];
-	actionDefinitionRows: Record<string, unknown>[];
-	outcomeTemplateRows: Record<string, unknown>[];
-	traceRows: Record<string, unknown>[];
-	entityRows: Record<string, unknown>[];
+	sessionRows: FixtureRow<"session">[];
+	participantRows: FixtureRow<"session_participant">[];
+	turnStateRows: FixtureRow<"turn_state">[];
+	reactionRows: FixtureRow<"pending_resolution">[];
+	reactorRows: FixtureRow<"pending_resolution_reactor">[];
+	resourceDeltaRows: FixtureRow<"event_resource_delta">[];
+	conditionDeltaRows: FixtureRow<"event_condition_delta">[];
+	manipulationContextRows: FixtureRow<"manipulation_context">[];
+	manipulationAvailableActionRows: FixtureRow<"manipulation_available_action">[];
+	actionDefinitionRows: FixtureRow<"action_definition">[];
+	outcomeTemplateRows: FixtureRow<"outcome_template">[];
+	traceRows: FixtureRow<"trace">[];
+	entityRows: FixtureRow<"entity">[];
 } {
-	const sessionRows: Record<string, unknown>[] = [];
-	const participantRows: Record<string, unknown>[] = [];
-	const turnStateRows: Record<string, unknown>[] = [];
-	const reactionRows: Record<string, unknown>[] = [];
-	const reactorRows: Record<string, unknown>[] = [];
-	const resourceDeltaRows: Record<string, unknown>[] = [];
-	const conditionDeltaRows: Record<string, unknown>[] = [];
-	const affordanceRows: Record<string, unknown>[] = [];
-	const affordanceTemplateRows: Record<string, unknown>[] = [];
-	const manipulationContextRows: Record<string, unknown>[] = [
+	const sessionRows: FixtureRow<"session">[] = [];
+	const participantRows: FixtureRow<"session_participant">[] = [];
+	const turnStateRows: FixtureRow<"turn_state">[] = [];
+	const reactionRows: FixtureRow<"pending_resolution">[] = [];
+	const reactorRows: FixtureRow<"pending_resolution_reactor">[] = [];
+	const resourceDeltaRows: FixtureRow<"event_resource_delta">[] = [];
+	const conditionDeltaRows: FixtureRow<"event_condition_delta">[] = [];
+	const affordanceTemplateRows: FixtureRow<"affordance_template">[] = [];
+	const manipulationContextRows: FixtureRow<"manipulation_context">[] = [
 		{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 	];
-	const manipulationAvailableActionRows: Record<string, unknown>[] = [];
-	const actionDefinitionRows: Record<string, unknown>[] = [];
-	const outcomeTemplateRows: Record<string, unknown>[] = [];
-	const traceRows: Record<string, unknown>[] = [];
-	const entityRows: Record<string, unknown>[] = [];
+	const manipulationAvailableActionRows: FixtureRow<"manipulation_available_action">[] = [];
+	const actionDefinitionRows: FixtureRow<"action_definition">[] = [];
+	const outcomeTemplateRows: FixtureRow<"outcome_template">[] = [];
+	const traceRows: FixtureRow<"trace">[] = [];
+	const entityRows: FixtureRow<"entity">[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 1n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -106,9 +103,9 @@ function baseFixture(): {
  * Advancement watches that action fact, never a materialized action-target
  * offer. */
 function discloseManipulationAction(
-	actionDefinitionRows: Record<string, unknown>[],
-	outcomeTemplateRows: Record<string, unknown>[],
-	manipulationAvailableActionRows: Record<string, unknown>[],
+	actionDefinitionRows: FixtureRow<"action_definition">[],
+	outcomeTemplateRows: FixtureRow<"outcome_template">[],
+	manipulationAvailableActionRows: FixtureRow<"manipulation_available_action">[],
 	actionId: string,
 	displayName: string,
 ): void {
@@ -146,8 +143,8 @@ function builderOver(db: SnapshotDb, options?: WorldEventBuilderOptions) {
  * no-text-payload cases. */
 function textTraceRow(
 	traceId: number,
-	overrides: Partial<Record<string, unknown>> = {},
-): Record<string, unknown> {
+	overrides: FixtureRow<"trace"> = {},
+): FixtureRow<"trace"> {
 	return {
 		traceId: BigInt(traceId),
 		kind: "test/speech",
@@ -157,7 +154,7 @@ function textTraceRow(
 		inscribedAt: 1n,
 		expiresAt: undefined,
 		inscribedBy: "2",
-		visibility: "Local",
+		visibility: { tag: "Local" },
 		bundleId: "test",
 		...overrides,
 	};
@@ -321,11 +318,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance(); // prime, quiet
 
 		resourceDeltaRows.push({
-			eventId: "1001",
+			eventId: 1001n,
 			entityId: 1n,
 			resourceId: "srd/hp",
-			delta: -4,
-			newValue: 7,
+			delta: -4n,
+			newValue: 7n,
 			templateId: "srd/attack/melee/outcome",
 			sourceEntityRef: "2",
 		});
@@ -349,11 +346,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 
 		// A positive (healing) delta never surfaces as a self_hit.
 		resourceDeltaRows.push({
-			eventId: "1002",
+			eventId: 1002n,
 			entityId: 1n,
 			resourceId: "srd/hp",
-			delta: 3,
-			newValue: 10,
+			delta: 3n,
+			newValue: 10n,
 			templateId: "srd/heal/outcome",
 			sourceEntityRef: "2",
 		});
@@ -367,11 +364,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance();
 
 		resourceDeltaRows.push({
-			eventId: "3001",
+			eventId: 3001n,
 			entityId: 10n,
 			resourceId: "srd/hp",
-			delta: -6,
-			newValue: 4,
+			delta: -6n,
+			newValue: 4n,
 			templateId: "srd/attack/melee/success",
 			sourceEntityRef: "1",
 		});
@@ -396,11 +393,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance();
 
 		resourceDeltaRows.push({
-			eventId: "3002",
+			eventId: 3002n,
 			entityId: 11n,
 			resourceId: "srd/xp_value",
-			delta: -300,
-			newValue: 0,
+			delta: -300n,
+			newValue: 0n,
 			templateId: "srd/claim-victory/success",
 			sourceEntityRef: "1",
 		});
@@ -413,11 +410,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance();
 
 		resourceDeltaRows.push({
-			eventId: "3003",
+			eventId: 3003n,
 			entityId: 1n,
 			resourceId: "srd/xp",
-			delta: 300,
-			newValue: 300,
+			delta: 300n,
+			newValue: 300n,
 			templateId: "srd/claim-victory/success",
 			sourceEntityRef: "1",
 		});
@@ -438,11 +435,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance();
 
 		resourceDeltaRows.push({
-			eventId: "3005",
+			eventId: 3005n,
 			entityId: 1n,
 			resourceId: "srd/xp",
-			delta: 50,
-			newValue: 50,
+			delta: 50n,
+			newValue: 50n,
 			templateId: "kavemouth/dm/grant-kill-xp/10/success",
 			sourceEntityRef: "2",
 		});
@@ -462,11 +459,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance();
 
 		resourceDeltaRows.push({
-			eventId: "3004",
+			eventId: 3004n,
 			entityId: 1n,
 			resourceId: "srd/fighter/action-surge-uses",
-			delta: -1,
-			newValue: 0,
+			delta: -1n,
+			newValue: 0n,
 			templateId: "srd/fighter/action-surge/success",
 			sourceEntityRef: "1",
 		});
@@ -490,11 +487,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		// A sheet correction written by entity 2 (e.g. a DM `set`): the
 		// actor's pool went down, but the actor spent nothing.
 		resourceDeltaRows.push({
-			eventId: "3006",
+			eventId: 3006n,
 			entityId: 1n,
 			resourceId: "srd/speed-walk",
-			delta: -114,
-			newValue: 6,
+			delta: -114n,
+			newValue: 6n,
 			templateId: "srd/dm/set/srd.speed-walk/success",
 			sourceEntityRef: "2",
 		});
@@ -510,11 +507,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance();
 
 		resourceDeltaRows.push({
-			eventId: "3007",
+			eventId: 3007n,
 			entityId: 1n,
 			resourceId: "srd/fighter/action-surge-uses",
-			delta: -1,
-			newValue: 0,
+			delta: -1n,
+			newValue: 0n,
 			templateId: "srd/fighter/action-surge/success",
 			sourceEntityRef: "",
 		});
@@ -536,11 +533,11 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance(); // prime, quiet
 
 		resourceDeltaRows.push({
-			eventId: "2001",
+			eventId: 2001n,
 			entityId: 1n,
 			resourceId: "srd/hp",
-			delta: -2,
-			newValue: 9,
+			delta: -2n,
+			newValue: 9n,
 			templateId: "srd/hazard/spike_trap/outcome",
 			sourceEntityRef: "",
 		});
@@ -563,7 +560,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance(); // prime, quiet
 
 		conditionDeltaRows.push({
-			eventId: "5001",
+			eventId: 5001n,
 			entityId: 1n,
 			conditionDefinitionId: "srd/condition/prone",
 			applied: true,
@@ -586,7 +583,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		expect(builder.diffAndAdvance()).toEqual([]);
 
 		conditionDeltaRows.push({
-			eventId: "5002",
+			eventId: 5002n,
 			entityId: 1n,
 			conditionDefinitionId: "srd/condition/prone",
 			applied: false,
@@ -612,7 +609,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		builder.diffAndAdvance();
 
 		conditionDeltaRows.push({
-			eventId: "5003",
+			eventId: 5003n,
 			entityId: 10n,
 			conditionDefinitionId: "srd/condition/prone",
 			applied: true,
@@ -640,16 +637,16 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		// Same event_id text on both tables — a real possibility since both
 		// draw from the same world_event id space (module header).
 		resourceDeltaRows.push({
-			eventId: "6001",
+			eventId: 6001n,
 			entityId: 1n,
 			resourceId: "srd/hp",
-			delta: -4,
-			newValue: 7,
+			delta: -4n,
+			newValue: 7n,
 			templateId: "srd/attack/melee/outcome",
 			sourceEntityRef: "2",
 		});
 		conditionDeltaRows.push({
-			eventId: "6001",
+			eventId: 6001n,
 			entityId: 1n,
 			conditionDefinitionId: "srd/condition/prone",
 			applied: true,
