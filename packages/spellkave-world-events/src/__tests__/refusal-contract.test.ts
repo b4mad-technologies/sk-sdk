@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { expect, it } from "vitest";
 
 import { SHARED_FAILURE_KINDS } from "../act-result.ts";
 
 it("pins the shared failure kinds missing from the server refusal catalogue", () => {
-	const catalogue = JSON.parse(readFileSync(new URL("./fixtures/refusal-codes.json", import.meta.url), "utf8")) as {
+	const cataloguePath = createRequire(import.meta.url).resolve("@spellkave/bindings/refusal-codes.json");
+	const catalogue = JSON.parse(readFileSync(cataloguePath, "utf8")) as {
 		world: string[];
 		control: string[];
 		failure_kinds?: string[];
