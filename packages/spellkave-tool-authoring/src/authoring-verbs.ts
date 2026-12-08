@@ -227,7 +227,7 @@ function toolResult<T>(details: T): AuthorToolResult<T> {
 	return { content: [{ type: "text", text: JSON.stringify(details, null, 2) }], details };
 }
 
-/** `Cast Firebloom`-style display text from a `firebloom`/`aoe_blast/arena`-style id. */
+/* `Cast Firebloom`-style display text from a `firebloom`/`aoe_blast/arena`-style id. */
 /** Decimal u64 H3 res10 → {cell_res10,7,4} decimal strings via h3-js. */
 async function resolveH3CellFamily(
 	cellRes10: string | undefined,
@@ -421,7 +421,7 @@ function requireManifest(context: AuthorToolContext): Record<string, unknown> {
 	return inspectManifest(toml).manifest as Record<string, unknown>;
 }
 
-/**
+/*
  * Idempotently ensure `bundleId` has a `[[bundles]]` header row — FIX②b
  * (#1968): every write verb self-scaffolds so authoring can start from a
  * genuinely EMPTY workspace. Mirrors what a host's scratch-shape guard expects
@@ -452,7 +452,7 @@ function ensureMetadataNamespace(
 const scaffoldBundleDescription = (bundleId: string): string =>
 	`Bundle scaffolded by the #1968 verb-authoring tools on first write to '${bundleId}'.`;
 
-/**
+/*
  * Drop the scaffolded `[[bundles]]` rows whose bundle the target already
  * defines (sk-jay0.3.26.16). The scaffold only lets a fresh scratch render;
  * flushed as-is, its `depends_on = ["core"]` header would replace the
@@ -1932,7 +1932,7 @@ function resolveQueryList(
 	};
 }
 
-/**
+/*
  * Shape 4 (`kind` + `id`): the NEW capability (#1968 definition-lookup gap)
  * — the complete authored row, its source, and (by default) its
  * outbound/inbound refs. Precedence mirrors every write verb's own
@@ -2758,7 +2758,7 @@ export const authorPlaceToolDef = defineTool({
 	},
 });
 
-/**
+/*
  * sk-9ll.7: one instance-level `entity_tag` per string, mirroring
  * `resources`'s clear-and-reseed idempotency exactly (see `placements[].tags`
  * / top-level `tags` below). NOT the same axis as a `spellkave_define_*`
@@ -2884,7 +2884,7 @@ function shortSlug(entityDef: string): string {
 	return slugify(idx >= 0 ? entityDef.slice(idx + 1) : entityDef);
 }
 
-/** Does any row in `rows` carry an `entity_key` under `stem` authored against a DIFFERENT entity_def_id? */
+/* Does any row in `rows` carry an `entity_key` under `stem` authored against a DIFFERENT entity_def_id? */
 /**
  * sk-9ll.7: 'tag X grants capability Y' diagnostic — informational, never
  * blocking. Mirrors `capabilityExists`/`placeEdgeExists`'s own dual-source

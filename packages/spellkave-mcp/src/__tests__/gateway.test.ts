@@ -20,7 +20,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlayerSessionClient } from "../daemon-handler.ts";
 import { createInMemoryFeedbackRateLimiter, createMemoryFeedbackSink } from "../feedback.ts";
 import { SPELLKAVE_FEEDBACK_TOOL } from "../feedback-constants.ts";
-import { createPlayerMcpGateway, type PlayerMcpGatewayService } from "../gateway.ts";
+import { createPlayerMcpGateway, type PlayerMcpGatewayService, SerializedPlayerSessionClient } from "../gateway.ts";
 import {
 	createRemoteMcpRunObserver,
 	currentRemoteMcpRequestSubject,
@@ -616,39 +616,77 @@ describe("gateway /mcp request rate limits (sk-pzaq.5)", () => {
 	// Error -> `internal_error`, and the call never reached B's session daemon
 	// (OpenObserve rows 2026-08-29 16:48-16:52 UTC, kavemouth-2 / kavemouth-4).
 	it("gives each subject its own seat queue even without resolveClient (sk-0m4.120.36)", async () => {
-		const gate = gatedInvoke();
+		function signal() {
+			let resolve!: () => void;
+			const reached = new Promise<void>((done) => { resolve = done; });
+			return { reached, resolve };
+		}
+		const firstStarted = signal();
+		const otherStarted = signal();
+		const secondQueued = signal();
+		const releases: Array<() => void> = [];
+		const subjects: Array<string | undefined> = [];
+		let draining = false;
+		const invoke = vi.fn<PlayerSessionClient["invoke"]>(async () => {
+			subjects.push(currentRemoteMcpRequestSubject());
+			const finished = new Promise<void>((resolve) => releases.push(resolve));
+			if (subjects.length === 1) firstStarted.resolve();
+			if (subjects.length === 2) otherStarted.resolve();
+			if (!draining) await finished;
+			return { id: 1, ok: true, result: { content: [{ type: "text", text: "ok" }] } };
+		});
+		// Observe entry to the real serializer; do not replace its queue behavior.
+		// This barrier proves A's second call reached the seat queue before B
+		// starts, regardless of JWT verification or request-body scheduling.
+		const original = SerializedPlayerSessionClient.prototype.invoke;
+		let enqueued = 0;
+		const spy = vi.spyOn(SerializedPlayerSessionClient.prototype, "invoke")
+			.mockImplementation(function (this: SerializedPlayerSessionClient, ...args) {
+				const result = original.apply(this, args);
+				enqueued += 1;
+				if (enqueued === 2) secondQueued.resolve();
+				return result;
+			});
 		const gateway = isolatedGateway({
-			invoke: gate.invoke,
+			invoke,
 			maxConcurrentRequestsPerSubject: 2,
 			subjectQueueDepth: 8,
 		});
 		const slow = await tokenFor("user_slow_shared");
 		const quick = await tokenFor("user_quick_shared");
+		const requests: Array<Promise<Response>> = [];
+		try {
+			requests.push(gateway.fetch(mcpRequest(toolCall(), slow)));
+			await firstStarted.reached;
+			requests.push(gateway.fetch(mcpRequest(toolCall(), slow)));
+			await secondQueued.reached;
+			expect(subjects).toEqual(["user_slow_shared"]);
 
-		// The seat queue runs one call at a time per seat: A's second call waits
-		// behind the first, so the queue now holds its whole cap of 2.
-		const blockedA = gateway.fetch(mcpRequest(toolCall(), slow));
-		const blockedB = gateway.fetch(mcpRequest(toolCall(), slow));
-		await settle();
-		expect(gate.started()).toBe(1);
+			// B must enter the daemon while A still holds both seat queue slots.
+			const other = gateway.fetch(mcpRequest(toolCall(), quick));
+			requests.push(other);
+			await Promise.race([
+				otherStarted.reached,
+				other.then(() => { throw new Error("Other subject completed before reaching the daemon"); }),
+			]);
+			expect(subjects).toEqual(["user_slow_shared", "user_quick_shared"]);
 
-		// The other player's call must reach the daemon, not die at the gateway.
-		const other = gateway.fetch(mcpRequest(toolCall(), quick));
-		await settle();
-		expect(gate.started()).toBe(2);
-
-		for (let round = 0; round < 8 && gate.started() > 0; round += 1) {
-			gate.releaseAll();
-			await settle();
+			// Release every present and future call, then await all three requests.
+			draining = true;
+			for (const release of releases) release();
+			const responses = await Promise.all(requests);
+			expect(responses.map((response) => response.status)).toEqual([200, 200, 200]);
+			const otherJson = await responseJson(await other);
+			expect(otherJson).toMatchObject({ result: { content: [{ type: "text", text: "ok" }] } });
+			expect((otherJson.result as { isError?: boolean }).isError).toBeUndefined();
+			expect(invoke).toHaveBeenCalledTimes(3);
+		} finally {
+			draining = true;
+			for (const release of releases) release();
+			await Promise.all(requests);
+			spy.mockRestore();
+			await gateway.close();
 		}
-		const otherJson = await responseJson(await other);
-		expect(otherJson).toMatchObject({
-			result: { content: [{ type: "text", text: "ok" }] },
-		});
-		expect((otherJson.result as { isError?: boolean }).isError).toBeUndefined();
-		expect((await blockedA).status).toBe(200);
-		expect((await blockedB).status).toBe(200);
-		expect(gate.invoke).toHaveBeenCalledTimes(3);
 	});
 
 	// sk-0m4.120.36 (second shape): the HTTP 504 frees the subject's admission
