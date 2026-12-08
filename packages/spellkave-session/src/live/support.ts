@@ -1,5 +1,5 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "live scene extras need a minimal bundle envelope so a delta validates on its own against the shared package database"}
-import { invokeLiveReducer } from "@spellkave/sdk";
+import { invokeLiveReducer, rethrowReducerRefusal } from "@spellkave/sdk";
 /**
  * Shared helpers for the session live tests (`pnpm test:live`). The package seeds ONE database
  * once (`seed.ts`); every test builds its own prefixed scene on it. Nothing here wipes,
@@ -79,5 +79,5 @@ ${rows}`,
  */
 export function sessionOpenPort(world: TestWorld) {
 	return (args: Parameters<TestWorld["conn"]["reducers"]["rSessionOpen"]>[0]) =>
-		invokeLiveReducer(world.conn, "rSessionOpen", args);
+		invokeLiveReducer(world.conn, "rSessionOpen", args).catch(rethrowReducerRefusal);
 }
