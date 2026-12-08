@@ -1,9 +1,17 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 // keep-file(K2): independently deliver reducer results and row contexts to expose cross-call receipt borrowing.
 import { afterEach, expect, it, vi } from "vitest";
 import type { RManipulateFn } from "../core/actor_control_source";
 import { asEntityRef } from "../core/ids";
 import { rManipulateWrapper } from "../core/reducers/r_manipulate";
-import { snapshotDbFromRows, type FixtureRow } from "../testing";
+import { snapshotDbFromRows, refusalError, type FixtureRow } from "../testing";
+
+const catalogue = JSON.parse(readFileSync(
+	createRequire(import.meta.url).resolve("@spellkave/bindings/refusal-codes.json"), "utf8",
+)) as { world: string[] };
+const refusalCode = catalogue.world.find((code) => code === "REDUCER-ERROR-001");
+if (!refusalCode) throw new Error("missing REDUCER-ERROR-001 catalogue entry");
 
 function host(copyOuterParams = false) {
 	const rows: FixtureRow<"evaluation_provenance">[] = [];
@@ -194,13 +202,11 @@ it("preserves an attributed failure row when the same callback refuses", async (
 	await vi.advanceTimersByTimeAsync(0);
 	h.deliver("failed", "Failed", h.call(0).args);
 	await vi.advanceTimersByTimeAsync(20);
-	h.call(0).reject(new Error(JSON.stringify({
-		code: "EXACT-001", message: "Denied", retryable: false, details: {},
-	})));
+	h.call(0).reject(refusalError(refusalCode));
 	await vi.advanceTimersByTimeAsync(0);
 	expect(await pending).toMatchObject({
 		status: "rejected",
 		provenance: { id: "failed" },
-		refusal_code: "EXACT-001",
+		refusal_code: refusalCode,
 	});
 });

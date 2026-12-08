@@ -1,6 +1,7 @@
 import type { SnapshotDb } from "@spellkave/sdk";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
+import { dispatchGate } from "./helpers/dispatch-gate";
 import type { SpellkaveActorContext, SpellkaveToolContext } from "../tools";
 import {
 	createMoveTool,
@@ -718,18 +719,23 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 			place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
 			place_edge: [{ edgeId: BigInt(edgeId), fromNodeId: "tavern", toNodeId: "square" }],
 		});
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			move: {
 				actorId: "11",
 				callRMove: async (args) => {
 					reducerCalls.push(args);
-					actorRow.placeNodeId = "square";
+					await gate.dispatch();
 				},
 			},
 		};
 		const tool = createMoveTool(context);
-		const result = await tool.execute("mv", { edge_id: edgeId });
+		const pending = tool.execute("mv", { edge_id: edgeId });
+		await gate.started;
+		actorRow.placeNodeId = "square";
+		gate.finish();
+		const result = await pending;
 		expect(reducerCalls).toEqual([
 			{ actorId: 11n, edgeId: BigInt(edgeId) },
 		]);
