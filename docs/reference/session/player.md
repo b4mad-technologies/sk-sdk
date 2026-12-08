@@ -1679,6 +1679,17 @@ function createPaceTimeTools(port?: PaceTimePort): import("@spellkave/tool-contr
         text: string;
     }[];
     details: {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    };
+} | {
+    content: {
+        type: "text";
+        text: string;
+    }[];
+    details: {
         event_id: string;
         tick: string;
         paused: boolean;
@@ -1698,12 +1709,22 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
     readonly offerControl: PlayerBoundTool<import("typebox").TObject<{
         identity: import("typebox").TString;
     }>, {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    } | {
         status: string;
         identity: string;
     }>;
     readonly withdrawControl: PlayerBoundTool<import("typebox").TObject<{
         identity: import("typebox").TString;
     }>, {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    } | {
         status: string;
         identity: string;
     }>;
@@ -1815,6 +1836,11 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
         as_body_id: import("typebox").TOptional<import("typebox").TString>;
     }>, {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    } | {
         manipulation_context: {
             status: "unavailable";
         } | {
@@ -1931,6 +1957,11 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         }>>;
         as_body_id: import("typebox").TOptional<import("typebox").TString>;
     }>, {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    } | {
         observation: string | null;
         observation_gap?: string;
         receipt: {
@@ -2100,6 +2131,11 @@ function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import(
     }>>;
     as_body_id: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     observation: string | null;
     observation_gap?: string;
     receipt: {
@@ -2543,6 +2579,11 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
     as_body_id: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     manipulation_context: {
         status: "unavailable";
     } | {
@@ -2676,6 +2717,11 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     }>>;
     as_body_id: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     observation: string | null;
     observation_gap?: string;
     receipt: {
@@ -2765,11 +2811,21 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     identity: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     identity: string;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     identity: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     identity: string;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -2783,6 +2839,11 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     request_id: import("typebox").TString;
     reason: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     request_id: string;
     control: {
@@ -2803,6 +2864,11 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     request_id: import("typebox").TString;
     reason: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     request_id: string;
     control: {
@@ -3015,6 +3081,17 @@ const paceTimeToolDefinition: import("@spellkave/tool-contracts/runtime").ToolDe
         text: string;
     }[];
     details: {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    };
+} | {
+    content: {
+        type: "text";
+        text: string;
+    }[];
+    details: {
         event_id: string;
         tick: string;
         paused: boolean;
@@ -3037,6 +3114,17 @@ const paceTimeToolDefinitions: readonly [import("@spellkave/tool-contracts/runti
     ticks: import("typebox").TOptional<import("typebox").TInteger>;
     seconds: import("typebox").TOptional<import("typebox").TInteger>;
 }>, {
+    content: {
+        type: "text";
+        text: string;
+    }[];
+    details: {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    };
+} | {
     content: {
         type: "text";
         text: string;
@@ -3200,6 +3288,11 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
     as_body_id: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     manipulation_context: {
         status: "unavailable";
     } | {
@@ -3333,6 +3426,11 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     }>>;
     as_body_id: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     observation: string | null;
     observation_gap?: string;
     receipt: {
@@ -3422,11 +3520,21 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     identity: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     identity: string;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     identity: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     identity: string;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -3440,6 +3548,11 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     request_id: import("typebox").TString;
     reason: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     request_id: string;
     control: {
@@ -3460,6 +3573,11 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     request_id: import("typebox").TString;
     reason: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     request_id: string;
     control: {
@@ -3548,8 +3666,8 @@ function queryRevision(domain: QueryDomain, rows: readonly unknown[]): string;
 
 Engine refusal code from a manipulate result. Precedence matches the
 live SDK path: `provenance.failure_kind` (evaluation_provenance) →
-`failure_detail` JSON `.reason` → top-level `reason` (often the
-wrapper "r_manipulate rejected by server").
+known top-level `reason` (including returned refusal codes) → legacy
+`failure_detail` JSON `.reason`, retained only as a prose fallback.
 
 ```ts
 function refusalCodeFromActResult(result: {
@@ -3793,6 +3911,11 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
     as_body_id: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     manipulation_context: {
         status: "unavailable";
     } | {
@@ -3926,6 +4049,11 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     }>>;
     as_body_id: import("typebox").TOptional<import("typebox").TString>;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     observation: string | null;
     observation_gap?: string;
     receipt: {
@@ -4006,11 +4134,21 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     identity: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     identity: string;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     identity: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     identity: string;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -4021,6 +4159,11 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     request_id: import("typebox").TString;
     reason: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     request_id: string;
     control: {
@@ -4041,6 +4184,11 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     request_id: import("typebox").TString;
     reason: import("typebox").TString;
 }>, {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | {
     status: string;
     request_id: string;
     control: {

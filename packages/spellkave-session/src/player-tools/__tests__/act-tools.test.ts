@@ -1,3 +1,5 @@
+import type { ControlReducerPort } from "@spellkave/sdk/actor-control";
+import { refusalError } from "@spellkave/sdk/testing";
 import type { SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
@@ -46,6 +48,48 @@ describe("companion act tools", () => {
 	// PLAYER replacement, spellkave_act_affordance's "sensing" verb_class branch
 	// — see perceive-tools.test.ts ("spellkave_act_affordance dispatches sensing
 	// through the same callRSense fallback...").
+
+	it.each(["offer_control", "withdraw_control", "take_npc_control", "return_npc_control"])("%s exposes returned refusals and preserves transport errors", async (name) => {
+		const failure = vi.fn(async () => { throw refusalError("SEAT-PIN-001", { message: "broken pin" }); });
+		const context: SpellkaveToolContext = {
+			db: makeDb({ actor: [{ actorId: 1n, currentBody: 11n }], actor_identity: [{ actorId: 1n, role: "primary" }] }),
+			act: { actorId: "11" },
+			controlReducers: { rOfferControl: failure, rWithdrawControl: failure, rTakeNpcControl: failure, rReturnNpcControl: failure } as unknown as ControlReducerPort,
+		};
+		const tool = toolByName(context, `spellkave_${name}`);
+		const args = name.endsWith("npc_control") ? { actor_id: "2", presence_actor_id: "1", world_instance_id: "world", expected_generation: "1", request_id: "test", reason: "test" } : { identity: "caller" };
+		const result = await tool.execute("refused", args);
+		expect(result.details).toMatchObject({ status: "rejected", refusal_code: "SEAT-PIN-001", reason: "broken pin", retryable: false });
+		const transport = new Error("disconnected");
+		failure.mockRejectedValueOnce(transport);
+		await expect(tool.execute("transport", args)).rejects.toBe(transport);
+	});
+
+	it.each([
+		["spellkave_move", { edge_id: "2" }],
+		["spellkave_manipulation_context", {}],
+		["spellkave_sense", { query_kind: "look", visibility: "Local" }],
+		["spellkave_manipulate", { target_ref: "entity:2", action_id: "test/action" }],
+	])("%s returns a prepare-steered refusal before dispatch", async (name, args) => {
+		const prepare = vi.fn(async () => { throw refusalError("steering_requires_person_consent", { message: "consent required" }); });
+		const move = vi.fn();
+		const context: SpellkaveToolContext = {
+			db: makeDb({
+				actor: [{ actorId: 1n, currentBody: 11n }],
+				actor_identity: [{ actorId: 1n, role: "primary" }],
+				capability: [{ entityId: 11n, capabilityId: "frontier.impersonate" }],
+			}),
+			act: { actorId: "11" },
+			controlReducers: { rPrepareSteeredActor: prepare, rMove: move } as unknown as ControlReducerPort,
+		};
+		const tool = toolByName(context, name as string);
+		await expect(tool.execute("steered", { ...(args as object), as_body_id: "12" })).resolves.toMatchObject({ details: { status: "rejected", refusal_code: "steering_requires_person_consent", reason: "consent required" } });
+		expect(prepare).toHaveBeenCalledWith({ bodyEntityId: 12n });
+		expect(move).not.toHaveBeenCalled();
+		const transport = new Error("disconnected");
+		prepare.mockRejectedValueOnce(transport);
+		await expect(tool.execute("transport", { ...(args as object), as_body_id: "12" })).rejects.toBe(transport);
+	});
 
 	it("spellkave_communicate submits the speech act through r_manipulate", async () => {
 		const calls: unknown[] = [];

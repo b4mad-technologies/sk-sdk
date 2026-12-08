@@ -532,10 +532,19 @@ place_node_id = ""
 		});
 	});
 
-	it("reports a non-publisher export refusal and still classifies rows", async () => {
+	it("does not infer export authority from diagnostic text", async () => {
+		const world = fakeWorld();
+		world.context.exportManifest = async () => { throw new Error("publisher transport unavailable"); };
+		const files = { "/repo/fx/manifest.toml": root(def("demo/a", "a")) };
+		const report = await tools(world.context, files).diff({ dir: "fx" });
+		expect(report.live).toMatchObject({ not_exported: [{ bundle_id: "demo", reason: "publisher transport unavailable" }] });
+	});
+
+	it.each([false, true])("reports an export refusal through a wrapped error (%s)", async (wrapped) => {
 		const world = fakeWorld();
 		world.context.exportManifest = async () => {
-			throw new Error("manifest export requires the module publisher: MF-EXPORT-001");
+			const refusal = Object.assign(new Error("permission denied"), { code: "AUTH-DIRECT-001", retryable: false });
+			throw wrapped ? new Error("export failed", { cause: refusal }) : refusal;
 		};
 		const files = { "/repo/fx/manifest.toml": root(def("demo/a", "a")) };
 		const report = await tools(world.context, files).diff({ dir: "fx" });

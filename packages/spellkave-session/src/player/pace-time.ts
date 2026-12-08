@@ -2,6 +2,7 @@
 import {
 	connectionIdentity,
 	invokeLiveReducer,
+	parseReducerRefusal,
 	readLiveRows,
 	type SpellkaveSession,
 } from "@spellkave/sdk";
@@ -69,12 +70,24 @@ export const paceTimeToolDefinition = defineTool({
 		}
 		if (!hasPaceTimeAuthority(port)) throw new Error("pace_time: frontier.pace_time unavailable");
 		const nonce = requestId();
-		await invokeLiveReducer(conn, "paceTime", {
-			op: args.op,
-			ticks: args.ticks,
-			seconds: args.seconds === undefined ? undefined : BigInt(args.seconds),
-			requestId: nonce,
-		});
+		try {
+			await invokeLiveReducer(conn, "paceTime", {
+				op: args.op,
+				ticks: args.ticks,
+				seconds: args.seconds === undefined ? undefined : BigInt(args.seconds),
+				requestId: nonce,
+			});
+		} catch (error) {
+			const refusal = parseReducerRefusal(error);
+			if (refusal === undefined) throw error;
+			const details = {
+				status: "rejected" as const,
+				refusal_code: refusal.code,
+				reason: refusal.message,
+				retryable: refusal.retryable,
+			};
+			return { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
+		}
 		const event = readLiveRows(conn, "worldEvent").find((e) => e.requestId === nonce);
 		if (!event)
 			throw new Error("pace_time: correlated event not observed after reducer acknowledgement");

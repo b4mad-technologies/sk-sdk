@@ -1,3 +1,4 @@
+import { reducerRefusal } from "./reducer-refusal";
 import {
 	type ScopedInstanceSnapshot,
 	scopedComparableIdentities,
@@ -273,11 +274,11 @@ async function computeApplyset(
 			exports.push({ bundle_id: bundle, manifest_json: row.manifestJson });
 			live.exported.push(bundle);
 		} catch (err) {
-			// `core`, over-limit bundles (MF-EXPORT-010/011) and export failures:
+			// Over-limit bundles and export failures:
 			// drift is information only, so the diff goes on without it.
 			live.not_exported.push({
 				bundle_id: bundle,
-				reason: /publisher|operator/i.test(message(err))
+				reason: reducerRefusal(err)?.code === "AUTH-DIRECT-001"
 					? "the connection cannot read live rows (the export is publisher-only)"
 					: message(err),
 			});

@@ -1,3 +1,4 @@
+import { refusalError } from "@spellkave/sdk/testing";
 // A Claude/Codex connection carries the hero the person picked on the WorkOS
 // consent screen (ADR-0161 D-5). The gateway plays exactly that hero: it reads
 // the claim from the verified token, finds or claims the seat, and refuses
@@ -104,7 +105,7 @@ describe("resolveClaimedSeatRoute", () => {
 				},
 				claimSeat: async (_world: unknown, _token: string, actorId: string) => {
 					calls.push(`claim:${actorId}`);
-					if (options.claimFails) throw new Error("actor already has 1 identity binding(s)");
+					if (options.claimFails) throw refusalError("SEAT-CAP-001");
 					holds.add(actorId);
 					free.delete(actorId);
 				},
@@ -153,7 +154,21 @@ describe("resolveClaimedSeatRoute", () => {
 		const world = ports({ heldBy: ["7"], free: ["9"], claimFails: true });
 		await expect(
 			resolveClaimedSeatRoute(catalog, "user_1", "tok", kavemouth, world.ports),
-		).rejects.toBeInstanceOf(SeatClaimUnavailableError);
+		).rejects.toMatchObject({ code: "seat_unavailable", refusal_code: "SEAT-CAP-001" });
+	});
+
+	it("treats transport failures as transient and re-probes uncertain claims", async () => {
+		const world = ports({ free: ["9"] });
+		world.ports.claimSeat = async () => { throw new Error("DisconnectedError"); };
+		await expect(resolveClaimedSeatRoute(catalog, "user_1", "tok", kavemouth, world.ports)).rejects.toBeInstanceOf(SeatClaimProbeError);
+		expect(world.calls).toEqual(["find:9", "offered:9", "find:9"]);
+	});
+
+	it("routes a committed claim after a lost acknowledgement", async () => {
+		const world = ports({ free: ["9"] });
+		const claim = world.ports.claimSeat;
+		world.ports.claimSeat = async (...args) => { await claim(...args); throw new Error("UnknownCallResultError"); };
+		await expect(resolveClaimedSeatRoute(catalog, "user_1", "tok", kavemouth, world.ports)).resolves.toMatchObject({ kind: "seat", hit: { actorId: "109" } });
 	});
 
 	it("treats a failed world read as transient and never claims", async () => {

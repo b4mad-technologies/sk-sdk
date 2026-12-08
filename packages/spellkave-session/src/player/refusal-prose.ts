@@ -1,14 +1,26 @@
-// sk-dms.36: a refused act's PLAYER register keeps the raw engine fields
-// (`reason` / `failure_detail`) and adds one world-legible sentence so a
-// blind player can learn the rule they just hit. The SDK wrapper mints
-// `reason: "r_manipulate rejected by server"`; the engine code lives on
-// `provenance.failure_kind` and/or as `failure_detail` JSON `.reason`.
-// There is no authored refusal-prose primitive (observation prose is
-// success-only); this table is the client-side mapping, not a new schema.
+// Player prose uses stable refusal codes; failure detail remains diagnostic log text.
 
 const UNKNOWN_REFUSAL = "That did not work.";
 
 const REFUSAL_PROSE: Record<string, string> = {
+	"AUTH-CONTROL-001": "You are not allowed to act for that body.",
+	"SEAT-PIN-001": "Your chosen hero is not available in this world.",
+	"ACTOR-DRIVER-001": "You cannot guide that body right now.",
+	"MOVE-LANDING-001": "You are not allowed to go there.",
+	"SPATIAL-POSITION-001": "You have no place to wake up here.",
+	"SESSION-ERROR-001": "That shared activity is no longer available.",
+	"SESSION-PARTICIPANTS-001": "You cannot join that activity.",
+	"SENSE-QUERY-001": "That is not a way you can look around.",
+	"REACTION-ERROR-001": "That response is no longer available.",
+	"REDUCER-ERROR-001": "The world could not complete that action.",
+	reaction_depth_exceeded: "You cannot respond any further to that.",
+	driver_control_held: "Someone else is guiding that body.",
+	driver_control_missing_token: "Your hold on that body needs to be checked again.",
+	driver_control_missing_state: "You cannot guide that body right now.",
+	driver_control_stale_generation: "Your hold on that body has changed.",
+	driver_control_wrong_world: "That body belongs to another world.",
+	steering_requires_person_consent: "You need permission to guide that person.",
+	steering_requires_impersonate_extent: "You cannot guide that body from here.",
 	action_budget_exhausted: "No effort is available for that action.",
 	action_recharging: "That is not ready yet.",
 	unknown_economy_channel: "You cannot spend that kind of effort here.",
@@ -81,8 +93,8 @@ function parseFailureDetailReason(detail: string | undefined): string | undefine
 /**
  * Engine refusal code from a manipulate result. Precedence matches the
  * live SDK path: `provenance.failure_kind` (evaluation_provenance) →
- * `failure_detail` JSON `.reason` → top-level `reason` (often the
- * wrapper "r_manipulate rejected by server").
+ * known top-level `reason` (including returned refusal codes) → legacy
+ * `failure_detail` JSON `.reason`, retained only as a prose fallback.
  */
 export function refusalCodeFromActResult(result: {
 	reason?: string;
@@ -91,6 +103,7 @@ export function refusalCodeFromActResult(result: {
 }): string | undefined {
 	const kind = result.provenance?.failure_kind;
 	if (typeof kind === "string" && kind !== "") return kind;
+	if (result.reason && Object.hasOwn(REFUSAL_PROSE, result.reason)) return result.reason;
 	const fromDetail =
 		parseFailureDetailReason(result.provenance?.failure_detail) ??
 		parseFailureDetailReason(result.failure_detail);

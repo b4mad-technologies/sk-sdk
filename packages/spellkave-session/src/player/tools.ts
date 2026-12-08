@@ -3,6 +3,7 @@ import {
 	composeFactoredManipulationAttempt,
 	type EntityRef,
 	ReducerPreDispatchError,
+	parseReducerRefusal,
 	type SpellkaveSession,
 	travelSessionForActor,
 } from "@spellkave/sdk";
@@ -1508,7 +1509,18 @@ const moveToolDef = defineTool<SpellkaveToolContext, typeof MOVE_PARAMS, unknown
 	contract: SPELLKAVE_MOVE_TOOL,
 	schema: MOVE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof MOVE_PARAMS>) => {
-		context = await steeringContext(context, params);
+		try {
+			context = await steeringContext(context, params);
+		} catch (error) {
+			const refusal = parseReducerRefusal(error);
+			if (refusal === undefined) throw error;
+			return toolResult({
+				status: "rejected" as const,
+				refusal_code: refusal.code,
+				reason: refusal.message,
+				retryable: refusal.retryable,
+			});
+		}
 		const edgeGiven = params.edge_id !== undefined;
 		const sceneGiven = params.rev !== undefined || params.handle !== undefined;
 		if (edgeGiven && sceneGiven) {
@@ -2272,14 +2284,26 @@ function hasOpenPrompt(context: {
  * happens when a prompt is already open, when the caller omits the field, or
  * when the host wired no cache-update subscription; the result says which.
  */
-const manipulationContextToolDef = defineTool({
+// Infer the success and refusal result union before binding the registry generic.
+const manipulationContextExecution = {
 	contract: SPELLKAVE_MANIPULATION_CONTEXT_TOOL,
 	schema: MANIPULATION_CONTEXT_PARAMS,
 	run: async (
 		context: SpellkaveToolContext,
 		params: Static<typeof MANIPULATION_CONTEXT_PARAMS>,
 	) => {
-		context = await steeringContext(context, params);
+		try {
+			context = await steeringContext(context, params);
+		} catch (error) {
+			const refusal = parseReducerRefusal(error);
+			if (refusal === undefined) throw error;
+			return toolResult({
+				status: "rejected" as const,
+				refusal_code: refusal.code,
+				reason: refusal.message,
+				retryable: refusal.retryable,
+			});
+		}
 		const { actorId } = requireActorId(context);
 		const read = () => {
 			const registry = readManipulationContext(currentDb(context), actorId);
@@ -2345,7 +2369,12 @@ const manipulationContextToolDef = defineTool({
 			},
 		});
 	},
-});
+};
+const manipulationContextToolDef = defineTool<
+	SpellkaveToolContext,
+	typeof MANIPULATION_CONTEXT_PARAMS,
+	Awaited<ReturnType<typeof manipulationContextExecution.run>>["details"]
+>(manipulationContextExecution);
 
 /**
  * ADR-0141 sensing discovery is a factual read: visible place/niches, the
@@ -3170,11 +3199,22 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 	},
 });
 
-const senseToolDef = defineTool({
+const senseExecution = {
 	contract: SPELLKAVE_SENSE_TOOL,
 	schema: SENSE_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof SENSE_PARAMS>) => {
-		context = await steeringContext(context, params);
+		try {
+			context = await steeringContext(context, params);
+		} catch (error) {
+			const refusal = parseReducerRefusal(error);
+			if (refusal === undefined) throw error;
+			return toolResult({
+				status: "rejected" as const,
+				refusal_code: refusal.code,
+				reason: refusal.message,
+				retryable: refusal.retryable,
+			});
+		}
 		const { act, actorId } = requireActorId(context);
 		const sense = dispatchAct(
 			currentActorClient(act)?.sense,
@@ -3204,7 +3244,12 @@ const senseToolDef = defineTool({
 			...consequences,
 		});
 	},
-});
+};
+const senseToolDef = defineTool<
+	SpellkaveToolContext,
+	typeof SENSE_PARAMS,
+	Awaited<ReturnType<typeof senseExecution.run>>["details"]
+>(senseExecution);
 
 const sessionOpenToolDef = defineTool({
 	contract: SPELLKAVE_SESSION_OPEN_TOOL,
@@ -3341,7 +3386,18 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 	contract: SPELLKAVE_MANIPULATE_TOOL,
 	schema: MANIPULATE_PARAMS,
 	run: async (context, params) => {
-		context = await steeringContext(context, params);
+		try {
+			context = await steeringContext(context, params);
+		} catch (error) {
+			const refusal = parseReducerRefusal(error);
+			if (refusal === undefined) throw error;
+			return toolResult({
+				status: "rejected" as const,
+				refusal_code: refusal.code,
+				reason: refusal.message,
+				retryable: refusal.retryable,
+			});
+		}
 		params = { ...params, target_ref: carriedItemTarget(params.target_ref) };
 		const { act, actorId } = requireActorId(context);
 		// ADR-0139 migration path: when the caller has a complete factored
@@ -4609,6 +4665,21 @@ export function createOrientTool(
 	return bindPlayerTool(orientToolDef, context, capabilities, validateArguments);
 }
 
+async function controlAttempt(call: () => Promise<unknown>) {
+	try {
+		await call();
+	} catch (error) {
+		const refusal = parseReducerRefusal(error);
+		if (refusal === undefined) throw error;
+		return {
+			status: "rejected" as const,
+			refusal_code: refusal.code,
+			reason: refusal.message,
+			retryable: refusal.retryable,
+		};
+	}
+}
+
 function primaryActor(context: SpellkaveToolContext): bigint {
 	const db = currentDb(context);
 	const { actorId } = requireActorId(context);
@@ -4624,43 +4695,56 @@ function primaryActor(context: SpellkaveToolContext): bigint {
 	if (row === undefined) throw new Error("consent requires this connection's primary actor");
 	return BigInt(row.actor_id);
 }
-const offerControlToolDef = defineTool({
+const offerControlExecution = {
 	contract: SPELLKAVE_OFFER_CONTROL_TOOL,
 	schema: OFFER_CONTROL_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof OFFER_CONTROL_PARAMS>) => {
 		if (!context.controlReducers) throw new Error("consent transport is not configured");
-		await context.controlReducers.rOfferControl({
+		const refusal = await controlAttempt(() => context.controlReducers!.rOfferControl({
 			actorId: primaryActor(context),
 			identityHex: params.identity,
-		});
+		}));
+		if (refusal !== undefined) return toolResult(refusal);
 		return toolResult({ status: "offered", identity: params.identity });
 	},
-});
-const withdrawControlToolDef = defineTool({
+};
+const offerControlToolDef = defineTool<
+	SpellkaveToolContext,
+	typeof OFFER_CONTROL_PARAMS,
+	Awaited<ReturnType<typeof offerControlExecution.run>>["details"]
+>(offerControlExecution);
+const withdrawControlExecution = {
 	contract: SPELLKAVE_WITHDRAW_CONTROL_TOOL,
 	schema: WITHDRAW_CONTROL_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof WITHDRAW_CONTROL_PARAMS>) => {
 		if (!context.controlReducers) throw new Error("consent transport is not configured");
-		await context.controlReducers.rWithdrawControl({
+		const refusal = await controlAttempt(() => context.controlReducers!.rWithdrawControl({
 			actorId: primaryActor(context),
 			identityHex: params.identity,
-		});
+		}));
+		if (refusal !== undefined) return toolResult(refusal);
 		return toolResult({ status: "withdrawn", identity: params.identity });
 	},
-});
-const takeNpcControlToolDef = defineTool({
+};
+const withdrawControlToolDef = defineTool<
+	SpellkaveToolContext,
+	typeof WITHDRAW_CONTROL_PARAMS,
+	Awaited<ReturnType<typeof withdrawControlExecution.run>>["details"]
+>(withdrawControlExecution);
+const takeNpcControlExecution = {
 	contract: SPELLKAVE_TAKE_NPC_CONTROL_TOOL,
 	schema: TAKE_NPC_CONTROL_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof TAKE_NPC_CONTROL_PARAMS>) => {
 		if (!context.controlReducers) throw new Error("NPC control transport is not configured");
-		await context.controlReducers.rTakeNpcControl({
+		const refusal = await controlAttempt(() => context.controlReducers!.rTakeNpcControl({
 			actorId: BigInt(params.actor_id),
 			presenceActorId: BigInt(params.presence_actor_id),
 			expectedGeneration: BigInt(params.expected_generation),
 			worldInstanceId: params.world_instance_id,
 			requestId: params.request_id,
 			reason: params.reason,
-		});
+		}));
+		if (refusal !== undefined) return toolResult(refusal);
 		return toolResult({
 			status: "held",
 			request_id: params.request_id,
@@ -4670,19 +4754,25 @@ const takeNpcControlToolDef = defineTool({
 				) ?? null,
 		});
 	},
-});
-const returnNpcControlToolDef = defineTool({
+};
+const takeNpcControlToolDef = defineTool<
+	SpellkaveToolContext,
+	typeof TAKE_NPC_CONTROL_PARAMS,
+	Awaited<ReturnType<typeof takeNpcControlExecution.run>>["details"]
+>(takeNpcControlExecution);
+const returnNpcControlExecution = {
 	contract: SPELLKAVE_RETURN_NPC_CONTROL_TOOL,
 	schema: RETURN_NPC_CONTROL_PARAMS,
 	run: async (context: SpellkaveToolContext, params: Static<typeof RETURN_NPC_CONTROL_PARAMS>) => {
 		if (!context.controlReducers) throw new Error("NPC control transport is not configured");
-		await context.controlReducers.rReturnNpcControl({
+		const refusal = await controlAttempt(() => context.controlReducers!.rReturnNpcControl({
 			actorId: BigInt(params.actor_id),
 			expectedGeneration: BigInt(params.expected_generation),
 			worldInstanceId: params.world_instance_id,
 			requestId: params.request_id,
 			reason: params.reason,
-		});
+		}));
+		if (refusal !== undefined) return toolResult(refusal);
 		return toolResult({
 			status: "returned",
 			request_id: params.request_id,
@@ -4692,7 +4782,12 @@ const returnNpcControlToolDef = defineTool({
 				) ?? null,
 		});
 	},
-});
+};
+const returnNpcControlToolDef = defineTool<
+	SpellkaveToolContext,
+	typeof RETURN_NPC_CONTROL_PARAMS,
+	Awaited<ReturnType<typeof returnNpcControlExecution.run>>["details"]
+>(returnNpcControlExecution);
 
 export const spellkaveToolDefinitions = [
 	// Exported (not just module-private) so a docs generator can walk the FULL

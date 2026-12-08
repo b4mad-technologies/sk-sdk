@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_return_npc_control",
 	"label": "Return NPC Control",
-	"description": "Surrender your recorded NPC hold using the observed generation. The recorded holder may return even after losing steering authority.",
+	"description": "Surrender your recorded NPC hold using the observed generation. The recorded holder may return even after losing steering authority. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
 	"parameters": {
 		"type": "object",
 		"required": [

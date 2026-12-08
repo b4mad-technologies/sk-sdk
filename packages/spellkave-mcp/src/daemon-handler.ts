@@ -1,3 +1,4 @@
+import { parseReducerRefusal } from "@spellkave/sdk";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { WorldActorCausalContext } from "@spellkave/agent-observability";
 import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/session/node";
@@ -326,6 +327,22 @@ export function createSessionToolHandler(
 		}
 
 		if (!response.ok) {
+			const refusal = parseReducerRefusal(new Error(response.error.message));
+			if (refusal !== undefined) {
+				const details = {
+					status: "rejected",
+					refusal_code: refusal.code,
+					reason: refusal.message,
+					retryable: refusal.retryable,
+				};
+				return withNotices(
+					withWorldEvents(
+						{ content: [{ type: "text", text: JSON.stringify(details) }], structuredContent: details },
+						response.pushes,
+					),
+					response.notices,
+				);
+			}
 			// A tool_error frame carries `pushes` too (protocol.ts) — relay them,
 			// a rejected act must not eat the world events that arrived meanwhile.
 			return withNotices(
