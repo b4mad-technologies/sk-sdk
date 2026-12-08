@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SenderError, UnknownCallResultError } from "spacetimedb";
 import type { SpellkaveSession, SnapshotDb } from "../connection";
 import { parseReducerRefusal, reducerRejection, ReducerRefusalError, rethrowReducerRefusal } from "../provenance";
@@ -62,7 +62,13 @@ const wrappers = [
 ] as const;
 
 it.each(wrappers)("%s preserves the refusal code and readable reason", async (_name, run) => {
-	expect(await run()).toMatchObject({ status: "rejected", refusal_code: envelope.code, reason: envelope.message, retryable: true });
+	// Keep the observation deadline fixed while the immediate rejection settles.
+	vi.useFakeTimers();
+	try {
+		expect(await run()).toMatchObject({ status: "rejected", refusal_code: envelope.code, reason: envelope.message, retryable: true });
+	} finally {
+		vi.useRealTimers();
+	}
 });
 
 const tickCalls = [
