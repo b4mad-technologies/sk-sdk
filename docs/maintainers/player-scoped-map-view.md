@@ -4,6 +4,18 @@ Status: **implemented**. Package: `@spellkave/session/player` (+ one new
 `@spellkave/sdk` reader). Related: `spellkave_map_graph` (AUTHOR mode,
 `authoring-verbs.ts`), the world API.
 
+> **2026-12-08 scope/art ruling.** The actorless session map export now returns
+> `publisher-full` only when the authenticated SDK session's `readsAsPublisher`
+> is true; it reads the private map tables through publisher HTTP SQL. Everyone
+> else receives exactly their server-delivered views as `caller-scoped`, without
+> an additional actor knowledge filter. Asset admission requires the exact
+> normalized module/path referenced by a visible `map_layer`; guessed installed
+> art is denied. An admitted layer may be displayed whole. Satellite archives
+> and their style advertisement are publisher-only. These rules supersede this
+> document's older unrestricted-art policy for the OSM/tiles migration.
+> The session projector is preparatory: existing gateway HTTP routes have not
+> switched to it yet. See [the session export contract](./session-map-export.md).
+
 > **Placement note.** This design was originally briefed to land under
 > `packages/spellkave-srd-cc/ledger/designs/`. That directory is **frozen for
 > new entries** (`packages/spellkave-srd-cc/ledger/CLAUDE.md`'s directory map,

@@ -1,3 +1,4 @@
+import { readMapGeometry } from "./map-geometry";
 import {
 	asEntityRef,
 	composeFactoredManipulationAttempt,
@@ -48,14 +49,12 @@ import {
 	readInterventionWindowsForActor,
 	readInventoryProjection,
 	readManipulationContext,
-	readMapLayers,
 	readObserverKnowledge,
 	readObserverPlaceKnowledge,
 	readObserverTraceKnowledge,
 	readParticipantSessionDetail,
 	readParticipantSessionStatus,
 	readParticipantSessionSummaries,
-	readPlaceTopology,
 	readReactionOptionsForActor,
 	readRecentEvents,
 	readSelfCapabilities,
@@ -3634,11 +3633,10 @@ const mapToolDef = defineTool<
 		} = await import("@spellkave/world-map/svg");
 		const { actorId } = requireActorId(context);
 		const db = currentDb(context);
-		const topology = readPlaceTopology(db);
+		const { map_layers: mapLayerRows, ...topology } = readMapGeometry(db);
 		// Module-side fog-of-war (sk-adr8.7): topology/map_layers already carry
 		// only the caller's admitted rows. Session-grid composition and
 		// notable_anchor_nodes still compose on the client.
-		const mapLayerRows = readMapLayers(db);
 		// sk-e7n: session-roster-scoped occupants — see sessionRosterOccupants's
 		// own doc comment for the epistemic framing (operator decision, NOTES).
 		const { sessionOpen, occupants: sessionRoster } = sessionRosterOccupants(db, actorId);

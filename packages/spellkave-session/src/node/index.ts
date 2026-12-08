@@ -112,3 +112,5 @@ export {
 export { LOCAL_CREDENTIAL_LEASE_MS, localCredentialLeaseDeadline, validateLocalCredential } from "./local-credential.ts";
 
 export { attachLocalSessionDaemon } from "./local-client.ts";
+
+export { projectMapInWorker } from "./map-project.ts";

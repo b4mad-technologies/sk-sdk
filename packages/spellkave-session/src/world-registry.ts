@@ -1,4 +1,6 @@
 import type { ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
+import { createMapProjector, MapUnavailableError, type MapExportRequest, type MapExportReply, type MapProjectorOptions } from "./map-projector";
+import { MAP_READER_MANIFEST } from "./map-rows";
 import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import { canonicalizeBinding, webCryptoSha256Hex } from "./binding";
 import { SessionClosedError } from "./session-errors";
@@ -43,6 +45,8 @@ export interface WorldLease {
 	readonly generation: number;
 	readonly expiresAt: number;
 	revision(): number;
+	/** Actorless map read, outside the mutation lane. Registry must have a yielding projection port. */
+	mapExport(request?: MapExportRequest): Promise<MapExportReply>;
 	/** Synchronous projection of live caller-scoped rows; rejects after release, expiry or disconnect. */
 	read<T>(project: (snapshot: SnapshotDb) => T): T;
 	/** Serializes writes for the authenticated identity/world, using this exact credential.
@@ -72,6 +76,7 @@ interface Entry {
 	hydrating: Promise<void>;
 	removed: boolean;
 	openingSettled: boolean;
+	mapProjector?: ReturnType<typeof createMapProjector>;
 }
 
 export interface WorldRegistryOptions {
@@ -87,6 +92,8 @@ export interface WorldRegistryOptions {
 	now?: () => number;
 	/** Injected world handshake; production always uses the session-owned factory. */
 	open?: typeof openWorldBinding;
+	/** Opt in to actorless map reads; Node hosts supply projectMapInWorker. */
+	map?: MapProjectorOptions;
 }
 
 /** In-process registry. Authentication comes from the handshake, never from a JWT subject.
@@ -248,6 +255,20 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 				revision() {
 					check();
 					return world.revision();
+				},
+				async mapExport(request) {
+					check();
+					if (!options.map || !MAP_READER_MANIFEST.requiredTables.every((table) => owned.readers.has(table)))
+						throw new MapUnavailableError();
+					owned.mapProjector ??= createMapProjector(world,
+						{ ...requestedTarget, token }, options.map);
+					owned.refs++;
+					clearTimeout(owned.timer);
+					try {
+						const result = await owned.mapProjector.mapExport(request);
+						check();
+						return result;
+					} finally { owned.refs--; idle(owned); }
 				},
 				read(project) {
 					check();
