@@ -1,16 +1,17 @@
 // A world author keeps a world in step with a manifest file: `sk diff -k`
 // shows what the world would change, `sk apply -k` sends it. These tests
-// check exit codes, what gets sent, and refusals, against a fake world that
-// behaves like the server's applyset memory; no node. Most cases are also
-// scenarios in behaviour/applyset/ on real leased worlds; each marker says
+// check exit codes, outgoing calls and supplied refusal envelopes; no node.
+// Memory snapshots are independent inputs, never effects of a fake reducer.
+// Most cases are also scenarios in behaviour/applyset/ on real leased worlds; each marker says
 // which, and those cases go once CI runs that suite. Decided in ADR-0145.
 import * as childProcess from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ApplyBundleCall, AuthorTarget, ManifestExportRow } from "@spellkave/tool-authoring";
-import type { ApplysetExtentScope, ApplysetMemory } from "@spellkave/world-author/tooling";
+import type { ApplyBundleCall, ApplysetPort, AuthorTarget, ManifestExportRow } from "@spellkave/tool-authoring";
+import { applysetRootInfo, classifyAndBuildDelta, type ApplysetExtentScope, type ApplysetMemory } from "@spellkave/world-author/tooling";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { catalogueRefusal } from "@spellkave/sdk/testing";
 import { finishApplysetVerb, unifiedDiff } from "../applyset-verbs.ts";
 import { type ConnectLive, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import { createRecordIo } from "../output.ts";
@@ -50,7 +51,9 @@ function root(rows: string, includes: string[]): string {
 
 const DIFFERENCES = 3;
 
-/** The server's applyset memory and checks, in memory. */
+type ApplyBundleResult = Awaited<ReturnType<ApplysetPort["applyBundle"]>>;
+
+/** A supplied read snapshot and fixed dispatch verdict; no admission or memory updates. */
 function fakeWorld(
 	options: {
 		exportRows?: Record<string, unknown[]>;
@@ -63,6 +66,7 @@ function fakeWorld(
 			rows: Array<{ table: string; key: string }>;
 		};
 		cannotLook?: boolean;
+		result?: ApplyBundleResult;
 	} = {},
 ) {
 	let memory: ApplysetMemory | null = null;
@@ -92,7 +96,7 @@ function fakeWorld(
 							},
 						],
 					});
-		if (rows === undefined) throw new Error("MF-EXPORT-011: over the bound");
+		if (rows === undefined) throw new Error(JSON.stringify(catalogueRefusal("MF-EXPORT-011")));
 		return {
 			bundleId,
 			status: "complete",
@@ -127,31 +131,7 @@ function fakeWorld(
 					: {}),
 			applyBundle: async (call) => {
 				calls.push(call);
-				const current = memory?.generation ?? 0;
-				if (call.expectedGeneration !== current) {
-					return {
-						ok: false,
-						detail: `{"code":"MF-APPLY-030","message":"stale applyset generation","details":{"expected_generation":${call.expectedGeneration},"current_generation":${current}}}`,
-					};
-				}
-				if (memory !== null && memory.root_path !== call.rootPath && !call.force) {
-					return {
-						ok: false,
-						detail: `{"code":"MF-APPLY-031","message":"applyset name belongs to another root path; pass force to take it over"}`,
-					};
-				}
-				const parts = new Map((memory?.parts ?? []).map((p) => [p.path, p.entries]));
-				for (const part of JSON.parse(call.partsJson) as ApplysetMemory["parts"]) {
-					if (part.entries.length === 0) parts.delete(part.path);
-					else parts.set(part.path, part.entries);
-				}
-				memory = {
-					root_path: call.rootPath,
-					generation: current + 1,
-					base_state: "known",
-					parts: [...parts].map(([path, entries]) => ({ path, entries })),
-				};
-				return { ok: true };
+				return options.result ?? { ok: true as const };
 			},
 			rootPathFor: (file) => `fx/${file.slice(file.lastIndexOf("/") + 1)}`,
 		},
@@ -162,11 +142,24 @@ function fakeWorld(
 	return {
 		connectLive,
 		calls,
+		setResult: (result: ApplyBundleResult) => { options.result = result; },
 		memory: () => memory,
 		setMemory: (value: ApplysetMemory | null) => {
 			memory = value;
 		},
 	};
+}
+
+/** Canonical client identities/hashes for a chosen input snapshot; generation is fixed input. */
+function memoryFixture(dir: string): ApplysetMemory {
+	const toml = readFileSync(join(dir, "manifest.toml"), "utf8");
+	const files = Object.fromEntries(applysetRootInfo(toml).includes.map((path) =>
+		[path, readFileSync(join(dir, path), "utf8")]));
+	const { parts } = classifyAndBuildDelta({
+		root: { path: "manifest.toml", toml }, root_path: "fx/manifest.toml", files,
+		memory: null, prune: false, live: [], not_exported: [], live_places: [], places_read: false,
+	});
+	return { root_path: "fx/manifest.toml", generation: 1, base_state: "known", parts };
 }
 
 type Records = Array<Record<string, unknown>>;
@@ -218,7 +211,7 @@ describe("sk diff -k / sk apply -k", () => {
 		const unread = await sk(fakeWorld(), ["diff", "-k", dir]);
 		expect(unread.result.not_checked).toEqual(
 			expect.arrayContaining([
-				expect.objectContaining({ reason: "MF-EXPORT-011: over the bound" }),
+				expect.objectContaining({ reason: JSON.stringify(catalogueRefusal("MF-EXPORT-011")) }),
 			]),
 		);
 		expect((await sk(world, ["diff", "-k", dir])).result.counts).toMatchObject({ adopt: 1 });
@@ -280,7 +273,7 @@ describe("sk diff -k / sk apply -k", () => {
 	});
 
 	// open: covered by keep-in-step.feature "Put my files into a world for the first time"; delete once CI runs the @live suite (sk-jay0.7.229.28)
-	it("diff exits 3 on differences, apply sends them, diff then exits 0", async () => {
+	it("maps empty and aligned memory inputs to different CLI exit codes and sends the planned rows", async () => {
 		const world = fakeWorld();
 		const first = await sk(world, ["diff", "-k", dir]);
 		expect(first.code).toBe(DIFFERENCES);
@@ -298,6 +291,7 @@ describe("sk diff -k / sk apply -k", () => {
 		expect(world.calls).toHaveLength(1);
 		expect(world.calls[0]).toMatchObject({ applyset: "demo", rootPath: "fx/manifest.toml" });
 
+		world.setMemory(memoryFixture(dir));
 		const second = await sk(world, ["diff", "-k", dir]);
 		expect(second.code).toBe(EXIT_OK);
 		expect(second.result).toMatchObject({ differences: false, generation: 1 });
@@ -307,6 +301,7 @@ describe("sk diff -k / sk apply -k", () => {
 	it("treats comment-only changes as no difference and sends nothing", async () => {
 		const world = fakeWorld();
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), `# a note\n\n${def("demo/b", "b")}`);
 		expect((await sk(world, ["diff", "-k", dir])).code).toBe(EXIT_OK);
 		const idle = await sk(world, ["apply", "-k", dir]);
@@ -319,6 +314,7 @@ describe("sk diff -k / sk apply -k", () => {
 	it("sends one changed row and reports it configured", async () => {
 		const world = fakeWorld();
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), def("demo/b", "a new description"));
 		const diff = await sk(world, ["diff", "-k", dir]);
 		expect(diff.code).toBe(DIFFERENCES);
@@ -335,6 +331,7 @@ describe("sk diff -k / sk apply -k", () => {
 	it("a move-only change exits 3 and applies as an empty delta with both parts", async () => {
 		const world = fakeWorld();
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), "");
 		writeFileSync(join(dir, "c.toml"), `${def("demo/c", "c")}${def("demo/b", "b")}`);
 		const diff = await sk(world, ["diff", "-k", dir]);
@@ -357,13 +354,13 @@ describe("sk diff -k / sk apply -k", () => {
 			"b.toml",
 			"c.toml",
 		]);
-		expect((await sk(world, ["diff", "-k", dir])).code).toBe(EXIT_OK);
 	});
 
-	// keep(K2): the server marks a base unknown only after a mid-apply abort, which the outside cannot provoke
+	// keep(K2): an explicit unknown-base snapshot exercises the client warning and prune guard
 	it("warns about an unknown base and refuses --prune on it", async () => {
 		const world = fakeWorld();
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		world.setMemory({ ...(world.memory() as ApplysetMemory), base_state: "unknown" });
 		const diff = await sk(world, ["diff", "-k", dir]);
 		expect((diff.result.warnings as Array<{ code: string }>).map((w) => w.code)).toContain(
@@ -379,6 +376,7 @@ describe("sk diff -k / sk apply -k", () => {
 	it("keeps prune candidates without --prune and retracts them with it", async () => {
 		const world = fakeWorld();
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "manifest.toml"), root(def("demo/a", "a"), ["b.toml"]));
 		const kept = await sk(world, ["apply", "-k", dir]);
 		expect(kept.code).toBe(EXIT_OK);
@@ -392,7 +390,6 @@ describe("sk diff -k / sk apply -k", () => {
 			{ result: "pruned", kind: "entity_definitions", key: "demo/c", part: "c.toml" },
 		]);
 		expect(world.calls[1]?.deltaToml).toContain("[[retractions]]");
-		expect((await sk(world, ["diff", "-k", dir])).code).toBe(EXIT_OK);
 	});
 
 	// open: covered by prune.feature "an item cannot leave its container while the item stays"; delete once CI runs the @live suite (sk-jay0.7.229.28)
@@ -404,6 +401,7 @@ describe("sk diff -k / sk apply -k", () => {
 		);
 		writeFileSync(join(dir, "items.toml"), containment("demo/chest", "demo/torch"));
 		expect((await sk(world, ["apply", "-k", dir])).code).toBe(EXIT_OK);
+		world.setMemory(memoryFixture(dir));
 		expect(world.calls).toHaveLength(1);
 		writeFileSync(join(dir, "items.toml"), "");
 		const refused = await sk(world, ["apply", "-k", dir, "--prune"]);
@@ -424,6 +422,7 @@ describe("sk diff -k / sk apply -k", () => {
 		const world = fakeWorld();
 		writeFileSync(join(dir, "c.toml"), `${def("demo/c", "c")}${tag("demo/c", "demo.lamp")}`);
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "c.toml"), def("demo/c", "c"));
 		const refused = await sk(world, ["apply", "-k", dir, "--prune"]);
 		expect(refused.code).toBe(EXIT_IN_WORLD);
@@ -433,51 +432,37 @@ describe("sk diff -k / sk apply -k", () => {
 		expect(world.calls).toHaveLength(1);
 	});
 
-	// keep(K2): the race needs another writer between this apply's read and its send, injected into the port
-	it("loses a concurrent apply with MF-APPLY-030 naming both generations", async () => {
-		const world = fakeWorld();
-		await sk(world, ["apply", "-k", dir]);
+	// keep(K2): supplied rejection details prove CLI propagation, without simulating another writer.
+	it("reports a supplied generation refusal and keeps both generation diagnostics", async () => {
+		const world = fakeWorld({ result: { ok: false, detail: JSON.stringify(catalogueRefusal(
+			"MF-APPLY-030", { expected_generation: 1, current_generation: 2 },
+		)) } });
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), def("demo/b", "mine"));
-		const memory = world.memory() as ApplysetMemory;
-		// Another writer applied after this apply read generation 1.
-		const realRead = world.connectLive;
-		const stale: ConnectLive = async (resolved) => {
-			const live = await realRead(resolved);
-			const port = live.applyset;
-			if (port === undefined) throw new Error("fake world has an applyset port");
-			return {
-				...live,
-				applyset: {
-					...port,
-					readApplyset: async (name) => {
-						const read = await port.readApplyset(name);
-						world.setMemory({ ...memory, generation: 2 });
-						return read;
-					},
-				},
-			};
-		};
-		const io = collect();
-		const code = await runCli(["--format", "jsonl", "apply", "-k", dir], io.io, stale);
-		expect(code).toBe(EXIT_IN_WORLD);
-		const result = JSON.parse(io.out.at(-1) as string) as Record<string, unknown>;
-		expect(result).toMatchObject({ ok: false, code: "MF-APPLY-030" });
-		expect(String(result.error)).toContain('"expected_generation":1');
-		expect(String(result.error)).toContain('"current_generation":2');
+		const refused = await sk(world, ["apply", "-k", dir]);
+		expect(refused.code).toBe(EXIT_IN_WORLD);
+		expect(refused.result).toMatchObject({ ok: false, code: "MF-APPLY-030" });
+		expect(String(refused.result.error)).toContain('"expected_generation":1');
+		expect(String(refused.result.error)).toContain('"current_generation":2');
+		expect(world.calls).toHaveLength(1);
+		expect(world.calls[0]?.expectedGeneration).toBe(1);
 	});
 
 	// open: covered by ownership.feature "a copy of the folder is refused until I force it"; delete once CI runs the @live suite (sk-jay0.7.229.28)
-	it("refuses another root path without --force and takes the name over with it", async () => {
+	it("preserves a supplied root refusal and forwards an explicit force decision", async () => {
 		const world = fakeWorld();
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		world.setMemory({
 			...(world.memory() as ApplysetMemory),
 			root_path: "elsewhere/manifest.toml",
 		});
 		writeFileSync(join(dir, "b.toml"), def("demo/b", "moved root"));
+		world.setResult({ ok: false, detail: JSON.stringify(catalogueRefusal("MF-APPLY-031")) });
 		const refused = await sk(world, ["apply", "-k", dir]);
 		expect(refused.code).toBe(EXIT_IN_WORLD);
 		expect(refused.result).toMatchObject({ code: "MF-APPLY-031" });
+		world.setResult({ ok: true });
 		const forced = await sk(world, ["apply", "-k", dir, "--force"]);
 		expect(forced.code).toBe(EXIT_OK);
 		expect(world.calls.at(-1)?.force).toBe(true);
@@ -528,6 +513,7 @@ describe("sk diff -k / sk apply -k", () => {
 			},
 		});
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "b.toml"), def("demo/b", "edited"));
 		let liveDir = "";
 		let fileDir = "";
@@ -573,12 +559,7 @@ describe("sk diff -k / sk apply -k", () => {
 				...live,
 				exportManifest: async () => {
 					throw new Error(
-						JSON.stringify({
-							code: "AUTH-DIRECT-001",
-							message: "manifest export requires the module publisher",
-							retryable: false,
-							details: {},
-						}),
+						JSON.stringify(catalogueRefusal("AUTH-DIRECT-001")),
 					);
 				},
 			};
@@ -610,6 +591,7 @@ describe("sk diff -k / sk apply -k", () => {
 			root(`${entity("demo/chest")}${entity("demo/torch")}`, []),
 		);
 		await sk(world, ["apply", "-k", dir]);
+		world.setMemory(memoryFixture(dir));
 		writeFileSync(join(dir, "manifest.toml"), root(entity("demo/chest"), []));
 		const refused = await sk(world, ["apply", "-k", dir, "--prune"]);
 		expect(refused.code).toBe(EXIT_IN_WORLD);

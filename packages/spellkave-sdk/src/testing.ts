@@ -1,3 +1,5 @@
+import manifestCodes from "@spellkave/bindings/manifest-diagnostic-codes.json" with { type: "json" };
+import refusalCodes from "@spellkave/bindings/refusal-codes.json" with { type: "json" };
 import { SenderError } from "spacetimedb";
 import type { BindingRows } from "./binding_rows";
 import { snapshotDbFromFixture, type SnapshotDb } from "./snapshot";
@@ -26,4 +28,24 @@ export function refusalError(
 		retryable: options.retryable ?? false,
 		details: options.details ?? null,
 	}));
+}
+
+/**
+ * A fixed refusal fixture from the installed bindings' published catalogues.
+ * MF diagnostics use their active catalogue description; world/control codes
+ * have no descriptions in their catalogue, so their code is also the message.
+ * Unknown or retired codes throw instead of preserving obsolete test fixtures.
+ */
+export function catalogueRefusal(code: string, details: unknown = null): {
+	code: string;
+	message: string;
+	retryable: false;
+	details: unknown;
+} {
+	const manifest = (manifestCodes as Record<string, { status: string; description: string }>)[code];
+	const worldOrControl = [...refusalCodes.world, ...refusalCodes.control].includes(code);
+	if (manifest?.status !== "active" && !worldOrControl) {
+		throw new Error(`Unknown or retired published refusal code: ${code}`);
+	}
+	return { code, message: manifest?.description ?? code, retryable: false, details };
 }
