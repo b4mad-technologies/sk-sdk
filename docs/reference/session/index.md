@@ -14,10 +14,12 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`AuthenticatedWorldKey`](#export-authenticatedworldkey)
 - [`BINDING_HASH_LENGTH`](#export-binding_hash_length)
 - [`CanonicalBinding`](#export-canonicalbinding)
+- [`HeldWorldSeat`](#export-heldworldseat)
 - [`LiveSession`](#export-livesession)
 - [`OpenSessionDeps`](#export-opensessiondeps)
 - [`OpenSessionTimeoutError`](#export-opensessiontimeouterror)
 - [`PLAY_CONNECT_PHASE_TIMEOUT_MS`](#export-play_connect_phase_timeout_ms)
+- [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
 - [`SessionBinding`](#export-sessionbinding)
 - [`SessionClosedError`](#export-sessionclosederror)
@@ -25,6 +27,12 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`Sha256Hex`](#export-sha256hex)
 - [`WorldBinding`](#export-worldbinding)
 - [`WorldBindingDeps`](#export-worldbindingdeps)
+- [`WorldBindingRegistry`](#export-worldbindingregistry)
+- [`WorldCredential`](#export-worldcredential)
+- [`WorldLease`](#export-worldlease)
+- [`WorldMutationCapacityError`](#export-worldmutationcapacityerror)
+- [`WorldRegistryCapacityError`](#export-worldregistrycapacityerror)
+- [`WorldRegistryOptions`](#export-worldregistryoptions)
 - [`WorldTarget`](#export-worldtarget)
 - [`actingContextToolDef`](#export-actingcontexttooldef)
 - [`attachActorContext`](#export-attachactorcontext)
@@ -34,6 +42,8 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`canonicalizeBinding`](#export-canonicalizebinding)
 - [`createActingContextSelector`](#export-createactingcontextselector)
 - [`createActingContextTool`](#export-createactingcontexttool)
+- [`createActorlessSeatPorts`](#export-createactorlessseatports)
+- [`createWorldBindingRegistry`](#export-createworldbindingregistry)
 - [`credentialDeadline`](#export-credentialdeadline)
 - [`hashBinding`](#export-hashbinding)
 - [`openSession`](#export-opensession)
@@ -118,6 +128,20 @@ const BINDING_HASH_LENGTH = 12;
 
 ```ts
 type CanonicalBinding = Readonly<SessionBinding>;
+```
+
+<a id="export-heldworldseat"></a>
+
+### `HeldWorldSeat`
+
+[Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+```ts
+interface HeldWorldSeat {
+    seatActorId: string;
+    bodyId: string;
+    boundAtTick: number;
+}
 ```
 
 <a id="export-livesession"></a>
@@ -306,6 +330,16 @@ above the ~10s observed worst case for a caller that wants a bound at all.
 const PLAY_CONNECT_PHASE_TIMEOUT_MS = 30000;
 ```
 
+<a id="export-seat_reader_manifest"></a>
+
+### `SEAT_READER_MANIFEST`
+
+[Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+```ts
+const SEAT_READER_MANIFEST: ReaderManifest;
+```
+
 <a id="export-sessionauthenticationerror"></a>
 
 ### `SessionAuthenticationError`
@@ -422,6 +456,103 @@ interface WorldBindingDeps {
     onReady?: (elapsedMs: number) => void;
     readyTimeoutMs?: number;
     connectFn?: typeof connect;
+}
+```
+
+<a id="export-worldbindingregistry"></a>
+
+### `WorldBindingRegistry`
+
+[Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+```ts
+type WorldBindingRegistry = ReturnType<typeof createWorldBindingRegistry>;
+```
+
+<a id="export-worldcredential"></a>
+
+### `WorldCredential`
+
+[Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+```ts
+interface WorldCredential {
+    /** Explicit bearer resolved by the host; no environment or anonymous fallback. */
+    token: string;
+    /** Required for a bearer without exp; an explicit earlier deadline shortens a JWT lease. */
+    leaseExpiresAt?: number;
+}
+```
+
+<a id="export-worldlease"></a>
+
+### `WorldLease`
+
+[Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+```ts
+interface WorldLease {
+    /** Canonical target and actual identity returned by the world handshake. */
+    readonly binding: AuthenticatedWorldKey;
+    /** Monotonic channel generation within this registry, including reopen after eviction. */
+    readonly generation: number;
+    readonly expiresAt: number;
+    revision(): number;
+    /** Synchronous projection of live caller-scoped rows; rejects after release, expiry or disconnect. */
+    read<T>(project: (snapshot: SnapshotDb) => T): T;
+    /** Serializes writes for the authenticated identity/world, using this exact credential. */
+    mutate<T>(operation: (session: SpellkaveSession) => Promise<T>): Promise<T>;
+    /** Idempotent. Invalidates this lease; other leases and in-flight writes stay pinned. */
+    release(): void;
+}
+```
+
+<a id="export-worldmutationcapacityerror"></a>
+
+### `WorldMutationCapacityError`
+
+[Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+```ts
+class WorldMutationCapacityError extends Error {
+    readonly code = "world_busy";
+    constructor();
+}
+```
+
+<a id="export-worldregistrycapacityerror"></a>
+
+### `WorldRegistryCapacityError`
+
+[Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+```ts
+class WorldRegistryCapacityError extends Error {
+    readonly code = "world_capacity";
+    constructor();
+}
+```
+
+<a id="export-worldregistryoptions"></a>
+
+### `WorldRegistryOptions`
+
+[Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+```ts
+interface WorldRegistryOptions {
+    /** Maximum credential channels, including opening/abandoned transports. Default 64. */
+    maxBindings?: number;
+    /** Running plus queued mutations per authenticated identity/world. Default 32. */
+    maxPendingMutations?: number;
+    /** Evict after the last lease/write releases the channel. Default 60 seconds. */
+    idleMs?: number;
+    /** Caller startup deadline. Late transports close and retain capacity until settled. Default 15 seconds. */
+    openTimeoutMs?: number;
+    /** Injected registry clock; the world factory still owns credential expiry enforcement. */
+    now?: () => number;
+    /** Injected world handshake; production always uses the session-owned factory. */
+    open?: typeof openWorldBinding;
 }
 ```
 
@@ -597,6 +728,64 @@ function createActingContextTool(selector: () => ReturnType<typeof createActingC
         } | undefined;
     };
 }>;
+```
+
+<a id="export-createactorlessseatports"></a>
+
+### `createActorlessSeatPorts`
+
+[Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+Actorless caller-scoped seat operations. No catalog routing, token resolution or actor setup.
+
+```ts
+function createActorlessSeatPorts(registry: WorldBindingRegistry): {
+    snapshot: (target: WorldTarget, credential: WorldCredential) => Promise<{
+        binding: import("./world-binding").AuthenticatedWorldKey;
+        generation: number;
+        revision: number;
+        expiresAt: number;
+        seats: import("@spellkave/sdk").SeatRow[];
+        claims: {
+            seatActorId: string;
+            bodyId: string | import("@spellkave/sdk").EntityId;
+            role: string;
+            boundAtTick: number;
+        }[];
+        heldSeats: {
+            seatActorId: string;
+            bodyId: string | import("@spellkave/sdk").EntityId;
+            boundAtTick: number;
+        }[];
+        currentTick: number | undefined;
+    }>;
+    findSeat(target: WorldTarget, credential: WorldCredential, actorId?: string): Promise<{
+        currentTick?: number | undefined;
+        actorId: string | import("@spellkave/sdk").EntityId;
+        boundAtTick: number;
+        role: string;
+    } | null>;
+    heldSeats(target: WorldTarget, credential: WorldCredential): Promise<HeldWorldSeat[]>;
+    claim(target: WorldTarget, credential: WorldCredential, actorId: string): Promise<void>;
+};
+```
+
+<a id="export-createworldbindingregistry"></a>
+
+### `createWorldBindingRegistry`
+
+[Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+In-process registry. Authentication comes from the handshake, never from a JWT subject.
+Different bearers of one identity keep separate channels so consent seat pins cannot be
+widened. Credential fingerprints only deduplicate pending/existing exact-credential opens;
+authenticated identity/world roots own mutation ordering. No actor context or daemon IPC.
+
+```ts
+function createWorldBindingRegistry(options?: WorldRegistryOptions): {
+    acquire: (target: WorldTarget, credential: WorldCredential, readers?: readonly ReaderManifest[]) => Promise<WorldLease>;
+    close(): void;
+};
 ```
 
 <a id="export-credentialdeadline"></a>
