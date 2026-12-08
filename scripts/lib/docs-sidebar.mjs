@@ -26,6 +26,7 @@ export function documentationSidebars(root, pages, route) {
     collapsed: true,
     items: entries(page, "Entry points").map(({ item }) => item),
   }));
+  if (!packages.length) throw new Error("docs/reference/index.md: reference sidebar package list is empty");
   const groups = [];
   const start = "docs/README.md";
   for (const section of readFileSync(join(root, start), "utf8").matchAll(/^## (.+)$/gm)) {
@@ -42,5 +43,22 @@ export function documentationSidebars(root, pages, route) {
   // become a generated page's default next-page destination.
   const reference = groups.find((group) => group.items.some((item) => item.link === route("docs/reference/index.md")));
   if (!reference) throw new Error(`${start}: missing reference index link`);
+  const counts = new Map();
+  function countLinks(items) {
+    for (const item of items) {
+      if (item.link) {
+        const path = item.link.split(/[?#]/)[0];
+        counts.set(path, (counts.get(path) ?? 0) + 1);
+      }
+      if (item.items) countLinks(item.items);
+    }
+  }
+  countLinks([reference]);
+  const problems = [...pages].filter((file) => file.startsWith("docs/reference/"))
+    .flatMap((file) => {
+      const count = counts.get(route(file)) ?? 0;
+      return count === 1 ? [] : [`${file}: reference sidebar has ${count} entries; expected exactly one`];
+    });
+  if (problems.length) throw new Error(problems.join("\n"));
   return { "/docs/reference/": [reference], "/": groups };
 }
