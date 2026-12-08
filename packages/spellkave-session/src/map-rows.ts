@@ -1,9 +1,10 @@
 import {
-	readMapLayers, readMetadataAttachmentRows, readPlaceTopology, readSubstrateDefinitions,
+	readMetadataAttachmentRows, readSubstrateDefinitions,
 	type ReaderManifest,
 } from "@spellkave/sdk";
 import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import type { WorldOsmInput } from "@spellkave/world-map";
+import { readMapGeometry } from "./player/map-geometry";
 
 type Row = Record<string, unknown>;
 export const MAP_READER_MANIFEST: ReaderManifest = {
@@ -30,10 +31,6 @@ function states(input: Row[]): Pick<WorldOsmInput, "edge_states" | "spatial_envi
 		edge_states: input.filter(edge).map((r) => ({ ...r, edge_id: String(r.place_edge_id ?? ""), edge_key: r.place_edge_key })),
 		spatial_environment_states: input.filter((r) => !edge(r)),
 	};
-}
-/** Shared with the actor/tactical map tool; no roster or knowledge policy here. */
-export function readMapGeometry(db: SnapshotDb) {
-	return { ...readPlaceTopology(db), map_layers: readMapLayers(db) };
 }
 export function readCallerMapRows(db: SnapshotDb): WorldOsmInput {
 	return {

@@ -1,4 +1,4 @@
-import { readMapGeometry } from "../map-rows";
+import { readMapGeometry } from "./map-geometry";
 import {
 	asEntityRef,
 	composeFactoredManipulationAttempt,
