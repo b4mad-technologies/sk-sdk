@@ -1,3 +1,4 @@
+import { refusalError } from "../testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -171,7 +172,7 @@ describe("enqueueAndWaitManifestApply retry snapshot", () => {
 					// Unrelated apply seals between attempt 1 and 2. If the snapshot
 					// were taken once at entry, this digest would be attributed to us.
 					digests.push({ manifestDigest: "unrelated-seal" });
-					throw new Error("MF-APPLY-013: a manifest apply is already draining");
+					throw refusalError("MF-APPLY-013", { message: "MF-APPLY-013: a manifest apply is already draining", retryable: true });
 				}
 				outcomes.push({
 					applyId: "this-call",
@@ -251,7 +252,7 @@ describe("enqueueAndWaitManifestApply tolerateAlreadyApplied", () => {
 			outcomeHandle: handle([]),
 			tolerateAlreadyApplied: true,
 			enqueue: async () => {
-				throw new Error("rejected: MF-APPLY-012 manifest already applied");
+				throw refusalError("MF-APPLY-012", { message: "MF-APPLY-012: manifest already applied" });
 			},
 		});
 		expect(result).toEqual({ ok: true, alreadyApplied: true });
@@ -262,7 +263,7 @@ describe("enqueueAndWaitManifestApply tolerateAlreadyApplied", () => {
 			digestHandle: handle([]),
 			outcomeHandle: handle([]),
 			enqueue: async () => {
-				throw new Error("rejected: MF-APPLY-012 manifest already applied");
+				throw refusalError("MF-APPLY-012", { message: "MF-APPLY-012: manifest already applied" });
 			},
 		});
 		expect(result.ok).toBe(false);
@@ -272,7 +273,7 @@ describe("enqueueAndWaitManifestApply tolerateAlreadyApplied", () => {
 
 describe("applyManifestDeltaOrThrow", () => {
 	it("preserves the original enqueue exception as its cause", async () => {
-		const cause = new Error("MF-APPLY-015: sender lacks frontier.apply_manifest");
+		const cause = refusalError("MF-APPLY-015", { message: "MF-APPLY-015: sender lacks frontier.apply_manifest" });
 		const failure = await applyManifestDeltaOrThrow(
 			{
 				digestHandle: handle([]),
@@ -316,7 +317,7 @@ describe("applyManifestDeltaOrThrow", () => {
 			digestHandle: handle([]),
 			outcomeHandle: handle([]),
 			enqueueDelta: async () => {
-				throw new Error("MF-APPLY-015: sender lacks frontier.apply_manifest");
+				throw refusalError("MF-APPLY-015", { message: "MF-APPLY-015: sender lacks frontier.apply_manifest" });
 			},
 		};
 		await expect(applyManifestDeltaOrThrow(port, '[bundle]\nid = "x"')).rejects.toThrow(
@@ -464,7 +465,7 @@ describe("enqueueManifestApplyObserved", () => {
 			enqueue: async () => {
 				attempts += 1;
 				if (attempts === 1) {
-					throw new Error("MF-APPLY-013: a manifest apply is already draining");
+					throw refusalError("MF-APPLY-013", { message: "MF-APPLY-013: a manifest apply is already draining", retryable: true });
 				}
 				digests.push({ manifestDigest: "seal-after-foreign" });
 			},
@@ -484,7 +485,7 @@ describe("enqueueManifestApplyObserved", () => {
 			outcomeHandle: handle([]),
 			onUpdate: bus.onUpdate,
 			enqueue: async () => {
-				throw new Error("MF-APPLY-015: sender lacks frontier.apply_manifest");
+				throw refusalError("MF-APPLY-015", { message: "MF-APPLY-015: sender lacks frontier.apply_manifest" });
 			},
 		});
 		await expect(ticket.done).rejects.toThrow(/MF-APPLY-015/);

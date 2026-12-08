@@ -572,7 +572,14 @@ describe("sk diff -k / sk apply -k", () => {
 			return {
 				...live,
 				exportManifest: async () => {
-					throw new Error("manifest export requires the module publisher: MF-EXPORT-001");
+					throw new Error(
+						JSON.stringify({
+							code: "AUTH-DIRECT-001",
+							message: "manifest export requires the module publisher",
+							retryable: false,
+							details: {},
+						}),
+					);
 				},
 			};
 		};
@@ -584,7 +591,7 @@ describe("sk diff -k / sk apply -k", () => {
 			world.connectLive,
 		);
 		expect(code).toBe(EXIT_IN_WORLD);
-		expect(io.out.join("\n")).toContain("MF-EXPORT-001");
+		expect(io.out.join("\n")).toContain("AUTH-DIRECT-001");
 	});
 
 	// keep(K2): rows play added to an applyset entity need a played world; applyset-prune.live covers them live

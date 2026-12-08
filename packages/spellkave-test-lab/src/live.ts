@@ -2207,8 +2207,8 @@ async function subscribeMissingTables(
 	if (filtered.length > 0) {
 		throw new Error(
 			`subscribeReaders: table(s) ${filtered.join(", ")} are per-identity server-filtered ` +
-				"(FILTERED_SUBSCRIPTION_TABLES) — hand-subscribing them bypasses the visible_* " +
-				"per-caller view; declare the visible_* table in the reader manifest instead.",
+				"(FILTERED_SUBSCRIPTION_TABLES) — hand-subscribing them bypasses the " +
+				"per-caller view; declare the per-caller table in the reader manifest instead.",
 		);
 	}
 	const missing = [...requested].filter((t) => !activeTables.has(t));
@@ -2742,7 +2742,7 @@ let cachedOwnerToken: string | null | undefined;
 /// sampler use (`resolveSqlToken`). A private table's raw SUBSTRATE
 /// invariant (e.g. "a body swap does not churn the vacated body's knowledge
 /// rows") is not a read-visibility question; it needs the owner's unbounded
-/// god-view, not a per-caller `visible_*` view scoped to the connected
+/// god-view, not a per-caller view scoped to the connected
 /// identity's CURRENT bodies (ADR-0120 postscript: "the unbounded operator
 /// god-view remains available through `just sql`").
 function resolveOwnerToken(): string | null {

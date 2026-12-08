@@ -120,7 +120,7 @@ export function createActorSessionMethods(context: ActorSessionMethodContext) {
 			const rejection = reducerRejection(err);
 			return rejection === undefined
 				? { status: "unobservable", sessionId, reason: String(err) }
-				: { status: "rejected", sessionId, reason: String(err), ...rejection };
+				: { status: "rejected", sessionId, ...rejection, reason: rejection.reason ?? String(err) };
 		}
 	};
 

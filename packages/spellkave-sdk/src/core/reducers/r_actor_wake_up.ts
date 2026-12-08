@@ -20,6 +20,7 @@ export interface ActorWakeUpResult {
 	reason?: string;
 	host_code?: string;
 	refusal_code?: string;
+	retryable?: boolean;
 }
 
 export async function rActorWakeUpWrapper(
@@ -33,6 +34,6 @@ export async function rActorWakeUpWrapper(
 		const rejection = reducerRejection(err);
 		return rejection === undefined
 			? { status: "unobservable", actor_id: actorId, reason: String(err) }
-			: { status: "rejected", actor_id: actorId, reason: String(err), ...rejection };
+			: { status: "rejected", actor_id: actorId, ...rejection, reason: rejection.reason ?? String(err) };
 	}
 }

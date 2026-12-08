@@ -1,3 +1,4 @@
+import { rethrowReducerRefusal } from "@spellkave/sdk";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
 	type GrantArtifact,
@@ -973,7 +974,7 @@ async function defaultConnectLive(resolved: {
 			const tickBefore = Number(
 				[...(db.worldTime?.iter() ?? db.world_time?.iter() ?? [])][0]?.tick ?? 0,
 			);
-			await invokeLiveReducer(session.conn, "rExportManifest", { bundleId });
+			await invokeLiveReducer(session.conn, "rExportManifest", { bundleId }).catch(rethrowReducerRefusal);
 			const deadline = Date.now() + 5_000;
 			while (Date.now() < deadline) {
 				const row = readManifestExport(db, bundleId);

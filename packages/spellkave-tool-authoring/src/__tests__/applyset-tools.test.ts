@@ -535,7 +535,14 @@ place_node_id = ""
 	it("reports a non-publisher export refusal and still classifies rows", async () => {
 		const world = fakeWorld();
 		world.context.exportManifest = async () => {
-			throw new Error("manifest export requires the module publisher: MF-EXPORT-001");
+			throw new Error(
+				JSON.stringify({
+					code: "AUTH-DIRECT-001",
+					message: "manifest export requires the module publisher",
+					retryable: false,
+					details: {},
+				}),
+			);
 		};
 		const files = { "/repo/fx/manifest.toml": root(def("demo/a", "a")) };
 		const report = await tools(world.context, files).diff({ dir: "fx" });

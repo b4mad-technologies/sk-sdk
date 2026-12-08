@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +13,24 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
 const update = args.length === 1 && args[0] === "--update";
 if (!update && args.length) throw new Error("Usage: node scripts/docs-check.mjs [--update]");
+
+// The authoring reference executes tool examples, so use its dedicated generator.
+// This also makes the existing CI docs:check step gate authoring reference drift.
+const authoringReference = spawnSync(process.execPath, [
+  "--import", "tsx", "scripts/generate-authoring-tool-reference.ts",
+  ...(update ? [] : ["--check"]),
+], { cwd: root, stdio: "inherit" });
+if (authoringReference.error) throw authoringReference.error;
+if (authoringReference.status !== 0) process.exit(authoringReference.status ?? 1);
+if (update) {
+  // tool-reference.md is a corpus input. Refresh its digest before rendering
+  // API pages that expose authoringCorpusRevision, so one generation is enough.
+  const corpus = spawnSync(process.execPath, ["scripts/generate-authoring-corpus.ts", "--prepare"], {
+    cwd: root, stdio: "inherit",
+  });
+  if (corpus.error) throw corpus.error;
+  if (corpus.status !== 0) process.exit(corpus.status ?? 1);
+}
 
 const expected = new Map([...referencePages(root), ...contractReferencePages()]);
 const pages = markdownPages(root);

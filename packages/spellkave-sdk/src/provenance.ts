@@ -26,6 +26,7 @@ export interface ReducerAttemptResult<T> {
 		| "unobserved_no_provenance"
 		| "unobservable";
 	refusal_code?: string;
+	retryable?: boolean;
 	host_code?: string;
 	reason?: string;
 	snapshot: T | null;
@@ -42,23 +43,69 @@ export class ReducerPreDispatchError extends Error {
 	}
 }
 
-/** Reads the structured refusal emitted in a reducer's rejected promise. */
-export function reducerRefusalCode(error: unknown): string | undefined {
-	if (!(error instanceof Error)) return undefined;
-	try {
-		const refusal = JSON.parse(error.message);
-		if (typeof refusal?.code === "string" && refusal.code !== "" &&
-			typeof refusal.message === "string" && typeof refusal.retryable === "boolean" &&
-			Object.hasOwn(refusal, "details")) return refusal.code;
-	} catch {
-		// Local and transport errors may have plain-text messages.
+/** The server's returned-error envelope. Details are opaque to the SDK. */
+export interface ReducerRefusal {
+	code: string;
+	message: string;
+	retryable: boolean;
+	details: unknown;
+}
+
+/** Decode a returned reducer error, including errors wrapped via `cause`. */
+export function parseReducerRefusal(error: unknown): ReducerRefusal | undefined {
+	const seen = new Set<Error>();
+	for (let current = error; current instanceof Error && !seen.has(current); current = current.cause) {
+		seen.add(current);
+		if (current instanceof ReducerRefusalError) {
+			return { code: current.code, message: current.message, retryable: current.retryable, details: current.details };
+		}
+		try {
+			const refusal = JSON.parse(current.message);
+			if (typeof refusal?.code === "string" && refusal.code !== "" &&
+				typeof refusal.message === "string" && typeof refusal.retryable === "boolean" &&
+				Object.hasOwn(refusal, "details")) {
+				return { code: refusal.code, message: refusal.message, retryable: refusal.retryable, details: refusal.details };
+			}
+		} catch {
+			// Local and transport errors may have plain-text messages.
+		}
 	}
 	return undefined;
+}
+
+/** A decoded refusal with readable text and the original error as its cause. */
+export class ReducerRefusalError extends Error implements ReducerRefusal {
+	constructor(
+		readonly code: string,
+		message: string,
+		readonly retryable: boolean,
+		readonly details: unknown,
+		options?: ErrorOptions,
+	) {
+		super(message, options);
+		this.name = "ReducerRefusalError";
+	}
+}
+
+/** Throw a readable, structured refusal; preserve all other errors unchanged. */
+export function rethrowReducerRefusal(error: unknown): never {
+	if (error instanceof ReducerRefusalError) throw error;
+	const refusal = parseReducerRefusal(error);
+	if (refusal !== undefined) {
+		throw new ReducerRefusalError(refusal.code, refusal.message, refusal.retryable, refusal.details, { cause: error });
+	}
+	throw error;
+}
+
+/** Compatibility helper for callers that only need the refusal code. */
+export function reducerRefusalCode(error: unknown): string | undefined {
+	return parseReducerRefusal(error)?.code;
 }
 
 /** Classify a callback verdict using the binding's error types and the server envelope. */
 export function reducerRejection(error: unknown): {
 	refusal_code?: string;
+	retryable?: boolean;
 	host_code?: string;
 	reason?: string;
 } | undefined {
@@ -69,9 +116,9 @@ export function reducerRejection(error: unknown): {
 		return { host_code: "not_connected", reason: error.message };
 	}
 	if (error instanceof UnknownCallResultError) return undefined;
-	const code = reducerRefusalCode(error);
-	if (code !== undefined) return { refusal_code: code };
-	if (error instanceof SenderError || error instanceof InternalError) return {};
+	const refusal = parseReducerRefusal(error);
+	if (refusal !== undefined) return { refusal_code: refusal.code, reason: refusal.message, retryable: refusal.retryable };
+	if (error instanceof SenderError || error instanceof InternalError) return { reason: error.message };
 	return undefined;
 }
 

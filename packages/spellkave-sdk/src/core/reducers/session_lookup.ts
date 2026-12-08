@@ -32,7 +32,6 @@ export function findSessionId(
 	const participantHandle = firstPopulatedHandle(
 		db,
 		"session_participant",
-		"session_participant",
 	);
 	const participantRows = participantHandle ? Array.from(participantHandle.iter()) : [];
 	const matching: bigint[] = [];
