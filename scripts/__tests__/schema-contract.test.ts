@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { namesBindings } from "../check-bindings-seam.ts";
+import { checkSources } from "../check-schema-contract.ts";
+import { readBindingsSnapshot } from "../../packages/spellkave-sdk/scripts/generate-kernel-contract.ts";
+
+const schema = readBindingsSnapshot();
+function check(code: string, file = "packages/example/src/example.ts") {
+	return checkSources(new Map([[file, code]]), schema);
+}
+function rejects(code: string, name: string, surface = "table") {
+	const findings = check(code);
+	assert.ok(findings.some(f => f.name === name && f.surface === surface), JSON.stringify(findings));
+}
+
+test("table and view catalog typos fail against the installed published schema", () => {
+	assert.ok(schema.tables.action_definition);
+	assert.ok(schema.views.entity_location);
+	rejects('const CONNECTION_BASELINE = ["action_definition_typo"] as const;', "action_definition_typo");
+	rejects('const REPLAY_PANEL_TABLES = ["entity_location_typo"] as const;', "entity_location_typo");
+	for (const name of ["READER_SCOPED_TABLES", "OPTIONAL_SATELLITE_TABLES", "SNAPSHOT_TABLE_NAMES"])
+		rejects(`const ${name} = ["retired_view"];`, "retired_view");
+});
+
+test("reader declarations and referenced/spread lists are checked", () => {
+	rejects('const names = ["missing_view"]; const requiredTables = [...names];', "missing_view");
+	rejects('const tagTables: RequiredTables<["missing_view"]> = ["missing_view"];', "missing_view");
+	rejects('registerReaderManifest({ requiredTables: ["missing_view"] });', "missing_view");
+	assert.equal(check('const requiredTables = ["action_definition", "entity_location"];').length, 0);
+});
+
+test("relative imported catalogs retain their source location", () => {
+	const findings = checkSources(new Map([
+		["packages/example/src/names.ts", 'export const names = ["missing_view"];'],
+		["packages/example/src/example.ts", 'import { names as tables } from "./names"; const requiredTables = [...tables];'],
+	]), schema);
+	assert.deepEqual(findings.map(f => [f.file, f.line, f.name]), [["packages/example/src/names.ts", 1, "missing_view"]]);
+});
+
+test("raw and otherwise private subscriptions fail, including referenced queries and joins", () => {
+	rejects('conn.subscriptionBuilder().subscribe("SELECT * FROM raw_entity_tag");', "raw_entity_tag");
+	rejects('const queries = ["SELECT * FROM private_missing"]; subscribeLiveQueries(conn, queries, callbacks);', "private_missing");
+	rejects('conn.subscribe(`SELECT * FROM entity JOIN raw_entity_tag ON entity.entity_id = raw_entity_tag.entity_id`);', "raw_entity_tag");
+	rejects('const tables = ["raw_entity_tag"]; conn.subscribe(tables.map(t => `SELECT * FROM ${t}`));', "raw_entity_tag");
+	rejects('conn.subscribe(tables => tables.retiredView.build());', "retiredView");
+	assert.equal(check('conn.subscribe(tables => tables.entityLocation.build());').length, 0);
+	assert.equal(check('publisherSql("SELECT * FROM raw_entity_tag");').length, 0);
+});
+
+test("private tables are rejected even when present in a schema", () => {
+	const altered = { ...schema, tables: { ...schema.tables, private_table: { ...schema.tables.action_definition, access: "private" } } };
+	assert.equal(checkSources(new Map([["example.ts", 'conn.subscribe("SELECT * FROM private_table");']]), altered)[0]?.name, "private_table");
+});
+
+test("reducer and procedure typos fail through snake/camel and cast/alias accessors", () => {
+	rejects('invokeLiveReducer(conn, "rRetiredReducer", {});', "rRetiredReducer", "reducer");
+	rejects('conn.reducers.rRetiredReducer({});', "rRetiredReducer", "reducer");
+	rejects('const ports = conn.reducers; (ports as any)["r_retired_reducer"]({});', "r_retired_reducer", "reducer");
+	rejects('(session.conn.reducers as unknown as Ports).rRetiredReducer({});', "rRetiredReducer", "reducer");
+	rejects('const ports = liveReducerPorts(conn); ports.rRetiredReducer({});', "rRetiredReducer", "reducer");
+	rejects('session.conn.procedures.retiredProbe({});', "retiredProbe", "procedure");
+	assert.equal(check('invokeLiveReducer(conn, "rMove", {}); conn.reducers.r_move({}); conn.procedures.probeManipulate({});').length, 0);
+});
+
+test("string snapshot lookups accept snake and camel names and reject typos", () => {
+	for (const fn of ["firstPopulatedHandle", "liveTableRows", "liveTableRowsOptional", "rows", "tableRows", "readLiveRows", "readScopedTableRows"]) {
+		rejects(`${fn}(db, "retiredView");`, "retiredView");
+		assert.equal(check(`${fn}(db, "entity_location", "entityLocation");`).length, 0);
+	}
+});
+
+test("fixture constructor table keys fail, including the nonexistent visible_affordance", () => {
+	rejects('snapshotDbFromFixture({ visible_affordance: [] });', "visible_affordance");
+	rejects('const tables = { visible_affordance: [] }; makeDb(tables);', "visible_affordance");
+	assert.equal(check('makeDb({entity_location: []});', "packages/example/src/__tests__/example.test.ts").length, 0);
+	assert.equal(check('makeDb({visible_affordance: []});', "packages/example/src/__tests__/example.test.ts").length, 1);
+});
+
+test("optional exceptions cannot exempt a subscription or a catalog", () => {
+	const file = "packages/spellkave-session/src/authoring/live-author-target.ts";
+	assert.equal(check('liveTableRowsOptional(db, "containment_policy_definition");', file).length, 0);
+	assert.equal(check('const requiredTables = ["containment_policy_definition"];', file).length, 1);
+	assert.equal(check('conn.subscribe("SELECT * FROM containment_policy_definition");', file).length, 1);
+});
+
+test("the bindings seam recognizes filesystem imports and excludes lookalike packages", () => {
+	assert.equal(namesBindings("../../spellkave-sdk/node_modules/@spellkave/bindings/dist/world/index.js"), true);
+	assert.equal(namesBindings("@spellkave/bindings-fixture"), false);
+});
+
+test("local catalogs respect lexical scopes", () => {
+	const findings = check(`
+		const names = ["missing_outer"];
+		function other() { const names = ["entity"]; return names; }
+		const requiredTables = names;
+	`);
+	assert.deepEqual(findings.map(f => f.name), ["missing_outer"]);
+});
