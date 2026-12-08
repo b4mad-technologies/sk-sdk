@@ -30,7 +30,10 @@ describe("browser-safe authoring boundary", () => {
 			[
 				...source.matchAll(/\b(?:import|export)\s+(?:[^"'();]*?\s+from\s+)?["']([^"']+)["']/g),
 				...source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g),
-			].map((match) => match[1]),
+			].map((match) => {
+				if (match[1] === undefined) throw new Error("missing import capture");
+				return match[1];
+			}),
 		);
 		expect(imports.some((entry) => entry && /(?:^|\/)node(?:\/|$)/.test(entry))).toBe(false);
 		for (const specifier of forbidden)

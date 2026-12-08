@@ -1,4 +1,5 @@
 // embedded-manifest: {"category":"schema_object_oracle","rationale":"Minimal owner headers and target rows prove explicit target authoring and dependency-scoped refusal without a server."}
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { readFileSync } from "node:fs";
 import {
 	inspectManifest,
@@ -6,7 +7,7 @@ import {
 	validateManifestToml,
 } from "@spellkave/world-author";
 import { describe, expect, it, vi } from "vitest";
-import { type AuthorTarget, createAuthorFacingBoundTools } from "../index";
+import type { AuthorTarget } from "../index";
 
 const bundle = (id: string, depends_on: string[] | string = []) => ({
 	bundle_id: id,

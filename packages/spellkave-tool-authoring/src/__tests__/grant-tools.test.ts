@@ -43,7 +43,7 @@ function setup(overrides: Partial<GrantSnapshot> = {}) {
 		bindings: [],
 		...overrides,
 	};
-	const apply = vi.fn(async () => ({ ok: true }));
+	const apply = vi.fn(async (_toml: string) => ({ ok: true }));
 	const context: AuthorToolContext = {
 		workspace: { readToml: () => null, writeToml: (t) => t },
 		grants: { snapshot: async () => snapshot, apply },

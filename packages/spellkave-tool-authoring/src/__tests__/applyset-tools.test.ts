@@ -1,5 +1,7 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "applyset diff/apply proofs edit exact root and include texts to produce each row class"}
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "a schema-shaped live export stands in for r_export_manifest to prove drift reporting"}
+import { record } from "./helpers/records";
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import type { ApplysetMemory, ScopedInstanceSnapshot } from "@spellkave/world-author/tooling";
@@ -178,41 +180,29 @@ function tools(context: AuthorToolContext, files: Record<string, string>) {
 
 function scopedChest(place = "", status = "complete"): ScopedInstanceSnapshot {
 	return {
-		snapshot: {
-			manifest_authored_entity_coverage: {
-				iter: () => [{ status: "complete", projectionVersion: 1 }],
-			},
-			manifest_authored_entity: {
-				iter: () => [{ manifestKey: "demo:demo/chest", entityId: 10n, bundleId: "demo" }],
-			},
-			entity: {
-				iter: () => [
-					{
-						entityId: 10n,
-						entityDefId: "",
-						name: "demo/chest",
-						kind: "item",
-						quantity: 1n,
-						ownedByEntityId: 0n,
-					},
-				],
-			},
-			entity_location: { iter: () => (place ? [{ entityId: 10n, placeNodeId: place }] : []) },
-			object_state: {
-				iter: () => [
-					{
-						targetKind: "entity",
-						targetId: "10",
-						stateId: "demo/charge",
-						value: { tag: "Int", value: 2n },
-						visibility: { tag: "Hidden" },
-						sourceTemplateId: "",
-						setAtTick: 7n,
-						bundleId: "demo",
-					},
-				],
-			},
-		},
+		snapshot: snapshotDbFromRows({
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [{ manifestKey: "demo:demo/chest", entityId: 10n, bundleId: "demo" }],
+			entity: [{
+				entityId: 10n,
+				entityDefId: "",
+				name: "demo/chest",
+				kind: "item",
+				quantity: 1n,
+				ownedByEntityId: 0n,
+			}],
+			entity_location: place ? [{ entityId: 10n, placeNodeId: place }] : [],
+			object_state: [{
+				targetKind: "entity",
+				targetId: "10",
+				stateId: "demo/charge",
+				value: { tag: "Int", value: 2n },
+				visibility: { tag: "Hidden" },
+				sourceTemplateId: "",
+				setAtTick: 7n,
+				bundleId: "demo",
+			}],
+		}),
 		source: {
 			reads_as_publisher: false,
 			identity: "caller",
@@ -284,6 +274,7 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 		expect(await apply({ dir: "fx", force: true })).toMatchObject({
 			force_used: ["world_changed"],
 		});
+		if (!world.calls[0]) throw new Error("expected apply call");
 		expect(world.calls[0].deltaToml).toContain("[[place_seals]]");
 	});
 
@@ -302,6 +293,7 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 		expect(world.calls).toHaveLength(0);
 		const forced = await apply({ dir: "fx", force: true });
 		expect(forced.force_used).toEqual(["world_changed"]);
+		if (!world.calls[0]) throw new Error("expected apply call");
 		expect(world.calls[0].deltaToml).toContain('description = "file"');
 		expect(
 			JSON.parse(world.calls[0].partsJson)[0].entries.find(
@@ -878,11 +870,9 @@ place_node_id = ""
 		movedFiles["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await movedApply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
-		expect(
-			(refused.world_added_rows as Record<string, { taken: Array<{ table: string }> }>)[
-				"demo/torch"
-			].taken,
-		).toEqual([{ table: "entity_location", key: "a/elsewhere" }]);
+		const worldRows = record(refused.world_added_rows);
+		const torchRows = record(worldRows["demo/torch"]);
+		expect(torchRows.taken).toEqual([{ table: "entity_location", key: "a/elsewhere" }]);
 
 		const still = lookingWorld("");
 		const stillPort = still.context.applyset;
@@ -1336,7 +1326,7 @@ selection_path = "manifest:demo/body"
 		port.readsAsPublisher = () => false;
 		port.readScopedSnapshot = async () => scopedChest();
 		port.readExtentScope = async () => ({ publisher: false, bundle_extents: ["demo"], memory: [] });
-		const execute = bindTool(applysetApplyToolDef, { context: world.context });
+		const execute = bindTool(applysetApplyToolDef, { context: world.context, capabilities: {} });
 		const answer = await execute.execute("binding-only", {
 			source: {
 				root_path: "manifest.toml",

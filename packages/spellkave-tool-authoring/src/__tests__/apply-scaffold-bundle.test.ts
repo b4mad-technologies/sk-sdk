@@ -1,10 +1,10 @@
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { inspectManifest } from "@spellkave/world-author";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import {
 	type AuthorToolContext,
 	type AuthorWorkspace,
-	createAuthorFacingBoundTools,
 } from "../authoring";
 
 function workspace(): AuthorWorkspace {
