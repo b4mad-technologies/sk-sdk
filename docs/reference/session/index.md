@@ -11,25 +11,34 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`AUTHORITY_TOOL_READER_MANIFEST`](#export-authority_tool_reader_manifest)
 - [`ActingContextChoice`](#export-actingcontextchoice)
 - [`ActingContextError`](#export-actingcontexterror)
+- [`AuthenticatedWorldKey`](#export-authenticatedworldkey)
 - [`BINDING_HASH_LENGTH`](#export-binding_hash_length)
 - [`CanonicalBinding`](#export-canonicalbinding)
 - [`LiveSession`](#export-livesession)
 - [`OpenSessionDeps`](#export-opensessiondeps)
 - [`OpenSessionTimeoutError`](#export-opensessiontimeouterror)
 - [`PLAY_CONNECT_PHASE_TIMEOUT_MS`](#export-play_connect_phase_timeout_ms)
+- [`SessionAuthenticationError`](#export-sessionauthenticationerror)
 - [`SessionBinding`](#export-sessionbinding)
 - [`SessionClosedError`](#export-sessionclosederror)
 - [`SessionPhase`](#export-sessionphase)
 - [`Sha256Hex`](#export-sha256hex)
+- [`WorldBinding`](#export-worldbinding)
+- [`WorldBindingDeps`](#export-worldbindingdeps)
+- [`WorldTarget`](#export-worldtarget)
 - [`actingContextToolDef`](#export-actingcontexttooldef)
+- [`attachActorContext`](#export-attachactorcontext)
 - [`callerActingContexts`](#export-calleractingcontexts)
 - [`callerToolAuthority`](#export-callertoolauthority)
 - [`canonicalBindingJson`](#export-canonicalbindingjson)
 - [`canonicalizeBinding`](#export-canonicalizebinding)
 - [`createActingContextSelector`](#export-createactingcontextselector)
 - [`createActingContextTool`](#export-createactingcontexttool)
+- [`credentialDeadline`](#export-credentialdeadline)
 - [`hashBinding`](#export-hashbinding)
 - [`openSession`](#export-opensession)
+- [`openWorldBinding`](#export-openworldbinding)
+- [`requireSessionCredential`](#export-requiresessioncredential)
 - [`webCryptoSha256Hex`](#export-webcryptosha256hex)
 
 ## Export declarations
@@ -75,6 +84,18 @@ class ActingContextError extends Error {
 }
 ```
 
+<a id="export-authenticatedworldkey"></a>
+
+### `AuthenticatedWorldKey`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+```ts
+interface AuthenticatedWorldKey extends WorldTarget {
+    readonly identity: string;
+}
+```
+
 <a id="export-binding_hash_length"></a>
 
 ### `BINDING_HASH_LENGTH`
@@ -112,8 +133,11 @@ a caller wiring shutdown from multiple triggers (idle timeout, explicit
 
 ```ts
 interface LiveSession {
+    /** Existing actor/daemon lookup hint; world.binding contains the authenticated identity. */
     readonly binding: SessionBinding;
     readonly session: SpellkaveSession;
+    /** Owns the authenticated connection and its expiry; identity comes from the handshake. */
+    readonly world: WorldBinding;
     /** Resolved body entity id from `resolveActor`. Named `actorId` because hosts (`@spellkave/npc` seats, daemon wiring) consume this field; renaming would leak. */
     readonly actorId: string;
     readonly actorClient: ActorClient;
@@ -162,13 +186,17 @@ interface LiveSession {
 
 ```ts
 interface OpenSessionDeps {
-    /** Auth token for the connection. `undefined` connects anonymously. */
+    /** Explicit caller bearer. Missing credentials fail before opening a connection. */
     token?: string;
+    /** Explicit host deadline in epoch milliseconds, required when the bearer has no exp. */
+    leaseExpiresAt?: number;
+    /** Injected connection port for offline lifecycle tests. */
+    connectFn?: WorldBindingDeps["connectFn"];
     /** Optional JSONL diagnostic sink, forwarded to `connect()`. */
     onDiagnostic?: (line: object) => void;
     /** Optional transport error hook, forwarded to `connect()`. */
     onError?: (err: Error) => void;
-    /** Optional disconnect hook, forwarded to `connect()`. */
+    /** Transport loss or credential expiry; owner-initiated close does not call this hook. */
     onDisconnect?: (err: Error | undefined) => void;
     /** Optional cache-mutation hook, forwarded to `connect()`. Receives the
      * moved table name (or `__applied`); nullary listeners remain valid. */
@@ -234,7 +262,7 @@ interface OpenSessionDeps {
 
 ### `OpenSessionTimeoutError`
 
-[Source](../../../packages/spellkave-session/src/session.ts)
+[Source](../../../packages/spellkave-session/src/session-errors.ts)
 
 Thrown when a bounded `openSession` phase does not complete in time. The
 message stays the same shape prior callers already match on
@@ -278,13 +306,27 @@ above the ~10s observed worst case for a caller that wants a bound at all.
 const PLAY_CONNECT_PHASE_TIMEOUT_MS = 30000;
 ```
 
+<a id="export-sessionauthenticationerror"></a>
+
+### `SessionAuthenticationError`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+```ts
+class SessionAuthenticationError extends Error {
+    readonly code = "authentication_required";
+    constructor(message?: string);
+}
+```
+
 <a id="export-sessionbinding"></a>
 
 ### `SessionBinding`
 
 [Source](../../../packages/spellkave-session/src/binding.ts)
 
-The tuple that identifies one live session.
+Legacy actor/daemon routing tuple. identity is a host lookup hint, not authentication.
+AuthenticatedWorldKey on the owning WorldBinding carries the handshake identity.
 
 ```ts
 interface SessionBinding {
@@ -299,10 +341,7 @@ interface SessionBinding {
 
 ### `SessionClosedError`
 
-[Source](../../../packages/spellkave-session/src/session.ts)
-
-Thrown when an async operation on an `ActorClient` is aborted or attempted
-after its owning `LiveSession` has closed.
+[Source](../../../packages/spellkave-session/src/session-errors.ts)
 
 ```ts
 class SessionClosedError extends Error {
@@ -314,13 +353,7 @@ class SessionClosedError extends Error {
 
 ### `SessionPhase`
 
-[Source](../../../packages/spellkave-session/src/session.ts)
-
-Which `openSession` step is in flight or failed. Attached to every error
-this function throws after `connect()` returns, so a
-caller (or its telemetry) can tell "the WS never opened" apart from "the
-WS opened but the affordance-cache subscribe never replied" without
-parsing error text.
+[Source](../../../packages/spellkave-session/src/session-errors.ts)
 
 ```ts
 type SessionPhase = "ready" | "setup" | "resolve_actor" | "factual_context";
@@ -336,6 +369,73 @@ A sha256-hex digest function. Sync or async, so a host may use WebCrypto or `nod
 
 ```ts
 type Sha256Hex = (input: string) => string | Promise<string>;
+```
+
+<a id="export-worldbinding"></a>
+
+### `WorldBinding`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+One explicit credential owns this connection. Registry/refresh/transport belong to later stages.
+
+```ts
+interface WorldBinding {
+    readonly binding: AuthenticatedWorldKey;
+    readonly key: string;
+    readonly expiresAt: number;
+    readonly generation: number;
+    readonly session: SpellkaveSession;
+    readonly signal: AbortSignal;
+    assertOpen(): void;
+    snapshot(): SnapshotDb;
+    onUpdate(listener: (table?: string) => void): () => void;
+    revision(): number;
+    run<T>(work: () => Promise<T>): Promise<T>;
+    replaceReaderManifests(manifests: readonly ReaderManifest[]): Promise<void>;
+    /** First actor attachment can rebuild an actorless connection for SDK filtered provenance. */
+    prepareActor(actorId: string, manifests: readonly ReaderManifest[]): Promise<void>;
+    close(): void;
+}
+```
+
+<a id="export-worldbindingdeps"></a>
+
+### `WorldBindingDeps`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+```ts
+interface WorldBindingDeps {
+    token?: string;
+    /** Epoch milliseconds. May shorten a JWT exp; mandatory for a bearer without exp. */
+    leaseExpiresAt?: number;
+    expectedIdentity?: string;
+    readerManifests?: readonly ReaderManifest[];
+    /** SDK provenance bookkeeping for the one actor context; never authentication or authority. */
+    connectedActorId?: string;
+    onDiagnostic?: (line: object) => void;
+    onError?: (error: Error) => void;
+    /** Transport loss or credential expiry; never called for owner-initiated close. */
+    onDisconnect?: (error: Error | undefined) => void;
+    onUpdate?: (table?: string) => void;
+    onReady?: (elapsedMs: number) => void;
+    readyTimeoutMs?: number;
+    connectFn?: typeof connect;
+}
+```
+
+<a id="export-worldtarget"></a>
+
+### `WorldTarget`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+```ts
+interface WorldTarget {
+    readonly url: string;
+    readonly db: string;
+}
 ```
 
 <a id="export-actingcontexttooldef"></a>
@@ -367,6 +467,18 @@ const actingContextToolDef: import("@spellkave/tool-contracts/runtime").ToolDefi
         } | undefined;
     };
 }, Record<string, unknown>>;
+```
+
+<a id="export-attachactorcontext"></a>
+
+### `attachActorContext`
+
+[Source](../../../packages/spellkave-session/src/session.ts)
+
+Attach one controlled actor on this credential's connection; no seat is needed to open the world.
+
+```ts
+function attachActorContext(world: WorldBinding, actorId: string, deps?: ActorContextDeps): Promise<LiveSession>;
 ```
 
 <a id="export-calleractingcontexts"></a>
@@ -487,6 +599,16 @@ function createActingContextTool(selector: () => ReturnType<typeof createActingC
 }>;
 ```
 
+<a id="export-credentialdeadline"></a>
+
+### `credentialDeadline`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+```ts
+function credentialDeadline(token: string, leaseExpiresAt?: number, now?: number): number;
+```
+
 <a id="export-hashbinding"></a>
 
 ### `hashBinding`
@@ -521,6 +643,38 @@ state a caller could observe.
 
 ```ts
 function openSession(binding: SessionBinding, deps?: OpenSessionDeps): Promise<LiveSession>;
+```
+
+<a id="export-openworldbinding"></a>
+
+### `openWorldBinding`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+Open and hydrate an authenticated world without requiring a seat or building an ActorClient.
+The key uses canonical URL/database and the SDK handshake identity. The caller must pass
+an explicit bearer: JWT exp bounds the connection, and non-expiring credentials require
+an explicit leaseExpiresAt. When both exist, the earlier deadline wins. Parsing exp does
+not authenticate the token; the world handshake does. No environment token is read here.
+A closed/expired/disconnected binding refuses snapshots and run(), and rejects pending work.
+Actor attachment can rebuild this same owner for actor-filtered SDK provenance; it cannot
+change the authenticated identity or share differently pinned actors. Registries, automatic
+refresh and additional daemon operations are deliberately separate from this core factory.
+
+```ts
+function openWorldBinding(target: WorldTarget, deps: WorldBindingDeps): Promise<WorldBinding>;
+```
+
+<a id="export-requiresessioncredential"></a>
+
+### `requireSessionCredential`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+No environment/SDK fallback: hosts resolve credentials before crossing the session boundary.
+
+```ts
+function requireSessionCredential(token: string | undefined): string;
 ```
 
 <a id="export-webcryptosha256hex"></a>
