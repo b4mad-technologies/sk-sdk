@@ -424,7 +424,7 @@ interface ApplysetPort {
      * worktree root, as `sk dev seed` passes it.
      */
     rootPathFor(absoluteRootFile: string): string;
-    /** True only when the session opened the owner-table subscription. */
+    /** True when the authenticated identity matches the configured publisher. */
     readsAsPublisher?(): boolean;
     /** Rows on one retracted entity, or `"not_subscribed"` when the owner
      * tables or the five definition-seed catalogs are not in cache. */
@@ -3191,7 +3191,7 @@ function classifyWorldAdded(args: {
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
-Owner-subscription places for the builder's prune reconstruction.
+Publisher HTTP SQL places for the builder's prune reconstruction.
 
 ```ts
 function collectLivePlaces(db: SnapshotLike): LivePlace[];
@@ -3203,7 +3203,7 @@ function collectLivePlaces(db: SnapshotLike): LivePlace[];
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
-Collect owner-table rows plus the entity row and the five seed catalogs
+Collect detached publisher rows plus the entity row and the five seed catalogs
 for `entityId`. Touches only `worldRowSnapshotAccessors`.
 
 ```ts
@@ -4835,13 +4835,12 @@ function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): st
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
-Tables `collectWorldRows` must touch: owner subscription + definition
-seeds + the entity row + the authored-key map + public `actor` (body →
-identity). Pass `OWNER_SUBSCRIPTION_TABLES` from `@spellkave/sdk` at
-the live port.
+Tables `collectWorldRows` must touch: detached publisher HTTP SQL rows +
+definition seeds + entity + the authored-key map + public `actor` (body → identity).
+Private table names are snapshot inputs, never subscription queries.
 
 ```ts
-function worldRowSnapshotAccessors(ownerSubscription: readonly string[]): string[];
+function worldRowSnapshotAccessors(publisherTables: readonly string[]): string[];
 ```
 
 <a id="export-writerowstooldef"></a>

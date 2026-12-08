@@ -29,7 +29,6 @@ export {
 	getRegisteredReaderTables,
 	installRefreshHooks,
 	OPTIONAL_SATELLITE_TABLES,
-	OWNER_SUBSCRIPTION_TABLES,
 	READER_SCOPED_TABLES,
 	type ReaderManifest,
 	type RequiredTables,
@@ -262,3 +261,5 @@ export {
 } from "./watch-buffer";
 
 export * from "./live-connection";
+
+export { createPublisherSqlReader } from "./publisher-sql";

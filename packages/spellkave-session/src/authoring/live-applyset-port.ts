@@ -116,9 +116,20 @@ export function createLiveApplysetPort(deps: {
 	 * tables in `readerManifests`. Pi does not. */
 	definitionTablesSubscribed?: boolean;
 	scopedSnapshot?: ScopedSnapshotPort;
+	/** Detached publisher HTTP SQL rows. Private tables are never subscribed. */
+	publisherSnapshot?: () => SnapshotLike;
 }): ApplysetPort {
 	const current = (): Session =>
 		typeof deps.session === "function" ? (deps.session as () => Session)() : deps.session;
+	const publisherRows = (): SnapshotLike => {
+		const raw = deps.publisherSnapshot?.() ?? {};
+		const db: SnapshotLike = { ...snapshotDb(current()) };
+		for (const [name, handle] of Object.entries(raw)) {
+			db[name.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())] = handle;
+		}
+		db.operatorManifestAuthoredEntity = db.rawManifestAuthoredEntity;
+		return db;
+	};
 	const baselines = new WeakMap<Session, Promise<void>>();
 	const authority = new WeakMap<Session, Promise<void>>();
 	const failed = new WeakSet<Session>();
@@ -403,24 +414,27 @@ export function createLiveApplysetPort(deps: {
 		readsAsPublisher: () => current().readsAsPublisher === true,
 		worldRows: (entityId) => {
 			const session = current();
-			if (session.readsAsPublisher !== true || deps.definitionTablesSubscribed !== true) {
+			if (session.readsAsPublisher !== true || deps.definitionTablesSubscribed !== true ||
+				!deps.publisherSnapshot) {
 				return "not_subscribed";
 			}
-			return collectWorldRows(snapshotDb(session) as SnapshotLike, entityId);
+			return collectWorldRows(publisherRows(), entityId);
 		},
 		authoredEntityId: (bundleId, entityKey) => {
 			const session = current();
-			if (session.readsAsPublisher !== true || deps.definitionTablesSubscribed !== true) {
+			if (session.readsAsPublisher !== true || deps.definitionTablesSubscribed !== true ||
+				!deps.publisherSnapshot) {
 				return null;
 			}
-			return resolveAuthoredEntityId(snapshotDb(session) as SnapshotLike, bundleId, entityKey);
+			return resolveAuthoredEntityId(publisherRows(), bundleId, entityKey);
 		},
 		livePlaces: () => {
 			const session = current();
-			if (session.readsAsPublisher !== true || deps.definitionTablesSubscribed !== true) {
+			if (session.readsAsPublisher !== true || deps.definitionTablesSubscribed !== true ||
+				!deps.publisherSnapshot) {
 				return "not_subscribed";
 			}
-			return collectLivePlaces(snapshotDb(session) as SnapshotLike);
+			return collectLivePlaces(publisherRows());
 		},
 		publisherIdentity: () => {
 			const identity: unknown = current().authenticatedIdentity;

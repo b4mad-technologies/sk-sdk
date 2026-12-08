@@ -140,7 +140,6 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`MetadataAttachmentRow`](#export-metadataattachmentrow)
 - [`MoveCall`](#export-movecall)
 - [`OPTIONAL_SATELLITE_TABLES`](#export-optional_satellite_tables)
-- [`OWNER_SUBSCRIPTION_TABLES`](#export-owner_subscription_tables)
 - [`ObjectStateRef`](#export-objectstateref)
 - [`ObservationEpoch`](#export-observationepoch)
 - [`ObserveReducerAttemptOpts`](#export-observereducerattemptopts)
@@ -254,6 +253,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`createActorClient`](#export-createactorclient)
 - [`createAttempt`](#export-createattempt)
 - [`createManifestApplyLane`](#export-createmanifestapplylane)
+- [`createPublisherSqlReader`](#export-createpublishersqlreader)
 - [`createRejectionLedger`](#export-createrejectionledger)
 - [`decodeRustSdkCredentialToken`](#export-decoderustsdkcredentialtoken)
 - [`defaultReaderManifest`](#export-defaultreadermanifest)
@@ -1568,13 +1568,6 @@ interface ConnectArgs {
     /** Optional reader profile for callers that only need a narrowed live-cache slice. */
     readerManifests?: readonly ReaderManifest[];
     /**
-     * When true, and only when this connection's identity is the module
-     * publisher, open a second subscription over `OWNER_SUBSCRIPTION_TABLES`
-     * after the reader subscription applies (ADR-0150). Default false. `sk`
-     * is the one production caller.
-     */
-    ownerTables?: boolean;
-    /**
      * Connect-time shape check mode. `"strict"` (default:
      * CI, tests, local dev): throw {@link BindingShapeError} when the served
      * world module breaks a consumed row or reducer shape. `"warn"` (hosted
@@ -2079,7 +2072,7 @@ interface EventApplyConsequenceEntry {
 [Source](../../../packages/spellkave-sdk/src/connection.ts)
 
 ```ts
-const FILTERED_SUBSCRIPTION_TABLES: readonly ["manifest_applyset", "manifest_applyset_part", "manifest_applyset_export_hash", "raw_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_actor_identity", "raw_actor_driver_control", "raw_actor_control_transition", "raw_control_continuation", "raw_control_continuation_refusal", "raw_event_steering", "raw_evaluation_provenance", "raw_object_state", "raw_target_condition", "raw_turn_state", "raw_world_event"];
+const FILTERED_SUBSCRIPTION_TABLES: readonly ["raw_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_actor_identity", "raw_actor_driver_control", "raw_actor_control_transition", "raw_control_continuation", "raw_control_continuation_refusal", "raw_event_steering", "raw_evaluation_provenance", "raw_object_state", "raw_target_condition", "raw_turn_state", "raw_world_event"];
 ```
 
 <a id="export-factoredmanipulationattempt"></a>
@@ -2882,22 +2875,6 @@ reconstructs `session_definitions.turn_eligibility_pred` from it).
 
 ```ts
 const OPTIONAL_SATELLITE_TABLES: readonly ["condition_definition_description", "session_turn_eligibility", "observed_container_content", "observed_container_coverage", "manifest_export_result", "clock_pacer", "event_pace_time", "manifest_apply_provenance", "manipulation_contract"];
-```
-
-<a id="export-owner_subscription_tables"></a>
-
-### `OWNER_SUBSCRIPTION_TABLES`
-
-[Source](../../../packages/spellkave-sdk/src/connection.ts)
-
-Raw world-state tables the publisher may subscribe (ADR-0150).
-Add a table here only with a live row, and only when no ADR makes that
-table's view the only client read. This set bypasses `buildSubscribeSet()`
-and its filter on purpose: private base names are stripped on the
-ordinary reader route.
-
-```ts
-const OWNER_SUBSCRIPTION_TABLES: readonly ["operator_manifest_authored_entity", "raw_entity_tag", "raw_autonomy_job", "raw_arbitration_request", "raw_arbitration_response", "raw_arbitration_rejection", "raw_arbitration_fallback", "raw_entity_containment", "raw_entity_location", "raw_object_state", "raw_capability", "raw_actor_identity", "raw_actor_spatial_location", "raw_entity_equipment_slot", "raw_target_condition"];
 ```
 
 <a id="export-objectstateref"></a>
@@ -3940,23 +3917,9 @@ interface SpellkaveSession {
      * `ledger/designs/session-owns-the-world-event-cursor.md`.
      */
     readonly worldEvents: WorldEventFanout;
-    /** True only after the owner subscription's `onApplied`. */
+    /** Authenticated identity matches config.operatorIdentity after `ready`.
+     * This identifies the publisher; cached views still have per-caller scope. */
     readonly readsAsPublisher: boolean;
-    /** Last subscribe-time error of the owner subscription, if any. */
-    readonly ownerSubscriptionError: Error | null;
-    /**
-     * Resolves when the owner subscription applies, or at once when the
-     * option is off or the identity is not the publisher. Rejects on a
-     * subscribe-time owner error, which is stored in `ownerSubscriptionError`.
-     * If still pending when the connection ends, it rejects as a connection
-     * failure and that rejection is not stored in `ownerSubscriptionError`.
-     * An error after the owner subscription has applied disconnects the whole
-     * connection and cannot be attributed to this query
-     * (`db_connection_impl.ts:1019-1031`, `:1390`, tag `v2.10.0`). A settled
-     * promise is not settled again. The SDK attaches a no-op `catch`.
-     * `ready` does not wait for this.
-     */
-    readonly ownerRowsReady: Promise<void>;
 }
 ```
 
@@ -4647,6 +4610,25 @@ Caller-owned single-flight lane. Failures do not stall later callers.
 
 ```ts
 function createManifestApplyLane(): ManifestApplyLane;
+```
+
+<a id="export-createpublishersqlreader"></a>
+
+### `createPublisherSqlReader`
+
+[Source](../../../packages/spellkave-sdk/src/publisher-sql.ts)
+
+Publisher HTTP SQL reader. This never registers tables with the WebSocket client.
+Integer literals retain their precision; products and sums use the row shapes
+consumed by the SDK projectors. Requires JSON.parse reviver sources (Node 24).
+
+```ts
+function createPublisherSqlReader(args: {
+    url: string;
+    db: string;
+    token: string;
+    fetch?: typeof fetch;
+}): (sql: string) => Promise<Record<string, unknown>[]>;
 ```
 
 <a id="export-createrejectionledger"></a>

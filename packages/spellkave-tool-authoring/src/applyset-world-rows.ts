@@ -47,14 +47,13 @@ export function snapshotAccessorName(table: string): string {
 	return table.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
 
-/** Tables `collectWorldRows` must touch: owner subscription + definition
- * seeds + the entity row + the authored-key map + public `actor` (body →
- * identity). Pass `OWNER_SUBSCRIPTION_TABLES` from `@spellkave/sdk` at
- * the live port. */
-export function worldRowSnapshotAccessors(ownerSubscription: readonly string[]): string[] {
+/** Tables `collectWorldRows` must touch: detached publisher HTTP SQL rows +
+ * definition seeds + entity + the authored-key map + public `actor` (body → identity).
+ * Private table names are snapshot inputs, never subscription queries. */
+export function worldRowSnapshotAccessors(publisherTables: readonly string[]): string[] {
 	return [
 		...new Set([
-			...ownerSubscription.map(snapshotAccessorName),
+			...publisherTables.map(snapshotAccessorName),
 			...APPLYSET_DEFINITION_TABLES.map(snapshotAccessorName),
 			"entity",
 			"operatorManifestAuthoredEntity",
@@ -114,7 +113,7 @@ export function resolveAuthoredEntityId(
 	return null;
 }
 
-/** Collect owner-table rows plus the entity row and the five seed catalogs
+/** Collect detached publisher rows plus the entity row and the five seed catalogs
  * for `entityId`. Touches only {@link worldRowSnapshotAccessors}. */
 export function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsOnEntity {
 	const rows: WorldRowRef[] = [];
@@ -531,7 +530,7 @@ export type LivePlace = {
 	place_node_id: string;
 };
 
-/** Owner-subscription places for the builder's prune reconstruction. */
+/** Publisher HTTP SQL places for the builder's prune reconstruction. */
 export function collectLivePlaces(db: SnapshotLike): LivePlace[] {
 	const authoredById = authoredMapFromDb(db);
 	const authoredKey = (id: string): string => authoredById.get(id)?.key ?? id;

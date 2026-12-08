@@ -1,6 +1,6 @@
 /**
- * Publisher owner-cache projector for `spellkave_get` / `spellkave_describe`.
- * Wiring-only `snapshot` / `worldTick` — no `db` on the returned port.
+ * Publisher HTTP SQL snapshot projector for `spellkave_get` / `spellkave_describe`.
+ * Wiring-only raw-table `snapshot` / `worldTick` — no `db` on the returned port.
  * D-11 types live in `@spellkave/tool-contracts`; this module is the factory.
  */
 import {
@@ -25,6 +25,26 @@ export type OwnerSnapshotHandle = { iter(): Iterable<Record<string, unknown>> };
 export type OwnerSnapshot = {
 	[table: string]: OwnerSnapshotHandle | undefined;
 };
+
+/** Publisher HTTP SQL inputs. Never pass these names to a subscription. */
+const PUBLISHER_INSTANCE_TABLES = [
+	"raw_manifest_authored_entity", "entity", "actor", "entity_description",
+	"raw_actor_spatial_location", "raw_capability", "raw_entity_equipment_slot",
+	"raw_entity_containment", "raw_entity_tag", "raw_object_state", "raw_entity_location",
+] as const;
+
+/** Detached publisher read, one HTTP SQL statement per table; not an atomic world snapshot. */
+export async function readPublisherSnapshot(
+	query: (sql: string) => Promise<Record<string, unknown>[]>,
+): Promise<OwnerSnapshot> {
+	const snapshot: OwnerSnapshot = {};
+	for (const name of [...PUBLISHER_INSTANCE_TABLES, "raw_actor_identity", "raw_target_condition"]) {
+		// ci-allow(raw-sql): publisher-only HTTP SQL, never a WebSocket subscription.
+		const rows = await query(`SELECT * FROM ${name}`);
+		snapshot[name] = { iter: () => rows };
+	}
+	return snapshot;
+}
 
 const DEFAULT_LIMIT = 50;
 const LABELS = [AUTHORED_ENTITIES_ONLY] as const;
@@ -52,6 +72,9 @@ function rowMatchesPattern(row: Record<string, unknown>, kind: string, pattern: 
 	return instanceKeyFields(kind).some((field) => String(row[field] ?? "").includes(pattern));
 }
 
+/** Project a detached publisher HTTP SQL snapshot. Private inputs must have raw_* names;
+ * per-caller view handles are never used as a fallback for full-world reads.
+ */
 export function createOwnerInstanceRead(args: {
 	snapshot: () => OwnerSnapshot;
 	worldTick: () => bigint;
@@ -70,10 +93,13 @@ export function createOwnerInstanceRead(args: {
 		...args,
 		snapshot: () => {
 			const snapshot = args.snapshot();
-			const mapping =
-				snapshot.operator_manifest_authored_entity ?? snapshot.operatorManifestAuthoredEntity;
-			if (!mapping) throw new Error("reader_unavailable: publisher authored mapping view missing");
-			return { ...snapshot, manifest_authored_entity: mapping };
+			const admitted: OwnerSnapshot = {};
+			for (const name of PUBLISHER_INSTANCE_TABLES) {
+				const handle = snapshot[name];
+				if (!handle) throw new Error(`reader_unavailable: publisher SQL table ${name} missing`);
+				admitted[name.replace(/^raw_/, "")] = handle;
+			}
+			return admitted;
 		},
 	});
 }

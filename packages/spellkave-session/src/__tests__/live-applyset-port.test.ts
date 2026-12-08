@@ -1,5 +1,4 @@
-import { OWNER_SUBSCRIPTION_TABLES } from "@spellkave/sdk";
-import { type SnapshotLike, worldRowSnapshotAccessors } from "@spellkave/tool-authoring";
+import { type SnapshotLike } from "@spellkave/tool-authoring";
 import { describe, expect, it } from "vitest";
 import {
 	type ApplysetPortSession,
@@ -105,36 +104,34 @@ describe("createLiveApplysetPort worldRows", () => {
 		expect(empty.accessed.size).toBe(0);
 	});
 
-	it("reads the eight prune-owner tables plus definition seeds, entity, authored-key map, and actor", () => {
-		const pruneOwnerTables = OWNER_SUBSCRIPTION_TABLES.filter(
-			(table) =>
-				![
-					"raw_entity_tag",
-					"raw_autonomy_job",
-					"operator_manifest_authored_entity",
-					"raw_arbitration_request",
-					"raw_arbitration_response",
-					"raw_arbitration_rejection",
-					"raw_arbitration_fallback",
-				].includes(table),
-		);
+	it("collects prune rows from an explicit publisher SQL snapshot", () => {
+		const pruneOwnerTables = [
+			"raw_entity_containment", "raw_entity_location", "raw_object_state", "raw_capability",
+			"raw_actor_identity", "raw_actor_spatial_location", "raw_entity_equipment_slot", "raw_target_condition",
+		];
 		expect(pruneOwnerTables).toHaveLength(8);
-		// Pin is per `rowsOf` read inside `collectWorldRows`, not a preamble
-		// `void db[name]` touch: a missing read fails this equality.
 		const { db, accessed } = snapshotProxy();
 		const port = createLiveApplysetPort({
 			session: session({ publisher: true, db }),
 			rootPathFor: (file) => file,
 			definitionTablesSubscribed: true,
+			publisherSnapshot: () => ({
+				...Object.fromEntries(pruneOwnerTables.map((name) => [name, { iter: () => [] }])),
+				raw_manifest_authored_entity: { iter: () => [{ manifest_key: "local:item", bundle_id: "local", entity_id: 10n }] },
+				raw_capability: { iter: () => [{ entity_id: 10n, capability_id: "custom/unseen" }] },
+				raw_entity_location: { iter: () => [{ entity_id: 10n, place_node_id: "local/hidden-room" }] },
+			}),
 		});
 		const rows = port.worldRows?.("10");
 		expect(rows).not.toBe("not_subscribed");
-		expect([...accessed].sort()).toEqual(worldRowSnapshotAccessors(pruneOwnerTables).sort());
-		expect(accessed.has("actor")).toBe(true);
-		expect(accessed.has("operatorManifestAuthoredEntity")).toBe(true);
-		for (const table of pruneOwnerTables) {
-			expect(accessed.has(worldRowSnapshotAccessors([table])[0] ?? "")).toBe(true);
-		}
+		expect(rows).toMatchObject({ entityId: "10", rows: [
+			{ table: "manifest_authored_entity", key: "local:item" },
+			{ table: "entity_location", key: "local/hidden-room" },
+			{ table: "capability", key: "custom/unseen" },
+		] });
+		expect(port.authoredEntityId?.("local", "item")).toBe("10");
+		expect(port.livePlaces?.()).toEqual([{ kind: "entities", key: "item", place_node_id: "local/hidden-room" }]);
+		expect([...accessed].some((name) => name.startsWith("raw"))).toBe(false);
 	});
 });
 

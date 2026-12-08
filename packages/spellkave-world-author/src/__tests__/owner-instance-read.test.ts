@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { INSTANCE_ROW_KINDS } from "../filter-manifest-core";
-import { createOwnerInstanceRead, type OwnerSnapshot } from "../owner-instance-read";
+import { createOwnerInstanceRead, readPublisherSnapshot, type OwnerSnapshot } from "../owner-instance-read";
 
 function table(rows: Record<string, unknown>[]): { iter: () => Iterable<Record<string, unknown>> } {
 	return { iter: () => rows };
 }
 
 function snap(parts: Record<string, Record<string, unknown>[]>): OwnerSnapshot {
-	const out: OwnerSnapshot = {};
+	const out: OwnerSnapshot = Object.fromEntries([
+		"entity", "actor", "entity_description", "raw_actor_spatial_location", "raw_capability",
+		"raw_entity_equipment_slot", "raw_entity_containment", "raw_entity_tag",
+		"raw_object_state", "raw_entity_location",
+	].map((name) => [name, table([])]));
 	for (const [k, v] of Object.entries(parts)) out[k] = table(v);
 	return out;
 }
@@ -86,9 +90,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest", entityDefId: "srd/item/chest", kind: "item" }],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
 				}),
 			worldTick: () => 9n,
 			readsAsPublisher: true,
@@ -109,7 +113,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{ manifestKey: "a:hero", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:hero", bundleId: "b", entityId: 2n },
 					],
@@ -132,7 +136,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeHeroBody],
+					raw_manifest_authored_entity: [maeHeroBody],
 					entity: [{ entityId: 20n, name: "Hero", kind: "player" }],
 					actor: [{ actorId: 99n, currentBody: 20n, name: "Hero" }],
 				}),
@@ -153,7 +157,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [oldBody, newBody],
+					raw_manifest_authored_entity: [oldBody, newBody],
 					entity: [
 						{ entityId: 1n, name: "Old" },
 						{ entityId: 2n, name: "New" },
@@ -173,9 +177,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
-					object_state: [
+					raw_object_state: [
 						{ targetKind: "place_node", targetId: "10", stateId: "x" },
 						{ targetKind: "entity", targetId: "10", stateId: "hp" },
 					],
@@ -196,12 +200,12 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeHeroBody, maeOwned],
+					raw_manifest_authored_entity: [maeHeroBody, maeOwned],
 					entity: [
 						{ entityId: 20n, name: "Hero", kind: "player" },
 						{ entityId: 30n, name: "Pet", kind: "npc", ownedByEntityId: 20n },
 					],
-					entity_location: [
+					raw_entity_location: [
 						{ entityId: 20n, placeNodeId: "place/B" },
 						{ entityId: 30n, placeNodeId: "place/A" },
 					],
@@ -233,14 +237,14 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest, maeInner],
+					raw_manifest_authored_entity: [maeChest, maeInner],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
 						{ entityId: 99n, name: "Unkeyed" },
 						{ entityId: 12n, name: "Inner" },
 					],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
-					entity_containment: [
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_containment: [
 						{ entityId: 99n, containerId: 10n },
 						{ entityId: 12n, containerId: 99n },
 					],
@@ -275,9 +279,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
-					entity_tag: [
+					raw_entity_tag: [
 						{
 							entityId: 10n,
 							tag: "srd.item.container",
@@ -310,9 +314,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
-					object_state: [{ targetKind: "entity", targetId: "10", stateId: "hp" }],
+					raw_object_state: [{ targetKind: "entity", targetId: "10", stateId: "hp" }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -333,12 +337,12 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest, maePotion],
+					raw_manifest_authored_entity: [maeChest, maePotion],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
 						{ entityId: 11n, name: "Potion" },
 					],
-					entity_containment: [{ entityId: 11n, containerId: 10n }],
+					raw_entity_containment: [{ entityId: 11n, containerId: 10n }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -363,7 +367,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest", quantity: 2n, entityDefId: "srd/item/chest" }],
 					entity_description: [{ entityId: 10n, description: "plain chest" }],
 				}),
@@ -388,9 +392,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
-					object_state: [
+					raw_object_state: [
 						{
 							targetKind: "entity",
 							targetId: "10",
@@ -424,9 +428,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeHeroBody],
+					raw_manifest_authored_entity: [maeHeroBody],
 					entity: [{ entityId: 20n, name: "Hero" }],
-					capability: [
+					raw_capability: [
 						{
 							entityId: 20n,
 							capabilityId: "core/walk",
@@ -465,13 +469,13 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest, ...extras],
+					raw_manifest_authored_entity: [maeChest, ...extras],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
 						...extras.map((e, i) => ({ entityId: e.entityId, name: `K${i}` })),
 					],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
-					entity_containment: extras.map((e) => ({ entityId: e.entityId, containerId: 10n })),
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_containment: extras.map((e) => ({ entityId: e.entityId, containerId: 10n })),
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -498,13 +502,13 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeHeroBody, maeMid, maeLeaf],
+					raw_manifest_authored_entity: [maeHeroBody, maeMid, maeLeaf],
 					entity: [
 						{ entityId: 20n, name: "Hero" },
 						{ entityId: 50n, name: "Mid", ownedByEntityId: 20n },
 						{ entityId: 51n, name: "Leaf", ownedByEntityId: 50n },
 					],
-					entity_location: [{ entityId: 20n, placeNodeId: "inn/loft" }],
+					raw_entity_location: [{ entityId: 20n, placeNodeId: "inn/loft" }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -521,7 +525,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{ manifestKey: "a:hero", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:hero", bundleId: "b", entityId: 2n },
 					],
@@ -529,7 +533,7 @@ describe("createOwnerInstanceRead", () => {
 						{ entityId: 1n, name: "A" },
 						{ entityId: 2n, name: "B" },
 					],
-					object_state: [{ targetKind: "entity", targetId: "1", stateId: "hp" }],
+					raw_object_state: [{ targetKind: "entity", targetId: "1", stateId: "hp" }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -545,9 +549,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
-					object_state: [
+					raw_object_state: [
 						{
 							targetKind: "entity",
 							targetId: "10",
@@ -580,10 +584,10 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest", kind: "item", entityDefId: "srd/item/chest" }],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
-					object_state: [
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_object_state: [
 						{
 							targetKind: "entity",
 							targetId: "10",
@@ -629,13 +633,13 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest, ...extras],
+					raw_manifest_authored_entity: [maeChest, ...extras],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
 						...extras.map((e) => ({ entityId: e.entityId, name: "x" })),
 					],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
-					entity_containment: extras.map((e) => ({ entityId: e.entityId, containerId: 10n })),
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_containment: extras.map((e) => ({ entityId: e.entityId, containerId: 10n })),
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -658,14 +662,14 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeHeroBody, maePotion],
+					raw_manifest_authored_entity: [maeHeroBody, maePotion],
 					entity: [
 						{ entityId: 20n, name: "Hero" },
 						{ entityId: 11n, name: "Potion" },
 					],
-					entity_location: [{ entityId: 20n, placeNodeId: "inn/loft" }],
-					entity_containment: [{ entityId: 11n, containerId: 20n, slotId: "", direction: "" }],
-					entity_equipment_slot: [{ entityId: 20n, equippedEntityId: 11n, slotId: "main_hand" }],
+					raw_entity_location: [{ entityId: 20n, placeNodeId: "inn/loft" }],
+					raw_entity_containment: [{ entityId: 11n, containerId: 20n, slotId: "", direction: "" }],
+					raw_entity_equipment_slot: [{ entityId: 20n, equippedEntityId: 11n, slotId: "main_hand" }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -686,10 +690,10 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeHeroBody],
+					raw_manifest_authored_entity: [maeHeroBody],
 					entity: [{ entityId: 20n, name: "Hero" }],
 					actor: [{ actorId: 99n, currentBody: 20n, name: "Hero" }],
-					actor_spatial_location: [{ entityId: 20n, placeNodeId: "inn/loft", selectionPath: "p" }],
+					raw_actor_spatial_location: [{ entityId: 20n, placeNodeId: "inn/loft", selectionPath: "p" }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -707,7 +711,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
 				}),
 			worldTick: () => 1n,
@@ -724,12 +728,12 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest, maePotion],
+					raw_manifest_authored_entity: [maeChest, maePotion],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
 						{ entityId: 11n, name: "Potion" },
 					],
-					entity_containment: [
+					raw_entity_containment: [
 						{ entityId: 10n, containerId: 11n },
 						{ entityId: 11n, containerId: 10n },
 					],
@@ -755,13 +759,13 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [chest, item],
+					raw_manifest_authored_entity: [chest, item],
 					entity: [
 						{ entityId: 10n, name: "Chest" },
 						{ entityId: 11n, name: "Item" },
 					],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
-					entity_containment: [{ entityId: 11n, containerId: 10n }],
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_containment: [{ entityId: 11n, containerId: 10n }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -782,9 +786,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
-					object_state: [
+					raw_object_state: [
 						{
 							targetKind: "entity",
 							targetId: "10",
@@ -826,7 +830,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{ manifestKey: "a:shared", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:shared", bundleId: "b", entityId: 2n },
 					],
@@ -834,7 +838,7 @@ describe("createOwnerInstanceRead", () => {
 						{ entityId: 1n, name: "A" },
 						{ entityId: 2n, name: "B" },
 					],
-					entity_location: [{ entityId: 1n, placeNodeId: "a/place" }],
+					raw_entity_location: [{ entityId: 1n, placeNodeId: "a/place" }],
 				}),
 			worldTick: () => 7n,
 			readsAsPublisher: true,
@@ -852,7 +856,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{ manifestKey: "a:shared", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:shared", bundleId: "b", entityId: 2n },
 					],
@@ -874,7 +878,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{ manifestKey: "demo:2", bundleId: "demo", entityId: 1n },
 						{ manifestKey: "demo:demo/other", bundleId: "demo", entityId: 2n },
 					],
@@ -908,7 +912,7 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{ manifestKey: "a:2", bundleId: "a", entityId: 1n },
 						{ manifestKey: "b:other", bundleId: "b", entityId: 2n },
 					],
@@ -938,9 +942,9 @@ describe("createOwnerInstanceRead", () => {
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [maeChest],
+					raw_manifest_authored_entity: [maeChest],
 					entity: [{ entityId: 10n, name: "Chest" }],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
 				}),
 			worldTick: () => 1n,
 			readsAsPublisher: true,
@@ -957,4 +961,33 @@ describe("createOwnerInstanceRead", () => {
 			}),
 		).toMatchObject({ ok: false, code: "usage" });
 	});
+});
+
+describe("publisher raw source", () => {
+	it("rejects a caller-view snapshot even when its operator mapping is present", () => {
+		const port = createOwnerInstanceRead({
+			snapshot: () => snap({ operator_manifest_authored_entity: [], capability: [] }),
+			worldTick: () => 1n,
+			readsAsPublisher: true,
+		});
+		expect(() => port.get({ kind: "actor_capabilities" })).toThrow("publisher SQL table raw_manifest_authored_entity missing");
+	});
+});
+
+it("loads raw publisher tables and public catalogs through an independent SQL reader", async () => {
+	const query = vi.fn(async (_sql: string) => [{ entity_id: 9007199254740993n }]);
+	const snapshot = await readPublisherSnapshot(query);
+	expect(query.mock.calls).toContainEqual(["SELECT * FROM raw_capability"]);
+	expect(query.mock.calls).toContainEqual(["SELECT * FROM raw_actor_identity"]);
+	expect(query.mock.calls).not.toContainEqual(["SELECT * FROM capability"]);
+	expect([...snapshot.raw_capability!.iter()]).toEqual([{ entity_id: 9007199254740993n }]);
+	const refused = vi.fn(async () => { throw new Error("SQL denied"); });
+	await expect(readPublisherSnapshot(refused)).rejects.toThrow("SQL denied");
+});
+
+it("refuses an incomplete raw snapshot rather than falling back to the caller capability view", () => {
+	const snapshot = snap({ raw_manifest_authored_entity: [], capability: [{ capability_id: "public/only" }] });
+	delete snapshot.raw_capability;
+	const port = createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => 1n, readsAsPublisher: true });
+	expect(() => port.get({ kind: "actor_capabilities" })).toThrow("publisher SQL table raw_capability missing");
 });
