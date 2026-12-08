@@ -57,10 +57,12 @@ export function checkLinks(root, pages, markdown) {
   }));
 
   const problems = [];
+  const linkedPages = new Map([...pages].map((file) => [file, new Set()]));
   for (const [file, { links }] of documents) {
     for (const { href, line } of links) {
       const target = localLink(root, pages, file, href);
       if (!target) continue;
+      if (target.page) linkedPages.get(file).add(target.page);
       const where = `${file}:${line}`;
       if (!target.page && !target.file) {
         problems.push(`${where}: missing link target ${href}`);
@@ -71,6 +73,13 @@ export function checkLinks(root, pages, markdown) {
         if (!found) problems.push(`${where}: missing anchor #${target.fragment} in ${target.page}`);
       }
     }
+  }
+  const reachable = new Set(["docs/README.md"]);
+  for (const page of reachable) {
+    for (const target of linkedPages.get(page) ?? []) reachable.add(target);
+  }
+  for (const page of pages) {
+    if (!reachable.has(page)) problems.push(`${page}: unreachable from docs/README.md`);
   }
   return problems;
 }

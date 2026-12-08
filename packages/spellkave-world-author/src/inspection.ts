@@ -44,7 +44,7 @@ export interface InboundRowRef {
 	field: string;
 }
 
-/**
+/*
  * Both ref directions for one authored row, `{kind, id}` — the #1968
  * definition-lookup gap's ref-traversal capability (`spellkave_query`'s
  * `refs` output). `outbound`: fields on THIS row pointing elsewhere, reusing
