@@ -2527,6 +2527,8 @@ Correlated failure without replacing the original transport/cache exception.
 ```ts
 class ManifestApplyError extends Error {
     readonly outcome: ManifestApplyOutcomeSnap | undefined;
+    readonly code: string | undefined;
+    readonly retryable: boolean | undefined;
     constructor(failure: Extract<ManifestApplyResult, {
         ok: false;
     }>);
@@ -2618,6 +2620,9 @@ type ManifestApplyResult = {
 } | {
     ok: false;
     detail: string;
+    message?: string;
+    code?: string;
+    retryable?: boolean;
     outcome?: ManifestApplyOutcomeSnap;
     cause?: unknown;
 };

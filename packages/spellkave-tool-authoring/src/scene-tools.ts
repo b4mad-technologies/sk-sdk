@@ -1,4 +1,5 @@
 /** Preview and explicit staging share caller-only ports across delivery surfaces. */
+import { reducerRefusal } from "./reducer-refusal";
 import {
 	RENDER_SCENE_PARAMS,
 	RENDER_SCENE_TOOL,
@@ -191,18 +192,11 @@ export async function stageScene(
 			});
 			if (!applied.ok) return receipt;
 		} catch (error) {
-			const message = String(error);
 			// Only an explicit server admission refusal is a known refusal. A
 			// disconnected caller gets an unknown result and never an automatic retry.
 			receipt.phases.push({
 				name: phase.name,
-				outcome:
-					!dispatched ||
-					/^(?:(?:Error|SenderError|ManifestApplyError): )?(?:\{"code":"MF-(?:APPLY|VAL|FMT)-\d+"|MF-(?:APPLY|VAL|FMT)-\d+[: ])/.test(
-						message,
-					)
-						? "refused"
-						: "unknown",
+				outcome: !dispatched || reducerRefusal(error) !== undefined ? "refused" : "unknown",
 				detail: "Inspect current world before retry; phase did not return a confirmed success.",
 			});
 			return receipt;
