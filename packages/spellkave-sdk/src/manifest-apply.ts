@@ -18,6 +18,8 @@
 // Happy path has no 60s/120s/240s timeout — a long watchdog fires only when
 // neither signal arrives (scheduler dead or a mid-commit wedge).
 
+import { parseReducerRefusal } from "./provenance";
+
 export const MANIFEST_APPLY_WAIT_TABLES = [
 	"manifest_apply_digest",
 	"manifest_apply_outcome",
@@ -57,11 +59,21 @@ export interface ManifestApplyOutcomeSnap {
 
 export type ManifestApplyResult =
 	| { ok: true; alreadyApplied?: true; digest?: string }
-	| { ok: false; detail: string; outcome?: ManifestApplyOutcomeSnap; cause?: unknown };
+	| {
+			ok: false;
+			detail: string;
+			message?: string;
+			code?: string;
+			retryable?: boolean;
+			outcome?: ManifestApplyOutcomeSnap;
+			cause?: unknown;
+	  };
 
 /** Correlated failure without replacing the original transport/cache exception. */
 export class ManifestApplyError extends Error {
 	readonly outcome: ManifestApplyOutcomeSnap | undefined;
+	readonly code: string | undefined;
+	readonly retryable: boolean | undefined;
 
 	constructor(failure: Extract<ManifestApplyResult, { ok: false }>) {
 		const correlation =
@@ -71,6 +83,8 @@ export class ManifestApplyError extends Error {
 		super(`${failure.detail}${correlation}`, { cause: failure.cause });
 		this.name = "ManifestApplyError";
 		this.outcome = failure.outcome;
+		this.code = failure.code;
+		this.retryable = failure.retryable;
 	}
 }
 
@@ -97,7 +111,7 @@ export interface EnqueueAndWaitManifestApplyArgs {
 	/// attempt so an unrelated apply sealing between tries is never misread
 	/// as this call's success (ADR-0103 D-2).
 	retryInFlight?: { attempts: number; delayMs: number };
-	/// MF-APPLY-012 / "already applied" resolves `{ ok: true, alreadyApplied: true }`
+	/// MF-APPLY-012 resolves `{ ok: true, alreadyApplied: true }`
 	/// instead of `{ ok: false }`. Off by default.
 	tolerateAlreadyApplied?: boolean;
 	/// Caller-owned serialization. Two lanes do not block each other; one lane
@@ -127,14 +141,24 @@ export function formatManifestApplyFailure(code: string, message: string): strin
 	return `${code}: ${message}`;
 }
 
+function manifestRefusalMetadata(error: unknown): { code: string; retryable: boolean } | undefined {
+	const seen = new Set<Error>();
+	for (let current = error; current instanceof Error && !seen.has(current); current = current.cause) {
+		seen.add(current);
+		if (current instanceof ManifestApplyError && typeof current.code === "string" &&
+			typeof current.retryable === "boolean")
+			return { code: current.code, retryable: current.retryable };
+	}
+	return parseReducerRefusal(error);
+}
+
 export function isManifestAlreadyApplied(error: unknown): boolean {
-	const message = error instanceof Error ? error.message : String(error);
-	return message.includes("MF-APPLY-012") || message.includes("already applied");
+	return manifestRefusalMetadata(error)?.code === "MF-APPLY-012";
 }
 
 export function isManifestApplyInFlight(error: unknown): boolean {
-	const message = error instanceof Error ? error.message : String(error);
-	return message.includes("MANIFEST_APPLY_IN_FLIGHT") || message.includes("MF-APPLY-013");
+	const refusal = manifestRefusalMetadata(error);
+	return refusal?.code === "MF-APPLY-013" && refusal.retryable;
 }
 
 /** Caller-owned single-flight lane. Failures do not stall later callers. */
@@ -235,6 +259,18 @@ function errorDetail(err: unknown): string {
 	return err instanceof Error ? err.message : String(err);
 }
 
+function applyFailure(error: unknown): Extract<ManifestApplyResult, { ok: false }> {
+	const refusal = parseReducerRefusal(error);
+	return {
+		ok: false,
+		detail: refusal === undefined
+			? errorDetail(error)
+			: formatManifestApplyFailure(refusal.code, refusal.message),
+		...(refusal === undefined ? {} : { code: refusal.code, message: refusal.message, retryable: refusal.retryable }),
+		cause: error,
+	};
+}
+
 function sleep(ms: number): Promise<void> {
 	if (ms <= 0) return Promise.resolve();
 	return new Promise((resolve) => setTimeout(resolve, ms));
@@ -278,7 +314,7 @@ async function enqueueAndWaitManifestApplyOnce(
 				await sleep(delayMs);
 				continue;
 			}
-			return { ok: false, detail: errorDetail(err), cause: err };
+			return applyFailure(err);
 		}
 		try {
 			const verdict = await waitForManifestApplyVerdict(
@@ -293,13 +329,14 @@ async function enqueueAndWaitManifestApplyOnce(
 			);
 			if (verdict.status === "failed") {
 				const detail = formatManifestApplyFailure(verdict.code, verdict.message);
-				const tolerated = tolerateAlreadyAppliedResult(args, detail);
-				if (tolerated !== undefined) return tolerated;
-				return { ok: false, detail, outcome: verdict.outcome };
+				if (args.tolerateAlreadyApplied === true && verdict.code === "MF-APPLY-012")
+					return { ok: true, alreadyApplied: true };
+				// Only an in-flight collision is safe to retry; other failed drains may retain writes.
+				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome };
 			}
 			return { ok: true, digest: verdict.status === "sealed" ? verdict.digest : undefined };
 		} catch (err) {
-			return { ok: false, detail: errorDetail(err), cause: err };
+			return applyFailure(err);
 		}
 	}
 	return { ok: false, detail: "manifest apply exhausted in-flight retries" };
@@ -444,11 +481,11 @@ async function enqueueManifestApplyObservedOnce(
 				try {
 					await waitForApplySignal(args.onUpdate, deadlineMs, args.label);
 				} catch (waitErr) {
-					return { ok: false, detail: errorDetail(waitErr), cause: waitErr };
+					return applyFailure(waitErr);
 				}
 				continue;
 			}
-			return { ok: false, detail: errorDetail(err), cause: err };
+			return applyFailure(err);
 		}
 		try {
 			let verdict = verdictFromManifestApplySnapshots({
@@ -469,17 +506,16 @@ async function enqueueManifestApplyObservedOnce(
 				});
 			}
 			if (verdict.status === "failed") {
+				if (verdict.code === "MF-APPLY-013") continue;
 				const detail = formatManifestApplyFailure(verdict.code, verdict.message);
-				if (isManifestApplyInFlight(detail)) {
-					continue;
-				}
-				const tolerated = tolerateAlreadyAppliedResult(args, detail);
-				if (tolerated !== undefined) return tolerated;
-				return { ok: false, detail, outcome: verdict.outcome };
+				if (args.tolerateAlreadyApplied === true && verdict.code === "MF-APPLY-012")
+					return { ok: true, alreadyApplied: true };
+				// Only an in-flight collision is safe to retry; other failed drains may retain writes.
+				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome };
 			}
 			return { ok: true, digest: verdict.status === "sealed" ? verdict.digest : undefined };
 		} catch (err) {
-			return { ok: false, detail: errorDetail(err), cause: err };
+			return applyFailure(err);
 		}
 	}
 }

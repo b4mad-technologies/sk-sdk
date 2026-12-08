@@ -191,3 +191,5 @@ export function createActorClient(
 }
 
 export type { ControlReducerPort, DriverToken } from "./driver_control";
+export type { ActorReleaseResult, RReleaseActorFn } from "./reducers/r_release_actor";
+export { rReleaseActorWrapper } from "./reducers/r_release_actor";

@@ -30,7 +30,12 @@ jobs:
         run: |
           npm install --global pnpm@11.13.1
           pnpm install --frozen-lockfile
-      - name: Check documentation
+      - name: Install ffmpeg for map tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version
+      - name: Check documentation and published schema contract
         run: pnpm docs:check
       - name: Check tool contract compatibility
         if: github.event_name == 'pull_request' || github.ref_name == github.event.repository.default_branch

@@ -125,6 +125,15 @@ describe("scene receipt orchestration (live server admission is separately prove
 		expect(receipt.phases).toMatchObject([{ name: "graph", outcome: "unknown" }]);
 		expect(apply).toHaveBeenCalledTimes(1);
 	});
+	it.each(["SEAT-PIN-001", "REDUCER-ERROR-001", "MF-APPLY-015"])("classifies a wrapped structured %s refusal without SDK types", async (code) => {
+		const { context, apply, input } = await fixture();
+		const refusal = Object.assign(new Error("refused"), { retryable: false, code });
+		apply.mockRejectedValueOnce(new Error("wrapped", { cause: refusal }));
+		const plan = await previewScene(context, input);
+		const receipt = await stageScene(context, { plan, expected_world_instance_id: "epoch" });
+		expect(receipt.phases).toMatchObject([{ outcome: "refused" }]);
+		expect(apply).toHaveBeenCalledTimes(1);
+	});
 	it("refuses a changed world between graph and population", async () => {
 		const { context, apply, source, input } = await fixture();
 		const plan = await previewScene(context, input);
