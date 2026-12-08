@@ -28,3 +28,14 @@ export {
 	openWorldBinding, requireSessionCredential, credentialDeadline, SessionAuthenticationError,
 	type WorldTarget, type AuthenticatedWorldKey, type WorldBinding, type WorldBindingDeps,
 } from "./world-binding";
+
+export {
+	createWorldBindingRegistry,
+	WorldRegistryCapacityError,
+	WorldMutationCapacityError,
+	type WorldBindingRegistry,
+	type WorldRegistryOptions,
+	type WorldCredential,
+	type WorldLease,
+} from "./world-registry";
+export { createActorlessSeatPorts, SEAT_READER_MANIFEST, type HeldWorldSeat } from "./seat-ports";
