@@ -21,8 +21,8 @@ pnpm --filter @spellkave/cli exec node bin/sk.js help
 The default test command uses local fixtures and mocked transports. Live
 integration suites require an explicitly configured world and, for some
 cases, provider-supplied fixtures and test facilities. See the
-[test-lab package](docs/guides/run-and-test/test-lab.md) for the helper
-interfaces and the [CLI guide](docs/guides/run-and-test/cli.md) for plugin
+[test-lab package](docs/sdk/test-lab.md) for the helper
+interfaces and the [CLI guide](docs/cli/commands.md) for plugin
 configuration.
 
 ## Documentation viewer

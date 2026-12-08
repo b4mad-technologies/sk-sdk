@@ -8,6 +8,7 @@ import { documentationSidebars } from "./lib/docs-sidebar.mjs";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
 import { cliReferencePage } from "./lib/docs-cli-reference.mjs";
+import { historicalWalkthroughPages } from "./lib/docs-historical.mjs";
 import { checkAdjacentDocBlocks, checkExportCoverage } from "./lib/docs-coverage.mjs";
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
 import { bindingsPage, packagesPage, referencePages } from "./lib/docs-reference.mjs";
@@ -35,7 +36,7 @@ if (update) {
   if (corpus.status !== 0) process.exit(corpus.status ?? 1);
 }
 
-const expected = new Map([...referencePages(root, [["sk command and flag reference", "cli.md"]]), ...contractReferencePages()]);
+const expected = new Map([...referencePages(root, [["sk command and flag reference", "cli.md"]]), ...contractReferencePages(), ...historicalWalkthroughPages(root)]);
 expected.set("docs/reference/cli.md", cliReferencePage());
 const pages = markdownPages(root);
 expected.set("docs/reference/bindings.md", bindingsPage(root));
