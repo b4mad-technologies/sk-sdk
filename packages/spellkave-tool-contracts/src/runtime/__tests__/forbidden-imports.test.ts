@@ -26,12 +26,18 @@ function productionSources(directory: string): string[] {
 	});
 }
 
+function capturedSpecifier(match: RegExpMatchArray): string {
+	const specifier = match[1];
+	if (specifier === undefined) throw new Error("missing import specifier capture");
+	return specifier;
+}
+
 function importSpecifiers(source: string): string[] {
 	const staticImports = [
 		...source.matchAll(/\b(?:import|export)\s+(?:[^"'();]*?\s+from\s+)?["']([^"']+)["']/g),
-	].map((match) => match[1]);
+	].map(capturedSpecifier);
 	const dynamicImports = [...source.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)].map(
-		(match) => match[1],
+		capturedSpecifier,
 	);
 	return [...staticImports, ...dynamicImports];
 }
