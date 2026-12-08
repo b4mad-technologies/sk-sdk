@@ -6,7 +6,7 @@
  * Scan reader/subscription catalogs, reader RequiredTables declarations,
  * subscription SQL/builders, reducer/procedure ports, string snapshot lookups,
  * author-target lookup maps and fixture constructors. Follow static constants,
- * arrays, spreads and relative named imports. Generic runtime inputs (e.g.
+ * arrays, spreads, named imports and workspace re-exports. Generic runtime inputs (e.g.
  * subscribeLiveQueries(connection, queries)) remain runtime/shape-check concerns;
  * HTTP publisher SQL is deliberately outside the subscription surface.
  */
@@ -43,6 +43,44 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 	for (const set of Object.values(surfaces)) for (const name of [...set]) set.add(camel(name));
 	const sources = new Map([...texts].map(([file, text]) => [file,
 		ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true)]));
+	const moduleCache = ts.createModuleResolutionCache(root, path => path);
+	function importedSource(specifier: string, from: ts.SourceFile): ts.SourceFile | undefined {
+		if (specifier.startsWith(".")) {
+			const path = resolve(root, dirname(from.fileName), specifier);
+			for (const candidate of [path, `${path}.ts`, join(path, "index.ts")]) {
+				const source = sources.get(relative(root, candidate));
+				if (source) return source;
+			}
+		} else if (specifier.startsWith("@spellkave/")) {
+			// Use package exports and workspace links without constructing a program.
+			const resolved = ts.resolveModuleName(specifier, resolve(root, from.fileName), {
+				moduleResolution: ts.ModuleResolutionKind.Bundler,
+				module: ts.ModuleKind.ESNext,
+			}, ts.sys, moduleCache).resolvedModule;
+			if (resolved) return sources.get(relative(root, resolved.resolvedFileName));
+		}
+	}
+	function exportedValue(source: ts.SourceFile, name: string, seen = new Set<string>()): ts.Expression | undefined {
+		const id = `${source.fileName}:${name}`;
+		if (seen.has(id)) return;
+		seen.add(id);
+		for (const statement of source.statements) {
+			if (ts.isVariableStatement(statement)) {
+				const value = statement.declarationList.declarations.find(d => key(d.name) === name)?.initializer;
+				if (value) return value;
+			}
+			if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+			const imported = importedSource(statement.moduleSpecifier.text, source);
+			if (!imported) continue;
+			if (!statement.exportClause) {
+				const value = exportedValue(imported, name, seen);
+				if (value) return value;
+			} else if (ts.isNamedExports(statement.exportClause)) {
+				const exported = statement.exportClause.elements.find(e => e.name.text === name);
+				if (exported) return exportedValue(imported, (exported.propertyName ?? exported.name).text, seen);
+			}
+		}
+	}
 	const definitions = new Map<ts.Node, Map<string, ts.Expression>>();
 	function scope(node: ts.Node): ts.Node {
 		for (let parent = node.parent; parent; parent = parent.parent)
@@ -68,23 +106,11 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 			if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer)
 				define(node, node.name.text, node.initializer);
 			if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-				const spec = node.moduleSpecifier.text;
-				let path = spec.startsWith(".") ? resolve(dirname(source.fileName), spec) :
-					spec === "@spellkave/sdk" ? resolve(root, "packages/spellkave-sdk/src/index.ts") : undefined;
-				if (path) {
-					path = [path, `${path}.ts`, join(path, "index.ts")].find(p => sources.has(relative(root, p))) ?? path;
-					const imported = sources.get(relative(root, path));
-					const bindings = node.importClause?.namedBindings;
-					if (imported && bindings && ts.isNamedImports(bindings)) for (const binding of bindings.elements) {
-						// Store an identifier in its original source; resolving it keeps module context.
-						const name = binding.propertyName ?? binding.name;
-						const declaration = imported.statements.find(s => ts.isVariableStatement(s) &&
-							s.declarationList.declarations.some(d => key(d.name) === name.text));
-						if (declaration && ts.isVariableStatement(declaration)) {
-							const init = declaration.declarationList.declarations.find(d => key(d.name) === name.text)?.initializer;
-							if (init) define(node, binding.name.text, init);
-						}
-					}
+				const imported = importedSource(node.moduleSpecifier.text, source);
+				const bindings = node.importClause?.namedBindings;
+				if (imported && bindings && ts.isNamedImports(bindings)) for (const binding of bindings.elements) {
+					const value = exportedValue(imported, (binding.propertyName ?? binding.name).text);
+					if (value) define(node, binding.name.text, value);
 				}
 			}
 			ts.forEachChild(node, visit);
