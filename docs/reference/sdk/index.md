@@ -183,6 +183,8 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`ReducerAttemptTelemetryAttributes`](#export-reducerattempttelemetryattributes)
 - [`ReducerAttemptTelemetrySpan`](#export-reducerattempttelemetryspan)
 - [`ReducerPreDispatchError`](#export-reducerpredispatcherror)
+- [`ReducerRefusal`](#export-reducerrefusal)
+- [`ReducerRefusalError`](#export-reducerrefusalerror)
 - [`RejectionLedger`](#export-rejectionledger)
 - [`RequiredTables`](#export-requiredtables)
 - [`ResolutionInputs`](#export-resolutioninputs)
@@ -298,6 +300,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`parseAppConfig`](#export-parseappconfig)
 - [`parseDialogueGuide`](#export-parsedialogueguide)
 - [`parsePersonaProfile`](#export-parsepersonaprofile)
+- [`parseReducerRefusal`](#export-parsereducerrefusal)
 - [`parseServerSurface`](#export-parseserversurface)
 - [`pauseWorldTicks`](#export-pauseworldticks)
 - [`personaStateDir`](#export-personastatedir)
@@ -380,6 +383,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`resolveSpacetimeClientCredentialToken`](#export-resolvespacetimeclientcredentialtoken)
 - [`resolveSpacetimeConfigPathToken`](#export-resolvespacetimeconfigpathtoken)
 - [`resolveSpacetimeLoginToken`](#export-resolvespacetimelogintoken)
+- [`rethrowReducerRefusal`](#export-rethrowreducerrefusal)
 - [`safeReducerAttemptTelemetryAttributes`](#export-safereducerattempttelemetryattributes)
 - [`scopedCurrentContextFile`](#export-scopedcurrentcontextfile)
 - [`scopedLastUsedProfileFile`](#export-scopedlastusedprofilefile)
@@ -969,6 +973,8 @@ interface ActorReleaseClaimResult {
     target_id: string;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -1124,6 +1130,7 @@ interface ActorWakeUpResult {
     reason?: string;
     host_code?: string;
     refusal_code?: string;
+    retryable?: boolean;
 }
 ```
 
@@ -2196,6 +2203,8 @@ interface InscribeTraceResult {
     trace_id?: bigint;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -3423,6 +3432,7 @@ interface ReaderManifest {
 interface ReducerAttemptResult<T> {
     status: "success" | "rejected" | "unobserved_timeout" | "unobserved_no_provenance" | "unobservable";
     refusal_code?: string;
+    retryable?: boolean;
     host_code?: string;
     reason?: string;
     snapshot: T | null;
@@ -3492,6 +3502,40 @@ A local admission failure that prevented dispatch.
 class ReducerPreDispatchError extends Error {
     readonly host_code: string;
     constructor(host_code: string, message: string, options?: ErrorOptions);
+}
+```
+
+<a id="export-reducerrefusal"></a>
+
+### `ReducerRefusal`
+
+[Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+The server's returned-error envelope. Details are opaque to the SDK.
+
+```ts
+interface ReducerRefusal {
+    code: string;
+    message: string;
+    retryable: boolean;
+    details: unknown;
+}
+```
+
+<a id="export-reducerrefusalerror"></a>
+
+### `ReducerRefusalError`
+
+[Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+A decoded refusal with readable text and the original error as its cause.
+
+```ts
+class ReducerRefusalError extends Error implements ReducerRefusal {
+    readonly code: string;
+    readonly retryable: boolean;
+    readonly details: unknown;
+    constructor(code: string, message: string, retryable: boolean, details: unknown, options?: ErrorOptions);
 }
 ```
 
@@ -3704,6 +3748,8 @@ interface SessionCloseResult {
     session?: SessionCloseSnapshot;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -3723,6 +3769,8 @@ interface SessionMoveResult {
     session: SessionMoveSnapshot | null;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -3742,6 +3790,8 @@ interface SessionOpenResult {
     sessionId?: bigint;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -5233,6 +5283,18 @@ function parseDialogueGuide(value: unknown): DialogueGuide | undefined;
 function parsePersonaProfile(text: string): PersonaProfile;
 ```
 
+<a id="export-parsereducerrefusal"></a>
+
+### `parseReducerRefusal`
+
+[Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+Decode a returned reducer error, including errors wrapped via `cause`.
+
+```ts
+function parseReducerRefusal(error: unknown): ReducerRefusal | undefined;
+```
+
 <a id="export-parseserversurface"></a>
 
 ### `parseServerSurface`
@@ -6089,7 +6151,7 @@ function readWorldStatus(db: SnapshotDb): WorldStatus | null;
 
 [Source](../../../packages/spellkave-sdk/src/provenance.ts)
 
-Reads the structured refusal emitted in a reducer's rejected promise.
+Compatibility helper for callers that only need the refusal code.
 
 ```ts
 function reducerRefusalCode(error: unknown): string | undefined;
@@ -6106,6 +6168,7 @@ Classify a callback verdict using the binding's error types and the server envel
 ```ts
 function reducerRejection(error: unknown): {
     refusal_code?: string;
+    retryable?: boolean;
     host_code?: string;
     reason?: string;
 } | undefined;
@@ -6324,6 +6387,18 @@ same store written by `spacetime login`), then falls back to legacy bare
 
 ```ts
 function resolveSpacetimeLoginToken(opts?: CredentialResolveEnv): string;
+```
+
+<a id="export-rethrowreducerrefusal"></a>
+
+### `rethrowReducerRefusal`
+
+[Source](../../../packages/spellkave-sdk/src/provenance.ts)
+
+Throw a readable, structured refusal; preserve all other errors unchanged.
+
+```ts
+function rethrowReducerRefusal(error: unknown): never;
 ```
 
 <a id="export-safereducerattempttelemetryattributes"></a>

@@ -952,7 +952,7 @@ interface TimeStepOptions {
 [Source](../../../packages/spellkave-test-lab/src/patterns.ts)
 
 The outcome of an action. `ok: false` is a server refusal only: the reducer
-returned an error (`SenderError`), directly or as the cause of a wrapper
+returned a structured refusal envelope, directly or as the cause of a wrapper
 such as `ManifestApplyError`. A refusal the action reports as data (a
 PLAYER tool's `rejected` status) is an `ok: true` value.
 
@@ -963,6 +963,8 @@ type Verdict<T> = {
 } | {
     ok: false;
     error: Error;
+    code: string;
+    retryable: boolean;
 };
 ```
 
