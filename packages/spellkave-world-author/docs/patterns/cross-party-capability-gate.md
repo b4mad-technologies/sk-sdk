@@ -53,20 +53,76 @@ the bearer's own facts silently fails closed (`has_capability` → false).
 
 ## TOML example
 
-From `packages/spellkave-srd-cc/fixtures/base/playing-the-game/perception-conditions.toml`
-(generator: `src/chapters/playing-the-game/fragments/perception-conditions.ts`):
+A standalone example of the Invisible gate. Define the targets explicitly before
+using them. The IDs are ordinary authored vocabulary: `roll_axis`, rather than
+the spelling of an ID, selects rolls against or by the bearer. Shared targets
+can instead live in a bundle in the authoring bundle’s transitive `depends_on`
+closure; a definition in an unrelated world bundle does not count.
 
 ```toml
+#:schema spellkave-authoring-manifest-v1
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "srd"
+display_name = "Perception example"
+author = "example"
+version = "1.0.0"
+depends_on = []
+
+[[modifier_target_definitions]]
+bundle_id = "srd"
+target_id = "ResolutionCheck"
+display_name = "Roll against bearer"
+shape = "Numeric"
+roll_axis = "Target"
+
+[[modifier_target_definitions]]
+bundle_id = "srd"
+target_id = "srd/attack_roll"
+display_name = "Attack roll"
+shape = "Numeric"
+# No roll_axis: selected by an action's matching resolution_scope.
+
+[[capability_definitions]]
+bundle_id = "srd"
+capability_id = "srd/capability/see_invisibility"
+display_name = "See Invisibility"
+actor_kind = "character"
+description = "Can see invisible creatures."
+
 [[condition_definitions]]
+bundle_id = "srd"
 condition_definition_id = "srd/condition/invisible"
+display_name = "Invisible"
+stacking_rule = "core/stacking/single"
+remove_time_policy = "core/remove_policy/independent_lifetime"
 gate_predicate_source = "actor.has_capability('srd/capability/see_invisibility') == false"
 modifier_template_id = "srd/condition/invisible/attack_disadvantage"
 
 [[modifier_templates]]
+bundle_id = "srd"
 modifier_template_id = "srd/condition/invisible/attack_disadvantage"
+display_name = "Invisible target disadvantage"
 applies_to = "ResolutionCheck"
+predicate_source = ""
+modifier_expression_source = "let bonus = 0; bonus"
 delta_kind = "Disadvantage"
 ```
+
+With tools, first call `spellkave_define_modifier_target` with
+`{bundle: "srd", target_id: "ResolutionCheck", display_name: "Roll against bearer",
+shape: "Numeric", roll_axis: "Target"}`, then call `spellkave_define_condition`
+with its modifier. A missing target refuses before writing and names the
+explicit definition tool; no target is silently created.
+
+The definition tool refuses a visible target ID owned by another bundle and
+names that owner: add it to `depends_on` and reuse its definition, or pick
+another ID. Offline checks see the workspace and loaded dependency manifests;
+unrelated bundles in a live world are not visible offline. Apply checks visible
+ownership again. The server documents replacement of an existing target ID in
+[modifier_target_definition](https://github.com/b4mad-technologies/sk-server/blob/main/docs/client/reference/tables/modifier_target_definition.md);
+live cross-bundle replacement behavior is not verified here.
 
 ## Proof
 

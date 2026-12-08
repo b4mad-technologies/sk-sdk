@@ -53,6 +53,8 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`DEFINE_CONSEQUENCE_TOOL`](#export-define_consequence_tool)
 - [`DEFINE_ENTITY_TYPE_PARAMS`](#export-define_entity_type_params)
 - [`DEFINE_ENTITY_TYPE_TOOL`](#export-define_entity_type_tool)
+- [`DEFINE_MODIFIER_TARGET_PARAMS`](#export-define_modifier_target_params)
+- [`DEFINE_MODIFIER_TARGET_TOOL`](#export-define_modifier_target_tool)
 - [`DEFINE_NICHE_PARAMS`](#export-define_niche_params)
 - [`DEFINE_NICHE_TOOL`](#export-define_niche_tool)
 - [`DEFINE_RESOURCE_PARAMS`](#export-define_resource_params)
@@ -1074,6 +1076,32 @@ const DEFINE_ENTITY_TYPE_PARAMS: Type.TObject<{
 
 ```ts
 const DEFINE_ENTITY_TYPE_TOOL = "spellkave_define_entity_type";
+```
+
+<a id="export-define_modifier_target_params"></a>
+
+### `DEFINE_MODIFIER_TARGET_PARAMS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+```ts
+const DEFINE_MODIFIER_TARGET_PARAMS: Type.TObject<{
+    bundle: Type.TOptional<Type.TString>;
+    target_id: Type.TString;
+    display_name: Type.TOptional<Type.TString>;
+    shape: Type.TUnion<[Type.TLiteral<"Numeric">, Type.TLiteral<"Mode">, Type.TLiteral<"Reference">]>;
+    roll_axis: Type.TOptional<Type.TUnion<[Type.TLiteral<"Target">, Type.TLiteral<"Actor">]>>;
+}>;
+```
+
+<a id="export-define_modifier_target_tool"></a>
+
+### `DEFINE_MODIFIER_TARGET_TOOL`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
+
+```ts
+const DEFINE_MODIFIER_TARGET_TOOL = "spellkave_define_modifier_target";
 ```
 
 <a id="export-define_niche_params"></a>

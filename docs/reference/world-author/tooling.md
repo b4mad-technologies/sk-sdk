@@ -2812,7 +2812,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:e69e8f0d7b920cde9931faad54560b9d50c4114a7965e65666b529731bc19a10";
+const authoringCorpusRevision = "sha256:df0b54ecf119e03b2603e61cc74e7ea109c80523548f3253d336e5f3e5997525";
 ```
 
 <a id="export-authoringdocmetadata"></a>

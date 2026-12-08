@@ -61,6 +61,7 @@ import {
 	filteredRowCount,
 	filterManifestForActor,
 	flattenManifestDiff,
+	inspectManifest,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -100,6 +101,7 @@ import {
 	DEFINE_BEHAVIOR_TOOL,
 	DEFINE_BUNDLE_TOOL,
 	DEFINE_CAPABILITY_TOOL,
+	DEFINE_MODIFIER_TARGET_TOOL,
 	DEFINE_CONDITION_TOOL,
 	DEFINE_CONSEQUENCE_TOOL,
 	DEFINE_ENTITY_TYPE_TOOL,
@@ -114,6 +116,7 @@ import {
 	defineBehaviorToolDef,
 	defineBundleToolDef,
 	defineCapabilityToolDef,
+	defineModifierTargetToolDef,
 	defineConditionToolDef,
 	defineConsequenceToolDef,
 	defineEntityTypeToolDef,
@@ -145,6 +148,7 @@ import {
 	TAG_ENTITY_TOOL,
 	tagEntityToolDef,
 	WRITE_ROWS_TOOL,
+	assertModifierTargetAdmission,
 	withoutRedundantScaffoldBundles,
 	writeRowsToolDef,
 } from "./authoring-verbs";
@@ -179,6 +183,7 @@ export {
 	DEFINE_BEHAVIOR_TOOL,
 	DEFINE_BUNDLE_TOOL,
 	DEFINE_CAPABILITY_TOOL,
+	DEFINE_MODIFIER_TARGET_TOOL,
 	DEFINE_CONDITION_TOOL,
 	DEFINE_CONSEQUENCE_TOOL,
 	DEFINE_ENTITY_TYPE_TOOL,
@@ -1099,6 +1104,14 @@ const applyManifestDeltaToolDef = defineTool<
 		}
 
 		const target = resolveAuthorTarget(context.target);
+		let manifest: Record<string, unknown> | undefined;
+		try {
+			manifest = inspectManifest(toml).manifest as Record<string, unknown>;
+		} catch {
+			// Parse refusals remain the apply target's responsibility.
+		}
+		if (manifest !== undefined)
+			assertModifierTargetAdmission(manifest, target, APPLY_MANIFEST_DELTA_TOOL);
 		if (target !== undefined) {
 			const result = await target.applyBatch(
 				source === "scratch" ? withoutRedundantScaffoldBundles(toml, target) : toml,
@@ -1350,6 +1363,7 @@ const legacyAuthorFacingToolDefinitions = [
 	defineBehaviorToolDef,
 	defineEntityTypeToolDef,
 	defineRollTableToolDef,
+	defineModifierTargetToolDef,
 	defineConditionToolDef,
 	defineNicheToolDef,
 	defineAffordanceToolDef,

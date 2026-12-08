@@ -110,10 +110,27 @@ magic-armor content repair.
 
 ## TOML example
 
-Copied from `packages/spellkave-srd-cc/fixtures/base/equipment/armor/chain-mail.toml`:
+A standalone form of the chain-mail equipment pattern. The modifier target is
+explicitly authored here; a shared definition may instead come from a declared
+dependency. Armor class has no roll routing, so `roll_axis` is omitted.
 
 ```toml
 # pattern: equip-gated-modifier
+#:schema spellkave-authoring-manifest-v1
+schema_version = "1.0.0"
+
+[[bundles]]
+bundle_id = "srd"
+display_name = "Equipment example"
+author = "example"
+version = "1.0.0"
+depends_on = []
+
+[[modifier_target_definitions]]
+bundle_id = "srd"
+target_id = "srd/ac"
+display_name = "Armor Class"
+shape = "Numeric"
 
 [[entity_definitions]]
 bundle_id = "srd"
