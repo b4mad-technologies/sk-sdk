@@ -243,7 +243,8 @@ None.
 ## Run
 
 ```bash
-pnpm --filter @spellkave/behaviour test    # vitest run
-pnpm --filter @spellkave/behaviour readme  # tsx src/docs/main.ts readme
-pnpm --filter @spellkave/behaviour build   # tsc -p tsconfig.build.json
+pnpm --filter @spellkave/behaviour typecheck  # tsc --noEmit
+pnpm --filter @spellkave/behaviour test       # vitest run
+pnpm --filter @spellkave/behaviour readme     # tsx src/docs/main.ts readme
+pnpm --filter @spellkave/behaviour build      # tsc -p tsconfig.build.json
 ```
