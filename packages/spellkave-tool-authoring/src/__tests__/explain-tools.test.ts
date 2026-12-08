@@ -15,6 +15,34 @@ function tool(context: Partial<AuthorToolContext> = {}) {
 	}).find((entry) => entry.name === "spellkave_explain")!;
 }
 
+/**
+ * Authored role vocabulary of a local file target. World epoch 3's kernel
+ * bootstrap carries no roles or capabilities, so offline explanation reads
+ * only what files author (here a stand-in for the core fixture bundle).
+ */
+function rolesTarget(): AuthorTarget {
+	const rows: Record<string, Record<string, unknown>[]> = {
+		role_definitions: [
+			{ role_id: "dm", bundle_id: "core", display_name: "DM", description: "", capability_ids: ["frontier.read_internal"] },
+			{ role_id: "adventure-author", bundle_id: "core", display_name: "Adventure author", description: "", capability_ids: [] },
+			{ role_id: "npc-host", bundle_id: "core", display_name: "NPC host", description: "", capability_ids: [] },
+			{ role_id: "system-author", bundle_id: "core", display_name: "System author", description: "", capability_ids: [] },
+			{ role_id: "timekeeper", bundle_id: "core", display_name: "Timekeeper", description: "", capability_ids: ["frontier.pace_time"] },
+		],
+		capability_definitions: [
+			{ capability_id: "frontier.pace_time", bundle_id: "core", actor_kind: "", display_name: "Pace time", description: "" },
+		],
+	};
+	return {
+		kind: "local",
+		lookup: (kind) => rows[kind] ?? [],
+		resolveRef: () => false,
+		applyBatch: async () => {
+			throw new Error("read only");
+		},
+	};
+}
+
 describe("authored vocabulary explanation", () => {
 	it("explains a verb from registry capability alternatives without consulting workspace or personas", async () => {
 		const answer = await tool({
@@ -60,11 +88,18 @@ describe("authored vocabulary explanation", () => {
 			persona: { roles: ["dm"] },
 		});
 	});
-	it("merges files with bootstrap and retains each contribution and authored descriptions", async () => {
+	it("merges authored role definitions and aggregations and retains each contribution and authored descriptions", async () => {
+		// World epoch 3: the kernel bootstrap carries no roles, so the role itself
+		// is authored (here by a rules bundle) and another bundle aggregates into it.
 		const answer = await tool({
 			workspace: {
 				readToml: () => `#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
 schema_version = "1.0.0"
+[[bundles]]
+bundle_id = "rules"
+display_name = "Rules"
+author = "test"
+version = "1.0.0"
 [[bundles]]
 bundle_id = "house-rules"
 display_name = "House rules"
@@ -76,6 +111,12 @@ actor_kind = ""
 bundle_id = "house-rules"
 display_name = "Weather"
 description = "Change the authored weather."
+[[role_definitions]]
+role_id = "dm"
+bundle_id = "rules"
+display_name = "DM"
+description = "The table's game master."
+capability_ids = ["frontier.afflict", "frontier.read_internal"]
 [[role_aggregations]]
 role_id = "dm"
 bundle_id = "house-rules"
@@ -90,26 +131,22 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		expect(answer.details).toMatchObject({
 			ok: true,
 			source: "files",
-			// Authored acts and the bounded session opener join bootstrap read capabilities.
 			capability_ids: [
 				"frontier.afflict",
-				"frontier.despawn",
-				"frontier.impersonate",
-				"frontier.inscribe",
-				"frontier.open_session",
 				"frontier.read_hidden",
 				"frontier.read_internal",
-				"frontier.set_state",
-				"frontier.spawn_entity_definition",
-				"frontier.transfer",
 				"house-rules/weather",
 			],
 			contributions: [
-				{ bundle_id: "core" },
+				{ bundle_id: "rules", description: "The table's game master." },
 				{ bundle_id: "house-rules", description: "Our weather contribution." },
 			],
 		});
 		expect(JSON.parse(answer.content[0].text!)).toEqual(answer.details);
+	});
+	it("finds no role in files that author none (the bootstrap carries no roles)", async () => {
+		const answer = await tool().execute("t", { kind: "role", id: "dm" });
+		expect(answer.details).toMatchObject({ ok: false, kind: "role", id: "dm", nearest_ids: [] });
 	});
 	it("does not synthesize bootstrap facts in an empty live vocabulary", async () => {
 		const target: AuthorTarget = {
@@ -130,7 +167,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		});
 	});
 	it("offers the nearest authored prefix for an unknown role", async () => {
-		const answer = await tool().execute("t", { kind: "role", id: "dmm" });
+		const answer = await tool({ localTarget: rolesTarget() }).execute("t", { kind: "role", id: "dmm" });
 		expect(answer.details).toMatchObject({
 			ok: false,
 			nearest_ids: ["dm", "adventure-author", "npc-host", "system-author", "timekeeper"],
@@ -142,7 +179,10 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		);
 	});
 	it("capability answers name roles and authored requirement rows, with no privilege ladder", async () => {
-		const result = await tool().execute("t", { kind: "capability", id: "frontier.pace_time" });
+		const result = await tool({ localTarget: rolesTarget() }).execute("t", {
+			kind: "capability",
+			id: "frontier.pace_time",
+		});
 		expect(result.details).toMatchObject({
 			ok: true,
 			roles: [{ role_id: "timekeeper" }],
@@ -310,7 +350,9 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		const target: AuthorTarget = {
 			kind: "local",
 			lookup: (kind) =>
-				kind === "role_bindings"
+				kind === "role_definitions"
+					? rolesTarget().lookup(kind)
+					: kind === "role_bindings"
 					? [
 							{
 								binding_id: "house/planned",

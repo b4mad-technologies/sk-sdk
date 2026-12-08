@@ -33,7 +33,7 @@ visibility = "hidden"
 bundle_id = "dm_oversight"
 entity_key = "dm_oversight/dm"
 identity = "00000000000000000000000000000000000000000000000000000000000000d1"
-role = "dm"
+role = "primary"
 
 [[actor_identities]]
 bundle_id = "dm_oversight"
