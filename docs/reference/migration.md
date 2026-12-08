@@ -28,6 +28,7 @@
 | `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
 | `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. |
 | `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. |
+| `spellkave_author_place` | World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead. |
 
 ## Import paths
 
@@ -1082,5 +1083,16 @@ Publish decimal-string constraints for the existing shared world-event IDs.
 **After** `"string"`
 
 A resolution-10 H3 cell exceeds Number.MAX_SAFE_INTEGER, so the number parameter could never carry a valid origin; world epoch 3 refuses invalid cells (MF-APPLY-027). It is now a decimal string like author_place's origin_cell_res10.
+
+</details>
+
+<details>
+<summary><code>spellkave_author_place</code> · <code>parameters.properties.nodes.items.properties.cell_res10.maxLength</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead.
 
 </details>

@@ -18,8 +18,7 @@
 // SAME structural walk instead of two hand-copied implementations.
 //
 // Regenerate: npx tsx scripts/generate-authoring-tool-reference.ts
-// CI guard: the `authoring-tool-reference-drift` skgate registry gate (runs
-// this with --check, sk-jay0.7.133.10).
+// CI guard: pnpm docs:check runs this with --check via scripts/docs-check.mjs.
 //
 // #1968 follow-up ("expose host-supported tool prompt metadata" + "docs as
 // testable promises, executed examples"): every AUTHOR tool that declares
@@ -216,7 +215,7 @@ parameter schemas a host binds to \`createAuthorFacingTools\` and hands to an
 agent's tool-calling loop. Every name, required/optional flag, type, default,
 and description below is the tool's own runtime schema, not hand-copied prose:
 if a verb's parameters change, this page changes with it (the
-\`authoring-tool-reference-drift\` skgate registry gate fails the build otherwise). Every tool below that declares an offline-executable
+\`pnpm docs:check\` CI gate fails the build otherwise). Every tool below that declares an offline-executable
 example also carries a real, EXECUTED "Example" call + result — never
 hand-typed — run against a bespoke in-memory scratch workspace by this
 generator; a tool whose \`run\` requires a live connection instead carries an
