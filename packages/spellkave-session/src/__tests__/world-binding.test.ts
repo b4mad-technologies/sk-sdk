@@ -55,6 +55,7 @@ describe("authenticated world lifecycle without an actor", () => {
 			expect(first.binding).toEqual({ url: "http://127.0.0.1:3000", db: "world", identity: alice });
 			expect(first.key).not.toBe(second.key);
 			expect(h.connectFn.mock.calls[0]![0].connectedActorId).toBe("");
+			expect(h.connectFn.mock.calls[0]![0].url).toBe(target.url);
 			expect([...first.snapshot().world_time!.iter()]).toEqual([{ tick: 7n }]);
 			const listener = vi.fn();
 			first.onUpdate(listener);

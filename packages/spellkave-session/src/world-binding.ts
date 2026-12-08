@@ -144,8 +144,9 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 		session = undefined;
 		previous?.disconnect(); // Its callbacks belong to the previous generation.
 		const started = Date.now();
+		// Canonicalize the key, while preserving the transport's TLS host spelling.
 		const opening = (deps.connectFn ?? connect)({
-			url: canonical.url, db: canonical.db, token, connectedActorId,
+			url: target.url.trim(), db: canonical.db, token, connectedActorId,
 			...(readerManifests === undefined ? {} : { readerManifests }),
 			...(deps.onDiagnostic === undefined ? {} : { onDiagnostic: deps.onDiagnostic }),
 		}, {
