@@ -230,7 +230,7 @@ pnpm --filter @spellkave/player-mcp test:behaviour           # vitest run --conf
 pnpm --filter @spellkave/player-mcp guide                    # behaviour-docs guide
 pnpm --filter @spellkave/player-mcp readme                   # behaviour-docs readme
 pnpm --filter @spellkave/player-mcp report                   # behaviour-docs report
-pnpm --filter @spellkave/player-mcp typecheck                # tsc --noEmit
+pnpm --filter @spellkave/player-mcp typecheck                # tsc --noEmit && tsc -p behaviour/tsconfig.json
 pnpm --filter @spellkave/player-mcp test:identity-behaviour  # vitest run --config vitest.identity-behaviour.config.ts
 pnpm --filter @spellkave/player-mcp guide:identity           # behaviour-docs guide --scope identity
 pnpm --filter @spellkave/player-mcp report:identity          # behaviour-docs report --scope identity

@@ -33,7 +33,7 @@
 		"guide": "behaviour-docs guide",
 		"readme": "behaviour-docs readme",
 		"report": "behaviour-docs report",
-		"typecheck": "tsc --noEmit",
+		"typecheck": "tsc --noEmit && tsc -p behaviour/tsconfig.json",
 		"test:identity-behaviour": "vitest run --config vitest.identity-behaviour.config.ts",
 		"guide:identity": "behaviour-docs guide --scope identity",
 		"report:identity": "behaviour-docs report --scope identity"

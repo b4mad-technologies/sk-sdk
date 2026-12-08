@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": true,
+		"rootDir": ".",
+		"allowJs": true,
+		"checkJs": true
+	},
+	"include": [
+		"src/__tests__/journey-cost.test.js"
+	]
+}

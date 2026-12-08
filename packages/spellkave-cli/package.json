@@ -30,7 +30,7 @@
 		"test": "vitest run",
 		"bundle:portable": "node scripts/bundle-portable.mjs",
 		"build:runtime": "node scripts/build-runtime.mjs",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit && tsc -p tsconfig.journey-cost.json"
 	},
 	"dependencies": {
 		"@earendil-works/pi-tui": "1.5.2",

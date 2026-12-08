@@ -7,11 +7,17 @@ import { getEncoding } from "js-tiktoken";
 
 // Exact dev dependency + bundled ranks: no network/model-dependent accounting.
 const encoding = getEncoding("o200k_base");
+/** @param {string} text */
 const measure = (text) => ({ bytes: Buffer.byteLength(text), tokens: encoding.encode(text).length });
 
+/**
+ * @param {Array<{ argv: string[], stdin?: string, stdout: string, stderr: string, exit_code: number, expected_exit_code?: number, retry_of?: number }>} interactions
+ * @param {number} elapsedMs
+ */
 export function journeyCost(interactions, elapsedMs) {
 	const request = interactions.map((step) => measure(JSON.stringify({ argv: step.argv, stdin: step.stdin ?? "" })));
 	const response = interactions.map((step) => measure(step.stdout + step.stderr));
+	/** @param {Array<{ bytes: number, tokens: number }>} values @param {"bytes" | "tokens"} key */
 	const total = (values, key) => values.reduce((sum, value) => sum + value[key], 0);
 	return {
 		calls: interactions.length,
