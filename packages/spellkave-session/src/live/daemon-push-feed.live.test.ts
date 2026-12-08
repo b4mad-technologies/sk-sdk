@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 /**
  * `startDaemon` builds ONE primed push feed on a real subscribe-on-connect session and keeps it
  * across invokes (sk-jay0.7.123.20.48; the feed logic itself is proven offline in

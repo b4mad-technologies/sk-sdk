@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // A player's tool call over HTTP MCP reaches the caller's own session daemon and passes
 // production admission, so only a seated caller acts in the world and others are refused.
 // If it breaks, callers act without a seat or seated callers are blocked. Needs a staged

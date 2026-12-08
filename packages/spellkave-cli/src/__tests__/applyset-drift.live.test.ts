@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // A world author re-applies their manifest file after play changed something
 // the file also sets (an object's state, where it stands). `sk diff` must
 // show that conflict, and `sk apply` must refuse to overwrite it until the

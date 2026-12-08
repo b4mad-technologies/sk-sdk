@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "The live pace-time proof seeds an exact authored world for its scheduler and turn assertions."}
 import { invokeLiveReducer, readLiveRows } from "@spellkave/sdk";
 /** Ordered AUTH-40 journey; each behavioral case retains Vitest's default ceiling. */

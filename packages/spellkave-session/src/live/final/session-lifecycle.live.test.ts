@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // live-phase: final
 /**
  * Session lifecycle through the PLAYER tools, on a private scene: `spellkave_session_open` ->

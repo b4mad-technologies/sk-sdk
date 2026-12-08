@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // A player's scene request over HTTP MCP reaches the selected caller daemon and passes
 // production scene admission with its parameters, so a scene only runs for the right
 // seat and inputs. If it breaks, scenes run with wrong parameters or are blocked. Needs a

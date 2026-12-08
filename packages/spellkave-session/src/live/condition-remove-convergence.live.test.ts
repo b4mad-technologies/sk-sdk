@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 /**
  * Kernel-convergence twin, CONDITION-REMOVE shape: a passive observer's socket-fed cache sees the
  * caster's cure remove the target's poisoned-equivalent condition while the un-cured control keeps

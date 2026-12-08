@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // A claimed PLAYER can be placed even when the AUTHOR's bounded live view does not expose its node.
 import { readLiveRows } from "@spellkave/sdk";
 import type { SnapshotDb } from "@spellkave/sdk/replay";

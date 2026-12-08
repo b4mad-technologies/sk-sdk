@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // Republishing the server module over a world must keep its roles and
 // bindings as they were and keep refusing the same three unauthorized role
 // edits (MF-APPLY-045, -046, -036). A person runs this rehearsal by hand:
@@ -45,7 +46,9 @@ const rows = (w: TestWorld, name: string): Record<string, unknown>[] => {
 	if (!handle) throw new Error(`missing rehearsal table ${name}`);
 	return Array.from(handle.iter());
 };
-describe.skipIf(process.env.SPELLKAVE_ESCALATION_REHEARSAL !== "1")(
+describe.skipIf(
+	process.env.SPELLKAVE_LOCAL_NODE !== "1" || process.env.SPELLKAVE_ESCALATION_REHEARSAL !== "1",
+)(
 	"preserved authority security floor",
 	() => {
 		it("retains realised and inert rows and all three admission refusals across publish", async () => {

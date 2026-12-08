@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // ADR-0047 G-1 — behaviour anchor for a packages/spellkave-world-author/docs worked example.
 //
 // The index guards (corpus byte-equality, coverage) prove the example is

@@ -21,3 +21,5 @@ credential to the disposable test world.
 `syncConnection` needs a provider-supplied test barrier. It rejects when
 that facility is unavailable. Run scenarios that need a barrier or
 deterministic test randomness through the server's integration harness.
+
+CI and the default `pnpm test` do not set `SPELLKAVE_LOCAL_NODE`; live and local-node tests stay skipped unless explicitly opted in with `SPELLKAVE_LOCAL_NODE=1`.

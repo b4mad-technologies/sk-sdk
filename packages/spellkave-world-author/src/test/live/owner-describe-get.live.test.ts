@@ -1,3 +1,4 @@
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 /**
  * Publisher `describe` / `get` over publisher HTTP SQL, proven on private scenes of the package's
  * one shared database. Re-homed from the kavemouth live file `owner-get-describe`
