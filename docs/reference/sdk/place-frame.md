@@ -98,8 +98,9 @@ interface FrameNode {
 [Source](../../../packages/spellkave-sdk/src/core/place_frame.ts)
 
 Displacement (east, north) between two positions on different geographic
-datums. The SDK has no H3 dependency, so a host that can resolve datum
-cells passes this in; without it such pairs get no label.
+datums. Pass `geographicDisplacement` from `@spellkave/sdk/place-frame-geo`
+or a host resolver; without it such pairs get no label. This subpath stays
+free of H3. The location snapshot reader uses the H3 resolver by default.
 
 ```ts
 type GeographicDisplacement = (from: MapPosition, to: MapPosition) => {

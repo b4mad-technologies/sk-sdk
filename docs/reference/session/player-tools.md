@@ -156,6 +156,7 @@ Entry point: `packages/spellkave-session/src/player-tools/index.ts`
 - [`queryPage`](#export-querypage)
 - [`queryRevision`](#export-queryrevision)
 - [`refusalCodeFromActResult`](#export-refusalcodefromactresult)
+- [`refusalResult`](#export-refusalresult)
 - [`renderWorldEventLine`](#export-renderworldeventline)
 - [`resolveSpawnedCreatures`](#export-resolvespawnedcreatures)
 - [`sceneTargetsForActor`](#export-scenetargetsforactor)
@@ -3810,6 +3811,23 @@ function refusalCodeFromActResult(result: {
         failure_detail?: string;
     };
 }): string | undefined;
+```
+
+<a id="export-refusalresult"></a>
+
+### `refusalResult`
+
+[Source](../../../packages/spellkave-session/src/player/refusal-result.ts)
+
+A tool rejection for a returned reducer refusal; transport errors stay unclassified.
+
+```ts
+function refusalResult(error: unknown): {
+    status: "rejected";
+    refusal_code: string;
+    reason: string;
+    retryable: boolean;
+} | undefined;
 ```
 
 <a id="export-renderworldeventline"></a>

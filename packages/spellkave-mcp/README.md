@@ -153,7 +153,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | normalizeMapsBaseUrl strips trailing slashes and treats blank as unset | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure URL normalizer |
 | withMapDeepLink is a no-op for other tools, missing URL/slug, or errors | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure result decorator |
 | README, guide and @code tags match the .feature files and the source | [`docs.test.ts`](src/__tests__/docs.test.ts) | K4: README, guide and code-link drift gate |
-| all 1 tests in the file | [`environment-ownership.test.ts`](src/__tests__/environment-ownership.test.ts) | K1: pure OSM model rule |
+| all 2 tests in the file | [`environment-ownership.test.ts`](src/__tests__/environment-ownership.test.ts) | K1: pure OSM model rule |
 | all 16 tests in the file | [`feedback.test.ts`](src/__tests__/feedback.test.ts) | K2: injected sinks, must-gather status and rate limiter for a seated player |
 | logs a category instead of reflecting an untrusted issuer | [`gateway.test.ts`](src/__tests__/gateway.test.ts) | K2: malicious claim text and injected operational sink prove redaction. |
 | all 14 tests in the file | [`gateway.test.ts`](src/__tests__/gateway.test.ts) | K2: injected client, run-event sinks, small rate limits and tile caches |

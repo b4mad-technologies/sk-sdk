@@ -53,7 +53,6 @@ function harness(options: { replyWindowCapMs?: number; withUpdates?: boolean } =
 		pending_resolution_reactor: [],
 		pending_stochastic_resolution: [],
 		event_resource_delta: [],
-		visible_affordance: [],
 		affordance_template: [],
 		trace: [],
 		entity: [{ entityId: 1n, name: "Hero" }],
