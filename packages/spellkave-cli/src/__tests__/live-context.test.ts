@@ -22,6 +22,7 @@ import { type ConnectLive, EXIT_OK, EXIT_USAGE, resolveLiveConnection, runCli } 
 import { collect } from "./helpers.ts";
 
 const ENV_KEYS = [
+	"HOME",
 	"SPELLKAVE_HOME",
 	"SPELLKAVE_URL",
 	"SPELLKAVE_DB",
@@ -63,6 +64,7 @@ describe("author-path connection ladder", () => {
 	beforeEach(() => {
 		home = mkdtempSync(join(tmpdir(), "sk-ctx-home-"));
 		for (const k of ENV_KEYS) delete process.env[k];
+		process.env.HOME = home;
 		process.env.SPELLKAVE_HOME = home;
 		process.env.SK_TEST_TOKEN = "t-staging";
 		writeProfile(home, "staging", {
@@ -203,16 +205,12 @@ describe("author-path connection ladder", () => {
 			const login = vi.spyOn(sdkNode, "resolveSpacetimeLoginToken");
 			try {
 				login.mockReturnValue("t-unrelated-login");
-				expect((await playerBindingToken(name, target.db !== "other-db")) === "t-node-publisher").toBe(false);
+				const usesProfileLogin = target.name === "ordinary" || target.url === "https://hosted.example";
+				expect((await playerBindingToken(name, usesProfileLogin)) === "t-node-publisher").toBe(false);
 				login.mockImplementation(() => {
 					throw new Error("no spacetime login token found");
 				});
-				expect(
-					(await playerBindingToken(
-						name,
-						target.name !== "ordinary" && target.url !== "https://hosted.example" && target.db !== "other-db",
-					)) === "t-node-publisher",
-				).toBe(false);
+				expect((await playerBindingToken(name, false)) === "t-node-publisher").toBe(false);
 			} finally {
 				login.mockRestore();
 			}
@@ -422,6 +420,7 @@ describe("sk config context verbs", () => {
 	beforeEach(() => {
 		home = mkdtempSync(join(tmpdir(), "sk-ctx-verbs-"));
 		for (const k of ENV_KEYS) delete process.env[k];
+		process.env.HOME = home;
 		process.env.SPELLKAVE_HOME = home;
 		process.env.SK_TEST_TOKEN = "t";
 		const cred = '{ kind = "env_var", name = "SK_TEST_TOKEN" }';
