@@ -10,6 +10,7 @@ Entry point: `packages/spellkave-sdk/src/testing.ts`
 
 - [`FixtureRow`](#export-fixturerow)
 - [`RowFixtureTables`](#export-rowfixturetables)
+- [`catalogueRefusal`](#export-cataloguerefusal)
 - [`refusalError`](#export-refusalerror)
 - [`snapshotDbFromRows`](#export-snapshotdbfromrows)
 
@@ -38,6 +39,26 @@ Offline fixtures use public table/view names and the installed bindings' camelCa
 ```ts
 type RowFixtureTables = {
     [K in keyof BindingRows]?: Iterable<FixtureRow<K>>;
+};
+```
+
+<a id="export-cataloguerefusal"></a>
+
+### `catalogueRefusal`
+
+[Source](../../../packages/spellkave-sdk/src/testing.ts)
+
+A fixed refusal fixture from the installed bindings' published catalogues.
+MF diagnostics use their active catalogue description; world/control codes
+have no descriptions in their catalogue, so their code is also the message.
+Unknown or retired codes throw instead of preserving obsolete test fixtures.
+
+```ts
+function catalogueRefusal(code: string, details?: unknown): {
+    code: string;
+    message: string;
+    retryable: false;
+    details: unknown;
 };
 ```
 
