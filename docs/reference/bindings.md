@@ -39,10 +39,12 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 | `DbConnection.subscriptionBuilder` | 2 |
 | `SubscriptionHandle` | 1 |
 | `affordanceTemplateId` | 1 |
+| `bearingDeg` | 2 |
 | `drawIndex` | 1 |
 | `originPlaceNodeId` | 1 |
 | `participantEntityIds` | 1 |
 | `rangeMillimeters` | 1 |
+| `side` | 2 |
 | `sourceId` | 1 |
 | `value` | 1 |
 
