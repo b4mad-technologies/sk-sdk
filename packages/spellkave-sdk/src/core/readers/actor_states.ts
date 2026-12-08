@@ -29,6 +29,8 @@ import {
 } from "../../reader-manifest";
 import type { EntityRef } from "../ids";
 import { asNumber, asString, resolveEntityId, rows } from "./_helpers";
+import { displayDslValue } from "./dsl_value";
+import { dslIntValue } from "./object_state";
 
 export const requiredTables: RequiredTables<
 	[
@@ -137,27 +139,9 @@ export function readActorStates(
 				...(def && asString(def.description) ? { description: asString(def.description) } : {}),
 				value_kind: def ? asString(def.valueKind) : "",
 				value_int: intValue === null ? null : Number(intValue),
-				value: intValue === null ? stringifyValue(row.value) : String(intValue),
+				value: intValue === null ? displayDslValue(row.value) : String(intValue),
 				tags,
 			};
 		})
 		.sort((a, b) => (a.state_id < b.state_id ? -1 : a.state_id > b.state_id ? 1 : 0));
-}
-
-function dslIntValue(value: unknown): bigint | null {
-	if (typeof value === "bigint") return value;
-	if (typeof value === "number") return BigInt(value);
-	if (typeof value === "string" && /^-?\d+$/.test(value)) return BigInt(value);
-	if (!value || typeof value !== "object") return null;
-
-	const record = value as Record<string, unknown>;
-	if (asString(record.tag) === "Int") return dslIntValue(record.value);
-	if ("Int" in record) return dslIntValue(record.Int);
-	return null;
-}
-
-function stringifyValue(value: unknown): string {
-	if (value === undefined || value === null) return "";
-	if (typeof value !== "object") return String(value);
-	return JSON.stringify(value, (_key, v: unknown) => (typeof v === "bigint" ? v.toString() : v));
 }

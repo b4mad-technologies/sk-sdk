@@ -94,7 +94,7 @@ describe("authorized item detail projection", () => {
 					state_id: "srd/charges",
 					display_name: "Remaining doses",
 					description: "How many doses remain in this item.",
-					value: '{"tag":"Int","value":"1"}',
+					value: "1",
 				},
 			],
 		});
