@@ -474,7 +474,7 @@ export function docIndex(_root?: string): DocIndexEntry[] {
 		});
 }
 
-/**
+/*
  * Fetch ONE doc whole by its exact corpus id — the direct-fetch shape beside
  * `docIndex` (browse) and {@link queryDocs} (search). Same firewall as every
  * other path here: the id is resolved against the packaged corpus, so a result
@@ -861,7 +861,7 @@ export function createDocsTool(
 // module stays thin `defineTool` wrappers over those ops, exactly like the two
 // doc-pull tools above.
 
-/**
+/*
  * Host-provided scratch-bundle persistence. Bound lazily (a function reference, not
  * a materialized value) so the SAME tool definitions work against any host's
  * storage — the Pi extension backs this with a cwd-derived scratch directory

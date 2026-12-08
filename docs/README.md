@@ -61,6 +61,7 @@ Use the Spellkave SDK to connect to a world, build a player or NPC client, write
 - [Gateway identity behaviour guide](../packages/spellkave-mcp/docs/identity-guide.md)
 - [Gateway identity behaviour report](../packages/spellkave-mcp/docs/identity-scenarios.md)
 - [Installed CLI evidence](maintainers/installed-cli-evidence.md)
+- [CLI session ownership](maintainers/cli-session-ownership.md)
 - [Player-scoped map design](maintainers/player-scoped-map-view.md)
 - [Gateway behaviour litmus](../packages/spellkave-mcp/behaviour/litmus.md)
 - [Gateway identity litmus](../packages/spellkave-mcp/behaviour/identity/litmus.md)

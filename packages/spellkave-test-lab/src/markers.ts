@@ -1,4 +1,4 @@
-/**
+/*
  * The file markers of live tests, in one place. The two gates in
  * `packages/spellkave-gates` (`live-test-shared-db`, `live-test-pattern-api`)
  * read the same markers; their tests pin that each gate literal equals the one
