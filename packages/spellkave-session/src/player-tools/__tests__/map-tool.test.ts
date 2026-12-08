@@ -16,15 +16,8 @@ const TINY_PNG_BASE64 =
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
 
 /**
- * JPEG mode shells out to ffmpeg (spatial-graph/jpeg-write.ts) — absent on
- * this repo's CI runners (sk-dms.42, the SAME finding
- * `packages/spellkave-srd-cc/src/author/kavemouth/generate.ts`'s own
- * `SRD_CC_AUTHOR_CHECK_TEXT_ONLY` env-var skip documents). Companion-agent's
- * `test` script (unlike the live-preseeded adventure suite) runs UNGATED in
- * CI (`.github/workflows/js-packages.yml`), so these tests skip themselves
- * on a runner without ffmpeg rather than failing with ENOENT — the plumbing
- * they prove (output_dir/output_name, churn guard, path returned) is
- * exercised for real on any machine that does have it, including this one.
+ * JPEG mode shells out to ffmpeg. CI installs it so these tests exercise the
+ * real output path; local runs without ffmpeg skip them.
  */
 function hasFfmpeg(): boolean {
 	try {
