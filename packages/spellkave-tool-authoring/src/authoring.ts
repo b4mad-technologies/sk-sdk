@@ -1411,7 +1411,7 @@ export function connectedAuthorAnswer(input: {
 
 const CONNECTED_ANSWER_DESCRIPTION =
 	" When connected, the answer includes reads_as_publisher and connected_identity. " +
-	"reads_as_publisher is true only after the publisher subscription applies. " +
+	"reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. " +
 	"Caller-scoped instance reads use current role grants and report source and coverage. " +
 	"An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.";
 

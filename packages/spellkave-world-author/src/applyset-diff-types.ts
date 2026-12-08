@@ -100,7 +100,7 @@ export interface ApplysetDiffInput {
 	dependencies?: Array<{ root: ApplysetPartSource; fragments: ApplysetPartSource[] }>;
 	/** Live exports, for drift information only and prune place reconstruction. */
 	live?: Array<{ bundle_id: string; manifest_json: string }>;
-	/** Owner-subscription places for prune `entities` / `actor_spatial_locations`. */
+	/** Publisher HTTP SQL snapshot places for prune `entities` / `actor_spatial_locations`. */
 	live_places?: Array<{ kind: string; key: string; place_node_id: string }>;
 	extent_scope?: ApplysetExtentScope;
 	authority?: ApplysetAuthoritySnapshot;

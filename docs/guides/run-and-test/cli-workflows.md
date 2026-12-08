@@ -457,8 +457,8 @@ sk events --drain              # drain pending world-push events without running
 
 `sk get` and `sk describe` use the **AUTHOR** path and connect on their own
 (no `--live`), the same ladder as `sk can-i` / `sk diff -k` / `sk apply -k`.
-They do not open a second owner subscription and they do not call
-`r_export_manifest`.
+Publisher inspection uses a detached HTTP SQL snapshot of raw tables; ordinary
+views remain caller-scoped. Neither instance reader calls `r_export_manifest`.
 
 Both a PLAYER call and an AUTHOR `--live` flush need a connection, but the
 two paths resolve it differently.

@@ -171,10 +171,10 @@ export function namespaceProof(sourcePath: string, phase: string) {
 	};
 }
 
-/** Resolve the namespace fixture on the same owner cache the probe asserts on. */
+/** Resolve the namespace fixture on the same client cache the probe asserts on. */
 export async function receiveNamespaceActor(world: TestWorld, manifestKey: string) {
 	// Admission and fixture visibility are separate observations. The historical
-	// module has no debug_sync_marker; use the owner subscription's own events.
+	// module has no debug_sync_marker; use the fixture connection's own table events.
 	await waitForEvent(
 		world,
 		() => {
