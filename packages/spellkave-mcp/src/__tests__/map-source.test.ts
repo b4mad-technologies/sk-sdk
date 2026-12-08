@@ -76,6 +76,14 @@ it("isolates OSM, Overpass and derived tile indexes by actual authenticated iden
 			expect(text.includes("Alice place")).toBe(token === "alice");
 			const metadata = await (await h.request("tiles.json", token)).json() as { bounds: number[] };
 			const [west, south, east, north] = metadata.bounds as [number, number, number, number];
+			if (token !== "bob") {
+				const bbox = [west - 0.0001, south - 0.0001, east + 0.0001, north + 0.0001].join(",");
+				const map = await h.request(`api/0.6/map.json?bbox=${bbox}`, token);
+				expect(map.status).toBe(200);
+				const body = await map.text();
+				expect(body.includes("PUBLISHER SECRET")).toBe(token === "publisher");
+				expect(body.includes("Alice place")).toBe(token === "alice");
+			}
 			const z = 12, n = 2 ** z, lat = (south + north) / 2 * Math.PI / 180;
 			const x = Math.floor(((west + east) / 2 + 180) / 360 * n);
 			const y = Math.floor((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * n);
