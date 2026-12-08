@@ -1,10 +1,10 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "applyset diff/apply proofs edit exact root and include texts to produce each row class"}
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "a schema-shaped live export stands in for r_export_manifest to prove drift reporting"}
 import { record } from "./helpers/records";
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { catalogueRefusal, snapshotDbFromRows } from "@spellkave/sdk/testing";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
-import type { ApplysetMemory, ScopedInstanceSnapshot } from "@spellkave/world-author/tooling";
+import { classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-author/tooling";
 import { describe, expect, it, vi } from "vitest";
 import { type ApplyBundleCall, applysetApplyToolDef, applysetDiffToolDef } from "../applyset-tools";
 import type { WorldRowsOnEntity } from "../applyset-world-rows.ts";
@@ -107,7 +107,7 @@ function memoryFs(files: Record<string, string>): FilesystemPort {
 	};
 }
 
-/** A fake world: remembers what `r_apply_bundle` recorded, like the server's seal. */
+/** Supplied memory and a fixed dispatch result; no fake reducer writes server state. */
 function fakeWorld(options: { fail?: string; exportRows?: string } = {}) {
 	let memory: ApplysetMemory | null = null;
 	const calls: ApplyBundleCall[] = [];
@@ -118,23 +118,12 @@ function fakeWorld(options: { fail?: string; exportRows?: string } = {}) {
 			applyBundle: async (call) => {
 				calls.push(call);
 				if (options.fail !== undefined) return { ok: false, detail: options.fail };
-				const parts = new Map((memory?.parts ?? []).map((p) => [p.path, p.entries]));
-				for (const part of JSON.parse(call.partsJson) as ApplysetMemory["parts"]) {
-					if (part.entries.length === 0) parts.delete(part.path);
-					else parts.set(part.path, part.entries);
-				}
-				memory = {
-					root_path: call.rootPath,
-					generation: call.expectedGeneration + 1,
-					base_state: "known",
-					parts: [...parts].map(([path, entries]) => ({ path, entries })),
-				};
 				return { ok: true };
 			},
 			rootPathFor: (file) => file.replace(/^\/repo\//, ""),
 		},
 		exportManifest: async (bundleId) => {
-			if (options.exportRows === undefined) throw new Error("MF-EXPORT-011: over the bound");
+			if (options.exportRows === undefined) throw new Error(JSON.stringify(catalogueRefusal("MF-EXPORT-011")));
 			return {
 				bundleId,
 				status: "complete",
@@ -158,6 +147,21 @@ function fakeWorld(options: { fail?: string; exportRows?: string } = {}) {
 function root(rows: string, includes: string[] = []): string {
 	const directives = includes.map((p) => `\n[[include]]\npath = "${p}"\n`).join("");
 	return HEADER.concat('applyset = "demo"\n', BUNDLE, rows, directives);
+}
+
+/** Normalize only fixture identities; no RPC result is used to infer stored state. */
+function memoryFixture(files: Record<string, string>): ApplysetMemory {
+	const path = "/repo/fx/manifest.toml";
+	const toml = files[path];
+	if (toml === undefined) throw new Error("fixture root missing");
+	const fragments = Object.fromEntries(Object.entries(files)
+		.filter(([file]) => file !== path)
+		.map(([file, text]) => [file.replace("/repo/fx/", ""), text]));
+	const { parts } = classifyAndBuildDelta({
+		root: { path: "manifest.toml", toml }, root_path: "fx/manifest.toml", files: fragments,
+		memory: null, prune: false, live: [], not_exported: [], live_places: [], places_read: false,
+	});
+	return { root_path: "fx/manifest.toml", generation: 1, base_state: "known", parts };
 }
 
 function tools(context: AuthorToolContext, files: Record<string, string>) {
@@ -302,7 +306,7 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 		).toMatch(/^[a-f0-9]{64}$/);
 	});
 
-	it("diffs a new applyset as all creates, then applies it once", async () => {
+	it("plans initial creates and reads a separately supplied aligned memory snapshot", async () => {
 		const world = fakeWorld();
 		const files = {
 			"/repo/fx/manifest.toml": root(def("demo/a", "a"), ["b.toml"]),
@@ -332,6 +336,7 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 			"created",
 		]);
 
+		world.setMemory(memoryFixture(files));
 		const after = await diff({ dir: "fx/manifest.toml" });
 		expect(after.differences).toBe(false);
 		expect(after.generation).toBe(1);
@@ -345,6 +350,7 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		const idle = await apply({ dir: "fx", force: true });
 		expect(idle.sent).toBe(false);
 		expect(world.calls).toHaveLength(1);
@@ -367,6 +373,7 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(def("demo/a", "a"));
 		const kept = await apply({ dir: "fx", force: true });
 		expect(kept.sent).toBe(false);
@@ -395,6 +402,7 @@ describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(
 			`[[entities]]
 entity_key = "demo/chest"
@@ -425,6 +433,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"), ["items.toml"]);
 		files["/repo/fx/items.toml"] = "";
 
@@ -455,6 +464,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		expect(world.calls).toHaveLength(1);
 		files["/repo/fx/items.toml"] = "";
 		const refused = await apply({ dir: "fx", prune: true });
@@ -484,7 +494,7 @@ place_node_id = ""
 
 	it("reports the world's refusal with its code", async () => {
 		const world = fakeWorld({
-			fail: '{"code":"MF-APPLY-030","message":"stale applyset generation","details":{"expected_generation":0,"current_generation":1}}',
+			fail: JSON.stringify(catalogueRefusal("MF-APPLY-030", { expected_generation: 0, current_generation: 1 })),
 		});
 		const { apply } = tools(world.context, { "/repo/fx/manifest.toml": root(def("demo/a", "a")) });
 		const refused = await apply({ dir: "fx", force: true });
@@ -498,6 +508,7 @@ place_node_id = ""
 		const files = { "/repo/fx/manifest.toml": root(def("demo/a", "a")) };
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		const drifting = fakeWorld({
 			exportRows: JSON.stringify({
 				entity_definitions: [
@@ -520,7 +531,7 @@ place_node_id = ""
 		const refusedExport = await tools(world.context, files).diff({ dir: "fx" });
 		expect(refusedExport.live).toMatchObject({
 			exported: [],
-			not_exported: [{ bundle_id: "demo", reason: "MF-EXPORT-011: over the bound" }],
+			not_exported: [{ bundle_id: "demo", reason: JSON.stringify(catalogueRefusal("MF-EXPORT-011")) }],
 		});
 	});
 
@@ -535,7 +546,7 @@ place_node_id = ""
 	it.each([false, true])("reports an export refusal through a wrapped error (%s)", async (wrapped) => {
 		const world = fakeWorld();
 		world.context.exportManifest = async () => {
-			const refusal = Object.assign(new Error("permission denied"), { code: "AUTH-DIRECT-001", retryable: false });
+			const refusal = Object.assign(new Error("export refused"), catalogueRefusal("AUTH-DIRECT-001"));
 			throw wrapped ? new Error("export failed", { cause: refusal }) : refusal;
 		};
 		const files = { "/repo/fx/manifest.toml": root(def("demo/a", "a")) };
@@ -577,6 +588,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		port.readsAsPublisher = () => false;
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await apply({ dir: "fx", prune: true });
@@ -605,6 +617,7 @@ place_node_id = ""
 		const files = { "/repo/fx/manifest.toml": root(entity("demo/torch")) };
 		const { apply, diff } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root("");
 		const read = vi.fn(() => ({ entityId: "10", entityDefId: "", rows: [] }));
 		port.worldRows = read;
@@ -643,6 +656,7 @@ place_node_id = ""
 		};
 		const { apply, diff } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const preview = await diff({ dir: "fx", prune: true });
 		expect(preview.ok).toBe(true);
@@ -682,6 +696,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		const memory = world.memory();
 		if (memory === null) throw new Error("expected memory");
 		world.setMemory({ ...memory, root_path: "other/manifest.toml" });
@@ -703,6 +718,7 @@ place_node_id = ""
 		};
 		const mixedTools = tools(mixed.context, mixedFiles);
 		await mixedTools.apply({ dir: "fx", force: true });
+		mixed.setMemory(memoryFixture(mixedFiles));
 		const mixedMemory = mixed.memory();
 		if (mixedMemory === null) throw new Error("expected memory");
 		mixed.setMemory({ ...mixedMemory, root_path: "other/manifest.toml" });
@@ -822,6 +838,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		port.readsAsPublisher = () => cell.publisher;
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const result = await apply({ dir: "fx", prune: true, force: cell.force });
@@ -867,6 +884,7 @@ place_node_id = ""
 		};
 		const movedApply = tools(moved.context, movedFiles).apply;
 		await movedApply({ dir: "fx", force: true });
+		moved.setMemory(memoryFixture(movedFiles));
 		movedFiles["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await movedApply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
@@ -884,6 +902,7 @@ place_node_id = ""
 		};
 		const stillApply = tools(still.context, stillFiles).apply;
 		await stillApply({ dir: "fx" });
+		still.setMemory(memoryFixture(stillFiles));
 		stillFiles["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const ok = await stillApply({ dir: "fx", prune: true });
 		expect(ok.ok).toBe(true);
@@ -902,6 +921,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await apply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
@@ -918,6 +938,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await apply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
@@ -939,6 +960,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await apply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
@@ -963,6 +985,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await apply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
@@ -984,6 +1007,7 @@ place_node_id = ""
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const result = await apply({ dir: "fx", prune: true });
 		const added = result.world_added_rows as
@@ -1057,6 +1081,7 @@ selection_path = "manifest:demo/body"
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const refused = await apply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
@@ -1134,6 +1159,7 @@ selection_path = "manifest:demo/body"
 		};
 		const { apply } = tools(world.context, files);
 		await apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		files["/repo/fx/manifest.toml"] = root(entity("demo/chest"));
 		const kept = await apply({ dir: "fx", prune: true });
 		expect(kept.ok).toBe(true);
@@ -1165,6 +1191,7 @@ selection_path = "manifest:demo/body"
 		const files = { "/repo/fx/manifest.toml": root(entity("demo/chest") + state(1)) };
 		const bound = tools(world.context, files);
 		expect(await bound.apply({ dir: "fx", force: true })).toMatchObject({ ok: true, sent: true });
+		world.setMemory(memoryFixture(files));
 		// The real adapter reads comparable hashes from the separate side table.
 		const memory = world.memory();
 		if (!memory) throw new Error("sealed memory missing");
@@ -1208,6 +1235,7 @@ selection_path = "manifest:demo/body"
 		const files = { "/repo/fx/manifest.toml": root(entity("demo/chest")) };
 		const bound = tools(world.context, files);
 		await bound.apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		const memory = world.memory();
 		if (!memory) throw new Error("sealed memory missing");
 		world.setMemory({
@@ -1243,6 +1271,7 @@ selection_path = "manifest:demo/body"
 		const files = { "/repo/fx/manifest.toml": root(entity("demo/chest")) };
 		const bound = tools(world.context, files);
 		await bound.apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		const memory = world.memory();
 		if (!memory) throw new Error("sealed memory missing");
 		world.setMemory({
@@ -1288,6 +1317,7 @@ selection_path = "manifest:demo/body"
 		const files = { "/repo/fx/manifest.toml": root(entity("demo/chest")) };
 		const bound = tools(world.context, files);
 		await bound.apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		const port = world.context.applyset;
 		if (!port) throw new Error("missing port");
 		port.readsAsPublisher = () => false;
@@ -1303,6 +1333,7 @@ selection_path = "manifest:demo/body"
 		const files = { "/repo/fx/manifest.toml": root(entity("demo/chest")) };
 		const bound = tools(world.context, files);
 		await bound.apply({ dir: "fx", force: true });
+		world.setMemory(memoryFixture(files));
 		const port = world.context.applyset;
 		if (!port) throw new Error("missing port");
 		port.readsAsPublisher = () => false;
