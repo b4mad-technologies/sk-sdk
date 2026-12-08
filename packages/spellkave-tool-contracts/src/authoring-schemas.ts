@@ -432,7 +432,7 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 				"— absolute, or RELATIVE to the host process's own cwd. Optional: omit for a fresh " +
 				"temp directory (mkdtemp). Resolves this graph's authored [[map_layers]] backdrop " +
 				"(unmasked — same drawn-in-full contract every backdrop render in this package " +
-				"follows), rasterizes via resvg then encodes via ffmpeg -q:v 4, skipping the rewrite " +
+				"follows), rasterizes via resvg then encodes JPEG in-process, skipping the rewrite " +
 				"when an unchanged render already sits there (deterministic churn guard).",
 		}),
 	),

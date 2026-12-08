@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
@@ -14,20 +13,6 @@ import { createMapTool } from "../tools";
 // sibling package's committed art.
 const TINY_PNG_BASE64 =
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-
-/**
- * JPEG mode shells out to ffmpeg. CI installs it so these tests exercise the
- * real output path; local runs without ffmpeg skip them.
- */
-function hasFfmpeg(): boolean {
-	try {
-		execFileSync("ffmpeg", ["-version"], { stdio: "ignore" });
-		return true;
-	} catch {
-		return false;
-	}
-}
-const FFMPEG_AVAILABLE = hasFfmpeg();
 
 // Fog-of-war fixture (sk-adr8.7): the module's `visible_place_*` views already
 // admit only what this caller may see — `town/inn` + `town/road` and the edge
@@ -380,7 +365,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 		expect(details.session_tokens.map((token) => token.node_id)).toEqual(tokenCells);
 	});
 
-	// keep(K2): injected raster persistence exposes the JPEG input without ffmpeg or filesystem output.
+	// keep(K2): injected raster persistence exposes the JPEG input without encoding or filesystem output.
 	it("uses the same anchor floor for JPEG input and session tokens", async () => {
 		const writeJpeg = vi.fn<NodeMapPort["writeJpeg"]>(async () => ({ jpgPath: "map.jpg" }));
 		const result = await createPortableMapTool(context(), {
@@ -624,7 +609,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 		});
 	}
 
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"writes a backdrop-composed JPEG under output_dir and returns its path",
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "player-map-jpeg-"));
@@ -661,7 +646,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 	// fix: a relative output_dir resolves against process.cwd() for the
 	// actual write ONLY; the response's own jpg_path echoes back the
 	// caller's ORIGINAL (relative) string, never the resolved absolute path.
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"keeps output_dir relative in the response when the caller passes a relative path, resolving only for the actual write",
 		async () => {
 			const absDir = mkdtempSync(join(tmpdir(), "player-map-jpeg-relative-"));
@@ -696,7 +681,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 		},
 	);
 
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"composes the full, unmasked backdrop art — a resolvable asset produces a visibly larger JPEG than no backdrop at all",
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "player-map-jpeg-backdrop-proof-"));
@@ -738,7 +723,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 		},
 	);
 
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"is churn-guarded: an identical re-record leaves the written JPEG byte-for-byte untouched",
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "player-map-jpeg-churn-"));
@@ -768,7 +753,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 		},
 	);
 
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"rewrites the JPEG once the deterministic source actually changes (a newly known node)",
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "player-map-jpeg-rewrite-"));
@@ -832,7 +817,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 	// throwing (the tool's OLD behavior, back when output_dir's mere presence
 	// was what triggered JPEG mode and output_name was its one required
 	// partner).
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"derives output_name from graph when output_dir is set without output_name",
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "player-map-jpeg-derived-name-"));
@@ -858,7 +843,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 	// output_dir ALSO stays optional (bead sk-due) — omitting it entirely
 	// falls back to a fresh temp directory (mkdtemp) rather than requiring the
 	// caller to invent a path just to get "a JPEG, anywhere".
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"defaults output_dir to a fresh temp directory when omitted entirely",
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "player-map-jpeg-asset-"));
@@ -886,7 +871,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 	// tools.ts-specific half of the "parent-backdrop fallback resolution"
 	// this bead's tests cover — the spatial-graph engine half is covered
 	// directly in spatial-graph.test.ts).
-	it.skipIf(!FFMPEG_AVAILABLE)(
+	it(
 		"a session grid's JPEG resolves its backdrop through the parent graph, and compose_parent=false suppresses it",
 		async () => {
 			const dir = mkdtempSync(join(tmpdir(), "player-map-jpeg-grid-backdrop-"));
