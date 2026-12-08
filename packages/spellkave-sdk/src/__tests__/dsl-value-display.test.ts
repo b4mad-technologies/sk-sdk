@@ -5,7 +5,6 @@ import { readActorStates } from "../core/readers/actor_states";
 import { readObjectStatesForEntity } from "../core/readers/actors_and_bodies";
 import { readAuthorizedItemDetail } from "../core/readers/item_detail";
 import { readEntityIntStates, readObjectStateInt } from "../core/readers/object_state";
-import { snapshotDbFromFixture } from "../replay";
 
 type StateValue = NonNullable<FixtureRow<"object_state">["value"]>;
 const cases = [
@@ -75,26 +74,5 @@ describe.each(cases)("$value.tag state displayed as '$seen'", ({ value, seen, in
 		expect(readEntityIntStates(db, "2")).toEqual(
 			expected === null ? [] : [{ stateId: "core/condition", value: expected }],
 		);
-	});
-});
-
-describe.each([
-	{ value: "Fine", seen: "Fine", int: null },
-	{ value: 7, seen: "7", int: 7 },
-	{ value: "7", seen: "7", int: 7 },
-	{ value: true, seen: "true", int: null },
-])("legacy scalar state displayed as '$seen'", ({ value, seen, int }) => {
-	// Deliberately pre-3.0 rows: do not cast these into the bindings type.
-	const row = { ...stateRow({ tag: "Text", value: "" }), value };
-	const db = snapshotDbFromFixture({
-		...coverage,
-		object_state: [row],
-		owned_object_state: [row],
-		entity_containment: containment,
-	});
-	it("shows the legacy value in item details, body states and actor states", () => {
-		expect(readAuthorizedItemDetail(db, asEntityRef("1"), "2")?.states[0]?.value).toBe(seen);
-		expect(readObjectStatesForEntity(db, asEntityRef("2"))[0]?.value).toBe(seen);
-		expect(readActorStates(db, asEntityRef("2"))[0]).toMatchObject({ value: seen, value_int: int });
 	});
 });

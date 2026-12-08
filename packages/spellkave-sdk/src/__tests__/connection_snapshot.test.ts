@@ -200,18 +200,13 @@ describe("snapshotFromDb live-binding adapter", () => {
 		});
 	});
 
-	// legacy or malformed shape on purpose: removed bidirectional flag must be ignored.
 	it("skips edges that are not outgoing from the actor's node (no bidirectional shortcut)", () => {
-		// The schema has no `bidirectional` column on place_edge; the adapter
-		// must not invent one.
 		const snap = snapshotFromDb({
-			placeEdge: snapshotDbFromFixture({ ["place_edge"]: [
-				// only the `bidirectional` field would matter if we still honored it
+			placeEdge: snapshotDbFromRows({ place_edge: [
 				{
 					edgeId: 1n,
 					fromNodeId: "square",
 					toNodeId: "tavern",
-					bidirectional: true,
 				},
 			] })["place_edge"],
 			placeNode: fakeHandle("place_node", [{ nodeId: "tavern" }, { nodeId: "square" }]),
@@ -230,7 +225,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 		expect(Array.from(snap.movement.nodes())).toEqual([]);
 	});
 
-	// legacy or malformed shape on purpose: null node id is decoded as unplaced.
+	// Foreign-host defence: a null node must not become the literal location "null".
 	it("treats null/empty place_node_id as undefined (actor exists but unplaced)", () => {
 		// Boundary: an actor row may exist with a null current node — the adapter
 		// must surface `current_node_id: undefined` (not the string "null"), so
@@ -249,21 +244,15 @@ describe("snapshotFromDb live-binding adapter", () => {
 	});
 });
 
-// legacy or malformed shape on purpose: arbitrary event tags and option-summary wrapper.
 describe("snapshot capture frames", () => {
 	it("captures selected binding-backed tables into a replayable checkpoint", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			// `raw_world_event` is private (#915 PR-8); a live connection populates
-			// `world_event` instead. The two rows are arbitrary filler
-			// for the capture/replay mechanism under test, not a claim about
-			// which kinds a live server emits — deliberately `manual` and
-			// `intent` rather than `tick`, since the server no longer admits
-			// `EventKind::Tick` to this view at all (scope-tick-event-visibility).
+
 			world_event: [
-				{ id: 1n, tick: 1n, kind: { tag: "manual" }, summary: { some: "World tick 1" } },
-				{ id: 2n, tick: 2n, kind: { tag: "intent" }, summary: { some: "Player looked" } },
+				{ id: 1n, tick: 1n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "World tick 1" },
+				{ id: 2n, tick: 2n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "Player looked" },
 			],
 			place_node: [{ nodeId: "ignored" }],
 		});
@@ -276,23 +265,23 @@ describe("snapshot capture frames", () => {
 			tick: 2,
 			tables: {
 				world_event: [
-					{ id: 1, tick: 1, kind: { tag: "manual" }, summary: { some: "World tick 1" } },
-					{ id: 2, tick: 2, kind: { tag: "intent" }, summary: { some: "Player looked" } },
+					{ id: 1, tick: 1, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "World tick 1" },
+					{ id: 2, tick: 2, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "Player looked" },
 				],
 			},
 		});
 		expect(readRecentEvents(snapshotDbFromCaptureFrame(frame), 5)).toEqual([
-			{ id: "2", tick: 2, kind: "intent", summary: "Player looked" },
-			{ id: "1", tick: 1, kind: "manual", summary: "World tick 1" },
+			{ id: "2", tick: 2, kind: "Layer2", summary: "Player looked" },
+			{ id: "1", tick: 1, kind: "Layer2", summary: "World tick 1" },
 		]);
 	});
 
 	it("keeps oversized bigint ids JSON-representable without losing precision", () => {
 		const large = 9_007_199_254_740_993n;
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			world_event: [{ id: large, tick: 1n, kind: { tag: "manual" } }],
+			world_event: [{ id: large, tick: 1n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } } }],
 		});
 
 		const frame = captureSnapshotFrame(db, { tick: 1, tables: ["world_event"] });

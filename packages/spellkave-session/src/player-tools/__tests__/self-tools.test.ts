@@ -1,3 +1,4 @@
+import type { FixtureRow } from "@spellkave/sdk/testing";
 import { snapshotDbFromFixture } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
 import { createSelfStatesTool, createSelfSummaryTool } from "../tools";
@@ -18,9 +19,9 @@ const db = snapshotDbFromFixture({
 		{ entityId: 2n, placeNodeId: "village" },
 	],
 	target_condition: [4, 1, 5, 0, 3, 2]
-		.map((index) => ({
+		.map((index): FixtureRow<"target_condition"> => ({
 			rowId: BigInt(index + 1),
-			targetKind: "entity",
+			targetKind: { tag: "Entity" },
 			targetId: 1n,
 			conditionDefinitionId: `condition/${index}`,
 			sourceId: "test",
@@ -30,7 +31,7 @@ const db = snapshotDbFromFixture({
 		}))
 		.concat({
 			rowId: 99n,
-			targetKind: "entity",
+			targetKind: { tag: "Entity" },
 			targetId: 2n,
 			conditionDefinitionId: "remote/secret",
 			sourceId: "test",

@@ -17,7 +17,7 @@ import {
 	registerReaderManifest,
 	type SnapshotDb,
 } from "../../reader-manifest";
-import { rows, tagString } from "./_helpers";
+import { rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<["spatial_environment_state"]> = [
 	"spatial_environment_state",
@@ -49,13 +49,8 @@ export interface SpatialNodeStateRef {
 	stateId: string;
 }
 
-function dslBoolValue(value: unknown): boolean | null {
-	if (typeof value === "boolean") return value;
-	if (!value || typeof value !== "object") return null;
-	const record = value as Record<string, unknown>;
-	if (tagString(record.tag) === "Bool") return Boolean(record.value);
-	if ("Bool" in record) return Boolean((record as { Bool: unknown }).Bool);
-	return null;
+function dslBoolValue(value: SpatialEnvironmentStateRow["value"]): boolean | null {
+	return value.tag === "Bool" ? value.value : null;
 }
 
 /**

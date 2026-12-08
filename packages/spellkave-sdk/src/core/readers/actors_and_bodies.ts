@@ -44,17 +44,8 @@ export const requiredTables: RequiredTables<
 registerReaderManifest({ requiredTables });
 
 /** BSATN option<ConnectionId> → lowercase hex string, or null when unbound (durable seat). */
-function connectionIdHex(value: unknown): string | null {
-	if (value === undefined || value === null) return null;
-	const some =
-		typeof value === "object" && "some" in (value as object)
-			? (value as { some?: unknown }).some
-			: value;
-	if (some === undefined || some === null) return null;
-	const hex = (some as { toHexString?: () => string }).toHexString;
-	if (typeof hex === "function") return hex.call(some);
-	const s = String(some);
-	return s.length > 0 && s !== "[object Object]" ? s : null;
+function connectionIdHex(value: DbActorIdentityRow["connectionId"]): string | null {
+	return value?.toHexString() ?? null;
 }
 
 export interface ActorPrincipalRow {
