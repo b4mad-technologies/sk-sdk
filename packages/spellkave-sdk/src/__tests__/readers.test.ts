@@ -1,14 +1,12 @@
 // Deterministic unit coverage for the read-first SDK API surface (3.3).
 // All tests feed pre-shaped fake `SnapshotDb` rows — no live SpacetimeDB
-// node required. Ordinary fixtures use binding row types; explicitly marked
-// legacy cases retain compatibility decoding coverage.
+// node required. Fixtures use binding row types.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { SnapshotDb } from "../connection";
-import { snapshotDbFromFixture, type SnapshotFixtureTables } from "../replay";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { setLogSink } from "../core/log";
@@ -44,15 +42,6 @@ import { readWorldStatus } from "../core/readers/world_status";
 
 function makeDb(parts: RowFixtureTables): SnapshotDb {
 	return snapshotDbFromRows({
-		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-		...parts,
-	});
-}
-
-// Shared defaults for explicit legacy decoder cases; ordinary rows use makeDb above.
-function legacyDb(parts: SnapshotFixtureTables): SnapshotDb {
-	return snapshotDbFromFixture({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		...parts,
@@ -557,12 +546,11 @@ describe("readManipulationContext", () => {
 	});
 });
 
-// legacy or malformed shape on purpose: string senseVisibility.
 describe("readSenseContext", () => {
 	it("joins place, visible niche, capability and authored query without evaluating a predicate", () => {
 		expect(
 			readSenseContext(
-				legacyDb({
+				makeDb({
 					actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
 					spatial_niche_attachment: [{ nicheId: "place:inn/bar", placeNodeId: "inn/bar" }],
 					capability: [{ entityId: 7n, capabilityId: "demo/observe" }],
@@ -590,7 +578,7 @@ describe("readSenseContext", () => {
 						{
 							outcomeTemplateId: "demo/hidden/outcome",
 							senseQueryKind: "listen",
-							senseVisibility: "Local",
+							senseVisibility: { tag: "Local" },
 							displayName: "Listen",
 						},
 					],
@@ -613,7 +601,7 @@ describe("readSenseContext", () => {
 	it("publishes a capability-free unbound query without inventing a place offer", () => {
 		expect(
 			readSenseContext(
-				legacyDb({
+				makeDb({
 					actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
 					affordance_template: [
 						{
@@ -627,7 +615,7 @@ describe("readSenseContext", () => {
 						{
 							outcomeTemplateId: "demo/look-anywhere/outcome",
 							senseQueryKind: "look",
-							senseVisibility: "Local",
+							senseVisibility: { tag: "Local" },
 							displayName: "Look Around",
 						},
 					],
@@ -694,20 +682,12 @@ describe("readWorldStatus", () => {
 	});
 });
 
-// legacy or malformed shape on purpose: ActorMoved/tick event kinds, number ticks and option-summary wrapper.
 describe("readRecentEvents", () => {
-	// `readRecentEvents` decodes whatever row it is given — it has no notion of
-	// server-side view admission. These `Tick`/`tick`-tagged rows are decode
-	// samples only (tag stringification, Option-summary unwrap, tie-break
-	// ordering); since scope-tick-event-visibility, the live server never
-	// writes a `Tick` row into `world_event`, but a replayed capture
-	// recorded before that change still can, so the decoder must keep handling
-	// the shape.
-	const db = legacyDb({
+	const db = makeDb({
 		world_event: [
-			{ id: 1n, tick: 10, kind: { tag: "Tick" }, summary: "a" },
-			{ id: 2n, tick: 12, kind: "ActorMoved", summary: undefined },
-			{ id: 3n, tick: 12, kind: { tag: "ActorMoved" } },
+			{ id: 1n, tick: 10n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "a" },
+			{ id: 2n, tick: 12n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: undefined },
+			{ id: 3n, tick: 12n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } } },
 		],
 	});
 
@@ -718,28 +698,15 @@ describe("readRecentEvents", () => {
 	it("orders newest-first, breaks ties by id desc, drops undefined summary", () => {
 		const out = readRecentEvents(db, 2);
 		expect(out).toEqual([
-			{ id: "3", tick: 12, kind: "ActorMoved" },
-			{ id: "2", tick: 12, kind: "ActorMoved" },
+			{ id: "3", tick: 12, kind: "Layer2" },
+			{ id: "2", tick: 12, kind: "Layer2" },
 		]);
 	});
 
 	it("stringifies tagged-enum kind", () => {
 		const out = readRecentEvents(db, 5);
-		expect(out[0]?.kind).toBe("ActorMoved");
-		expect(out[2]?.kind).toBe("Tick");
-	});
-
-	it("decodes generated option summary shape", () => {
-		const out = readRecentEvents(
-			legacyDb({
-				world_event: [
-					{ id: 1n, tick: 10, kind: { tag: "tick" }, summary: { some: "World tick 10" } },
-				],
-			}),
-			1,
-		);
-
-		expect(out).toEqual([{ id: "1", tick: 10, kind: "tick", summary: "World tick 10" }]);
+		expect(out[0]?.kind).toBe("Layer2");
+		expect(out[2]?.kind).toBe("Layer2");
 	});
 });
 
@@ -851,17 +818,13 @@ describe("action-economy event readers", () => {
 	});
 });
 
-// legacy or malformed shape on purpose: ActorMoved header and number ticks.
 describe("readActorBodySwapEvents", () => {
 	it("joins body-swap detail rows to world_event headers", () => {
-		const db = legacyDb({
+		const db = makeDb({
 			world_event: [
-				// Unmatched header (no swap detail row) — proves the join filters
-				// rather than decodes; `ActorMoved` stands in for "any other kind",
-				// deliberately not `Tick` since the server no longer admits that
-				// kind to this view at all (scope-tick-event-visibility).
-				{ id: 1n, tick: 10, kind: { tag: "ActorMoved" } },
-				{ id: 2n, tick: 12, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } } },
+				// An unmatched canonical header must not create a swap detail.
+				{ id: 1n, tick: 10n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } } },
+				{ id: 2n, tick: 12n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } } },
 			],
 			event_actor_body_swapped: [
 				{
@@ -888,9 +851,8 @@ describe("readActorBodySwapEvents", () => {
 	});
 });
 
-// legacy or malformed shape on purpose: string target kinds and numeric target IDs.
 describe("readActorSnapshot", () => {
-	const db = legacyDb({
+	const db = makeDb({
 		actor_spatial_location: [
 			{ entityId: 42n, placeNodeId: "tavern" },
 			{ entityId: 43n, placeNodeId: undefined },
@@ -904,7 +866,7 @@ describe("readActorSnapshot", () => {
 		target_condition: [
 			{
 				rowId: 1n,
-				targetKind: "entity",
+				targetKind: { tag: "Entity" },
 				targetId: 42n,
 				conditionDefinitionId: "rested",
 				sourceId: "test",
@@ -915,7 +877,7 @@ describe("readActorSnapshot", () => {
 			},
 			{
 				rowId: 2n,
-				targetKind: "entity",
+				targetKind: { tag: "Entity" },
 				targetId: 42n,
 				conditionDefinitionId: "fed",
 				sourceId: "test",
@@ -926,7 +888,7 @@ describe("readActorSnapshot", () => {
 			},
 			{
 				rowId: 3n,
-				targetKind: "entity",
+				targetKind: { tag: "Entity" },
 				targetId: 99n,
 				conditionDefinitionId: "should_not_appear",
 				sourceId: "test",
@@ -936,8 +898,8 @@ describe("readActorSnapshot", () => {
 			},
 			{
 				rowId: 4n,
-				targetKind: "entity",
-				targetId: 42,
+				targetKind: { tag: "Entity" },
+				targetId: 42n,
 				conditionDefinitionId: "number_id_buff",
 				sourceId: "test",
 				appliedAtTick: 175n,
@@ -976,7 +938,7 @@ describe("readActorSnapshot", () => {
 	it("enumerates the actor's own state pools, enriched with display_name + tags (#1229)", () => {
 		// Mirrors the seeded Phandelver hero: an int hp pool and a `quest`-tagged
 		// escort-stage pool. The player must read both WITHOUT knowing the ids.
-		const heroDb = legacyDb({
+		const heroDb = makeDb({
 			actor_spatial_location: [{ entityId: 257n, placeNodeId: "gate" }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity: [
@@ -1731,9 +1693,8 @@ describe("readRecentTraces", () => {
 	});
 });
 
-// legacy or malformed shape on purpose: plain string DSL value.
 describe("entity-id reference resolution (shared resolveEntityId, #504 finding #1)", () => {
-	const db = legacyDb({
+	const db = makeDb({
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [
 			{ manifestKey: "core:core/player", bundleId: "core", entityId: 1n },
@@ -1747,7 +1708,7 @@ describe("entity-id reference resolution (shared resolveEntityId, #504 finding #
 				entityDefId: "core/player",
 				name: "Player",
 				kind: "actor",
-				quantity: 1,
+				quantity: 1n,
 				ownedByEntityId: 0n,
 				createdAtTick: 0n,
 			},
@@ -1756,7 +1717,7 @@ describe("entity-id reference resolution (shared resolveEntityId, #504 finding #
 				entityDefId: "core/item/torch",
 				name: "Torch",
 				kind: "item",
-				quantity: 3,
+				quantity: 3n,
 				ownedByEntityId: 1n,
 				createdAtTick: 0n,
 			},
@@ -1767,7 +1728,7 @@ describe("entity-id reference resolution (shared resolveEntityId, #504 finding #
 				targetKind: "entity",
 				targetId: "1",
 				stateId: "x/flag",
-				value: "set",
+				value: { tag: "Text", value: "set" },
 				sourceTemplateId: "t",
 				setAtTick: 0n,
 				expiresAtTick: 0n,
@@ -1881,10 +1842,9 @@ describe("readActiveSessionForActor", () => {
 	});
 });
 
-// legacy or malformed shape on purpose: Layer2 event without payload.
 describe("readCombatSessionView", () => {
 	function combatDb(currentActor: string) {
-		return legacyDb({
+		return makeDb({
 			session: [
 				{ sessionId: 7n, sessionDefId: "srd/session/combat", lifecycle: "active", currentActor },
 			],
@@ -2010,7 +1970,7 @@ describe("readCombatSessionView", () => {
 				},
 			],
 			world_event: [
-				{ id: 1n, tick: 11n, kind: { tag: "Layer2" }, summary: "You hit Goblin Warrior for 5." },
+				{ id: 1n, tick: 11n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "You hit Goblin Warrior for 5." },
 			],
 		});
 	}
@@ -2046,7 +2006,7 @@ describe("readCombatSessionView", () => {
 	});
 
 	it("disambiguates duplicate combatant names", () => {
-		const db = legacyDb({
+		const db = makeDb({
 			session: [
 				{
 					sessionId: 7n,

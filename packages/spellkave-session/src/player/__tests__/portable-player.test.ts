@@ -1,4 +1,5 @@
-import { snapshotDbFromFixture as admittedFixtureSource } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/sdk/testing";
 import { DM_TOOL_NAMES, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
 import { decodeCursor, encodeCursor } from "../query-protocol.ts";
@@ -66,7 +67,7 @@ describe("portable PLAYER and DM ownership", () => {
 		const context = {
 			db: admittedFixture({
 				entity_tag: [],
-				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				world_time: [{ tick: 1n }],
 			}),
 			act: { actorId: "actor:browser" },
@@ -91,7 +92,7 @@ describe("portable PLAYER and DM ownership", () => {
 		const context = {
 			db: admittedFixture({
 				entity_tag: [],
-				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				world_time: [{ tick: 1n }],
 				entity: [{ entityId: 1n, name: "Actor" }],
 				manipulation_context: [
@@ -136,7 +137,7 @@ describe("portable PLAYER and DM ownership", () => {
 				// ADR-0142 D-6 follow-up: authored question/response-label presentation.
 				public_metadata_attachment: [
 					{
-						rowId: 1n,
+						key: "1",
 						targetKind: "prompt_definition",
 						targetRef: "dm/creation/class",
 						namespace: "dialogue.prompt",
@@ -191,7 +192,7 @@ describe("portable PLAYER and DM ownership", () => {
 		const context = {
 			db: admittedFixture({
 				entity_tag: [],
-				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				world_time: [{ tick: 1n }],
 				entity: [{ entityId: 1n, name: "Actor" }],
 				manipulation_context: [
@@ -220,7 +221,7 @@ describe("portable PLAYER and DM ownership", () => {
 				],
 				public_metadata_attachment: [
 					{
-						rowId: 1n,
+						key: "1",
 						namespace: "ui.affordance_group",
 						targetKind: "affordance_template",
 						targetRef: "author/write/template",
@@ -228,7 +229,7 @@ describe("portable PLAYER and DM ownership", () => {
 						payloadJson: '{"group":"correspondence"}',
 					},
 					{
-						rowId: 2n,
+						key: "2",
 						namespace: "ui.affordance_input",
 						targetKind: "affordance_template",
 						targetRef: "author/write/template",
@@ -239,7 +240,7 @@ describe("portable PLAYER and DM ownership", () => {
 						}),
 					},
 					{
-						rowId: 3n,
+						key: "3",
 						namespace: "ui.affordance_reference",
 						targetKind: "affordance_template",
 						targetRef: "author/write/template",
@@ -249,7 +250,7 @@ describe("portable PLAYER and DM ownership", () => {
 					{
 						// An explicit empty schema ("complete invocation, no form") must
 						// survive as `{ fields: [] }`, distinct from an absent `input`.
-						rowId: 4n,
+						key: "4",
 						namespace: "ui.affordance_input",
 						targetKind: "affordance_template",
 						targetRef: "author/salute/template",
@@ -306,7 +307,7 @@ describe("portable PLAYER and DM ownership", () => {
 		const context = {
 			db: admittedFixture({
 				entity_tag: [],
-				entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				world_time: [{ tick: 1n }],
 			}),
 			act: { actorId: "kavemouth/adventure/npc/aldwin_1" },

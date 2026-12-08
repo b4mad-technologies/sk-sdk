@@ -2198,7 +2198,7 @@ interface SessionSnapshot {
 
 ### `SnapshotDb`
 
-[Source](../../../packages/spellkave-sdk/src/replay.ts)
+[Source](../../../packages/spellkave-sdk/src/snapshot.ts)
 
 ```ts
 interface SnapshotDb {

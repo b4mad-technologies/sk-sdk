@@ -1,5 +1,5 @@
 import { connect, snapshotDb, type ReaderManifest, type SpellkaveSession } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import { canonicalizeBinding } from "./binding";
 import { awaitWithTimeout, SessionClosedError } from "./session-errors";
 

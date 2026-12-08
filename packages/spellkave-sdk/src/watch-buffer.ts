@@ -30,7 +30,7 @@ import {
 import { readEntityIntStates } from "./core/readers/object_state";
 import { readRecentEvents } from "./core/readers/world_events";
 import { readWorldStatus } from "./core/readers/world_status";
-import type { SnapshotDb } from "./replay";
+import type { SnapshotDb } from "./snapshot";
 
 /** Forget frames older than this many ticks. Same order as combat-picture TTL. */
 export const WATCH_BUFFER_CAP = 600;

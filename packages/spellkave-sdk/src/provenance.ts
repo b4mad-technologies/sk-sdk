@@ -535,13 +535,12 @@ export interface ProvenanceWatermark {
 }
 
 function tagString(v: unknown): string {
-	if (typeof v === "string") return v;
 	// SpacetimeDB tagged-enum shape: { tag: "VariantName", value?: ... }
 	if (v && typeof v === "object") {
 		const tag = (v as { tag?: unknown }).tag;
 		if (typeof tag === "string") return tag;
 	}
-	return String(v ?? "");
+	return "";
 }
 
 function toRow(r: EvaluationProvenanceRow): ProvenanceRow {

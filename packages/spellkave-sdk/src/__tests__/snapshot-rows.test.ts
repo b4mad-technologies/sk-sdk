@@ -1,7 +1,8 @@
-// legacy or malformed shape on purpose: toy handles, snake_case fields and retired condition aliases.
+// Toy handles exercise generic accessor helpers, not server row decoding.
 import { describe, expect, it } from "vitest";
 
 import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { fieldOf, readDeadEntityIds, resolveEntityKeys, tableRows } from "../core/snapshot_rows";
 
@@ -42,13 +43,13 @@ describe("fieldOf", () => {
 });
 
 describe("readDeadEntityIds", () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		target_condition: [
-			{ entity_id: 1n, condition_definition_id: DEAD },
-			{ entity_id: 2n, condition_definition_id: "rules/condition/prone" },
-			{ entity_id: 3n, condition_definition_id: "other/condition/dead" },
-			{ targetBodyEntityId: 4n, conditionId: DEAD },
-			{ entity_id: "", condition_definition_id: DEAD },
+			{ targetKind: { tag: "Entity" }, targetId: 1n, conditionDefinitionId: DEAD },
+			{ targetKind: { tag: "Entity" }, targetId: 2n, conditionDefinitionId: "rules/condition/prone" },
+			{ targetKind: { tag: "Entity" }, targetId: 3n, conditionDefinitionId: "other/condition/dead" },
+			{ targetKind: { tag: "Entity" }, targetId: 4n, conditionDefinitionId: DEAD },
+			{ targetKind: { tag: "Item" }, targetId: 5n, conditionDefinitionId: DEAD },
 		],
 	});
 
@@ -75,15 +76,17 @@ describe("readDeadEntityIds", () => {
 	});
 
 	it("reads the camelCase accessor when that is the one present", () => {
-		const camel = snapshotDbFromFixture({
-			targetCondition: [{ entityId: 9n, conditionDefinitionId: DEAD }],
-		});
+		const camel = {
+			targetCondition: snapshotDbFromRows({ target_condition: [
+				{ targetKind: { tag: "Entity" }, targetId: 9n, conditionDefinitionId: DEAD },
+			] }).target_condition!,
+		};
 		expect(readDeadEntityIds(camel, { deadConditionId: DEAD })).toEqual(new Set(["9"]));
 	});
 });
 
 describe("resolveEntityKeys", () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [
 			{ manifestKey: "demo:demo/hero", bundleId: "demo", entityId: 11n },

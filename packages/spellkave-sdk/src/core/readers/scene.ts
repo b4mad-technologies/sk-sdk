@@ -18,7 +18,6 @@ import {
 	type EntitySummary,
 	resolveEntityId,
 	rows,
-	tagString,
 } from "./_helpers";
 import { type ActorConditionRow, buildEntityConditionsMap } from "./actor_snapshot";
 import {
@@ -135,27 +134,16 @@ function actorTargets(
 		}));
 }
 
-function dslTextValue(value: unknown): string | null {
-	if (typeof value === "string") return value;
-	if (!value || typeof value !== "object") return null;
-	const record = value as Record<string, unknown>;
-	if (tagString(record.tag) === "Text") {
-		const inner = record.value;
-		return inner === undefined || inner === null ? "" : String(inner);
-	}
-	if ("Text" in record) {
-		const inner = record.Text;
-		return inner === undefined || inner === null ? "" : String(inner);
-	}
-	return null;
+function dslTextValue(value: ObjectStateRow["value"]): string | null {
+	return value.tag === "Text" ? value.value : null;
 }
 
 function buildAppearanceMap(db: SnapshotDb): Map<string, string> {
 	const out = new Map<string, string>();
 	for (const row of rows<ObjectStateRow>(db, "object_state")) {
 		if (asString(row.stateId) !== APPEARANCE_STATE_ID) continue;
-		const targetKind = tagString(row.targetKind);
-		if (targetKind !== "entity" && targetKind !== "Entity") continue;
+		const targetKind = row.targetKind;
+		if (targetKind !== "entity") continue;
 		const text = dslTextValue(row.value);
 		if (text === null || text.length === 0) continue;
 		out.set(String(row.targetId), text);

@@ -1,5 +1,6 @@
 import type { EntityRow, ObjectStateRow, PlaceNodeRow } from "../../binding_rows";
-import { asNumber, asString, tagString } from "./_helpers";
+import { asNumber, asString } from "./_helpers";
+import { dslIntValue } from "./object_state";
 import type { CombatRosterEntry } from "./combat_session_types";
 import type { SessionParticipant } from "./session";
 
@@ -74,25 +75,10 @@ function rosterEntry(
 function hpFor(actorId: string, rows: ObjectStateRow[]): number | undefined {
 	const row = rows.find(
 		(candidate) =>
-			targetKindMatches(candidate.targetKind, "entity") &&
+			candidate.targetKind === "entity" &&
 			String(candidate.targetId) === actorId &&
 			asString(candidate.stateId).endsWith("/hp"),
 	);
 	const value = row ? dslIntValue(row.value) : null;
 	return value === null ? undefined : Number(value);
-}
-
-function targetKindMatches(actual: unknown, expected: string): boolean {
-	return tagString(actual).replace(/_/g, "").toLowerCase() === expected;
-}
-
-function dslIntValue(value: unknown): bigint | null {
-	if (typeof value === "bigint") return value;
-	if (typeof value === "number") return BigInt(value);
-	if (typeof value === "string" && /^-?\d+$/.test(value)) return BigInt(value);
-	if (!value || typeof value !== "object") return null;
-	const record = value as Record<string, unknown>;
-	if (tagString(record.tag) === "Int") return dslIntValue(record.value);
-	if ("Int" in record) return dslIntValue(record.Int);
-	return null;
 }

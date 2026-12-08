@@ -153,11 +153,7 @@ export function readActorConditions(
 export function buildEntityConditionsMap(db: SnapshotDb): Map<string, ActorConditionRow[]> {
 	const out = new Map<string, ActorConditionRow[]>();
 	for (const r of rows<TargetConditionRow>(db, "target_condition")) {
-		const tk = r.targetKind as unknown as { tag?: string } | string;
-		// Accept either the new tagged shape (live SDK) or the legacy
-		// lowercase string (snapshot-host fakes that haven't regenerated).
-		const tag = typeof tk === "string" ? tk : (tk?.tag ?? "");
-		if (tag !== TARGET_KIND_ENTITY_TAG && tag !== "entity") continue;
+		if (r.targetKind.tag !== TARGET_KIND_ENTITY_TAG) continue;
 		const id = String(r.targetId);
 		const bucket = out.get(id);
 		if (bucket === undefined) out.set(id, [toConditionRow(r)]);

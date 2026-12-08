@@ -9,7 +9,7 @@
 - [`@spellkave/sdk`](sdk/index.md)
 - [`@spellkave/sdk/readers`](sdk/readers.md)
 - [`@spellkave/sdk/schema-surface`](sdk/schema-surface.md)
-- [`@spellkave/sdk/replay`](sdk/replay.md)
+- [`@spellkave/sdk/snapshot`](sdk/snapshot.md)
 - [`@spellkave/sdk/actor-control`](sdk/actor-control.md)
 - [`@spellkave/sdk/profiles`](sdk/profiles.md)
 - [`@spellkave/sdk/node`](sdk/node.md)

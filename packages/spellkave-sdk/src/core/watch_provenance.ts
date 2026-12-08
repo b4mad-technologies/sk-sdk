@@ -104,10 +104,9 @@ interface RawProvenanceRow {
 }
 
 function tagString(v: unknown): string {
-	if (typeof v === "string") return v;
 	if (v && typeof v === "object") {
 		const tag = (v as { tag?: unknown }).tag;
 		if (typeof tag === "string") return tag;
 	}
-	return String(v ?? "");
+	return "";
 }
