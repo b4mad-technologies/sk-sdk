@@ -1,20 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SnapshotDb } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { awaitObjectStateApplied, readObjectStateInt } from "../core/readers/object_state";
 
-interface FakeRow {
-	[k: string]: unknown;
-}
-
-function table(rows: FakeRow[]): { iter: () => Iterable<FakeRow> } {
-	return { iter: () => rows };
-}
-
-function makeDb(rows: FakeRow[]): SnapshotDb {
-	return {
-		object_state: table(rows),
-	};
+function makeDb(rows: FixtureRow<"object_state">[]): SnapshotDb {
+	return snapshotDbFromRows({ object_state: rows });
 }
 
 describe("object_state reader", () => {
@@ -26,7 +17,7 @@ describe("object_state reader", () => {
 		const db = makeDb([
 			{
 				targetKind: "entity",
-				targetId: 14n,
+				targetId: "14",
 				stateId: "srd/hp",
 				value: { tag: "Int", value: 13n },
 			},
@@ -44,7 +35,7 @@ describe("object_state reader", () => {
 	it("waits for a reducer-applied object_state delta to reach the local cache", async () => {
 		vi.useFakeTimers();
 
-		const rows: FakeRow[] = [
+		const rows: FixtureRow<"object_state">[] = [
 			{
 				targetKind: "entity",
 				targetId: "14",

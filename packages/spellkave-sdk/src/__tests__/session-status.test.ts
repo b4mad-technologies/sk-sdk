@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readSessionById } from "../core/readers/session";
 import { readParticipantSessionStatus } from "../core/readers/session_status";
 
 function dbWithSessions() {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -81,7 +81,7 @@ describe("readParticipantSessionStatus", () => {
 // player mid-fight there is no fight. The status reader must return the row and
 // report its true lifecycle, and must still exclude terminal / pre-active rows.
 function dbWithLifecycle(lifecycle: string) {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -124,7 +124,7 @@ describe("readParticipantSessionStatus lifecycle set", () => {
 
 describe("readSessionById lastAdvancedAt projection", () => {
 	it("projects a present lastAdvancedAt", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			session: [
@@ -142,7 +142,7 @@ describe("readSessionById lastAdvancedAt projection", () => {
 	});
 
 	it("projects a missing lastAdvancedAt as null, not 0n", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			session: [

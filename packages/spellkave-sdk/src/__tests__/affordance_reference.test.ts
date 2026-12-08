@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { readAffordanceDefinitionRefs } from "../core/readers/affordance_reference";
 
-function attachment(overrides: Record<string, unknown> = {}) {
+function attachment(overrides: FixtureRow<"public_metadata_attachment"> = {}): FixtureRow<"public_metadata_attachment"> {
 	return {
-		rowId: 1n,
+		key: "1",
 		targetKind: "affordance_template",
 		targetRef: "dm/creation/class/barbarian/affordance",
 		namespace: "ui.affordance_reference",
@@ -19,7 +19,7 @@ function attachment(overrides: Record<string, unknown> = {}) {
 
 describe("readAffordanceDefinitionRefs", () => {
 	it("projects the exact public definition reference for an affordance template", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachment()],
@@ -30,13 +30,13 @@ describe("readAffordanceDefinitionRefs", () => {
 	});
 
 	it("rejects malformed, non-public, and unrelated attachments", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
-				attachment({ rowId: 2n, payloadJson: "not-json" }),
-				attachment({ rowId: 3n, audience: "author" }),
-				attachment({ rowId: 4n, namespace: "ui.affordance_group" }),
+				attachment({ key: "2", payloadJson: "not-json" }),
+				attachment({ key: "3", audience: "author" }),
+				attachment({ key: "4", namespace: "ui.affordance_group" }),
 			],
 		});
 		expect(readAffordanceDefinitionRefs(db)).toEqual(new Map());

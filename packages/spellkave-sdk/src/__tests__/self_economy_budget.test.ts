@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readSelfEconomyBudget } from "../core/readers/self_economy_budget";
 
@@ -36,7 +36,7 @@ function budgetRow(overrides: BudgetRowOverrides = {}) {
 }
 
 function fixture(rows = [budgetRow()], controlled = [1n], withWorldTime = true) {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: withWorldTime ? [{ tick: 12n }] : [],

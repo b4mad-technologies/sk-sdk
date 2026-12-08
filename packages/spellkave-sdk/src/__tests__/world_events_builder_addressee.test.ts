@@ -18,7 +18,7 @@
 //     unperceived"
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "../testing";
 import { createWorldEventBuilder } from "../world-events/builder";
 
 /**
@@ -31,8 +31,8 @@ import { createWorldEventBuilder } from "../world-events/builder";
  * with no currently-perceivable name, exactly the `addressee_name: null`
  * case.
  */
-function buildDb(traceRows: Record<string, unknown>[]) {
-	return snapshotDbFromFixture({
+function buildDb(traceRows: FixtureRow<"trace">[]) {
+	return snapshotDbFromRows({
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 5n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -73,14 +73,14 @@ function buildDb(traceRows: Record<string, unknown>[]) {
 	});
 }
 
-function textTraceRow(traceId: bigint, payloadJson: string, inscribedBy = "3") {
+function textTraceRow(traceId: bigint, payloadJson: string, inscribedBy = "3"): FixtureRow<"trace"> {
 	return {
 		traceId,
 		kind: "srd/speech",
 		locationKind: "place_node",
 		locationRef: "inn",
 		payloadJson,
-		inscribedAt: Number(traceId),
+		inscribedAt: traceId,
 		expiresAt: undefined,
 		inscribedBy,
 		visibility: { tag: "Local" },
@@ -90,7 +90,7 @@ function textTraceRow(traceId: bigint, payloadJson: string, inscribedBy = "3") {
 
 describe("createWorldEventBuilder — speech_heard addressee", () => {
 	it("directed speech: addressee currently perceived resolves addressee_name", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const db = buildDb(traceRows);
 		const builder = createWorldEventBuilder(
 			() => db,
@@ -110,7 +110,7 @@ describe("createWorldEventBuilder — speech_heard addressee", () => {
 	});
 
 	it("directed speech: a known but unperceivable addressee stays addressee_name: null", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const db = buildDb(traceRows);
 		const builder = createWorldEventBuilder(
 			() => db,
@@ -129,7 +129,7 @@ describe("createWorldEventBuilder — speech_heard addressee", () => {
 	});
 
 	it("untargeted speech: no addressee key at all leaves both fields absent", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const db = buildDb(traceRows);
 		const builder = createWorldEventBuilder(
 			() => db,

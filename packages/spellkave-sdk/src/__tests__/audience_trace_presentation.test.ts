@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readAudienceTracePresentation } from "../core/readers/audience_trace_presentation";
 import { parseDialogueGuide } from "../core/readers/dialogue_guide";
@@ -9,7 +9,7 @@ const ids = ["dm/dialog/choice/1", "dm/dialog/choice/2"] as const;
 const marker = { presentation: "audience_trace" as const, labels: {} };
 describe("occurrence-bound prompt presentation", () => {
 	it("reads the captured trace rather than the newest speech from that source", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			trace: [
 				{
 					traceId: 101n,
@@ -32,7 +32,7 @@ describe("occurrence-bound prompt presentation", () => {
 			[{ traceId: 101n, payloadJson: JSON.stringify({ text: "Choose", options: ["one"] }) }],
 		]) {
 			const result = readAudienceTracePresentation(
-				snapshotDbFromFixture({ trace: trace }),
+				snapshotDbFromRows({ trace: trace }),
 				"101",
 				ids,
 				marker,
@@ -41,7 +41,7 @@ describe("occurrence-bound prompt presentation", () => {
 		}
 	});
 	it("keeps static authored presentation and absent metadata unchanged", () => {
-		const db = snapshotDbFromFixture({});
+		const db = snapshotDbFromRows({});
 		const authored = { question: "Accept?", labels: { yes: "Accept" } };
 		expect(readAudienceTracePresentation(db, "101", ids, authored)).toBe(authored);
 		expect(readAudienceTracePresentation(db, "101", ids, undefined)).toBeUndefined();
@@ -50,7 +50,7 @@ describe("occurrence-bound prompt presentation", () => {
 
 // Exercise the public projection, rather than only its presentation helper.
 it("joins the captured audience trace into the disclosed prompt", () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manipulation_context: [
@@ -109,7 +109,7 @@ it.each([
 	'{"options":["one"]}',
 	'{"options":[1,2]}',
 ])("missing or mismatched trace presentation stays neutral: %s", (payloadJson) => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		trace: payloadJson === undefined ? [] : [{ traceId: 7n, payloadJson }],
 	});
 	expect(
@@ -122,7 +122,7 @@ it.each([
 
 // K2: optional parallel refs preserve slot alignment; absent refs reveal no description source.
 it("projects exact per-option refs beside labels and omits options without refs", () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		trace: [
 			{
 				traceId: 7n,
@@ -157,7 +157,7 @@ describe("the machine side of a guided question", () => {
 				{ step: "kit", title: "Starting kit", state: "ahead" },
 			],
 		};
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			trace: [
 				{
 					traceId: 101n,
@@ -193,7 +193,7 @@ describe("the machine side of a guided question", () => {
 			},
 		]) {
 			expect(parseDialogueGuide(bad)).toBeUndefined();
-			const db = snapshotDbFromFixture({
+			const db = snapshotDbFromRows({
 				trace: [
 					{
 						traceId: 101n,

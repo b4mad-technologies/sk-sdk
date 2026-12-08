@@ -8,9 +8,38 @@
 
 Entry point: `packages/spellkave-sdk/src/testing.ts`
 
+- [`FixtureRow`](#export-fixturerow)
+- [`RowFixtureTables`](#export-rowfixturetables)
 - [`refusalError`](#export-refusalerror)
+- [`snapshotDbFromRows`](#export-snapshotdbfromrows)
 
 ## Export declarations
+
+<a id="export-fixturerow"></a>
+
+### `FixtureRow`
+
+[Source](../../../packages/spellkave-sdk/src/testing.ts)
+
+A partial binding row: omitted fields stay absent; supplied fields keep their schema types.
+
+```ts
+type FixtureRow<K extends keyof BindingRows> = Partial<BindingRows[K]>;
+```
+
+<a id="export-rowfixturetables"></a>
+
+### `RowFixtureTables`
+
+[Source](../../../packages/spellkave-sdk/src/testing.ts)
+
+Offline fixtures use public table/view names and the installed bindings' camelCase fields.
+
+```ts
+type RowFixtureTables = {
+    [K in keyof BindingRows]?: Iterable<FixtureRow<K>>;
+};
+```
 
 <a id="export-refusalerror"></a>
 
@@ -26,4 +55,16 @@ function refusalError(code: string, options?: {
     retryable?: boolean;
     details?: unknown;
 }): SenderError;
+```
+
+<a id="export-snapshotdbfromrows"></a>
+
+### `snapshotDbFromRows`
+
+[Source](../../../packages/spellkave-sdk/src/testing.ts)
+
+Build a reader snapshot without filling in omitted fields or copying mutable row arrays.
+
+```ts
+function snapshotDbFromRows(tables: RowFixtureTables): SnapshotDb;
 ```

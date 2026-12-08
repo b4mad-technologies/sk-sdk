@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { asEntityId } from "../core/ids";
 import { ProvenanceRingBuffer } from "../core/provenance_buffer";
 import { rMoveWrapper } from "../core/reducers/r_move";
 import { readRecentProvenance } from "../provenance";
 
-function provenance(provenanceId: string, status = "Succeeded", subjectId = "1") {
+function provenance(provenanceId: string, status: "Succeeded" | "Failed" = "Succeeded", subjectId = "1"): FixtureRow<"evaluation_provenance"> {
 	return {
 		provenanceId,
-		kind: provenanceId.startsWith("r_move:") ? "Affordance" : "Arbitration",
-		status,
+		kind: { tag: provenanceId.startsWith("r_move:") ? "Affordance" : "Arbitration" },
+		status: { tag: status },
 		subjectId,
 		createdAtTick: 66n,
 		failureKind: status === "Failed" ? "not_adjacent" : "",
@@ -24,8 +24,8 @@ for (const source of ["subscription cache", "ring buffer"] as const) {
 		function setup() {
 			const location = { entityId: 1n, placeNodeId: "road/start" };
 			const rows: ReturnType<typeof provenance>[] = [];
-			const sessions: Record<string, unknown>[] = [];
-			const db = snapshotDbFromFixture({
+			const sessions: FixtureRow<"session">[] = [];
+			const db = snapshotDbFromRows({
 				entity_tag: [],
 				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				world_time: [{ tick: 66n }],
@@ -92,7 +92,7 @@ for (const source of ["subscription cache", "ring buffer"] as const) {
 		it.each([
 			"Succeeded",
 			"Failed",
-		])("retains the move's %s row despite later unrelated provenance", async (status) => {
+		] as const)("retains the move's %s row despite later unrelated provenance", async (status) => {
 			const s = setup();
 			s.deliver(provenance("r_move:66:171"));
 			const result = await s.move(async () => {

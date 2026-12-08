@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readCurrentTraceProjection } from "../core/readers/trace_query";
 import { readTracesAt } from "../core/readers/traces";
 
-function trace(traceId: bigint, locationRef: string, kind: string, payloadJson: string) {
+function trace(traceId: bigint, locationRef: string, kind: string, payloadJson: string): FixtureRow<"trace"> {
 	return {
 		traceId,
 		kind,
 		locationKind: "place_node",
 		locationRef,
 		payloadJson,
-		inscribedAt: Number(traceId),
+		inscribedAt: traceId,
 		expiresAt: undefined,
 		inscribedBy: "1",
 		visibility: { tag: "Local" },
@@ -20,7 +20,7 @@ function trace(traceId: bigint, locationRef: string, kind: string, payloadJson: 
 	};
 }
 
-const db = snapshotDbFromFixture({
+const db = snapshotDbFromRows({
 	entity_tag: [],
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
@@ -37,7 +37,7 @@ const db = snapshotDbFromFixture({
 
 describe("readCurrentTraceProjection", () => {
 	it("orders equal-tick trace IDs numerically without losing u64 precision", () => {
-		const fixture = snapshotDbFromFixture({
+		const fixture = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			actor_spatial_location: [{ entityId: 1n, placeNodeId: "near" }],
@@ -46,7 +46,7 @@ describe("readCurrentTraceProjection", () => {
 			trace: [
 				...[108n, 98n, 18446744073709551615n, 9007199254740993n, 9007199254740992n].map((id) => ({
 					...trace(id, "near", "speech", "{}"),
-					inscribedAt: 0,
+					inscribedAt: 0n,
 				})),
 				trace(1n, "near", "speech", "{}"),
 			],
@@ -91,7 +91,7 @@ describe("readCurrentTraceProjection", () => {
 	it("fails closed when the actor has no authorized current location", () => {
 		expect(
 			readCurrentTraceProjection(
-				snapshotDbFromFixture({
+				snapshotDbFromRows({
 					entity_tag: [],
 					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 					actor_spatial_location: [],

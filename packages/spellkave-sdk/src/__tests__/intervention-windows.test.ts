@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readInterventionWindowsForActor } from "../core/readers/intervention_windows";
 
 function db() {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -58,7 +58,7 @@ function db() {
 		pending_stochastic_resolution: [
 			{
 				pendingId: 7n,
-				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14 }],
+				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14n }],
 				predicateSource: "d20 >= 11",
 				rollBiasJson: "{}",
 				frozenFactsJson: "{}",
@@ -68,7 +68,7 @@ function db() {
 			},
 			{
 				pendingId: 6n,
-				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 3 }],
+				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 3n }],
 				predicateSource: "d20 >= 11",
 				rollBiasJson: "{}",
 				frozenFactsJson: "{}",
@@ -107,7 +107,7 @@ describe("readInterventionWindowsForActor", () => {
 	});
 
 	it("orders faces by draw index for a two-draw Advantage window", () => {
-		const withAdvantage = snapshotDbFromFixture({
+		const withAdvantage = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -133,8 +133,8 @@ describe("readInterventionWindowsForActor", () => {
 					pendingId: 9n,
 					// Recorded out of order — the reader must sort by drawIndex.
 					draws: [
-						{ sourceId: "dsl_node:1", drawIndex: 1, value: 5 },
-						{ sourceId: "dsl_node:1", drawIndex: 0, value: 17 },
+						{ sourceId: "dsl_node:1", drawIndex: 1, value: 5n },
+						{ sourceId: "dsl_node:1", drawIndex: 0, value: 17n },
 					],
 					predicateSource: "d20 >= 11",
 					rollBiasJson: "{}",

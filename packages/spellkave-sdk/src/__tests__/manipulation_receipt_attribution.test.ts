@@ -3,17 +3,16 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { RManipulateFn } from "../core/actor_control_source";
 import { asEntityRef } from "../core/ids";
 import { rManipulateWrapper } from "../core/reducers/r_manipulate";
-import type { SnapshotDb } from "../replay";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 
 function host(copyOuterParams = false) {
-	const rows: Record<string, unknown>[] = [];
-	const inserts = new Set<(context: unknown, row: Record<string, unknown>) => void>();
-	const table = {
-		iter: () => rows,
-		onInsert: (cb: (context: unknown, row: Record<string, unknown>) => void) => {
+	const rows: FixtureRow<"evaluation_provenance">[] = [];
+	const inserts = new Set<(context?: unknown, row?: unknown) => void>();
+	const hooks = {
+		onInsert: (cb: (context?: unknown, row?: unknown) => void) => {
 			inserts.add(cb);
 		},
-		removeOnInsert: (cb: (context: unknown, row: Record<string, unknown>) => void) => {
+		removeOnInsert: (cb: (context?: unknown, row?: unknown) => void) => {
 			inserts.delete(cb);
 		},
 	};
@@ -26,7 +25,8 @@ function host(copyOuterParams = false) {
 		new Promise<void>((resolve, reject) => {
 			calls.push({ args: copyOuterParams ? { ...args } : args, resolve, reject });
 		});
-	const db = { evaluation_provenance: table } as unknown as SnapshotDb;
+	const db = snapshotDbFromRows({ evaluation_provenance: rows });
+	Object.assign(db.evaluation_provenance!, hooks);
 	return {
 		calls,
 		inserts,
@@ -53,15 +53,15 @@ function host(copyOuterParams = false) {
 			),
 		deliver: (
 			id: string,
-			status: string,
+			status: "Succeeded" | "Failed",
 			args?: Parameters<RManipulateFn>[0],
-			kind = "Affordance",
+			kind: "Affordance" | "Predicate" = "Affordance",
 		) => {
-			const row = {
+			const row: FixtureRow<"evaluation_provenance"> = {
 				provenanceId: id,
 				subjectId: "1",
-				kind,
-				status,
+				kind: { tag: kind },
+				status: { tag: status },
 				createdAtTick: 1n,
 				selectedTemplateIds: [],
 				failureKind: "",

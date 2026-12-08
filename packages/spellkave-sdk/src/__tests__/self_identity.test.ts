@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readSelfIdentity } from "../core/readers/self_identity";
 
@@ -18,7 +18,7 @@ const fixture = {
 	],
 	entity_tag: [
 		{
-			rowId: 10n,
+			key: "10",
 			entityId: 1n,
 			// Instance-only role tag — must union with definition tags (#2232).
 			tag: "srd.background.soldier",
@@ -27,7 +27,7 @@ const fixture = {
 			setAtTick: 0n,
 		},
 		{
-			rowId: 11n,
+			key: "11",
 			entityId: 2n,
 			// Remote body's instance tag — must never leak into actor "1".
 			tag: "srd.background.sage",
@@ -38,14 +38,14 @@ const fixture = {
 	],
 	entity_definition_tag: [
 		{
-			rowId: 1n,
+			key: "1",
 			entityDefId: "srd/hero",
 			tag: "srd.species.human",
 			bundleId: "srd",
 			source: "test",
 		},
 		{
-			rowId: 2n,
+			key: "2",
 			entityDefId: "srd/hero",
 			tag: "srd.class.fighter",
 			bundleId: "srd",
@@ -55,7 +55,7 @@ const fixture = {
 		{ key: "k3", entityDefId: "srd/hero", tag: "creature", bundleId: "srd", source: "test" },
 		{
 			// A different entity's own definition tag — must never leak into actor "1"'s listing.
-			rowId: 4n,
+			key: "4",
 			entityDefId: "srd/companion",
 			tag: "srd.species.elf",
 			bundleId: "srd",
@@ -89,9 +89,9 @@ const fixture = {
 			description: "Identifies an entity definition as the SRD Elf species.",
 		},
 	],
-};
+} satisfies RowFixtureTables;
 
-const db = snapshotDbFromFixture(fixture);
+const db = snapshotDbFromRows(fixture);
 
 describe("readSelfIdentity", () => {
 	it("joins the actor's own definition tags with catalog description/prefix, sorted", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { travelSessionForActor } from "../core/readers/travel_session";
 
 const TRAVEL_STATE = JSON.stringify({
@@ -12,7 +12,7 @@ const TRAVEL_STATE = JSON.stringify({
 
 describe("travelSessionForActor (sk-2qt)", () => {
 	it("answers for a participant whose session carries TravelState", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 20n }],
@@ -41,7 +41,7 @@ describe("travelSessionForActor (sk-2qt)", () => {
 	});
 
 	it("returns null when the caller has no session rows (unrelated connection)", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 20n }],

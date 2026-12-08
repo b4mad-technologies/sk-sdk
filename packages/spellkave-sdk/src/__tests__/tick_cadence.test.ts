@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SnapshotDb } from "../connection";
 import { TickIntervalEstimator } from "../core/tick_cadence";
@@ -83,9 +84,7 @@ describe("TickIntervalEstimator", () => {
 // ── currentWorldTick / currentWorldTickOrZero ─────────────────────────────────
 
 function makeWorldTimeDb(tick: bigint): SnapshotDb {
-	return {
-		world_time: { iter: () => [{ tick }] },
-	} as unknown as SnapshotDb;
+	return snapshotDbFromRows({ world_time: [{ tick }] });
 }
 
 describe("currentWorldTick", () => {
@@ -111,7 +110,7 @@ describe("currentWorldTickOrZero", () => {
 // ── Lag-warning scenarios ─────────────────────────────────────────────────────
 
 function makeEmptyDb(): SnapshotDb {
-	return {};
+	return snapshotDbFromRows({});
 }
 
 function makeDbWithProvenance(
@@ -124,10 +123,11 @@ function makeDbWithProvenance(
 		failureDetail?: string;
 	}>,
 ): SnapshotDb {
-	return {
+	return snapshotDbFromRows({
 		evaluation_provenance: {
-			iter: () =>
-				rows.map((r) => ({
+			// The source array changes after construction; project it on each iteration.
+			*[Symbol.iterator](): Generator<FixtureRow<"evaluation_provenance">> {
+				for (const r of rows) yield {
 					provenanceId: r.provenanceId,
 					kind: { tag: "Affordance" },
 					status: { tag: r.status ?? "Succeeded" },
@@ -137,9 +137,10 @@ function makeDbWithProvenance(
 					selectedTemplateIds: [],
 					createdAtTick: r.createdAtTick,
 					bundleId: "core",
-				})),
+				};
+			},
 		},
-	} as unknown as SnapshotDb;
+	});
 }
 
 describe("lag warning — observeReducerAttempt", () => {

@@ -1,3 +1,4 @@
+import { snapshotDbFromFixture } from "../replay";
 // sk-jay0.1.8.96 / .101 — the ORDER guarantee of one drain (2026-11-12
 // compatibility decision, `ledger/designs/unified-world-event-stream.md`):
 //   - resource-delta and condition-delta events of one drain come out
@@ -24,7 +25,7 @@ describe("createWorldEventBuilder — order within one drain", () => {
 		const { db, resourceDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownHit("12", "2", 0), ownHit("10", "2", 5));
+		resourceDeltaRows.push(ownHit(12n, "2", 0), ownHit(10n, "2", 5));
 
 		expect(builder.diffAndAdvance().map((e) => (e.kind === "self_hit" ? e.new_value : e))).toEqual([
 			5, 0,
@@ -35,8 +36,8 @@ describe("createWorldEventBuilder — order within one drain", () => {
 		const { db, resourceDeltaRows, conditionDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownHit("10", "2", 5), ownHit("12", "2", 0));
-		conditionDeltaRows.push(ownCondition("13", "test/down"), ownCondition("11", "test/dazed"));
+		resourceDeltaRows.push(ownHit(10n, "2", 5), ownHit(12n, "2", 0));
+		conditionDeltaRows.push(ownCondition(13n, "test/down"), ownCondition(11n, "test/dazed"));
 
 		const told = builder
 			.diffAndAdvance()
@@ -54,7 +55,7 @@ describe("createWorldEventBuilder — order within one drain", () => {
 		const { db, resourceDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownXpGain("10", 175), ownXpGain("9", 125));
+		resourceDeltaRows.push(ownXpGain(10n, 175), ownXpGain(9n, 125));
 
 		expect(builder.diffAndAdvance()).toEqual([
 			{ kind: "xp_gained", amount: 50, new_value: 125, observed_at_tick: 1 },
@@ -63,10 +64,13 @@ describe("createWorldEventBuilder — order within one drain", () => {
 	});
 
 	it("non-numeric host ids do not throw and still sort oldest-first", () => {
-		const { db, resourceDeltaRows } = deltaFixture();
+		const { db } = deltaFixture();
+		// legacy or malformed shape on purpose: nonnumeric host event IDs.
+		const resourceDeltaRows: Record<string, unknown>[] = [];
+		Object.assign(db, snapshotDbFromFixture({ event_resource_delta: resourceDeltaRows }));
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownPoolDelta("d2", "1"), ownHit("d1", "2", 4));
+		resourceDeltaRows.push({ ...ownPoolDelta(2n, "1"), eventId: "d2" }, { ...ownHit(1n, "2", 4), eventId: "d1" });
 
 		expect(builder.diffAndAdvance().map((e) => e.kind)).toEqual([
 			"self_hit",
@@ -78,8 +82,8 @@ describe("createWorldEventBuilder — order within one drain", () => {
 		const { db, resourceDeltaRows, conditionDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		conditionDeltaRows.push(ownCondition("20", "test/down"));
-		resourceDeltaRows.push(ownHit("20", "2", 0));
+		conditionDeltaRows.push(ownCondition(20n, "test/down"));
+		resourceDeltaRows.push(ownHit(20n, "2", 0));
 
 		expect(builder.diffAndAdvance().map((e) => e.kind)).toEqual([
 			"self_hit",
@@ -94,7 +98,7 @@ describe("createWorldEventBuilder — order within one drain", () => {
 
 		fixture.sessionRows.length = 0;
 		fixture.participantRows.length = 0;
-		fixture.resourceDeltaRows.push(ownXpGain("31", 175), ownXpGain("30", 125));
+		fixture.resourceDeltaRows.push(ownXpGain(31n, 175), ownXpGain(30n, 125));
 
 		expect(builder.diffAndAdvance()).toEqual([
 			{ kind: "xp_gained", amount: 50, new_value: 125, observed_at_tick: 1 },
@@ -117,7 +121,7 @@ describe("createWorldEventBuilder — order within one drain", () => {
 		const builder = primedBuilder(fixture.db);
 
 		openSession(fixture);
-		fixture.resourceDeltaRows.push(ownHit("40", "2", 7));
+		fixture.resourceDeltaRows.push(ownHit(40n, "2", 7));
 
 		expect(builder.diffAndAdvance().map((e) => e.kind)).toEqual(["session_lifecycle", "self_hit"]);
 	});

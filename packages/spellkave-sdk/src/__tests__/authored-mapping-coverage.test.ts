@@ -1,3 +1,4 @@
+import { snapshotDbFromRows } from "../testing";
 import { describe, expect, it } from "vitest";
 import { asEntityRef } from "../core/ids";
 import { resolveEntityId } from "../core/readers/_helpers";
@@ -5,25 +6,21 @@ import type { SnapshotDb } from "../reader-manifest";
 
 function snapshot(status?: string, version = 1): SnapshotDb {
 	return new Proxy(
-		{
-			manifest_authored_entity: {
-				iter: () => [{ manifestKey: "fixture:no-tags", entityId: 7n }],
-			},
+		snapshotDbFromRows({
+			manifest_authored_entity: [{ manifestKey: "fixture:no-tags", entityId: 7n }],
 			...(status
 				? {
-						manifest_authored_entity_coverage: {
-							iter: () => [{ status, projectionVersion: version }],
-						},
+						manifest_authored_entity_coverage: [{ status, projectionVersion: version }],
 					}
 				: {}),
-		},
+		}),
 		{
 			get(target, key) {
 				if (key === "raw_manifest_authored_entity") throw new Error("private base read attempted");
 				return Reflect.get(target, key);
 			},
 		},
-	) as SnapshotDb;
+	);
 }
 
 describe("admitted authored mapping coverage", () => {

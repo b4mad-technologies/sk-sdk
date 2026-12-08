@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
 import { snapshotDbFromFixture } from "../replay";
+import { describe, expect, it } from "vitest";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import {
 	hasOversightGrant,
 	projectWatchFrame,
@@ -10,9 +11,9 @@ import {
 } from "../watch-buffer";
 
 function db(
-	parts: Record<string, Record<string, unknown>[]>,
-): ReturnType<typeof snapshotDbFromFixture> {
-	return snapshotDbFromFixture({
+	parts: RowFixtureTables,
+): ReturnType<typeof snapshotDbFromRows> {
+	return snapshotDbFromRows({
 		manifest_authored_entity: [],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		entity_tag: [],
@@ -28,7 +29,7 @@ function occupancyDb(opts: {
 	events?: { id: bigint; tick: number; kind: string; summary?: string }[];
 	art?: { entityId: bigint; key: string; path: string };
 }) {
-	return db({
+	const base = db({
 		world_time: [{ tick: BigInt(opts.tick) }],
 		actor_spatial_location: opts.entities.map((e) => ({
 			entityId: e.id,
@@ -51,10 +52,10 @@ function occupancyDb(opts: {
 		})),
 		object_state: opts.entities
 			.filter((e) => e.hp !== undefined)
-			.map((e, i) => ({
-				rowId: BigInt(i + 1),
+			.map((e, i): FixtureRow<"object_state"> => ({
+				key: String(BigInt(i + 1)),
 				targetKind: "entity",
-				targetId: e.id,
+				targetId: String(e.id),
 				stateId: "srd/hp",
 				value: { tag: "Int", value: BigInt(e.hp ?? 0) },
 				sourceTemplateId: "",
@@ -84,12 +85,7 @@ function occupancyDb(opts: {
 					},
 				]
 			: [],
-		world_event: (opts.events ?? []).map((event) => ({
-			id: event.id,
-			tick: BigInt(event.tick),
-			kind: { tag: event.kind },
-			summary: event.summary !== undefined ? { some: event.summary } : undefined,
-		})),
+
 		capability: opts.grant
 			? [
 					{
@@ -98,11 +94,20 @@ function occupancyDb(opts: {
 						source: "maps_watch",
 						extentRef: "kavemouth/region",
 						extentKindRef: "place_graph",
-						elevationClass: "internal",
+						elevationClass: { tag: "Internal" },
 					},
 				]
 			: [],
 	});
+	// legacy or malformed shape on purpose: arbitrary event tags and option-summary wrapper.
+	return Object.assign(base, snapshotDbFromFixture({
+		world_event: (opts.events ?? []).map((event) => ({
+			id: event.id,
+			tick: BigInt(event.tick),
+			kind: { tag: event.kind },
+			summary: event.summary !== undefined ? { some: event.summary } : undefined,
+		}))
+	}));
 }
 
 describe("projectWatchFrame", () => {
@@ -172,7 +177,7 @@ describe("projectWatchFrame", () => {
 				entity_location: [],
 				entity_description: [{ entityId: 155n, description: "A well-kept blade." }],
 				object_state: [
-					{ targetKind: "entity", targetId: 155n, stateId: "srd/hp", value: 1 },
+					{ targetKind: "entity", targetId: "155", stateId: "srd/hp", value: { tag: "Int", value: 1n } },
 				],
 				target_condition: [],
 				entity_tag: [{ entityId: 155n, tag: "magic" }],

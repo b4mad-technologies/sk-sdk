@@ -15,15 +15,15 @@
 // for a consumer to match on.
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "../testing";
 import { createWorldEventBuilder } from "../world-events/builder";
 
 /** Same world as `world_events_builder_addressee.test.ts`: the hero (id 1) is
  * the builder's own actor, the Guard (id 3) inscribes, Aldwin (id 2) is
  * co-located and therefore perceivable, entity 99 is authored but never
  * placed. */
-function buildDb(traceRows: Record<string, unknown>[], overrides: Record<string, unknown[]> = {}) {
-	return snapshotDbFromFixture({
+function buildDb(traceRows: FixtureRow<"trace">[], overrides: RowFixtureTables = {}) {
+	return snapshotDbFromRows({
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 5n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -70,14 +70,14 @@ function traceRow(
 	payloadJson: string,
 	inscribedBy = "3",
 	kind = "test/adventure/trace/companion_command",
-) {
+): FixtureRow<"trace"> {
 	return {
 		traceId,
 		kind,
 		locationKind: "place_node",
 		locationRef: "inn",
 		payloadJson,
-		inscribedAt: Number(traceId),
+		inscribedAt: traceId,
 		expiresAt: undefined,
 		inscribedBy,
 		visibility: { tag: "Local" },
@@ -86,8 +86,8 @@ function traceRow(
 }
 
 function primedBuilder(
-	traceRows: Record<string, unknown>[],
-	overrides: Record<string, unknown[]> = {},
+	traceRows: FixtureRow<"trace">[],
+	overrides: RowFixtureTables = {},
 ) {
 	const db = buildDb(traceRows, overrides);
 	const builder = createWorldEventBuilder(
@@ -100,7 +100,7 @@ function primedBuilder(
 
 describe("createWorldEventBuilder — trace_addressed", () => {
 	it("emits one event for an addressed non-text trace, payload as inscribed", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(20n, JSON.stringify({ command: "hold", addressee: 1 })));
@@ -125,7 +125,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 	});
 
 	it("resolves addressee_name only when the observer perceives the addressee", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(21n, JSON.stringify({ command: "hold", addressee: 2 })));
@@ -145,7 +145,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 	});
 
 	it("exposes an authored payload 'label' string, absent when the payload carries none", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(30n, JSON.stringify({ label: "Ranged Attack misses", addressee: 1 })));
@@ -174,7 +174,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 		};
 		const row = traceRow(21n, JSON.stringify({ addressee: 1 }));
 
-		const noSession: Record<string, unknown>[] = [];
+		const noSession: FixtureRow<"session">[] = [];
 		const outside = primedBuilder(noSession, onTheGrid);
 		noSession.push(row);
 		expect(outside.diffAndAdvance()[0]).toMatchObject({
@@ -182,7 +182,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 			inscribed_by_name: null,
 		});
 
-		const traces: Record<string, unknown>[] = [];
+		const traces: FixtureRow<"trace">[] = [];
 		const inSession = primedBuilder(traces, {
 			...onTheGrid,
 			session: [
@@ -204,7 +204,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 	});
 
 	it("never re-emits a row that stays visible on a later drain", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(23n, JSON.stringify({ command: "follow", addressee: 1 })));
@@ -213,7 +213,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 	});
 
 	it("a payload carrying both text and addressee is speech only", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(
@@ -226,7 +226,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 	});
 
 	it("skips the observer's own inscription", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(25n, JSON.stringify({ command: "hold", addressee: 2 }), "1"));
@@ -234,7 +234,7 @@ describe("createWorldEventBuilder — trace_addressed", () => {
 	});
 
 	it("emits nothing for a malformed payload", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(26n, JSON.stringify({ command: "hold" })));

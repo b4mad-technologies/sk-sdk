@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { readAffordanceInputSchemas } from "../core/readers/affordance_input";
 
-function attachmentRow(overrides: Record<string, unknown>) {
+function attachmentRow(overrides: FixtureRow<"public_metadata_attachment">): FixtureRow<"public_metadata_attachment"> {
 	return {
-		rowId: 1n,
+		key: "1",
 		targetKind: "affordance_template",
 		targetRef: "homebrew/inscribe/affordance",
 		namespace: "ui.affordance_input",
@@ -20,7 +20,7 @@ function attachmentRow(overrides: Record<string, unknown>) {
 
 describe("readAffordanceInputSchemas", () => {
 	it("projects a strictly-shaped, world-authored form schema", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({})],
@@ -39,7 +39,7 @@ describe("readAffordanceInputSchemas", () => {
 	});
 
 	it("projects a field's transport channel and drops an unknown one", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
@@ -62,17 +62,17 @@ describe("readAffordanceInputSchemas", () => {
 	});
 
 	it("keeps an explicit empty schema and rejects malformed fields", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
 				attachmentRow({
-					rowId: 1n,
+					key: "1",
 					targetRef: "homebrew/button/affordance",
 					payloadJson: '{"fields":[]}',
 				}),
 				attachmentRow({
-					rowId: 2n,
+					key: "2",
 					targetRef: "homebrew/bad/affordance",
 					payloadJson: '{"fields":[{"name":"x","control":"unknown"}]}',
 				}),

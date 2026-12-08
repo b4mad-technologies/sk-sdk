@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 // keep-file(K2): control reducer and cache delivery independently to prove wakeups and cleanup without clock races.
 import { refusalError } from "../testing";
 import { DisconnectedError, InternalError, UnknownCallResultError } from "spacetimedb";
@@ -32,6 +33,7 @@ function cache() {
 			listeners.delete.delete(fn);
 		},
 	};
+	// A synthetic delivery handle exercises listener cleanup independent of domain tables.
 	const db: SnapshotDb & { state: typeof table } = { state: table };
 	return {
 		db,
@@ -152,7 +154,7 @@ it.each([
 ] as const)("classifies %s provenance delivered before the reducer result", async (status, expected) => {
 	vi.useFakeTimers();
 	const c = cache();
-	const rows: Record<string, unknown>[] = [];
+	const rows: FixtureRow<"evaluation_provenance">[] = [];
 	c.db.state.iter = () => rows;
 	c.db.evaluation_provenance = c.db.state;
 	let result: unknown;
@@ -174,8 +176,8 @@ it.each([
 	rows.push({
 		provenanceId: "attempt:1",
 		subjectId: "1",
-		status,
-		kind: "Manipulate",
+		status: { tag: status },
+		kind: { tag: "Affordance" },
 		createdAtTick: 1n,
 		selectedTemplateIds: [],
 		failureKind: "",
@@ -248,8 +250,8 @@ it("keeps another attempt's listeners when one observation completes", async () 
 
 it("retains the exact refusal code when failure provenance arrives before the callback", async () => {
 	vi.useFakeTimers();
-	const rows: Record<string, unknown>[] = [];
-	const db: SnapshotDb = { evaluation_provenance: { iter: () => rows } };
+	const rows: FixtureRow<"evaluation_provenance">[] = [];
+	const db = snapshotDbFromRows({ evaluation_provenance: rows });
 	const pending = observeReducerAttempt({
 		db: () => db,
 		subjectId: "1",
@@ -257,8 +259,8 @@ it("retains the exact refusal code when failure provenance arrives before the ca
 			rows.push({
 				provenanceId: "attempt:1",
 				subjectId: "1",
-				status: "Failed",
-				kind: "Manipulate",
+				status: { tag: "Failed" },
+				kind: { tag: "Affordance" },
 				createdAtTick: 1n,
 				selectedTemplateIds: [],
 				failureKind: "out_of_range",

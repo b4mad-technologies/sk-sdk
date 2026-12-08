@@ -1,5 +1,6 @@
+import { Identity } from "spacetimedb";
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readSelfCapabilities } from "../core/readers/self_capabilities";
 
@@ -20,7 +21,7 @@ const fixture = {
 	],
 	capability: [
 		{
-			rowId: 1n,
+			key: "1",
 			entityId: 1n,
 			capabilityId: "srd/skill/perception",
 			source: "entity_definition",
@@ -30,7 +31,7 @@ const fixture = {
 			elevationClass: { tag: "Public" },
 		},
 		{
-			rowId: 2n,
+			key: "2",
 			entityId: 1n,
 			capabilityId: "srd/skill/no-catalog-row",
 			source: "manual_grant",
@@ -40,7 +41,7 @@ const fixture = {
 			elevationClass: { tag: "Public" },
 		},
 		{
-			rowId: 3n,
+			key: "3",
 			entityId: 1n,
 			capabilityId: "srd/skill/expiring",
 			source: "manual_grant",
@@ -51,7 +52,7 @@ const fixture = {
 			elevationClass: { tag: "Internal" },
 		},
 		{
-			rowId: 4n,
+			key: "4",
 			// A different entity's grant — must never leak into actor "1"'s listing.
 			entityId: 2n,
 			capabilityId: "srd/skill/persuasion",
@@ -62,9 +63,9 @@ const fixture = {
 			elevationClass: { tag: "Public" },
 		},
 	],
-};
+} satisfies RowFixtureTables;
 
-const db = snapshotDbFromFixture(fixture);
+const db = snapshotDbFromRows(fixture);
 
 describe("readSelfCapabilities", () => {
 	it("returns the connected actor's own capability grants, joined against the catalog for display_name", () => {
@@ -84,7 +85,7 @@ describe("readSelfCapabilities", () => {
 	});
 
 	it("omits blank authored prose without fabricating a fallback", () => {
-		const blank = snapshotDbFromFixture({
+		const blank = snapshotDbFromRows({
 			...fixture,
 			capability_definition: fixture.capability_definition.map((row) => ({
 				...row,
@@ -132,7 +133,7 @@ describe("readSelfCapabilities", () => {
 		expect(readSelfCapabilities(db, asEntityRef("2"))).toEqual([]);
 	});
 	it("reads a bound placeless presence and refuses an unbound body despite visible grants", () => {
-		const placeless = snapshotDbFromFixture({
+		const placeless = snapshotDbFromRows({
 			...fixture,
 			directly_controlled_actor_spatial_location: [],
 			actor: [
@@ -140,7 +141,7 @@ describe("readSelfCapabilities", () => {
 				{ actorId: 10n, currentBody: 2n, name: "Other", createdAtTick: 1n },
 			],
 			actor_identity: [
-				{ key: "own", actorId: 9n, identity: "self", role: "presence", boundAtTick: 1n },
+				{ key: "own", actorId: 9n, identity: new Identity(1n), role: "presence", boundAtTick: 1n },
 			],
 		});
 		expect(
@@ -157,7 +158,7 @@ describe("readSelfCapabilities", () => {
 });
 
 describe("derived self grants", () => {
-	const derived = snapshotDbFromFixture({
+	const derived = snapshotDbFromRows({
 		...fixture,
 		entity: [{ entityId: 1n, entityDefId: "hero/blueprint" }],
 		entity_tag: [

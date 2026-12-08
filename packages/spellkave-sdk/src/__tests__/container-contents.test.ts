@@ -1,6 +1,6 @@
 // keep-file(K4): snapshot contract for the optional caller-scoped projection.
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readContainerContents } from "../core/readers/container_contents";
 
@@ -24,7 +24,7 @@ const header = (perceiver: bigint, parent: bigint, complete = true) => ({
 
 describe("observed container contents", () => {
 	it("keeps direct parents and perceivers separate with canonical lossless refs", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			observed_container_coverage: [header(1n, 2n), header(1n, 3n), header(4n, 2n)],
 			observed_container_content: [
 				edge(1n, 2n, 9007199254740993n),
@@ -50,8 +50,8 @@ describe("observed container contents", () => {
 	});
 	it("suppresses even stale rows after coverage revocation and on older modules", () => {
 		for (const db of [
-			snapshotDbFromFixture({}),
-			snapshotDbFromFixture({ observed_container_content: [edge(1n, 2n, 3n)] }),
+			snapshotDbFromRows({}),
+			snapshotDbFromRows({ observed_container_content: [edge(1n, 2n, 3n)] }),
 		]) {
 			expect(readContainerContents(db, actor, "entity:2")).toEqual({
 				container_ref: "entity:2",
@@ -63,7 +63,7 @@ describe("observed container contents", () => {
 		}
 	});
 	it("distinguishes admitted empty contents from a bounded prefix", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			observed_container_coverage: [header(1n, 2n), header(1n, 3n, false)],
 		});
 		expect(readContainerContents(db, actor, "entity:2").status).toBe("empty");

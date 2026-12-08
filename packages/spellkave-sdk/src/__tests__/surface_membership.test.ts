@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { readSurfaceMembership } from "../core/readers/surface_membership";
 
-function attachmentRow(overrides: Record<string, unknown>) {
+function attachmentRow(overrides: FixtureRow<"public_metadata_attachment">): FixtureRow<"public_metadata_attachment"> {
 	return {
-		rowId: 1n,
+		key: "1",
 		targetKind: "resource_definition",
 		targetRef: "srd/hp",
 		namespace: "ui.self_summary",
@@ -19,7 +19,7 @@ function attachmentRow(overrides: Record<string, unknown>) {
 
 describe("readSurfaceMembership", () => {
 	it("returns slot/order membership for the matching namespace and target_kind", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({})],
@@ -29,12 +29,12 @@ describe("readSurfaceMembership", () => {
 	});
 
 	it("ignores rows from an unrelated namespace or target_kind", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
-				attachmentRow({ rowId: 2n, namespace: "editorial.note", targetRef: "srd/ac" }),
-				attachmentRow({ rowId: 3n, targetKind: "entity", targetRef: "phandelver/hero" }),
+				attachmentRow({ key: "2", namespace: "editorial.note", targetRef: "srd/ac" }),
+				attachmentRow({ key: "3", targetKind: "entity", targetRef: "phandelver/hero" }),
 			],
 		});
 		const membership = readSurfaceMembership(db, "ui.self_summary", "resource_definition");
@@ -42,13 +42,13 @@ describe("readSurfaceMembership", () => {
 	});
 
 	it("unions membership additively across bundles", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
-				attachmentRow({ rowId: 1n, bundleId: "srd", targetRef: "srd/hp" }),
+				attachmentRow({ key: "1", bundleId: "srd", targetRef: "srd/hp" }),
 				attachmentRow({
-					rowId: 2n,
+					key: "2",
 					bundleId: "srd-cc",
 					targetRef: "srd/ac",
 					payloadJson: '{"slot":"vitals","order":20}',
@@ -61,13 +61,13 @@ describe("readSurfaceMembership", () => {
 	});
 
 	it("keeps the lowest order when two bundles attach the same target_ref", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
-				attachmentRow({ rowId: 1n, bundleId: "srd", payloadJson: '{"slot":"vitals","order":30}' }),
+				attachmentRow({ key: "1", bundleId: "srd", payloadJson: '{"slot":"vitals","order":30}' }),
 				attachmentRow({
-					rowId: 2n,
+					key: "2",
 					bundleId: "srd-cc",
 					payloadJson: '{"slot":"vitals","order":10}',
 				}),
@@ -78,7 +78,7 @@ describe("readSurfaceMembership", () => {
 	});
 
 	it("skips a row whose payload_json is not JSON", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ payloadJson: "{not json" })],
@@ -87,7 +87,7 @@ describe("readSurfaceMembership", () => {
 	});
 
 	it("skips a row whose payload_json is missing slot/order", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ payloadJson: '{"order":10}' })],
@@ -96,7 +96,7 @@ describe("readSurfaceMembership", () => {
 	});
 
 	it("filters out non-public audience rows (ADR-0073 D-2/D-3, no audience-scoped subscription yet)", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ audience: "author" })],

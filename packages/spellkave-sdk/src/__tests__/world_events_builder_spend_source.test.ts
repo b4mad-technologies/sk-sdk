@@ -26,7 +26,7 @@ describe("createWorldEventBuilder — self_resource_spent source rule", () => {
 		const { db, resourceDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownPoolDelta("50", "2"));
+		resourceDeltaRows.push(ownPoolDelta(50n, "2"));
 
 		expect(builder.diffAndAdvance()).toEqual([]);
 		// Dropped for good, not deferred: a later drain does not bring it back.
@@ -38,7 +38,7 @@ describe("createWorldEventBuilder — self_resource_spent source rule", () => {
 		const { db, resourceDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownPoolDelta("51", "1"));
+		resourceDeltaRows.push(ownPoolDelta(51n, "1"));
 
 		expect(builder.diffAndAdvance()).toEqual([SPENT]);
 	});
@@ -47,7 +47,7 @@ describe("createWorldEventBuilder — self_resource_spent source rule", () => {
 		const { db, resourceDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownPoolDelta("52", ""));
+		resourceDeltaRows.push(ownPoolDelta(52n, ""));
 
 		expect(builder.diffAndAdvance()).toEqual([SPENT]);
 	});
@@ -56,7 +56,7 @@ describe("createWorldEventBuilder — self_resource_spent source rule", () => {
 		const { db, resourceDeltaRows } = deltaFixture();
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownHit("53", "2", 4), ownPoolDelta("54", "2"));
+		resourceDeltaRows.push(ownHit(53n, "2", 4), ownPoolDelta(54n, "2"));
 
 		expect(builder.diffAndAdvance().map((e) => e.kind)).toEqual(["self_hit"]);
 	});

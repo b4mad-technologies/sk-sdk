@@ -15,15 +15,15 @@
 // builder itself carries no vocabulary.
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "../testing";
 import { createWorldEventBuilder } from "../world-events/builder";
 
 /** The hero (id 1) is the builder's own actor and stays in the common room;
  * Aldwin (id 2) is co-located and therefore perceivable; the Guard (id 3) is
  * the mover in most cases; entity 99 is authored but never placed, so it is a
  * mover this observer cannot name. */
-function buildDb(traceRows: Record<string, unknown>[]) {
-	return snapshotDbFromFixture({
+function buildDb(traceRows: FixtureRow<"trace">[]) {
+	return snapshotDbFromRows({
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 5n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -69,14 +69,14 @@ function traceRow(
 	payloadJson: string,
 	inscribedBy = "3",
 	kind = "core/departure",
-) {
+): FixtureRow<"trace"> {
 	return {
 		traceId,
 		kind,
 		locationKind: "place_node",
 		locationRef: "inn",
 		payloadJson,
-		inscribedAt: Number(traceId),
+		inscribedAt: traceId,
 		expiresAt: undefined,
 		inscribedBy,
 		visibility: { tag: "Local" },
@@ -88,7 +88,7 @@ function departurePayload(mover: number, edgeId = "18", exitLabel = "north") {
 	return JSON.stringify({ mover, via_place_edge_id: edgeId, exit_label: exitLabel });
 }
 
-function primedBuilder(traceRows: Record<string, unknown>[]) {
+function primedBuilder(traceRows: FixtureRow<"trace">[]) {
 	const db = buildDb(traceRows);
 	const builder = createWorldEventBuilder(
 		() => db,
@@ -100,7 +100,7 @@ function primedBuilder(traceRows: Record<string, unknown>[]) {
 
 describe("createWorldEventBuilder — trace_departure", () => {
 	it("emits one event for a departure trace, carrying the exit and not a destination", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(30n, departurePayload(3)));
@@ -125,7 +125,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 	});
 
 	it("names the mover only when the observer perceives them", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(31n, departurePayload(2)));
@@ -143,7 +143,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 	});
 
 	it("treats an absent exit_label as no label rather than a fabricated one", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(33n, JSON.stringify({ mover: 3, via_place_edge_id: "18" })));
@@ -154,7 +154,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 	});
 
 	it("a payload carrying text as well is speech only", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(
@@ -172,7 +172,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 	});
 
 	it("a payload carrying an addressee as well is addressed only", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(
@@ -185,7 +185,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 	});
 
 	it("never re-emits a row that stays visible on a later drain", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(36n, departurePayload(3)));
@@ -194,7 +194,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 	});
 
 	it("skips the observer's own departure", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		traceRows.push(traceRow(37n, departurePayload(1), "1"));
@@ -202,7 +202,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 	});
 
 	it("emits nothing for a malformed payload", () => {
-		const traceRows: Record<string, unknown>[] = [];
+		const traceRows: FixtureRow<"trace">[] = [];
 		const builder = primedBuilder(traceRows);
 
 		// No edge; edge but no mover; non-numeric mover; non-string edge; an
@@ -219,7 +219,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 });
 
 it("preserves u64 identity from the server payload through event JSON", () => {
-	const traceRows: Record<string, unknown>[] = [];
+	const traceRows: FixtureRow<"trace">[] = [];
 	const builder = primedBuilder(traceRows);
 	traceRows.push(traceRow(46n, '{"mover":9007199254740993,"via_place_edge_id":"18446744073709551615"}'));
 	traceRows.push(traceRow(47n, '{"addressee":9007199254740995,"command":"hold"}'));

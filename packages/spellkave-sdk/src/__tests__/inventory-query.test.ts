@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readInventoryProjection } from "../core/readers/inventory_query";
 
-const db = snapshotDbFromFixture({
+const db = snapshotDbFromRows({
 	entity_tag: [],
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],

@@ -8,7 +8,7 @@ import {
 	readControlTransitions,
 	readSteeringEvents,
 } from "../core/readers/driver_control";
-import { snapshotDbFromFixture } from "../index";
+import { snapshotDbFromRows } from "../testing";
 
 describe("frozen driver decision transport", () => {
 	it("every direct Service mutation carries the original world, body and generation", () => {
@@ -59,7 +59,7 @@ describe("frozen driver decision transport", () => {
 			held: false,
 			tombstone: false,
 		};
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			actor_driver_control: [row],
 			actor_control_transition: [{ actorId: 7n }],
 			control_continuation: [{ workRef: "work" }],

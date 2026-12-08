@@ -102,7 +102,7 @@ describe("ProvenanceRingBuffer — FIFO eviction", () => {
 });
 
 describe("readRecentProvenance — buffer cross-subject union", () => {
-	const fakeDb = {} as SnapshotDb;
+	const fakeDb: SnapshotDb = {};
 
 	it("returns all rows across 3 subjects when no subjectId filter", () => {
 		const buf = new ProvenanceRingBuffer("s1");

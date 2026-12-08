@@ -1,3 +1,4 @@
+// legacy or malformed shape on purpose: toy handles, snake_case fields and retired condition aliases.
 import { describe, expect, it } from "vitest";
 
 import { snapshotDbFromFixture } from "../connection";

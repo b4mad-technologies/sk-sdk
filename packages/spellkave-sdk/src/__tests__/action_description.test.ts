@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readManipulationContext } from "../core/readers/manipulation_context";
 
@@ -9,7 +9,7 @@ it.each([
 	["Action words", "Template words", "Template words"],
 	["", "", undefined],
 ])("projects action prose with a template override: %s / %s", (actionText, templateText, expected) => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manipulation_context: [

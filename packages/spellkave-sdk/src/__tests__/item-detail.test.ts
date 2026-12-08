@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readAuthorizedItemDetail } from "../core/readers/item_detail";
 
-const db = snapshotDbFromFixture({
+const db = snapshotDbFromRows({
 	entity_tag: [],
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	public_metadata_attachment: [
@@ -52,11 +52,11 @@ const db = snapshotDbFromFixture({
 		},
 	],
 	entity_equipment_slot: [
-		{ rowId: 1n, entityId: 1n, slotId: "srd/main_hand", equippedEntityId: 2n, equippedAtTick: 4n },
+		{ key: "1", entityId: 1n, slotId: "srd/main_hand", equippedEntityId: 2n, equippedAtTick: 4n },
 	],
 	owned_object_state: [
 		{
-			rowId: 1n,
+			key: "1",
 			targetKind: "entity",
 			targetId: "3",
 			stateId: "srd/charges",
