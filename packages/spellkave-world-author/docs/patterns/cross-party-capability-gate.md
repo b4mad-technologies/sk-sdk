@@ -60,7 +60,7 @@ can instead live in a bundle in the authoring bundle’s transitive `depends_on`
 closure; a definition in an unrelated world bundle does not count.
 
 ```toml
-#:schema spellkave-authoring-manifest-v1
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
 schema_version = "1.0.0"
 
 [[bundles]]

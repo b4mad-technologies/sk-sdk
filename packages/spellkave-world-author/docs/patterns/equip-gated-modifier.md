@@ -116,7 +116,7 @@ dependency. Armor class has no roll routing, so `roll_axis` is omitted.
 
 ```toml
 # pattern: equip-gated-modifier
-#:schema spellkave-authoring-manifest-v1
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
 schema_version = "1.0.0"
 
 [[bundles]]
