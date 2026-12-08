@@ -65,6 +65,7 @@ export interface WorldBindingDeps {
 	connectedActorId?: string;
 	onDiagnostic?: (line: object) => void;
 	onError?: (error: Error) => void;
+	/** Transport loss or credential expiry; never called for owner-initiated close. */
 	onDisconnect?: (error: Error | undefined) => void;
 	onUpdate?: (table?: string) => void;
 	onReady?: (elapsedMs: number) => void;

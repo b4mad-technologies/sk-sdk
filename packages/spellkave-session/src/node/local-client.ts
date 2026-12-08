@@ -7,7 +7,7 @@ import {
 import { localCredentialLeaseDeadline, validateLocalCredential } from "./local-credential";
 import type { Request, Response } from "./protocol";
 
-/** Resolve again before a new request after expiry; never replay a request already sent. */
+/** Resolve and probe before each new request; never replay a request already sent. */
 export async function attachLocalSessionDaemon(
 	resolve: () => { binding: SessionBinding; token: string } | Promise<{ binding: SessionBinding; token: string }>,
 	options: AttachSessionDaemonOptions & { now?: () => number } = {},
@@ -30,8 +30,8 @@ export async function attachLocalSessionDaemon(
 			// Another host may have started this daemon earlier, so our lease is not
 			// its actual deadline. Re-resolve/probe before every new request.
 			opening ??= renew().finally(() => { opening = undefined; });
-			await opening;
-			return current.request<R>(request);
+			const client = await opening;
+			return client.request<R>(request);
 		}
 	}
 	return new LocalClient(current!.attachment);

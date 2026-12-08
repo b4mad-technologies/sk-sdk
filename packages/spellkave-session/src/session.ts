@@ -113,7 +113,7 @@ export interface OpenSessionDeps {
 	onDiagnostic?: (line: object) => void;
 	/** Optional transport error hook, forwarded to `connect()`. */
 	onError?: (err: Error) => void;
-	/** Optional disconnect hook, forwarded to `connect()`. */
+	/** Transport loss or credential expiry; owner-initiated close does not call this hook. */
 	onDisconnect?: (err: Error | undefined) => void;
 	/** Optional cache-mutation hook, forwarded to `connect()`. Receives the
 	 * moved table name (or `__applied`); nullary listeners remain valid. */
@@ -271,12 +271,12 @@ const SYNC_ACTOR_METHODS = new Set<PropertyKey>([
 	"actorSnapshot", "locationSnapshot", "adjacentMoves", "suggestNextAction",
 ]);
 
-/** Attach one controlled actor on this credential's connection; no seat is needed to open the world. */
 type ActorContextDeps = Pick<OpenSessionDeps,
 	"setup" | "setupTimeoutMs" | "resolveTimeoutMs" | "factualContextTimeoutMs" |
 	"actorClientOptions" | "onPhase" | "authorityTools" | "readerManifests"
 >;
 
+/** Attach one controlled actor on this credential's connection; no seat is needed to open the world. */
 export async function attachActorContext(
 	world: WorldBinding,
 	actorId: string,
