@@ -255,20 +255,19 @@ row before retrying; do not guess a node. The regression is covered by
 `spellkave_write_rows` does **not** generate attachments for you: it is the
 generic escape hatch for any row kind, with no `grant_to`/caster-node concept of its own to
 auto-attach against. An `action_definitions` or `affordance_templates` row
-authored via `spellkave_write_rows` whose niche is **place-provided** (the
-default: `niche_definitions.provider` empty or `"place"`, and the fail-closed
-fallback for a niche with no definition row) and has no matching
+authored via `spellkave_write_rows` whose niche explicitly sets
+`provider = "place"` and has no matching
 `spatial_niche_attachments` row anywhere in the workspace or your active
 target will never be selected by `r_manipulate`. The rejection names the
 cause: its hint carries `niche_unresolved` (no niche resolved for the
 actor's node), not the `predicate_rejected` marker an ordinary attack-roll
 miss carries (the world API;
 tests in `selection/candidates/tests/turn_aware.rs`). Read the failure kind
-before assuming a bad roll. **Do not leave a `capability:*` niche without a `provider`.** That is how a
-carrier-bound class feature silently becomes room-scoped (sk-0m4.69).
-Author `provider = "actor"` for verbs that travel with the hero; author
-`provider = "place"` only when you mean a node. Ordinary niches still default
-to place-provided when `provider` is empty — that default is not flipped.
+before assuming a bad roll. **Every niche must explicitly name its provider.**
+Epoch 3 refuses an empty or unknown provider at manifest apply (`MF-VAL-392`);
+there is no empty/place default. Author `provider = "actor"` for verbs that
+travel with the hero, `provider = "entity"` for target-provided verbs, and
+`provider = "place"` only when you mean a node.
 Pre-flight **`WA-CAP-002`** is fatal when a `capability:*` niche has no
 definition row or an empty provider. The tool call also surfaces a
 non-blocking `WARNING` when an authored niche has no attachment. Today that

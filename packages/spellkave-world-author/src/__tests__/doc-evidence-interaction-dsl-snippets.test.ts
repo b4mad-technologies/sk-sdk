@@ -31,6 +31,7 @@
 // transcript).
 
 // ci-allow(embedded-manifest-schema): DSL snippet counterexamples - deliberately invalid TOML under test
+import { parse } from "smol-toml";
 import { describe, expect } from "vitest";
 import { docEvidence } from "../test/doc-evidence/evidence";
 import { extractSnippet } from "../test/doc-evidence/snippets";
@@ -169,6 +170,56 @@ outcome_template_id = "probe/outcome"
 range_m = 0
 `;
 	}
+
+	for (const [doc, id] of [
+		[DOC, "target-placement-predicate"],
+		["patterns/container-with-loot", "container-pickup-predicate"],
+	] as const) {
+		docEvidence(
+			{
+				doc,
+				tier: "offline",
+				claim: `the '${id}' predicate, extracted verbatim into an affordance row, validates with the epoch-3 typed target placement terms`,
+			},
+			() => {
+				expect(fatalDiagnostics(affordanceRowAround(extractSnippet(doc, id).content))).toEqual([]);
+			},
+		);
+	}
+
+	docEvidence(
+		{
+			doc: "patterns/consumable-inventory-consume",
+			tier: "offline",
+			claim:
+				"the documented consumable niche uses target.owned with the entity provider and validates; empty or unknown providers are refused with MF-VAL-392",
+		},
+		() => {
+			const fragment = parse(
+				extractSnippet("patterns/consumable-inventory-consume", "consumable-inventory-consume").content,
+			);
+			const niche = (
+				fragment.niche_definitions as { predicate_source: string; provider: string }[]
+			)[0]!;
+			const toml = (provider: string) => `${bundleHeader("probe")}
+[[niche_definitions]]
+niche_id = "probe/consumable"
+bundle_id = "probe"
+display_name = "Consumable"
+description = ""
+predicate_source = ${JSON.stringify(niche.predicate_source)}
+provider = ${JSON.stringify(provider)}
+`;
+			expect(niche.provider).toBe("entity");
+			expect(niche.predicate_source).toContain("target.owned");
+			expect(fatalDiagnostics(toml(niche.provider))).toEqual([]);
+			for (const provider of ["", "custom_provider"]) {
+				expect(fatalDiagnostics(toml(provider))).toEqual(
+					expect.arrayContaining([expect.objectContaining({ code: "MF-VAL-392" })]),
+				);
+			}
+		},
+	);
 
 	docEvidence(
 		{
