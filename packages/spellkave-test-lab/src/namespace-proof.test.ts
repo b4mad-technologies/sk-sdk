@@ -61,7 +61,7 @@ describe("namespace fixture delivery before actor resolution", () => {
 		expect(result).toEqual({ body: 42n, actor: 7n });
 		expect(vi.getTimerCount()).toBe(0);
 	});
-	it("reads an already hydrated owner cache without a subscription wait", async () => {
+	it("reads an already hydrated client cache without a subscription wait", async () => {
 		const { world, db } = ownerCache();
 		db.manifestAuthoredEntity.insert(entity);
 		db.actor.insert(actor);

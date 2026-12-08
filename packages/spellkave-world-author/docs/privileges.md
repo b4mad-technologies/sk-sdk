@@ -227,13 +227,17 @@ admits a non-publisher to raw maintenance; scoped authors use manifest apply.
 The publisher's read of private world-state tables is not an authored
 capability and not a reducer gate in `server/`. The host admits the database
 owner — the identity that published the module — to those tables, read-only,
-for SQL and for a subscription. ADR-0150 is the opt-in on `connect()` (default off). `sk` sets that
-publisher option. The hosted gateway does not. A
+for SQL inspection. `sk` reads a detached HTTP SQL snapshot of raw tables;
+ordinary views remain caller-scoped. A
 holder of `frontier.apply_manifest` who is not that identity is not admitted
-to the raw tables. The measured proof is the `owner-private-subscribe` evidence report (internal record, not in this repository).
+to the raw tables. Historical host admission evidence is recorded in the
+`owner-private-subscribe` report (internal record, not in this repository).
 The greps at the bottom of this page do not see the rule, because it is not
-a string in the world implementation. `sk get` and `sk describe` use that cache after the publisher subscription applies
-(`reads_as_publisher`). Non-publishers use separate indexed authoring views with
+a string in the world implementation. `sk get` and `sk describe` use that
+HTTP SQL snapshot for the publisher. `reads_as_publisher` is true when the
+authenticated identity matches the configured publisher after the session is
+ready; it does not widen ordinary view scope. Non-publishers use separate
+indexed authoring views with
 binding-held Hidden/Internal read authority and per-kind coverage; an apply grant
 alone does not admit them to raw tables. See [reading a world](reading-a-world.md).
 Neither reader calls the manifest export.

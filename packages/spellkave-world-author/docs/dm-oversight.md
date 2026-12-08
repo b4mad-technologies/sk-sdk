@@ -80,9 +80,9 @@ affordance capability requirements so they do not acquire act reach.
 The `spellkave_write_rows` tool accepts `kind = "role_bindings"`; the frozen
 natural key is `binding_id`. Binding explanation reports scope, merged
 capabilities, expiry and derived elevation. An ordinary connected caller sees
-its own identity mirrors; foreign identities are redacted. The publisher's
-opt-in owner subscription permits fuller inspection. This is explicit binding
-inspection (AUTH-34-01), before owned-actor selection (.45).
+its own identity mirrors; foreign identities are redacted. The publisher uses a detached HTTP SQL snapshot of raw tables for fuller
+identity inspection; ordinary views remain caller-scoped. This is explicit
+binding inspection (AUTH-34-01), before owned-actor selection (.45).
 
 ## Invariants worth knowing
 
