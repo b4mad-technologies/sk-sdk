@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
 const srcDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 // Entries `@spellkave/web` and replay/browser bundles can pull.
-const BROWSER_ENTRIES = ["index.ts", "readers.ts", "replay.ts"].map((f) => resolve(srcDir, f));
+const BROWSER_ENTRIES = ["index.ts", "readers.ts", "snapshot.ts"].map((f) => resolve(srcDir, f));
 const NODE_ONLY_MODULE = resolve(srcDir, "core/node-io.ts");
 
 function fromSpecifiers(source: string): string[] {

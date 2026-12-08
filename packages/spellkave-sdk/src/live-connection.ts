@@ -1,6 +1,6 @@
 import { DbConnection } from "@spellkave/bindings";
 import { subscribeManifestApplyWait, type ManifestApplyHandle } from "./manifest-apply";
-import type { SnapshotDb } from "./replay";
+import type { SnapshotDb } from "./snapshot";
 
 // These types support live integration fixtures that receive SDK connections.
 export type { DbConnection } from "@spellkave/bindings";

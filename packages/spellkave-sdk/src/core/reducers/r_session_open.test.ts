@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../../replay";
+import { snapshotDbFromFixture } from "../../snapshot";
 import { rSessionOpenWrapper } from "./r_session_open";
 import { findSessionId } from "./session_lookup";
 

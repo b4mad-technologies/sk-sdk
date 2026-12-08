@@ -373,7 +373,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 	 * connected actor — proves the trim's `self` domain generalization rides
 	 * on the SAME receipt-attributable move a scene delta already does,
 	 * without a bespoke manipulate-receipt fixture. `SnapshotDb` is a plain
-	 * index type (`replay.ts`), so layering extra table accessors onto an
+	 * index type (`snapshot.ts`), so layering extra table accessors onto an
 	 * already-built `snapshotDbFromFixture` result needs no cast. */
 	function moveFixtureWithHp(): ReturnType<typeof moveFixture> & {
 		hpRow: Record<string, unknown>;

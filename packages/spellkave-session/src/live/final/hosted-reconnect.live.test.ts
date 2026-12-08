@@ -13,7 +13,7 @@
  * read is behind a `syncConnection` barrier; there is no wait and no marker reducer of our own.
  */
 import { readActorSnapshot, readLiveSnapshot } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import {
 	newScenePrefix,
 	type Scene,
