@@ -141,12 +141,23 @@ export function formatManifestApplyFailure(code: string, message: string): strin
 	return `${code}: ${message}`;
 }
 
+function manifestRefusalMetadata(error: unknown): { code: string; retryable: boolean } | undefined {
+	const seen = new Set<Error>();
+	for (let current = error; current instanceof Error && !seen.has(current); current = current.cause) {
+		seen.add(current);
+		if (current instanceof ManifestApplyError && typeof current.code === "string" &&
+			typeof current.retryable === "boolean")
+			return { code: current.code, retryable: current.retryable };
+	}
+	return parseReducerRefusal(error);
+}
+
 export function isManifestAlreadyApplied(error: unknown): boolean {
-	return parseReducerRefusal(error)?.code === "MF-APPLY-012";
+	return manifestRefusalMetadata(error)?.code === "MF-APPLY-012";
 }
 
 export function isManifestApplyInFlight(error: unknown): boolean {
-	const refusal = parseReducerRefusal(error);
+	const refusal = manifestRefusalMetadata(error);
 	return refusal?.code === "MF-APPLY-013" && refusal.retryable;
 }
 
@@ -320,8 +331,8 @@ async function enqueueAndWaitManifestApplyOnce(
 				const detail = formatManifestApplyFailure(verdict.code, verdict.message);
 				if (args.tolerateAlreadyApplied === true && verdict.code === "MF-APPLY-012")
 					return { ok: true, alreadyApplied: true };
-				// A failed drain may retain completed writes; never retry it automatically.
-				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: false, outcome: verdict.outcome };
+				// Only an in-flight collision is safe to retry; other failed drains may retain writes.
+				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome };
 			}
 			return { ok: true, digest: verdict.status === "sealed" ? verdict.digest : undefined };
 		} catch (err) {
@@ -495,11 +506,12 @@ async function enqueueManifestApplyObservedOnce(
 				});
 			}
 			if (verdict.status === "failed") {
+				if (verdict.code === "MF-APPLY-013") continue;
 				const detail = formatManifestApplyFailure(verdict.code, verdict.message);
 				if (args.tolerateAlreadyApplied === true && verdict.code === "MF-APPLY-012")
 					return { ok: true, alreadyApplied: true };
-				// A failed drain may retain completed writes; never retry it automatically.
-				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: false, outcome: verdict.outcome };
+				// Only an in-flight collision is safe to retry; other failed drains may retain writes.
+				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome };
 			}
 			return { ok: true, digest: verdict.status === "sealed" ? verdict.digest : undefined };
 		} catch (err) {

@@ -7,6 +7,8 @@ import {
 	enqueueAndWaitManifestApply,
 	enqueueManifestApplyObserved,
 	formatManifestApplyFailure,
+	isManifestAlreadyApplied,
+	isManifestApplyInFlight,
 	ManifestApplyError,
 	verdictFromManifestApplySnapshots,
 	waitForManifestApplyVerdict,
@@ -612,5 +614,42 @@ describe("manifest refusal metadata", () => {
 			? await enqueueManifestApplyObserved(args).result
 			: await enqueueAndWaitManifestApply(args);
 		expect(result).toEqual({ ok: true, alreadyApplied: true });
+	});
+});
+
+
+describe("structured manifest outcome refusals", () => {
+	it.each(["MF-APPLY-012", "MF-APPLY-013"])("classifies %s from an outcome-backed error and its cause chain", async (code) => {
+		const outcomes: Record<string, unknown>[] = [];
+		const result = await enqueueAndWaitManifestApply({
+			digestHandle: handle([]), outcomeHandle: handle(outcomes),
+			enqueue: async () => { outcomes.push({ applyId: "refused", code, message: "refused" }); },
+		});
+		expect(result).toMatchObject({ ok: false, code, retryable: code === "MF-APPLY-013" });
+		if (result.ok) throw new Error("expected refusal");
+		const refusal = new ManifestApplyError(result);
+		expect(refusal.cause).toBeUndefined();
+		for (const error of [refusal, new Error("wrapped", { cause: refusal })]) {
+			expect(isManifestAlreadyApplied(error)).toBe(code === "MF-APPLY-012");
+			expect(isManifestApplyInFlight(error)).toBe(code === "MF-APPLY-013");
+		}
+	});
+	it("re-enqueues an observed MF-APPLY-013 outcome before accepting a new seal", async () => {
+		const outcomes: Record<string, unknown>[] = [];
+		const digests: Record<string, unknown>[] = [];
+		let attempts = 0;
+		const ticket = enqueueManifestApplyObserved({
+			digestHandle: handle(digests), outcomeHandle: handle(outcomes),
+			onUpdate: updateBus().onUpdate,
+			enqueue: async () => {
+				attempts++;
+				if (attempts === 1)
+					outcomes.push({ applyId: "collision", code: "MF-APPLY-013", message: "busy" });
+				else digests.push({ manifestDigest: "sealed-after-collision" });
+			},
+		});
+		await expect(ticket.result).resolves.toEqual({ ok: true, digest: "sealed-after-collision" });
+		await expect(ticket.done).resolves.toBeUndefined();
+		expect(attempts).toBe(2);
 	});
 });
