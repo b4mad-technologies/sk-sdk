@@ -216,6 +216,9 @@ importers:
       '@spellkave/behaviour':
         specifier: workspace:*
         version: link:../spellkave-behaviour
+      '@spellkave/test-lab':
+        specifier: workspace:*
+        version: link:../spellkave-test-lab
       '@spellkave/validate-wasm':
         specifier: 3.0.0
         version: 3.0.0
@@ -311,6 +314,9 @@ importers:
         specifier: 1.1.38
         version: 1.1.38
     devDependencies:
+      '@spellkave/test-lab':
+        specifier: workspace:*
+        version: link:../spellkave-test-lab
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -417,6 +423,9 @@ importers:
       '@spellkave/sdk':
         specifier: workspace:*
         version: link:../spellkave-sdk
+      '@spellkave/test-lab':
+        specifier: workspace:*
+        version: link:../spellkave-test-lab
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2

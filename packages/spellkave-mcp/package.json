@@ -53,6 +53,7 @@
 	},
 	"devDependencies": {
 		"@mapbox/vector-tile": "2.0.4",
+		"@spellkave/test-lab": "workspace:*",
 		"@types/geojson-vt": "3.2.5",
 		"@types/node": "^24.12.4",
 		"@types/pbf": "3.0.5",

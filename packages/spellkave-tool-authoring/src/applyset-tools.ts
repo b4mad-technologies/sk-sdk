@@ -1,3 +1,4 @@
+import { reducerRefusal } from "./reducer-refusal";
 import {
 	type ScopedInstanceSnapshot,
 	scopedComparableIdentities,
@@ -277,7 +278,7 @@ async function computeApplyset(
 			// drift is information only, so the diff goes on without it.
 			live.not_exported.push({
 				bundle_id: bundle,
-				reason: /publisher|operator/i.test(message(err))
+				reason: reducerRefusal(err)?.code === "AUTH-DIRECT-001"
 					? "the connection cannot read live rows (the export is publisher-only)"
 					: message(err),
 			});

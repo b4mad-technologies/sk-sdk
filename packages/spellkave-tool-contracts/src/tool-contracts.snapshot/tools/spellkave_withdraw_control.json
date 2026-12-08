@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_withdraw_control",
 	"label": "Withdraw Control",
-	"description": "Withdraw steering consent from your primary body immediately. Pending steering work is invalidated.",
+	"description": "Withdraw steering consent from your primary body immediately. Pending steering work is invalidated. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
 	"parameters": {
 		"type": "object",
 		"required": [

@@ -52,7 +52,7 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 			onUpdate: live.onUpdate,
 			enqueue: () => invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml }),
 		});
-		return result.ok ? { ok: true } : { ok: false, detail: result.detail };
+		return result;
 	};
 	const applysetBackend = createLiveApplysetPort({
 		session,

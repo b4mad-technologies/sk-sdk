@@ -23,7 +23,7 @@ export interface CanIVerdict {
 }
 
 export type CanIProbeAnswer =
-	| { kind: "refused_caller" }
+	| { kind: "refused_caller"; code?: string }
 	| { kind: "verdict"; verdict: CanIVerdict };
 
 export interface CanITarget {
@@ -42,6 +42,7 @@ export interface CanIPort {
 }
 
 export interface CanIResult {
+	refusal_code?: string;
 	ok: boolean;
 	answer?: "admitted" | "refused" | "errored";
 	admitted?: boolean;
@@ -94,7 +95,11 @@ export function resultFromProbe(
 	if (probe.kind === "refused_caller") {
 		return {
 			ok: false,
-			cause: "caller lacks frontier.apply_manifest",
+			cause:
+				probe.code === undefined || probe.code === "MF-APPLY-015"
+					? "caller lacks frontier.apply_manifest"
+					: "probe refused the caller",
+			...(probe.code === undefined ? {} : { refusal_code: probe.code }),
 		};
 	}
 	const verdict = probe.verdict;

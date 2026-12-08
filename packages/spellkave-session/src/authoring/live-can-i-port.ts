@@ -31,7 +31,10 @@ function checkResult(
 
 export function mapProcedureResult(raw: unknown): CanIProbeAnswer {
 	const tagged = asTagged(raw);
-	if (tagged.tag === "RefusedCaller") return { kind: "refused_caller" };
+	if (tagged.tag === "RefusedCaller") {
+		const code = (tagged.value as { code?: string } | undefined)?.code;
+		return { kind: "refused_caller", ...(code === undefined ? {} : { code }) };
+	}
 	if (tagged.tag === "Errored") {
 		return {
 			kind: "verdict",

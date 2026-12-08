@@ -58,6 +58,8 @@ Entry point: `packages/spellkave-test-lab/src/index.ts`
 - [`VisibleModifierRow`](#export-visiblemodifierrow)
 - [`WaitForTimeoutError`](#export-waitfortimeouterror)
 - [`WorldHandle`](#export-worldhandle)
+- [`actAsCli`](#export-actascli)
+- [`actAsFixture`](#export-actasfixture)
 - [`actAsFixtureCleanup`](#export-actasfixturecleanup)
 - [`actionDefinition`](#export-actiondefinition)
 - [`actorCurrentBody`](#export-actorcurrentbody)
@@ -79,6 +81,7 @@ Entry point: `packages/spellkave-test-lab/src/index.ts`
 - [`assertPendingResolutionDeclined`](#export-assertpendingresolutiondeclined)
 - [`assertPendingResolutionPreserved`](#export-assertpendingresolutionpreserved)
 - [`assignDriver`](#export-assigndriver)
+- [`authoredAdmissionProbeAct`](#export-authoredadmissionprobeact)
 - [`autonomyJobDisabled`](#export-autonomyjobdisabled)
 - [`autonomyJobHasAnchor`](#export-autonomyjobhasanchor)
 - [`autonomyJobPresent`](#export-autonomyjobpresent)
@@ -156,9 +159,11 @@ Entry point: `packages/spellkave-test-lab/src/index.ts`
 - [`placeKnown`](#export-placeknown)
 - [`placeNodeIdByDisplayName`](#export-placenodeidbydisplayname)
 - [`placeNodeIdsWithPrefix`](#export-placenodeidswithprefix)
+- [`privilegedActsFixture`](#export-privilegedactsfixture)
 - [`probe`](#export-probe)
 - [`queryTestWorldRows`](#export-querytestworldrows)
 - [`readFixtureSource`](#export-readfixturesource)
+- [`recordActAsTransport`](#export-recordactastransport)
 - [`resolveInitialReaderManifests`](#export-resolveinitialreadermanifests)
 - [`resumeTicks`](#export-resumeticks)
 - [`scene`](#export-scene-2)
@@ -1022,6 +1027,40 @@ interface WorldHandle {
 }
 ```
 
+<a id="export-actascli"></a>
+
+### `actAsCli`
+
+[Source](../../../packages/spellkave-test-lab/src/act-as-cli.ts)
+
+```ts
+function actAsCli(world: TestWorld, publisherToken: string, command: string[]): Promise<{
+    surface: string;
+    argv: string[];
+    result: {
+        code: number;
+        stdout: string;
+        stderr: string;
+    };
+    publisherFallback: boolean;
+}>;
+```
+
+<a id="export-actasfixture"></a>
+
+### `actAsFixture`
+
+[Source](../../../packages/spellkave-test-lab/src/act-as-fixture.ts)
+
+```ts
+function actAsFixture(b: string, identities: {
+    person: string;
+    dm: string;
+    peer: string;
+    host: string;
+}): string;
+```
+
 <a id="export-actasfixturecleanup"></a>
 
 ### `actAsFixtureCleanup`
@@ -1265,6 +1304,21 @@ Drive authority is deliberately a separate caller from the named seat.
 
 ```ts
 function assignDriver(host: TestWorld, presenceActorId: bigint, actorId: bigint, seatIdentity: string): Promise<void>;
+```
+
+<a id="export-authoredadmissionprobeact"></a>
+
+### `authoredAdmissionProbeAct`
+
+[Source](../../../packages/spellkave-test-lab/src/privileged-acts-fixture.ts)
+
+Unique authored probes compose existing leaves; no test reducer bypass.
+
+```ts
+function probeAct(b: string, slug: string, capability: string, writes: Record<string, unknown>[], effect?: {
+    primitive: string;
+    parameters: Record<string, unknown>;
+}, stochastic?: boolean): string;
 ```
 
 <a id="export-autonomyjobdisabled"></a>
@@ -2147,6 +2201,16 @@ function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): string |
 function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[];
 ```
 
+<a id="export-privilegedactsfixture"></a>
+
+### `privilegedActsFixture`
+
+[Source](../../../packages/spellkave-test-lab/src/privileged-acts-fixture.ts)
+
+```ts
+function fixture(b: string, dm: string, other: string): string;
+```
+
 <a id="export-probe"></a>
 
 ### `probe`
@@ -2179,6 +2243,16 @@ function rows(world: TestWorld, query: string): Promise<Record<string, unknown>[
 
 ```ts
 function readFixtureSource(fixturePath: string): string;
+```
+
+<a id="export-recordactastransport"></a>
+
+### `recordActAsTransport`
+
+[Source](../../../packages/spellkave-test-lab/src/act-as-capture.ts)
+
+```ts
+function recordActAsTransport(world: TestWorld, principal: string, calls: Record<string, unknown>[]): void;
 ```
 
 <a id="export-resolveinitialreadermanifests"></a>

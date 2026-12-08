@@ -54,6 +54,7 @@
 // script/test helper copies have been consolidated into this Node session
 // transport. It owns the live SDK connection and seal wait; session/authoring
 // owns `createLiveAuthorTarget`, while tool-node owns the local credential.
+import { isManifestAlreadyApplied } from "@spellkave/sdk";
 import {
 	connect,
 	digestSetFromHandle,
@@ -188,14 +189,7 @@ export interface ApplyLiveDeltaOptions {
 	tolerateAlreadyApplied?: boolean;
 }
 
-/** Pure error classifier kept beside the transport so tolerance is testable
- * without a live node. SpacetimeDB's SenderError string carries the stable
- * server code; the prose fallback covers wrapped errors that retain only the
- * server message. */
-export function isManifestAlreadyApplied(error: unknown): boolean {
-	const message = error instanceof Error ? error.message : String(error);
-	return message.includes("MF-APPLY-012") || message.includes("manifest already applied");
-}
+export { isManifestAlreadyApplied } from "@spellkave/sdk";
 
 export async function applyLiveDelta(
 	session: SpellkaveSession,

@@ -34,7 +34,7 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 
 | Bindings name | Files |
 | --- | ---: |
-| `DbConnection` | 15 |
+| `DbConnection` | 16 |
 | `DbConnection.builder` | 2 |
 | `DbConnection.subscriptionBuilder` | 2 |
 | `SubscriptionHandle` | 1 |

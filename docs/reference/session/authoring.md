@@ -797,6 +797,7 @@ interface CanIPort {
 ```ts
 type CanIProbeAnswer = {
     kind: "refused_caller";
+    code?: string;
 } | {
     kind: "verdict";
     verdict: CanIVerdict;
@@ -1520,6 +1521,8 @@ interface GrantsPort {
     apply(toml: string): Promise<{
         ok: boolean;
         detail?: string;
+        code?: string;
+        retryable?: boolean;
     }>;
     writeArtifact?(path: string, text: string): Promise<void>;
 }
@@ -2468,6 +2471,8 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     preview: ("admitted" | "denied" | "server-decides")[];
     ok: boolean;
     detail?: string;
+    code?: string;
+    retryable?: boolean;
     scripted?: undefined;
     authority?: undefined;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -2476,6 +2481,8 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     binding_ids: string[];
     ok: boolean;
     detail?: string;
+    code?: string;
+    retryable?: boolean;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     subject: import("typebox").TOptional<import("typebox").TString>;
     role: import("typebox").TOptional<import("typebox").TString>;
@@ -5050,6 +5057,8 @@ function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
     preview: ("admitted" | "denied" | "server-decides")[];
     ok: boolean;
     detail?: string;
+    code?: string;
+    retryable?: boolean;
     scripted?: undefined;
     authority?: undefined;
 }>;
@@ -5088,6 +5097,8 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
     preview: ("admitted" | "denied" | "server-decides")[];
     ok: boolean;
     detail?: string;
+    code?: string;
+    retryable?: boolean;
     scripted?: undefined;
     authority?: undefined;
 }, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
@@ -5669,6 +5680,8 @@ function resolveRefTagValue(manifest: Record<string, unknown>, targetKind: strin
 function restoreGrants(context: AuthorToolContext, prepared: RestorePreview): Promise<{
     ok: boolean;
     detail?: string;
+    code?: string;
+    retryable?: boolean;
 }>;
 ```
 
@@ -5683,6 +5696,8 @@ function revokeRole(context: AuthorToolContext, id: string): Promise<{
     binding_ids: string[];
     ok: boolean;
     detail?: string;
+    code?: string;
+    retryable?: boolean;
 }>;
 ```
 
@@ -5699,6 +5714,8 @@ const revokeRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolCont
     binding_ids: string[];
     ok: boolean;
     detail?: string;
+    code?: string;
+    retryable?: boolean;
 }, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 

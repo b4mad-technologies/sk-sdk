@@ -53,12 +53,9 @@ HTTP schema helpers used at process start. They do not import `connection.ts`
 or the generated world bindings. Live `connect()` stays on the package
 root (`src/index.ts`).
 
-## Test helpers and end-to-end testing
+## Live tests live in `@spellkave/test-lab`
 
-sk-sdk tests run without a Spellkave server and without recorded fixtures.
-End-to-end tests run outside sk-sdk.
-
-The TypeScript test harness (test worlds, private scenes, forced
+The live-node TypeScript test harness (test worlds, private scenes, forced
 RNG seed, manual scheduler control; ADR-0088 D-2) is its own package,
 [`packages/spellkave-test-lab`](../run-and-test/test-lab.md)
 (`@spellkave/test-lab`). It depends on this SDK; the SDK does not depend on
@@ -85,8 +82,8 @@ single terminal Affordance receipt delivered with that invocation's original
 argument object. The pinned SpacetimeDB 2.10.1 transport preserves that object
 in the caller's ReducerResult callbacks; other sockets receive Transaction
 callbacks. Driver-token wrappers retain the nested manipulation args object.
-The live transport and same-presence two-process contract requires end-to-end
-verification outside sk-sdk.
+The live transport and same-presence two-process contract is
+`manipulation-receipt.local-node.test.ts` in the private test lab package.
 
 A changed state predicate alone no longer proves manipulation success. Without
 an attributable receipt (including snapshot-only hosts, wrappers that clone
@@ -99,8 +96,8 @@ that the act failed and must not cause an automatic retry.
 A deferred reaction admission may return only a Predicate receipt. Ending that
 observation promptly lets the caller answer the pending reaction; waiting for
 a terminal Affordance here can prevent that continuation from being answered.
-The portable consumer journey AUTH-48-01 requires end-to-end verification
-outside sk-sdk.
+The portable consumer regression is
+[AUTH-48-01](../../../packages/spellkave-session/src/player/__tests__/seal-break.local-node.test.ts).
 
 This tightens observation only: argument/reducer signatures and result variants
 stay compatible, server authority and persistent state are preserved, and no
@@ -159,5 +156,5 @@ when the server supplies a failure row. Throwing wrappers use
 for text-only consumers. A generic `MF-APPLY-029` row still cannot explain a
 server-side cause that was not persisted; use its correlation with node logs.
 
-See the [test-lab guide](../run-and-test/test-lab.md) for the retained helpers.
-Owned-node end-to-end verification runs outside sk-sdk.
+See the [test-lab live probe verification](../run-and-test/test-lab.md) for
+the owned-node proof, repeatability boundary, and counterfactual.

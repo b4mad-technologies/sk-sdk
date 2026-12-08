@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_offer_control",
 	"label": "Offer Control",
-	"description": "Offer consent for an authorized identity to steer your primary Person body. Consent grants no direct control or sight.",
+	"description": "Offer consent for an authorized identity to steer your primary Person body. Consent grants no direct control or sight. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
 	"parameters": {
 		"type": "object",
 		"required": [

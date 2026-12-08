@@ -1,3 +1,4 @@
+import { refusalError } from "@spellkave/sdk/testing";
 // A player's tool call is relayed to their session daemon, and slow, busy, refused or
 // lost daemons turn into clear tool errors instead of hangs or crashes. If it breaks,
 // players see raw failures or a stuck call. Runs against injected daemon frames,
@@ -119,6 +120,13 @@ describe("PLAYER session daemon MCP handler", () => {
 				structuredContent: { actorId: "hero-1", moved: true },
 			},
 		);
+	});
+
+	it("decodes refusals from older daemon error frames", async () => {
+		const handler = createSessionToolHandler({ invoke: async () => ({ id: 1, ok: false, error: { code: "tool_error", message: refusalError("SEAT-PIN-001", { message: "broken pin" }).message } }) });
+		const result = await handler("spellkave_offer_control", { identity: "caller" });
+		expect(result.isError).not.toBe(true);
+		expect(result.structuredContent).toMatchObject({ status: "rejected", refusal_code: "SEAT-PIN-001", reason: "broken pin" });
 	});
 
 	it("maps daemon domain failures to compliant MCP tool errors", async () => {

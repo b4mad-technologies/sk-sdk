@@ -41,6 +41,7 @@
 		"build": "tsc",
 		"dev": "tsc --watch",
 		"test": "vitest run",
+		"test:live": "vitest run --config vitest.live.config.ts",
 		"test:browser-gate": "node scripts/check-browser-resolution.mjs && node scripts/check-player-browser-resolution.mjs",
 		"typecheck": "tsc --noEmit"
 	},
@@ -58,6 +59,7 @@
 		"typebox": "*"
 	},
 	"devDependencies": {
+		"@spellkave/test-lab": "workspace:*",
 		"@types/node": "^24.12.4",
 		"esbuild": "0.28.1",
 		"tsx": "^4.19.2",

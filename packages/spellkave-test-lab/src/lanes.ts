@@ -1,7 +1,20 @@
 /**
- * Lane configuration helpers retained for offline unit tests and external consumers.
- * sk-sdk has no live test lane. End-to-end tests run outside sk-sdk.
- * Select a lane with options.lane or SPELLKAVE_LIVE_LANE.
+ * Live lanes: `test:live` (fast, step-budgeted) and `test:smoke` (playthroughs).
+ *
+ * A file whose header carries `// live-lane: smoke` is a playthrough. The
+ * package's `test:live` run never includes it, and `test:smoke` runs only those
+ * files, serially, with the step counter off (design D-5, task 3.3a). The two
+ * sets are disjoint and together cover every candidate file; `partitionLiveFiles`
+ * is the single place that decides it.
+ *
+ * Usage in a package `vitest.config.ts`:
+ *
+ * ```ts
+ * import { liveLaneTest } from "@spellkave/test-lab/lanes";
+ * export default defineConfig({ test: liveLaneTest({ root: import.meta.dirname, include: ["src/live/**\/*.test.ts"] }) });
+ * ```
+ *
+ * The lane comes from `options.lane`, else `SPELLKAVE_LIVE_LANE`, else `live`.
  */
 import { globSync, readFileSync } from "node:fs";
 import path from "node:path";

@@ -8,7 +8,10 @@
 // scheduler control) are intentionally kept out of the SDK's production
 // surface (`connection.ts`, `readers.ts`, `replay.ts`, `provenance.ts`).
 
+export { recordActAsTransport } from "./act-as-capture";
 export { actAsFixtureCleanup } from "./act-as-cleanup";
+export { actAsCli } from "./act-as-cli";
+export { actAsFixture } from "./act-as-fixture";
 export { rows as queryTestWorldRows } from "./environment-ownership-fixture";
 export * from "./live";
 // `luckTolerant` and its draw helpers stay out of the package entry until a
@@ -34,6 +37,10 @@ export {
 	type Verdict,
 } from "./patterns";
 export * from "./pending-probe";
+export {
+	fixture as privilegedActsFixture,
+	probeAct as authoredAdmissionProbeAct,
+} from "./privileged-acts-fixture";
 export * from "./scene";
 export {
 	beginStepBudget,

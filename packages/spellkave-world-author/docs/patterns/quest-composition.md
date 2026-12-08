@@ -54,7 +54,7 @@ There is no per-terminal action definition or manifest publication.
 - `packages/spellkave-adventure-kavemouth/tests/offline/kavemouth-quests.test.ts`
   (every terminal satisfies on a fake view; every reward returns the
   catalog XP; rung sums clear the thresholds)
-- Q1 live representative (historical coverage; end-to-end tests run outside sk-sdk):
+- Q1 live representative under `SPELLKAVE_LOCAL_NODE=1`:
   `packages/spellkave-adventure-kavemouth/tests/live-preseeded/player/adventure/levels/level-1/03-cellar-rats.ts`
   (driven by `…/player/adventure/adventure.test.ts`).
 

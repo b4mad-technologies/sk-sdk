@@ -1,8 +1,6 @@
 # @spellkave/test-lab
 
 Test helpers for TypeScript clients that exercise the Spellkave world API.
-The package tests run offline, without a Spellkave server or recorded fixtures.
-End-to-end tests run outside sk-sdk.
 Use `connectTestWorld` for test connections, `scene` for prefixed test data,
 and the helpers in `patterns.ts` to record before-and-after state.
 

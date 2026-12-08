@@ -1,5 +1,6 @@
 // embedded-manifest: {"category": "production_empty_manifest", "rationale": "workspace grants begin with a schema-directed empty manifest; the renderer composes validated binding rows"}
 /** Canonical grant verbs. Read facts and mutations always use the caller's port. */
+import { reducerRefusal } from "./reducer-refusal";
 import {
 	EXPORT_GRANTS_PARAMS,
 	EXPORT_GRANTS_TOOL,
@@ -56,7 +57,7 @@ export interface GrantsPort {
 		bindingId: string,
 	): Promise<import("./hand-over-tools").HandOverReceipt | undefined>;
 	snapshot(): Promise<GrantSnapshot>;
-	apply(toml: string): Promise<{ ok: boolean; detail?: string }>;
+	apply(toml: string): Promise<{ ok: boolean; detail?: string; code?: string; retryable?: boolean }>;
 	writeArtifact?(path: string, text: string): Promise<void>;
 }
 export async function grantSnapshot(context: AuthorToolContext): Promise<GrantSnapshot> {
@@ -93,17 +94,6 @@ function preview(snapshot: GrantSnapshot, row: GrantRow): "admitted" | "denied" 
 function pin(snapshot: GrantSnapshot): string {
 	return JSON.stringify([snapshot.identity, snapshot.endpoint, snapshot.worldInstanceId]);
 }
-function unchangedRefusal(message: string): boolean {
-	const start = message.indexOf("{");
-	if (start >= 0) {
-		try {
-			return JSON.parse(message.slice(start)).code === "MF-APPLY-012";
-		} catch {
-			return false;
-		}
-	}
-	return /^(?:Error: )?MF-APPLY-012(?:[: ]|$)/.test(message);
-}
 async function apply(
 	context: AuthorToolContext,
 	snapshot: GrantSnapshot,
@@ -118,12 +108,13 @@ async function apply(
 	const toml = grantDelta(rows, revoke, snapshot.worldInstanceId);
 	try {
 		const result = await context.grants!.apply(toml);
-		return !result.ok && unchangedRefusal(result.detail ?? "")
+		return !result.ok && reducerRefusal(result)?.code === "MF-APPLY-012"
 			? { ok: true, detail: "unchanged authorized retry" }
 			: result;
 	} catch (err) {
 		// The server rechecked D-6 before digest-idempotency refusal.
-		if (unchangedRefusal(String(err))) return { ok: true, detail: "unchanged authorized retry" };
+		if (reducerRefusal(err)?.code === "MF-APPLY-012")
+			return { ok: true, detail: "unchanged authorized retry" };
 		throw err;
 	}
 }

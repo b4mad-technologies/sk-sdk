@@ -48,7 +48,7 @@ value_kind = "int"                        # required
 
 ## Proof
 
-packages/spellkave-srd-cc/src/test/offline/caster-features-units.test.ts; spell casting axis tests; live channel-divinity.test.ts (historical coverage; end-to-end tests run outside sk-sdk).
+packages/spellkave-srd-cc/src/test/offline/caster-features-units.test.ts; spell casting axis tests; live channel-divinity.test.ts when SPELLKAVE_LOCAL_NODE=1.
 
 ## Related
 

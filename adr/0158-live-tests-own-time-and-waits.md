@@ -1,8 +1,5 @@
 # ADR: Live tests own time and waits
 
-> Current sk-sdk policy: tests run without a Spellkave server or recorded fixtures.
-> End-to-end tests run outside sk-sdk. Live-suite commands below are historical.
-
 **Status:** Active
 **Date:** 2026-10-09
 **Author:** durandom (operator decisions of 2026-10-09; drafted with an agent)

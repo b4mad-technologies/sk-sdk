@@ -1,13 +1,16 @@
 // A player runs the local stdio MCP and gets the same tools as the hosted gateway, with
 // identity taken from a persona profile on disk. If it breaks, local play differs from
 // hosted play or binds the wrong hero. In-process client with injected gh and worktree
-// profiles. End-to-end tests run outside sk-sdk. Bead: sk-jay0.7.170.
+// profiles; the live half needs a staged adventure on this worktree's node
+// (SPELLKAVE_LOCAL_NODE, `just play-stage <adventure>`). Bead: sk-jay0.7.170.
 
-// keep-file(K2): the local stdio MCP through an in-process client, injected gh and worktree profiles
+// keep-file(K2): the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node
 
+import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DOCS_TOOL, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { SPELLKAVE_FEEDBACK_TOOL } from "../feedback.ts";
@@ -229,4 +232,90 @@ describe("createGhFeedbackSink", () => {
 			createGhFeedbackSink("spellkave", { worktreeRoot: "/wt", url: "u", db: "d" }, async () => ""),
 		).toThrow(LocalPlayerMcpUsageError);
 	});
+});
+
+// Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
+
+// --- live half: a real stdio process against this worktree's staged node -----
+
+const LIVE = process.env.SPELLKAVE_LOCAL_NODE === "1";
+const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+
+function rpc(id: number, method: string, params: unknown = {}): string {
+	return `${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`;
+}
+
+describe.skipIf(!LIVE)("bin/sk-player-mcp against the staged node (SPELLKAVE_LOCAL_NODE=1)", () => {
+	it("initializes, lists the hosted roster and reads the persona's scene", async () => {
+		const child = spawn(join(REPO_ROOT, "bin", "sk-player-mcp"), [], {
+			cwd: REPO_ROOT,
+			stdio: ["pipe", "pipe", "pipe"],
+		});
+		let stderr = "";
+		child.stderr.on("data", (chunk: Buffer) => {
+			stderr += chunk.toString();
+		});
+		const lines: string[] = [];
+		let buffer = "";
+		child.stdout.on("data", (chunk: Buffer) => {
+			buffer += chunk.toString();
+			const parts = buffer.split("\n");
+			buffer = parts.pop() ?? "";
+			lines.push(...parts.filter((line) => line.trim().length > 0));
+		});
+		const waitFor = (id: number): Promise<Record<string, unknown>> =>
+			new Promise((resolve, reject) => {
+				const deadline = Date.now() + 60_000;
+				const tick = (): void => {
+					for (const line of lines) {
+						const message = JSON.parse(line) as Record<string, unknown>;
+						if (message.id === id) {
+							resolve(message);
+							return;
+						}
+					}
+					if (Date.now() > deadline) {
+						reject(new Error(`no response for id ${id}; stderr: ${stderr}`));
+						return;
+					}
+					setTimeout(tick, 100);
+				};
+				tick();
+			});
+		try {
+			child.stdin.write(
+				rpc(1, "initialize", {
+					protocolVersion: "2025-06-18",
+					capabilities: {},
+					clientInfo: { name: "local.test", version: "0" },
+				}),
+			);
+			child.stdin.write(
+				`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`,
+			);
+			const init = (await waitFor(1)).result as {
+				serverInfo: { name: string };
+				instructions: string;
+			};
+			expect(init.serverInfo.name).toBe(LOCAL_PLAYER_MCP_SERVER_NAME);
+			expect(init.instructions).toBe(PLAYER_MCP_INITIALIZE_INSTRUCTIONS);
+
+			child.stdin.write(rpc(2, "tools/list"));
+			const tools = ((await waitFor(2)).result as { tools: Array<{ name: string }> }).tools.map(
+				(tool) => tool.name,
+			);
+			expect(tools).toEqual([DOCS_TOOL, ...PLAYER_TOOL_NAMES, SPELLKAVE_FEEDBACK_TOOL]);
+
+			child.stdin.write(rpc(3, "tools/call", { name: "spellkave_scene", arguments: {} }));
+			const scene = (await waitFor(3)).result as {
+				content: Array<{ type: string; text?: string }>;
+				isError?: boolean;
+			};
+			expect(scene.isError).not.toBe(true);
+			expect(scene.content[0]?.text).toMatch(/"node_id"/);
+			expect(stderr).toMatch(/spellkave-player-mcp-local: profile '/);
+		} finally {
+			child.kill();
+		}
+	}, 90_000);
 });

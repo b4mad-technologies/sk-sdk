@@ -1,3 +1,4 @@
+import { refusalError } from "@spellkave/sdk/testing";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -279,6 +280,13 @@ describe("SessionDispatcher", () => {
 		await expect(
 			dispatcher.handle({ id: 5, op: "invoke", tool: "spellkave_scene", args: { value: 5 } }),
 		).resolves.toMatchObject({ id: 5, ok: false, error: { code: "bad_request" } });
+	});
+
+	it("returns a decoded reducer refusal as a structured rejection", async () => {
+		const tool = echoTool("refuse");
+		tool.execute = async () => { throw refusalError("SEAT-PIN-001", { message: "broken pin" }); };
+		const dispatcher = new SessionDispatcher({ binding, tools: [tool] });
+		await expect(dispatcher.handle({ id: 1, op: "invoke", tool: "refuse", args: {} })).resolves.toMatchObject({ ok: true, result: { details: { status: "rejected", refusal_code: "SEAT-PIN-001", reason: "broken pin", retryable: false } } });
 	});
 
 	it("reports a throwing tool body as a tool_error, never a crash", async () => {

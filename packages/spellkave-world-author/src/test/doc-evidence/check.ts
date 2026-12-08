@@ -66,6 +66,7 @@ export function checkGeneratedReports(): number {
 			...process.env,
 			DOC_EVIDENCE_OUTPUT_ROOT: generatedRoot,
 		};
+		delete env.SPELLKAVE_LOCAL_NODE;
 		const run = spawnSync("pnpm", ["run", "test:doc-evidence"], {
 			cwd: PACKAGE_DIR,
 			env,

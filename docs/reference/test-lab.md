@@ -8,6 +8,8 @@
 
 - [`@spellkave/test-lab`](test-lab/index.md)
 - [`@spellkave/test-lab/environment-ownership-fixture`](test-lab/environment-ownership-fixture.md)
+- [`@spellkave/test-lab/seal-break-evidence`](test-lab/seal-break-evidence.md)
+- [`@spellkave/test-lab/seal-break-fixture`](test-lab/seal-break-fixture.md)
 - [`@spellkave/test-lab/lanes`](test-lab/lanes.md)
 - [`@spellkave/test-lab/live`](test-lab/live.md)
 - [`@spellkave/test-lab/sql-snapshot`](test-lab/sql-snapshot.md)

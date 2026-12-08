@@ -23,6 +23,10 @@ const admitted: CanIVerdict = {
 };
 
 describe("can-i result mapping", () => {
+	it("preserves a broken seat pin without claiming authority is missing", () => {
+		expect(resultFromProbe({ kind: "refused_caller", code: "SEAT-PIN-001" }, undefined)).toMatchObject({ ok: false, refusal_code: "SEAT-PIN-001", cause: "probe refused the caller" });
+	});
+
 	it("reports an admitted attempt and the disclosure note", () => {
 		const result = resultFromProbe({ kind: "verdict", verdict: admitted }, undefined);
 		expect(result.ok).toBe(true);
@@ -57,7 +61,7 @@ describe("can-i result mapping", () => {
 	});
 
 	it("names a refused caller and carries no verdict", () => {
-		const result = resultFromProbe({ kind: "refused_caller" }, undefined);
+		const result = resultFromProbe({ kind: "refused_caller", code: "MF-APPLY-015" }, undefined);
 		expect(result.ok).toBe(false);
 		expect(result.cause).toContain("frontier.apply_manifest");
 		expect(result.checks).toBeUndefined();
