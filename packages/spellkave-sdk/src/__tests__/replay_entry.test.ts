@@ -150,6 +150,7 @@ describe("@spellkave/sdk/replay", () => {
 		// capture recorded before scope-tick-event-visibility, when a tick row
 		// really did reach the view — replay must still decode it correctly
 		// even though the live server no longer writes one.
+		// legacy or malformed shape on purpose: tick/intent event tags and option-summary wrapper.
 		const db = snapshotDbFromFixture({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],

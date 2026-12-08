@@ -1,5 +1,6 @@
+import { Timestamp } from "spacetimedb";
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "../testing";
 import { asEntityRef } from "../core/ids";
 import {
 	readParticipantSessionDetail,
@@ -7,10 +8,10 @@ import {
 } from "../core/readers/session_detail";
 
 function fixture(
-	overrides: Record<string, unknown> = {},
-	extra: Record<string, Record<string, unknown>[]> = {},
+	overrides: FixtureRow<"session"> = {},
+	extra: RowFixtureTables = {},
 ) {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -48,7 +49,7 @@ describe("participant session detail", () => {
 				session_definition: [
 					{ sessionDefId: "test/work", turnRule: "Sequential", roundDurationMs: 6000n },
 				],
-				world_time: [{ tick: 24n, lastTickAt: { microsSinceUnixEpoch: 1788816000000000n } }],
+				world_time: [{ tick: 24n, lastTickAt: new Timestamp(1788816000000000n) }],
 			},
 		);
 		expect(readParticipantSessionDetail(db, asEntityRef("10"))).toMatchObject({

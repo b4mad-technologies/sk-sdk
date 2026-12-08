@@ -1,3 +1,5 @@
+import { Identity } from "spacetimedb";
+import { snapshotDbFromRows } from "../testing";
 // Proxy-based completeness harness (D2, design.md:60-68; tasks.md 2.3-2.5).
 //
 // Wraps a fixture SnapshotDb in a Proxy that records every snake_case
@@ -149,7 +151,7 @@ function makeProxyDb(base: SnapshotDb): { proxy: SnapshotDb; accessed: Set<strin
 			}
 			return Reflect.get(target, prop);
 		},
-	}) as SnapshotDb;
+	});
 	return { proxy, accessed };
 }
 
@@ -171,23 +173,16 @@ function assertExact(accessed: Set<string>, declared: readonly string[], label: 
 // Fixture SnapshotDb
 // ---------------------------------------------------------------------------
 
-interface FakeRow {
-	[k: string]: unknown;
-}
-function fakeHandle(rows: FakeRow[]): { iter(): Iterable<FakeRow> } {
-	return { iter: () => rows };
-}
-
-const FIXTURE: SnapshotDb = {
-	entity_tag: fakeHandle([]),
-	entity_tag_coverage: fakeHandle([{ status: "complete", projectionVersion: 1 }]),
-	observer_knowledge: fakeHandle([
-		{ knowledgeId: 1n, observerId: "a1", knownEntityId: "core/item/inn_door", learnedAtTick: 2n },
-	]),
-	observer_place_knowledge: fakeHandle([
+const FIXTURE: SnapshotDb = snapshotDbFromRows({
+	entity_tag: [],
+	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+	observer_knowledge: [
+		{ knowledgeId: 1n, observerEntityId: 1n, knownEntityId: 2n, learnedAtTick: 2n },
+	],
+	observer_place_knowledge: [
 		{ knowledgeId: 2n, observerEntityId: 1n, knownNodeId: "node-1", learnedAtTick: 2n },
-	]),
-	trace: fakeHandle([
+	],
+	trace: [
 		{
 			traceId: 1n,
 			kind: "handled",
@@ -195,20 +190,18 @@ const FIXTURE: SnapshotDb = {
 			locationRef: "node-1",
 			payloadJson: "{}",
 			inscribedAt: 5n,
-			decayRate: "slow",
-			decayBound: "none",
 			expiresAt: undefined,
 			inscribedBy: "a1",
-			visibility: "public",
+			visibility: { tag: "Public" },
 			bundleId: "core",
 		},
-	]),
-	world_time: fakeHandle([{ tick: 5n }]),
-	config: fakeHandle([{ worldName: "Test", agentsEnabled: true, eventRetentionLimit: 50 }]),
+	],
+	world_time: [{ tick: 5n }],
+	config: [{ worldName: "Test", eventRetentionLimit: 50 }],
 	// `raw_world_event` is private (#915 PR-8); the reader reads the per-caller
 	// `world_event` dispatch view instead.
-	world_event: fakeHandle([{ id: 1n, tick: 3, kind: { tag: "Tick" }, summary: "s" }]),
-	event_actor_body_swapped: fakeHandle([
+	world_event: [{ id: 1n, tick: 3n, kind: { tag: "Tick" }, summary: "s" }],
+	event_actor_body_swapped: [
 		{
 			eventId: 1n,
 			actorId: 7n,
@@ -216,8 +209,8 @@ const FIXTURE: SnapshotDb = {
 			newBodyEntityId: 2n,
 			consequenceTemplateId: "demo/swap",
 		},
-	]),
-	event_channel_spend: fakeHandle([
+	],
+	event_channel_spend: [
 		{
 			eventId: 2n,
 			actor: 1n,
@@ -226,11 +219,11 @@ const FIXTURE: SnapshotDb = {
 			remainingMs: 3_000n,
 			window: 0n,
 		},
-	]),
+	],
 	// Same actor/channel/window as `event_channel_spend` above so
 	// `readSelfEconomyChannelSpends` exercises its `last_spend` join, not just
 	// the bare state row (#2083/#2096).
-	economy_channel_spend: fakeHandle([
+	economy_channel_spend: [
 		{
 			rowId: 1n,
 			actorId: 1n,
@@ -238,8 +231,8 @@ const FIXTURE: SnapshotDb = {
 			spentMs: 3_000n,
 			windowStartMs: 0n,
 		},
-	]),
-	economy_channel_budget: fakeHandle([
+	],
+	economy_channel_budget: [
 		{
 			actorId: 1n,
 			channelId: "core/action_class/primary",
@@ -254,8 +247,8 @@ const FIXTURE: SnapshotDb = {
 			remainingDisclosed: true,
 			status: "ok",
 		},
-	]),
-	event_boundary_fired: fakeHandle([
+	],
+	event_boundary_fired: [
 		{
 			eventId: 3n,
 			boundary: "turn_start",
@@ -263,14 +256,14 @@ const FIXTURE: SnapshotDb = {
 			source: "rotation",
 			window: 0n,
 		},
-	]),
-	event_channel_window_refresh: fakeHandle([
+	],
+	event_channel_window_refresh: [
 		{ eventId: 4n, actor: 1n, boundary: "turn_start", window: 0n },
-	]),
-	event_action_recharge_fired: fakeHandle([
+	],
+	event_action_recharge_fired: [
 		{ eventId: 5n, actor: 1n, affordance: "demo/breath", boundary: "turn_start" },
-	]),
-	condition_boundary_expiry: fakeHandle([
+	],
+	condition_boundary_expiry: [
 		{
 			targetConditionRowId: 6n,
 			ownerActor: 1n,
@@ -278,18 +271,18 @@ const FIXTURE: SnapshotDb = {
 			armedAtWindowMs: 0n,
 			outOfSessionDueTick: 1n,
 		},
-	]),
-	actor_spatial_location: fakeHandle([
+	],
+	actor_spatial_location: [
 		{ entityId: 1n, placeNodeId: "node-1" },
 		{ entityId: 2n, placeNodeId: "node-2" },
-	]),
-	actor: fakeHandle([{ actorId: 7n, name: "Player-Actor", currentBody: 1n, createdAtTick: 5n }]),
+	],
+	actor: [{ actorId: 7n, name: "Player-Actor", currentBody: 1n, createdAtTick: 5n }],
 	// `raw_actor_identity` is private (#915 PR-5); readers consume its self-only
 	// `actor_identity` view.
-	actor_identity: fakeHandle([
-		{ rowId: 1n, actorId: 7n, identity: "0".repeat(64), role: "primary", boundAtTick: 5n },
-	]),
-	entity: fakeHandle([
+	actor_identity: [
+		{ key: "1", actorId: 7n, identity: new Identity(0n), role: "primary", boundAtTick: 5n },
+	],
+	entity: [
 		{
 			entityId: 1n,
 			entityDefId: "core:core/player",
@@ -317,10 +310,10 @@ const FIXTURE: SnapshotDb = {
 			quantity: 1n,
 			ownedByEntityId: 0n,
 		},
-	]),
-	object_state: fakeHandle([
+	],
+	object_state: [
 		{
-			rowId: 1n,
+			key: "1",
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "actors_and_bodies/fatigue",
@@ -330,11 +323,11 @@ const FIXTURE: SnapshotDb = {
 			expiresAtTick: 0n,
 			bundleId: "actors_and_bodies",
 		},
-	]),
-	target_condition: fakeHandle([
+	],
+	target_condition: [
 		{
 			rowId: 1n,
-			targetKind: "entity",
+			targetKind: { tag: "Entity" },
 			targetId: 1n,
 			conditionDefinitionId: "rested",
 			sourceId: "test",
@@ -342,15 +335,15 @@ const FIXTURE: SnapshotDb = {
 			stackCount: 1,
 			bundleId: "core",
 		},
-	]),
-	manifest_authored_entity_coverage: fakeHandle([
+	],
+	manifest_authored_entity_coverage: [
 		{ status: "complete", projectionVersion: 1 },
-	]),
-	manifest_authored_entity: fakeHandle([
+	],
+	manifest_authored_entity: [
 		{ manifestKey: "core:a1", bundleId: "core", entityId: 1n },
 		{ manifestKey: "core:core/item/sword", bundleId: "core", entityId: 10n },
-	]),
-	capability_definition: fakeHandle([
+	],
+	capability_definition: [
 		{
 			capabilityId: "core/use",
 			bundleId: "core",
@@ -358,18 +351,18 @@ const FIXTURE: SnapshotDb = {
 			displayName: "Use",
 			description: "Use a thing",
 		},
-	]),
-	directly_controlled_actor_spatial_location: fakeHandle([{ entityId: 1n, placeNodeId: "node-1" }]),
-	capability: fakeHandle([
+	],
+	directly_controlled_actor_spatial_location: [{ entityId: 1n, placeNodeId: "node-1" }],
+	capability: [
 		{
-			rowId: 1n,
+			key: "1",
 			entityId: 1n,
 			capabilityId: "core/use",
 			source: "entity_definition",
 			bundleId: "core",
 		},
-	]),
-	resource_definition: fakeHandle([
+	],
+	resource_definition: [
 		{
 			resourceDefinitionId: "core/hp",
 			bundleId: "core",
@@ -380,35 +373,35 @@ const FIXTURE: SnapshotDb = {
 			recoveryRule: "rest",
 			initialValue: 10n,
 		},
-	]),
-	equipment_slot_definition: fakeHandle([
+	],
+	equipment_slot_definition: [
 		{
 			slotId: "core/main_hand",
 			bundleId: "core",
 			label: "Main hand",
 			defaultCompatibilityPredicate: "tag('weapon')",
 		},
-	]),
-	entity_equipment_slot: fakeHandle([
+	],
+	entity_equipment_slot: [
 		{
-			rowId: 1n,
+			key: "1",
 			entityId: 1n,
 			slotId: "core/main_hand",
 			equippedEntityId: 10n,
 			equippedAtTick: 5n,
 		},
-	]),
-	entity_containment: fakeHandle([
+	],
+	entity_containment: [
 		{ entityId: 10n, containerId: 1n, slotId: "", direction: "in", insertedAtTick: 5n },
-	]),
-	place_node: fakeHandle([{ nodeId: "node-1" }, { nodeId: "node-2" }]),
-	place_graph_definition: fakeHandle([
+	],
+	place_node: [{ nodeId: "node-1" }, { nodeId: "node-2" }],
+	place_graph_definition: [
 		{ placeGraphId: "session_grid_1", anchorNodeId: "node-1", isEphemeralInstance: true },
-	]),
-	place_edge: fakeHandle([
+	],
+	place_edge: [
 		{ edgeId: 1n, placeGraphId: "session_grid_1", fromNodeId: "node-1", toNodeId: "node-2" },
-	]),
-	map_layer: fakeHandle([
+	],
+	map_layer: [
 		{
 			mapLayerId: "kavemouth/inn/backdrop",
 			bundleId: "kavemouth",
@@ -431,8 +424,8 @@ const FIXTURE: SnapshotDb = {
 			minZoom: 0.0,
 			maxZoom: 0.0,
 		},
-	]),
-	substrate_definition: fakeHandle([
+	],
+	substrate_definition: [
 		{
 			substrateId: "outdoor",
 			bundleId: "core",
@@ -445,15 +438,15 @@ const FIXTURE: SnapshotDb = {
 			coordinateKindId: "graph_local",
 			description: "Indoor",
 		},
-	]),
-	session: fakeHandle([
+	],
+	session: [
 		{ sessionId: 1n, sessionDefId: "srd/session/combat", lifecycle: "active", currentActor: "1" },
-	]),
-	session_participant: fakeHandle([
+	],
+	session_participant: [
 		{ sessionId: 1n, actorId: "1", ordinal: 0, joinedAt: 5n },
 		{ sessionId: 1n, actorId: "2", ordinal: 1, joinedAt: 5n },
-	]),
-	pending_resolution: fakeHandle([
+	],
+	pending_resolution: [
 		{
 			pendingId: 42n,
 			originatingActionId: "core/wisdom_check",
@@ -466,11 +459,11 @@ const FIXTURE: SnapshotDb = {
 			depth: 0n,
 			bundleId: "core",
 		},
-	]),
-	pending_stochastic_resolution: fakeHandle([
+	],
+	pending_stochastic_resolution: [
 		{
 			pendingId: 42n,
-			draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14 }],
+			draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14n }],
 			predicateSource: "d20 >= 11",
 			rollBiasJson: "{}",
 			frozenFactsJson: "{}",
@@ -478,8 +471,8 @@ const FIXTURE: SnapshotDb = {
 			originalProvenanceId: "p0",
 			bundleId: "core",
 		},
-	]),
-	evaluation_provenance: fakeHandle([
+	],
+	evaluation_provenance: [
 		{
 			provenanceId: "p1",
 			kind: { tag: "Predicate" },
@@ -489,16 +482,15 @@ const FIXTURE: SnapshotDb = {
 			failureKind: "",
 			failureDetail: "",
 			selectedTemplateIds: [],
-			stochasticDraws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 12 }],
+			stochasticDraws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 12n }],
 			createdAtTick: 5n,
 			bundleId: "core",
 		},
-	]),
-	action_definition: fakeHandle([
+	],
+	action_definition: [
 		{
 			actionId: "drink",
 			displayName: "Drink",
-			tags: "survival",
 			requiredCapability: "none",
 			costTimeMs: 500n,
 			bundleId: "core",
@@ -506,22 +498,8 @@ const FIXTURE: SnapshotDb = {
 			onFailure: "",
 			sessionDefId: "",
 		},
-	]),
-	affordance: fakeHandle([
-		{
-			affordanceId: 1n,
-			actorId: "a1",
-			actionDefId: "drink",
-			intentTemplateJson: "{}",
-			confidence: 0.8,
-			bundleId: "core",
-			derivedAtTick: 5n,
-			derivedByTemplateId: "tmpl-1",
-			derivedFromCsv: "",
-			targetRef: "",
-		},
-	]),
-};
+	],
+});
 
 // ---------------------------------------------------------------------------
 // Per-reader completeness assertions
@@ -649,25 +627,27 @@ describe("manifest completeness — Proxy harness", () => {
 	it("readTracesAt accesses exactly its declared tables", () => {
 		const { proxy, accessed } = makeProxyDb({
 			...FIXTURE,
-			trace: fakeHandle([
-				{
-					traceId: 1n,
-					locationKind: "place_node",
-					locationRef: "node-1",
-					payloadJson: '{"action_id":"response","occurrence_id":"7"}',
-				},
-			]),
-			action_definition_tag: fakeHandle([{ actionId: "response", tag: "ui.response-slot=1" }]),
-			prompt_occurrence: fakeHandle([
-				{
-					occurrenceId: 7n,
-					promptDefId: "prompt",
-					audienceTraceId: 0n,
-					responseActionIds: ["response"],
-				},
-			]),
-			public_metadata_attachment: fakeHandle([]),
-			metadata_attachment: fakeHandle([]),
+			...snapshotDbFromRows({
+				trace: [
+					{
+						traceId: 1n,
+						locationKind: "place_node",
+						locationRef: "node-1",
+						payloadJson: '{"action_id":"response","occurrence_id":"7"}',
+					},
+				],
+				action_definition_tag: [{ actionId: "response", tag: "ui.response-slot=1" }],
+				prompt_occurrence: [
+					{
+						occurrenceId: 7n,
+						promptDefId: "prompt",
+						audienceTraceId: 0n,
+						responseActionIds: ["response"],
+					},
+				],
+				public_metadata_attachment: [],
+				metadata_attachment: [],
+			}),
 		});
 		readTracesAt(proxy, "place_node", "node-1");
 		assertExact(accessed, tracesRequiredTables, "readTracesAt");
@@ -676,25 +656,27 @@ describe("manifest completeness — Proxy harness", () => {
 	it("readCurrentTraceProjection accesses exactly its declared tables", () => {
 		const { proxy, accessed } = makeProxyDb({
 			...FIXTURE,
-			trace: fakeHandle([
-				{
-					traceId: 1n,
-					locationKind: "place_node",
-					locationRef: "node-1",
-					payloadJson: '{"action_id":"response","occurrence_id":"7"}',
-				},
-			]),
-			action_definition_tag: fakeHandle([{ actionId: "response", tag: "ui.response-slot=1" }]),
-			prompt_occurrence: fakeHandle([
-				{
-					occurrenceId: 7n,
-					promptDefId: "prompt",
-					audienceTraceId: 0n,
-					responseActionIds: ["response"],
-				},
-			]),
-			public_metadata_attachment: fakeHandle([]),
-			metadata_attachment: fakeHandle([]),
+			...snapshotDbFromRows({
+				trace: [
+					{
+						traceId: 1n,
+						locationKind: "place_node",
+						locationRef: "node-1",
+						payloadJson: '{"action_id":"response","occurrence_id":"7"}',
+					},
+				],
+				action_definition_tag: [{ actionId: "response", tag: "ui.response-slot=1" }],
+				prompt_occurrence: [
+					{
+						occurrenceId: 7n,
+						promptDefId: "prompt",
+						audienceTraceId: 0n,
+						responseActionIds: ["response"],
+					},
+				],
+				public_metadata_attachment: [],
+				metadata_attachment: [],
+			}),
 		});
 		readCurrentTraceProjection(proxy, asEntityRef("1"));
 		assertExact(accessed, currentTraceProjectionRequiredTables, "readCurrentTraceProjection");

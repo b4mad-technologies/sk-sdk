@@ -1,3 +1,4 @@
+import { Identity } from "spacetimedb";
 // Unit tests for actor_control that require mocking (cannot be reproduced live).
 //
 // "unobserved_no_provenance" cases: reducer fires but subscription state does not change.
@@ -9,6 +10,7 @@
 import { DisconnectedError, SenderError, UnknownCallResultError } from "spacetimedb";
 import { describe, expect, it, vi } from "vitest";
 import type { SnapshotDb } from "../connection";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import {
 	createActorClient,
 	DEFAULT_OBSERVATION_TIMEOUT_MS,
@@ -16,25 +18,12 @@ import {
 } from "../core/actor_control";
 import { TickIntervalEstimator } from "../core/tick_cadence";
 
-interface FakeRow {
-	[k: string]: unknown;
-}
-
-type MutableRows = FakeRow[];
-
-function table(rows: MutableRows): { iter: () => Iterable<FakeRow> } {
-	return { iter: () => rows };
-}
-
-function makeDb(parts: Record<string, MutableRows>): SnapshotDb {
-	const db: SnapshotDb = {
-		entity_tag: table([]),
-		entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
-	};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		db[accessor] = table(rows);
-	}
-	return db;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 function wait(ms: number): Promise<void> {
@@ -620,7 +609,7 @@ describe("exact owned placeless body resolution", () => {
 		let acted = false;
 		const db = makeDb({
 			actor: [{ actorId: 5n, currentBody: 9n }],
-			actor_identity: [{ actorId: 5n, identity: "caller", role: "presence" }],
+			actor_identity: [{ actorId: 5n, identity: new Identity(1n), role: "presence" }],
 		});
 		const client = createActorClient(db, "entity:9", {
 			rManipulate: async (args) => {
@@ -643,10 +632,10 @@ describe("exact owned placeless body resolution", () => {
 		expect(() => client.move("edge")).toThrow(/not found/);
 	});
 	it("releases a claim from the owned placeless body using observed provenance", async () => {
-		const rows: MutableRows = [];
+		const rows: FixtureRow<"evaluation_provenance">[] = [];
 		const db = makeDb({
 			actor: [{ actorId: 5n, currentBody: 9n }],
-			actor_identity: [{ actorId: 5n, identity: "caller", role: "presence" }],
+			actor_identity: [{ actorId: 5n, identity: new Identity(1n), role: "presence" }],
 			evaluation_provenance: rows,
 			world_time: [{ tick: 66n }],
 		});
@@ -659,8 +648,8 @@ describe("exact owned placeless body resolution", () => {
 				calls++;
 				rows.push({
 					provenanceId: "claim_released:66:1",
-					kind: "Arbitration",
-					status: "Succeeded",
+					kind: { tag: "Arbitration" },
+					status: { tag: "Succeeded" },
 					subjectId: "9",
 					createdAtTick: 66n,
 					failureKind: "",

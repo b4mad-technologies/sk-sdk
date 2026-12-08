@@ -1,22 +1,23 @@
+import { snapshotDbFromRows } from "../testing";
 import { describe, expect, it } from "vitest";
 import { rows } from "../core/readers/_helpers";
 import type { SnapshotDb } from "../reader-manifest";
 
 function snapshot(status?: string, version = 1, includeView = true): SnapshotDb {
-	const tables = {
+	const tables = snapshotDbFromRows({
 		...(includeView
-			? { entity_tag: { iter: () => [{ entityId: 7n, tag: "admitted" }] } }
+			? { entity_tag: [{ entityId: 7n, tag: "admitted" }] }
 			: {}),
 		...(status
-			? { entity_tag_coverage: { iter: () => [{ status, projectionVersion: version }] } }
+			? { entity_tag_coverage: [{ status, projectionVersion: version }] }
 			: {}),
-	};
+	});
 	return new Proxy(tables, {
 		get(target, key) {
 			if (key === "raw_entity_tag") throw new Error("private base read attempted");
 			return Reflect.get(target, key);
 		},
-	}) as unknown as SnapshotDb;
+	});
 }
 describe("runtime tag coverage", () => {
 	it("delivers admitted tags only with the paired complete current projection", () => {

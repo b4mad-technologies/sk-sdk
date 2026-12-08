@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { readAffordanceDefaults } from "../core/readers/affordance_defaults";
 
-function attachment(overrides: Record<string, unknown>) {
+function attachment(overrides: FixtureRow<"public_metadata_attachment">): FixtureRow<"public_metadata_attachment"> {
 	return {
 		key: "1",
 		targetKind: "affordance_template",
@@ -18,7 +18,7 @@ function attachment(overrides: Record<string, unknown>) {
 describe("readAffordanceDefaults", () => {
 	it("projects one bounded, authored whole with provenance", () => {
 		const defaults = readAffordanceDefaults(
-			snapshotDbFromFixture({
+			snapshotDbFromRows({
 				entity_tag: [],
 				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				public_metadata_attachment: [attachment({})],
@@ -43,7 +43,7 @@ describe("readAffordanceDefaults", () => {
 			],
 		]);
 		const defaults = readAffordanceDefaults(
-			snapshotDbFromFixture({
+			snapshotDbFromRows({
 				entity_tag: [],
 				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				public_metadata_attachment: [
@@ -66,7 +66,7 @@ describe("readAffordanceDefaults", () => {
 
 	it("withholds ambiguous duplicate attachments rather than inventing precedence", () => {
 		const defaults = readAffordanceDefaults(
-			snapshotDbFromFixture({
+			snapshotDbFromRows({
 				entity_tag: [],
 				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 				public_metadata_attachment: [attachment({}), attachment({ key: "2" })],

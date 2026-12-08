@@ -4,10 +4,14 @@
 // repos/SpacetimeDB/crates/bindings-typescript/src/sdk/table_cache.ts (iter signature).
 import type { DbConnection } from "@spellkave/bindings";
 
-// biome-ignore lint/suspicious/noExplicitAny: pre-existing debt from #1368 biome onboarding, tracked in #1455
-type IterRow<T extends { iter(): Iterator<any, any> }> =
-	// biome-ignore lint/suspicious/noExplicitAny: pre-existing debt from #1368 biome onboarding, tracked in #1455
-	ReturnType<T["iter"]> extends Iterator<infer R, any> ? R : never;
+type IterRow<T extends { iter(): Iterator<unknown> }> =
+	ReturnType<T["iter"]> extends Iterator<infer R> ? R : never;
+
+/** Public binding rows keyed by the schema's plain table or view name. */
+export type BindingRows = {
+	[K in keyof DbConnection["db"] as K extends Lowercase<K> ? K : never]:
+		IterRow<DbConnection["db"][K]>;
+};
 
 export type ActorSpatialLocationRow = IterRow<DbConnection["db"]["actor_spatial_location"]>;
 export type EntityLocationRow = IterRow<DbConnection["db"]["entity_location"]>;

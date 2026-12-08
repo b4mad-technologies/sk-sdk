@@ -18,7 +18,7 @@ describe("createWorldEventBuilder — self_hit.attacker_name", () => {
 		entityRows.push(entity(1n, "Hero"), entity(2n, "Cellar Rat"));
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownHit("60", "2", 4));
+		resourceDeltaRows.push(ownHit(60n, "2", 4));
 
 		expect(builder.diffAndAdvance()).toEqual([
 			{
@@ -39,7 +39,7 @@ describe("createWorldEventBuilder — self_hit.attacker_name", () => {
 		entityRows.push(entity(1n, "Hero"), entity(2n, ""));
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownHit("61", "2", 4), ownHit("62", "9", 3));
+		resourceDeltaRows.push(ownHit(61n, "2", 4), ownHit(62n, "9", 3));
 
 		const events = builder.diffAndAdvance();
 		expect(events.map((e) => (e.kind === "self_hit" ? e.attacker_id : null))).toEqual(["2", "9"]);
@@ -51,7 +51,7 @@ describe("createWorldEventBuilder — self_hit.attacker_name", () => {
 		entityRows.push(entity(1n, "Hero"));
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownHit("63", "1", 4));
+		resourceDeltaRows.push(ownHit(63n, "1", 4));
 
 		const [event] = builder.diffAndAdvance();
 		expect(event).toMatchObject({ kind: "self_hit", attacker_id: "1" });
@@ -63,7 +63,7 @@ describe("createWorldEventBuilder — self_hit.attacker_name", () => {
 		entityRows.push(entity(1n, "Hero"), entity(2n, "Cellar Rat"));
 		const builder = primedBuilder(db);
 
-		resourceDeltaRows.push(ownHit("64", "", 4));
+		resourceDeltaRows.push(ownHit(64n, "", 4));
 
 		const [event] = builder.diffAndAdvance();
 		expect(event).toMatchObject({ kind: "self_hit", attacker_id: null });

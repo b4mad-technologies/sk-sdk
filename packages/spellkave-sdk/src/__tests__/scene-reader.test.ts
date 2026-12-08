@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readCurrentScene } from "../core/readers/scene";
 
-const db = snapshotDbFromFixture({
+const db = snapshotDbFromRows({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	public_metadata_attachment: [2, 90].map((id) => ({
-		rowId: BigInt(id),
+		key: String(BigInt(id)),
 		namespace: "test.art.image",
 		audience: "public",
 		bundleId: "test",
@@ -58,9 +58,9 @@ const db = snapshotDbFromFixture({
 	entity_description: [{ entityId: 2n, description: "A stout innkeeper with flour on her apron." }],
 	object_state: [
 		{
-			rowId: 1n,
-			targetKind: { tag: "Entity" },
-			targetId: 2n,
+			key: "1",
+			targetKind: "entity",
+			targetId: "2",
 			stateId: "srd/appearance",
 			value: { tag: "Text", value: "Flour-dusted apron, warm smile." },
 			setAtTick: 1n,
@@ -73,7 +73,7 @@ const db = snapshotDbFromFixture({
 			conditionDefinitionId: "test/condition/weary",
 			appliedAtTick: 1n,
 			expiresAtTick: undefined,
-			stackCount: 1n,
+			stackCount: 1,
 			bundleId: "test",
 			sourceId: "test/source",
 		},

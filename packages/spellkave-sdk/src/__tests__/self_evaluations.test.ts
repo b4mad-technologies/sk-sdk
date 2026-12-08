@@ -1,18 +1,19 @@
+import { Identity } from "spacetimedb";
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { asEntityRef } from "../core/ids";
 import {
 	readSelfEvaluationById,
 	readSelfRecentEvaluations,
 } from "../core/readers/self_evaluations";
 
-function evalRow(overrides: Record<string, unknown>) {
+function evalRow(overrides: FixtureRow<"evaluation_provenance">): FixtureRow<"evaluation_provenance"> {
 	return {
 		provenanceId: "eval:1",
 		kind: { tag: "Affordance" },
 		status: { tag: "Succeeded" },
 		subjectId: "1",
-		actingIdentity: "0",
+		actingIdentity: new Identity(0n),
 		ownerBodyEntityId: 1n,
 		visibility: { tag: "Hidden" },
 		selectedTemplateIds: [],
@@ -38,14 +39,14 @@ const fixture = {
 			status: { tag: "Succeeded" },
 			createdAtTick: 20n,
 			selectedTemplateIds: ["core/attack_template"],
-			stochasticDraws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14 }],
+			stochasticDraws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 14n }],
 		}),
 		evalRow({
 			provenanceId: "eval:failure",
 			status: { tag: "Failed" },
 			createdAtTick: 21n,
 			selectedTemplateIds: ["core/attack_template"],
-			stochasticDraws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 3 }],
+			stochasticDraws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 3n }],
 		}),
 		evalRow({
 			provenanceId: "eval:no-draws",
@@ -64,7 +65,7 @@ const fixture = {
 			status: { tag: "Succeeded" },
 			createdAtTick: 24n,
 			selectedTemplateIds: ["core/attack_template", "resolution_result:false"],
-			stochasticDraws: [{ sourceId: "dsl_node:attack", drawIndex: 0, value: 5 }],
+			stochasticDraws: [{ sourceId: "dsl_node:attack", drawIndex: 0, value: 5n }],
 		}),
 		evalRow({
 			provenanceId: "eval:failed-gate",
@@ -77,7 +78,7 @@ const fixture = {
 	],
 };
 
-const db = snapshotDbFromFixture(fixture);
+const db = snapshotDbFromRows(fixture);
 
 describe("readSelfRecentEvaluations", () => {
 	it("returns the connected actor's own evaluations with resolved die faces", () => {
@@ -131,7 +132,7 @@ describe("readSelfRecentEvaluations", () => {
 				evalRow({ provenanceId: `eval:${i}`, createdAtTick: BigInt(i) }),
 			),
 		};
-		const cappedDb = snapshotDbFromFixture(rowsFixture);
+		const cappedDb = snapshotDbFromRows(rowsFixture);
 		const result = readSelfRecentEvaluations(cappedDb, asEntityRef("1"));
 		expect(result).toHaveLength(50);
 		// Most-recent-first: tick 59 down through tick 10 (60 rows, ticks 0..59, top 50 kept).

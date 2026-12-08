@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readActorSnapshot } from "../core/readers/actor_snapshot";
 import { readEntityContainment } from "../core/readers/entity_containment";
 
 /** Regression for #1897/#1898: remote rows are absent from caller views. */
 describe("remote actor authority boundary", () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		actor_spatial_location: [],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],

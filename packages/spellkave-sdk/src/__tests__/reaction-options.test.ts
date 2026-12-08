@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readReactionOptionsForActor } from "../core/readers/reaction_options";
 
 function db() {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -117,7 +117,7 @@ describe("readReactionOptionsForActor", () => {
 	});
 
 	it("uses the factored target disclosure for reaction faction classification", () => {
-		const snapshot = snapshotDbFromFixture({
+		const snapshot = snapshotDbFromRows({
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity: [

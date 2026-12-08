@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import { readAffordanceGroupMembership } from "../core/readers/affordance_group_membership";
 
-function attachmentRow(overrides: Record<string, unknown>) {
+function attachmentRow(overrides: FixtureRow<"public_metadata_attachment">): FixtureRow<"public_metadata_attachment"> {
 	return {
-		rowId: 1n,
+		key: "1",
 		targetKind: "affordance_template",
 		targetRef: "srd/attack/melee/affordance",
 		namespace: "ui.affordance_group",
@@ -19,7 +19,7 @@ function attachmentRow(overrides: Record<string, unknown>) {
 
 describe("readAffordanceGroupMembership", () => {
 	it("returns the group set for a matching affordance_template attachment", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({})],
@@ -29,12 +29,12 @@ describe("readAffordanceGroupMembership", () => {
 	});
 
 	it("ignores rows from an unrelated namespace or target_kind", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
-				attachmentRow({ rowId: 2n, namespace: "editorial.note" }),
-				attachmentRow({ rowId: 3n, targetKind: "resource_definition", targetRef: "srd/hp" }),
+				attachmentRow({ key: "2", namespace: "editorial.note" }),
+				attachmentRow({ key: "3", targetKind: "resource_definition", targetRef: "srd/hp" }),
 			],
 		});
 		const membership = readAffordanceGroupMembership(db);
@@ -42,12 +42,12 @@ describe("readAffordanceGroupMembership", () => {
 	});
 
 	it("unions multiple group attachments on the same template", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [
-				attachmentRow({ rowId: 1n, bundleId: "srd-cc", payloadJson: '{"group":"combat"}' }),
-				attachmentRow({ rowId: 2n, bundleId: "srd-cc-2", payloadJson: '{"group":"utility"}' }),
+				attachmentRow({ key: "1", bundleId: "srd-cc", payloadJson: '{"group":"combat"}' }),
+				attachmentRow({ key: "2", bundleId: "srd-cc-2", payloadJson: '{"group":"utility"}' }),
 			],
 		});
 		const membership = readAffordanceGroupMembership(db);
@@ -55,7 +55,7 @@ describe("readAffordanceGroupMembership", () => {
 	});
 
 	it("skips a row whose payload_json is not JSON", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ payloadJson: "{not json" })],
@@ -64,7 +64,7 @@ describe("readAffordanceGroupMembership", () => {
 	});
 
 	it("skips a row whose payload_json is missing group", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ payloadJson: "{}" })],
@@ -73,7 +73,7 @@ describe("readAffordanceGroupMembership", () => {
 	});
 
 	it("filters out non-public audience rows (ADR-0073 D-2/D-3, no audience-scoped subscription yet)", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			public_metadata_attachment: [attachmentRow({ audience: "author" })],

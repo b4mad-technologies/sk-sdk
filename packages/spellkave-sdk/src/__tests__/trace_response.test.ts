@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 import { readTraceResponse } from "../core/readers/trace_response";
 
 const action = "some/response";
 function fixture(audience = true) {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		action_definition_tag: [{ actionId: action, tag: "ui.response-slot=2" }],
 		prompt_occurrence: audience
 			? [
@@ -66,7 +66,7 @@ it("an answer without carry_occurrence stays neutral", () => {
 
 // K2: omitted causal history must not be repaired even from a singleton retained prompt.
 it("does not trust private raw occurrences when the visible audience view is empty", () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		action_definition_tag: [{ actionId: action, tag: "ui.response-slot=2" }],
 		prompt_occurrence: [
 			{
@@ -86,7 +86,7 @@ it("does not trust private raw occurrences when the visible audience view is emp
 
 // K2: authored static prompts share the causal identity path with trace-presented menus.
 it("resolves closed authored prompts by exact response identity, regardless of the response name", () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		action_definition_tag: [{ actionId: action, tag: "ui.response-slot=2" }],
 		prompt_occurrence: [
 			{

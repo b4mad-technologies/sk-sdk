@@ -3,30 +3,29 @@
 // `world_events_builder_attacker_name.test.ts`). Every mutable domain is a live
 // array: a test pushes rows between `diffAndAdvance()` calls to simulate a
 // world change landing in the subscription cache. Vocabulary is `test/…` only.
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "../testing";
 import type { SnapshotDb } from "../connection";
 import { createWorldEventBuilder } from "../world-events/builder";
 
 /** The builder's own actor. A numeric ref resolves to itself. */
 export const ACTOR_ID = "1";
 
-type Row = Record<string, unknown>;
-
 export interface DeltaFixture {
 	db: SnapshotDb;
-	sessionRows: Row[];
-	participantRows: Row[];
-	resourceDeltaRows: Row[];
-	conditionDeltaRows: Row[];
-	entityRows: Row[];
+	sessionRows: FixtureRow<"session">[];
+	participantRows: FixtureRow<"session_participant">[];
+	resourceDeltaRows: FixtureRow<"event_resource_delta">[];
+	conditionDeltaRows: FixtureRow<"event_condition_delta">[];
+	entityRows: FixtureRow<"entity">[];
 }
 
 export function deltaFixture(): DeltaFixture {
-	const sessionRows: Row[] = [];
-	const participantRows: Row[] = [];
-	const resourceDeltaRows: Row[] = [];
-	const conditionDeltaRows: Row[] = [];
-	const entityRows: Row[] = [];
-	const parts: Record<string, Row[]> = {
+	const sessionRows: FixtureRow<"session">[] = [];
+	const participantRows: FixtureRow<"session_participant">[] = [];
+	const resourceDeltaRows: FixtureRow<"event_resource_delta">[] = [];
+	const conditionDeltaRows: FixtureRow<"event_condition_delta">[] = [];
+	const entityRows: FixtureRow<"entity">[] = [];
+	const parts: RowFixtureTables = {
 		world_time: [{ tick: 1n }],
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -43,10 +42,7 @@ export function deltaFixture(): DeltaFixture {
 		trace: [],
 		entity: entityRows,
 	};
-	const db: SnapshotDb = {};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		db[accessor] = { iter: () => rows.values() };
-	}
+	const db = snapshotDbFromRows(parts);
 	return { db, sessionRows, participantRows, resourceDeltaRows, conditionDeltaRows, entityRows };
 }
 
@@ -61,44 +57,44 @@ export function primedBuilder(db: SnapshotDb) {
 }
 
 /** A hit-point delta on the actor's own body. `source` "" is ownerless. */
-export function ownHit(eventId: string, source: string, newValue: number): Row {
+export function ownHit(eventId: bigint, source: string, newValue: number): FixtureRow<"event_resource_delta"> {
 	return {
 		eventId,
 		entityId: 1n,
 		resourceId: "test/hp",
-		delta: -1,
-		newValue,
+		delta: -1n,
+		newValue: BigInt(newValue),
 		templateId: "test/strike/success",
 		sourceEntityRef: source,
 	};
 }
 
 /** A non-hit-point delta on the actor's own pool. */
-export function ownPoolDelta(eventId: string, source: string, delta = -1): Row {
+export function ownPoolDelta(eventId: bigint, source: string, delta = -1): FixtureRow<"event_resource_delta"> {
 	return {
 		eventId,
 		entityId: 1n,
 		resourceId: "test/focus",
-		delta,
-		newValue: 3,
+		delta: BigInt(delta),
+		newValue: 3n,
 		templateId: "test/focus/success",
 		sourceEntityRef: source,
 	};
 }
 
-export function ownXpGain(eventId: string, newValue: number): Row {
+export function ownXpGain(eventId: bigint, newValue: number): FixtureRow<"event_resource_delta"> {
 	return {
 		eventId,
 		entityId: 1n,
 		resourceId: "test/xp",
-		delta: 50,
-		newValue,
+		delta: 50n,
+		newValue: BigInt(newValue),
 		templateId: "test/award/success",
 		sourceEntityRef: "2",
 	};
 }
 
-export function ownCondition(eventId: string, conditionId: string, source = "2"): Row {
+export function ownCondition(eventId: bigint, conditionId: string, source = "2"): FixtureRow<"event_condition_delta"> {
 	return {
 		eventId,
 		entityId: 1n,

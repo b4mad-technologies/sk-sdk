@@ -1,23 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { SnapshotDb } from "../connection";
+import { snapshotDbFromRows, type FixtureRow } from "../testing";
 import {
 	readSpatialNodeStateBool,
 	resolveEffectiveSpatialEnvironmentStates,
 } from "../core/readers/spatial_environment_state";
 
-interface FakeRow {
-	[k: string]: unknown;
-}
-
-function table(rows: FakeRow[]): { iter: () => Iterable<FakeRow> } {
-	return { iter: () => rows };
-}
-
-function makeDb(rows: FakeRow[]): SnapshotDb {
-	return {
-		spatial_environment_state: table(rows),
-	};
+function makeDb(rows: FixtureRow<"spatial_environment_state">[]): SnapshotDb {
+	return snapshotDbFromRows({ spatial_environment_state: rows });
 }
 
 describe("spatial_environment_state reader", () => {
@@ -74,7 +65,7 @@ describe("spatial_environment_state reader", () => {
 });
 
 describe("effective environment state precedence", () => {
-	const row = (bundleId: string, updatedTick: bigint, stateRowId: bigint) => ({
+	const row = (bundleId: string, updatedTick: bigint, stateRowId: bigint): FixtureRow<"spatial_environment_state"> => ({
 		bundleId,
 		updatedTick,
 		stateRowId,

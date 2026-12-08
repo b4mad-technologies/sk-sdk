@@ -97,6 +97,16 @@ test("fixture constructor table keys fail, including the nonexistent visible_aff
 	assert.equal(check('makeDb({visible_affordance: []});', "packages/example/src/__tests__/example.test.ts").length, 1);
 });
 
+test("typed row fixture constructors count and check public table keys", () => {
+	rejects('snapshotDbFromRows({ retired_view: [] });', "retired_view");
+	rejects('snapshotDbFromRows({ raw_entity_tag: [] });', "raw_entity_tag");
+	const scan = scanSources(new Map([["packages/example/src/__tests__/fixture.test.ts",
+		'const rows = { entity_location: [] }; snapshotDbFromRows(rows);',
+	]]), schema);
+	assert.equal(scan.findings.length, 0);
+	assert.equal(scan.counts.fixtureConstructors, 1);
+});
+
 test("optional exceptions cannot exempt a subscription or a catalog", () => {
 	const file = "packages/spellkave-session/src/authoring/live-author-target.ts";
 	assert.equal(check('liveTableRowsOptional(db, "containment_policy_definition");', file).length, 0);

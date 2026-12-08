@@ -1,13 +1,15 @@
 // Deterministic unit coverage for the read-first SDK API surface (3.3).
 // All tests feed pre-shaped fake `SnapshotDb` rows — no live SpacetimeDB
-// node required. Snake/camel access is exercised by interleaving the two
-// shapes across rows.
+// node required. Ordinary fixtures use binding row types; explicitly marked
+// legacy cases retain compatibility decoding coverage.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { type SnapshotDb, snapshotDbFromFixture } from "../connection";
+import type { SnapshotDb } from "../connection";
+import { snapshotDbFromFixture, type SnapshotFixtureTables } from "../replay";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { setLogSink } from "../core/log";
 import { buildEntityFactionMap } from "../core/readers/_helpers";
@@ -40,11 +42,16 @@ import { readRecentTraces, readTracesAt } from "../core/readers/traces";
 import { readRecentEvents } from "../core/readers/world_events";
 import { readWorldStatus } from "../core/readers/world_status";
 
-interface FakeRow {
-	[k: string]: unknown;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
-function makeDb(parts: Record<string, FakeRow[]>): SnapshotDb {
+// Shared defaults for explicit legacy decoder cases; ordinary rows use makeDb above.
+function legacyDb(parts: SnapshotFixtureTables): SnapshotDb {
 	return snapshotDbFromFixture({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -496,7 +503,7 @@ describe("readManipulationContext", () => {
 				// so its `presentation` stays undefined.
 				public_metadata_attachment: [
 					{
-						rowId: 1n,
+						key: "1",
 						targetKind: "prompt_definition",
 						targetRef: "dm/creation/class",
 						namespace: "dialogue.prompt",
@@ -550,11 +557,12 @@ describe("readManipulationContext", () => {
 	});
 });
 
+// legacy or malformed shape on purpose: string senseVisibility.
 describe("readSenseContext", () => {
 	it("joins place, visible niche, capability and authored query without evaluating a predicate", () => {
 		expect(
 			readSenseContext(
-				makeDb({
+				legacyDb({
 					actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
 					spatial_niche_attachment: [{ nicheId: "place:inn/bar", placeNodeId: "inn/bar" }],
 					capability: [{ entityId: 7n, capabilityId: "demo/observe" }],
@@ -605,7 +613,7 @@ describe("readSenseContext", () => {
 	it("publishes a capability-free unbound query without inventing a place offer", () => {
 		expect(
 			readSenseContext(
-				makeDb({
+				legacyDb({
 					actor_spatial_location: [{ entityId: 7n, placeNodeId: "inn/bar" }],
 					affordance_template: [
 						{
@@ -632,12 +640,12 @@ describe("readSenseContext", () => {
 
 // A `object_state` row holding an int pool, in the live tagged-DSL shape
 // (`value: { tag: "Int", value }`) so the reader's value parsing is exercised.
-function ostate(_rowId: bigint, targetId: bigint, stateId: string, value: number): FakeRow {
+function ostate(_rowId: bigint, targetId: bigint, stateId: string, value: number): FixtureRow<"object_state"> {
 	return {
 		// ADR-0146 storage key `[target_kind, target_id, state_id]`.
 		key: JSON.stringify(["entity", String(targetId), stateId]),
 		targetKind: "entity",
-		targetId,
+		targetId: String(targetId),
 		stateId,
 		value: { tag: "Int", value: BigInt(value) },
 		sourceTemplateId: "t",
@@ -648,7 +656,7 @@ function ostate(_rowId: bigint, targetId: bigint, stateId: string, value: number
 }
 
 // A `resource_definition` row (an int pool by default).
-function rdef(resourceDefinitionId: string, displayName: string): FakeRow {
+function rdef(resourceDefinitionId: string, displayName: string): FixtureRow<"resource_definition"> {
 	return {
 		resourceDefinitionId,
 		bundleId: "phandelver",
@@ -686,6 +694,7 @@ describe("readWorldStatus", () => {
 	});
 });
 
+// legacy or malformed shape on purpose: ActorMoved/tick event kinds, number ticks and option-summary wrapper.
 describe("readRecentEvents", () => {
 	// `readRecentEvents` decodes whatever row it is given — it has no notion of
 	// server-side view admission. These `Tick`/`tick`-tagged rows are decode
@@ -694,7 +703,7 @@ describe("readRecentEvents", () => {
 	// writes a `Tick` row into `world_event`, but a replayed capture
 	// recorded before that change still can, so the decoder must keep handling
 	// the shape.
-	const db = makeDb({
+	const db = legacyDb({
 		world_event: [
 			{ id: 1n, tick: 10, kind: { tag: "Tick" }, summary: "a" },
 			{ id: 2n, tick: 12, kind: "ActorMoved", summary: undefined },
@@ -722,7 +731,7 @@ describe("readRecentEvents", () => {
 
 	it("decodes generated option summary shape", () => {
 		const out = readRecentEvents(
-			makeDb({
+			legacyDb({
 				world_event: [
 					{ id: 1n, tick: 10, kind: { tag: "tick" }, summary: { some: "World tick 10" } },
 				],
@@ -842,9 +851,10 @@ describe("action-economy event readers", () => {
 	});
 });
 
+// legacy or malformed shape on purpose: ActorMoved header and number ticks.
 describe("readActorBodySwapEvents", () => {
 	it("joins body-swap detail rows to world_event headers", () => {
-		const db = makeDb({
+		const db = legacyDb({
 			world_event: [
 				// Unmatched header (no swap detail row) — proves the join filters
 				// rather than decodes; `ActorMoved` stands in for "any other kind",
@@ -878,8 +888,9 @@ describe("readActorBodySwapEvents", () => {
 	});
 });
 
+// legacy or malformed shape on purpose: string target kinds and numeric target IDs.
 describe("readActorSnapshot", () => {
-	const db = makeDb({
+	const db = legacyDb({
 		actor_spatial_location: [
 			{ entityId: 42n, placeNodeId: "tavern" },
 			{ entityId: 43n, placeNodeId: undefined },
@@ -965,7 +976,7 @@ describe("readActorSnapshot", () => {
 	it("enumerates the actor's own state pools, enriched with display_name + tags (#1229)", () => {
 		// Mirrors the seeded Phandelver hero: an int hp pool and a `quest`-tagged
 		// escort-stage pool. The player must read both WITHOUT knowing the ids.
-		const heroDb = makeDb({
+		const heroDb = legacyDb({
 			actor_spatial_location: [{ entityId: 257n, placeNodeId: "gate" }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity: [
@@ -981,7 +992,7 @@ describe("readActorSnapshot", () => {
 			],
 			resource_definition_tag: [
 				{
-					rowId: 1n,
+					key: "1",
 					resourceDefinitionId: "phandelver/escort_stage",
 					tag: "quest",
 					bundleId: "phandelver",
@@ -1036,7 +1047,7 @@ describe("readActorConditions (sk-0m4.2 location-independent)", () => {
 			target_condition: [
 				{
 					rowId: 1n,
-					targetKind: "entity",
+					targetKind: { tag: "Entity" },
 					targetId: 10n,
 					conditionDefinitionId: "srd/condition/dead",
 					sourceId: "actor_ref:entity:10",
@@ -1080,7 +1091,7 @@ describe("readActorStates (#1229 enumerate-own-state)", () => {
 		],
 		resource_definition_tag: [
 			{
-				rowId: 1n,
+				key: "1",
 				resourceDefinitionId: "phandelver/escort_stage",
 				tag: "quest",
 				bundleId: "phandelver",
@@ -1252,13 +1263,13 @@ describe("readLocationSnapshot", () => {
 			],
 			place_edge_affordance: [
 				{
-					rowId: 1n,
+					key: "1",
 					edgeKey: "chasm/ledge->far_ledge",
 					affordanceTemplateId: "srd/affordance/fly",
 					modeId: "fly",
 				},
 				{
-					rowId: 2n,
+					key: "2",
 					edgeKey: "chasm/ledge->far_ledge",
 					affordanceTemplateId: "srd/affordance/swim",
 					modeId: "swim",
@@ -1302,7 +1313,7 @@ describe("readLocationSnapshot", () => {
 	});
 
 	it("replays a plain fixture through the package fixture adapter", () => {
-		const fixtureDb = snapshotDbFromFixture({
+		const fixtureDb = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			place_graph_definition: [
@@ -1343,7 +1354,6 @@ describe("readLocationSnapshot", () => {
 					edgeId: 101n,
 					fromNodeId: "triboar_trail/neverwinter_gate",
 					toNodeId: "triboar_trail/high_road_south",
-					direction: "south",
 				},
 			],
 		});
@@ -1361,7 +1371,7 @@ describe("readLocationSnapshot", () => {
 	});
 
 	it("derives east and southeast directions with larger pos_y to the south", () => {
-		const fixtureDb = snapshotDbFromFixture({
+		const fixtureDb = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			place_graph_definition: [
@@ -1496,7 +1506,7 @@ describe("bundle inspection readers", () => {
 		],
 		entity_equipment_slot: [
 			{
-				rowId: 1n,
+				key: "1",
 				entityId: 20n,
 				slotId: "srd/main_hand",
 				equippedEntityId: 21n,
@@ -1590,7 +1600,7 @@ describe("readTracesAt", () => {
 				inscribedAt: 20n,
 				expiresAt: 40n,
 				inscribedBy: "scout",
-				visibility: "public",
+				visibility: { tag: "Public" },
 				bundleId: "core",
 			},
 			{
@@ -1602,7 +1612,7 @@ describe("readTracesAt", () => {
 				inscribedAt: 10n,
 				expiresAt: undefined,
 				inscribedBy: "",
-				visibility: "public",
+				visibility: { tag: "Public" },
 				bundleId: "core",
 			},
 			{
@@ -1613,7 +1623,7 @@ describe("readTracesAt", () => {
 				payloadJson: "{}",
 				inscribedAt: 30n,
 				inscribedBy: "scout",
-				visibility: "public",
+				visibility: { tag: "Public" },
 				bundleId: "core",
 			},
 		],
@@ -1672,7 +1682,7 @@ describe("readRecentTraces", () => {
 				inscribedAt: 20n,
 				expiresAt: 40n,
 				inscribedBy: "scout",
-				visibility: "public",
+				visibility: { tag: "Public" },
 				bundleId: "core",
 			},
 			{
@@ -1684,7 +1694,7 @@ describe("readRecentTraces", () => {
 				inscribedAt: 10n,
 				expiresAt: undefined,
 				inscribedBy: "",
-				visibility: "public",
+				visibility: { tag: "Public" },
 				bundleId: "core",
 			},
 			{
@@ -1698,7 +1708,7 @@ describe("readRecentTraces", () => {
 				payloadJson: `{"text":"a word with you"}`,
 				inscribedAt: 30n,
 				inscribedBy: "scout",
-				visibility: "public",
+				visibility: { tag: "Public" },
 				bundleId: "core",
 			},
 		],
@@ -1721,8 +1731,9 @@ describe("readRecentTraces", () => {
 	});
 });
 
+// legacy or malformed shape on purpose: plain string DSL value.
 describe("entity-id reference resolution (shared resolveEntityId, #504 finding #1)", () => {
-	const db = makeDb({
+	const db = legacyDb({
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [
 			{ manifestKey: "core:core/player", bundleId: "core", entityId: 1n },
@@ -1752,9 +1763,9 @@ describe("entity-id reference resolution (shared resolveEntityId, #504 finding #
 		],
 		object_state: [
 			{
-				rowId: 1n,
+				key: "1",
 				targetKind: "entity",
-				targetId: 1n,
+				targetId: "1",
 				stateId: "x/flag",
 				value: "set",
 				sourceTemplateId: "t",
@@ -1870,9 +1881,10 @@ describe("readActiveSessionForActor", () => {
 	});
 });
 
+// legacy or malformed shape on purpose: Layer2 event without payload.
 describe("readCombatSessionView", () => {
 	function combatDb(currentActor: string) {
-		return makeDb({
+		return legacyDb({
 			session: [
 				{ sessionId: 7n, sessionDefId: "srd/session/combat", lifecycle: "active", currentActor },
 			],
@@ -1906,16 +1918,16 @@ describe("readCombatSessionView", () => {
 			],
 			object_state: [
 				{
-					rowId: 1n,
+					key: "1",
 					targetKind: "entity",
-					targetId: 11n,
+					targetId: "11",
 					stateId: "srd/hp",
 					value: { tag: "Int", value: 118n },
 				},
 				{
-					rowId: 2n,
+					key: "2",
 					targetKind: "entity",
-					targetId: 22n,
+					targetId: "22",
 					stateId: "srd/hp",
 					value: { tag: "Int", value: 0n },
 				},
@@ -1972,13 +1984,13 @@ describe("readCombatSessionView", () => {
 			],
 			place_edge_affordance: [
 				{
-					rowId: 1n,
+					key: "1",
 					edgeKey: "session_grid_7/edge/c_0_0-c_1_0",
 					affordanceTemplateId: "core/affordance/traverse_open_portal",
 					bindingsJson: '{"movement_cost_cells":"2","movement_label":"Rough ground"}',
 				},
 				{
-					rowId: 2n,
+					key: "2",
 					edgeKey: "session_grid_7/edge/c_0_0-c_0_1",
 					affordanceTemplateId: "core/affordance/traverse_open_portal",
 					bindingsJson: '{"blocked":"true","movement_label":"Blocked brush"}',
@@ -2034,7 +2046,7 @@ describe("readCombatSessionView", () => {
 	});
 
 	it("disambiguates duplicate combatant names", () => {
-		const db = makeDb({
+		const db = legacyDb({
 			session: [
 				{
 					sessionId: 7n,

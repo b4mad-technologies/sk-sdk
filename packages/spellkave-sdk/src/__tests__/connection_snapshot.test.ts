@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 // Cover the live-binding adapter shape inside `snapshot()` directly,
 // not via injected mock readers further upstream. The verifier (2026-05-02)
 // flagged that the actor / edge readers were never tested against the
@@ -41,10 +42,9 @@ interface FakeRow {
 	[k: string]: unknown;
 }
 
-function fakeHandle(rows: FakeRow[]): {
-	iter(): Iterable<FakeRow>;
-} {
-	return { iter: () => rows };
+// The live-binding adapter takes individual handles; their rows still use the shared builder.
+function fakeHandle<K extends keyof RowFixtureTables>(table: K, rows: FixtureRow<K>[]) {
+	return snapshotDbFromRows({ [table]: rows })[table]!;
 }
 
 describe("snapshotFromDb live-binding adapter", () => {
@@ -141,7 +141,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 
 	it("derives actor existence + current node from camelCase actor_spatial_location rows", () => {
 		const snap = snapshotFromDb({
-			actorSpatialLocation: fakeHandle([
+			actorSpatialLocation: fakeHandle("actor_spatial_location", [
 				// shape mirrors `@spellkave/bindings`: `actor_spatial_location_table.ts`
 				{ entityId: 1n, placeNodeId: "tavern", updatedAtTick: 7n },
 				{ entityId: 2n, placeNodeId: "study", updatedAtTick: 7n },
@@ -154,12 +154,12 @@ describe("snapshotFromDb live-binding adapter", () => {
 
 	it("keeps broad visibility separate from server-attested direct control", () => {
 		const snap = snapshotFromDb({
-			actorSpatialLocation: fakeHandle([
+			actorSpatialLocation: fakeHandle("actor_spatial_location", [
 				{ entityId: 1n, placeNodeId: "near" },
 				{ entityId: 2n, placeNodeId: "near" },
 				{ entityId: 3n, placeNodeId: "extent" },
 			]),
-			directlyControlledActorSpatialLocation: fakeHandle([{ entityId: 1n, placeNodeId: "near" }]),
+			directlyControlledActorSpatialLocation: fakeHandle("directly_controlled_actor_spatial_location", [{ entityId: 1n, placeNodeId: "near" }]),
 		});
 
 		expect(resolveActor("2", snap.actors).body_entity_id).toBe("2");
@@ -174,14 +174,14 @@ describe("snapshotFromDb live-binding adapter", () => {
 		// The adapter must coerce so the widget, the tool, and the reducer all
 		// see the same value form.
 		const snap = snapshotFromDb({
-			placeEdge: fakeHandle([
+			placeEdge: fakeHandle("place_edge", [
 				{
 					edgeId: 42n,
 					fromNodeId: "tavern",
 					toNodeId: "square",
 				},
 			]),
-			placeNode: fakeHandle([{ nodeId: "square" }, { nodeId: "tavern" }]),
+			placeNode: fakeHandle("place_node", [{ nodeId: "square" }, { nodeId: "tavern" }]),
 		});
 		const adjacent = listAdjacentMoves(
 			{ body_entity_id: asEntityId("scout-01"), current_node_id: "tavern" },
@@ -200,11 +200,12 @@ describe("snapshotFromDb live-binding adapter", () => {
 		});
 	});
 
+	// legacy or malformed shape on purpose: removed bidirectional flag must be ignored.
 	it("skips edges that are not outgoing from the actor's node (no bidirectional shortcut)", () => {
 		// The schema has no `bidirectional` column on place_edge; the adapter
 		// must not invent one.
 		const snap = snapshotFromDb({
-			placeEdge: fakeHandle([
+			placeEdge: snapshotDbFromFixture({ ["place_edge"]: [
 				// only the `bidirectional` field would matter if we still honored it
 				{
 					edgeId: 1n,
@@ -212,8 +213,8 @@ describe("snapshotFromDb live-binding adapter", () => {
 					toNodeId: "tavern",
 					bidirectional: true,
 				},
-			]),
-			placeNode: fakeHandle([{ nodeId: "tavern" }, { nodeId: "square" }]),
+			] })["place_edge"],
+			placeNode: fakeHandle("place_node", [{ nodeId: "tavern" }, { nodeId: "square" }]),
 		});
 		const adjacent = listAdjacentMoves(
 			{ body_entity_id: asEntityId("scout-01"), current_node_id: "tavern" },
@@ -229,15 +230,16 @@ describe("snapshotFromDb live-binding adapter", () => {
 		expect(Array.from(snap.movement.nodes())).toEqual([]);
 	});
 
+	// legacy or malformed shape on purpose: null node id is decoded as unplaced.
 	it("treats null/empty place_node_id as undefined (actor exists but unplaced)", () => {
 		// Boundary: an actor row may exist with a null current node — the adapter
 		// must surface `current_node_id: undefined` (not the string "null"), so
 		// resolveActor still considers the actor present.
 		const snap = snapshotFromDb({
-			actorSpatialLocation: fakeHandle([
+			actorSpatialLocation: snapshotDbFromFixture({ ["actor_spatial_location"]: [
 				{ entityId: 1n, placeNodeId: null },
 				{ entityId: 2n, placeNodeId: "" },
-			]),
+			] })["actor_spatial_location"],
 		});
 		const locations = Array.from(snap.actors.locations());
 		expect(locations).toEqual([
@@ -247,6 +249,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 	});
 });
 
+// legacy or malformed shape on purpose: arbitrary event tags and option-summary wrapper.
 describe("snapshot capture frames", () => {
 	it("captures selected binding-backed tables into a replayable checkpoint", () => {
 		const db = snapshotDbFromFixture({

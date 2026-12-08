@@ -316,7 +316,7 @@ export function scanSources(texts: ReadonlyMap<string, string>, schema: SchemaSn
 				}
 			}
 			// Fixture constructors take a map of table names, not manifest row kinds.
-			if (ts.isCallExpression(node) && /^(?:makeDb|snapshotDbFromFixture)$/.test(key(node.expression) ?? "")) {
+			if (ts.isCallExpression(node) && /^(?:makeDb|snapshotDbFromFixture|snapshotDbFromRows)$/.test(key(node.expression) ?? "")) {
 				const arg = node.arguments[0] && dereference(node.arguments[0], new Set());
 				if (arg && ts.isObjectLiteralExpression(arg)) {
 					count(node, "fixtureConstructors");

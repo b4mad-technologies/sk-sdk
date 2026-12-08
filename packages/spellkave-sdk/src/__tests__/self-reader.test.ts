@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import { asEntityRef } from "../core/ids";
 import { readSelfConditions, readSelfStates, readSelfSummary } from "../core/readers/self";
 
-const conditions = [4, 1, 5, 0, 3, 2].map((index) => ({
+const conditions = [4, 1, 5, 0, 3, 2].map((index): FixtureRow<"target_condition"> => ({
 	rowId: BigInt(index + 1),
-	targetKind: "entity",
+	targetKind: { tag: "Entity" },
 	targetId: 1n,
 	conditionDefinitionId: `condition/${index}`,
 	sourceId: `source/${index}`,
@@ -41,14 +41,14 @@ const fixture = {
 	entity_tag: [],
 	entity_definition_tag: [
 		{
-			rowId: 1n,
+			key: "1",
 			entityDefId: "srd/hero",
 			tag: "srd.species.human",
 			bundleId: "test",
 			source: "test",
 		},
 		{
-			rowId: 2n,
+			key: "2",
 			entityDefId: "srd/hero",
 			tag: "srd.class.fighter",
 			bundleId: "test",
@@ -56,7 +56,7 @@ const fixture = {
 		},
 		{
 			// A different entity's own definition tag — must never leak into actor "1"'s listing.
-			rowId: 3n,
+			key: "3",
 			entityDefId: "srd/companion",
 			tag: "srd.species.elf",
 			bundleId: "test",
@@ -65,7 +65,7 @@ const fixture = {
 	],
 	owned_object_state: [
 		{
-			rowId: 1n,
+			key: "1",
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/hp",
@@ -73,7 +73,7 @@ const fixture = {
 			setAtTick: 1n,
 		},
 		{
-			rowId: 2n,
+			key: "2",
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "story/objective",
@@ -81,7 +81,7 @@ const fixture = {
 			setAtTick: 2n,
 		},
 		{
-			rowId: 3n,
+			key: "3",
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/appearance",
@@ -89,7 +89,7 @@ const fixture = {
 			setAtTick: 3n,
 		},
 		{
-			rowId: 4n,
+			key: "4",
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/backstory",
@@ -112,7 +112,7 @@ const fixture = {
 	// (tested below), unrelated to self-summary bucket membership.
 	public_metadata_attachment: [
 		{
-			rowId: 1n,
+			key: "1",
 			targetKind: "resource_definition",
 			targetRef: "srd/hp",
 			namespace: "ui.self_summary",
@@ -123,7 +123,7 @@ const fixture = {
 			setAtTick: 0n,
 		},
 		{
-			rowId: 2n,
+			key: "2",
 			targetKind: "resource_definition",
 			targetRef: "story/objective",
 			namespace: "ui.self_summary",
@@ -134,9 +134,9 @@ const fixture = {
 			setAtTick: 0n,
 		},
 	],
-};
+} satisfies RowFixtureTables;
 
-const db = snapshotDbFromFixture(fixture);
+const db = snapshotDbFromRows(fixture);
 
 describe("self reader projections", () => {
 	it("returns compact vitals and quest bucket envelopes, author-driven via ui.self_summary metadata", () => {
@@ -164,7 +164,7 @@ describe("self reader projections", () => {
 	});
 
 	it("sorts condition rows stably across cache permutations", () => {
-		const reversedDb = snapshotDbFromFixture({
+		const reversedDb = snapshotDbFromRows({
 			...fixture,
 			target_condition: [...conditions].reverse(),
 		});

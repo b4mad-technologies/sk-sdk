@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exitDirection, type MapPosition } from "../core/place_frame";
 import { geographicDisplacement } from "../core/place_frame_geo";
 import { readLocationSnapshot } from "../core/readers/location_snapshot";
-import { snapshotDbFromFixture } from "../connection";
+import { snapshotDbFromRows } from "../testing";
 
 // Server direction.rs vector; exact decimal strings preserve the u64 cells.
 const westCell = 0x8a1f8894c68ffffn.toString();
@@ -50,7 +50,7 @@ describe("geographic exit directions (server geographic_index.rs)", () => {
 	});
 
 	it("uses H3 by default in location snapshots and preserves the zero-datum fallback", () => {
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			place_graph_definition: [westCell, eastCell, "0"].map((cell) => ({
