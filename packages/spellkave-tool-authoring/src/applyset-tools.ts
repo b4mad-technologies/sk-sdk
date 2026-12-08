@@ -135,7 +135,7 @@ function readText(filesystem: FilesystemPort, tool: string, path: string): strin
 	}
 }
 
-/** Read a root and its includes (in the order the Rust core names them). */
+/* Read a root and its includes (in the order the Rust core names them). */
 /**
  * World epoch 3 validates that a binding's role resolves (MF-VAL-369). A
  * portable source carries no dependency folders, so a role that only the
