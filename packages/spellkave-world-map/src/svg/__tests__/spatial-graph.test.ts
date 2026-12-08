@@ -387,6 +387,9 @@ describe("spatial-graph pure view", () => {
 				originCellRes10Hex: null,
 				bearing: 0,
 				anchorNodeId: "demo/graph/a",
+				originEastM: 0,
+				originNorthM: 0,
+				placementNodeId: "",
 			},
 		]);
 	});

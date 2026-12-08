@@ -1,5 +1,4 @@
 // Reader: location snapshot (place_node + place_edge + actor_spatial_location).
-// Mechanical split from readers.ts; no new functionality.
 
 import type {
 	ActorSpatialLocationRow,
@@ -13,6 +12,14 @@ import {
 	registerReaderManifest,
 	type SnapshotDb,
 } from "../../reader-manifest";
+import {
+	type CompassLabel,
+	createPlaceFrames,
+	exitDirection,
+	type FrameGraph,
+	type FrameNode,
+	type PlaceFrames,
+} from "../place_frame";
 import { asString, buildEntityFactionMap, buildEntityNameMap, rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<
@@ -51,7 +58,15 @@ export interface EdgeAffordanceBinding {
 export interface LocationOutgoingEdge {
 	edge_id: string;
 	to_node_id: string;
-	direction: string | null;
+	/**
+	 * Compass label of the exit in the oriented map frame, as the world labels
+	 * the departure (world epoch 3): the source graph's authored side bearing
+	 * for `from_anchor_side` when registered, else the bearing between the two
+	 * resolved positions on one map. Larger `pos_y` is further south on an
+	 * unrotated graph. `null` for coincident points, different substrates or
+	 * datums, or rows the caller cannot see.
+	 */
+	direction: CompassLabel | null;
 	/**
 	 * Affordance templates paired with this edge (`place_edge_affordance`),
 	 * i.e. what an actor would have to satisfy to traverse it (#1987), each
@@ -127,25 +142,40 @@ export interface LocationSnapshot {
 	actor_details: LocationActorEntry[];
 }
 
-const COMPASS = [
-	"east",
-	"northeast",
-	"north",
-	"northwest",
-	"west",
-	"southwest",
-	"south",
-	"southeast",
-] as const;
-
-function metricDirection(fromX: number, fromY: number, toX: number, toY: number): string {
-	const dx = toX - fromX;
-	const dy = toY - fromY;
-	const deg = Math.atan2(dy, dx) * (180 / Math.PI);
-	const normalised = deg < 0 ? deg + 360 : deg;
-	const sector = Math.floor((normalised + 22.5) / 45) % 8;
-	// biome-ignore lint/style/noNonNullAssertion: pre-existing debt from #1368 biome onboarding, tracked in #1455
-	return COMPASS[sector]!; // sector is always 0–7 via % 8
+function placeFrames(
+	db: SnapshotDb,
+	graphs: readonly PlaceGraphDefinitionRow[],
+	nodes: readonly PlaceNodeRow[],
+): PlaceFrames {
+	const frameGraphs: FrameGraph[] = graphs.map((g) => ({
+		place_graph_id: g.placeGraphId,
+		parent_graph_id: g.parentGraphId,
+		anchor_node_id: g.anchorNodeId,
+		substrate_id: g.substrateId,
+		bearing: g.bearing,
+		metres_per_unit: g.metresPerUnit,
+		origin_cell_res10: asString(g.originCellRes10),
+		origin_east_m: g.originEastM,
+		origin_north_m: g.originNorthM,
+		placement_node_id: g.placementNodeId,
+		anchor_side_bearings: (g.anchorSideBearings ?? []).map((entry) => ({
+			side: entry.side,
+			bearing_deg: entry.bearingDeg,
+		})),
+	}));
+	const frameNodes: FrameNode[] = nodes.map((n) => ({
+		node_id: n.nodeId,
+		place_graph_id: n.placeGraphId,
+		pos_x: n.posX,
+		pos_y: n.posY,
+		pos_present: n.posPresent,
+	}));
+	const edges = rows<PlaceEdgeRow>(db, "place_edge").map((e) => ({
+		edge_key: e.edgeKey,
+		from_node_id: e.fromNodeId,
+		to_node_id: e.toNodeId,
+	}));
+	return createPlaceFrames(frameGraphs, frameNodes, edges);
 }
 
 /**
@@ -157,9 +187,10 @@ export function readLocationSnapshot(db: SnapshotDb, nodeId: string): LocationSn
 	const node = nodeMap.get(nodeId);
 	if (!node) return null;
 
-	const graphRow = rows<PlaceGraphDefinitionRow>(db, "place_graph_definition").find(
-		(g) => g.placeGraphId === node.placeGraphId,
-	);
+	const graphRows = rows<PlaceGraphDefinitionRow>(db, "place_graph_definition");
+	const graphRow = graphRows.find((g) => g.placeGraphId === node.placeGraphId);
+	const frames = placeFrames(db, graphRows, allNodes);
+	const here = frames.mapPosition(nodeId);
 
 	// `place_edge_affordance` keys by the AUTHORED `edge_key`, not the runtime
 	// `edge_id`, so the join goes through `place_edge`'s own `edge_key` column.
@@ -178,11 +209,14 @@ export function readLocationSnapshot(db: SnapshotDb, nodeId: string): LocationSn
 	const outgoing_edges = rows<PlaceEdgeRow>(db, "place_edge")
 		.filter((r) => r.fromNodeId === nodeId)
 		.map((r): LocationOutgoingEdge => {
-			const toNode = nodeMap.get(r.toNodeId);
 			const direction =
-				node.posPresent && toNode?.posPresent
-					? metricDirection(node.posX, node.posY, toNode.posX, toNode.posY)
-					: null;
+				here === null
+					? null
+					: exitDirection(
+							here,
+							frames.mapPosition(r.toNodeId),
+							frames.sideBearing(node.placeGraphId, r.fromAnchorSide),
+						);
 			return {
 				edge_id: asString(r.edgeId),
 				to_node_id: r.toNodeId,

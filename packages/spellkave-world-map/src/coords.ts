@@ -8,13 +8,17 @@
  * - **Sheet frame**: authored pos_x/pos_y; +x east, +y south (image rows).
  * - **Local frame** (ADR-0029): +x east, +y north. Flip: ly = anchor_y − pos_y.
  * - **Bearing**: clockwise degrees from north (projectLocalPosition).
- * - **H3 origin**: root graph anchor sits on cellToLatLng(origin_cell_res10).
- * - **Nest link**: portal edge parent↔child; child nest coincides with parent nest.
- * - **Indoor children included** — the earlier H3 layout deliberately omitted
- *   indoor graphs; this generalisation is the product math (ADR-0123 D-1 case 3).
+ * - **Map frames** (world epoch 3): node placement follows
+ *   `@spellkave/sdk/place-frame`, the port of the world module's frames —
+ *   graph offsets, placement nodes, the portal with the smallest edge key and
+ *   rotations accumulated up the chain.
+ * - **H3 origin**: a root graph's anchor sits on cellToLatLng(origin_cell_res10)
+ *   plus its metre offset.
+ * - **Indoor children included** (ADR-0123 D-1 case 3).
  * - **No fake plane**: orphan roots without an origin cell are unplaced (D-1.5).
  */
 
+import { createPlaceFrames } from "@spellkave/sdk/place-frame";
 import { cellToLatLng, isValidCell, latLngToCell } from "h3-js";
 
 import type { UnplacedGraph } from "./model.ts";
@@ -191,44 +195,6 @@ export interface ProjectWorldOpts {
 	diagnostics?: string[];
 }
 
-type NestLink = { parentNodeId: string; childNodeId: string };
-
-function findNestLink(
-	parentGraphId: string,
-	childGraphId: string,
-	nodes: readonly NodeRow[],
-	edges: readonly EdgeRow[],
-	childAnchorId: string,
-): NestLink | null {
-	const parentNodes = new Set(
-		nodes.filter((n) => n.place_graph_id === parentGraphId).map((n) => n.node_id),
-	);
-	const childNodes = new Set(
-		nodes.filter((n) => n.place_graph_id === childGraphId).map((n) => n.node_id),
-	);
-	for (const e of edges) {
-		if (parentNodes.has(e.from_node_id) && childNodes.has(e.to_node_id)) {
-			return { parentNodeId: e.from_node_id, childNodeId: e.to_node_id };
-		}
-		if (parentNodes.has(e.to_node_id) && childNodes.has(e.from_node_id)) {
-			return { parentNodeId: e.to_node_id, childNodeId: e.from_node_id };
-		}
-	}
-	if (childAnchorId && childNodes.has(childAnchorId)) {
-		const parentList = [...parentNodes];
-		if (parentList.length > 0) {
-			return { parentNodeId: parentList[0]!, childNodeId: childAnchorId };
-		}
-	}
-	if (childAnchorId && parentNodes.has(childAnchorId)) {
-		const childList = [...childNodes];
-		if (childList.length > 0) {
-			return { parentNodeId: childAnchorId, childNodeId: childList[0]! };
-		}
-	}
-	return null;
-}
-
 /**
  * Place every placeable node in WGS84 via ADR-0123 D-1.
  * Accepts plain row bags (`readPlaceTopology` / TOML) without knowing origin.
@@ -256,7 +222,18 @@ export function projectWorld(
 	);
 	const edges = rows.place_edges;
 
-	const placement = placeWorld(graphs, nodes, edges);
+	// Frames resolve over every row: a dropped node can still be the portal
+	// or placement node that positions a drawn graph. Dropped rows are only
+	// left out of the drawing.
+	const placement = placeWorld(rows.place_graphs, rows.place_nodes, edges);
+	const drawnNodes = new Set(nodes.map((n) => n.node_id));
+	const drawnGraphs = new Set(graphs.map((g) => g.place_graph_id));
+	for (const id of [...placement.placed.keys()]) {
+		if (!drawnNodes.has(id)) placement.placed.delete(id);
+	}
+	placement.unplacedGraphs = placement.unplacedGraphs.filter((u) =>
+		drawnGraphs.has(u.place_graph_id),
+	);
 	const positions = new Map<string, { lat: number; lon: number }>();
 	for (const [id, p] of placement.placed) {
 		positions.set(id, { lat: p.lat, lon: p.lon });
@@ -271,9 +248,18 @@ export function projectWorld(
 	};
 }
 
+/** Decimal string of an H3 cell value, or "0" when it is not a valid cell. */
+function cellDecimal(value: unknown): string {
+	const hex = cellRes10ToHex(value);
+	return hex === null ? "0" : BigInt(`0x${hex}`).toString(10);
+}
+
 /**
  * Internal placer over already-normalized typed rows.
- * Unlike shared tool runtime h3-layout (outdoor-only draw), this includes indoor children.
+ * Follows the world's oriented map frames (`@spellkave/sdk/place-frame`,
+ * world epoch 3): graph offsets, explicit placement nodes, the portal with the
+ * smallest edge key, and rotations accumulated up the chain. Every root with a
+ * geographic datum is drawn on the equirectangular plane of the first one.
  */
 export function placeWorld(
 	graphs: readonly GraphRow[],
@@ -288,15 +274,18 @@ export function placeWorld(
 	const nodeById = new Map(nodes.map((n) => [n.node_id, n]));
 	const placed = new Map<string, PlacedNode>();
 	const unplacedGraphs: UnplacedGraph[] = [];
+	const unplaced = (place_graph_id: string, reason: string) => {
+		if (!unplacedGraphs.some((u) => u.place_graph_id === place_graph_id))
+			unplacedGraphs.push({ place_graph_id, reason });
+	};
 
-	const roots = graphs.filter((g) => (g.parent_graph_id ?? "").trim() === "");
+	const isRoot = (g: GraphRow) =>
+		(g.parent_graph_id ?? "").trim() === "" && (g.placement_node_id ?? "").trim() === "";
+	const roots = graphs.filter(isRoot);
 	const placeableRoots = roots.filter((g) => cellRes10ToHex(g.origin_cell_res10) !== null);
 	for (const g of roots) {
 		if (cellRes10ToHex(g.origin_cell_res10) === null && !g.is_ephemeral_instance) {
-			unplacedGraphs.push({
-				place_graph_id: g.place_graph_id,
-				reason: "root graph without origin_cell_res10 (ADR-0123 D-1.5)",
-			});
+			unplaced(g.place_graph_id, "root graph without origin_cell_res10 (ADR-0123 D-1.5)");
 		}
 	}
 	if (placeableRoots.length === 0) {
@@ -309,13 +298,35 @@ export function placeWorld(
 	const originHex = cellRes10ToHex(root.origin_cell_res10)!;
 	const [lat0, lng0] = cellToLatLng(originHex);
 	const origin = { lat: lat0, lon: lng0, hex: originHex };
+	const cosLat0 = Math.cos((lat0 * Math.PI) / 180);
+	const datumOffset = (hex: string): WorldOffset => {
+		const [lat, lng] = cellToLatLng(hex);
+		return {
+			east_m: (lng - lng0) * METRES_PER_DEG_LAT * cosLat0,
+			north_m: (lat - lat0) * METRES_PER_DEG_LAT,
+		};
+	};
 
-	const worldById = new Map<string, WorldOffset>();
-	const bearingByGraph = new Map<string, number>();
+	const frames = createPlaceFrames(
+		graphs.map((g) => ({
+			place_graph_id: g.place_graph_id,
+			parent_graph_id: (g.parent_graph_id ?? "").trim(),
+			anchor_node_id: g.anchor_node_id,
+			substrate_id: g.substrate_id,
+			bearing: g.bearing ?? 0,
+			metres_per_unit: g.metres_per_unit,
+			origin_cell_res10: cellDecimal(g.origin_cell_res10),
+			origin_east_m: g.origin_east_m ?? 0,
+			origin_north_m: g.origin_north_m ?? 0,
+			placement_node_id: (g.placement_node_id ?? "").trim(),
+			anchor_side_bearings: g.anchor_side_bearings ?? [],
+		})),
+		nodes,
+		edges,
+	);
 
 	const commitNode = (n: NodeRow, off: WorldOffset, composedBearing: number): void => {
 		const { lat, lon } = worldOffsetToLatLng(off, lat0, lng0);
-		worldById.set(n.node_id, off);
 		placed.set(n.node_id, {
 			node: n,
 			east_m: off.east_m,
@@ -326,133 +337,49 @@ export function placeWorld(
 		});
 	};
 
-	const placeGraphMetric = (
-		graphId: string,
-		anchorSheet: { x: number; y: number },
-		baseWorld: WorldOffset,
-		composedBearing: number,
-	): void => {
-		const meta = gmeta.get(graphId);
-		const params: ProjectionParams = {
-			bearing_deg: meta?.bearing ?? 0,
-			scale: meta?.metres_per_unit && meta.metres_per_unit > 0 ? meta.metres_per_unit : 1,
-		};
-		bearingByGraph.set(graphId, composedBearing);
-		for (const n of nodes.filter((nn) => nn.place_graph_id === graphId)) {
-			if (!n.pos_present) {
-				// D-1.4: non-metric outdoor with cell → centroid.
-				const c = cellCentroidLatLng(n.cell_res10);
-				if (c) {
-					const east = (c.lon - lng0) * METRES_PER_DEG_LAT * Math.cos((lat0 * Math.PI) / 180);
-					const north = (c.lat - lat0) * METRES_PER_DEG_LAT;
-					commitNode(n, { east_m: east, north_m: north }, composedBearing);
-				}
-				continue;
+	for (const n of nodes) {
+		if (!gmeta.has(n.place_graph_id)) continue;
+		if (!n.pos_present) {
+			// D-1.4: non-metric outdoor with cell → centroid.
+			const c = cellCentroidLatLng(n.cell_res10);
+			if (c) {
+				commitNode(
+					n,
+					{
+						east_m: (c.lon - lng0) * METRES_PER_DEG_LAT * cosLat0,
+						north_m: (c.lat - lat0) * METRES_PER_DEG_LAT,
+					},
+					0,
+				);
 			}
-			const { lx, ly } = sheetToLocal(n.pos_x, n.pos_y, anchorSheet.x, anchorSheet.y);
-			const rel = projectLocalPosition(params, lx, ly);
-			commitNode(n, composeProjection(baseWorld, rel), composedBearing + (meta?.bearing ?? 0));
+			continue;
 		}
-	};
-
-	const rootAnchor = nodeById.get(root.anchor_node_id);
-	const rax = rootAnchor?.pos_x ?? 0;
-	const ray = rootAnchor?.pos_y ?? 0;
-	placeGraphMetric(root.place_graph_id, { x: rax, y: ray }, { east_m: 0, north_m: 0 }, 0);
-
-	for (const other of placeableRoots) {
-		if (other.place_graph_id === root.place_graph_id) continue;
-		const hex = cellRes10ToHex(other.origin_cell_res10)!;
-		const [olat, olng] = cellToLatLng(hex);
-		const east = (olng - lng0) * METRES_PER_DEG_LAT * Math.cos((lat0 * Math.PI) / 180);
-		const north = (olat - lat0) * METRES_PER_DEG_LAT;
-		const a = nodeById.get(other.anchor_node_id);
-		placeGraphMetric(
-			other.place_graph_id,
-			{ x: a?.pos_x ?? 0, y: a?.pos_y ?? 0 },
-			{ east_m: east, north_m: north },
-			0,
-		);
+		const position = frames.mapPosition(n.node_id);
+		if (position === null) {
+			unplaced(n.place_graph_id, "graph placement does not resolve to a root map");
+			continue;
+		}
+		const datum = cellRes10ToHex(gmeta.get(position.root_graph_id)?.origin_cell_res10);
+		if (datum === null) {
+			if (position.root_graph_id !== n.place_graph_id)
+				unplaced(n.place_graph_id, `ancestor unplaced (${position.root_graph_id})`);
+			continue;
+		}
+		commitNode(n, composeProjection(datumOffset(datum), position.offset), position.bearing_deg);
 	}
 
-	// BFS nested children (indoor + outdoor + tactical) via nest links.
-	const placedGraphs = new Set<string>(placeableRoots.map((g) => g.place_graph_id));
-	let grew = true;
-	while (grew) {
-		grew = false;
-		for (const child of graphs) {
-			if (placedGraphs.has(child.place_graph_id)) continue;
-			const parentId = (child.parent_graph_id ?? "").trim();
-			if (!parentId || !placedGraphs.has(parentId)) continue;
-			const nest = findNestLink(parentId, child.place_graph_id, nodes, edges, child.anchor_node_id);
-			if (nest === null) {
-				unplacedGraphs.push({
-					place_graph_id: child.place_graph_id,
-					reason: `nested graph has no nest-link portal to parent '${parentId}'`,
-				});
-				placedGraphs.add(child.place_graph_id);
-				continue;
-			}
-			const parentWorld = worldById.get(nest.parentNodeId);
-			const childNest = nodeById.get(nest.childNodeId);
-			if (!parentWorld || !childNest) continue;
-			const parentBearing = bearingByGraph.get(parentId) ?? 0;
-
-			// Tactical grids or child graphs whose anchor is a node in the parent graph
-			const parentNodes = new Set(
-				nodes.filter((n) => n.place_graph_id === parentId).map((n) => n.node_id),
-			);
-			if (child.anchor_node_id && parentNodes.has(child.anchor_node_id)) {
-				const parentAnchor = nodeById.get(child.anchor_node_id);
-				const childGraphNodes = nodes.filter(
-					(n) => n.place_graph_id === child.place_graph_id && n.pos_present,
-				);
-				let centerX = 0;
-				let centerY = 0;
-				if (childGraphNodes.length > 0) {
-					const minX = Math.min(...childGraphNodes.map((n) => n.pos_x));
-					const maxX = Math.max(...childGraphNodes.map((n) => n.pos_x));
-					const minY = Math.min(...childGraphNodes.map((n) => n.pos_y));
-					const maxY = Math.max(...childGraphNodes.map((n) => n.pos_y));
-					centerX = (minX + maxX) / 2;
-					centerY = (minY + maxY) / 2;
-				}
-				placeGraphMetric(
-					child.place_graph_id,
-					{ x: centerX, y: centerY },
-					parentWorld,
-					parentBearing,
-				);
-				if (parentAnchor?.pose_elevation_present) {
-					for (const n of childGraphNodes) {
-						if (!n.pose_elevation_present || n.pose_elevation === 0) {
-							n.pose_elevation = parentAnchor.pose_elevation;
-							n.pose_elevation_present = true;
-						}
-					}
-				}
-			} else {
-				placeGraphMetric(
-					child.place_graph_id,
-					{ x: childNest.pos_x, y: childNest.pos_y },
-					parentWorld,
-					parentBearing,
-				);
-			}
-			placedGraphs.add(child.place_graph_id);
-			grew = true;
-		}
-	}
-
+	// A graph attached at a node of another graph (placement or anchor there)
+	// takes that node's elevation where its own nodes author none.
 	for (const g of graphs) {
-		if (placedGraphs.has(g.place_graph_id)) continue;
-		if (unplacedGraphs.some((u) => u.place_graph_id === g.place_graph_id)) continue;
-		const parentId = (g.parent_graph_id ?? "").trim();
-		if (parentId && unplacedGraphs.some((u) => u.place_graph_id === parentId)) {
-			unplacedGraphs.push({
-				place_graph_id: g.place_graph_id,
-				reason: `ancestor unplaced (${parentId})`,
-			});
+		const hostId = (g.placement_node_id ?? "").trim() || g.anchor_node_id;
+		const host = nodeById.get(hostId);
+		if (!host || host.place_graph_id === g.place_graph_id || !host.pose_elevation_present) continue;
+		for (const n of nodes) {
+			if (n.place_graph_id !== g.place_graph_id || !n.pos_present) continue;
+			if (!n.pose_elevation_present || n.pose_elevation === 0) {
+				n.pose_elevation = host.pose_elevation;
+				n.pose_elevation_present = true;
+			}
 		}
 	}
 

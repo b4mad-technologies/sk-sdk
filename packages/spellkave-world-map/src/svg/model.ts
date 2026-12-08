@@ -89,6 +89,9 @@ export function buildSpatialGraphModel(
 			bearing: number;
 			anchorNodeId: string | null;
 			isEphemeralInstance: boolean;
+			originEastM: number;
+			originNorthM: number;
+			placementNodeId: string;
 		}
 	>();
 	for (const row of graphRows) {
@@ -105,6 +108,9 @@ export function buildSpatialGraphModel(
 			bearing: bearing ?? 0,
 			anchorNodeId: stringValue(row, "anchor_node_id"),
 			isEphemeralInstance: isEphemeralInstanceGraph(row, id),
+			originEastM: numberValue(row, "origin_east_m") ?? 0,
+			originNorthM: numberValue(row, "origin_north_m") ?? 0,
+			placementNodeId: stringValue(row, "placement_node_id") ?? "",
 		});
 	}
 
@@ -389,7 +395,14 @@ export function buildSpatialGraphModel(
 			// Outdoor world: keep edges touching any outdoor node (indoor portal stubs).
 			if (!nodeIds.has(from) && !nodeIds.has(to)) return [];
 		}
-		return [{ from, to, graphId: stringValue(row, "place_graph_id") ?? "" }];
+		return [
+			{
+				from,
+				to,
+				graphId: stringValue(row, "place_graph_id") ?? "",
+				edgeKey: stringValue(row, "edge_key") ?? `${from}->${to}`,
+			},
+		];
 	});
 
 	const actorByPlace = new Map<string, number>();
@@ -412,6 +425,9 @@ export function buildSpatialGraphModel(
 			originCellRes10Hex: meta?.originCellRes10Hex ?? null,
 			bearing: meta?.bearing ?? 0,
 			anchorNodeId: meta?.anchorNodeId ?? null,
+			originEastM: meta?.originEastM ?? 0,
+			originNorthM: meta?.originNorthM ?? 0,
+			placementNodeId: meta?.placementNodeId ?? "",
 		};
 	});
 	// Include outdoor root meta even if filter dropped its nodes (need origin for h3_world).
@@ -427,6 +443,9 @@ export function buildSpatialGraphModel(
 			originCellRes10Hex: meta.originCellRes10Hex,
 			bearing: meta.bearing,
 			anchorNodeId: meta.anchorNodeId,
+			originEastM: meta.originEastM,
+			originNorthM: meta.originNorthM,
+			placementNodeId: meta.placementNodeId,
 		});
 	}
 

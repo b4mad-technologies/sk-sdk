@@ -39,6 +39,10 @@
 			"types": "./src/world-events/builder.ts",
 			"default": "./src/world-events/builder.ts"
 		},
+		"./place-frame": {
+			"types": "./src/core/place_frame.ts",
+			"default": "./src/core/place_frame.ts"
+		},
 		"./environment-state": {
 			"types": "./src/core/effective_environment_state.ts",
 			"default": "./src/core/effective_environment_state.ts"

@@ -1309,6 +1309,21 @@ describe("readLocationSnapshot", () => {
 		const fixtureDb = snapshotDbFromFixture({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			place_graph_definition: [
+				{
+					placeGraphId: "triboar_trail",
+					parentGraphId: "",
+					anchorNodeId: "",
+					substrateId: "outdoor",
+					bearing: 0,
+					metresPerUnit: 1,
+					originCellRes10: 0n,
+					originEastM: 0,
+					originNorthM: 0,
+					placementNodeId: "",
+					anchorSideBearings: undefined,
+				},
+			],
 			place_node: [
 				{
 					nodeId: "triboar_trail/neverwinter_gate",
@@ -1323,7 +1338,7 @@ describe("readLocationSnapshot", () => {
 					placeGraphId: "triboar_trail",
 					posPresent: true,
 					posX: 0,
-					posY: -10,
+					posY: 10,
 					poseElevationPresent: false,
 				},
 			],
@@ -1349,10 +1364,25 @@ describe("readLocationSnapshot", () => {
 		});
 	});
 
-	it("derives east and southeast metric directions from authored node positions", () => {
+	it("derives east and southeast directions with larger pos_y to the south", () => {
 		const fixtureDb = snapshotDbFromFixture({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			place_graph_definition: [
+				{
+					placeGraphId: "triboar_trail",
+					parentGraphId: "",
+					anchorNodeId: "",
+					substrateId: "outdoor",
+					bearing: 0,
+					metresPerUnit: 1,
+					originCellRes10: 0n,
+					originEastM: 0,
+					originNorthM: 0,
+					placementNodeId: "",
+					anchorSideBearings: undefined,
+				},
+			],
 			place_node: [
 				{
 					nodeId: "triboar_trail/neverwinter_gate",
@@ -1375,7 +1405,7 @@ describe("readLocationSnapshot", () => {
 					placeGraphId: "triboar_trail",
 					posPresent: true,
 					posX: 10,
-					posY: -10,
+					posY: 10,
 					poseElevationPresent: false,
 				},
 			],

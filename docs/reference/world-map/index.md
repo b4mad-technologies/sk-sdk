@@ -320,6 +320,16 @@ interface GraphRow {
     bundle_id: string;
     blueprint_id: string;
     is_ephemeral_instance: boolean;
+    /** Offset in metres of the graph's anchor from its placement (world epoch 3). */
+    origin_east_m: number;
+    origin_north_m: number;
+    /** External node the graph is placed at; "" = portal or parent origin. */
+    placement_node_id: string;
+    /** Authored clockwise wall-side bearings, keyed by side name. */
+    anchor_side_bearings: {
+        side: string;
+        bearing_deg: number;
+    }[];
 }
 ```
 
@@ -1123,7 +1133,10 @@ function parsePoiMetadata(payloadJson: string): PoiMetadataPayload | null;
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
 Internal placer over already-normalized typed rows.
-Unlike shared tool runtime h3-layout (outdoor-only draw), this includes indoor children.
+Follows the world's oriented map frames (`@spellkave/sdk/place-frame`,
+world epoch 3): graph offsets, explicit placement nodes, the portal with the
+smallest edge key, and rotations accumulated up the chain. Every root with a
+geographic datum is drawn on the equirectangular plane of the first one.
 
 ```ts
 function placeWorld(graphs: readonly GraphRow[], nodes: readonly NodeRow[], edges: readonly EdgeRow[]): {
