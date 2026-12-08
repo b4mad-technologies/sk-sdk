@@ -143,7 +143,7 @@ async function* journey() {
 		expect(
 			await observedRows(
 				publisher,
-				`SELECT role FROM actor_identity WHERE actor_id = ${actor(personBody)}`,
+				`SELECT role FROM raw_actor_identity WHERE actor_id = ${actor(personBody)}`,
 			),
 		).toHaveLength(2);
 		await tool(person!, personBody, "spellkave_withdraw_control", { identity: dm!.identity! });

@@ -6,9 +6,9 @@ import { header, rows } from "./environment-ownership-fixture";
 import { applyManifestDelta, applyManifestSource, connectTestWorld } from "./live";
 
 const FIXTURE = /^(act41|act41b|close41|consumer41|mcp_close41|land41|multiseat)_[0-9a-f]{32}$/;
-const MAPPINGS = "SELECT manifest_key, bundle_id, entity_id FROM manifest_authored_entity";
+const MAPPINGS = "SELECT manifest_key, bundle_id, entity_id FROM raw_manifest_authored_entity";
 const BINDINGS =
-	"SELECT binding_id, bundle_id, presence_entity_id, subject, role_id, extent_kind_ref, extent_ref FROM role_binding";
+	"SELECT binding_id, bundle_id, presence_entity_id, subject, role_id, extent_kind_ref, extent_ref FROM raw_role_binding";
 
 /** Register each random bundle as it is created; run only after every test/CLI observation. */
 export function actAsFixtureCleanup(label: string) {

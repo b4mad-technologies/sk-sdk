@@ -27,7 +27,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const GRIMOIRE_REPOSITORY = "b4mad-technologies/sk-grimoire";
-const GRIMOIRE_COMMIT = "7c157a7978b1a568e03e5470285259390dee5574";
+const GRIMOIRE_COMMIT = "e08fdff232ec74a9907967ca3bd636d33b6f514b";
 const PAGES = ["dsl-grammar.md", "manifest-format.md"];
 
 const SCRIPT_PATH = "scripts/sync-grimoire-reference-docs.mjs";

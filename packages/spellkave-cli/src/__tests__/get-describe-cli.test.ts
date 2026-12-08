@@ -380,7 +380,11 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		return { iter: () => rows };
 	}
 	function snap(parts: Record<string, Record<string, unknown>[]>): OwnerSnapshot {
-		const out: OwnerSnapshot = {};
+		const out: OwnerSnapshot = Object.fromEntries([
+			"entity", "actor", "entity_description", "raw_actor_spatial_location", "raw_capability",
+			"raw_entity_equipment_slot", "raw_entity_containment", "raw_entity_tag",
+			"raw_object_state", "raw_entity_location",
+		].map((name) => [name, table([])]));
 		for (const [k, v] of Object.entries(parts)) out[k] = table(v);
 		return out;
 	}
@@ -390,7 +394,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{
 							manifestKey: "kavemouth:kavemouth/adventure/item/loft_chest_1",
 							bundleId: "kavemouth",
@@ -398,7 +402,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 						},
 					],
 					entity: [{ entityId: 10n, name: "Chest", kind: "item" }],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
 				}),
 			worldTick: () => 9n,
 			readsAsPublisher: true,
@@ -437,7 +441,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 			snapshot: () =>
 				snap({
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
-					operator_manifest_authored_entity: [
+					raw_manifest_authored_entity: [
 						{
 							manifestKey: "kavemouth:kavemouth/adventure/item/loft_chest_1",
 							bundleId: "kavemouth",
@@ -445,7 +449,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 						},
 					],
 					entity: [{ entityId: 10n, name: "Chest", kind: "item" }],
-					entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
+					raw_entity_location: [{ entityId: 10n, placeNodeId: "inn/loft" }],
 				}),
 			worldTick: () => 9n,
 			readsAsPublisher: true,

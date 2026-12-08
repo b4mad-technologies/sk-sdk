@@ -106,10 +106,9 @@ describe("scoped instance projection", () => {
 		const captured = fixture();
 		const scoped = createScopedInstanceRead({ read: async () => captured, close() {} });
 		const owner = createOwnerInstanceRead({
-			snapshot: () => ({
-				...captured.snapshot,
-				operator_manifest_authored_entity: captured.snapshot.manifest_authored_entity,
-			}),
+			snapshot: () => Object.fromEntries(Object.entries({ entity_description: { iter: () => [] }, ...captured.snapshot }).map(([name, handle]) => [
+				["entity", "actor", "entity_description"].includes(name) ? name : `raw_${name}`, handle,
+			])),
 			worldTick: () => 7n,
 			readsAsPublisher: true,
 		});

@@ -835,101 +835,50 @@ finite actions and their scoped bindings before play; the runtime selects
 admitted arguments and observes receipts. See
 [the draft-then-confirm pattern](patterns/draft-then-confirm-wizard.md).
 
-## Kernel-Derived Target-Home Facts (`core/grounded`, `core/owned`, `core/contained`)
+## Kernel-Derived Target Placement (`target.grounded`, `target.owned`, `target.contained`)
 
-*(added 2026-09-23, sk-jay0.1.23.36.22.4)* Every `Entity`/`Item` target
-carries a kernel-populated fact naming its HOME — where the target
-currently sits, relative to the acting actor. `PlaceNode`/`PlaceNodeSet`/
-`PlaceEdge`/`Location`/`World` targets carry no home fact at all
-(`observed_targets.rs:199-203` returns no niches for those `TargetRef`
-variants — there is nothing to be "grounded"/"owned"/"contained" relative
-to).
+Epoch 3 exposes placement through typed predicate terms. Use these terms in
+niche and affordance predicates; placement is not an authored niche or
+`object_state` key.
 
-**Read form: `target.has_niche(...)`, not `target.state(...) == true`.**
-Both forms compile — `has_niche` reads the target's niche id list
-(`Op::HasNiche`, a plain membership check with no missing-key error path);
-`state` reads the SAME single-home value out of a separate bool-fact
-bucket (`Op::ReadBool`, `target_home_bool_fact`) — but exactly ONE of the
-three home facts is ever populated per target (a grounded target carries
-no `core/contained` bool fact, and vice versa), and `Op::ReadBool` returns
-`Err(UnknownField)` — not `false` — when the field it names is absent
-(`crates/spellkave-dsl/src/eval.rs`). A predicate checking a single home
-against a target that turns out to have a DIFFERENT home therefore
-**errors closed** with `state()` (predicate_rejected, not "cleanly
-false") — and combining two homes with `||` makes this far worse: `Op::Or`
-propagates the first operand's error immediately (`crates/spellkave-dsl/
-src/eval.rs`'s `Op::Or` arm uses `?`, never catching a missing-field error
-to try the next operand), so `target.state("core/grounded") == true ||
-target.state("core/contained") == true` throws on whichever home is
-ABSENT before ever reaching the second disjunct — a contained target can
-never satisfy that predicate no matter what the second half says. Reaching
-this for real (`@spellkave/srd-cc`'s `srd/pickup`) rejected every
-contained-item dispatch with `predicate_rejected` until switched to
-`has_niche`. `has_niche` has no such trap — reads always find at most one
-of the three ids and simply return `false` for the other two:
-
+<!-- snippet: target-placement-predicate -->
 ```toml
-predicate_source = "target.has_niche(\"core/grounded\") || target.has_niche(\"core/contained\")"
+predicate_source = "target.grounded || target.contained"
 ```
 
-`TargetHome` (the world API) is a closed
-three-variant enum — exactly three home states, mutually exclusive per
-target:
+Exactly one term is true for a classified target:
 
-- **`core/grounded`** — the target sits on the ground: it has its own
-  `entity_location` row. Covers both entities (creatures, world objects) and
-  items lying loose on the floor.
-- **`core/owned`** — the target is directly carried by the acting actor:
-  equipped in one of the actor's equipment slots, or loosely contained with
-  `container_id` = the actor's own body.
-- **`core/contained`** — the target is an item whose DIRECT container is a
-  DIFFERENT entity that is itself grounded (has an `entity_location` row) and
-  is NOT a body (no actor currently inhabits it) — e.g. a potion sitting in a
-  chest on the floor. Disclosed as its own `Item` target fact, distinct from
-  the chest's own `core/grounded` `Entity` target fact.
+- **`target.grounded`** — true for every Entity target, including self and
+  entities selected by binding extent. For an Item target, it tests whether
+  the item itself is on the ground.
+- **`target.owned`** — the target item is equipped by the acting body or
+  loosely carried directly by that body. An item in a machine port of the
+  acting body is not Owned.
+- **`target.contained`** — the target item is loosely carried directly inside
+  a grounded non-body container, such as a chest on the floor. Container
+  open/closed/locked state is authored content and needs its own predicate.
 
-  Two consequences are deliberate, not oversights:
-  - **Any authored open/closed/locked state on the container is ignored by
-    this disclosure rule.** The kernel has no open/locked enum (by design —
-    see §7.2.1's `PickupTargetItem` row) and does not consult one here. A
-    world that wants "only from an open chest" gates it in an affordance
-    predicate or niche predicate reading the container's OWN authored
-    `object_state`/condition, layered on top of `core/contained`; it is
-    `@spellkave/srd-cc` content, tracked as a backlog item there, never a
-    kernel concern.
-  - **An unbound body counts as a non-body container.** `is_body` (via
-    `actor::actor_for_current_body`) is true only while some `actor` row's
-    `current_body` currently points at the entity. A corpse — a body no
-    actor inhabits anymore — is NOT a body by this test, so its loose
-    carriage becomes a `core/contained` disclosure like any other grounded
-    container's: a fallen creature's dropped-but-still-contained items are
-    takeable.
+Nested container contents are not Item targets. An item held by another
+actor's body or in a machine port is not disclosed through these item-home
+paths. PlaceNode, PlaceNodeSet, PlaceEdge, Location and World targets have no
+placement classification; a placement read without a classification raises
+an unknown-field error and the predicate fails closed.
 
-**Not disclosed at all** (no target fact, so no predicate can address it):
-an item in a machine port or other slotted containment, an item held by a
-DIFFERENT actor's body, and nested containment (an item in a bag that is
-itself inside a chest — the bag has no `entity_location` row of its own).
-`entity_containment`'s possession set is unaffected by any of this —
-these are independent, action-independent DISCLOSURE facts
-(`affordance_materialiser::observed_targets`), not a widening of what an
-actor's own inventory view returns (ADR-0120 postscript).
+Replace old `target.has_niche('core/grounded')`, `core/owned` and
+`core/contained` membership checks and their `target.state(...)` equivalents
+with the corresponding typed terms. Old positive membership reads miss and
+absent state reads fail closed; negation and composition can change those
+results. Reapply affected niches, templates and macro users together to
+recompile stored expressions. Do not author state or synthetic niches to
+recreate the retired facts. To expose a named niche to clients, define a
+bundle-owned niche whose predicate reads placement.
 
-These are kernel literals (the world API),
-not authored `object_state` or niche predicates — **do not author your own
-state under these ids.** Unlike `target.distance_to_actor_mm` (above), which is
-deliberately pushed into the act-path fact pool BEFORE per-entity
-`object_state` so it always wins a same-name collision
-(`r_manipulate/selection/spatial_facts.rs`'s documented ordering), the
-target-home facts share the Bool pool with place state. The act-path candidate
-context (`r_manipulate/selection/candidates.rs::manipulation_facts`) currently
-assembles place-state facts, then the kernel target-home fact, then explicit
-Actor/Target entity Bool facts from the shared entity-state collector.
-`Op::ReadBool` resolves by first match. Do not rely on same-name collisions
-between these carriers; author entity state under bundle-owned ids instead of
-`core/grounded`/`core/owned`/`core/contained`.
-`@spellkave/srd-cc`'s self-sufficiency exception names all three explicitly
-as referenceable without a `core` bundle dependency (they are substrate, not
-core-bundle content).
+The retired actor capability `core/owned` meant “the actor carries at least
+one item” and has no replacement. `target.owned` answers a different,
+target-specific question: “is this target carried by the acting body?”
+
+These disclosure facts do not widen the actor's inventory view. The reducer
+still revalidates the target and admission at act time.
 
 ## Conditions And Modifiers
 

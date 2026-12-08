@@ -41,7 +41,7 @@ export async function proveSceneCleanup(input: {
 	});
 	await applyManifestDelta(author, adjustment);
 	const beforeSpawn = await sql(
-		`SELECT entity_id FROM entity_location WHERE place_node_id = '${graph}/entry'`,
+		`SELECT entity_id FROM raw_entity_location WHERE place_node_id = '${graph}/entry'`,
 	);
 	const spawn = parseSchemaManifestToml(
 		authoredAdmissionProbeAct(
@@ -86,7 +86,7 @@ export async function proveSceneCleanup(input: {
 	)!;
 	expect(spawnRecord.status.tag, spawnRecord.failureDetail).toBe("Succeeded");
 	const afterSpawn = await sql(
-		`SELECT entity_id FROM entity_location WHERE place_node_id = '${graph}/entry'`,
+		`SELECT entity_id FROM raw_entity_location WHERE place_node_id = '${graph}/entry'`,
 	);
 	const runtime = afterSpawn.filter(([id]) => !beforeSpawn.some(([prior]) => prior === id));
 	expect(runtime).toHaveLength(1);
@@ -115,7 +115,7 @@ export async function proveSceneCleanup(input: {
 	}
 	await applyManifestDelta(owner, renderSchemaManifest(authored));
 	const occupants = await sql(
-		`SELECT entity_id FROM entity_location WHERE place_node_id = '${graph}/entry'`,
+		`SELECT entity_id FROM raw_entity_location WHERE place_node_id = '${graph}/entry'`,
 	);
 	expect(occupants.length).toBeGreaterThan(0);
 	const before = new Set(
@@ -147,11 +147,11 @@ export async function proveSceneCleanup(input: {
 	const survivors = [];
 	for (const [id] of occupants) {
 		expect(await sql(`SELECT entity_id FROM entity WHERE entity_id = ${id}`)).toHaveLength(1);
-		expect(await sql(`SELECT place_node_id FROM entity_location WHERE entity_id = ${id}`)).toEqual([
+		expect(await sql(`SELECT place_node_id FROM raw_entity_location WHERE entity_id = ${id}`)).toEqual([
 			[anchor],
 		]);
 		const spatialLocation = await sql(
-			`SELECT place_node_id FROM actor_spatial_location WHERE entity_id = ${id}`,
+			`SELECT place_node_id FROM raw_actor_spatial_location WHERE entity_id = ${id}`,
 		);
 		survivors.push({
 			entity_id: String(id),

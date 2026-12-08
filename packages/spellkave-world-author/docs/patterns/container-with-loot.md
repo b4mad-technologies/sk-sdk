@@ -18,7 +18,7 @@ adventure — reusing the SRD's own generic pickup verb instead.
   `packages/spellkave-srd-cc/src/chapters/playing-the-game/fragments/
   pickup.ts`) — authoring a second, adventure-local "search the chest" verb
   duplicates a capability the kernel already discloses generically.
-- The kernel derives a contained item's disclosure home (`core/contained`,
+- The kernel derives a contained item's disclosure home (`target.contained`,
   the world API) from the item's own
   `entity_containment` row — no niche, predicate, or action needs authoring
   on the container OR the item for this to work; the container only needs to
@@ -60,9 +60,9 @@ adventure — reusing the SRD's own generic pickup verb instead.
    into that actor's carriage — the way to hand a reward item to a hero at
    authoring time.
 3. NO verb to author. `srd/pickup`'s niche (`srd/item`, provider `entity`)
-   already admits a target tagged `srd.item` that is either `core/grounded`
-   or `core/contained`; a body with the `srd.creature` capability grant
-   already carries `srd/action/pickup`. Dispatching `srd/pickup` on the
+   already admits a target tagged `srd.item` that satisfies
+   `target.grounded || target.contained`; a body with the `srd.creature`
+   capability grant already carries `srd/action/pickup`. Dispatching `srd/pickup` on the
    contained item's own `item:<id>` target ref moves it into the actor's
    carriage and spends one of the actor's free object interactions
    (`srd/economy_channel/object_interaction`) — authored to cover exactly one
@@ -70,6 +70,13 @@ adventure — reusing the SRD's own generic pickup verb instead.
    sk-jay0.1.23.36.22.6 finding).
 
 ## TOML example
+
+The entity-provided pickup niche combines the item tag with typed placement:
+
+<!-- snippet: container-pickup-predicate -->
+```toml
+predicate_source = "target.has_niche('srd.item') && target.grounded || target.has_niche('srd.item') && target.contained"
+```
 
 Use the chest and item definitions from the ruleset targeted by your adventure. Include the authored place and the actor’s ordinary object-interaction capabilities to validate the complete workflow.
 
@@ -114,7 +121,7 @@ player does with the item once carried).
   candidate strands every other player body. Do not reintroduce it;
   `srd/pickup` needs no per-actor state at all.
 - Authoring a custom niche for "container contents" — the kernel already
-  derives `core/contained` from the `entity_containment` row itself; no
+  derives `target.contained` from the `entity_containment` row itself; no
   niche or predicate authoring closes any gap here.
 - Tagging the container's ENTITY DEFINITION instead of the placed instance
   when a niche or the website compendium needs a per-instance tag — use

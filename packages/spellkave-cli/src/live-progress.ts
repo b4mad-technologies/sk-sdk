@@ -2,7 +2,7 @@
 export type LiveAuthorStage =
 	| "connect"
 	| "initial_subscription"
-	| "owner_subscription"
+	| "publisher_sql"
 	| "manifest_subscription"
 	| "enqueue"
 	| "manifest_result";
