@@ -10,6 +10,12 @@ world authoring.
 - [MCP server](mcp/README.md) helps client developers integrate with the player gateway over Model Context Protocol.
 - [World authoring](authoring/README.md) helps authors and tool developers create, validate, and visualize world content.
 
+## Start here
+
+- [Open a world and attempt a move](sdk/get-started.md) uses an authenticated session binding.
+- [Concepts](concepts.md) explains world targets, credentials, seats, bodies and actions.
+- [World compatibility](sdk/versions.md) points to binding evidence and operator prerequisites.
+
 ## Reference (generated)
 
 - [SDK reference index](reference/index.md) lists the npm packages and their entry points.
