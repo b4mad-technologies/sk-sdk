@@ -3993,7 +3993,7 @@ export const bindActorToolDef = defineTool({
 	exampleParams: {
 		bundle: "aoe_blast",
 		entity_key: "aoe_blast/caster_1",
-		capabilities: [{ capability_id: "core/walk", source: "core" }],
+		capabilities: [{ capability_id: "aoe_blast/walk", source: "manifest" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof BIND_ACTOR_PARAMS>) => {
 		if (params.capabilities?.some((grant) => grant.capability_id.startsWith("frontier."))) {
@@ -4195,7 +4195,7 @@ export const equipItemToolDef = defineTool({
 		bundle: "aoe_blast",
 		actor_entity_key: "aoe_blast/caster_1",
 		item_entity_key: "aoe_blast/lever_1",
-		slot_id: "core/slot/main_hand",
+		slot_id: "aoe_blast/slot/main_hand",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof EQUIP_ITEM_PARAMS>) => {
 		const bundle = resolveBundle(context, params.bundle, EQUIP_ITEM_TOOL);
@@ -5790,7 +5790,7 @@ export const defineEntityTypeToolDef = defineTool({
 		id: "npc/goblin_scout",
 		display_name: "Goblin Scout",
 		tags: ["npc", "hostile"],
-		initial_capabilities: [{ capability: "core/walk" }],
+		initial_capabilities: [{ capability: "aoe_blast/walk" }],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ENTITY_TYPE_PARAMS>) => {
 		const bundle = resolveBundle(context, params.bundle, DEFINE_ENTITY_TYPE_TOOL);
@@ -5960,8 +5960,8 @@ export const defineRollTableToolDef = defineTool({
 		id: "loot/scout_drops",
 		result_kind: "int",
 		entries: [
-			{ result_ref: "1d4 gold", weight: 3 },
-			{ result_ref: "a bent dagger", weight: 1 },
+			{ result_ref: "4", weight: 3 },
+			{ result_ref: "1", weight: 1 },
 		],
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ROLL_TABLE_PARAMS>) => {
