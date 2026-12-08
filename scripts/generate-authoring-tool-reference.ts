@@ -69,6 +69,7 @@ import {
 } from "../packages/spellkave-tool-authoring/src/index.ts";
 import type { NodeToolCapabilities } from "../packages/spellkave-tool-contracts/src/runtime/index.ts";
 import { nodeToolCapability as canonicalNodeToolCapability } from "../packages/spellkave-tool-authoring/src/node/index.ts";
+import { assertNoFatalFindings } from "./lib/authoring-example-findings.ts";
 import { tidy, tocEntry, toolSection, type ToolExampleRender } from "./tool-reference-render";
 
 const OUTPUT_PATH = "packages/spellkave-world-author/docs/tool-reference.md";
@@ -147,28 +148,44 @@ async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>
 	for (const name of EXAMPLE_EXECUTION_ORDER) {
 		const def = byName.get(name) as ExampleRunnable | undefined;
 		if (def?.exampleParams === undefined) continue;
-		// sk-9ll.3: `spellkave_equip_item`'s own example ("aoe_blast/wand_1" into
-		// "core/slot/main_hand") needs an `equipment_slot_definitions` row that no
-		// EARLIER example in this dependency-safe order happens to author (no
-		// narrower verb than the generic write_rows escape hatch authors that row
-		// kind at all) — seed it here, silently (not its own rendered Example),
-		// exactly once, right before spellkave_equip_item's turn.
+		// Walking is authored vocabulary too; seed it before binding the actor.
+		if (name === BIND_ACTOR_TOOL) {
+			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable;
+			const seed = await writeRows.run(
+				context,
+				{
+					bundle: "aoe_blast",
+					kind: "capability_definitions",
+					rows: [{
+						capability_id: "aoe_blast/walk",
+						bundle_id: "aoe_blast",
+						actor_kind: "entity",
+						display_name: "Walk",
+						description: "Move on foot.",
+					}],
+				},
+				"doc-example-seed-walk",
+				{ node: canonicalNodeToolCapability },
+			);
+			assertNoFatalFindings("walking-capability setup", seed.details);
+		}
+		// Equipment slots are authored vocabulary in epoch 3. Keep the fixture
+		// in the example's own bundle and validate setup just like visible calls.
 		if (name === EQUIP_ITEM_TOOL) {
-			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable | undefined;
-			if (writeRows !== undefined) {
-				await writeRows.run(
-					context,
-					{
-						bundle: "core",
-						kind: "equipment_slot_definitions",
-						rows: [
-							{ slot_id: "core/slot/main_hand", bundle_id: "core", label: "Main Hand" },
-						],
-					},
-					"doc-example-seed-equipment-slot",
-					{ node: canonicalNodeToolCapability },
-				);
-			}
+			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable;
+			const seed = await writeRows.run(
+				context,
+				{
+					bundle: "aoe_blast",
+					kind: "equipment_slot_definitions",
+					rows: [
+						{ slot_id: "aoe_blast/slot/main_hand", bundle_id: "aoe_blast", label: "Main Hand" },
+					],
+				},
+				"doc-example-seed-equipment-slot",
+				{ node: canonicalNodeToolCapability },
+			);
+			assertNoFatalFindings("equipment-slot setup", seed.details);
 		}
 		const result = await def.run(
 			context,
@@ -176,6 +193,7 @@ async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>
 			`doc-example-${name}`,
 			{ node: canonicalNodeToolCapability },
 		);
+		assertNoFatalFindings(name, result.details);
 		// This generated page is itself part of the corpus digest. Snapshotting the
 		// current digest here would create a revision feedback loop. Preserve the
 		// executed result shape while explicitly marking this illustrative field.
