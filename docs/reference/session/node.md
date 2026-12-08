@@ -1478,12 +1478,7 @@ function isErrResponse(value: unknown): value is ErrResponse;
 
 ### `isManifestAlreadyApplied`
 
-[Source](../../../packages/spellkave-session/src/node/live-delta.ts)
-
-Pure error classifier kept beside the transport so tolerance is testable
-without a live node. SpacetimeDB's SenderError string carries the stable
-server code; the prose fallback covers wrapped errors that retain only the
-server message.
+[Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
 
 ```ts
 function isManifestAlreadyApplied(error: unknown): boolean;

@@ -185,6 +185,8 @@ describe("enqueueAndWaitManifestApply retry snapshot", () => {
 		expect(result).toEqual({
 			ok: false,
 			detail: "MF-APPLY-027: manifest commit failed during drain",
+			code: "MF-APPLY-027", retryable: false,
+			message: "manifest commit failed during drain",
 			outcome: {
 				applyId: "this-call",
 				digest: "",
@@ -234,6 +236,7 @@ describe("enqueueAndWaitManifestApply repeated seal", () => {
 		expect(result).toEqual({
 			ok: false,
 			detail: "MF-APPLY-027: authority revoked",
+			code: "MF-APPLY-027", retryable: false, message: "authority revoked",
 			outcome: {
 				applyId: "rejected",
 				ok: false,
@@ -553,5 +556,61 @@ describe("enqueueManifestApplyObserved", () => {
 		bus.fire("manifest_apply_digest");
 		await expect(ticket.result).resolves.toEqual({ ok: true, digest: "seal-missed-tag" });
 		expect(vi.getTimerCount()).toBe(0);
+	});
+});
+
+describe("manifest refusal metadata", () => {
+	it.each([false, true])("preserves retryable=%s when attempts are exhausted", async (retryable) => {
+		const cause = refusalError("MF-APPLY-013", { message: "busy", retryable });
+		let calls = 0;
+		const result = await enqueueAndWaitManifestApply({
+			digestHandle: handle([]),
+			outcomeHandle: handle([]),
+			retryInFlight: { attempts: 2, delayMs: 0 },
+			enqueue: async () => { calls++; throw cause; },
+		});
+		expect(calls).toBe(retryable ? 2 : 1);
+		expect(result).toEqual({
+			ok: false, code: "MF-APPLY-013", retryable,
+			message: "busy", detail: "MF-APPLY-013: busy", cause,
+		});
+	});
+	it("does not tolerate or retry a different code mentioned in prose or details", async () => {
+		const cause = refusalError("MF-APPLY-053", {
+			message: "MF-APPLY-012 already applied MF-APPLY-013",
+			retryable: true, details: { code: "MF-APPLY-012" },
+		});
+		let calls = 0;
+		const result = await enqueueAndWaitManifestApply({
+			digestHandle: handle([]), outcomeHandle: handle([]),
+			tolerateAlreadyApplied: true, retryInFlight: { attempts: 2, delayMs: 0 },
+			enqueue: async () => { calls++; throw cause; },
+		});
+		expect(calls).toBe(1);
+		expect(result).toMatchObject({ ok: false, code: "MF-APPLY-053", retryable: true });
+	});
+	it("settles an observed non-retryable collision without waiting for an update", async () => {
+		const ticket = enqueueManifestApplyObserved({
+			digestHandle: handle([]), outcomeHandle: handle([]),
+			onUpdate: () => { throw new Error("must not subscribe"); },
+			enqueue: async () => { throw refusalError("MF-APPLY-013"); },
+		});
+		await expect(ticket.done).rejects.toMatchObject({ code: "MF-APPLY-013", retryable: false });
+		await expect(ticket.result).resolves.toMatchObject({ ok: false, code: "MF-APPLY-013", retryable: false });
+	});
+	it.each([false, true])("tolerates the actual outcome code with observed=%s", async (observed) => {
+		const outcomes: Record<string, unknown>[] = [];
+		const args = {
+			digestHandle: handle([]), outcomeHandle: handle(outcomes),
+			tolerateAlreadyApplied: true,
+			onUpdate: () => () => {},
+			enqueue: async () => {
+				outcomes.push({ applyId: "repeat", code: "MF-APPLY-012", message: "unchanged" });
+			},
+		};
+		const result = observed
+			? await enqueueManifestApplyObserved(args).result
+			: await enqueueAndWaitManifestApply(args);
+		expect(result).toEqual({ ok: true, alreadyApplied: true });
 	});
 });

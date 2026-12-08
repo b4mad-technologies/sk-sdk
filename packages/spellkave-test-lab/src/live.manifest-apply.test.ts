@@ -1,3 +1,4 @@
+import { refusalError } from "@spellkave/sdk/testing";
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -131,7 +132,7 @@ describe("test-lab manifest observation", () => {
 		const toml = "previously admitted";
 		const digest = createHash("sha256").update(toml).digest("hex");
 		const { world, db } = applyWorld(async () => {
-			throw new Error("MF-APPLY-012: manifest already applied");
+			throw refusalError("MF-APPLY-012");
 		});
 		db.manifestApplyDigest.insert({ manifestDigest: digest });
 		await expect(
@@ -219,23 +220,23 @@ describe("test-lab manifest observation", () => {
 // tolerateAlreadyApplied` should swallow it. This is the pure seam that
 // decision lives in — no live node needed to prove it.
 describe("isManifestAlreadyApplied", () => {
-	it("recognizes the MF-APPLY-012 code embedded in an Error message", () => {
+	it("recognizes the actual MF-APPLY-012 refusal code", () => {
 		expect(
-			isManifestAlreadyApplied(new Error(`rejected: MF-APPLY-012 manifest already applied`)),
+			isManifestAlreadyApplied(refusalError("MF-APPLY-012")),
 		).toBe(true);
 	});
 
-	it("recognizes the plain-text 'already applied' phrasing some transports surface", () => {
-		expect(isManifestAlreadyApplied(new Error("manifest already applied"))).toBe(true);
+	it("does not classify plain-text already applied phrasing", () => {
+		expect(isManifestAlreadyApplied(new Error("manifest already applied"))).toBe(false);
 	});
 
-	it("recognizes a non-Error thrown value (e.g. a raw string rejection)", () => {
-		expect(isManifestAlreadyApplied("MF-APPLY-012: already applied")).toBe(true);
+	it("does not classify a raw string rejection", () => {
+		expect(isManifestAlreadyApplied("MF-APPLY-012: already applied")).toBe(false);
 	});
 
 	it("does not tolerate an unrelated failure", () => {
 		expect(
-			isManifestAlreadyApplied(new Error("MF-APPLY-013: a manifest apply is already draining")),
+			isManifestAlreadyApplied(refusalError("MF-APPLY-013", { retryable: true })),
 		).toBe(false);
 		expect(isManifestAlreadyApplied(new Error("network error"))).toBe(false);
 	});

@@ -62,7 +62,7 @@ describe("canonical grant tools", () => {
 			snapshot.bindings = [];
 			if (scope === "missing") snapshot.inventory = [];
 			else snapshot.inventory[0]!.canBind = false;
-			return { ok: false, detail: JSON.stringify({ code: "MF-APPLY-012" }) };
+			return { ok: false, code: "MF-APPLY-012", retryable: false, detail: "unchanged" };
 		};
 		const result = await revokeRole(context, row.binding_id);
 		expect(result.ok).toBe(false);
@@ -76,9 +76,9 @@ describe("canonical grant tools", () => {
 		const row = composeGrant(input, identity, []);
 		const { context, snapshot } = setup({ bindings: [row] });
 		context.grants!.apply = async () => {
-			const detail = JSON.stringify({ code: "MF-APPLY-012" });
-			if (transport === "throw") throw new Error(detail);
-			return { ok: false, detail };
+			const refusal = Object.assign(new Error("unchanged"), { code: "MF-APPLY-012", retryable: false });
+			if (transport === "throw") throw new Error("wrapped", { cause: refusal });
+			return { ok: false, code: refusal.code, retryable: refusal.retryable, detail: refusal.message };
 		};
 		const result = await revokeRole(context, row.binding_id);
 		expect(result.ok).toBe(false);
@@ -106,12 +106,13 @@ describe("canonical grant tools", () => {
 		const { context } = setup();
 		context.grants!.apply = async () => ({
 			ok: false,
-			detail: JSON.stringify({ code: "MF-APPLY-036", details: { role: "MF-APPLY-012" } }),
+			code: "MF-APPLY-036", retryable: false, detail: "MF-APPLY-012",
 		});
 		expect((await grantRole(context, input)).ok).toBe(false);
 		context.grants!.apply = async () => ({
 			ok: false,
-			detail: JSON.stringify({ code: "MF-APPLY-012" }),
+			code: "MF-APPLY-012", retryable: false,
+			detail: "unchanged",
 		});
 		expect((await grantRole(context, input)).ok).toBe(true);
 	});
