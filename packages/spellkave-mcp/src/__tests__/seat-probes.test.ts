@@ -1,5 +1,6 @@
 // keep-file(K2): connection counts, caller-scoped row delivery and transport faults require an injected SDK transport.
-import { NO_SEAT_HINT, parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
+import { unusedSeatPorts } from "./session-seat-fixture.ts";
+import { NO_SEAT_HINT, parseWorldCatalog } from "@spellkave/player-mcp/identity";
 import {
 	buildSubscribeSet,
 	type connect,
@@ -7,29 +8,26 @@ import {
 	type SpellkaveSession,
 	subscribeSetForSurface,
 } from "@spellkave/sdk";
-import type { SessionBinding } from "@spellkave/session";
+import { createWorldBindingRegistry, openWorldBinding, type SessionBinding } from "@spellkave/session";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { withRemoteMcpAccessToken, withRemoteMcpRequestSubject } from "../observability.ts";
 import { JwtBoundPlayerSessionClient } from "../runtime.ts";
 import { createSeatProbes } from "../seat-probes.ts";
 
-const sdk = vi.hoisted(() => ({ connect: vi.fn() }));
-vi.mock("@spellkave/sdk", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@spellkave/sdk")>()),
-	connect: sdk.connect,
-}));
 
 function required<T>(value: T | undefined): T {
 	if (value === undefined) throw new Error("missing test fixture");
 	return value;
 }
 
+const futureExp = Math.floor(Date.now() / 1000) + 3600;
 function token(sub: string, extra: Record<string, unknown> = {}) {
-	return `e30.${Buffer.from(JSON.stringify({ iss: "issuer", sub, ...extra })).toString("base64url")}.sig`;
+	return `e30.${Buffer.from(JSON.stringify({ iss: "issuer", sub, exp: futureExp, ...extra })).toString("base64url")}.sig`;
 }
 
 function transport() {
-	const rows = new Map<string, { bindings: Record<string, unknown>[]; role: string }>();
+	const rows = new Map<string, { bindings: FixtureRow<"actor_identity">[]; role: string }>();
 	const connections: { session: SpellkaveSession; callbacks: Parameters<typeof connect>[1] }[] = [];
 	const connectFn = vi.fn<typeof connect>(async (args, callbacks) => {
 		const sub = JSON.parse(
@@ -46,30 +44,33 @@ function transport() {
 			rows.set(sub, state);
 		}
 		const caller = state;
-		const table = (values: Record<string, unknown>[]) => ({ iter: () => values });
 		const session = {
 			ready: Promise.resolve(),
+			authenticatedIdentity: { toHexString: () => (sub === "bob" ? "b" : "a").repeat(64) },
 			conn: {
-				db: {
-					actor_identity: {
-						iter: () => caller.bindings.map((row) => ({ ...row, role: caller.role })),
-					},
-					actor: table([
-						{ actorId: 1n, currentBody: 10n },
-						{ actorId: 2n, currentBody: 20n },
-					]),
-					capability: table([]),
-					entity_tag: table([]),
-					entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
-					world_time: table([{ tick: 1n }]),
-				},
+				db: snapshotDbFromRows({
+					actor_identity: { *[Symbol.iterator]() {
+						for (const row of caller.bindings) yield { ...row, role: caller.role };
+					} },
+					actor: [{ actorId: 1n, currentBody: 10n }, { actorId: 2n, currentBody: 20n }],
+					seat: [], world_time: [{ tick: 1n }],
+				}),
 			},
+			replaceReaderManifests: vi.fn(async () => {}),
 			disconnect: vi.fn(),
 		} as unknown as SpellkaveSession;
 		connections.push({ session, callbacks });
 		return session;
 	});
 	return { connectFn, rows, connections };
+}
+
+function retainedProbes(host: ReturnType<typeof transport>, options: { idleMs?: number } = {}) {
+	const registry = createWorldBindingRegistry({
+		...options,
+		open: (target, deps) => openWorldBinding(target, { ...deps, connectFn: host.connectFn }),
+	});
+	return { ...createSeatProbes(registry), close: () => registry.close() };
 }
 
 const catalog = parseWorldCatalog({
@@ -101,13 +102,12 @@ afterEach(() => {
 });
 
 describe("retained caller-scoped routing connections", () => {
-	it("drives 100 tool calls for two identities: routing connects fall from 100 to 2", async () => {
+	it("drives 100 tool calls for two identities: uses two session-owned routing connections", async () => {
 		// Fake time also owns the existing runtime invoke deadline timers.
 		vi.useFakeTimers();
-		const run = async (retained: boolean) => {
+		const run = async () => {
 			const host = transport();
-			sdk.connect.mockImplementation(host.connectFn);
-			const probes = createSeatProbes({ connectFn: host.connectFn });
+			const probes = retainedProbes(host);
 			const attach = vi.fn(async (binding: SessionBinding) => ({
 				invoke: async () => ({
 					id: 1,
@@ -118,11 +118,8 @@ describe("retained caller-scoped routing connections", () => {
 			const client = new JwtBoundPlayerSessionClient(
 				"url",
 				catalog,
-				(world, bearer) =>
-					retained
-						? probes.probe("url", world.db, bearer)
-						: probeWorldSeat("url", world.db, bearer),
-				{ attach },
+				(world, bearer) => probes.probe("url", world.db, bearer),
+				{ seatPorts: unusedSeatPorts(), attach },
 			);
 			try {
 				for (let i = 0; i < 100; i++) {
@@ -137,13 +134,12 @@ describe("retained caller-scoped routing connections", () => {
 				await probes.close();
 			}
 		};
-		expect(await run(false)).toBe(100);
-		expect(await run(true)).toBe(2);
+		expect(await run()).toBe(2);
 	});
 
 	it("hydrates only routing rows even for a caller whose other visible tables are large", async () => {
 		const host = transport();
-		const probes = createSeatProbes({ connectFn: host.connectFn });
+		const probes = retainedProbes(host);
 		try {
 			await probes.probe("url", "world", token("alice"));
 			const args = required(host.connectFn.mock.calls[0])[0];
@@ -153,6 +149,7 @@ describe("retained caller-scoped routing connections", () => {
 				"directly_controlled_actor_spatial_location",
 				"actor",
 				"actor_identity",
+				"seat",
 			]);
 			const tables = subscribeSetForSurface({ tables: [] }, args.readerManifests);
 			expect(tables).not.toContain("manipulation_context");
@@ -172,22 +169,22 @@ describe("retained caller-scoped routing connections", () => {
 		}
 	});
 
-	it("deduplicates concurrent opens and reuses a refreshed bearer only for the same issuer/subject/seat/world", async () => {
+	it("deduplicates exact bearers and isolates refreshed or differently pinned credentials", async () => {
 		const host = transport();
-		const probes = createSeatProbes({ connectFn: host.connectFn });
+		const probes = retainedProbes(host);
 		try {
 			await Promise.all(
 				Array.from({ length: 20 }, () => probes.probe("url", "world", token("alice"))),
 			);
-			await probes.probe("url", "world", token("alice", { exp: 999 }));
-			expect(host.connectFn).toHaveBeenCalledTimes(1);
+			await probes.probe("url", "world", token("alice", { exp: futureExp + 60 }));
+			expect(host.connectFn).toHaveBeenCalledTimes(2);
 			await probes.probe("url", "world", token("bob"));
 			await probes.probe("url", "world", token("alice", { iss: "other-issuer" }));
 			await probes.probe("url", "other-world", token("alice"));
 			await probes.probe("other-url", "world", token("alice"));
 			await probes.probe("url", "world", token("alice", { "urn:spellkave:seat": "world/1" }), "1");
 			await probes.probe("url", "world", token("alice", { "urn:spellkave:seat": "world/2" }), "2");
-			expect(host.connectFn).toHaveBeenCalledTimes(7);
+			expect(host.connectFn).toHaveBeenCalledTimes(8);
 		} finally {
 			await probes.close();
 		}
@@ -201,13 +198,13 @@ describe("retained caller-scoped routing connections", () => {
 	it("a delivered seat release takes effect on the next tool call without reconnecting or acting as another caller", async () => {
 		vi.useFakeTimers();
 		const host = transport();
-		const probes = createSeatProbes({ connectFn: host.connectFn });
+		const probes = retainedProbes(host);
 		const invoke = vi.fn(async () => ({ id: 1, ok: true as const, result: { content: [] } }));
 		const client = new JwtBoundPlayerSessionClient(
 			"url",
 			catalog,
 			(world, bearer) => probes.probe("url", world.db, bearer),
-			{ attach: async () => ({ invoke }) },
+			{ seatPorts: unusedSeatPorts(), attach: async () => ({ invoke }) },
 		);
 		try {
 			await call(client, "alice");
@@ -225,6 +222,7 @@ describe("retained caller-scoped routing connections", () => {
 				catalog,
 				(world, bearer) => probes.probe("url", world.db, bearer),
 				{
+					seatPorts: unusedSeatPorts(),
 					findClaimedSeat: (world, bearer, actorId) =>
 						probes.probe("url", world.db, bearer, actorId),
 					isOfferedFreeSeat: async () => false,
@@ -245,7 +243,7 @@ describe("retained caller-scoped routing connections", () => {
 	it("re-reads presence routing and refuses a newly ambiguous authority world", async () => {
 		vi.useFakeTimers();
 		const host = transport();
-		const probes = createSeatProbes({ connectFn: host.connectFn });
+		const probes = retainedProbes(host);
 		const worlds = {
 			...catalog,
 			worlds: [...catalog.worlds, { ...required(catalog.worlds[0]), slug: "second", db: "second" }],
@@ -253,6 +251,7 @@ describe("retained caller-scoped routing connections", () => {
 		const findSeat = async (world: (typeof worlds.worlds)[number], bearer: string) =>
 			probes.probe("url", world.db, bearer);
 		const client = new JwtBoundPlayerSessionClient("url", worlds, findSeat, {
+			seatPorts: unusedSeatPorts(),
 			attach: async () => ({
 				invoke: async () => ({ id: 1, ok: true as const, result: { content: [] } }),
 			}),
@@ -270,7 +269,7 @@ describe("retained caller-scoped routing connections", () => {
 	it("evicts idle, disconnected and failed connections and retries with the latest bearer", async () => {
 		vi.useFakeTimers();
 		const host = transport();
-		const probes = createSeatProbes({ connectFn: host.connectFn, idleMs: 1000 });
+		const probes = retainedProbes(host, { idleMs: 1000 });
 		try {
 			await probes.probe("url", "world", token("alice"));
 			await vi.advanceTimersByTimeAsync(900);
@@ -281,7 +280,7 @@ describe("retained caller-scoped routing connections", () => {
 			expect(required(host.connections[0]).session.disconnect).toHaveBeenCalledOnce();
 			await probes.probe("url", "world", token("alice"));
 			required(host.connections[1]).callbacks.onDisconnect(new Error("lost"));
-			const fresh = token("alice", { exp: 999 });
+			const fresh = token("alice", { exp: futureExp + 60 });
 			await probes.probe("url", "world", fresh);
 			expect(host.connectFn.mock.calls[2]?.[0].token).toBe(fresh);
 			required(host.connections[2]).callbacks.onError(new Error("subscription lost"));

@@ -7,14 +7,9 @@
 
 // keep-file(K2): the multi-world cases need injected per-world probes; the outside would need several live worlds
 
-import {
-	readActorIdentityBindings,
-	readActorPrincipals,
-	readWorldStatus,
-} from "@spellkave/sdk/readers";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseWorldCatalog, type WorldCatalog } from "../world-catalog.ts";
-import { type FindWorldSeat, probeWorldSeat, resolveWorldRoute } from "../world-router.ts";
+import { type FindWorldSeat, resolveWorldRoute } from "../world-router.ts";
 
 function catalog(worlds: WorldCatalog["worlds"]): WorldCatalog {
 	return parseWorldCatalog({ v: "player-world-catalog/v1", worlds });
@@ -125,95 +120,6 @@ describe("finding the world that holds a seat (sk-jay0.1.1.13)", () => {
 			expect.objectContaining({ slug: "down-world" }),
 			failure,
 		);
-	});
-});
-
-const probe = vi.hoisted(() => ({ db: {} as Record<string, unknown>, disconnect: vi.fn() }));
-vi.mock("@spellkave/sdk", () => ({
-	connect: async () => ({ ready: Promise.resolve(), disconnect: probe.disconnect }),
-	snapshotDb: () => probe.db,
-	readActorIdentityBindings,
-	readActorPrincipals,
-	readWorldStatus,
-}));
-
-// Resolve the lazy transport module before a probe is timed. The ownership and
-// capability projections stay real; this unit fixture must never open a socket.
-beforeAll(async () => {
-	await import("@spellkave/sdk");
-});
-
-function probeTables(presenceOnly = false) {
-	const table = (rows: Record<string, unknown>[]) => ({ iter: () => rows });
-	probe.db = {
-		actor: table([
-			{ actorId: 1n, currentBody: 10n, name: "Hero", createdAtTick: 1n },
-			{ actorId: 2n, currentBody: 20n, name: "DM presence", createdAtTick: 2n },
-			{ actorId: 3n, currentBody: 30n, name: "Other presence", createdAtTick: 2n },
-		]),
-		actor_identity: table([
-			{ key: "presence", actorId: 2n, identity: "alice", role: "presence", boundAtTick: 99n },
-			...(presenceOnly
-				? []
-				: [{ key: "hero", actorId: 1n, identity: "alice", role: "primary", boundAtTick: 1n }]),
-		]),
-		capability: table([
-			{
-				entityId: 10n,
-				capabilityId: "hero/walk",
-				source: "character",
-				extentRef: "",
-				extentKindRef: "",
-				elevationClass: { tag: "Public" } satisfies NonNullable<import("@spellkave/sdk/testing").FixtureRow<"capability">["elevationClass"]>,
-			},
-			{
-				entityId: 20n,
-				capabilityId: "frontier.read_internal",
-				source: "role_binding:dm",
-				extentRef: "region",
-				extentKindRef: "place_graph",
-				elevationClass: { tag: "Internal" } satisfies NonNullable<import("@spellkave/sdk/testing").FixtureRow<"capability">["elevationClass"]>,
-			},
-			{
-				entityId: 30n,
-				capabilityId: "other/secret",
-				source: "role_binding:other",
-				extentRef: "another",
-				extentKindRef: "place_graph",
-				elevationClass: { tag: "Internal" } satisfies NonNullable<import("@spellkave/sdk/testing").FixtureRow<"capability">["elevationClass"]>,
-			},
-		]),
-		entity_tag: table([]),
-		entity_tag_coverage: table([{ status: "complete", projectionVersion: 1 }]),
-		world_time: table([{ tick: 100n }]),
-	};
-}
-
-describe("presence and character routing", () => {
-	it("routes the primary character while carrying authority from its placeless presence", async () => {
-		probeTables();
-		const result = await probeWorldSeat("url", "db", "token");
-		expect(result).toMatchObject({
-			actorId: "10",
-			role: "primary",
-			boundAtTick: 1,
-			selfCapabilities: [
-				{ capabilityId: "hero/walk" },
-				{ capabilityId: "frontier.read_internal", extentRef: "region", elevationClass: "Internal" },
-			],
-		});
-		expect(result?.selfCapabilities?.some((row) => row.capabilityId === "other/secret")).toBe(
-			false,
-		);
-		expect(probe.disconnect).toHaveBeenCalled();
-	});
-	it("routes a presence-only identity without requiring a spatial location", async () => {
-		probeTables(true);
-		expect(await probeWorldSeat("url", "db", "token")).toMatchObject({
-			actorId: "20",
-			role: "presence",
-			selfCapabilities: [{ capabilityId: "frontier.read_internal", extentRef: "region" }],
-		});
 	});
 });
 

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/session";
 import { type DaemonHandle, SessionDaemonClient, startDaemon } from "@spellkave/session/node";
 import {
 	applyManifestDelta,
@@ -54,6 +55,8 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 	const socketDir = mkdtempSync(resolve(tmpdir(), "auth45-"));
 	const worlds: TestWorld[] = [];
 	const handles: DaemonHandle[] = [];
+	const seatRegistry = createWorldBindingRegistry();
+	const seatPorts = createActorlessSeatPorts(seatRegistry);
 	const services: PlayerMcpHttpService[] = [];
 	const calls: unknown[] = [],
 		assertions: unknown[] = [];
@@ -208,8 +211,9 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		caller = new JwtBoundPlayerSessionClient(
 			process.env.SPELLKAVE_URL!,
 			catalog,
-			(world, token) => probeWorldSeat(process.env.SPELLKAVE_URL!, world.db, token),
+			(world, token) => probeWorldSeat(seatPorts, process.env.SPELLKAVE_URL!, world.db, token),
 			{
+				seatPorts,
 				attach: async (binding, token) => {
 					const handle = await startDaemon({
 						binding,
@@ -435,6 +439,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 
 	it("rehearses local stdio MCP caller baseline refusal before payload enqueue", async () => {
 		const seat = await probeWorldSeat(
+			seatPorts,
 			process.env.SPELLKAVE_URL!,
 			process.env.SPELLKAVE_DB!,
 			author.token!,
@@ -679,6 +684,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		});
 	});
 	afterAll(async () => {
+		seatRegistry.close();
 		for (const service of services) await service.close();
 		for (const handle of handles) await handle.close();
 		for (const world of worlds) world.disconnect();

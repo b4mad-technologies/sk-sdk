@@ -55,6 +55,40 @@ describe("authenticated in-process world registry", () => {
 		} finally { h.registry.close(); }
 	});
 
+	it("keeps an idle channel through a two-minute pause and evicts five minutes after reuse", async () => {
+		vi.useFakeTimers();
+		const h = harness();
+		const stable = { token: "alice", leaseExpiresAt: Date.now() + 10 * 60_000 };
+		try {
+			const first = await h.registry.acquire(target, stable);
+			first.release();
+			await vi.advanceTimersByTimeAsync(2 * 60_000);
+			expect(h.channels[0]!.disconnect).not.toHaveBeenCalled();
+			const later = await h.registry.acquire(target, stable);
+			expect(later.generation).toBe(first.generation);
+			later.release();
+			await vi.advanceTimersByTimeAsync(5 * 60_000);
+			expect(h.channels[0]!.disconnect).toHaveBeenCalledOnce();
+		} finally { h.registry.close(); }
+	});
+
+	it("reuses a no-exp credential's stable host deadline across later acquires", async () => {
+		vi.useFakeTimers();
+		const h = harness();
+		const stable = credential();
+		try {
+			const first = await h.registry.acquire(target, stable);
+			first.release();
+			await vi.advanceTimersByTimeAsync(1000);
+			const later = await h.registry.acquire(target, stable);
+			try {
+				expect(h.connectFn).toHaveBeenCalledOnce();
+				expect(later.generation).toBe(first.generation);
+				expect(later.expiresAt).toBe(stable.leaseExpiresAt);
+			} finally { later.release(); }
+		} finally { h.registry.close(); }
+	});
+
 	it("captures the target, credential deadline and reader request before asynchronous lookup", async () => {
 		const h = harness();
 		const world = { ...target };

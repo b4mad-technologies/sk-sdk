@@ -10,6 +10,7 @@
  * every write of that connection to the pinned actor (seat_pin.rs).
  */
 
+import type { ActorlessSeatPorts } from "@spellkave/session";
 import { parseReducerRefusal } from "@spellkave/sdk";
 import { decodeJwtUnverified } from "./jwt.ts";
 import {
@@ -93,7 +94,7 @@ export interface ClaimedSeatPorts {
 	claimSeat: ClaimSeat;
 }
 
-/** A world read failed while routing a pick: transient, never cached, never a claim. */
+/** A world read failed while routing: transient, never cached, never a claim. */
 export class SeatClaimProbeError extends Error {
 	readonly code = "seat_probe_failed";
 	constructor() {
@@ -142,11 +143,14 @@ export async function resolveClaimedSeatRoute(
 		try {
 			await ports.claimSeat(world, token, claim.actorId);
 		} catch (error) {
-			const refusal = parseReducerRefusal(error);
-			if (refusal !== undefined) throw new SeatClaimUnavailableError(claim, refusal.code);
-			// An uncertain acknowledgement may have committed; re-read the picked seat.
+			// Dispatch may have committed, even if its acknowledgement rejected. A
+			// following own primary binding is success; never claim again blindly.
 			seat = await probe(() => ports.findClaimedSeat(world, token, claim.actorId));
-			if (seat === null) throw new SeatClaimProbeError();
+			if (seat === null) {
+				const refusal = parseReducerRefusal(error);
+				if (refusal !== undefined) throw new SeatClaimUnavailableError(claim, refusal.code);
+				throw new SeatClaimProbeError();
+			}
 		}
 		seat = seat ?? await probe(() => ports.findClaimedSeat(world, token, claim.actorId));
 		if (seat === null) throw new SeatClaimUnavailableError(claim);
@@ -164,51 +168,23 @@ export async function resolveClaimedSeatRoute(
 
 /** Read the world's public seat catalog: is `actorId` an offered, unclaimed seat? */
 export async function isOfferedFreeSeatInWorld(
+	ports: ActorlessSeatPorts,
 	url: string,
 	db: string,
 	token: string,
 	actorId: string,
 ): Promise<boolean> {
-	const { connect, readSeats, snapshotDb } = await import("@spellkave/sdk");
-	const session = await connect(
-		{
-			url,
-			db,
-			token: token === "" ? null : token,
-			connectedActorId: "",
-			readerManifests: [{ requiredTables: ["seat"] }],
-		},
-		{ onError() {}, onDisconnect() {}, onUpdate() {} },
-	);
-	try {
-		await session.ready;
-		return readSeats(snapshotDb(session)).some(
-			(seat) => String(seat.actor_id) === actorId && !seat.claimed && seat.embodied,
-		);
-	} finally {
-		session.disconnect();
-	}
+	const state = await ports.snapshot({ url, db }, { token });
+	return state.seats.some((seat) => String(seat.actor_id) === actorId && !seat.claimed && seat.embodied);
 }
 
-/** Claim one free seat as the caller (`r_claim_actor`, role `primary`). */
+/** Claim once on the exact caller channel; a post-dispatch rejection may already have applied. */
 export async function claimSeatAsCaller(
+	ports: ActorlessSeatPorts,
 	url: string,
 	db: string,
 	token: string,
 	actorId: string,
 ): Promise<void> {
-	const { connect, invokeLiveReducer } = await import("@spellkave/sdk");
-	const session = await connect(
-		{ url, db, token: token === "" ? null : token, connectedActorId: "" },
-		{ onError() {}, onDisconnect() {}, onUpdate() {} },
-	);
-	try {
-		await session.ready;
-		await invokeLiveReducer(session.conn, "rClaimActor", {
-			actorId: BigInt(actorId),
-			role: "primary",
-		});
-	} finally {
-		session.disconnect();
-	}
+	await ports.claim({ url, db }, { token }, actorId);
 }

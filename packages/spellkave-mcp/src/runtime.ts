@@ -26,7 +26,7 @@ import {
 	type WorldCatalog,
 	type WorldRoute,
 } from "@spellkave/player-mcp/identity";
-import type { SessionBinding } from "@spellkave/session";
+import { createWorldBindingRegistry, type ActorlessSeatPorts, type SessionBinding } from "@spellkave/session";
 import {
 	attachSessionDaemon,
 	type SessionDaemonStatus,
@@ -43,7 +43,7 @@ import {
 	type RemoteMcpLifecycleEmit,
 } from "./observability.ts";
 import { createLiveWorldOsmCache, type WorldOsmCache } from "./osm-model.ts";
-import { createSeatProbes } from "./seat-probes.ts";
+import { createSeatProbes, GATEWAY_WORLD_BINDING_IDLE_MS } from "./seat-probes.ts";
 import { isInvokeTimeout, unknownErrorClass } from "./session-errors.ts";
 import {
 	createPublicTranscriptRecorder,
@@ -557,6 +557,7 @@ export class JwtBoundPlayerSessionClient implements PlayerSessionClient {
 		private readonly catalog: WorldCatalog,
 		private readonly findSeat: FindWorldSeat,
 		options: {
+			seatPorts: ActorlessSeatPorts;
 			now?: () => number;
 			noSeatTtlMs?: number;
 			/** Test seam: how one (binding, token) becomes a session client.
@@ -566,18 +567,18 @@ export class JwtBoundPlayerSessionClient implements PlayerSessionClient {
 			findClaimedSeat?: FindClaimedSeat;
 			claimSeat?: ClaimSeat;
 			isOfferedFreeSeat?: IsOfferedFreeSeat;
-		} = {},
+		},
 	) {
 		this.findClaimedSeat =
 			options.findClaimedSeat ??
-			((world, token, actorId) => probeWorldSeat(this.worldUrl, world.db, token, actorId));
+			((world, token, actorId) => probeWorldSeat(options.seatPorts, this.worldUrl, world.db, token, actorId));
 		this.claimSeat =
 			options.claimSeat ??
-			((world, token, actorId) => claimSeatAsCaller(this.worldUrl, world.db, token, actorId));
+			((world, token, actorId) => claimSeatAsCaller(options.seatPorts, this.worldUrl, world.db, token, actorId));
 		this.isOfferedFreeSeat =
 			options.isOfferedFreeSeat ??
 			((world, token, actorId) =>
-				isOfferedFreeSeatInWorld(this.worldUrl, world.db, token, actorId));
+				isOfferedFreeSeatInWorld(options.seatPorts, this.worldUrl, world.db, token, actorId));
 		this.now = options.now ?? Date.now;
 		this.noSeatTtlMs = options.noSeatTtlMs ?? NO_SEAT_TTL_MS;
 		this.attach =
@@ -834,8 +835,8 @@ export class JwtBoundPlayerSessionClient implements PlayerSessionClient {
 				}
 				throw error;
 			}
-			// A refused or unreadable pick (ADR-0161 D-5) is a routing answer, not a
-			// transport loss: keep the cached refusal and attach no world_reset.
+			// A refused pick or unreadable seat probe is a routing answer, not a
+			// daemon loss: keep only durable refusals cached and attach no world_reset.
 			if (error instanceof SeatClaimUnavailableError || error instanceof SeatClaimProbeError)
 				throw error;
 			if (key !== undefined) {
@@ -913,12 +914,14 @@ export async function startPlayerMcpRuntime(
 	config: PlayerMcpRuntimeConfig = loadPlayerMcpRuntimeConfig(),
 ): Promise<RunningPlayerMcpRuntime> {
 	const catalog = loadWorldCatalog(config.catalogPath);
-	const seatProbes = createSeatProbes();
+	const worldBindings = createWorldBindingRegistry({ idleMs: GATEWAY_WORLD_BINDING_IDLE_MS });
+	const seatProbes = createSeatProbes(worldBindings);
 	const client = new JwtBoundPlayerSessionClient(
 		config.worldUrl,
 		catalog,
 		(world, token) => seatProbes.probe(config.worldUrl, world.db, token),
 		{
+			seatPorts: seatProbes.ports,
 			findClaimedSeat: (world, token, actorId) =>
 				seatProbes.probe(config.worldUrl, world.db, token, actorId),
 		},
@@ -988,10 +991,13 @@ export async function startPlayerMcpRuntime(
 			if (closed) return;
 			closed = true;
 			clearInterval(keepalive);
-			await closeNodeServer(server);
-			await gateway.close();
-			await seatProbes.close();
-			await osmCache.close();
+			try {
+				await closeNodeServer(server);
+				await gateway.close();
+			} finally {
+				worldBindings.close();
+				await osmCache.close();
+			}
 		},
 	};
 }
