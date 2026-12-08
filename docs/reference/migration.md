@@ -27,6 +27,7 @@
 | `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
 | `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
 | `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. |
+| `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. |
 
 ## Import paths
 
@@ -1070,5 +1071,16 @@ Publish decimal-string constraints for the existing shared world-event IDs.
 **After** `"^[0-9]+$"`
 
 Publish decimal-string constraints for the existing shared world-event IDs.
+
+</details>
+
+<details>
+<summary><code>spellkave_annotate_place</code> · <code>parameters.properties.h3_origin_res10.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"string"`
+
+A resolution-10 H3 cell exceeds Number.MAX_SAFE_INTEGER, so the number parameter could never carry a valid origin; world epoch 3 refuses invalid cells (MF-APPLY-027). It is now a decimal string like author_place's origin_cell_res10.
 
 </details>

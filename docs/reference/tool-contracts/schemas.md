@@ -266,8 +266,8 @@ const ANNOTATE_PLACE_PARAMS: Type.TObject<{
     /** Optional free JSON object merged into payload (advanced). */
     payload: Type.TOptional<Type.TRecord<"^.*$", Type.TUnknown>>;
     namespace: Type.TOptional<Type.TString>;
-    /** E-prep: set origin_cell_res10 on a place_graph (safe integer demo H3). */
-    h3_origin_res10: Type.TOptional<Type.TNumber>;
+    /** Set origin_cell_res10 (the geographic datum) on a root place_graph. */
+    h3_origin_res10: Type.TOptional<Type.TString>;
 }>;
 ```
 

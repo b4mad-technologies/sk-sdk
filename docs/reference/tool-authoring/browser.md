@@ -2322,7 +2322,7 @@ const annotatePlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
     terrain: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     payload: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
     namespace: import("typebox").TOptional<import("typebox").TString>;
-    h3_origin_res10: import("typebox").TOptional<import("typebox").TNumber>;
+    h3_origin_res10: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
 ```
 
@@ -2639,7 +2639,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     terrain: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     payload: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
     namespace: import("typebox").TOptional<import("typebox").TString>;
-    h3_origin_res10: import("typebox").TOptional<import("typebox").TNumber>;
+    h3_origin_res10: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/session/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
