@@ -1,10 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
-import { expect, test } from "vitest";
+import assert from "node:assert/strict";
 
-const packagesDir = fileURLToPath(new URL("../../../", import.meta.url));
+const packagesDir = fileURLToPath(new URL("../packages/", import.meta.url));
 const bindings = "@spellkave/bindings";
 const manifests = readdirSync(packagesDir, { withFileTypes: true })
 	.filter(
@@ -14,18 +14,11 @@ const manifests = readdirSync(packagesDir, { withFileTypes: true })
 	.map((entry) => join(packagesDir, entry.name));
 const sdk = join(packagesDir, "spellkave-sdk");
 
-function namesBindings(specifier: string): boolean {
+export function namesBindings(specifier: string): boolean {
 	return /(?:^|\/)@spellkave\/bindings(?:\/|$)/.test(specifier);
 }
 
-test("the bindings guard recognizes direct imports through a filesystem path", () => {
-	expect(
-		namesBindings("../../spellkave-sdk/node_modules/@spellkave/bindings/dist/world/index.js"),
-	).toBe(true);
-	expect(namesBindings("@spellkave/bindings-fixture")).toBe(false);
-});
-
-test("only the SDK declares the generated bindings dependency", () => {
+function checkDependencyDeclarations() {
 	const violations: string[] = [];
 	for (const dir of [dirname(packagesDir), ...manifests]) {
 		if (dir === sdk) continue;
@@ -40,10 +33,10 @@ test("only the SDK declares the generated bindings dependency", () => {
 				violations.push(`${manifest.name}:${field}`);
 		}
 	}
-	expect(violations).toEqual([]);
-});
+	assert.deepEqual(violations, []);
+}
 
-test("workspace consumers access the generated bindings through the SDK", () => {
+function checkConsumerAccess() {
 	const sourceDirs = [
 		...manifests.filter((dir) => dir !== sdk),
 		join(dirname(packagesDir), "scripts"),
@@ -65,9 +58,13 @@ test("workspace consumers access the generated bindings through the SDK", () => 
 	const checker = program.getTypeChecker();
 	const violations: string[] = [];
 	const isGenerated = (file: string) => file.includes("/@spellkave/bindings/");
-	// The documentation generator names the package to report who depends on
-	// it. It imports nothing from it; member access stays guarded there too.
-	const namesOnly = new Set([join(dirname(packagesDir), "scripts/lib/docs-reference.mjs")]);
+	// These files name the package for reporting or testing this guard. They
+	// import nothing from it; generated member access remains guarded.
+	const namesOnly = new Set([
+		join(dirname(packagesDir), "scripts/lib/docs-reference.mjs"),
+		join(dirname(packagesDir), "scripts/__tests__/schema-contract.test.ts"),
+		fileURLToPath(import.meta.url),
+	]);
 	const isConnectionMember = (node: ts.Expression, name: string) => {
 		const type = checker.getNonNullableType(checker.getTypeAtLocation(node));
 		const property = type.getProperty(name);
@@ -130,5 +127,11 @@ test("workspace consumers access the generated bindings through the SDK", () => 
 		}
 		visit(source);
 	}
-	expect(violations).toEqual([]);
-}, 60_000);
+	assert.deepEqual(violations, []);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+	checkDependencyDeclarations();
+	checkConsumerAccess();
+	console.log("Bindings dependency and consumer access seam passed.");
+}
