@@ -3,6 +3,8 @@ import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import { canonicalizeBinding } from "./binding";
 import { awaitWithTimeout, SessionClosedError } from "./session-errors";
 
+export const WORLD_CREDENTIAL_EXPIRED_MESSAGE = "Credential lease expired; reconnect and inspect the world before retrying.";
+
 export class SessionAuthenticationError extends Error {
 	readonly code = "authentication_required";
 	constructor(message = "An explicit authenticated world credential is required; supply a credential or run spacetime login") {
@@ -118,15 +120,15 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 	let timer: ReturnType<typeof setTimeout>;
 	function close(error?: Error, notify = false): void {
 		if (lifetime.signal.aborted) return;
-		lifetime.abort(new SessionClosedError());
+		lifetime.abort(error instanceof SessionClosedError ? error : new SessionClosedError());
 		clearTimeout(timer);
 		listeners.clear();
 		session?.disconnect();
 		if (notify) deps.onDisconnect?.(error);
 	}
 	function assertOpen(): void {
-		if (Date.now() >= expiresAt) close(new SessionClosedError("Credential expired; reconnect required"), true);
-		if (lifetime.signal.aborted) throw new SessionClosedError();
+		if (Date.now() >= expiresAt) close(new SessionClosedError(WORLD_CREDENTIAL_EXPIRED_MESSAGE), true);
+		if (lifetime.signal.aborted) throw lifetime.signal.reason;
 	}
 	async function run<T>(work: () => Promise<T>): Promise<T> {
 		assertOpen();
@@ -135,7 +137,7 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 		try {
 			const result = await Promise.race([
 				new Promise<never>((_, reject) => {
-					onAbort = () => reject(new SessionClosedError());
+					onAbort = () => reject(lifetime.signal.reason);
 					lifetime.signal.addEventListener("abort", onAbort, { once: true });
 				}),
 				work(),
@@ -149,7 +151,7 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 	}
 	function armExpiry(): void {
 		timer = setTimeout(() => {
-			if (Date.now() >= expiresAt) close(new SessionClosedError("Credential expired; reconnect required"), true);
+			if (Date.now() >= expiresAt) close(new SessionClosedError(WORLD_CREDENTIAL_EXPIRED_MESSAGE), true);
 			else armExpiry(); // Node timers cannot represent more than 2^31-1 ms.
 		}, Math.min(expiresAt - Date.now(), 2_147_483_647));
 		timer.unref?.();
@@ -168,7 +170,7 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 			...(deps.onDiagnostic === undefined ? {} : { onDiagnostic: deps.onDiagnostic }),
 		}, {
 			onError: (error) => {
-				if (attempt === generation) deps.onError?.(error);
+				if (attempt === generation) { try { deps.onError?.(error); } finally { close(error, true); } }
 			},
 			onDisconnect: (error) => {
 				if (attempt !== generation || lifetime.signal.aborted) return;

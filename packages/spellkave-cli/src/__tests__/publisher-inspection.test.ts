@@ -31,7 +31,7 @@ beforeEach(() => {
 	sqlFetch.mockReset().mockRejectedValue(new Error("untrusted transport details"));
 	const live = {
 		ready: Promise.resolve(), readsAsPublisher: true, authenticatedToken: "test-token",
-		authenticatedIdentity: "a".repeat(64), grantProtocolSupported: true,
+		authenticatedIdentity: { toHexString: () => "a".repeat(64) }, grantProtocolSupported: true,
 		disconnect: vi.fn(), currentWorldTick: () => 10n,
 		conn: { db: {
 			roleDefinition: handle([{ roleId: "dm", bundleId: "test", displayName: "DM", description: "DM", capabilityIds: [] }]),

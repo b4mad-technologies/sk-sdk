@@ -53,3 +53,8 @@ export {
 } from "./map-projector";
 export { MAP_READER_MANIFEST } from "./map-rows";
 export { normalizeMapAsset, type MapAssetReference, type AdmittedMapAsset } from "./map-assets";
+
+export { guardWorldPort } from "./world-ports";
+export { createWorldPublisherSqlReader } from "./world-publisher";
+export { createWorldManifestApplyPort } from "./world-manifest";
+export { WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "./world-binding";

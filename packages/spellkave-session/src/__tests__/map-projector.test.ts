@@ -80,7 +80,7 @@ describe("actorless map exports", () => {
 		try {
 			const full = await h.ports.mapExport(target, credential("publisher"));
 			expect(full).toMatchObject({ scope: "publisher-full", authenticated_identity: identity("publisher"), satellite_allowed: true });
-			expect(h.publisherSql).toHaveBeenCalledWith({ ...target, token: "exchanged-publisher" });
+			expect(h.publisherSql).toHaveBeenCalledWith(expect.objectContaining({ ...target, token: "exchanged-publisher" }));
 			expect(JSON.stringify(full)).toContain("Hidden place");
 			expect(JSON.stringify(full)).not.toContain("Visible place");
 			expect(h.query).toHaveBeenCalledTimes(11);

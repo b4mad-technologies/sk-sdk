@@ -41,6 +41,7 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`SessionClosedError`](#export-sessionclosederror)
 - [`SessionPhase`](#export-sessionphase)
 - [`Sha256Hex`](#export-sha256hex)
+- [`WORLD_CREDENTIAL_EXPIRED_MESSAGE`](#export-world_credential_expired_message)
 - [`WorldBinding`](#export-worldbinding)
 - [`WorldBindingDeps`](#export-worldbindingdeps)
 - [`WorldBindingRegistry`](#export-worldbindingregistry)
@@ -61,7 +62,10 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`createActorlessMapPorts`](#export-createactorlessmapports)
 - [`createActorlessSeatPorts`](#export-createactorlessseatports)
 - [`createWorldBindingRegistry`](#export-createworldbindingregistry)
+- [`createWorldManifestApplyPort`](#export-createworldmanifestapplyport)
+- [`createWorldPublisherSqlReader`](#export-createworldpublishersqlreader)
 - [`credentialDeadline`](#export-credentialdeadline)
+- [`guardWorldPort`](#export-guardworldport)
 - [`hashBinding`](#export-hashbinding)
 - [`normalizeMapAsset`](#export-normalizemapasset)
 - [`openSession`](#export-opensession)
@@ -629,6 +633,16 @@ A sha256-hex digest function. Sync or async, so a host may use WebCrypto or `nod
 type Sha256Hex = (input: string) => string | Promise<string>;
 ```
 
+<a id="export-world_credential_expired_message"></a>
+
+### `WORLD_CREDENTIAL_EXPIRED_MESSAGE`
+
+[Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+```ts
+const WORLD_CREDENTIAL_EXPIRED_MESSAGE = "Credential lease expired; reconnect and inspect the world before retrying.";
+```
+
 <a id="export-worldbinding"></a>
 
 ### `WorldBinding`
@@ -1057,6 +1071,38 @@ function createWorldBindingRegistry(options?: WorldRegistryOptions): {
 };
 ```
 
+<a id="export-createworldmanifestapplyport"></a>
+
+### `createWorldManifestApplyPort`
+
+[Source](../../../packages/spellkave-session/src/world-manifest.ts)
+
+Observe an apply inside its owning lease. Closing wakes the observer, whose
+guarded handles reject and remove the watchdog/listeners; no polling survives.
+Rejection after dispatch does not prove that the write was not applied.
+
+```ts
+function createWorldManifestApplyPort(world: WorldBinding): typeof enqueueAndWaitManifestApply;
+```
+
+<a id="export-createworldpublishersqlreader"></a>
+
+### `createWorldPublisherSqlReader`
+
+[Source](../../../packages/spellkave-session/src/world-publisher.ts)
+
+Same PR #37 publisher check and exchanged-token preference for every host.
+Keep the actual query promise pending until HTTP settles: map build capacity
+counts dispatched work even after its caller expires. Hosts wrap the whole
+read in world.run(); fetch itself is cancelled by the owner's lifetime.
+
+```ts
+function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget & {
+    token: string;
+    reader?: typeof createPublisherSqlReader;
+}): (sql: string) => Promise<Record<string, unknown>[]>;
+```
+
 <a id="export-credentialdeadline"></a>
 
 ### `credentialDeadline`
@@ -1065,6 +1111,20 @@ function createWorldBindingRegistry(options?: WorldRegistryOptions): {
 
 ```ts
 function credentialDeadline(token: string, leaseExpiresAt?: number, now?: number): number;
+```
+
+<a id="export-guardworldport"></a>
+
+### `guardWorldPort`
+
+[Source](../../../packages/spellkave-session/src/world-ports.ts)
+
+Guard a host's port tree without changing synchronous methods into promises.
+Returned data is detached output, not another live port. Only the root close()
+is exempt so an expired owner can always release its resources.
+
+```ts
+function guardWorldPort<T extends object>(world: WorldBinding, port: T): T;
 ```
 
 <a id="export-hashbinding"></a>

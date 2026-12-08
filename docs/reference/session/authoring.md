@@ -4275,6 +4275,8 @@ wires a thunk); `rootPathFor` is the host's root-path rule
 ```ts
 function createLiveApplysetPort(deps: {
     session: Session | (() => Session);
+    /** Owner-scoped observation/cancellation for standalone hosts. */
+    enqueueAndWait?: typeof enqueueAndWaitManifestApply;
     rootPathFor: (absoluteRootFile: string) => string;
     /** `sk` sets this after passing the five `entity_definition_initial_*`
      * tables in `readerManifests`. Pi does not. */
