@@ -39,7 +39,7 @@ export function render(): string {
 		tables: [...STRICT_TABLES],
 		reducers: [...STRICT_REDUCERS],
 	});
-	const missing = [...STRICT_TABLES].filter((t) => !(t in used.tables) && !(t in used.views));
+	const missing: string[] = [...STRICT_TABLES].filter((t) => !(t in used.tables) && !(t in used.views));
 	missing.push(...STRICT_REDUCERS.filter((r) => !(r in used.reducers)));
 	if (missing.length > 0) {
 		throw new Error(

@@ -54,9 +54,11 @@ test("raw and otherwise private subscriptions fail, including referenced queries
 });
 
 test("private tables are rejected even when present in a schema", () => {
+	const definition = schema.tables.action_definition;
+	if (!definition) throw new Error("missing action_definition schema fixture");
 	const altered = {
 		...schema,
-		tables: { ...schema.tables, private_table: { ...schema.tables.action_definition, access: "private" } },
+		tables: { ...schema.tables, private_table: { ...definition, access: "private" } },
 	};
 	assert.equal(
 		checkSources(new Map([["example.ts", 'conn.subscribe("SELECT * FROM private_table");']]), altered)[0]?.name,

@@ -35,11 +35,12 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 				target: { stat: { "demo/threshold": 15 } },
 			},
 			dice: [12],
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(true);
 		expect(res.details.value).toEqual({ type: "Bool", value: true });
 		expect(res.details.draws).toHaveLength(1);
+		if (!res.details.draws?.[0]) throw new Error("missing dice draw");
 		expect(res.details.draws?.[0].value).toBe(12);
 
 		const trace = res.details.trace ?? [];
@@ -59,7 +60,7 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 				target: { stat: { "demo/threshold": 15 } },
 			},
 			dice: [11],
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(true);
 		expect(res.details.value).toEqual({ type: "Bool", value: false });
@@ -74,7 +75,7 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 				actor: { stat: { "demo/bonus": 3 } },
 			},
 			dice: [12],
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(false);
 		expect(res.details.rejection).toMatchObject({
@@ -95,7 +96,7 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 					unknown_pool: { x: 1 },
 				},
 			},
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(false);
 		expect(res.details.rejection).toMatchObject({
@@ -110,7 +111,7 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 			expression: "2d6",
 			kind: "int",
 			dice: [4],
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(false);
 		expect(res.details.rejection).toMatchObject({
@@ -132,7 +133,7 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 				},
 			},
 			dice: [3, 4],
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(false);
 		expect(res.details.rejection).toMatchObject({
@@ -148,7 +149,7 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 			expression: "300d6",
 			kind: "int",
 			dice,
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(false);
 		expect(res.details.rejection?.kind).toBe("bound_exceeded");
@@ -168,7 +169,7 @@ describe("spellkave_eval tool scenarios (world-authoring-cli spec delta)", () =>
 					stat: { a: 0, b: 1, c: 1 },
 				},
 			},
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(true);
 		expect(res.details.value).toEqual({ type: "Bool", value: false });
@@ -201,7 +202,7 @@ body_source = "5"
 		const resWith = await evalToolDef.run(withContext, {
 			expression: "10 + macro('demo/macro_bonus')",
 			kind: "int",
-		});
+		}, "eval-test");
 
 		expect(resWith.details.ok).toBe(true);
 		expect(resWith.details.value).toEqual({ type: "Int", value: 15 });
@@ -210,7 +211,7 @@ body_source = "5"
 		const resWithout = await evalToolDef.run(withoutContext, {
 			expression: "10 + macro('demo/macro_bonus')",
 			kind: "int",
-		});
+		}, "eval-test");
 
 		expect(resWithout.details.ok).toBe(false);
 		expect(resWithout.details.rejection).toMatchObject({
@@ -270,7 +271,7 @@ body_source = "5"
 		const macro = await evalToolDef.run(context, {
 			expression: "macro('target/bonus')",
 			kind: "int",
-		});
+		}, "eval-test");
 		expect(macro.details.rejection).toBeUndefined();
 		expect(macro.details.value).toEqual({ type: "Int", value: 5 });
 
@@ -279,7 +280,7 @@ body_source = "5"
 			kind: "int",
 			// Raw entropy 7 % (2 + 3) = 2 crosses `:a`'s weight-2 boundary into `:b`.
 			dice: [7],
-		});
+		}, "eval-test");
 		expect(table.details.value).toEqual({ type: "Int", value: 20 });
 		expect(
 			table.details.trace?.find((entry) => entry.operator === "RollTable")?.table_entries,
@@ -345,13 +346,13 @@ result_ref = "99"
 		const macro = await evalToolDef.run(context, {
 			expression: "macro('target/bonus')",
 			kind: "int",
-		});
+		}, "eval-test");
 		expect(macro.details.value).toEqual({ type: "Int", value: 9 });
 		const table = await evalToolDef.run(context, {
 			expression: "roll_table('target/table')",
 			kind: "int",
 			dice: [0],
-		});
+		}, "eval-test");
 		expect(table.details.value).toEqual({ type: "Int", value: 99 });
 	});
 
@@ -388,7 +389,7 @@ result_ref = "100"
 				},
 			},
 			dice: [1],
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(true);
 		expect(res.details.value).toEqual({ type: "Int", value: 200 });
@@ -412,7 +413,7 @@ result_ref = "100"
 				},
 			},
 			dice: [7],
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(true);
 		expect(res.details.value).toEqual({ type: "Int", value: 10 });
@@ -430,7 +431,7 @@ result_ref = "100"
 		const res = await evalToolDef.run(context, {
 			expression: "invoke_outcome_graph('core/open_container')",
 			kind: "predicate",
-		});
+		}, "eval-test");
 
 		expect(res.details.ok).toBe(false);
 		expect(res.details.rejection).toMatchObject({

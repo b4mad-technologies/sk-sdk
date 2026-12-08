@@ -24,6 +24,7 @@
 		"src"
 	],
 	"scripts": {
+		"typecheck": "tsc --noEmit",
 		"clean": "rm -rf dist",
 		"build": "tsc",
 		"test": "vitest run"

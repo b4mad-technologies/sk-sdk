@@ -49,7 +49,7 @@
 		"export": "tsx src/cli.ts export",
 		"world-map": "tsx src/cli.ts",
 		"world-osm": "tsx src/cli.ts",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit && tsc -p behaviour/tsconfig.json"
 	},
 	"dependencies": {
 		"@maplibre/maplibre-gl-style-spec": "26.2.1",

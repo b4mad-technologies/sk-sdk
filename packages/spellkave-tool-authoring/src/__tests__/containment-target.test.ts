@@ -1,4 +1,5 @@
 // embedded-manifest: {"category":"schema_object_oracle","rationale":"Minimal policy attachment envelopes prove connected-target dependency admission without reusable authored world content."}
+import { recordRows } from "./helpers/records";
 /** Authors attach dependency policies and reference existing predicate inputs
  * without copying dependency rows into their workspace. Unknown and foreign
  * references remain fatal. CI owner: ci-js tool-authoring offline tests. */
@@ -104,7 +105,12 @@ async function writePolicy(
 						},
 					],
 	})) as { details: { ok: boolean; diagnostics?: unknown } };
-	return { ...result, manifest: inspectManifest(toml).manifest };
+	const manifest = inspectManifest(toml).manifest;
+	const checked: Record<string, unknown> & { bundles: Record<string, unknown>[] } = {
+		...manifest,
+		bundles: recordRows(manifest.bundles),
+	};
+	return { ...result, manifest: checked };
 }
 
 describe("containment policy author-target vocabulary", () => {
