@@ -1,3 +1,4 @@
+import { refusalError } from "@spellkave/sdk/testing";
 // `sk seed` loads compiled world manifests into a running world. These tests
 // run it against a fake connection: the command surface through `runCli` with
 // a fake seed target, and the apply seam (`seedTargetFromSession`) with a fake
@@ -333,7 +334,7 @@ describe("seedTargetFromSession", () => {
 
 	it("maps an already-applied refusal to success only when tolerated", async () => {
 		const refuse = () => {
-			throw new Error("MF-APPLY-012: manifest already applied");
+			throw refusalError("MF-APPLY-012", { message: "manifest already applied" });
 		};
 		const strict = await seedTargetFromSession(fakeSession(refuse).session).applyWorldManifest(
 			"x",
