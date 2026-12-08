@@ -557,7 +557,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		if (!actorRow) throw new Error("missing Person actor");
 		const actorId = BigInt(String(actorRow.actor_id));
 		const observeRoles = () =>
-			queryTestWorldRows(owner, `SELECT role FROM actor_identity WHERE actor_id = ${actorId}`);
+			queryTestWorldRows(owner, `SELECT role FROM raw_actor_identity WHERE actor_id = ${actorId}`);
 		const before = json(await observeRoles());
 		const denied = await tool(other, "spellkave_manipulation_context", {
 			as_body_id: String(hero),
@@ -590,7 +590,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 	it("rehearses gateway-first rollback with stored seats and role bindings preserved", async () => {
 		const beforeBindings = json(rows(owner, "role_binding"));
 		// ci-allow-start(raw-sql): independent publisher seat inventory before and after a legacy gateway projection, never caller execution.
-		const beforeSeats = json(await queryTestWorldRows(owner, "SELECT * FROM actor_identity"));
+		const beforeSeats = json(await queryTestWorldRows(owner, "SELECT * FROM raw_actor_identity"));
 		const rollback = createPlayerMcpHttpService({
 			client: { invoke: (...args) => caller.invoke(...args) },
 		});
@@ -609,7 +609,7 @@ describe.skipIf(!enabled)("authority tools over caller-authenticated MCP", () =>
 		);
 		expect(orient.result?.isError, json(orient)).not.toBe(true);
 		expect(json(rows(owner, "role_binding"))).toBe(beforeBindings);
-		expect(json(await queryTestWorldRows(owner, "SELECT * FROM actor_identity"))).toBe(beforeSeats);
+		expect(json(await queryTestWorldRows(owner, "SELECT * FROM raw_actor_identity"))).toBe(beforeSeats);
 		// ci-allow-end(raw-sql)
 		assertions.push({
 			gatewayFirstRollbackProjection: true,

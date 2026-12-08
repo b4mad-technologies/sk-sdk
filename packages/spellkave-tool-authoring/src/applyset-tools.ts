@@ -75,7 +75,7 @@ export interface ApplysetPort {
 	 * worktree root, as `sk dev seed` passes it.
 	 */
 	rootPathFor(absoluteRootFile: string): string;
-	/** True only when the session opened the owner-table subscription. */
+	/** True when the authenticated identity matches the configured publisher. */
 	readsAsPublisher?(): boolean;
 	/** Rows on one retracted entity, or `"not_subscribed"` when the owner
 	 * tables or the five definition-seed catalogs are not in cache. */

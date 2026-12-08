@@ -15,7 +15,7 @@ it("emits only bounded stage markers when explicitly enabled", () => {
 	for (const stage of [
 		"connect",
 		"initial_subscription",
-		"owner_subscription",
+		"publisher_sql",
 		"manifest_subscription",
 		"enqueue",
 		"manifest_result",

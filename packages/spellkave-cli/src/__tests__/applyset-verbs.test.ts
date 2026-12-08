@@ -635,12 +635,12 @@ describe("sk diff -k / sk apply -k", () => {
 	});
 
 	// keep(K4): source-order check on the production connector
-	it("defaultConnectLive awaits ownerRowsReady before the applyset port", () => {
+	it("defaultConnectLive awaits publisher SQL before the applyset port", () => {
 		const source = readFileSync(new URL("../cli.ts", import.meta.url), "utf8");
 		const start = source.indexOf("async function defaultConnectLive");
 		const next = source.indexOf("\nasync function ", start + 1);
 		const fn = source.slice(start, next === -1 ? undefined : next);
-		const ready = fn.indexOf("await session.ownerRowsReady");
+		const ready = fn.indexOf("await readPublisherSnapshot");
 		const port = fn.indexOf("createLiveApplysetPort");
 		expect(ready).toBeGreaterThan(-1);
 		expect(port).toBeGreaterThan(ready);

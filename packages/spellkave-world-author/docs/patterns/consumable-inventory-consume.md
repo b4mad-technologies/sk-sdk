@@ -34,17 +34,12 @@ one verb per item that every creature sees whether or not it holds the item.
   instead: its prevalidate rejects the attempt atomically when the actor holds
   none, so that verb needs no separate possession check (kavemouth's
   `author/tomb-key.ts`).
-- The kernel derives target niches for an item, among them its
-  `entity_def_id`, its home state (`core/owned`, `core/contained`,
-  `core/grounded`), its tags and `on_consume:`/`on_destroy:` facts
-  (the world API). A carried item is
-  therefore a `core/owned` target the carrier's manipulation context lists.
-- For a carried target item, `r_manipulate` re-checks the template predicate
-  (`revalidate_item_source`) against a NARROWER niche set: `item:<id>` and the
-  item's `entity_def_id` only, no home state and no tags. A template predicate
-  that reads `core/owned` or a tag fails there (`stale_item_source` /
-  `predicate-fail`, measured live in sk-jay0.1.23.36.22.17). Put those facts on
-  the niche, not on the template predicate.
+- The kernel classifies a carried or equipped target item with
+  `target.owned`. Its authored tags and definition identify which consumable
+  it is; placement is a typed fact, not a synthetic niche membership.
+- Put the ownership and consumable-tag gate on the entity-provided niche.
+  Keep the template predicate focused on the capability and item definition;
+  the reducer revalidates the item source before committing the consume.
 - A gate that KEEPS the item is a different job: put
   `actor.has_item('<item_def_id>')` on the affordance predicate. The DSL
   `items` pool carries the acting body's directly-carried items since sk-vjh.7
@@ -61,8 +56,8 @@ one verb per item that every creature sees whether or not it holds the item.
    a template carry the tag, so the niche never offers a target no template
    resolves.
 2. ONE target niche with `provider = "entity"`: the consumable tag AND
-   `core/owned` (srd-cc: `srd/consumable`,
-   `target.has_niche('srd.consumable') && target.has_niche('core/owned')`).
+   `target.owned` (srd-cc: `srd/consumable`,
+   `target.has_niche('srd.consumable') && target.owned`).
 3. ONE action (`spellkave_define_action`, no affordance of its own):
    `self_only = false`, `self_eligible = false`, and `on_success` a shared
    consequence `RemoveItem { count: 1, source: { TargetItem: {} } }`. srd-cc
@@ -108,6 +103,7 @@ From `packages/spellkave-srd-cc/fixtures/base/playing-the-game/consume.toml`
 and `fixtures/base/magic-items/consumables-potion-of-healing.toml` (generated),
 trimmed (bundle_id, display names and descriptions omitted):
 
+<!-- snippet: consumable-inventory-consume -->
 ```toml
 # pattern: consumable-inventory-consume
 [[action_definitions]]
@@ -120,7 +116,7 @@ spends_channel = "srd/economy_channel/bonus"   # meters r_react only; the templa
 
 [[niche_definitions]]
 niche_id = "srd/consumable"
-predicate_source = "target.has_niche('srd.consumable') && target.has_niche('core/owned')"
+predicate_source = "target.has_niche('srd.consumable') && target.owned"
 provider = "entity"
 
 [[affordance_templates]]
@@ -182,8 +178,8 @@ The templates share action and niche with mutually exclusive predicates, so
   sk-jay0.1.23.36.22.17.
 - Putting the item effect on the shared action's consequence: every template
   would apply the same effect.
-- Reading `core/owned` or a tag in the template predicate: the carried-item
-  revalidation does not see those facts and rejects the dispatch.
+- Reading the retired `core/owned` niche instead of `target.owned`: the
+  positive membership read misses, so the consume is never offered.
 - Adding `RemoveItem` to an action that should LEAVE the item with the actor,
   as a stand-in for a possession check. Gate that on the predicate with
   `actor.has_item(...)` instead.
