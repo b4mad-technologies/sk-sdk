@@ -7,7 +7,11 @@ bundle_id = "mapped"
 display_name = "SDK test map"
 author = "Spellkave"
 version = "1.0.0"
-depends_on = ["demo"]
+# World epoch 3: substrates come from core (MF-VAL-101) and each place node
+# needs an explicit or bundle-default extent (MF-VAL-400).
+depends_on = ["core", "demo"]
+default_extent_shape_id = "core/area/node_ball"
+default_extent_params_json = '{"ball_radius":0}'
 
 [[place_graphs]]
 bundle_id = "mapped"

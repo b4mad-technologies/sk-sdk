@@ -13,7 +13,11 @@ function baseManifest(): Record<string, unknown> {
 				display_name: "Patch Ops Test",
 				author: "world-author tests",
 				version: "0.0.0",
-				depends_on: [],
+				// World epoch 3: substrates come from core (MF-VAL-101) and each
+				// place node needs an explicit or bundle-default extent (MF-VAL-400).
+				depends_on: ["core"],
+				default_extent_shape_id: "core/area/node_ball",
+				default_extent_params_json: '{"ball_radius":0}',
 			},
 		],
 	};
@@ -124,6 +128,8 @@ describe("patchManifest — add-place-node (#1578)", () => {
 			local_id: "entry",
 			substrate_id: "indoor",
 			display_name: "Entry",
+			pos_x: 0,
+			pos_y: 0,
 		});
 		expect(manifest.place_nodes).toEqual([
 			{
@@ -133,6 +139,8 @@ describe("patchManifest — add-place-node (#1578)", () => {
 				local_id: "entry",
 				substrate_id: "indoor",
 				display_name: "Entry",
+				pos_x: 0,
+				pos_y: 0,
 			},
 		]);
 
@@ -188,21 +196,27 @@ describe("patchManifest — add-place-node (#1578)", () => {
 		).toThrow(/place_graph_id/);
 	});
 
-	it("ignores malformed optional fields (typeof guards)", () => {
+	it("requires signed 32-bit positions and refuses pos_present other than true (world epoch 3)", () => {
 		const manifest = baseManifest();
-		patchManifest(manifest, "add-place-node", {
+		const window = {
 			node_id: `${BUNDLE_ID}/hall/window`,
 			bundle_id: BUNDLE_ID,
 			place_graph_id: `${BUNDLE_ID}/hall`,
 			local_id: "window",
 			substrate_id: "indoor",
 			display_name: "Window",
-			pos_x: "three",
-			pos_present: "yes",
-		});
+		};
+		expect(() => patchManifest(manifest, "add-place-node", window)).toThrow(/pos_x/);
+		expect(() =>
+			patchManifest(manifest, "add-place-node", { ...window, pos_x: "three", pos_y: 0 }),
+		).toThrow(/pos_x/);
+		expect(() =>
+			patchManifest(manifest, "add-place-node", { ...window, pos_x: 0, pos_y: 0, pos_present: false }),
+		).toThrow(/pos_present/);
+		patchManifest(manifest, "add-place-node", { ...window, pos_x: -3, pos_y: 0 });
 		const row = (manifest.place_nodes as Record<string, unknown>[])[0]!;
-		expect(row.pos_x).toBeUndefined();
-		expect(row.pos_present).toBeUndefined();
+		expect(row.pos_x).toBe(-3);
+		expect(row.pos_y).toBe(0);
 	});
 });
 
@@ -446,6 +460,8 @@ describe("patchManifest — add-movement-default (ADR-0101 D-1/D-7)", () => {
 			local_id: "square",
 			substrate_id: "outdoor",
 			display_name: "Square",
+			pos_x: 0,
+			pos_y: 0,
 		});
 		patchManifest(manifest, "add-place-node", {
 			node_id: `${BUNDLE_ID}/hamlet/inn`,
@@ -454,6 +470,8 @@ describe("patchManifest — add-movement-default (ADR-0101 D-1/D-7)", () => {
 			local_id: "inn",
 			substrate_id: "outdoor",
 			display_name: "Inn",
+			pos_x: 1,
+			pos_y: 0,
 		});
 		// Zero-row edge — no place_edge_affordance authored for it at all.
 		patchManifest(manifest, "add-place-edge", {
@@ -675,6 +693,8 @@ describe("patchManifest — place-graph ops render + validate round trip (#1578)
 			local_id: "gate",
 			substrate_id: "outdoor",
 			display_name: "Gate",
+			pos_x: 0,
+			pos_y: 0,
 		});
 		patchManifest(manifest, "add-place-node", {
 			node_id: `${BUNDLE_ID}/courtyard/well`,

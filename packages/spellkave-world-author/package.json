@@ -53,8 +53,8 @@
 	"dependencies": {
 		"@spellkave/tool-contracts": "workspace:*",
 		"smol-toml": "^1.9.1",
-		"@spellkave/validate-wasm": "0.1.0",
-		"@spellkave/authoring-wasm": "0.1.0"
+		"@spellkave/validate-wasm": "3.0.0",
+		"@spellkave/authoring-wasm": "3.0.0"
 	},
 	"devDependencies": {
 		"@spellkave/sdk": "workspace:*",

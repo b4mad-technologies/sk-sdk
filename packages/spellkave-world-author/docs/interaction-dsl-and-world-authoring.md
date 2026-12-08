@@ -187,15 +187,18 @@ defaults still take precedence over bundle defaults. The OWN-91 default-boundary
 live proof covers inherited traversal, explicit refinement, added edges and
 foreign-owner overwrites.
 
-## Actor↔Target Distance (`core/distance_to_actor_mm`)
+## Actor↔Target Distance (`target.distance_to_actor_mm`)
 
 *(added 2026-07-31, #2077)* A predicate can read the acting actor's
 distance to the current target, in millimeters, measured under the place
-graph's authored metric shape, through the ordinary `target.stat(...)` read:
+graph's authored metric shape, through the kernel-fact term
+`target.distance_to_actor_mm`. Since world epoch 3 the old spelling
+`target.stat("core/distance_to_actor_mm")` is refused when a manifest is
+applied (`MF-DSL-KERNEL-FACT-SPELLING`):
 
 <!-- snippet: distance-to-actor-predicate -->
 ```toml
-predicate_source = "target.stat(\"core/distance_to_actor_mm\") <= 9144"
+predicate_source = "target.distance_to_actor_mm <= 9144"
 ```
 
 This is a kernel-populated fact, not authored `object_state` — it is computed
@@ -223,18 +226,14 @@ the predicate simply never fires cross-graph).
 (the materialiser's offer/attemptability path, #2075) evaluates it normally
 and gates on it, it never short-circuits it as "satisfied by construction"
 the way a stochastic comparison is. A predicate mixing a distance conjunct
-with a real die (`target.stat("core/distance_to_actor_mm") <= 1524 && d20 +
-5 >= 25`) is offered only when the distance gate genuinely holds; the die
+with a real die (`target.distance_to_actor_mm <= 1524 && d20 + 5 >= 25`) is offered only when the distance gate genuinely holds; the die
 alone is what offer mode treats as attemptable regardless of outcome.
 
-**Reserved field id.** `core/distance_to_actor_mm` is populated by the kernel
-before any per-entity `object_state` fact is folded in, so it always wins a
-same-name collision — an authored `object_state` row on the target that
-happens to reuse this id can never shadow the kernel-computed value. Do not
-author your own `object_state` under this id; pick a different name for
-anything you want authored state (rather than the kernel) to own.
+**Its own term, not a stat.** The kernel computes this value and the DSL
+reads it with its own operator (`ReadKernelFact`), not through
+`target.stat(...)`, so no authored `object_state` can shadow it.
 
-## Leave-Reach Geometry (`core/distance_to_departed_mm`, `core/distance_to_destination_mm`)
+## Leave-Reach Geometry (`actor.distance_to_departed_mm`, `actor.distance_to_destination_mm`)
 
 *(added 2026-08-17, bead sk-0m4.26)* During a **reaction-eligibility**
 evaluation triggered by another actor's movement, the kernel populates two
@@ -256,7 +255,7 @@ also requires the reactor to hold `srd/action/attack` and not be Addled:
 
 <!-- snippet: leave-reach-eligibility-predicate -->
 ```toml
-reaction_eligibility = "actor.has_capability('srd/action/attack') && actor.stat('core/distance_to_departed_mm') <= actor.stat('srd/reach_mm') && actor.stat('core/distance_to_destination_mm') > actor.stat('srd/reach_mm') && target.has_capability('srd/action/disengage') == false && actor.status('srd/condition/addled') == false"
+reaction_eligibility = "actor.has_capability('srd/action/attack') && actor.distance_to_departed_mm <= actor.stat('srd/reach_mm') && actor.distance_to_destination_mm > actor.stat('srd/reach_mm') && target.has_capability('srd/action/disengage') == false && actor.status('srd/condition/addled') == false"
 ```
 
 The kernel only measures; which reach stat to compare against and which
@@ -268,33 +267,27 @@ destination nodes carry grid positions (session grids). On unpositioned
 nodes the facts are missing (`UnknownField` ⇒ predicate `false`) and the
 kernel falls back to co-located candidate scoping.
 
-**Shadowable — do not author state ids under `core/distance_*`.** Unlike
-`core/distance_to_actor_mm`, these two facts are appended AFTER the reactor's
-own facts (the world API
-extends `int_fields` with them after `build_actor_subject_facts`), and a
-`stat` read takes the first matching fact (`Op::ReadInt` in
-`crates/spellkave-dsl/src/eval.rs`). An authored `object_state` on the
-reactor with the same id therefore wins over the kernel value. This is a
-known bug (bead `sk-jay0.2.49`); until it is fixed, never author an
-`object_state` id under `core/distance_*`.
+**Their own terms, not stats.** Like `target.distance_to_actor_mm`, both
+are read with the kernel-fact operator, so an authored `object_state` cannot
+shadow them.
 
-## Dispatch Argument Quantity (`core/dispatch_arg_quantity`)
+## Dispatch Argument Quantity (`actor.dispatch_arg_quantity`)
 
 *(added 2026-08-23, sk-609b.22 / K-D)* When a dispatching action carries a
 `quantity` argument (a split-quantity potion use, a Lay on Hands healing
 amount), a resolution predicate, an outcome-graph edge guard, or an
 apply-time `delta_source`/condition-gate composition can read it back through
-the ordinary `actor.stat(...)` read:
+the kernel-fact term `actor.dispatch_arg_quantity`:
 
 ```toml
-delta_source = "-actor.stat(\"core/dispatch_arg_quantity\")"
+delta_source = "-actor.dispatch_arg_quantity"
 ```
 
 This is a kernel-populated fact, not authored `object_state` — a pure
 projection of the dispatch's own `ManipulationArgs.quantity`, already parsed
 and shape-validated (rejecting `0`) before the fact is ever pushed.
 
-**Absent, not zero — and, unlike `core/distance_to_actor_mm`, absence hard-fails
+**Absent, not zero — and, unlike `target.distance_to_actor_mm`, absence hard-fails
 everywhere it can be read.** No `quantity` arg on the dispatch pushes
 nothing. In a **`delta_source`** (an Int-typed evaluation), the missing fact
 resolves to an evaluation *error*, never a silent `0` — by design, so a
@@ -305,7 +298,7 @@ of quietly healing/damaging for zero. In a **resolution predicate** or an
 at either call site catches it: an absent-quantity resolution predicate
 rejects the whole dispatch as a technical failure, and an absent-quantity
 outcome-graph guard aborts the whole graph evaluation. **Do not author
-`actor.stat("core/dispatch_arg_quantity")` in a resolution predicate or an
+`actor.dispatch_arg_quantity` in a resolution predicate or an
 outcome-graph guard unless the affordance's dispatch always supplies a
 `quantity` arg** — there is no graceful "gate closed" here, only a hard
 reject. Both driving cases (split-quantity potion use, Lay on Hands) read
@@ -318,18 +311,16 @@ was supposed to supply stays fatal. It is the opposite of a
 `ForEachActorInRadius` per-candidate skip, which applies only to a
 **bystander / non-opted-in occupant** that never bound the measured fact
 (see [Area-of-effect frame writes](#area-of-effect-frame-writes)). Do not
-read `core/dispatch_arg_quantity` in a per-occupant radius predicate — it is
+read `actor.dispatch_arg_quantity` in a per-occupant radius predicate — it is
 dispatch-scoped, not occupant catalog.
 
-**Reserved field id.** Like `core/distance_to_actor_mm`, this id is
-kernel-populated and pushed ahead of any per-entity `object_state` fact, so
-it always wins a same-name collision. Do not author your own `object_state`
-under this id.
+**Its own term, not a stat.** Like `target.distance_to_actor_mm`, it is read
+with the kernel-fact operator, so no authored `object_state` can shadow it.
 
 **Fan-out subject-lie.** Under a `ForEachActorInRadius` fan-out, `actor`
-rebinds to each selected occupant in turn, but `core/dispatch_arg_quantity`
+rebinds to each selected occupant in turn, but `actor.dispatch_arg_quantity`
 stays the SAME dispatch-scoped value for every occupant — it is not
-re-derived per occupant. An author reading `actor.stat("core/dispatch_arg_quantity")`
+re-derived per occupant. An author reading `actor.dispatch_arg_quantity`
 inside a per-occupant predicate/`delta_source` gets the one quantity the
 player chose for the whole dispatch, not a per-occupant share of it. If a
 mechanic needs a per-occupant split, divide the fact's value in the
@@ -346,7 +337,7 @@ See `packages/spellkave-srd-cc/docs/substrate-verdicts/dispatch-args-kernel-desi
 for the full seam map and the rejected sibling proposal (an arg-carried
 spatial-binding token, cut for lack of a driving case).
 
-## Session Participation (`core/session_id`)
+## Session Participation (`target.session_id`)
 
 *(added 2026-08-27, sk-awlo.3)* Inside a **condition hook** — and only there —
 a predicate can ask whether its holder is currently in a combat session:
@@ -355,8 +346,8 @@ a predicate can ask whether its holder is currently in a combat session:
 [[condition_definitions.hooks]]
 event_kind = "Layer2.ConditionDelta"
 detail_filter_source = """
-  $event.detail.entity_id == target.stat('core/entity_id')
-  && target.stat('core/session_id') > 0
+  $event.detail.entity_id == target.entity_id
+  && target.session_id > 0
 """
 expression_source = "invoke_outcome_graph('my_bundle/leave-fight')"
 ```
@@ -379,20 +370,18 @@ scope, or a holder who is not a participant of it, the fact is simply not
 pushed, so reading it raises `UnknownField`. In a hook `detail_filter` that is
 already understood as *"this hook does not apply to this holder"* and the hook
 quietly does not fire — unlike
-[`core/dispatch_arg_quantity`](#dispatch-argument-quantity-coredispatch_arg_quantity),
-whose absence hard-fails. An authored `target.stat('core/session_id') == 0`
+[`actor.dispatch_arg_quantity`](#dispatch-argument-quantity-actordispatch_arg_quantity),
+whose absence hard-fails. An authored `target.session_id == 0`
 therefore never matches; write `> 0` when you mean "I am in a fight".
 
 **Scope: condition hooks only.** It is pushed in the per-`target_condition`
-loop that collects hook intents, beside `core/entity_id`. It is not available
+loop that collects hook intents, beside `target.entity_id`. It is not available
 in affordance predicates, resolution predicates, or outcome-graph guards.
 
-**Kernel-populated field id.** Do not author an `object_state` under this id.
-The fact is appended after the hook's base facts
-(`collect_condition_hook_intents` in
-the world API) and a `stat`
-read takes the first match, so — as with the leave-reach facts above — the
-kernel value is not guaranteed to win a same-name collision.
+**Its own term, not a stat.** The kernel pushes the fact while collecting
+hook intents (`collect_condition_hook_intents` in the world API), and the
+DSL reads it with the kernel-fact operator, so no authored `object_state`
+can shadow it.
 
 ### What it does not unlock
 
@@ -927,7 +916,7 @@ actor's own inventory view returns (ADR-0120 postscript).
 
 These are kernel literals (the world API),
 not authored `object_state` or niche predicates — **do not author your own
-state under these ids.** Unlike `core/distance_to_actor_mm` (above), which is
+state under these ids.** Unlike `target.distance_to_actor_mm` (above), which is
 deliberately pushed into the act-path fact pool BEFORE per-entity
 `object_state` so it always wins a same-name collision
 (`r_manipulate/selection/spatial_facts.rs`'s documented ordering), the
@@ -1065,7 +1054,7 @@ has no `ReadBool` path), `condition_definition_id`, `template_id` (`Text`).
 Referencing a field a kind does NOT declare is a validation-time rejection at
 manifest admission, not a runtime surprise. Every hook ALSO sees the
 condition's own HOLDER as a fact, so a `detail_filter_source` can gate on "did
-this event concern the entity holding ME": `target.stat('core/entity_id') ==
+this event concern the entity holding ME": `target.entity_id ==
 $event.detail.entity_id`.
 
 **What a hook can actually DO when it fires.** `expression_source` is
@@ -1206,8 +1195,8 @@ frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_i
   draw-limit exceeded stay fatal for the whole consequence (ADR-0045 D-5).
   This skip is the **bystander / non-opted-in occupant** rule; it does not
   soften `UnknownField` on the **primary dispatch subject** (a resolution
-  predicate, an outcome-graph guard, or `core/dispatch_arg_quantity` — see
-  [Dispatch Argument Quantity](#dispatch-argument-quantity-coredispatch_arg_quantity)
+  predicate, an outcome-graph guard, or `actor.dispatch_arg_quantity` — see
+  [Dispatch Argument Quantity](#dispatch-argument-quantity-actordispatch_arg_quantity)
   above). Still author **membership before measurement**
   (`has_tag(...) && stat(...)`) so a bystander short-circuits before the
   missing-fact read, rather than relying on the skip.

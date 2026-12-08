@@ -80,7 +80,12 @@ describe("doc-evidence: interaction-dsl-and-world-authoring.md snippet conversio
 				"the 'traverse-edge-topology' + 'traverse-edge-affordance' snippets, extracted verbatim and composed as the doc narrates (edge topology first, its affordance_template second), merged onto a minimal graph+node scaffold, validate with zero fatal diagnostics",
 		},
 		() => {
-			const toml = `${bundleHeader("my_bundle")}
+			// World epoch 3: substrates come from core (MF-VAL-101) and every place
+			// node needs an explicit or bundle-default extent (MF-VAL-400).
+			const toml = `${bundleHeader("my_bundle")}depends_on = ["core"]
+default_extent_shape_id = "core/area/node_ball"
+default_extent_params_json = '{"ball_radius":0}'
+
 [[place_graphs]]
 place_graph_id = "my_bundle/graph"
 bundle_id = "my_bundle"
@@ -95,7 +100,7 @@ origin_cell_res4 = 0
 origin_cell_res7 = 0
 parent_graph_id = ""
 metres_per_unit = 1.0
-substrate_id = ""
+substrate_id = "indoor"
 
 [[place_nodes]]
 node_id = "my_bundle/graph/a"
@@ -104,11 +109,11 @@ place_graph_id = "my_bundle/graph"
 local_id = "a"
 display_name = "A"
 description = ""
-substrate_id = ""
+substrate_id = "indoor"
 cell_res10 = 0
 cell_res7 = 0
 cell_res4 = 0
-pos_present = false
+pos_present = true
 pos_x = 0
 pos_y = 0
 pose_elevation = 0.0
@@ -124,12 +129,12 @@ place_graph_id = "my_bundle/graph"
 local_id = "b"
 display_name = "B"
 description = ""
-substrate_id = ""
+substrate_id = "indoor"
 cell_res10 = 0
 cell_res7 = 0
 cell_res4 = 0
-pos_present = false
-pos_x = 0
+pos_present = true
+pos_x = 1
 pos_y = 0
 pose_elevation = 0.0
 pose_elevation_present = false
@@ -448,6 +453,7 @@ recovery_rule = "long_rest"
 shape_id = "core/area/node_ball"
 bundle_id = "aoe-blast"
 parameter_schema_json = "{}"
+geometry = "NodeBall"
 
 ${snippet("aoe-for-each-actor-in-radius")}
 `;
@@ -516,6 +522,15 @@ ${snippet("actor-equipment-slot")}
 entity_def_id = "srd/item/longsword"
 bundle_id = "srd"
 display_name = "Longsword"
+
+[[resource_definitions]]
+resource_definition_id = "srd/str"
+bundle_id = "srd"
+display_name = "Strength"
+value_kind = "int"
+min_value = 1
+max_value = 30
+recovery_rule = ""
 
 ${snippet("weapon-damage-source")}
 `;

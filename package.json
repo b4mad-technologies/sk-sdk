@@ -20,7 +20,7 @@
     "docs:check": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs"
   },
   "devDependencies": {
-    "@spellkave/validate-wasm": "0.1.0",
+    "@spellkave/validate-wasm": "3.0.0",
     "@types/node": "^24.12.4",
     "mermaid": "11.17.2",
     "tsx": "^4.19.2",
