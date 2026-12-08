@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 // sk-0m4.74: integration-level proof of the `consequences` register —
 // `spellkave_act_affordance` (manipulate) and `spellkave_move` take
 // same-tick, caused-by-me `WorldEvent`s off the host-injected builder right
@@ -17,15 +18,12 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 const ACTOR_ID = asEntityRef("1");
 const OTHER_ATTACKER_ID = "9";
 
-function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
-	const out: SnapshotDb = {
-		entity_tag: { iter: () => [] },
-		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-	};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		out[accessor] = { iter: () => rows.values() };
-	}
-	return out;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
@@ -44,9 +42,9 @@ function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
  */
 function attackFixture(): {
 	db: SnapshotDb;
-	resourceDeltaRows: Record<string, unknown>[];
+	resourceDeltaRows: FixtureRow<"event_resource_delta">[];
 } {
-	const resourceDeltaRows: Record<string, unknown>[] = [];
+	const resourceDeltaRows: FixtureRow<"event_resource_delta">[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 3n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -81,9 +79,9 @@ function attackFixture(): {
  * nothing. */
 function braceFixture(): {
 	db: SnapshotDb;
-	resourceDeltaRows: Record<string, unknown>[];
+	resourceDeltaRows: FixtureRow<"event_resource_delta">[];
 } {
-	const resourceDeltaRows: Record<string, unknown>[] = [];
+	const resourceDeltaRows: FixtureRow<"event_resource_delta">[] = [];
 	const db = makeDb({
 		world_time: [{ tick: 3n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -126,20 +124,20 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 						// never poll or wait (module header).
 						resourceDeltaRows.push(
 							{
-								eventId: "d1",
+								eventId: 1n,
 								entityId: 2n,
 								resourceId: "srd/hp",
-								delta: -6,
-								newValue: 4,
+								delta: -6n,
+								newValue: 4n,
 								templateId: "srd/attack/melee/success",
 								sourceEntityRef: "1",
 							},
 							{
-								eventId: "d2",
+								eventId: 2n,
 								entityId: 1n,
 								resourceId: "test/maneuver-uses",
-								delta: -1,
-								newValue: 2,
+								delta: -1n,
+								newValue: 2n,
 								templateId: "test/maneuver/success",
 								sourceEntityRef: "1",
 							},
@@ -213,11 +211,11 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 						// lands in the SAME tick (e.g. a simultaneous retaliation). This
 						// must never be attributed to my own act.
 						resourceDeltaRows.push({
-							eventId: "h1",
+							eventId: 1n,
 							entityId: 1n,
 							resourceId: "srd/hp",
-							delta: -3,
-							newValue: 9,
+							delta: -3n,
+							newValue: 9n,
 							templateId: "srd/attack/melee/success",
 							sourceEntityRef: OTHER_ATTACKER_ID,
 						});
@@ -296,11 +294,11 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 describe("sk-0m4.74: spellkave_move consequences register", () => {
 	function moveDb(): {
 		db: SnapshotDb;
-		resourceDeltaRows: Record<string, unknown>[];
-		worldTimeRows: Record<string, unknown>[];
+		resourceDeltaRows: FixtureRow<"event_resource_delta">[];
+		worldTimeRows: FixtureRow<"world_time">[];
 	} {
-		const resourceDeltaRows: Record<string, unknown>[] = [];
-		const worldTimeRows: Record<string, unknown>[] = [{ tick: 3n }];
+		const resourceDeltaRows: FixtureRow<"event_resource_delta">[] = [];
+		const worldTimeRows: FixtureRow<"world_time">[] = [{ tick: 3n }];
 		const db = makeDb({
 			world_time: worldTimeRows,
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -353,11 +351,11 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 						// A same-tick, same-transaction travel-cost spend the admitted
 						// (not yet arrived) dispatch already priced.
 						resourceDeltaRows.push({
-							eventId: "m1",
+							eventId: 1n,
 							entityId: 1n,
 							resourceId: "test/stamina",
-							delta: -1,
-							newValue: 4,
+							delta: -1n,
+							newValue: 4n,
 							templateId: "core/walk_edge/success",
 							sourceEntityRef: "1",
 						});
@@ -408,11 +406,11 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 		// unrelated resource delta landing at that later tick is still delivered
 		// exactly once via the ordinary drain, never lost behind the earlier take.
 		resourceDeltaRows.push({
-			eventId: "m2",
+			eventId: 2n,
 			entityId: 1n,
 			resourceId: "srd/xp",
-			delta: 1,
-			newValue: 1,
+			delta: 1n,
+			newValue: 1n,
 			templateId: "test/arrival-bonus/success",
 			sourceEntityRef: "1",
 		});

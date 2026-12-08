@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 // sk-jay0.1.46.7: a move longer than the actor's reach is a journey of
 // several ticks. `wait_for_arrival_ms` on `spellkave_move` and
 // `spellkave_scene` waits for the travel session to close instead of leaving
@@ -14,17 +15,12 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 
 const ACTOR_ID = asEntityRef("1");
 
-type Rows = Record<string, unknown>[];
-
-function makeDb(parts: Record<string, Rows>): SnapshotDb {
-	const out: SnapshotDb = {
-		entity_tag: { iter: () => [] },
-		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-	};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		out[accessor] = { iter: () => rows.values() };
-	}
-	return out;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
@@ -38,10 +34,10 @@ function harness(options: { replyWindowCapMs?: number; withUpdates?: boolean } =
 	const timers = new Set<{ at: number; callback: () => void }>();
 	const listeners = new Set<() => void>();
 	let released = 0;
-	const sessions: Rows = [];
-	const participants: Rows = [];
-	const location: Rows = [{ entityId: 1n, placeNodeId: "inn" }];
-	const worldTime: Rows = [{ tick: 3n }];
+	const sessions: FixtureRow<"session">[] = [];
+	const participants: FixtureRow<"session_participant">[] = [];
+	const location: FixtureRow<"actor_spatial_location">[] = [{ entityId: 1n, placeNodeId: "inn" }];
+	const worldTime: FixtureRow<"world_time">[] = [{ tick: 3n }];
 	const db = makeDb({
 		world_time: worldTime,
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
