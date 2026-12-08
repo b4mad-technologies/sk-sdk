@@ -40,15 +40,6 @@ export function readEventApplyConsequences(db: SnapshotDb): EventApplyConsequenc
 	}));
 }
 
-function optionString(value: unknown): string | undefined {
-	if (value === undefined || value === null) return undefined;
-	if (typeof value === "bigint" || typeof value === "number" || typeof value === "string")
-		return String(value);
-	if (typeof value === "object") {
-		const record = value as { tag?: unknown; value?: unknown; some?: unknown };
-		if (record.tag === "some" || record.tag === "Some")
-			return optionString(record.value ?? record.some);
-		if ("some" in record) return optionString(record.some);
-	}
-	return undefined;
+function optionString(value: DbEventApplyConsequenceRow["targetEntityId"]): string | undefined {
+	return value === undefined ? undefined : String(value);
 }

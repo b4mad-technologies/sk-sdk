@@ -1,3 +1,4 @@
+// Publisher HTTP SQL exception: raw_ table names and SQL wire shapes are not public binding rows.
 import { describe, expect, it, vi } from "vitest";
 import { INSTANCE_ROW_KINDS } from "../filter-manifest-core";
 import { createOwnerInstanceRead, readPublisherSnapshot, type OwnerSnapshot } from "../owner-instance-read";

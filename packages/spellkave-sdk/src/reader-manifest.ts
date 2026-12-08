@@ -1,10 +1,10 @@
 // Host-neutral reader table manifests.
 //
 // Reader modules import this file at module load time to declare the tables they
-// consume. Keep it free of live SpacetimeDB connection imports so pure replay
+// consume. Keep it free of live SpacetimeDB connection imports so pure snapshot
 // bundles can use reader modules without pulling connection/reducer surfaces.
 
-export type { SnapshotDb } from "./replay";
+export type { SnapshotDb } from "./snapshot";
 
 // Always-subscribed session singletons every reader implicitly depends on.
 // Never declared by individual reader manifests — declaring them per-reader
@@ -179,7 +179,7 @@ export const READER_SCOPED_TABLES = [
 	"tag_value_definition",
 ] as const;
 
-// Known table names used by replay and panel manifests that are not part of the
+// Known table names used by snapshot and panel manifests that are not part of the
 // reader-scoped subscription baseline. Keep them out of READER_SCOPED_TABLES so
 // the baseline-consumer gate still catches dead live subscriptions.
 export const REPLAY_PANEL_TABLES = [

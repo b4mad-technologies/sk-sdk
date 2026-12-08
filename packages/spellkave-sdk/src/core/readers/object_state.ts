@@ -4,7 +4,7 @@ import {
 	registerReaderManifest,
 	type SnapshotDb,
 } from "../../reader-manifest";
-import { rows, tagString } from "./_helpers";
+import { rows } from "./_helpers";
 
 export const requiredTables: RequiredTables<["object_state"]> = ["object_state"];
 registerReaderManifest({ requiredTables });
@@ -111,14 +111,6 @@ function normalizeTargetKind(kind: string): string {
 	return kind.replace(/_/g, "").toLowerCase();
 }
 
-function dslIntValue(value: unknown): bigint | null {
-	if (typeof value === "bigint") return value;
-	if (typeof value === "number") return BigInt(value);
-	if (typeof value === "string" && /^-?\d+$/.test(value)) return BigInt(value);
-	if (!value || typeof value !== "object") return null;
-
-	const record = value as Record<string, unknown>;
-	if (tagString(record.tag) === "Int") return dslIntValue(record.value);
-	if ("Int" in record) return dslIntValue(record.Int);
-	return null;
+export function dslIntValue(value: ObjectStateRow["value"]): bigint | null {
+	return value.tag === "Int" ? value.value : null;
 }

@@ -1,4 +1,5 @@
-import { asEntityRef, snapshotDbFromFixture } from "@spellkave/sdk";
+import { asEntityRef } from "@spellkave/sdk";
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
 import { createCompanionWorldDeltaSource } from "../delta-tracker";
 
@@ -6,9 +7,9 @@ import { createCompanionWorldDeltaSource } from "../delta-tracker";
 // context, so ordinary authored metadata cannot create a delta item.
 describe("companion world-delta source affordance sample", () => {
 	const templateId = "srd/cast_acid_splash/affordance";
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 999n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [],
@@ -20,7 +21,6 @@ describe("companion world-delta source affordance sample", () => {
 				capabilityId: "srd/cast",
 				displayName: "Cast Acid Splash",
 				outcomeTemplateId: "srd/cast/outcome",
-				priority: 0,
 			},
 		],
 		manipulation_context: [

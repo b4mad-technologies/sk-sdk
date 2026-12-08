@@ -1,8 +1,9 @@
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
 // sk-jay0.1.46 (run 3): args_json keys the world does not read are named on
 // the receipt instead of vanishing behind "accepted", and a malformed blob on
 // spellkave_communicate is rejected here instead of reaching the server as
 // `{}`.
-import { snapshotDbFromFixture as admittedFixtureSource } from "@spellkave/sdk";
+import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import { classifyActResult } from "@spellkave/tool-contracts/runtime";
 import { auditArgsJson, ignoredArgsHint } from "../args-json-audit";
@@ -14,13 +15,13 @@ function fixture(
 ) {
 	const db = admittedFixture({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		public_metadata_attachment:
 			options.channel === undefined
 				? []
 				: [
 						{
-							rowId: 1n,
+							key: "1",
 							namespace: "ui.affordance_input",
 							targetKind: "affordance_template",
 							targetRef: "dm/creation/input/name",

@@ -18,10 +18,6 @@ export function asString(v: unknown): string {
 
 export function optString(v: unknown): string | undefined {
 	if (v === undefined || v === null) return undefined;
-	if (v && typeof v === "object") {
-		const some = (v as { some?: unknown }).some;
-		if (some !== undefined && some !== null) return String(some);
-	}
 	const s = String(v);
 	return s.length > 0 ? s : undefined;
 }
@@ -29,10 +25,6 @@ export function optString(v: unknown): string | undefined {
 export function asNumber(v: unknown, fallback = 0): number {
 	if (typeof v === "number") return v;
 	if (typeof v === "bigint") return Number(v);
-	if (typeof v === "string") {
-		const n = Number(v);
-		return Number.isFinite(n) ? n : fallback;
-	}
 	return fallback;
 }
 
@@ -41,22 +33,9 @@ export function optNumber(v: unknown): number | undefined {
 	return asNumber(v, NaN);
 }
 
-/** SpacetimeDB `Option<i64>` / tagged `{tag:'some', value}` / bare number. */
-export function optionNumber(v: unknown): number | undefined {
-	if (v === undefined || v === null) return undefined;
-	if (typeof v === "number" || typeof v === "bigint") return asNumber(v);
-	if (typeof v === "string") {
-		const n = Number(v);
-		return Number.isFinite(n) ? n : undefined;
-	}
-	if (typeof v === "object") {
-		const record = v as { tag?: unknown; value?: unknown; some?: unknown };
-		if (record.tag === "none" || record.tag === "None") return undefined;
-		if (record.tag === "some" || record.tag === "Some")
-			return optionNumber(record.value ?? record.some);
-		if ("some" in record) return optionNumber(record.some);
-	}
-	return undefined;
+/** Generated Option<i64> is a bigint or undefined. */
+export function optionNumber(v: bigint | undefined): number | undefined {
+	return v === undefined ? undefined : Number(v);
 }
 
 export function rows<T>(db: SnapshotDb, ...accessors: string[]): T[] {
@@ -98,13 +77,9 @@ export function rows<T>(db: SnapshotDb, ...accessors: string[]): T[] {
 
 // SpacetimeDB tagged-enum shape: `{ tag: "VariantName", value?: ... }`.
 // Used by world_event.kind, evaluation_provenance.kind/status, etc.
-export function tagString(v: unknown): string {
-	if (typeof v === "string") return v;
-	if (v && typeof v === "object") {
-		const tag = (v as { tag?: unknown }).tag;
-		if (typeof tag === "string") return tag;
-	}
-	return asString(v);
+// Partial foreign-host delivery must not abort projections of unrelated columns.
+export function tagString(v: { tag: string } | undefined): string {
+	return v?.tag ?? "";
 }
 
 // Alias: readers.ts uses kindToString; connection.ts uses tagString. Same logic.

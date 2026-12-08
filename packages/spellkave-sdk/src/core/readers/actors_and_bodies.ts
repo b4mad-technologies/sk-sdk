@@ -19,6 +19,7 @@ import {
 	rows,
 	tagString,
 } from "./_helpers";
+import { displayDslValue } from "./dsl_value";
 
 // manifest_authored_entity backs resolveEntityId (manifest-key refs). #504 L1.
 // `raw_actor_identity` is private (#915 PR-5); `actor_identity` is its
@@ -43,17 +44,8 @@ export const requiredTables: RequiredTables<
 registerReaderManifest({ requiredTables });
 
 /** BSATN option<ConnectionId> → lowercase hex string, or null when unbound (durable seat). */
-function connectionIdHex(value: unknown): string | null {
-	if (value === undefined || value === null) return null;
-	const some =
-		typeof value === "object" && "some" in (value as object)
-			? (value as { some?: unknown }).some
-			: value;
-	if (some === undefined || some === null) return null;
-	const hex = (some as { toHexString?: () => string }).toHexString;
-	if (typeof hex === "function") return hex.call(some);
-	const s = String(some);
-	return s.length > 0 && s !== "[object Object]" ? s : null;
+function connectionIdHex(value: DbActorIdentityRow["connectionId"]): string | null {
+	return value?.toHexString() ?? null;
 }
 
 export interface ActorPrincipalRow {
@@ -164,16 +156,10 @@ export function readObjectStatesForEntity(
 			key: asString(row.key),
 			target_id: asString(row.targetId),
 			state_id: asString(row.stateId),
-			value: stringifyValue(row.value),
+			value: displayDslValue(row.value),
 			source_template_id: asString(row.sourceTemplateId),
 			set_at_tick: asNumber(row.setAtTick),
 			expires_at_tick: asNumber(row.expiresAtTick),
 			bundle_id: asString(row.bundleId),
 		}));
-}
-
-function stringifyValue(value: unknown): string {
-	if (value === undefined || value === null) return "";
-	if (typeof value !== "object") return String(value);
-	return JSON.stringify(value, (_key, v: unknown) => (typeof v === "bigint" ? v.toString() : v));
 }

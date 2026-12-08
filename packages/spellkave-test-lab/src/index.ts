@@ -6,7 +6,7 @@
 //
 // Test-lab semantics (ephemeral bundle spawning, forced RNG seed, manual
 // scheduler control) are intentionally kept out of the SDK's production
-// surface (`connection.ts`, `readers.ts`, `replay.ts`, `provenance.ts`).
+// surface (`connection.ts`, `readers.ts`, `snapshot.ts`, `provenance.ts`).
 
 export { recordActAsTransport } from "./act-as-capture";
 export { actAsFixtureCleanup } from "./act-as-cleanup";

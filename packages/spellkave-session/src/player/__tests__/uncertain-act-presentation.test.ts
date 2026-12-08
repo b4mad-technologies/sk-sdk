@@ -1,11 +1,12 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { expect, it, vi } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
 function fixture(status: string) {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 1n }],

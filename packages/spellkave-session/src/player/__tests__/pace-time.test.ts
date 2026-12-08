@@ -82,6 +82,7 @@ describe("capability-owned time factory", () => {
 		const tool = createPaceTimeTools(p.port)[0];
 		if (!tool) throw new Error("expected caller-owned pacing tool");
 		const result = await tool.execute("pause", { op: "pause" });
+		if (!("event_id" in result.details)) throw new Error("expected pacing receipt");
 		expect(result.details.event_id).toBe("77");
 		expect(result.details.paused).toBe(true);
 		expect(p.paceTime.mock.calls[0]?.[0].requestId).toMatch(/^[0-9a-f]{32}$/);

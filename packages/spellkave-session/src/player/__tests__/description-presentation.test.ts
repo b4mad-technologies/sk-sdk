@@ -1,18 +1,19 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
 it("carries only owned state prose and available affordance explanations through PLAYER tools", async () => {
-	const templates = [
+	const templates: FixtureRow<"affordance_template">[] = [
 		{
 			templateId: "test/inspect",
 			displayName: "Inspect",
 			description: "Study the visible markings.",
 		},
 	];
-	const groupRows = [
+	const groupRows: FixtureRow<"public_metadata_attachment">[] = [
 		{
-			rowId: 1n,
+			key: "1",
 			namespace: "ui.affordance_group",
 			targetKind: "affordance_template",
 			targetRef: "test/inspect",
@@ -20,7 +21,7 @@ it("carries only owned state prose and available affordance explanations through
 			payloadJson: '{"group":"survey"}',
 		},
 		{
-			rowId: 2n,
+			key: "2",
 			namespace: "ui.affordance_group",
 			targetKind: "affordance_template",
 			targetRef: "test/inspect",
@@ -28,7 +29,7 @@ it("carries only owned state prose and available affordance explanations through
 			payloadJson: '{"group":"orbital-maintenance"}',
 		},
 		{
-			rowId: 3n,
+			key: "3",
 			namespace: "ui.affordance_group",
 			targetKind: "affordance_template",
 			targetRef: "test/inspect",
@@ -36,16 +37,16 @@ it("carries only owned state prose and available affordance explanations through
 			payloadJson: '{"group":"hidden-operator"}',
 		},
 	];
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		public_metadata_attachment: groupRows,
 		world_time: [{ tick: 1n }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [],
 		directly_controlled_actor_spatial_location: [{ entityId: 1n }],
 		owned_object_state: [
-			{ targetKind: "entity", targetId: "1", stateId: "test/beacon", value: 0n },
+			{ targetKind: "entity", targetId: "1", stateId: "test/beacon", value: { tag: "Int", value: 0n } },
 		],
 		resource_definition: [
 			{

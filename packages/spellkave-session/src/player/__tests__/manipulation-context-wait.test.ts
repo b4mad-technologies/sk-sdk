@@ -1,9 +1,10 @@
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
 // sk-jay0.1.46 (run 2): `spellkave_manipulation_context` can wait for the next
 // open prompt instead of being polled. The wait rides the same cache
 // notification the communicate reply window uses (`waitForReply`), so these
 // cases drive a fake clock and a fake `onUpdate` and swap the snapshot the
 // tool reads between notifications, exactly as a cache delivery would.
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
 import type { ReplyWindowClock } from "../reply-window";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -18,12 +19,12 @@ const PROMPT_ROW = {
 	responseActionIds: ["dm/dialog/choice/1"],
 	openedAtTick: 2n,
 	consumed: false,
-};
+} satisfies FixtureRow<"manipulation_prompt">;
 
-function snapshot(prompts: (typeof PROMPT_ROW)[]) {
-	return snapshotDbFromFixture({
+function snapshot(prompts: FixtureRow<"manipulation_prompt">[]) {
+	return snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 1n }],
 		entity: [{ entityId: 1n, name: "Actor" }],
 		manipulation_context: [
@@ -33,7 +34,7 @@ function snapshot(prompts: (typeof PROMPT_ROW)[]) {
 	});
 }
 
-function harness(options: { prompts?: (typeof PROMPT_ROW)[]; replyWindowCapMs?: number } = {}) {
+function harness(options: { prompts?: FixtureRow<"manipulation_prompt">[]; replyWindowCapMs?: number } = {}) {
 	let now = 0;
 	let db = snapshot(options.prompts ?? []);
 	const timers = new Set<{ at: number; callback: () => void }>();
@@ -73,7 +74,7 @@ function harness(options: { prompts?: (typeof PROMPT_ROW)[]; replyWindowCapMs?: 
 		listeners,
 		timers,
 		released: () => released,
-		deliver(prompts: (typeof PROMPT_ROW)[]) {
+		deliver(prompts: FixtureRow<"manipulation_prompt">[]) {
 			db = snapshot(prompts);
 			for (const notify of [...listeners]) notify();
 		},

@@ -7,7 +7,7 @@ import {
 	registerReaderManifest,
 	type SnapshotDb,
 } from "../../reader-manifest";
-import { asNumber, asString, kindToString, optString, rows } from "./_helpers";
+import { asString, optString, rows } from "./_helpers";
 
 // `raw_world_event` is private (#915 PR-8); read the per-caller
 // `world_event` dispatch view instead.
@@ -35,8 +35,8 @@ function toEventRow(r: DbWorldEventRow): WorldEventRow {
 	const summary = optString(r.summary);
 	const out: WorldEventRow = {
 		id: asString(r.id),
-		tick: asNumber(r.tick),
-		kind: kindToString(r.kind),
+		tick: Number(r.tick),
+		kind: r.kind.tag,
 	};
 	if (summary !== undefined) out.summary = summary;
 	return out;

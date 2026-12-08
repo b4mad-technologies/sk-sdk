@@ -1,8 +1,9 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "compact admitted rows independently prove normalized projector and Rust comparable identity parity", "signatures": ["schema_object", "schema_shape"]}
+import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import { INSTANCE_ROW_KINDS } from "../filter-manifest-core";
 import { renderSchemaManifest } from "../manifest";
-import { createOwnerInstanceRead, type OwnerSnapshot } from "../owner-instance-read";
+import { createOwnerInstanceRead } from "../owner-instance-read";
 import {
 	createScopedInstanceRead,
 	type ScopedInstanceSnapshot,
@@ -42,10 +43,6 @@ function fixture(): ScopedInstanceSnapshot {
 			{
 				entityId: 10n,
 				placeNodeId: "local/place",
-				posX: 1,
-				posY: 2,
-				posZ: 0,
-				facing: 3,
 				bundleId: "local",
 			},
 		],
@@ -62,9 +59,9 @@ function fixture(): ScopedInstanceSnapshot {
 			},
 		],
 		entity_equipment_slot: [
-			{ entityId: 10n, slotId: "local/hand", equippedEntityId: 20n, bundleId: "local" },
+			{ entityId: 10n, slotId: "local/hand", equippedEntityId: 20n },
 		],
-		entity_containment: [{ entityId: 20n, containerId: 10n, bundleId: "local" }],
+		entity_containment: [{ entityId: 20n, containerId: 10n }],
 		entity_tag: [{ entityId: 10n, tag: "local/tag", source: "manifest", bundleId: "local" }],
 		object_state: [
 			{
@@ -78,10 +75,8 @@ function fixture(): ScopedInstanceSnapshot {
 				bundleId: "local",
 			},
 		],
-	};
-	const snapshot: OwnerSnapshot = Object.fromEntries(
-		Object.entries(families).map(([k, v]) => [k, { iter: () => v }]),
-	);
+	} satisfies RowFixtureTables;
+	const snapshot = snapshotDbFromRows(families);
 	return {
 		snapshot,
 		source: {
@@ -105,8 +100,9 @@ describe("scoped instance projection", () => {
 	)("shares normalized %s output with the publisher projector", async (kind) => {
 		const captured = fixture();
 		const scoped = createScopedInstanceRead({ read: async () => captured, close() {} });
+		// The publisher comparison deliberately maps public handles to its separate SQL table names.
 		const owner = createOwnerInstanceRead({
-			snapshot: () => Object.fromEntries(Object.entries({ entity_description: { iter: () => [] }, ...captured.snapshot }).map(([name, handle]) => [
+			snapshot: () => Object.fromEntries(Object.entries({ ...snapshotDbFromRows({ entity_description: [] }), ...captured.snapshot }).map(([name, handle]) => [
 				["entity", "actor", "entity_description"].includes(name) ? name : `raw_${name}`, handle,
 			])),
 			worldTick: () => 7n,
@@ -174,22 +170,18 @@ describe("scoped instance projection", () => {
 	});
 	it("marks an unavailable chain endpoint without its foreign label or identity", async () => {
 		const captured = fixture();
-		captured.snapshot.manifest_authored_entity = {
-			iter: () => [{ manifestKey: "local:item", bundleId: "local", entityId: 20n }],
-		};
-		captured.snapshot.entity = {
-			iter: () => [
-				{
-					entityId: 20n,
-					name: "Item",
-					kind: "item",
-					quantity: 1n,
-					entityDefId: "local/item",
-					ownedByEntityId: 0n,
-				},
-			],
-		};
-		captured.snapshot.entity_containment = { iter: () => [] };
+		Object.assign(captured.snapshot, snapshotDbFromRows({
+			manifest_authored_entity: [{ manifestKey: "local:item", bundleId: "local", entityId: 20n }],
+			entity: [{
+				entityId: 20n,
+				name: "Item",
+				kind: "item",
+				quantity: 1n,
+				entityDefId: "local/item",
+				ownedByEntityId: 0n,
+			}],
+			entity_containment: [],
+		}));
 		captured.source = {
 			...captured.source,
 			coverage: { ...captured.source.coverage, entity_containment: "outside_read_scope" },
@@ -205,31 +197,25 @@ describe("scoped instance projection", () => {
 	});
 	it("preserves exact i64/u64 JSON number tokens for Rust comparison", () => {
 		const captured = fixture();
-		captured.snapshot.entity = {
-			iter: () => [
-				{
-					entityId: 10n,
-					name: "Body",
-					kind: "npc",
-					quantity: 18446744073709551615n,
-					entityDefId: "local/body",
-					ownedByEntityId: 0n,
-				},
-			],
-		};
-		captured.snapshot.object_state = {
-			iter: () => [
-				{
-					targetKind: "entity",
-					targetId: "10",
-					stateId: "local/maximum",
-					value: { tag: "Int", value: 9223372036854775807n },
-					visibility: { tag: "Hidden" },
-					sourceTemplateId: "",
-					bundleId: "local",
-				},
-			],
-		};
+		Object.assign(captured.snapshot, snapshotDbFromRows({
+			entity: [{
+				entityId: 10n,
+				name: "Body",
+				kind: "npc",
+				quantity: 18446744073709551615n,
+				entityDefId: "local/body",
+				ownedByEntityId: 0n,
+			}],
+			object_state: [{
+				targetKind: "entity",
+				targetId: "10",
+				stateId: "local/maximum",
+				value: { tag: "Int", value: 9223372036854775807n },
+				visibility: { tag: "Hidden" },
+				sourceTemplateId: "",
+				bundleId: "local",
+			}],
+		}));
 		const json = scopedComparableManifest(captured, "local");
 		expect(json).toContain('"quantity":18446744073709551615');
 		expect(json).toContain('"value_int":9223372036854775807');

@@ -1,7 +1,6 @@
-import {
-	snapshotDbFromFixture as admittedFixtureSource,
-	manipulationArgsFromJson,
-} from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { manipulationArgsFromJson } from "@spellkave/sdk";
+import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import {
 	createManipulateTool,
@@ -12,7 +11,7 @@ import {
 function fixture({ empty = false, factored = true }: { empty?: boolean; factored?: boolean } = {}) {
 	const db = admittedFixture({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 1n }],
 		entity: [
 			{ entityId: 1n, name: "Actor" },

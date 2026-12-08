@@ -14,6 +14,7 @@ import {
 } from "../../reader-manifest";
 import type { EntityRef } from "../ids";
 import { asNumber, asString, rows } from "./_helpers";
+import { displayDslValue } from "./dsl_value";
 import { type EntityArt, readPublicEntityArt } from "./entity_art";
 import { readInventoryProjection } from "./inventory_query";
 
@@ -153,7 +154,7 @@ export function readAuthorizedItemDetail(
 			...(descriptions.has(asString(row.stateId))
 				? { description: descriptions.get(asString(row.stateId)) }
 				: {}),
-			value: stringifyValue(row.value),
+			value: displayDslValue(row.value),
 			source_template_id: asString(row.sourceTemplateId),
 			set_at_tick: asNumber(row.setAtTick),
 			expires_at_tick: asNumber(row.expiresAtTick),
@@ -187,12 +188,4 @@ export function readAuthorizedItemDetail(
 			: null,
 		states,
 	};
-}
-
-function stringifyValue(value: unknown): string {
-	if (value === undefined || value === null) return "";
-	if (typeof value !== "object") return String(value);
-	return JSON.stringify(value, (_key, part: unknown) =>
-		typeof part === "bigint" ? part.toString() : part,
-	);
 }
