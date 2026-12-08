@@ -446,12 +446,13 @@ interface ApplysetPort {
     rootPathFor(absoluteRootFile: string): string;
     /** True when the authenticated identity matches the configured publisher. */
     readsAsPublisher?(): boolean;
-    /** Rows on one retracted entity, or `"not_subscribed"` when the owner
-     * tables or the five definition-seed catalogs are not in cache. */
+    /** Rows on one retracted entity from the publisher HTTP SQL snapshot, or
+     * `"not_subscribed"` when publisher access, that snapshot or the five
+     * subscribed definition-seed catalogs are unavailable. */
     worldRows?(entityId: string): WorldRowsOnEntity | "not_subscribed";
-    /** Numeric id from the cached `manifest_authored_entity` row. */
+    /** Numeric id from the publisher HTTP SQL snapshot's authored-entity mapping. */
     authoredEntityId?(bundleId: string, entityKey: string): string | null;
-    /** Owner-subscription places for prune reconstruction, or not subscribed. */
+    /** Publisher HTTP SQL snapshot places for prune reconstruction, or unavailable. */
     livePlaces?(): LivePlace[] | "not_subscribed";
     /** Applying publisher identity hex; `$sender` in memory stands for this. */
     publisherIdentity?(): string | null;

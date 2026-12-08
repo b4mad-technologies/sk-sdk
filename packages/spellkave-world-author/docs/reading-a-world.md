@@ -3,7 +3,9 @@
 Files are read by `sk inspect`. The running world is read by `sk get` and
 `sk describe`. Definitions and the workspace scratch are read by `sk query`.
 
-The publisher uses its owner cache. A non-publisher with binding-held
+The publisher uses a detached HTTP SQL snapshot of raw tables. It reads each
+table separately, so the snapshot is not atomic across the world. Ordinary views
+remain caller-scoped. A non-publisher with binding-held
 `frontier.read_hidden` or `frontier.read_internal` uses an isolated snapshot of
 server-admitted authoring views. The snapshot rechecks current grants and scope;
 a write capability alone does not grant this read. Neither path calls the
@@ -22,7 +24,7 @@ The supported instance kinds are `entities`, `actors`,
 keep `value_int`/`value_bool`. Unsupported kinds return a usage error.
 
 Keys retain `{bundle_id}:{entity_key}` in private storage. Publisher reads use
-`operator_manifest_authored_entity`; scoped authoring reads use
+`raw_manifest_authored_entity` through HTTP SQL; scoped authoring reads use
 `authoring_manifest_authored_entity`. Gameplay uses
 `manifest_authored_entity` with complete version-1 coverage.
 Answers emit the stripped `entity_key`. Omit `--bundle` when that key is unique

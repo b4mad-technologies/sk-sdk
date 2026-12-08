@@ -274,7 +274,7 @@ interface ApplysetDiffInput {
         bundle_id: string;
         manifest_json: string;
     }>;
-    /** Owner-subscription places for prune `entities` / `actor_spatial_locations`. */
+    /** Publisher HTTP SQL snapshot places for prune `entities` / `actor_spatial_locations`. */
     live_places?: Array<{
         kind: string;
         key: string;
