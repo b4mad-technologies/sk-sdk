@@ -3032,8 +3032,8 @@ Call:
   "entity_key": "aoe_blast/caster_1",
   "capabilities": [
     {
-      "capability_id": "core/walk",
-      "source": "core"
+      "capability_id": "aoe_blast/walk",
+      "source": "manifest"
     }
   ]
 }
@@ -3043,15 +3043,10 @@ Result:
 
 ```json
 {
-  "ok": false,
-  "diagnostics": [
-    {
-      "code": "MF-VAL-365",
-      "severity": "fatal",
-      "message": "actor_capability 'aoe_blast/caster_1:core/walk' does not resolve in bundle 'aoe_blast' dependency closure or kernel bootstrap vocabulary",
-      "path": "actor_capabilities.capability_id"
-    }
-  ]
+  "ok": true,
+  "rows_added": 2,
+  "diagnostics": [],
+  "entity_key": "aoe_blast/caster_1"
 }
 ```
 
@@ -3090,7 +3085,7 @@ Call:
   "bundle": "aoe_blast",
   "actor_entity_key": "aoe_blast/caster_1",
   "item_entity_key": "aoe_blast/lever_1",
-  "slot_id": "core/slot/main_hand"
+  "slot_id": "aoe_blast/slot/main_hand"
 }
 ```
 
@@ -3098,15 +3093,12 @@ Result:
 
 ```json
 {
-  "ok": false,
-  "diagnostics": [
-    {
-      "code": "MF-VAL-319",
-      "severity": "fatal",
-      "message": "actor_equipment_slot actor 'aoe_blast/caster_1' item_key 'aoe_blast/lever_1' slot_id 'core/slot/main_hand' does not resolve to any equipment_slot_definition",
-      "path": "actor_equipment_slots.slot_id"
-    }
-  ]
+  "ok": true,
+  "rows_added": 1,
+  "diagnostics": [],
+  "actor_entity_key": "aoe_blast/caster_1",
+  "item_entity_key": "aoe_blast/lever_1",
+  "slot_id": "aoe_blast/slot/main_hand"
 }
 ```
 
@@ -3412,7 +3404,7 @@ Call:
   ],
   "initial_capabilities": [
     {
-      "capability": "core/walk"
+      "capability": "aoe_blast/walk"
     }
   ]
 }
@@ -3422,15 +3414,9 @@ Result:
 
 ```json
 {
-  "ok": false,
+  "ok": true,
+  "rows_added": 4,
   "diagnostics": [
-    {
-      "code": "MF-VAL-254",
-      "severity": "fatal",
-      "message": "definition-level seed references capability_definition 'core/walk', which no manifest row provides",
-      "path": "entity_definition_initial_capability.capability_id",
-      "param": "initial_capabilities[0].capability_id"
-    },
     {
       "code": "MF-VAL-297",
       "severity": "warning",
@@ -3459,7 +3445,8 @@ Result:
       "path": "entity_definition_tag.tag",
       "param": "tags[0].tag"
     }
-  ]
+  ],
+  "entity_def_id": "aoe_blast/npc/goblin_scout"
 }
 ```
 
@@ -3498,11 +3485,11 @@ Call:
   "result_kind": "int",
   "entries": [
     {
-      "result_ref": "1d4 gold",
+      "result_ref": "4",
       "weight": 3
     },
     {
-      "result_ref": "a bent dagger",
+      "result_ref": "1",
       "weight": 1
     }
   ]
@@ -3513,23 +3500,35 @@ Result:
 
 ```json
 {
-  "ok": false,
+  "ok": true,
+  "rows_added": 3,
   "diagnostics": [
     {
-      "code": "MF-VAL-210",
-      "severity": "fatal",
-      "message": "roll_table_entry 'aoe_blast/loot/scout_drops:1' parent roll_table 'aoe_blast/loot/scout_drops' has result_kind='int' but result_ref '1d4 gold' is not parseable as i64",
-      "path": "roll_table_entries.result_ref",
-      "param": "entries[0].result_ref"
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
     },
     {
-      "code": "MF-VAL-210",
-      "severity": "fatal",
-      "message": "roll_table_entry 'aoe_blast/loot/scout_drops:2' parent roll_table 'aoe_blast/loot/scout_drops' has result_kind='int' but result_ref 'a bent dagger' is not parseable as i64",
-      "path": "roll_table_entries.result_ref",
-      "param": "entries[1].result_ref"
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     }
-  ]
+  ],
+  "roll_table_id": "aoe_blast/loot/scout_drops"
 }
 ```
 
@@ -3650,6 +3649,18 @@ Result:
       "param": "tags[0].tag"
     },
     {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
       "code": "MF-VAL-298",
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
@@ -3662,6 +3673,18 @@ Result:
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag",
       "param": "tags[0].tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     }
   ],
   "condition_definition_id": "aoe_blast/burning"
@@ -3742,6 +3765,18 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
       "message": "niche_definition_tag row 'aoe_blast/trap/plate' has flat tag 'trap' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "niche_definition_tag.tag",
       "param": "tags[0].tag"
@@ -3763,6 +3798,18 @@ Result:
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -3836,6 +3883,18 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
       "message": "niche_definition_tag row 'aoe_blast/trap/plate' has flat tag 'trap' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "niche_definition_tag.tag"
     },
@@ -3856,6 +3915,18 @@ Result:
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -3928,6 +3999,18 @@ Result:
       "path": "condition_definition_tag.tag"
     },
     {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
       "code": "MF-VAL-298",
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
@@ -3945,6 +4028,18 @@ Result:
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     }
   ],
   "capability_id": "aoe_blast/trigger/plate"
@@ -4012,6 +4107,18 @@ Result:
       "path": "condition_definition_tag.tag"
     },
     {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
       "code": "MF-VAL-298",
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
@@ -4028,6 +4135,18 @@ Result:
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     }
   ],
   "template_id": "aoe_blast/trap/plate/success"
@@ -4104,6 +4223,18 @@ Result:
       "path": "condition_definition_tag.tag"
     },
     {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
       "code": "MF-VAL-298",
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
@@ -4120,6 +4251,18 @@ Result:
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     }
   ],
   "action_id": "aoe_blast/trigger_plate"
@@ -4247,6 +4390,18 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
       "message": "niche_definition_tag row 'aoe_blast/trap/plate' has flat tag 'trap' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "niche_definition_tag.tag"
     },
@@ -4267,6 +4422,18 @@ Result:
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4405,6 +4572,18 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
       "message": "niche_definition_tag row 'aoe_blast/trap/plate' has flat tag 'trap' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "niche_definition_tag.tag"
     },
@@ -4433,6 +4612,18 @@ Result:
       "severity": "warning",
       "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "condition_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-298",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",

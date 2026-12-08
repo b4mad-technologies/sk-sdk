@@ -17,7 +17,7 @@
     "test": "pnpm prepare:corpus && pnpm -r --workspace-concurrency=2 run test",
     "docs:build": "vitepress build",
     "docs:generate": "pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs --update",
-    "docs:check": "pnpm schema:check && node --test scripts/__tests__/docs-source-lines.test.mjs && pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs",
+    "docs:check": "pnpm schema:check && node --import tsx --test scripts/__tests__/docs-source-lines.test.mjs scripts/__tests__/authoring-example-findings.test.ts && pnpm prepare:corpus && node --import tsx scripts/docs-check.mjs",
     "schema:check": "node --import tsx --test scripts/__tests__/schema-contract.test.ts scripts/__tests__/mcp-connect-seam.test.ts && tsx scripts/check-schema-contract.ts && tsx scripts/check-bindings-seam.ts"
   },
   "devDependencies": {
