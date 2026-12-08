@@ -23,7 +23,6 @@
 		"test:browser-gate": "node scripts/check-browser-resolution.mjs"
 	},
 	"devDependencies": {
-		"@spellkave/bindings": "3.0.0",
 		"esbuild": "0.28.1",
 		"vitest": "^3.2.6"
 	},

@@ -435,9 +435,6 @@ importers:
 
   packages/spellkave-world-events:
     devDependencies:
-      '@spellkave/bindings':
-        specifier: 3.0.0
-        version: 3.0.0(vue@3.5.46(typescript@5.9.3))
       esbuild:
         specifier: 0.28.1
         version: 0.28.1
