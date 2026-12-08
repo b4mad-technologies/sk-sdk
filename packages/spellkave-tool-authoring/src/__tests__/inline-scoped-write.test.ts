@@ -1,6 +1,7 @@
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { grantDelta } from "@spellkave/world-author/tooling";
 import { describe, expect, it, vi } from "vitest";
-import { type AuthorToolContext, createAuthorFacingBoundTools } from "../authoring";
+import { type AuthorToolContext, } from "../authoring";
 
 function harness(reads = false) {
 	const sent = vi.fn(async () => ({ ok: true as const }));
@@ -8,6 +9,10 @@ function harness(reads = false) {
 		throw new Error("scoped reader unavailable");
 	});
 	const context: AuthorToolContext = {
+		workspace: {
+			readToml: () => null,
+			writeToml: () => { throw new Error("inline writes must not persist scratch files"); },
+		},
 		applyDelta: sent,
 		applyset: {
 			readsAsPublisher: () => false,
