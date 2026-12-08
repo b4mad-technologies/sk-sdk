@@ -51,12 +51,23 @@ import {
 	publicWorldSlugs,
 } from "./transcript.ts";
 
-export const PLAYER_MCP_DEFAULT_HOST = "127.0.0.1";
-export const PLAYER_MCP_DEFAULT_PORT = 8080;
-export const PLAYER_MCP_DEFAULT_KEEPALIVE_MS = 60_000;
-export const PLAYER_MCP_WORLD_URL = "http://127.0.0.1:3000";
+import {
+	gatewayEnvironment,
+	PLAYER_MCP_DEFAULT_HOST,
+	PLAYER_MCP_DEFAULT_PORT,
+	PLAYER_MCP_DEFAULT_KEEPALIVE_MS,
+	PLAYER_MCP_WORLD_URL,
+	PLAYER_MCP_DEFAULT_API_ORIGIN,
+} from "./program-config.ts";
+export {
+	PLAYER_MCP_DEFAULT_HOST,
+	PLAYER_MCP_DEFAULT_PORT,
+	PLAYER_MCP_DEFAULT_KEEPALIVE_MS,
+	PLAYER_MCP_WORLD_URL,
+	PLAYER_MCP_DEFAULT_API_ORIGIN,
+} from "./program-config.ts";
+
 export const PLAYER_MCP_WEBSITE_ORIGIN = "https://spellkave.com";
-export const PLAYER_MCP_DEFAULT_API_ORIGIN = "https://api.spellkave.com";
 export { NO_SEAT_HINT };
 
 /** Parsed `URL.hostname`s of a loopback canonical origin. IPv6 `[::1]` is not
@@ -128,7 +139,7 @@ function fixedValue(name: string, value: string, expected: string): string {
 }
 
 function resolveTrustBoundary(env: NodeJS.ProcessEnv): PlayerMcpTrustBoundary {
-	const value = env.SPELLKAVE_MCP_TRUST_BOUNDARY?.trim() || "loopback";
+	const value = env[gatewayEnvironment.trustBoundary.name]?.trim() || "loopback";
 	if (value !== "loopback" && value !== "network-policy") {
 		throw new Error("SPELLKAVE_MCP_TRUST_BOUNDARY must be loopback or network-policy");
 	}
@@ -191,7 +202,7 @@ export function loadPlayerMcpRuntimeConfig(
 	env: NodeJS.ProcessEnv = process.env,
 ): PlayerMcpRuntimeConfig {
 	const trustBoundary = resolveTrustBoundary(env);
-	const canonicalOrigin = requiredEnv(env, "SPELLKAVE_MCP_CANONICAL_ORIGIN");
+	const canonicalOrigin = requiredEnv(env, gatewayEnvironment.canonicalOrigin.name);
 	const canonicalUrl = new URL(canonicalOrigin);
 	const canonicalHostname = canonicalUrl.hostname.toLowerCase();
 	const loopback = LOOPBACK_HOSTNAMES.has(canonicalHostname);
@@ -201,7 +212,7 @@ export function loadPlayerMcpRuntimeConfig(
 	if (loopback && canonicalUrl.protocol !== "http:" && canonicalUrl.protocol !== "https:") {
 		throw new Error("loopback SPELLKAVE_MCP_CANONICAL_ORIGIN must be http(s)");
 	}
-	const listenHost = env.SPELLKAVE_MCP_LISTEN_HOST?.trim() ?? PLAYER_MCP_DEFAULT_HOST;
+	const listenHost = env[gatewayEnvironment.listenHost.name]?.trim() ?? PLAYER_MCP_DEFAULT_HOST;
 	if (trustBoundary === "loopback" && listenHost !== PLAYER_MCP_DEFAULT_HOST) {
 		throw new Error("SPELLKAVE_MCP_LISTEN_HOST must remain 127.0.0.1");
 	}
@@ -212,7 +223,7 @@ export function loadPlayerMcpRuntimeConfig(
 	}
 	const listenPort = positiveIntegerEnv(
 		env,
-		"SPELLKAVE_MCP_LISTEN_PORT",
+		gatewayEnvironment.listenPort.name,
 		PLAYER_MCP_DEFAULT_PORT,
 		65_535,
 	);
@@ -222,40 +233,40 @@ export function loadPlayerMcpRuntimeConfig(
 	if (!loopback && listenPort !== PLAYER_MCP_DEFAULT_PORT) {
 		throw new Error(`SPELLKAVE_MCP_LISTEN_PORT must remain ${PLAYER_MCP_DEFAULT_PORT}`);
 	}
-	const requiredWorldUrl = requiredEnv(env, "SPELLKAVE_MCP_WORLD_URL");
+	const requiredWorldUrl = requiredEnv(env, gatewayEnvironment.worldUrl.name);
 	return {
 		trustBoundary,
 		listenHost,
 		listenPort,
 		resourceConfig: {
 			canonicalOrigin,
-			issuer: requiredEnv(env, "WORKOS_ISSUER"),
+			issuer: requiredEnv(env, gatewayEnvironment.issuer.name),
 			// ADR-0161 D-7 step 4: refuse tokens issued before the person's last
 			// sign-out everywhere (WorkOS user metadata `logout_after`, 30 s cache).
 			// The pod already holds WORKOS_API_KEY (the `workos` Secret).
-			...(env.WORKOS_API_KEY?.trim()
+			...(env[gatewayEnvironment.workosKey.name]?.trim()
 				? {
 						logoutCutoff: createWorkosLogoutCutoff({
-							workosApiKey: env.WORKOS_API_KEY.trim(),
-							...(env.WORKOS_API_BASE_URL?.trim()
-								? { baseUrl: env.WORKOS_API_BASE_URL.trim() }
+							workosApiKey: env[gatewayEnvironment.workosKey.name]!.trim(),
+							...(env[gatewayEnvironment.workosBaseUrl.name]?.trim()
+								? { baseUrl: env[gatewayEnvironment.workosBaseUrl.name]!.trim() }
 								: {}),
 						}),
 					}
 				: {}),
 		},
-		apiOrigin: parseApiOrigin(env.SPELLKAVE_API_ORIGIN),
+		apiOrigin: parseApiOrigin(env[gatewayEnvironment.apiOrigin.name]),
 		worldUrl:
 			trustBoundary === "loopback"
-				? fixedValue("SPELLKAVE_MCP_WORLD_URL", requiredWorldUrl, PLAYER_MCP_WORLD_URL)
+				? fixedValue(gatewayEnvironment.worldUrl.name, requiredWorldUrl, PLAYER_MCP_WORLD_URL)
 				: networkPolicyWorldUrl(requiredWorldUrl),
-		catalogPath: requiredEnv(env, "SPELLKAVE_WORLD_CATALOG"),
+		catalogPath: requiredEnv(env, gatewayEnvironment.catalog.name),
 		allowedOriginHostnames: commaSeparatedHostnames(
-			env.SPELLKAVE_MCP_ALLOWED_ORIGIN_HOSTNAMES,
+			env[gatewayEnvironment.allowedOrigins.name],
 			canonicalHostname,
 		),
-		trustForwardedHeaders: env.SPELLKAVE_MCP_TRUST_FORWARDED_HEADERS === "true",
-		publicTranscriptDir: (env.SPELLKAVE_MCP_PUBLIC_TRANSCRIPT_DIR ?? "").trim(),
+		trustForwardedHeaders: env[gatewayEnvironment.forwardedHeaders.name] === "true",
+		publicTranscriptDir: (env[gatewayEnvironment.transcripts.name] ?? "").trim(),
 		keepaliveMs: positiveIntegerEnv(
 			env,
 			"SPELLKAVE_MCP_KEEPALIVE_MS",
@@ -263,7 +274,7 @@ export function loadPlayerMcpRuntimeConfig(
 			5 * 60_000,
 		),
 		...((): { mapsBaseUrl?: string } => {
-			const raw = env.SPELLKAVE_MAPS_URL?.trim() ?? "";
+			const raw = env[gatewayEnvironment.mapsUrl.name]?.trim() ?? "";
 			if (raw === "") return {};
 			return { mapsBaseUrl: raw.replace(/\/+$/, "") };
 		})(),

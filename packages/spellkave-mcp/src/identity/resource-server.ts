@@ -1,3 +1,4 @@
+import { programRoutes } from "../program-routes.ts";
 import { type AuthInfo, OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 
 import {
@@ -26,8 +27,8 @@ export const PLAYER_OAUTH_SCOPES_SUPPORTED = [
 	"offline_access",
 ] as const;
 
-export const PRM_PATH = "/.well-known/oauth-protected-resource";
-export const PRM_MCP_PATH = "/.well-known/oauth-protected-resource/mcp";
+export const PRM_PATH = programRoutes.metadata.path;
+export const PRM_MCP_PATH = programRoutes.mcpMetadata.path;
 /** AuthKit JWKS path: `{issuer}/oauth2/jwks`. */
 export const AUTHKIT_JWKS_PATH = "/oauth2/jwks";
 
@@ -51,7 +52,7 @@ export interface PlayerResourceServerConfig {
 }
 
 export function mcpResourceUrl(canonicalOrigin: string): string {
-	return `${new URL(canonicalOrigin).origin}/mcp`;
+	return `${new URL(canonicalOrigin).origin}${programRoutes.mcp.path}`;
 }
 
 export function protectedResourceMetadataUrl(canonicalOrigin: string): string {

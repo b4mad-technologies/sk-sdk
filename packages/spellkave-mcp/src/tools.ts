@@ -1,3 +1,4 @@
+import { gatewayEnvironment } from "./program-config.ts";
 import {
 	type CallToolResult,
 	fromJsonSchema,
@@ -45,7 +46,7 @@ export function playerMcpServerInfo(env: NodeJS.ProcessEnv = process.env): {
 	name: string;
 	version: string;
 } {
-	const tag = env.SPELLKAVE_IMAGE_TAG?.trim();
+	const tag = env[gatewayEnvironment.imageTag.name]?.trim();
 	return { name: PLAYER_MCP_SERVER_INFO.name, version: tag || PLAYER_MCP_SERVER_INFO.version };
 }
 

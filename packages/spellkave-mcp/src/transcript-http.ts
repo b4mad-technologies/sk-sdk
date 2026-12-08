@@ -1,10 +1,11 @@
+import { transcriptPathPattern } from "./program-routes.ts";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { PUBLIC_TRANSCRIPT_FILENAME } from "./transcript.ts";
 
 /** Path shape: `/transcripts/<slug>` (no nested segments). */
-const TRANSCRIPT_PATH = /^\/transcripts\/([a-z][a-z0-9-]{0,63})$/;
+const TRANSCRIPT_PATH = transcriptPathPattern;
 
 export function parseTranscriptSlug(pathname: string): string | null {
 	const match = TRANSCRIPT_PATH.exec(pathname);

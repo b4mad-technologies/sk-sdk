@@ -1,3 +1,5 @@
+import { programRoutes } from "./program-routes.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 import {
 	bearerAuthChallengeResponse,
 	hostHeaderValidationResponse,
@@ -307,7 +309,7 @@ async function isSpellkaveFeedbackToolsCall(request: Request): Promise<boolean> 
 }
 
 function safeRoute(pathname: string): string {
-	if (pathname === "/mcp" || pathname === "/healthz") return pathname;
+	if (pathname === programRoutes.mcp.path || pathname === programRoutes.health.path) return pathname;
 	if (pathname.startsWith("/v1/")) return "/v1/*";
 	if (parseTranscriptSlug(pathname) !== null) return "/transcripts/*";
 	if (parseWorldApiPath(pathname) !== null) return "/w/*/api/*"; // route label
@@ -729,14 +731,14 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 			const limited = rateLimitedResponse(publicRate.retryAfterSeconds);
 			return {
 				response:
-					requestUrl.pathname === "/mcp"
+					requestUrl.pathname === programRoutes.mcp.path
 						? withMcpCors(request, limited, allowedOriginHostnames)
 						: limited,
 				auth: "not_applicable",
 			};
 		}
 
-		if (requestUrl.pathname !== "/mcp") {
+		if (requestUrl.pathname !== programRoutes.mcp.path) {
 			return { response: await mcp.fetch(request), auth: "not_applicable" };
 		}
 
@@ -817,7 +819,7 @@ export function createPlayerMcpGateway(options: PlayerMcpGatewayOptions): Player
 		status: number,
 		durationMs: number,
 	): void => {
-		if (route === "/healthz") return;
+		if (route === programRoutes.health.path) return;
 		const cfRay = request.headers.get("cf-ray")?.trim();
 		options.runObserver?.emitHttpRequest?.({
 			http_status: status,
@@ -939,7 +941,7 @@ export async function createAttachedPlayerMcpGateway(
 	// resubscribed / detach rows) and mark this process start with the deployed
 	// revision — the row that tells "pod restarted" from "daemon died".
 	const imageTag =
-		options.imageTag?.trim() || (options.env ?? process.env).SPELLKAVE_IMAGE_TAG?.trim() || "";
+		options.imageTag?.trim() || (options.env ?? process.env)[gatewayEnvironment.imageTag.name]?.trim() || "";
 	if (runObserver.emitLifecycle !== undefined) {
 		(client as PlayerSessionClient).bindLifecycle?.(runObserver.emitLifecycle);
 		runObserver.emitLifecycle("gateway_start", { image_tag: imageTag });
@@ -971,7 +973,7 @@ export async function createAttachedPlayerMcpGateway(
 	const env = options.env ?? process.env;
 	const mapsBaseUrl =
 		normalizeMapsBaseUrl(options.mapLink?.mapsBaseUrl) ??
-		normalizeMapsBaseUrl(env.SPELLKAVE_MAPS_URL);
+		normalizeMapsBaseUrl(env[gatewayEnvironment.mapsUrl.name]);
 	const mapLink: MapDeepLinkOptions | undefined =
 		mapsBaseUrl === undefined
 			? undefined

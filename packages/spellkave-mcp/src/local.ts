@@ -1,3 +1,4 @@
+import { localEnvironment } from "./program-config.ts";
 // Local stdio PLAYER MCP over a persona profile (sk-jay0.7.170).
 //
 // The hosted gateway (`runtime.ts`) resolves a seat from a WorkOS subject and
@@ -47,11 +48,11 @@ import { NOOP_PUBLIC_TRANSCRIPT_RECORDER } from "./transcript.ts";
 
 export const LOCAL_PLAYER_MCP_SERVER_NAME = "spellkave-player-mcp-local";
 /** Env var naming the persona profile when no `--profile` flag is given. */
-export const LOCAL_PLAYER_PROFILE_ENV = "SPELLKAVE_PLAYER_PROFILE";
+export const LOCAL_PLAYER_PROFILE_ENV = localEnvironment.profile.name;
 /** Worktree-local profile copies `just play-stage` writes (hero-seat.ts). */
 export const WORKTREE_PROFILES_DIR = join(".local", "profiles");
 /** Env var: `owner/name` repo; when set, feedback goes to GitHub issues through the local `gh` CLI. */
-export const LOCAL_FEEDBACK_GH_REPO_ENV = "SPELLKAVE_FEEDBACK_GH_REPO";
+export const LOCAL_FEEDBACK_GH_REPO_ENV = localEnvironment.feedbackRepo.name;
 /** Where the local `spellkave_feedback` sink appends submissions when no repo is set. */
 export const LOCAL_FEEDBACK_FILE = join(".local", "player-mcp-local", "feedback.jsonl");
 

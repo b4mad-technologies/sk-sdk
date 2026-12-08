@@ -1,3 +1,4 @@
+import { gatewayEnvironment } from "./program-config.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
@@ -30,8 +31,8 @@ import {
 import { hashTranscriptSubject } from "./transcript.ts";
 
 export const REMOTE_MCP_RUN_DRIVER = "remote-mcp";
-export const MCP_RUN_EVENTS_PATH_ENV = "SPELLKAVE_MCP_RUN_EVENTS_PATH";
-export const MCP_STATUS_PATH_ENV = "SPELLKAVE_MCP_STATUS_PATH";
+export const MCP_RUN_EVENTS_PATH_ENV = gatewayEnvironment.runEventsPath.name;
+export const MCP_STATUS_PATH_ENV = gatewayEnvironment.statusPath.name;
 export const PLAYER_MCP_OPERATION_LOG_VERSION = "player-mcp-operations/v1";
 export const DEFAULT_RUN_EVENTS_BUFFER_SIZE = 100;
 
@@ -538,7 +539,7 @@ export function createRemoteMcpRunObserver(
 }
 
 function defaultStateRoot(env: NodeJS.ProcessEnv): string {
-	return env.XDG_STATE_HOME ?? join(homedir(), ".local", "state");
+	return env[gatewayEnvironment.stateHome.name] ?? join(homedir(), ".local", "state");
 }
 
 export function defaultMcpRunEventsPath(env: NodeJS.ProcessEnv = process.env): string {
