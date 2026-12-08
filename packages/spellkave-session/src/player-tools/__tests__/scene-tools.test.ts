@@ -27,7 +27,6 @@ const db = snapshotDbFromFixture({
 	// Movement is attempt-based (ADR-0091): no `visible_affordance` row is ever
 	// materialized for a place edge, so this fixture carries none — the exit
 	// dispatches through spellkave_move's rev+handle attempt path unconditionally.
-	visible_affordance: [],
 	affordance_template: [],
 	entity: [
 		{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n },
@@ -67,7 +66,6 @@ const manyDb = snapshotDbFromFixture({
 	],
 	place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
 	place_edge: [],
-	visible_affordance: [],
 	affordance_template: [],
 	entity: [
 		{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n },
@@ -103,7 +101,6 @@ const ungatedExitDb = snapshotDbFromFixture({
 	],
 	place_graph_definition: [{ placeGraphId: "grid", description: "" }],
 	place_edge: [{ edgeId: 9n, fromNodeId: "cell", toNodeId: "next_cell" }],
-	visible_affordance: [],
 	affordance_template: [],
 	entity: [{ entityId: 1n, name: "Guard", kind: "actor", quantity: 1n }],
 	entity_tag: [],
@@ -132,7 +129,6 @@ const gatedExitDb = snapshotDbFromFixture({
 	place_edge_affordance: [
 		{ key: "k1", edgeKey: "demo/edge/camp-approach", affordanceTemplateId: "demo/gate_template" },
 	],
-	visible_affordance: [],
 	affordance_template: [],
 	entity: [{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n }],
 	entity_tag: [],
@@ -163,7 +159,6 @@ const truncationDb = snapshotDbFromFixture({
 		{ edgeId: 1n, fromNodeId: "town/inn", toNodeId: "town/stairs" },
 		{ edgeId: 2n, fromNodeId: "town/inn", toNodeId: "dungeon/entrance" },
 	],
-	visible_affordance: [],
 	affordance_template: [],
 	entity: [{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n }],
 	entity_tag: [],
@@ -192,7 +187,6 @@ const conditionDetailDb = snapshotDbFromFixture({
 	],
 	place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
 	place_edge: [],
-	visible_affordance: [],
 	affordance_template: [],
 	entity: [
 		{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n },
@@ -812,7 +806,6 @@ describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 				{ placeGraphId: "dungeon", description: "A dank, cold tomb." },
 			],
 			place_edge: [],
-			visible_affordance: [],
 			affordance_template: [],
 			entity: [{ entityId: 1n, name: "Hero", kind: "actor", quantity: 1n }],
 			entity_tag: [],

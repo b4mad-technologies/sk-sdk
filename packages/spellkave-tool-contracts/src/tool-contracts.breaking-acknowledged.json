@@ -745,6 +745,13 @@
 			"to": "string",
 			"reason": "A resolution-10 H3 cell exceeds Number.MAX_SAFE_INTEGER, so the number parameter could never carry a valid origin; world epoch 3 refuses invalid cells (MF-APPLY-027). It is now a decimal string like author_place's origin_cell_res10.",
 			"acknowledgedAt": "2026-12-08T07:58:00.780Z"
+		},
+		{
+			"tool": "spellkave_author_place",
+			"field": "parameters.properties.nodes.items.properties.cell_res10.maxLength",
+			"to": 0,
+			"reason": "World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead.",
+			"acknowledgedAt": "2026-12-08T09:34:20.381Z"
 		}
 	]
 }

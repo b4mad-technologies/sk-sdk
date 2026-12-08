@@ -2535,6 +2535,12 @@ export const authorPlaceToolDef = defineTool({
 		if (params.nodes.length === 0) {
 			throw new Error(`${AUTHOR_PLACE_TOOL}: \`nodes\` must include at least one place node.`);
 		}
+		if (params.nodes.some((node) => (node.cell_res10 ?? "") !== "")) {
+			throw new Error(
+				`${AUTHOR_PLACE_TOOL}: nodes[].cell_res10 is retired in world epoch 3. ` +
+					"Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells.",
+			);
+		}
 		const graphId = commonPlaceGraphId(
 			params.nodes.map((n) => n.id),
 			AUTHOR_PLACE_TOOL,
@@ -2614,7 +2620,6 @@ export const authorPlaceToolDef = defineTool({
 			const pos = positions.get(node.id) ?? { x: 0, y: 0 };
 			const elevation =
 				typeof node.elevation === "number" && Number.isFinite(node.elevation) ? node.elevation : 0;
-			const nodeCells = await resolveH3CellFamily(node.cell_res10);
 			patchManifest(manifest, "add-place-node", {
 				node_id: node.id,
 				bundle_id: bundle,
@@ -2627,13 +2632,6 @@ export const authorPlaceToolDef = defineTool({
 				pos_present: true,
 				pose_elevation: elevation,
 				pose_elevation_present: true,
-				...(nodeCells
-					? {
-							cell_res10: nodeCells.cell_res10,
-							cell_res7: nodeCells.cell_res7,
-							cell_res4: nodeCells.cell_res4,
-						}
-					: {}),
 				// T5 follow-up (#1968 pattern): the Rust add-place-node patch op
 				// (place_graph_ops.rs) already accepts an optional `description`
 				// field and writes it to place_nodes.description untouched — this

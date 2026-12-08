@@ -23,7 +23,7 @@ live) world.
 
 **Is the fog-of-war substrate reachable from TS?** Yes, already. Bindings
 exist (`packages/spellkave-bindings/src/module_bindings/
-visible_observer_place_knowledge_table.ts`) and `@spellkave/sdk` already
+observer_place_knowledge_table.ts`) and `@spellkave/sdk` already
 exports a reader over them: `readObserverPlaceKnowledge` (`packages/
 spellkave-sdk/src/core/readers/observer_place_knowledge.ts`), consumed today
 by `spellkave_observer_place_knowledge` (`tools.ts`). No SDK gap on the

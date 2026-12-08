@@ -107,6 +107,7 @@ import {
 import {
 	checkedProfileFile,
 	connect,
+	createPublisherSqlReader,
 	defaultReaderManifest,
 	enqueueAndWaitManifestApply,
 	invokeLiveReducer,
@@ -201,6 +202,7 @@ import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
 import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
 import {
 	createOwnerInstanceRead,
+	readPublisherSnapshot,
 	createScopedInstanceRead,
 	type InstanceRead,
 	loadBundleChainDetailed,
@@ -621,7 +623,7 @@ export interface LiveConnection {
 	explainDisclosure?: AuthorToolContext["explainDisclosure"];
 	/** Isolated caller-scoped exploration snapshot; serves only `source: "live"`. */
 	exploration?: ExplorationPort;
-	/** Final after `ownerRowsReady` settles. True only after the owner subscription applies. */
+	/** Authenticated identity matches the configured publisher. Cached views remain caller-scoped. */
 	readsAsPublisher: boolean;
 	/** Hex identity the connection authenticated with, without a 0x prefix. */
 	connectedIdentity: string;
@@ -897,7 +899,6 @@ async function defaultConnectLive(resolved: {
 					console.warn(JSON.stringify(line));
 				}
 			},
-			ownerTables: !resolved.publicVocabularyOnly,
 			readerManifests: resolved.publicVocabularyOnly
 				? [{ requiredTables: [...EXPLAIN_VOCABULARY_TABLES] }]
 				: [
@@ -925,16 +926,21 @@ async function defaultConnectLive(resolved: {
 				connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
 				close: () => session.disconnect(),
 			};
-		try {
-			liveAuthorProgress("owner_subscription");
-			await session.ownerRowsReady;
-		} catch (error) {
-			// A subscribe-time refusal leaves the connection open and the flag false.
-			// A connection end does not set ownerSubscriptionError; that failure is not an owner-query error.
-			if (session.ownerSubscriptionError === null) {
-				throw error instanceof Error ? error : new Error(String(error));
+		if (session.readsAsPublisher) liveAuthorProgress("publisher_sql");
+		let inspectionSnapshot: OwnerSnapshot | undefined;
+		let publisherInspectionError: string | undefined;
+		if (session.readsAsPublisher) {
+			try {
+				inspectionSnapshot = await readPublisherSnapshot(createPublisherSqlReader({
+					url: resolved.url, db: resolved.db, token: session.authenticatedToken ?? resolved.token ?? "",
+				}));
+			} catch (error) {
+				publisherInspectionError = `publisher inspection unavailable: ${error instanceof Error ? error.message : "SQL read failed"}`;
+				console.warn(`sk: ${publisherInspectionError}`);
 			}
 		}
+		const publisherSnapshot = inspectionSnapshot;
+		const publisherSnapshotTick = session.currentWorldTick();
 		// The export view is subscribed only when the module lists it
 		// (`manifest_export_result`). `manifest_export` is no longer written.
 		liveAuthorProgress("manifest_subscription");
@@ -1013,6 +1019,8 @@ async function defaultConnectLive(resolved: {
 				session,
 				rootPathFor: applysetRootPath,
 				definitionTablesSubscribed: true,
+				publisherSnapshot: publisherSnapshot ? () => publisherSnapshot : undefined,
+				publisherInspectionError,
 				scopedSnapshot,
 			}),
 			canI: createLiveCanIPort({
@@ -1034,17 +1042,22 @@ async function defaultConnectLive(resolved: {
 						return readActorIdentityBindings(db)
 							.filter((binding) => actorIds.has(String(binding.actor_id)))
 							.map((binding) => binding.identity);
-					return [...(db.rawActorIdentity?.iter() ?? [])]
-						.filter((binding) => actorIds.has(String(binding.actorId)))
+					if (publisherInspectionError)
+						throw Object.assign(new Error(publisherInspectionError), { code: "reader_unavailable" });
+					return [...(publisherSnapshot?.raw_actor_identity?.iter() ?? [])]
+						.filter((binding) => actorIds.has(String(binding.actorId ?? binding.actor_id)))
 						.map((binding) => connectedIdentityHex(binding.identity));
 				},
 			},
 			readInstance: session.readsAsPublisher
-				? createOwnerInstanceRead({
-						snapshot: () => snapshotDb(session) as OwnerSnapshot,
-						worldTick: () => session.currentWorldTick(),
-						readsAsPublisher: session.readsAsPublisher,
-					})
+				? publisherInspectionError ? {
+					get: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
+					describe: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
+				} : createOwnerInstanceRead({
+					snapshot: () => publisherSnapshot as OwnerSnapshot,
+					worldTick: () => publisherSnapshotTick,
+					readsAsPublisher: session.readsAsPublisher,
+				})
 				: createScopedInstanceRead(scopedSnapshot),
 			exploration,
 			readsAsPublisher: session.readsAsPublisher,

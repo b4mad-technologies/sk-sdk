@@ -75,7 +75,6 @@ function baseFixture(): {
 		pending_stochastic_resolution: [],
 		event_resource_delta: resourceDeltaRows,
 		event_condition_delta: conditionDeltaRows,
-		visible_affordance: affordanceRows,
 		affordance_template: affordanceTemplateRows,
 		manipulation_context: manipulationContextRows,
 		manipulation_available_action: manipulationAvailableActionRows,
