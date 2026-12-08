@@ -1,5 +1,5 @@
 // Contract-derived rows and injected transport; no server or recorded world state.
-import type { connect, SpellkaveSession } from "@spellkave/sdk";
+import type { connect, ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openWorldBinding } from "../world-binding";
@@ -44,6 +44,38 @@ function harness() {
 afterEach(() => vi.useRealTimers());
 
 describe("authenticated in-process world registry", () => {
+	it("rejects missing credentials and unknown lifetimes before reusing a cached channel", async () => {
+		const h = harness();
+		try {
+			const valid = await h.registry.acquire(target, credential());
+			await expect(h.registry.acquire(target, { token: "" })).rejects.toThrow();
+			await expect(h.registry.acquire(target, { token: "alice" })).rejects.toThrow("future exp");
+			expect(h.connectFn).toHaveBeenCalledOnce();
+			valid.release();
+		} finally { h.registry.close(); }
+	});
+
+	it("captures the target, credential deadline and reader request before asynchronous lookup", async () => {
+		const h = harness();
+		const world = { ...target };
+		const auth = credential();
+		const originalDeadline = auth.leaseExpiresAt;
+		const tables: ReaderManifest["requiredTables"][number][] = ["actor"];
+		try {
+			const pending = h.registry.acquire(world, auth, [{ requiredTables: tables }]);
+			world.db = "another-world";
+			auth.leaseExpiresAt += 60_000;
+			tables.push("seat");
+			const lease = await pending;
+			expect(lease.binding.db).toBe(target.db);
+			expect(lease.expiresAt).toBe(originalDeadline);
+			expect(h.connectFn.mock.calls[0]![0]).toMatchObject({
+				db: target.db, readerManifests: [{ requiredTables: ["actor"] }],
+			});
+			lease.release();
+		} finally { h.registry.close(); }
+	});
+
 	it("deduplicates exact credentials, keys by handshake identity and hydrates a live reader union", async () => {
 		const h = harness();
 		const auth = credential();
@@ -85,6 +117,25 @@ describe("authenticated in-process world registry", () => {
 			expect(other.read((db) => [...db.world_time!.iter()][0]!.tick)).toBe(99n);
 			expect(h.channels.map((channel) => channel.token)).toEqual(["alice-seat-1", "alice-seat-2", "bob"]);
 		} finally { h.registry.close(); }
+	});
+
+	it("rejects an expired queued credential before the preceding caller finishes, without sending it", async () => {
+		vi.useFakeTimers();
+		const h = harness();
+		const gate = deferred<void>();
+		try {
+			const first = await h.registry.acquire(target, credential("alice-long"));
+			const second = await h.registry.acquire(target, { token: "alice-short", leaseExpiresAt: Date.now() + 20 });
+			const active = first.mutate(() => gate.promise);
+			const neverSent = vi.fn(async () => {});
+			const refused = expect(second.mutate(neverSent)).rejects.toThrow();
+			await vi.advanceTimersByTimeAsync(21);
+			await refused;
+			expect(neverSent).not.toHaveBeenCalled();
+			gate.resolve();
+			await active;
+			expect(neverSent).not.toHaveBeenCalled();
+		} finally { gate.resolve(); h.registry.close(); }
 	});
 
 	it("bounds queued mutations and pins a released lease until its in-flight write settles", async () => {
@@ -214,6 +265,49 @@ describe("authenticated in-process world registry", () => {
 });
 
 describe("actorless seat ports", () => {
+	it("ranks primary seats before presence and keeps disembodied holdings out of actor routing", async () => {
+		const h = harness();
+		h.actors.push({ actorId: 2n, currentBody: 20n }, { actorId: 3n, currentBody: 0n });
+		h.bindings.push(
+			{ actorId: 2n, role: "presence", boundAtTick: 10n },
+			{ actorId: 3n, role: "primary", boundAtTick: 99n },
+		);
+		const ports = createActorlessSeatPorts(h.registry);
+		const auth = credential();
+		try {
+			expect(await ports.findSeat(target, auth)).toMatchObject({ actorId: "10", role: "primary" });
+			expect(await ports.findSeat(target, auth, "3")).toBeNull();
+			expect(await ports.findSeat(target, auth, "2")).toBeNull();
+			expect(await ports.heldSeats(target, auth)).toEqual([
+				{ seatActorId: "3", bodyId: "0", boundAtTick: 99 },
+				{ seatActorId: "1", bodyId: "10", boundAtTick: 2 },
+			]);
+			h.bindings.splice(0, 1);
+			expect(await ports.findSeat(target, auth)).toMatchObject({ actorId: "20", role: "presence" });
+		} finally { h.registry.close(); }
+	});
+
+	it("serializes claims from differently pinned bearers without substituting a connection", async () => {
+		const h = harness();
+		const ports = createActorlessSeatPorts(h.registry);
+		const firstAuth = credential("alice-seat-1"), secondAuth = credential("alice-seat-2");
+		const gate = deferred<void>(), started = deferred<void>();
+		try {
+			await ports.snapshot(target, firstAuth);
+			h.channels[0]!.claim.mockImplementationOnce(() => { started.resolve(); return gate.promise; });
+			const first = ports.claim(target, firstAuth, "1");
+			await started.promise;
+			const second = ports.claim(target, secondAuth, "2");
+			await vi.waitFor(() => expect(h.channels).toHaveLength(2));
+			expect(h.channels[1]!.claim).not.toHaveBeenCalled();
+			gate.resolve();
+			await Promise.all([first, second]);
+			expect(h.channels.map((channel) => channel.token)).toEqual(["alice-seat-1", "alice-seat-2"]);
+			expect(h.channels[0]!.claim).toHaveBeenCalledWith({ actorId: 1n, role: "primary" });
+			expect(h.channels[1]!.claim).toHaveBeenCalledWith({ actorId: 2n, role: "primary" });
+		} finally { gate.resolve(); h.registry.close(); }
+	});
+
 	it("projects live held/offered seats and claims through the caller's own connection", async () => {
 		const h = harness();
 		const ports = createActorlessSeatPorts(h.registry);

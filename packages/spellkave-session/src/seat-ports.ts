@@ -27,13 +27,14 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 				const principals = readActorPrincipals(db);
 				const bindings = readActorIdentityBindings(db);
 				const claims = bindings.flatMap((binding) => {
-						const actor = principals.find((row) => row.actor_id === binding.actor_id);
-						return actor ? [{
-							seatActorId: String(binding.actor_id), bodyId: actor.current_body || "0",
-							role: binding.role,
-							boundAtTick: binding.bound_at_tick,
-						}] : [];
-					}).sort((a, b) => b.boundAtTick - a.boundAtTick || compareIds(a.seatActorId, b.seatActorId));
+					const actor = principals.find((row) => row.actor_id === binding.actor_id);
+					return actor ? [{
+						seatActorId: String(binding.actor_id),
+						bodyId: actor.current_body || "0",
+						role: binding.role,
+						boundAtTick: binding.bound_at_tick,
+					}] : [];
+				}).sort((a, b) => b.boundAtTick - a.boundAtTick || compareIds(a.seatActorId, b.seatActorId));
 				return {
 					binding: lease.binding,
 					generation: lease.generation,
@@ -58,7 +59,9 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 				? embodied.find((claim) => claim.role === "primary") ?? embodied[0]
 				: embodied.find((claim) => claim.role === "primary" && claim.seatActorId === actorId);
 			return chosen ? {
-				actorId: chosen.bodyId, boundAtTick: chosen.boundAtTick, role: chosen.role,
+				actorId: chosen.bodyId,
+				boundAtTick: chosen.boundAtTick,
+				role: chosen.role,
 				...(state.currentTick === undefined ? {} : { currentTick: state.currentTick }),
 			} : null;
 		},
@@ -72,7 +75,8 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 			const lease = await registry.acquire(target, credential, [SEAT_READER_MANIFEST]);
 			try {
 				await lease.mutate((session) => invokeLiveReducer(session.conn, "rClaimActor", {
-					actorId: BigInt(actorId), role: "primary",
+					actorId: BigInt(actorId),
+					role: "primary",
 				}));
 			} finally {
 				lease.release();

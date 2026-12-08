@@ -1,6 +1,6 @@
 import type { ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
-import { canonicalizeBinding } from "./binding";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+import { canonicalizeBinding, webCryptoSha256Hex } from "./binding";
 import { SessionClosedError } from "./session-errors";
 import {
 	credentialDeadline,
@@ -13,27 +13,39 @@ import {
 
 export class WorldRegistryCapacityError extends Error {
 	readonly code = "world_capacity";
-	constructor() { super("All authenticated world bindings are busy"); }
+	constructor() {
+		super("All authenticated world bindings are busy");
+		this.name = "WorldRegistryCapacityError";
+	}
 }
 
 export class WorldMutationCapacityError extends Error {
 	readonly code = "world_busy";
-	constructor() { super("Authenticated world mutation queue is full"); }
+	constructor() {
+		super("Authenticated world mutation queue is full");
+		this.name = "WorldMutationCapacityError";
+	}
 }
 
 export interface WorldCredential {
+	/** Explicit bearer resolved by the host; no environment or anonymous fallback. */
 	token: string;
+	/** Required for a bearer without exp; an explicit earlier deadline shortens a JWT lease. */
 	leaseExpiresAt?: number;
 }
 
 export interface WorldLease {
+	/** Canonical target and actual identity returned by the world handshake. */
 	readonly binding: AuthenticatedWorldKey;
+	/** Monotonic channel generation within this registry, including reopen after eviction. */
 	readonly generation: number;
 	readonly expiresAt: number;
 	revision(): number;
+	/** Synchronous projection of live caller-scoped rows; rejects after release, expiry or disconnect. */
 	read<T>(project: (snapshot: SnapshotDb) => T): T;
 	/** Serializes writes for the authenticated identity/world, using this exact credential. */
 	mutate<T>(operation: (session: SpellkaveSession) => Promise<T>): Promise<T>;
+	/** Idempotent. Invalidates this lease; other leases and in-flight writes stay pinned. */
 	release(): void;
 }
 
@@ -59,10 +71,15 @@ interface Entry {
 }
 
 export interface WorldRegistryOptions {
+	/** Maximum credential channels, including opening/abandoned transports. Default 64. */
 	maxBindings?: number;
+	/** Running plus queued mutations per authenticated identity/world. Default 32. */
 	maxPendingMutations?: number;
+	/** Evict after the last lease/write releases the channel. Default 60 seconds. */
 	idleMs?: number;
+	/** Caller startup deadline. Late transports close and retain capacity until settled. Default 15 seconds. */
 	openTimeoutMs?: number;
+	/** Injected registry clock; the world factory still owns credential expiry enforcement. */
 	now?: () => number;
 	/** Injected world handshake; production always uses the session-owned factory. */
 	open?: typeof openWorldBinding;
@@ -78,9 +95,14 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 	const maxPendingMutations = options.maxPendingMutations ?? 32;
 	const idleMs = options.idleMs ?? 60_000;
 	const openTimeoutMs = options.openTimeoutMs ?? 15_000;
-	if (!Number.isInteger(maxBindings) || maxBindings < 1 ||
-		!Number.isInteger(maxPendingMutations) || maxPendingMutations < 1 || idleMs < 0 || !Number.isFinite(idleMs) ||
-		!Number.isFinite(openTimeoutMs) || openTimeoutMs <= 0) throw new Error("Invalid world registry limits");
+	if (
+		!Number.isInteger(maxBindings) || maxBindings < 1 ||
+		!Number.isInteger(maxPendingMutations) || maxPendingMutations < 1 ||
+		idleMs < 0 || !Number.isFinite(idleMs) ||
+		!Number.isFinite(openTimeoutMs) || openTimeoutMs <= 0
+	) {
+		throw new Error("Invalid world registry limits");
+	}
 	const now = options.now ?? Date.now;
 	const entries = new Map<string, Entry>();
 	// Timed-out opens still occupy capacity until their late transport settles.
@@ -123,10 +145,12 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 	): Promise<WorldLease> {
 		if (closed) throw new SessionClosedError("World registry is closed");
 		const token = requireSessionCredential(credential.token);
-		const deadline = credentialDeadline(token, credential.leaseExpiresAt, now());
-		const canonical = canonicalizeBinding({ ...target, identity: "", actorId: "" });
-		const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-		const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+		const leaseExpiresAt = credential.leaseExpiresAt;
+		const requestedTarget = { url: target.url, db: target.db };
+		const requestedTables = [...new Set(readers.flatMap((reader) => [...reader.requiredTables]))];
+		const deadline = credentialDeadline(token, leaseExpiresAt, now());
+		const canonical = canonicalizeBinding({ ...requestedTarget, identity: "", actorId: "" });
+		const fingerprint = await webCryptoSha256Hex(token);
 		// An explicit shorter lease cannot acquire a longer-lived existing channel.
 		const key = JSON.stringify([canonical.url, canonical.db, fingerprint, deadline]);
 		if (closed) throw new SessionClosedError("World registry is closed");
@@ -138,15 +162,22 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 				cancel = () => reject(new SessionClosedError("World registry entry closed"));
 			});
 			const created: Entry = {
-				key, generation: ++nextGeneration, refs: 0, touched: now(), removed: false, openingSettled: false,
-				readers: new Set(readers.flatMap((reader) => [...reader.requiredTables])),
+				key,
+				generation: ++nextGeneration,
+				refs: 0,
+				touched: now(),
+				removed: false,
+				openingSettled: false,
+				readers: new Set(requestedTables),
 				hydrating: Promise.resolve(),
 				cancel,
 			};
 			entries.set(key, created);
 			channels.add(created);
-			const opening = Promise.resolve().then(() => (options.open ?? openWorldBinding)(target, {
-				token, leaseExpiresAt: credential.leaseExpiresAt, readerManifests: readers,
+			const opening = Promise.resolve().then(() => (options.open ?? openWorldBinding)(requestedTarget, {
+				token,
+				leaseExpiresAt,
+				readerManifests: [{ requiredTables: requestedTables }],
 				readyTimeoutMs: openTimeoutMs,
 			})).finally(() => {
 				created.openingSettled = true;
@@ -165,13 +196,20 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 				}
 				created.world = world;
 				world.assertOpen();
-				const root = roots.get(world.key) ?? { entries: new Set<Entry>(), mutations: Promise.resolve(), pendingMutations: 0 };
+				const root = roots.get(world.key) ?? {
+					entries: new Set<Entry>(),
+					mutations: Promise.resolve(),
+					pendingMutations: 0,
+				};
 				roots.set(world.key, root);
 				root.entries.add(created);
 				created.root = root;
 				world.signal.addEventListener("abort", () => evict(created), { once: true });
 				return world;
-			}).catch((error) => { evict(created); throw error; }).finally(() => clearTimeout(timeout));
+			}).catch((error) => {
+				evict(created);
+				throw error;
+			}).finally(() => clearTimeout(timeout));
 			void opening.then((world) => {
 				if (created.removed) world.close();
 			}, () => {});
@@ -182,7 +220,7 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 		clearTimeout(owned.timer);
 		try {
 			const world = await owned.pending!;
-			const wanted = readers.flatMap((reader) => [...reader.requiredTables]);
+			const wanted = requestedTables;
 			owned.hydrating = owned.hydrating.then(async () => {
 				if (wanted.every((table) => owned.readers.has(table))) return;
 				const union = new Set([...owned.readers, ...wanted]);
@@ -199,8 +237,13 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 				owned.touched = now();
 			}
 			return {
-				binding: world.binding, generation: owned.generation, expiresAt: world.expiresAt,
-				revision() { check(); return world.revision(); },
+				binding: world.binding,
+				generation: owned.generation,
+				expiresAt: world.expiresAt,
+				revision() {
+					check();
+					return world.revision();
+				},
 				read(project) {
 					check();
 					const result = project(world.snapshot());
@@ -218,15 +261,17 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 						return world.run(() => operation(world.session));
 					});
 					owned.root!.mutations = pending.catch(() => {});
-					try {
-						const result = await pending;
-						check();
-						return result;
-					} finally {
+					const settled = () => {
 						owned.root!.pendingMutations--;
 						owned.refs--;
 						idle(owned);
-					}
+					};
+					// Expiry rejects the caller even while queued. Keep its capacity slot
+					// until the queued node settles, so aborted callers cannot grow the lane.
+					void pending.then(settled, settled);
+					const result = await world.run(() => pending);
+					check();
+					return result;
 				},
 				release() {
 					if (released) return;
