@@ -107,7 +107,7 @@
 		},
 		"session_def_id": {
 			"type": "string",
-			"description": "action_definitions.session_def_id. Omit for the schema default (empty string).",
+			"description": "action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string).",
 			"x-source": "derived"
 		},
 		"self_eligible": {

@@ -1012,12 +1012,13 @@ export const ANNOTATE_PLACE_PARAMS = Type.Object({
 			description: 'Override namespace (default terrain.hint when terrain set, else "place.note").',
 		}),
 	),
-	/** E-prep: set origin_cell_res10 on a place_graph (safe integer demo H3). */
+	/** Set origin_cell_res10 (the geographic datum) on a root place_graph. */
 	h3_origin_res10: Type.Optional(
-		Type.Number({
+		Type.String({
 			description:
-				"When target_kind=place_graph, stamp origin_cell_res10 (and anchor node cell_res10 if anchor known). " +
-				"Must be within Number.MAX_SAFE_INTEGER. Real H3 encoding later.",
+				"When target_kind=place_graph, stamp origin_cell_res10 (res7/res4 parents derived) as a " +
+				"resolution-10 H3 cell in decimal u64 form (it exceeds Number.MAX_SAFE_INTEGER). " +
+				"The server derives node cells from the projected positions.",
 		}),
 	),
 });
@@ -1071,7 +1072,7 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 	role: Type.Optional(
 		Type.String({
 			description:
-				"actor_identities.role. Default 'primary' (the corpus-dominant value; 'dm' is the one observed override). NOT a cosmetic label: r_claim_actor refuses every value but 'primary', so authoring 'dm' deliberately makes the seat un-self-claimable — right for a human DM anchor handed over by the operator, wrong for a programmatic seat that wants the self-claim path. It never affects visibility or write authority, which come from the capability grant alone.",
+				"actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone.",
 		}),
 	),
 	capabilities: Type.Optional(
@@ -2702,7 +2703,7 @@ export const DEFINE_ACTION_PARAMS = Type.Object({
 	),
 	session_def_id: Type.Optional(
 		Type.String({
-			description: "action_definitions.session_def_id. Omit for the schema default (empty string).",
+			description: "action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string).",
 		}),
 	),
 	resumable: Type.Optional(
@@ -2879,13 +2880,13 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 	grid_edge_affordance_template_id: Type.Optional(
 		Type.String({
 			description:
-				"session_definitions.grid_edge_affordance_template_id. Omit for the schema default (empty).",
+				"Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused.",
 		}),
 	),
 	grid_edge_affordance_bindings_json: Type.Optional(
 		Type.String({
 			description:
-				"session_definitions.grid_edge_affordance_bindings_json. Omit for the schema default (empty).",
+				"Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused.",
 		}),
 	),
 	turn_eligibility_pred: Type.Optional(
@@ -3074,7 +3075,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	),
 	session_def_id: Type.Optional(
 		Type.String({
-			description: "action_definitions.session_def_id. Omit for the schema default (empty string).",
+			description: "action_definitions.session_def_id. Required when the action costs time and promotes to a session (MF-VAL-395); otherwise omit for the schema default (empty string).",
 		}),
 	),
 	self_eligible: Type.Optional(

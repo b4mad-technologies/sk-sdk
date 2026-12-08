@@ -77,10 +77,48 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 		});
 	}
 
+	async function seedCoreSpatialFragment(context: AuthorToolContext) {
+		const seeds: [string, Record<string, unknown>][] = [
+			[
+				"coordinate_kind_definitions",
+				{ coordinate_kind_id: "core/graph_local", description: "", encoding: "GraphLocal" },
+			],
+			[
+				"substrate_definitions",
+				{ substrate_id: "outdoor", coordinate_kind_id: "core/graph_local", description: "" },
+			],
+			[
+				"area_shape_definitions",
+				{
+					shape_id: "core/area/node_ball",
+					description: "",
+					parameter_schema_json: '{"ball_radius": "u32"}',
+					geometry: "NodeBall",
+				},
+			],
+			[
+				"pose_component_definitions",
+				{ component_id: "elevation", unit: "level_index", description: "" },
+			],
+		];
+		for (const [kind, row] of seeds) {
+			const result = await toolByName(context, "spellkave_write_rows").execute(`seed-${kind}`, {
+				bundle: "core",
+				kind,
+				rows: [{ ...row, bundle_id: "core" }],
+			});
+			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
+		}
+	}
+
 	// DOC-PROMISE: getting-started-with-verbs#live-authoring-role-grants-and-character-binding
 	it("the doc's character-binding example authors BOTH an actor_identities $sender bind AND the ordinary actor_capabilities grant, in ONE call", async () => {
 		const workspace = fakeWorkspace(null);
 		const context = contextWith({ workspace });
+		// A workspace bundle named `core` replaces the validator's built-in core
+		// vocabulary, so it carries the core spatial fragment the place needs
+		// (world epoch 3: substrate, extent shape and elevation component).
+		await seedCoreSpatialFragment(context);
 		await placeOneActor(context);
 		// Seed the ordinary gameplay capability used by the doc's example.
 		await toolByName(context, "spellkave_write_rows").execute("seed-cap", {

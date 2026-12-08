@@ -7,7 +7,17 @@ import { previewScene, type SceneSourceSnapshot, stageScene } from "../scene-too
 
 const dependency = renderSchemaManifest({
 	schema_version: "1.0.0",
-	bundles: [{ bundle_id: "catalog", display_name: "Catalog", author: "test", version: "1.0.0" }],
+	bundles: [
+		{
+			bundle_id: "catalog",
+			display_name: "Catalog",
+			author: "test",
+			version: "1.0.0",
+			depends_on: ["core"],
+			default_extent_shape_id: "core/area/node_ball",
+			default_extent_params_json: '{"ball_radius":0}',
+		},
+	],
 	place_graphs: [
 		{
 			bundle_id: "catalog",
@@ -22,6 +32,8 @@ const dependency = renderSchemaManifest({
 			bundle_id: "catalog",
 			node_id: "catalog/room/entry",
 			place_graph_id: "catalog/room",
+			pos_x: 0,
+			pos_y: 0,
 			local_id: "entry",
 			substrate_id: "indoor",
 			display_name: "Entry",

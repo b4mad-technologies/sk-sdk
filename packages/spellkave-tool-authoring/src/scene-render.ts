@@ -178,6 +178,18 @@ export async function renderScene(input: {
 		entities.some((entity) => rows("entities").some((row) => row.entity_key === entity.entity_key))
 	)
 		fail("setup_name", "generated entity collides with a dependency");
+	// World epoch 3 (MF-VAL-400): instance nodes keep the blueprint's node
+	// rows, so a node without its own extent resolves the setup bundle's
+	// default. The setup bundle inherits the blueprint bundle's default.
+	const blueprintBundle = bundles.find((row) => row.bundle_id === graph.bundle_id);
+	const defaultExtent =
+		typeof blueprintBundle?.default_extent_shape_id === "string" &&
+		blueprintBundle.default_extent_shape_id !== ""
+			? {
+					default_extent_shape_id: blueprintBundle.default_extent_shape_id,
+					default_extent_params_json: String(blueprintBundle.default_extent_params_json ?? ""),
+				}
+			: {};
 	const header = {
 		schema_version: "1.0.0",
 		bundles: [
@@ -187,6 +199,7 @@ export async function renderScene(input: {
 				author: "scene",
 				version: pkg.version,
 				depends_on: pkg.dependencies,
+				...defaultExtent,
 			},
 		],
 	};
