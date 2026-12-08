@@ -38,6 +38,7 @@ import {
 	defineBehaviorToolDef,
 	defineBundleToolDef,
 	defineCapabilityToolDef,
+	defineModifierTargetToolDef,
 	defineConditionToolDef,
 	defineConsequenceToolDef,
 	defineEntityTypeToolDef,
@@ -6613,6 +6614,9 @@ describe("spellkave_define_roll_table", () => {
 describe("spellkave_define_condition", () => {
 	it("authors a condition_definitions row + tag satellites, inline remove_policy/stacking/modifiers, in one call", async () => {
 		const workspace = fakeWorkspace(null);
+		await defineModifierTargetToolDef.run(contextWith({ workspace }), {
+			bundle: "kernel_pack", target_id: "ResolutionCheck", shape: "Numeric", roll_axis: "Target",
+		}, "target");
 		const result = await defineConditionToolDef.run(
 			contextWith({ workspace }),
 			{
@@ -7817,6 +7821,9 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 
 	it("spellkave_define_condition: a re-run upserts the condition + tags; the shared remove_policy/stacking/modifier vocabulary upserts by its OWN id", async () => {
 		const workspace = fakeWorkspace(null);
+		await defineModifierTargetToolDef.run(contextWith({ workspace }), {
+			bundle: "kernel_pack", target_id: "ResolutionCheck", shape: "Numeric", roll_axis: "Target",
+		}, "target");
 		const removePolicy = {
 			id: "kernel_pack/remove_policy/independent_lifetime",
 			display_name: "Independent lifetime",
@@ -9957,9 +9964,9 @@ describe("#2092 — modifier_target_definitions target-augmentation (MF-VAL-225)
 		return dir;
 	}
 
-	it("CLOSED WORLD UNCHANGED: with NO target, applies_to a sibling-only axis stays Fatal (MF-VAL-225)", async () => {
+	it("with no target, a missing axis refuses before writing and names the definition tool", async () => {
 		const workspace = fakeWorkspace(null);
-		const result = await writeRowsToolDef.run(
+		await expect(writeRowsToolDef.run(
 			contextWith({ workspace }),
 			{
 				bundle: "mt_axis",
@@ -9978,10 +9985,7 @@ describe("#2092 — modifier_target_definitions target-augmentation (MF-VAL-225)
 				],
 			},
 			"seed-no-target",
-		);
-		const details = result.details as VerbResult;
-		expect(details.ok).toBe(false);
-		expect(details.diagnostics?.some((d) => d.code === "MF-VAL-225")).toBe(true);
+		)).rejects.toThrow(/mt_axis\/ac.*spellkave_define_modifier_target/);
 		expect(workspace.current()).toBeNull();
 	});
 

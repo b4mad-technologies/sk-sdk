@@ -1,4 +1,3 @@
-import { snapshotDbFromFixture } from "../replay";
 import { describe, expect, it } from "vitest";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
 import {
@@ -26,10 +25,10 @@ function occupancyDb(opts: {
 	tick: number;
 	entities: { id: bigint; name: string; place: string; hp?: number }[];
 	grant?: boolean;
-	events?: { id: bigint; tick: number; kind: string; summary?: string }[];
+	events?: { id: bigint; tick: number; kind: NonNullable<FixtureRow<"world_event">["kind"]>; summary?: string }[];
 	art?: { entityId: bigint; key: string; path: string };
 }) {
-	const base = db({
+	return db({
 		world_time: [{ tick: BigInt(opts.tick) }],
 		actor_spatial_location: opts.entities.map((e) => ({
 			entityId: e.id,
@@ -98,16 +97,13 @@ function occupancyDb(opts: {
 					},
 				]
 			: [],
-	});
-	// legacy or malformed shape on purpose: arbitrary event tags and option-summary wrapper.
-	return Object.assign(base, snapshotDbFromFixture({
 		world_event: (opts.events ?? []).map((event) => ({
 			id: event.id,
 			tick: BigInt(event.tick),
-			kind: { tag: event.kind },
-			summary: event.summary !== undefined ? { some: event.summary } : undefined,
-		}))
-	}));
+			kind: event.kind,
+			summary: event.summary,
+		})),
+	});
 }
 
 describe("projectWatchFrame", () => {
@@ -121,8 +117,8 @@ describe("projectWatchFrame", () => {
 				],
 				art: { entityId: 10n, key: "renn", path: "srd-art/characters/renn.webp" },
 				events: [
-					{ id: 1n, tick: 4, kind: "intent", summary: "Goblin lunges" },
-					{ id: 2n, tick: 3, kind: "intent", summary: "older" },
+					{ id: 1n, tick: 4, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "Goblin lunges" },
+					{ id: 2n, tick: 3, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "older" },
 				],
 			}),
 			4,
@@ -132,7 +128,7 @@ describe("projectWatchFrame", () => {
 		expect(frame.actors[1]?.states).toEqual([
 			{ state_id: "srd/hp", display_name: "srd/hp", value: "7" },
 		]);
-		expect(frame.events).toEqual([{ id: "1", tick: 4, kind: "intent", summary: "Goblin lunges" }]);
+		expect(frame.events).toEqual([{ id: "1", tick: 4, kind: "Layer2", summary: "Goblin lunges" }]);
 		expect(frame.actors[0]?.art).toEqual({
 			path: "srd-art/characters/renn.webp",
 			hash: "a".repeat(64),

@@ -19,9 +19,9 @@
 			"types": "./src/core/binding_drift.ts",
 			"default": "./src/core/binding_drift.ts"
 		},
-		"./replay": {
-			"types": "./src/replay.ts",
-			"default": "./src/replay.ts"
+		"./snapshot": {
+			"types": "./src/snapshot.ts",
+			"default": "./src/snapshot.ts"
 		},
 		"./actor-control": {
 			"types": "./src/core/actor_control.ts",

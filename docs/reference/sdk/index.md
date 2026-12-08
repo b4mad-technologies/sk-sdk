@@ -204,7 +204,6 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`SessionSnapshot`](#export-sessionsnapshot)
 - [`ShapeComparison`](#export-shapecomparison)
 - [`ShapeMismatchFields`](#export-shapemismatchfields)
-- [`SnapshotCaptureFrame`](#export-snapshotcaptureframe)
 - [`SnapshotDb`](#export-snapshotdb)
 - [`SnapshotFixtureTables`](#export-snapshotfixturetables)
 - [`Source`](#export-source)
@@ -245,7 +244,6 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`awaitObjectStateApplied`](#export-awaitobjectstateapplied)
 - [`buildSubscribeSet`](#export-buildsubscribeset)
 - [`captureDriverToken`](#export-capturedrivertoken)
-- [`captureSnapshotFrame`](#export-capturesnapshotframe)
 - [`checkDraft`](#export-checkdraft)
 - [`checkedPersonaStateDir`](#export-checkedpersonastatedir)
 - [`checkedProfileFile`](#export-checkedprofilefile)
@@ -397,7 +395,6 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`shapeTelemetryDriver`](#export-shapetelemetrydriver)
 - [`snapshot`](#export-snapshot)
 - [`snapshotDb`](#export-snapshotdb-2)
-- [`snapshotDbFromCaptureFrame`](#export-snapshotdbfromcaptureframe)
 - [`snapshotDbFromFixture`](#export-snapshotdbfromfixture)
 - [`snapshotFromDb`](#export-snapshotfromdb)
 - [`spacetimeClientCredentialKey`](#export-spacetimeclientcredentialkey)
@@ -3867,28 +3864,11 @@ interface ShapeMismatchFields {
 }
 ```
 
-<a id="export-snapshotcaptureframe"></a>
-
-### `SnapshotCaptureFrame`
-
-[Source](../../../packages/spellkave-sdk/src/replay.ts)
-
-```ts
-interface SnapshotCaptureFrame {
-    kind: "spellkave.snapshot_frame";
-    version: 1;
-    /** Logical world tick represented by this checkpoint. */
-    tick: number;
-    /** Binding-layer table rows, keyed by generated table accessor name. */
-    tables: Record<string, Record<string, unknown>[]>;
-}
-```
-
 <a id="export-snapshotdb"></a>
 
 ### `SnapshotDb`
 
-[Source](../../../packages/spellkave-sdk/src/replay.ts)
+[Source](../../../packages/spellkave-sdk/src/snapshot.ts)
 
 ```ts
 interface SnapshotDb {
@@ -3900,7 +3880,7 @@ interface SnapshotDb {
 
 ### `SnapshotFixtureTables`
 
-[Source](../../../packages/spellkave-sdk/src/replay.ts)
+[Source](../../../packages/spellkave-sdk/src/snapshot.ts)
 
 ```ts
 type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
@@ -4517,19 +4497,6 @@ Call with the perception snapshot, then carry the returned immutable value with 
 
 ```ts
 function captureDriverToken(db: SnapshotDb, body: string | bigint): DriverToken | undefined;
-```
-
-<a id="export-capturesnapshotframe"></a>
-
-### `captureSnapshotFrame`
-
-[Source](../../../packages/spellkave-sdk/src/replay.ts)
-
-```ts
-function captureSnapshotFrame(db: SnapshotDb, args: {
-    tick: number;
-    tables: readonly string[];
-}): SnapshotCaptureFrame;
 ```
 
 <a id="export-checkdraft"></a>
@@ -6567,21 +6534,11 @@ Public live-cache view for read-model helpers.
 function snapshotDb(session: SpellkaveSession): SnapshotDb;
 ```
 
-<a id="export-snapshotdbfromcaptureframe"></a>
-
-### `snapshotDbFromCaptureFrame`
-
-[Source](../../../packages/spellkave-sdk/src/replay.ts)
-
-```ts
-function snapshotDbFromCaptureFrame(frame: SnapshotCaptureFrame): SnapshotDb;
-```
-
 <a id="export-snapshotdbfromfixture"></a>
 
 ### `snapshotDbFromFixture`
 
-[Source](../../../packages/spellkave-sdk/src/replay.ts)
+[Source](../../../packages/spellkave-sdk/src/snapshot.ts)
 
 Build a host-neutral reader snapshot from plain fixture rows.
 

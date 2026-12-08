@@ -684,7 +684,8 @@ export function createWorldEventBuilder(
 
 		// Oldest-first by event id, with the SAME numeric-aware comparator the
 		// readers sort by (inverted). Ids are compared as text on purpose: a
-		// host may hand over non-numeric ids. Equal ids (one resource row and
+		// foreign host may hand over malformed ids; avoid aborting the drain.
+		// Equal ids (one resource row and
 		// one condition row of the same world event) keep collection order.
 		deltaEvents.sort(
 			(a, b) =>

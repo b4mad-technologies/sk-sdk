@@ -15,7 +15,7 @@
  * `r_advance_turn` needs it to control the outgoing one (the foe, who holds the first turn).
  */
 import { createActorClient, READER_SCOPED_TABLES } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import {
 	advanceSessionTurn,
 	probe,

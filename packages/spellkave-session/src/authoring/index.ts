@@ -1,5 +1,5 @@
 /** Live SDK composition for canonical AUTHOR execution. */
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import {
 	createLiveAuthorTarget as createSessionLiveAuthorTarget,
 	type LiveAuthorTargetDeps,

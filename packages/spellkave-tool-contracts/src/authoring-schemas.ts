@@ -2287,6 +2287,29 @@ export const STACKING_PARAMS = Type.Object({
 	}),
 });
 
+export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
+	bundle: Type.Optional(
+		Type.String({ description: "Owning bundle_id. Omit to use context.defaultBundle." }),
+	),
+	target_id: Type.String({
+		minLength: 1,
+		description: "Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool.",
+	}),
+	display_name: Type.Optional(
+		Type.String({ description: "Display name; omit to derive a title-cased target_id." }),
+	),
+	shape: Type.Union([Type.Literal("Numeric"), Type.Literal("Mode"), Type.Literal("Reference")], {
+		description:
+			"Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template.",
+	}),
+	roll_axis: Type.Optional(
+		Type.Union([Type.Literal("Target"), Type.Literal("Actor")], {
+			description:
+				"Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis.",
+		}),
+	),
+});
+
 export const MODIFIER_PARAMS = Type.Object({
 	id: Type.String({ description: "Local modifier_templates id stem; full id '<bundle>/<id>'." }),
 	display_name: Type.Optional(
@@ -2298,7 +2321,7 @@ export const MODIFIER_PARAMS = Type.Object({
 	applies_to: Type.String({
 		description:
 			"modifier_templates.applies_to — the composition-axis vocabulary id (an authored " +
-			"modifier_target_definitions row, e.g. 'ResolutionCheck'; open string).",
+			"modifier_target_definitions row in this bundle or its depends_on closure; define it first with spellkave_define_modifier_target; open string).",
 	}),
 	modifier_expression_source: Type.String({
 		description: "DSL expression producing the modifier's magnitude.",

@@ -74,6 +74,7 @@
 - [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json)
 - [`spellkave_define_entity_type`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_entity_type.json)
 - [`spellkave_define_roll_table`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_roll_table.json)
+- [`spellkave_define_modifier_target`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_modifier_target.json)
 - [`spellkave_define_condition`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_condition.json)
 - [`spellkave_define_niche`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_niche.json)
 - [`spellkave_define_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_affordance.json)

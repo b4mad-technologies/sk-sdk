@@ -9,7 +9,7 @@ import {
 	type SnapshotDb,
 } from "../../reader-manifest";
 import type { EntityRef } from "../ids";
-import { asString, resolveEntityId, rows, tagString } from "./_helpers";
+import { asString, resolveEntityId, rows } from "./_helpers";
 import { type ActorConditionRow, type ActorSnapshot, readActorSnapshot } from "./actor_snapshot";
 import { type ActorStateEntry, type ReadActorStatesOptions, readActorStates } from "./actor_states";
 import { readActorIdentityBindings, readActorPrincipals } from "./actors_and_bodies";
@@ -144,26 +144,15 @@ export function isDirectlyControlled(db: SnapshotDb, actorId: EntityRef): boolea
 	);
 }
 
-function dslTextValue(value: unknown): string | null {
-	if (typeof value === "string") return value;
-	if (!value || typeof value !== "object") return null;
-	const record = value as Record<string, unknown>;
-	if (tagString(record.tag) === "Text") {
-		const inner = record.value;
-		return inner === undefined || inner === null ? "" : String(inner);
-	}
-	if ("Text" in record) {
-		const inner = record.Text;
-		return inner === undefined || inner === null ? "" : String(inner);
-	}
-	return null;
+function dslTextValue(value: ObjectStateRow["value"]): string | null {
+	return value.tag === "Text" ? value.value : null;
 }
 
 function readOwnedTextState(db: SnapshotDb, entityId: string, stateId: string): string {
 	for (const row of rows<ObjectStateRow>(db, "owned_object_state")) {
 		if (asString(row.stateId) !== stateId) continue;
-		const targetKind = tagString(row.targetKind);
-		if (targetKind !== "entity" && targetKind !== "Entity") continue;
+		const targetKind = row.targetKind;
+		if (targetKind !== "entity") continue;
 		if (String(row.targetId) !== entityId) continue;
 		const text = dslTextValue(row.value);
 		if (text !== null) return text;

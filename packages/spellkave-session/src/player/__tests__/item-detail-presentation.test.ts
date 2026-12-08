@@ -1,5 +1,4 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
-import { snapshotDbFromFixture } from "@spellkave/sdk/replay";
 import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -32,13 +31,10 @@ it("carries authored detail through the inventory handle contract", async () => 
 		],
 		entity_definition: [{ entityDefId: "test/blade", description: "A carefully balanced blade." }],
 		resource_definition: [{ resourceDefinitionId: "test/quality", displayName: "Craftsmanship" }],
-	});
-	// legacy or malformed shape on purpose: scalar DSL value; fixed separately in sk-jay0.7.405.73.17.
-	Object.assign(db, snapshotDbFromFixture({
 		owned_object_state: [
-			{ targetKind: "entity", targetId: "2", stateId: "test/quality", value: "Fine" },
+			{ targetKind: "entity", targetId: "2", stateId: "test/quality", value: { tag: "Text", value: "Fine" } },
 		],
-	}));
+	});
 	const map = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
 	const inventory = (await map.inventory.execute("inventory", {})) as {
 		details: { items: { handle: string; rev: string }[] };

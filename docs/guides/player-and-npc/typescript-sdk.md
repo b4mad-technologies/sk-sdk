@@ -53,6 +53,20 @@ HTTP schema helpers used at process start. They do not import `connection.ts`
 or the generated world bindings. Live `connect()` stays on the package
 root (`src/index.ts`).
 
+`@spellkave/sdk/snapshot` provides the host-neutral snapshot core: `SnapshotDb`,
+`SnapshotFixtureTables`, `snapshotDbFromFixture`, `readRecentEvents`, and
+`WorldEventRow`. It has no live connection or reducer surface. Snapshot rows use
+the generated 3.0.0 binding representation, including bigint IDs and ticks,
+tagged enums and tagged DSL values. Use `snapshotDbFromRows` from
+`@spellkave/sdk/testing` to check fixture rows against those types.
+
+The former `@spellkave/sdk/replay` subpath has been removed. Replace snapshot
+imports with `@spellkave/sdk/snapshot`; there is no alias. The SDK's UI recording
+envelope and snapshot capture-frame APIs have also been removed. Applications
+that used them need their own recording design; this SDK supplies no replacement
+journal. Plain fixture snapshots retain their values and lazy iterables without
+JSON conversion.
+
 ## Live tests live in `@spellkave/test-lab`
 
 The live-node TypeScript test harness (test worlds, private scenes, forced
@@ -60,7 +74,7 @@ RNG seed, manual scheduler control; ADR-0088 D-2) is its own package,
 [`packages/spellkave-test-lab`](../run-and-test/test-lab.md)
 (`@spellkave/test-lab`). It depends on this SDK; the SDK does not depend on
 it and does not re-export it, so test-lab semantics stay out of the
-production surface (`connection.ts`, `readers.ts`, `replay.ts`,
+production surface (`connection.ts`, `readers.ts`, `snapshot.ts`,
 `provenance.ts`).
 
 ## Actor action observation
