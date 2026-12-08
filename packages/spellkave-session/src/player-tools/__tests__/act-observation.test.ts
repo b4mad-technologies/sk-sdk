@@ -7,6 +7,7 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 
 import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
+import { dispatchGate } from "./helpers/dispatch-gate";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 
 import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
@@ -56,10 +57,7 @@ const DIRECT_MANIPULATION_ROWS = {
 
 describe("#1921 observation register — live act-tool dispatch", () => {
 	it("spellkave_manipulate reports the acting actor's own resource delta", async () => {
-		// A mutable row shared by reference between the "before" and "after"
-		// reads — the mock manipulate callback mutates it in place, the same way
-		// a live node's subscription cache updates once the reducer's write is
-		// observed.
+		// Supply before/after reader inputs independently of the fixed dispatch result.
 		const heroHp: FixtureRow<"owned_object_state"> = {
 			targetKind: "entity",
 			targetId: "1",
@@ -78,13 +76,14 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				{ resourceDefinitionId: "srd/hp", displayName: "Hit Points", valueKind: "int" },
 			],
 		});
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
 				actorId: "1",
 				actorClient: {
 					manipulate: async <T>(target: string, action: string, _args: string) => {
-						heroHp.value = { tag: "Int", value: 3n }; // the "reducer" wrote a new HP value
+						await gate.dispatch();
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -98,7 +97,11 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				},
 			},
 		};
-		const result = await manipulate(context);
+		const pending = manipulate(context);
+		await gate.started;
+		heroHp.value = { tag: "Int", value: 3n };
+		gate.finish();
+		const result = await pending;
 		expect(result.details).toMatchObject({
 			receipt: { status: "dispatched", outcome: "accepted" },
 			observation: "Hit Points: 7 → 3.",
@@ -418,6 +421,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				},
 			],
 		});
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
@@ -426,7 +430,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 					manipulate: async <T>(target: string, action: string, _args: string) => {
 						// Only the CO-LOCATED OTHER entity's state changes; the acting
 						// actor's own hero HP is untouched.
-						otherEntityCounter.value = { tag: "Int", value: 2n };
+						await gate.dispatch();
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -440,7 +444,11 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				},
 			},
 		};
-		const result = await manipulate(context);
+		const pending = manipulate(context);
+		await gate.started;
+		otherEntityCounter.value = { tag: "Int", value: 2n };
+		gate.finish();
+		const result = await pending;
 		expect(result.details).toMatchObject({
 			receipt: { status: "dispatched", outcome: "accepted" },
 			observation: null,
@@ -481,13 +489,14 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity: [],
 		});
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
 				actorId: "1",
 				actorClient: {
 					manipulate: async <T>(target: string, action: string, _args: string) => {
-						heroHp.value = { tag: "Int", value: 3n }; // a resource DID also change this dispatch
+						await gate.dispatch();
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -516,7 +525,11 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				},
 			},
 		};
-		const result = await manipulate(context);
+		const pending = manipulate(context);
+		await gate.started;
+		heroHp.value = { tag: "Int", value: 3n };
+		gate.finish();
+		const result = await pending;
 		// The authored narrative wins even though a resource ALSO changed this
 		// dispatch — see the tools.ts call-site comment: an authored description
 		// that intentionally omits mechanical detail is not second-guessed by a

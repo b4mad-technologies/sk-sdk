@@ -11,6 +11,7 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 
 import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
+import { dispatchGate } from "./helpers/dispatch-gate";
 import { createWorldEventBuilder, type WorldEvent } from "../push-events";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
@@ -112,36 +113,14 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 		);
 		builder.diffAndAdvance(); // host priming, same as startDaemon's construction-time call
 
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
 				actorId: ACTOR_ID,
 				actorClient: {
 					manipulate: async <T>(target: string, action: string) => {
-						// Two same-tick, same-transaction effects of MY OWN dispatch: a
-						// dealt hit on the target, and a self resource spend (e.g. a
-						// combat maneuver resource). Pushed SYNCHRONOUSLY — consequences
-						// never poll or wait (module header).
-						resourceDeltaRows.push(
-							{
-								eventId: 1n,
-								entityId: 2n,
-								resourceId: "srd/hp",
-								delta: -6n,
-								newValue: 4n,
-								templateId: "srd/attack/melee/success",
-								sourceEntityRef: "1",
-							},
-							{
-								eventId: 2n,
-								entityId: 1n,
-								resourceId: "test/maneuver-uses",
-								delta: -1n,
-								newValue: 2n,
-								templateId: "test/maneuver/success",
-								sourceEntityRef: "1",
-							},
-						);
+						await gate.dispatch();
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -157,11 +136,36 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 			worldEvents: { builder },
 		};
 
-		const result = await toolByName(context, "spellkave_manipulate").execute("act", {
+		const pending = toolByName(context, "spellkave_manipulate").execute("act", {
 			target_ref: "entity:2",
 			action_id: "srd/attack/melee",
 			args_json: "{}",
 		});
+
+		await gate.started;
+		// Supply subscribed rows independently of the dispatch result.
+		resourceDeltaRows.push(
+			{
+				eventId: 1n,
+				entityId: 2n,
+				resourceId: "srd/hp",
+				delta: -6n,
+				newValue: 4n,
+				templateId: "srd/attack/melee/success",
+				sourceEntityRef: "1",
+			},
+			{
+				eventId: 2n,
+				entityId: 1n,
+				resourceId: "test/maneuver-uses",
+				delta: -1n,
+				newValue: 2n,
+				templateId: "test/maneuver/success",
+				sourceEntityRef: "1",
+			},
+		);
+		gate.finish();
+		const result = await pending;
 
 		const details = result.details as { consequences?: WorldEvent[] };
 		// Oldest-first by event id within one drain (2026-11-12 compatibility
@@ -201,24 +205,14 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 		);
 		builder.diffAndAdvance(); // priming
 
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
 				actorId: ACTOR_ID,
 				actorClient: {
 					manipulate: async <T>(target: string, action: string) => {
-						// MY act itself caused nothing — but another entity's hit on ME
-						// lands in the SAME tick (e.g. a simultaneous retaliation). This
-						// must never be attributed to my own act.
-						resourceDeltaRows.push({
-							eventId: 1n,
-							entityId: 1n,
-							resourceId: "srd/hp",
-							delta: -3n,
-							newValue: 9n,
-							templateId: "srd/attack/melee/success",
-							sourceEntityRef: OTHER_ATTACKER_ID,
-						});
+						await gate.dispatch();
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -234,11 +228,25 @@ describe("sk-0m4.74: spellkave_manipulate consequences register", () => {
 			worldEvents: { builder },
 		};
 
-		const result = await toolByName(context, "spellkave_manipulate").execute("act", {
+		const pending = toolByName(context, "spellkave_manipulate").execute("act", {
 			target_ref: "entity:1",
 			action_id: "test/brace",
 			args_json: "{}",
 		});
+
+		await gate.started;
+		// Supply subscribed rows independently of the dispatch result.
+		resourceDeltaRows.push({
+			eventId: 1n,
+			entityId: 1n,
+			resourceId: "srd/hp",
+			delta: -3n,
+			newValue: 9n,
+			templateId: "srd/attack/melee/success",
+			sourceEntityRef: OTHER_ATTACKER_ID,
+		});
+		gate.finish();
+		const result = await pending;
 
 		const details = result.details as { consequences?: WorldEvent[] };
 		expect(details.consequences).toEqual([]);
@@ -334,7 +342,7 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 		return item;
 	}
 
-	it("a promoted long-running move ('travelling'): consequences is present (taken on the ADMITTED dispatch), the travelling result is otherwise unchanged, and a later arrival still arrives exactly once via the drain", async () => {
+	it("a supplied travelling result carries same-tick consequences; later rows drain once", async () => {
 		const { db, resourceDeltaRows, worldTimeRows } = moveDb();
 		const builder = createWorldEventBuilder(
 			() => db,
@@ -342,23 +350,14 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 		);
 		builder.diffAndAdvance(); // priming
 
+		const gate = dispatchGate();
 		const context: SpellkaveToolContext = {
 			db,
 			act: {
 				actorId: ACTOR_ID,
 				actorClient: {
 					move: async () => {
-						// A same-tick, same-transaction travel-cost spend the admitted
-						// (not yet arrived) dispatch already priced.
-						resourceDeltaRows.push({
-							eventId: 1n,
-							entityId: 1n,
-							resourceId: "test/stamina",
-							delta: -1n,
-							newValue: 4n,
-							templateId: "core/walk_edge/success",
-							sourceEntityRef: "1",
-						});
+						await gate.dispatch();
 						return {
 							status: "travelling" as const,
 							actor_id: ACTOR_ID,
@@ -380,7 +379,21 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 		};
 
 		const { rev, handle } = await exitHandle(context);
-		const result = await toolByName(context, "spellkave_move").execute("move", { rev, handle });
+		const pending = toolByName(context, "spellkave_move").execute("move", { rev, handle });
+		await gate.started;
+		// Supply subscribed rows independently of the dispatch result.
+		resourceDeltaRows.push({
+			eventId: 1n,
+			entityId: 1n,
+			resourceId: "test/stamina",
+			delta: -1n,
+			newValue: 4n,
+			templateId: "core/walk_edge/success",
+			sourceEntityRef: "1",
+		});
+		gate.finish();
+		const result = await pending;
+
 		const details = result.details as {
 			receipt: { status: string; move: { status: string } };
 			observation: string | null;
@@ -402,7 +415,7 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 			},
 		]);
 
-		// The actor arrives later, at a LATER tick — a session_lifecycle-free,
+		// A later subscribed event at a LATER tick — a session_lifecycle-free,
 		// unrelated resource delta landing at that later tick is still delivered
 		// exactly once via the ordinary drain, never lost behind the earlier take.
 		resourceDeltaRows.push({

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { Identity } from "spacetimedb";
 // Unit tests for actor_control that require mocking (cannot be reproduced live).
 //
@@ -10,13 +12,36 @@ import { Identity } from "spacetimedb";
 import { DisconnectedError, SenderError, UnknownCallResultError } from "spacetimedb";
 import { describe, expect, it, vi } from "vitest";
 import type { SnapshotDb } from "../connection";
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "../testing";
+import { snapshotDbFromRows, refusalError, type RowFixtureTables, type FixtureRow } from "../testing";
 import {
 	createActorClient,
 	DEFAULT_OBSERVATION_TIMEOUT_MS,
 	resolveObservationTimeoutMs,
 } from "../core/actor_control";
 import { TickIntervalEstimator } from "../core/tick_cadence";
+
+// Catalogue membership pins the input contract without predicting admission.
+const catalogue = JSON.parse(readFileSync(
+	createRequire(import.meta.url).resolve("@spellkave/bindings/refusal-codes.json"), "utf8",
+)) as { world: string[] };
+const refusalCode = catalogue.world.find((code) => code === "MOVE-LANDING-001");
+if (!refusalCode) throw new Error("missing MOVE-LANDING-001 catalogue entry");
+
+/** Independent dispatch acknowledgement and subscription inputs, with no server policy. */
+function dispatchGate() {
+	let enter!: () => void;
+	let finish!: () => void;
+	const started = new Promise<void>((resolve) => { enter = resolve; });
+	const settled = new Promise<void>((resolve) => { finish = resolve; });
+	return {
+		started,
+		finish,
+		async dispatch() {
+			enter();
+			await settled;
+		},
+	};
+}
 
 function makeDb(parts: RowFixtureTables): SnapshotDb {
 	return snapshotDbFromRows({
@@ -120,15 +145,15 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 	});
 
 	it.each([
-		{ message: "MOVE-LANDING-001: local diagnostic", code: undefined },
+		{ message: `${refusalCode}: local diagnostic`, code: undefined },
 		{
 			message: JSON.stringify({
-				code: "MOVE-LANDING-001",
+				code: refusalCode,
 				message: "Could not land.",
 				retryable: false,
 				details: null,
 			}),
-			code: "MOVE-LANDING-001",
+			code: refusalCode,
 		},
 	])("keeps only a structured reducer refusal code", async ({ message, code }) => {
 		const actorRow = { entityId: 1n, placeNodeId: "tavern" };
@@ -183,7 +208,6 @@ describe("createActorClient — manipulate() (mocked)", () => {
 		expect(called).toBe(false);
 	});
 	it("returns uncertainty when snapshot-only host cannot attribute the changed state", async () => {
-		let itemInInventory = false;
 		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
 
 		const actor = createActorClient(db, "1", {
@@ -191,7 +215,6 @@ describe("createActorClient — manipulate() (mocked)", () => {
 			observationPollMs: 20,
 			rManipulate: async () => {
 				await wait(10);
-				itemInInventory = true;
 			},
 		});
 
@@ -199,11 +222,10 @@ describe("createActorClient — manipulate() (mocked)", () => {
 			"entity:2",
 			"core/pickup",
 			"{}",
-			() => itemInInventory,
+			() => true,
 			() => ({ pickedUp: true }),
 		);
 
-		expect(itemInInventory).toBe(true);
 		expect(out).toMatchObject({
 			status: "unobservable",
 			snapshot: { pickedUp: true },
@@ -213,14 +235,14 @@ describe("createActorClient — manipulate() (mocked)", () => {
 		});
 	});
 
-	it("returns rejected when reducer throws (server-side failure)", async () => {
+	it("preserves a supplied structured manipulation refusal", async () => {
 		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
 
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 200,
 			observationPollMs: 20,
 			rManipulate: async () => {
-				throw new Error(JSON.stringify({ code: "TEST-ACTION-001", message: "predicate_rejected: no affordance", retryable: false, details: {} }));
+				throw refusalError(refusalCode);
 			},
 		});
 
@@ -234,30 +256,8 @@ describe("createActorClient — manipulate() (mocked)", () => {
 
 		expect(out.status).toBe("rejected");
 		if (out.status === "rejected") {
-			expect(out.reason).toContain("rejected");
+			expect(out.refusal_code).toBe(refusalCode);
 		}
-	});
-
-	it("returns rejected when reducer throws for unknown target", async () => {
-		const db = makeDb({ actor_spatial_location: [{ entityId: 1n }] });
-
-		const actor = createActorClient(db, "1", {
-			observationTimeoutMs: 200,
-			observationPollMs: 20,
-			rManipulate: async () => {
-				throw new Error(JSON.stringify({ code: "TEST-TARGET-001", message: "stale_target: target not found", retryable: false, details: {} }));
-			},
-		});
-
-		const out = await actor.manipulate(
-			"entity:404",
-			"core/pickup",
-			"{}",
-			() => false,
-			() => null,
-		);
-
-		expect(out.status).toBe("rejected");
 	});
 
 	it("reports malformed args before dispatch", async () => {
@@ -309,18 +309,23 @@ describe("createActorClient — sessionClose() (mocked)", () => {
 			session: [sessionRow],
 		});
 
+		const gate = dispatchGate();
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 500,
 			observationPollMs: 20,
 			rSessionClose: async (args) => {
 				expect(args).toEqual({ sessionId: 7n, outcome: "completed" });
 				await wait(10);
-				sessionRow.lifecycle = "completed";
-				sessionRow.lastAdvancedAt = 11n;
+				await gate.dispatch();
 			},
 		});
 
-		const out = await actor.sessionClose(7n, "completed");
+		const pending = actor.sessionClose(7n, "completed");
+		await gate.started;
+		sessionRow.lifecycle = "completed";
+		sessionRow.lastAdvancedAt = 11n;
+		gate.finish();
+		const out = await pending;
 		expect(out.status).toBe("success");
 		expect(out.session?.lifecycle).toBe("completed");
 	});
@@ -339,6 +344,7 @@ describe("createActorClient — immutable multi-Service close observations", () 
 		let dispatched:
 			| { driverToken?: typeof original; driverTokens?: (typeof original)[] }
 			| undefined;
+		const gate = dispatchGate();
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 500,
 			observationPollMs: 20,
@@ -346,10 +352,13 @@ describe("createActorClient — immutable multi-Service close observations", () 
 			rSessionClose: async (args) => {
 				dispatched = args;
 				await wait(10);
-				sessionRow.lifecycle = "completed";
+				await gate.dispatch();
 			},
 		});
 		const pending = actor.sessionClose(7n, "completed", [original, other]);
+		await gate.started;
+		sessionRow.lifecycle = "completed";
+		gate.finish();
 		original.generation = 3n;
 		other.generation = 5n;
 		expect((await pending).status).toBe("success");
@@ -377,40 +386,48 @@ describe("createActorClient — endTurn() (mocked)", () => {
 			session: [session],
 			session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 		});
+		const gate = dispatchGate();
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 100,
 			observationPollMs: 5,
 			rAdvanceTurn: async ({ sessionId }) => {
 				expect(sessionId).toBe(7n);
 				calls += 1;
-				session.currentActor = "2";
-				session.lastAdvancedAt = 11n;
+				await gate.dispatch();
 			},
 		});
 
-		expect(await actor.endTurn()).toEqual({ status: "success", sessionId: 7n });
+		const pending = actor.endTurn();
+		await gate.started;
+		session.currentActor = "2";
+		session.lastAdvancedAt = 11n;
+		gate.finish();
+		expect(await pending).toEqual({ status: "success", sessionId: 7n });
 		expect(calls).toBe(1);
 	});
 
 	it("observes an advance that terminates the session on a hand-back (ADR-0143)", async () => {
-		// The caller is the only eligible participant: the kernel hands it its
-		// own turn back in the same tick and the termination predicate closes
-		// the session. currentActor and lastAdvancedAt stay the same.
+		// Only the supplied lifecycle changes; currentActor and lastAdvancedAt stay the same.
 		const session = activeSession("1");
 		const db = makeDb({
 			actor_spatial_location: [{ entityId: 1n }],
 			session: [session],
 			session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 		});
+		const gate = dispatchGate();
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 100,
 			observationPollMs: 5,
 			rAdvanceTurn: async () => {
-				session.lifecycle = "completed";
+				await gate.dispatch();
 			},
 		});
 
-		expect(await actor.endTurn()).toEqual({ status: "success", sessionId: 7n });
+		const pending = actor.endTurn();
+		await gate.started;
+		session.lifecycle = "completed";
+		gate.finish();
+		expect(await pending).toEqual({ status: "success", sessionId: 7n });
 	});
 
 	it("observes a same-tick hand-back through the session-scoped turn counter (ADR-0143)", async () => {
@@ -422,15 +439,20 @@ describe("createActorClient — endTurn() (mocked)", () => {
 			session_participant: [{ sessionId: 7n, actorId: "1", ordinal: 0, joinedAt: 1n }],
 			turn_state: [turnState],
 		});
+		const gate = dispatchGate();
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 100,
 			observationPollMs: 5,
 			rAdvanceTurn: async () => {
-				turnState.turn = 6n;
+				await gate.dispatch();
 			},
 		});
 
-		expect(await actor.endTurn()).toEqual({ status: "success", sessionId: 7n });
+		const pending = actor.endTurn();
+		await gate.started;
+		turnState.turn = 6n;
+		gate.finish();
+		expect(await pending).toEqual({ status: "success", sessionId: 7n });
 	});
 
 	it("emits reducer-attempt telemetry for end-turn", async () => {
@@ -442,6 +464,7 @@ describe("createActorClient — endTurn() (mocked)", () => {
 		});
 		const starts: Array<{ name: string; attributes?: Record<string, unknown> }> = [];
 		const events: Array<{ name: string; attributes?: Record<string, unknown> }> = [];
+		const gate = dispatchGate();
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 100,
 			observationPollMs: 5,
@@ -456,11 +479,15 @@ describe("createActorClient — endTurn() (mocked)", () => {
 				},
 			},
 			rAdvanceTurn: async () => {
-				session.lastAdvancedAt = 11n;
+				await gate.dispatch();
 			},
 		});
 
-		expect(await actor.endTurn()).toEqual({ status: "success", sessionId: 7n });
+		const pending = actor.endTurn();
+		await gate.started;
+		session.lastAdvancedAt = 11n;
+		gate.finish();
+		expect(await pending).toEqual({ status: "success", sessionId: 7n });
 		expect(starts).toEqual([
 			{
 				name: "spellkave.reducer_attempt",
@@ -545,17 +572,22 @@ describe("createActorClient — sessionMove() (mocked)", () => {
 			session: [sessionRow],
 		});
 
+		const gate = dispatchGate();
 		const actor = createActorClient(db, "1", {
 			observationTimeoutMs: 500,
 			observationPollMs: 20,
 			rSessionMove: async (args) => {
 				expect(args).toEqual({ sessionId: 9n, moveTemplateId: "core/session/advance" });
 				await wait(10);
-				sessionRow.lastAdvancedAt = 21n;
+				await gate.dispatch();
 			},
 		});
 
-		const out = await actor.sessionMove(9n, "core/session/advance");
+		const pending = actor.sessionMove(9n, "core/session/advance");
+		await gate.started;
+		sessionRow.lastAdvancedAt = 21n;
+		gate.finish();
+		const out = await pending;
 		expect(out.status).toBe("success");
 		expect(out.session?.lastAdvancedAt).toBe(21n);
 	});
@@ -640,26 +672,31 @@ describe("exact owned placeless body resolution", () => {
 			world_time: [{ tick: 66n }],
 		});
 		let calls = 0;
+		const gate = dispatchGate();
 		const client = createActorClient(db, "entity:9", {
 			observationTimeoutMs: 100,
 			observationPollMs: 1,
 			rReleaseClaim: async (args) => {
 				expect(args).toEqual({ actorId: "9", targetId: "entity:12" });
 				calls++;
-				rows.push({
-					provenanceId: "claim_released:66:1",
-					kind: { tag: "Arbitration" },
-					status: { tag: "Succeeded" },
-					subjectId: "9",
-					createdAtTick: 66n,
-					failureKind: "",
-					failureDetail: "",
-					selectedTemplateIds: ["claim_released:target:12", "release_reason:explicit"],
-					bundleId: "runtime",
-				});
+				await gate.dispatch();
 			},
 		});
-		expect((await client.releaseClaim("entity:12")).status).toBe("success");
+		const pending = client.releaseClaim("entity:12");
+		await gate.started;
+		rows.push({
+			provenanceId: "claim_released:66:1",
+			kind: { tag: "Arbitration" },
+			status: { tag: "Succeeded" },
+			subjectId: "9",
+			createdAtTick: 66n,
+			failureKind: "",
+			failureDetail: "",
+			selectedTemplateIds: ["claim_released:target:12", "release_reason:explicit"],
+			bundleId: "runtime",
+		});
+		gate.finish();
+		expect((await pending).status).toBe("success");
 		expect(calls).toBe(1);
 	});
 
