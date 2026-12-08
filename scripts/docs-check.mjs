@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarkdownRenderer } from "vitepress";
+import { documentationSidebars } from "./lib/docs-sidebar.mjs";
 import { checkLinks, githubSlug, markdownPages } from "./lib/docs-links.mjs";
 import { contractReferencePages } from "./lib/docs-contract-reference.mjs";
 import { checkHandwritten } from "./lib/docs-handwritten.mjs";
@@ -61,6 +62,15 @@ for (const file of pages) {
   } else {
     problems.push(`${file}: obsolete generated documentation; run pnpm docs:generate`);
   }
+}
+
+// All generated reference routes must participate in navigation exactly once.
+// These files have no README rewrites; use the same canonical index routes as the viewer.
+try {
+  documentationSidebars(root, pages, (file) =>
+    "/" + file.replace(/\.md$/, "").replace(/(^|\/)index$/, "$1"));
+} catch (error) {
+  problems.push(error.message);
 }
 
 const markdown = await createMarkdownRenderer(root, {
