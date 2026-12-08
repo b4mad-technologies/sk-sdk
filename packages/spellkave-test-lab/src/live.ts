@@ -2690,7 +2690,7 @@ export async function ownerEntityContainmentRow(
 	entityId: bigint,
 ): Promise<{ entityId: bigint; containerId: bigint } | undefined> {
 	const rows = await ownerSqlRows(
-		`SELECT entity_id, container_id FROM entity_containment WHERE entity_id = ${entityId}`,
+		`SELECT entity_id, container_id FROM raw_entity_containment WHERE entity_id = ${entityId}`,
 	);
 	const row = rows[0];
 	return row
@@ -2701,7 +2701,7 @@ export async function ownerEntityContainmentRow(
 /** Independent publisher postcondition: the identities bound to one actor, from the raw per-identity table. */
 export async function ownerActorIdentities(actorId: bigint): Promise<string[]> {
 	const rows = await ownerSqlRows(
-		`SELECT identity FROM actor_identity WHERE actor_id = ${actorId}`,
+		`SELECT identity FROM raw_actor_identity WHERE actor_id = ${actorId}`,
 	);
 	return rows.map((row) => JSON.stringify(row.identity));
 }
@@ -2798,7 +2798,7 @@ async function ownerSqlRows(query: string): Promise<Record<string, unknown>[]> {
 /// occupies the body being inspected.
 export async function ownerObserverKnowledgeKeys(observerEntityId: bigint): Promise<string[]> {
 	const rows = await ownerSqlRows(
-		`SELECT knowledge_id, known_entity_id, learned_at_tick FROM observer_knowledge WHERE observer_entity_id = ${observerEntityId}`,
+		`SELECT knowledge_id, known_entity_id, learned_at_tick FROM raw_observer_knowledge WHERE observer_entity_id = ${observerEntityId}`,
 	);
 	return rows
 		.map(
