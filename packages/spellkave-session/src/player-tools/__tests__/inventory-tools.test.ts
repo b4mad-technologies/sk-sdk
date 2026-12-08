@@ -1,8 +1,8 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
 import { createInventoryTool, createItemDetailTool } from "../tools";
 
-const db = snapshotDbFromFixture({
+const db = snapshotDbFromRows({
 	entity_tag: [],
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -26,7 +26,7 @@ const db = snapshotDbFromFixture({
 });
 const context = { db, act: { actorId: "1" } };
 
-const detailDb = snapshotDbFromFixture({
+const detailDb = snapshotDbFromRows({
 	entity_tag: [],
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -53,11 +53,11 @@ const detailDb = snapshotDbFromFixture({
 		},
 	],
 	entity_equipment_slot: [
-		{ rowId: 1n, entityId: 1n, slotId: "srd/main_hand", equippedEntityId: 2n, equippedAtTick: 4n },
+		{ key: "1", entityId: 1n, slotId: "srd/main_hand", equippedEntityId: 2n, equippedAtTick: 4n },
 	],
 	owned_object_state: [
 		{
-			rowId: 1n,
+			key: "1",
 			targetKind: "entity",
 			targetId: "3",
 			stateId: "srd/charges",

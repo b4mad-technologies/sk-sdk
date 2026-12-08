@@ -1,5 +1,5 @@
 import type { SnapshotDb } from "@spellkave/sdk";
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
 import type { SpellkaveActorContext, SpellkaveToolContext } from "../tools";
 import {
@@ -9,7 +9,7 @@ import {
 	createSpellkaveTools,
 } from "../tools";
 
-const db = snapshotDbFromFixture({
+const db = snapshotDbFromRows({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
 	actor_spatial_location: [
@@ -55,7 +55,7 @@ const context = { db, act: { actorId: "1" } };
 // constant unrelated to page row count) this scene would wrongly fall to
 // "paginated" and resurrect the two-call round trip the merge exists to kill.
 const MANY_TARGET_COUNT = 20;
-const manyDb = snapshotDbFromFixture({
+const manyDb = snapshotDbFromRows({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
 	actor_spatial_location: [{ entityId: 1n, placeNodeId: "market" }],
@@ -90,7 +90,7 @@ const manyContext = { db: manyDb, act: { actorId: "1" } };
 // materialized for it either (movement is attempt-based, never cached), which
 // used to be a special "stale cache" shape a `$sender`-bound actor's cache
 // could be left in; it is now simply how every exit looks, always.
-const ungatedExitDb = snapshotDbFromFixture({
+const ungatedExitDb = snapshotDbFromRows({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
 	actor_spatial_location: [{ entityId: 1n, placeNodeId: "cell" }],
@@ -113,7 +113,7 @@ const ungatedExitContext = { db: ungatedExitDb, act: { actorId: "1" } };
 // only in that the edge is paired with a gate template. Before #1987 this
 // exit was DROPPED, so the actor could not learn a trail existed at all. It
 // is now listed, naming what stands there.
-const gatedExitDb = snapshotDbFromFixture({
+const gatedExitDb = snapshotDbFromRows({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
 	actor_spatial_location: [{ entityId: 1n, placeNodeId: "camp" }],
@@ -145,7 +145,7 @@ const gatedExitContext = { db: gatedExitDb, act: { actorId: "1" } };
 // triplet; `to_node_id` is not new disclosure (scene_detail already returns
 // it canonically), this only moves the same authorized information a call
 // earlier.
-const truncationDb = snapshotDbFromFixture({
+const truncationDb = snapshotDbFromRows({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
 	actor_spatial_location: [{ entityId: 1n, placeNodeId: "town/inn" }],
@@ -172,7 +172,7 @@ const truncationContext = { db: truncationDb, act: { actorId: "1" } };
 // Marked (authored description + a live visible condition) and Plain
 // (neither) prove the enrichment surfaces what IS there and gracefully shows
 // nothing (never an error) for what is not.
-const conditionDetailDb = snapshotDbFromFixture({
+const conditionDetailDb = snapshotDbFromRows({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 	world_time: [{ tick: 1n }],
 	actor_spatial_location: [
@@ -204,7 +204,7 @@ const conditionDetailDb = snapshotDbFromFixture({
 			conditionDefinitionId: "test/condition/marked",
 			appliedAtTick: 1n,
 			expiresAtTick: undefined,
-			stackCount: 1n,
+			stackCount: 1,
 			bundleId: "test",
 			sourceId: "test/source",
 		},
@@ -654,22 +654,16 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 // invalid-params proof for the "exactly one mode" rule.
 describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 	function actorDb(): SnapshotDb {
-		return {
-			entity_tag: { iter: () => [] },
-			entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-			world_time: { iter: () => [{ tick: 1n }].values() },
-			manifest_authored_entity_coverage: {
-				iter: () => [{ status: "complete", projectionVersion: 1 }],
-			},
-			manifest_authored_entity: {
-				iter: () => [{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n }].values(),
-			},
-			actor_spatial_location: {
-				iter: () => [{ entityId: 11n, placeNodeId: "tavern" }].values(),
-			},
-			place_node: { iter: () => [{ nodeId: "tavern" }].values() },
-			place_edge: { iter: () => [].values() },
-		};
+		return snapshotDbFromRows({
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			world_time: [{ tick: 1n }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n }],
+			actor_spatial_location: [{ entityId: 11n, placeNodeId: "tavern" }],
+			place_node: [{ nodeId: "tavern" }],
+			place_edge: [],
+		});
 	}
 
 	it("delegates to a host-supplied actorClient.move (session-wired path), returning the flat edge_id shape", async () => {
@@ -713,23 +707,17 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 	it("keeps a u64 edge ID through the snapshot path and reducer dispatch", async () => {
 		const reducerCalls: unknown[] = [];
 		const edgeId = "9007199254740993";
-		const actorRow: Record<string, unknown> = { entityId: 11n, placeNodeId: "tavern" };
-		const db: SnapshotDb = {
-			entity_tag: { iter: () => [] },
-			entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-			world_time: { iter: () => [{ tick: 1n }].values() },
-			manifest_authored_entity_coverage: {
-				iter: () => [{ status: "complete", projectionVersion: 1 }],
-			},
-			manifest_authored_entity: {
-				iter: () => [{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n }].values(),
-			},
-			actor_spatial_location: { iter: () => [actorRow].values() },
-			place_node: { iter: () => [{ nodeId: "tavern" }, { nodeId: "square" }].values() },
-			place_edge: {
-				iter: () => [{ edgeId: BigInt(edgeId), fromNodeId: "tavern", toNodeId: "square" }].values(),
-			},
-		};
+		const actorRow: FixtureRow<"actor_spatial_location"> = { entityId: 11n, placeNodeId: "tavern" };
+		const db: SnapshotDb = snapshotDbFromRows({
+			entity_tag: [],
+			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+			world_time: [{ tick: 1n }],
+			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
+			manifest_authored_entity: [{ manifestKey: "core:actor:scout", bundleId: "core", entityId: 11n }],
+			actor_spatial_location: [actorRow],
+			place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
+			place_edge: [{ edgeId: BigInt(edgeId), fromNodeId: "tavern", toNodeId: "square" }],
+		});
 		const context: SpellkaveToolContext = {
 			db,
 			move: {
@@ -781,7 +769,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 // a brand-new cursor every time and never observe suppression.
 describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 	function twoGraphDb(actorRow: { placeNodeId: string }): SnapshotDb {
-		return snapshotDbFromFixture({
+		return snapshotDbFromRows({
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
 			actor_spatial_location: [{ entityId: 1n, placeNodeId: actorRow.placeNodeId }],
@@ -814,7 +802,7 @@ describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 		});
 	}
 
-	// `snapshotDbFromFixture` closes over the passed row arrays directly (no
+	// `snapshotDbFromRows` closes over the passed row arrays directly (no
 	// clone), so mutating `actorRow.placeNodeId` between calls and re-passing
 	// it through a getter-backed `context.db` simulates the actor moving
 	// without needing a real move dispatch — same idiom the T7 describe block

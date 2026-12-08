@@ -1,17 +1,18 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 import type { SnapshotDb } from "@spellkave/sdk";
 import { SESSION_STATUS_PARAMS } from "@spellkave/tool-contracts/schemas";
 import { describe, expect, it } from "vitest";
 import { createSessionStatusTool } from "../tools";
 
-function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
-	const db: SnapshotDb = {};
-	for (const [name, rows] of Object.entries(parts)) db[name] = { iter: () => rows.values() };
-	return db;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		...parts,
+	});
 }
 
 describe("spellkave_session_status", () => {
 	it("pages authorized ongoing sessions and rejects a cursor after a terminal transition", async () => {
-		const sessions = [12n, 1n, 7n].map((sessionId) => ({
+		const sessions = [12n, 1n, 7n].map((sessionId): FixtureRow<"session"> => ({
 			sessionId,
 			sessionDefId: "test/work",
 			lifecycle: "active",
@@ -20,7 +21,7 @@ describe("spellkave_session_status", () => {
 		const tool = createSessionStatusTool({
 			db: makeDb({
 				session: sessions,
-				session_participant: sessions.map(({ sessionId }) => ({
+				session_participant: sessions.map(({ sessionId }): FixtureRow<"session_participant"> => ({
 					sessionId,
 					actorId: sessionId === 1n ? "11" : "10",
 				})),
