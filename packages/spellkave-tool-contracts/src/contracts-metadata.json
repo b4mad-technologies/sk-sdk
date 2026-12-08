@@ -2034,7 +2034,7 @@
 		{
 			"name": "spellkave_explain",
 			"label": "Spellkave Explain",
-			"description": "Read authored role, binding, capability or extent-kind vocabulary. Files include the workspace closure and kernel bootstrap; live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.",
+			"description": "Read authored role, binding, capability or extent-kind vocabulary. Files read the workspace closure (world epoch 3 seeds no roles or capabilities, so vocabulary comes from authored bundles such as the core fixture); live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.",
 			"executionMode": "parallel",
 			"roles": [
 				"AUTHOR"

@@ -234,12 +234,15 @@ async function resolveH3CellFamily(
 	const raw = String(cellRes10).trim();
 	if (raw === "" || raw === "0") return null;
 	try {
-		const { cellToParent, isValidCell } = await import("h3-js");
+		const { cellToParent, getResolution, isValidCell } = await import("h3-js");
 		const hex = /^\d+$/.test(raw)
 			? BigInt(raw).toString(16)
 			: raw.replace(/^0x/i, "").toLowerCase();
 		if (!isValidCell(hex)) {
 			throw new Error(`invalid H3 cell '${raw}'`);
+		}
+		if (getResolution(hex) !== 10) {
+			throw new Error(`H3 cell '${raw}' has resolution ${getResolution(hex)}, not 10`);
 		}
 		const toDec = (h: string) => BigInt(`0x${h}`).toString();
 		return {
@@ -503,6 +506,49 @@ export function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarg
 	return renderSchemaManifest({ ...manifest, bundles: kept });
 }
 
+/** Core area shape a scaffolded bundle's place nodes default to (world epoch 3). */
+const SCAFFOLD_DEFAULT_EXTENT_SHAPE_ID = "core/area/node_ball";
+const SCAFFOLD_DEFAULT_EXTENT_PARAMS_JSON = '{"ball_radius":0}';
+/** Core pose component the verbs' inline node elevations are expressed in (MF-VAL-415). */
+const SCAFFOLD_ELEVATION_COMPONENT_ID = "elevation";
+
+/**
+ * World epoch 3 (MF-VAL-225): every `applies_to` needs an authored modifier
+ * target definition. The changelog keeps the legacy roll routing by marking
+ * `ResolutionCheck` as `Target` and `ActorResolutionCheck` as `Actor`; this
+ * scaffolds exactly those two when neither the workspace nor the target
+ * defines them. Other targets stay the author's to declare.
+ */
+const LEGACY_ROLL_TARGETS: Readonly<Record<string, { axis: "Target" | "Actor"; name: string }>> = {
+	ResolutionCheck: { axis: "Target", name: "Resolution Check (against bearer)" },
+	ActorResolutionCheck: { axis: "Actor", name: "Resolution Check (by bearer)" },
+};
+
+function ensureLegacyRollTargets(
+	manifest: Record<string, unknown>,
+	bundleId: string,
+	appliesTo: readonly string[],
+	target: ReturnType<typeof resolveAuthorTarget>,
+): number {
+	let added = 0;
+	for (const targetId of new Set(appliesTo)) {
+		const legacy = LEGACY_ROLL_TARGETS[targetId];
+		if (legacy === undefined) continue;
+		const rows = rowArray(manifest, "modifier_target_definitions");
+		if (rows.some((row) => row.target_id === targetId)) continue;
+		if (target?.resolveRef("modifier_target_definitions", targetId)) continue;
+		rows.push({
+			target_id: targetId,
+			bundle_id: bundleId,
+			display_name: legacy.name,
+			shape: "Numeric",
+			roll_axis: legacy.axis,
+		});
+		added += 1;
+	}
+	return added;
+}
+
 function ensureBundleScaffold(manifest: Record<string, unknown>, bundleId: string): number {
 	const bundles = rowArray(manifest, "bundles");
 	if (bundles.some((b) => b.bundle_id === bundleId)) return 0;
@@ -511,8 +557,18 @@ function ensureBundleScaffold(manifest: Record<string, unknown>, bundleId: strin
 		display_name: titleCase(bundleId),
 		author: "spellkave-verb-tools",
 		version: "1.0.0",
-		depends_on: ["core"],
+		// World epoch 3 refuses dependency cycles, so `core` never depends on itself.
+		depends_on: bundleId === "core" ? [] : ["core"],
 		description: scaffoldBundleDescription(bundleId),
+		// World epoch 3 (MF-VAL-400): every place node needs an explicit or a
+		// bundle-default extent. The scaffold defaults to the core node ball of
+		// radius 0, i.e. the node itself.
+		...(bundleId === "core"
+			? {}
+			: {
+					default_extent_shape_id: SCAFFOLD_DEFAULT_EXTENT_SHAPE_ID,
+					default_extent_params_json: SCAFFOLD_DEFAULT_EXTENT_PARAMS_JSON,
+				}),
 		// tag-vocabulary-declaration change: a scaffolded bundle owns its own
 		// bundle-id dot-namespace by default (`docs/data-model-concepts/
 		// tagging.md`'s `<bundle_id>.*` convention) — this is what lets the
@@ -607,7 +663,38 @@ const VALIDATION_AUGMENT_KINDS = [
 	// MF-VAL-225 used to false-fail `modifier_templates.applies_to` before
 	// that entry landed.
 	"equipment_slot_definitions",
+	// World epoch 3 seeds no spatial vocabulary: substrates, coordinate kinds,
+	// area shapes (extents) and pose components come from bundles, so a
+	// reference to the target's rows must resolve in validation too.
+	"substrate_definitions",
+	"coordinate_kind_definitions",
+	"area_shape_definitions",
+	"pose_component_definitions",
 ] as const;
+
+/**
+ * The epoch-3 spatial vocabulary kinds above. A target that cannot serve one
+ * of them (an older live projection, a partial test double) leaves only that
+ * kind out of validation instead of dropping the whole augmentation.
+ */
+const OPTIONAL_AUGMENT_KINDS: ReadonlySet<string> = new Set([
+	"substrate_definitions",
+	"coordinate_kind_definitions",
+	"area_shape_definitions",
+	"pose_component_definitions",
+]);
+
+function lookupForAugment(target: AuthorTarget, kind: string): Record<string, unknown>[] {
+	if (!OPTIONAL_AUGMENT_KINDS.has(kind)) return target.lookup(kind) as Record<string, unknown>[];
+	try {
+		return target.lookup(kind) as Record<string, unknown>[];
+	} catch (err) {
+		// Only a connection that does not carry the table at all (an older or
+		// narrowed reader set) skips the kind; any other read failure surfaces.
+		if (err instanceof Error && err.message.includes("has no live accessor")) return [];
+		throw err;
+	}
+}
 
 const ENTITY_INSTANCE_AUGMENT_KINDS_LOCAL_ONLY = ["entities"] as const;
 
@@ -778,6 +865,66 @@ function referencedResponseActionIds(manifest: Record<string, unknown>): Set<str
 	return ids;
 }
 
+/**
+ * World epoch 3 (MF-VAL-101) requires each definition's bundle to be
+ * registered in the validated manifest. Rows borrowed from the target bring
+ * their owner's bundle row into the validation-only view. `core` is left out:
+ * a bundle row named `core` would replace the validator's built-in core
+ * vocabulary.
+ */
+function withBorrowedOwnerBundles(
+	augmented: Record<string, unknown>,
+	manifest: Record<string, unknown>,
+	target: AuthorTarget,
+): void {
+	const present = new Set(stringRows(augmented, "bundles").map((row) => row.bundle_id));
+	const owners = new Set<string>();
+	for (const [kind, rows] of Object.entries(augmented)) {
+		if (kind === "bundles" || !Array.isArray(rows) || rows === manifest[kind]) continue;
+		for (const row of rows as Record<string, unknown>[]) {
+			const owner = row?.bundle_id;
+			if (typeof owner === "string" && owner !== "" && owner !== "core" && !present.has(owner))
+				owners.add(owner);
+		}
+	}
+	if (owners.size === 0) return;
+	let defined: Record<string, unknown>[];
+	try {
+		defined = target.lookup("bundles");
+	} catch {
+		return;
+	}
+	const dependsOn = (row: Record<string, unknown> | undefined): unknown[] =>
+		typeof row?.depends_on === "string"
+			? row.depends_on.split(",").filter((id) => id.length > 0)
+			: Array.isArray(row?.depends_on)
+				? row.depends_on
+				: [];
+	// Only owners inside the dependency closure: a borrowed foreign bundle
+	// must still be refused as outside the declared dependencies.
+	const byId = new Map(defined.map((row) => [row.bundle_id, row]));
+	const reachable = new Set<unknown>();
+	const pending = stringRows(augmented, "bundles").flatMap((row) => dependsOn(row));
+	while (pending.length > 0) {
+		const id = pending.pop();
+		if (reachable.has(id)) continue;
+		reachable.add(id);
+		pending.push(...dependsOn(byId.get(id)));
+	}
+	const borrowed = defined
+		.filter(
+			(row) =>
+				typeof row.bundle_id === "string" &&
+				owners.has(row.bundle_id) &&
+				reachable.has(row.bundle_id),
+		)
+		.map((row) => ({
+			...row,
+			depends_on: dependsOn(row),
+		}));
+	if (borrowed.length > 0) augmented.bundles = [...stringRows(augmented, "bundles"), ...borrowed];
+}
+
 function augmentForValidation(
 	manifest: Record<string, unknown>,
 	target: AuthorTarget,
@@ -825,8 +972,7 @@ function augmentForValidation(
 		// fixture fragments. Collapse only identical selected tag rows: different
 		// declarations for the same tag must still reach duplicate-key admission.
 		const selectedTagRows = new Set<string>();
-		const candidates = target
-			.lookup(kind)
+		const candidates = lookupForAugment(target, kind)
 			.filter((row) => selectedIds === undefined || selectedIds.has(String(row.tag)))
 			.filter((row) => !sameBundleOnly || ownBundleIds?.has(row.bundle_id))
 			.filter((row) => {
@@ -949,6 +1095,7 @@ function augmentForValidation(
 		);
 		if (extra.length > 0) augmented[PROMPT_RESPONSE_ACTION_KIND] = [...existing, ...extra];
 	}
+	withBorrowedOwnerBundles(augmented, manifest, target);
 	return augmented;
 }
 
@@ -2433,6 +2580,9 @@ export const authorPlaceToolDef = defineTool({
 			substrate_id: substrate,
 			display_name: params.display_name?.trim() || titleCase(graphLocalId),
 			anchor_node_id: params.nodes[0]?.id,
+			// Every node below carries an inline elevation, which world epoch 3
+			// requires to name its pose component (MF-VAL-415).
+			elevation_component_id: SCAFFOLD_ELEVATION_COMPONENT_ID,
 			metres_per_unit:
 				typeof params.metres_per_unit === "number" &&
 				Number.isFinite(params.metres_per_unit) &&
@@ -3616,7 +3766,7 @@ export const annotatePlaceToolDef = defineTool({
 		target_kind: "place_graph",
 		target_ref: "kavemouth/region",
 		terrain: ["road", "crossroads", "wilderness"],
-		h3_origin_res10: 4242424242424,
+		h3_origin_res10: "622051492129996799",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof ANNOTATE_PLACE_PARAMS>) => {
 		const bundle = resolveBundle(context, params.bundle, ANNOTATE_PLACE_TOOL);
@@ -3630,24 +3780,30 @@ export const annotatePlaceToolDef = defineTool({
 					`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 requires target_kind=place_graph.`,
 				);
 			}
-			const cell = Math.trunc(params.h3_origin_res10);
-			if (!Number.isSafeInteger(cell) || cell <= 0) {
+			// A resolution-10 H3 cell is larger than 2^53, so it travels as a
+			// decimal string; world epoch 3 refuses invalid cells (MF-APPLY-027).
+			let cells: Awaited<ReturnType<typeof resolveH3CellFamily>>;
+			try {
+				cells = await resolveH3CellFamily(String(params.h3_origin_res10));
+			} catch (err) {
 				throw new Error(
-					`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 must be a positive safe integer ` +
-						`(got ${params.h3_origin_res10}).`,
+					`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 must be a resolution-10 H3 cell as a decimal string ` +
+						`(got ${params.h3_origin_res10}): ${err instanceof Error ? err.message : String(err)}`,
 				);
+			}
+			if (cells === null) {
+				throw new Error(`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 must be a nonzero H3 cell.`);
 			}
 			const graphs = stringRows(manifest, "place_graphs");
 			const g = graphs.find((r) => r.place_graph_id === params.target_ref);
 			if (g === undefined) {
 				throw new Error(`${ANNOTATE_PLACE_TOOL}: place_graph '${params.target_ref}' not found.`);
 			}
-			g.origin_cell_res10 = cell;
-			const anchor = typeof g.anchor_node_id === "string" ? g.anchor_node_id : "";
-			if (anchor) {
-				const n = stringRows(manifest, "place_nodes").find((r) => r.node_id === anchor);
-				if (n) n.cell_res10 = cell;
-			}
+			// The server derives node cells from the projected positions (world
+			// epoch 3), so only the graph's datum is stamped.
+			g.origin_cell_res10 = cells.cell_res10;
+			g.origin_cell_res7 = cells.cell_res7;
+			g.origin_cell_res4 = cells.cell_res4;
 			rowsAdded += 1;
 		}
 
@@ -5956,6 +6112,12 @@ export const defineConditionToolDef = defineTool({
 		}
 		rowArray(manifest, "modifier_templates").push(...modifierRows);
 		rowsAdded += modifierRows.length;
+		rowsAdded += ensureLegacyRollTargets(
+			manifest,
+			bundle,
+			modifierRows.map((row) => String(row.applies_to ?? "")),
+			resolveAuthorTarget(context.target),
+		);
 		rowArray(manifest, "modifier_template_tag").push(...modifierTagRows);
 		rowsAdded += modifierTagRows.length;
 
@@ -6066,6 +6228,9 @@ export const defineNicheToolDef = defineTool({
 			display_name: resolveDisplayName(params.display_name, params.id),
 			description: params.description,
 			predicate_source: params.predicate_source ?? "",
+			// World epoch 3 (MF-VAL-392) refuses an empty provider. Empty used to
+			// mean `place`, and this verb attaches niches to nodes and edges.
+			provider: "place",
 		};
 		rowArray(manifest, "niche_definitions").push(nicheRow);
 		rowsAdded += 1;
@@ -6465,6 +6630,17 @@ export const defineSessionToolDef = defineTool({
 			sessionDefId,
 		);
 
+		// World epoch 3 (MF-VAL-406): grid edges are configured on the
+		// combat_grid_blueprint, and the session row refuses both legacy fields.
+		if (
+			(params.grid_edge_affordance_template_id ?? "") !== "" ||
+			(params.grid_edge_affordance_bindings_json ?? "") !== ""
+		) {
+			throw new Error(
+				`${DEFINE_SESSION_TOOL}: grid_edge_affordance_template_id and grid_edge_affordance_bindings_json are retired (MF-VAL-406). ` +
+					"Set edge_affordance_template_id and edge_affordance_bindings_json on the combat_grid_blueprints row the session references.",
+			);
+		}
 		const sessionRow: Record<string, unknown> = {
 			session_def_id: sessionDefId,
 			bundle_id: bundle,
@@ -6483,8 +6659,6 @@ export const defineSessionToolDef = defineTool({
 			round_duration_ms: params.round_duration_ms ?? 0,
 			auto_join_on_targeting: params.auto_join_on_targeting ?? false,
 			combat_grid_blueprint_id: params.combat_grid_blueprint_id ?? "",
-			grid_edge_affordance_template_id: params.grid_edge_affordance_template_id ?? "",
-			grid_edge_affordance_bindings_json: params.grid_edge_affordance_bindings_json ?? "",
 			...(params.turn_eligibility_pred !== undefined
 				? { turn_eligibility_pred: params.turn_eligibility_pred }
 				: {}),

@@ -70,7 +70,7 @@
 	},
 	"devDependencies": {
 		"@types/node": "^24.12.4",
-		"@spellkave/validate-wasm": "0.1.0",
+		"@spellkave/validate-wasm": "3.0.0",
 		"tsx": "^4.19.2"
 	},
 	"license": "PolyForm-Shield-1.0.0"

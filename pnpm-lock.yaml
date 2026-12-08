@@ -18,8 +18,8 @@ importers:
   .:
     devDependencies:
       '@spellkave/validate-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -122,8 +122,8 @@ importers:
         specifier: 1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.98)(@smithy/signature-v4@5.7.5)(ws@8.23.0)(zod@4.6.7)
       '@spellkave/authoring-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@spellkave/behaviour':
         specifier: workspace:*
         version: link:../spellkave-behaviour
@@ -131,8 +131,8 @@ importers:
         specifier: workspace:*
         version: link:../spellkave-test-lab
       '@spellkave/validate-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -211,8 +211,8 @@ importers:
         specifier: 2.0.4
         version: 2.0.4
       '@spellkave/authoring-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@spellkave/behaviour':
         specifier: workspace:*
         version: link:../spellkave-behaviour
@@ -220,8 +220,8 @@ importers:
         specifier: workspace:*
         version: link:../spellkave-test-lab
       '@spellkave/validate-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
@@ -275,8 +275,8 @@ importers:
         version: 2.16.3(vue@3.5.46(typescript@5.9.3))
     devDependencies:
       '@spellkave/validate-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -340,8 +340,8 @@ importers:
         version: 2.16.3(vue@3.5.46(typescript@5.9.3))
     devDependencies:
       '@spellkave/validate-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -405,14 +405,14 @@ importers:
   packages/spellkave-world-author:
     dependencies:
       '@spellkave/authoring-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
       '@spellkave/validate-wasm':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 3.0.0
+        version: 3.0.0
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -1545,14 +1545,14 @@ packages:
     resolution: {integrity: sha512-lCA6QG22dPk9ecHbv91jDQZsmtPUjdS1aE2Il6NNPqe7DrYc0dZQi6DhcESk2KYXH2sp5xbAcGdYMZDFnuzA2A==}
     engines: {node: '>=18.0.0'}
 
-  '@spellkave/authoring-wasm@0.1.0':
-    resolution: {integrity: sha512-NRoqAwJGO7sCP/XVJBu+nPPMY8fTqoEyA9x0csv+FICXowT8l5+KJgmO1jit6dGX8VqdUC62adnvRI87toF8nQ==}
+  '@spellkave/authoring-wasm@3.0.0':
+    resolution: {integrity: sha512-J+ooA9fPOLkRBfW8Z0N7Wm1yGuT8apFTAqLCZfBveXNzkj0RBWopp863s3cXxc/+rs60x740MfcZaKmUMrAs1g==}
 
   '@spellkave/bindings@3.0.0':
     resolution: {integrity: sha512-yheq+im0xzNNDyFxDytbmZn1JSYzMION5VNRjpUh2vqIqAhNb4Gr7yreTZ0Sf2ik30m7RNb/bjXnMmIAJWgRLw==}
 
-  '@spellkave/validate-wasm@0.1.0':
-    resolution: {integrity: sha512-CA2PwrGxIAwdzk7KAx67D8mvT9MgjoBf8KPWqrGy9JoErm/x8zAU7Wwoz/8guh5P/RDaJvAlHg5b4NO8dZQT4Q==}
+  '@spellkave/validate-wasm@3.0.0':
+    resolution: {integrity: sha512-nZRrgjksxEEypUzCBR9vfvs421Z8SlFRxVh8LWwzyVWdfS++6u0DtDAaNCtmwkw9YFJkXEKApa0l+kgOzmrsRA==}
 
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
@@ -4570,7 +4570,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@spellkave/authoring-wasm@0.1.0': {}
+  '@spellkave/authoring-wasm@3.0.0': {}
 
   '@spellkave/bindings@3.0.0(vue@3.5.46(typescript@5.9.3))':
     dependencies:
@@ -4584,7 +4584,7 @@ snapshots:
       - undici
       - vue
 
-  '@spellkave/validate-wasm@0.1.0': {}
+  '@spellkave/validate-wasm@3.0.0': {}
 
   '@stablelib/base64@1.0.1': {}
 

@@ -23,14 +23,17 @@ capability_ids = ["weather/set_weather"]
 ```
 
 The referenced bundles and capability definitions must exist in the manifest
-closure or live world. Offline validation also sees the kernel bootstrap.
+closure or live world. Since world epoch 3 the kernel bootstrap defines no
+roles or capabilities; they come from bundles such as the core fixture.
 An aggregation may refer to a live role without repeating a file dependency.
 An attempted foreign role redeclaration is fatal (`MF-VAL-367`) before upsert;
 unresolved capabilities use `MF-VAL-366`, and an unknown role or empty
 aggregation uses `MF-VAL-368`. Role rows do not participate in `MF-VAL-364`.
 
-The kernel bootstrap defines these standard roles. Each listed capability has
-the `frontier.` prefix:
+The core fixture bundle (`fixtures/core` of the sk-server mechanics package)
+defines these standard roles. A world or an offline check sees them only when
+that bundle is applied or in the file closure. Each listed capability has the
+`frontier.` prefix:
 
 | Role | Capability suffixes |
 |---|---|
@@ -211,7 +214,9 @@ sk explain role dm --human
 ```
 
 Files are the default: the configured local folder and scratch workspace are
-combined with the shared kernel bootstrap and core extent kinds. Live requests
+combined with the core extent kinds. Since world epoch 3 the kernel bootstrap
+carries no roles or capabilities, so a role or capability is found only when a
+file authors it. Live requests
 read actual public vocabulary rows using the selected caller's credentials.
 They add no read authority and do not invent missing bootstrap rows. The
 AUTHOR tool `spellkave_explain` returns the same structured answer with

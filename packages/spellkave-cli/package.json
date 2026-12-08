@@ -61,8 +61,8 @@
 		"allure-js-commons": "3.13.0",
 		"allure-vitest": "3.13.0",
 		"quickpickle": "1.11.2",
-		"@spellkave/validate-wasm": "0.1.0",
-		"@spellkave/authoring-wasm": "0.1.0"
+		"@spellkave/validate-wasm": "3.0.0",
+		"@spellkave/authoring-wasm": "3.0.0"
 	},
 	"sk": {
 		"plugins": []

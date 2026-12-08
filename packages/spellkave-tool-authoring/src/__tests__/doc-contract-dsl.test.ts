@@ -306,7 +306,7 @@ substrate_id = ""
 cell_res10 = 0
 cell_res7 = 0
 cell_res4 = 0
-pos_present = false
+pos_present = true
 pos_x = 0
 pos_y = 0
 pose_elevation = 0.0
@@ -352,23 +352,11 @@ frame_write = { ModifyResource = { actor = "Actor", resource = "probe/does_not_e
 		const diag = diags.find((d) => d.code === "MF-VAL-217");
 		expect(diag, JSON.stringify(diags)).toBeDefined();
 		// The doc-promise is "not a silent no-op": the dangling ref must be
-		// REPORTED. It is — and in a single-file pass like this one the
-		// validator reports it as `info`, because it cannot tell a typo from
-		// an id that a not-yet-loaded dependency declares
-		// (`RefResolution::Trusted` in `crates/spellkave-validate/src/refs.rs`,
-		// whose message and hint both say so and point at the full-closure
-		// pass `just check-manifest-refs`). The fatal verdict is reserved for
-		// the pass that has the whole closure — and for live-world admission.
-		//
-		// This assertion read `fatal` until sk-syo, and passed, because the
-		// VENDORED `crates/spellkave-validate-wasm/pkg` wasm was stale: it
-		// predated the Trusted downgrade. Rebuilding it surfaced the gap.
-		// The behavioral-only drift check of the day (predating the sk-8u4
-		// source fingerprint now in `validate-wasm-drift`) did NOT catch the
-		// staleness — recorded on sk-syo, not fixed here.
-		expect(diag?.severity).toBe("info");
-		expect(diag?.message).toContain("is not declared in this manifest");
-		expect(diag?.hint).toContain("check-manifest-refs");
+		// REPORTED. Since @spellkave/validate-wasm 3.0.0 (world epoch 3) even a
+		// single-file pass reports it as fatal: a ModifyResource resource must
+		// resolve to an authored resource_definitions row.
+		expect(diag?.severity).toBe("fatal");
+		expect(diag?.message).toContain("does not resolve to any authored resource_definitions row");
 	});
 });
 

@@ -78,11 +78,11 @@
 			},
 			"grid_edge_affordance_template_id": {
 				"type": "string",
-				"description": "session_definitions.grid_edge_affordance_template_id. Omit for the schema default (empty)."
+				"description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused."
 			},
 			"grid_edge_affordance_bindings_json": {
 				"type": "string",
-				"description": "session_definitions.grid_edge_affordance_bindings_json. Omit for the schema default (empty)."
+				"description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused."
 			},
 			"turn_eligibility_pred": {
 				"type": "string",

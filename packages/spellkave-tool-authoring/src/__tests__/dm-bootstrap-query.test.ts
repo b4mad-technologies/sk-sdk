@@ -2,10 +2,20 @@ import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it } from "vitest";
 import { type AuthorTarget, queryToolDef } from "../index.ts";
 
-function query(kind: AuthorTarget["kind"]) {
+// World epoch 3: the kernel bootstrap carries no capabilities, so the DM's
+// genesis vocabulary comes from authored files (the core fixture bundle).
+const AFFLICT = {
+	capability_id: "frontier.afflict",
+	bundle_id: "core",
+	actor_kind: "entity",
+	display_name: "Afflict",
+	description: "Apply a condition to a target.",
+};
+
+function query(kind: AuthorTarget["kind"], authored: Record<string, unknown>[] = []) {
 	const target: AuthorTarget = {
 		kind,
-		lookup: () => [],
+		lookup: (table: string) => (table === "capability_definitions" ? authored : []),
 		resolveRef: () => false,
 		applyBatch: async () => ({ ok: true }),
 	};
@@ -22,8 +32,8 @@ describe("DM act references to genesis vocabulary", () => {
 	it.each([
 		undefined,
 		"local",
-	] as const)("resolves the actual genesis capability from file targets (%s)", async (target) => {
-		const result = await query("local").execute("genesis", {
+	] as const)("resolves the genesis capability authored in file targets (%s)", async (target) => {
+		const result = await query("local", [AFFLICT]).execute("genesis", {
 			kind: "capability_definitions",
 			id: "frontier.afflict",
 			...(target === undefined ? {} : { target }),
@@ -33,6 +43,13 @@ describe("DM act references to genesis vocabulary", () => {
 			found: true,
 			row: { capability_id: "frontier.afflict" },
 		});
+	});
+	it("finds no genesis capability when no file authors it (the bootstrap carries none)", async () => {
+		const result = await query("local").execute("genesis", {
+			kind: "capability_definitions",
+			id: "frontier.afflict",
+		});
+		expect(result.details).toMatchObject({ found: false });
 	});
 	it("does not invent genesis rows in live reads", async () => {
 		const result = await query("live").execute("live", {

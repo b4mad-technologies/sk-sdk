@@ -331,7 +331,14 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 				if (!tool) throw new Error(`missing ${name}`);
 				return (await tool.execute(name, params)).details as { ok: boolean };
 			};
-			await run("spellkave_define_bundle", { bundle_id: "cellar", depends_on: [] });
+			// World epoch 3: place nodes need a registered substrate and an extent,
+			// both from the core vocabulary.
+			await run("spellkave_define_bundle", {
+				bundle_id: "cellar",
+				depends_on: ["core"],
+				default_extent_shape_id: "core/area/node_ball",
+				default_extent_params_json: '{"ball_radius":0}',
+			});
 			await run("spellkave_author_place", {
 				nodes: [{ id: "cellar/rooms/vault", name: "Vault" }],
 				edges: [],

@@ -180,13 +180,15 @@ export function createLocalAuthorTarget(
 				}).manifest,
 			);
 		} catch (error) {
-			if (!(error instanceof LocalAuthorDependencyError))
+			// Only `core` may be absent: the validator carries its vocabulary.
+			// World epoch 3 validation treats any other unknown dependency as an
+			// external bundle, so a missing one must be refused here.
+			if (!(error instanceof LocalAuthorDependencyError) || error.bundleId !== "core")
 				return {
 					rendered,
 					detail: `local target: ${error instanceof Error ? error.message : String(error)}`,
 				};
-			// Dependencies can be absent (core is implicit to the validator),
-			// but local includes must still participate in the fallback check.
+			// Local includes must still participate in the fallback check.
 			const local = { ...merged };
 			for (const { manifest } of readIncludes(merged)) {
 				for (const [kind, rows] of Object.entries(manifest)) {

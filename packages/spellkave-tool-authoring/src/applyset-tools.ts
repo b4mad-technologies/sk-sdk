@@ -134,6 +134,27 @@ function readText(filesystem: FilesystemPort, tool: string, path: string): strin
 }
 
 /** Read a root and its includes (in the order the Rust core names them). */
+/**
+ * World epoch 3 validates that a binding's role resolves (MF-VAL-369). A
+ * portable source carries no dependency folders, so a role that only the
+ * world defines cannot resolve offline. Like other authority questions, the
+ * server decides: the finding becomes a warning, and apply still refuses an
+ * unknown role.
+ */
+function deferWorldRoleReferences(out: ReturnType<typeof classifyAndBuildDelta>): void {
+	const deferred = out.diagnostics.filter(
+		(d) => d.code === "MF-VAL-369" && d.path === "role_bindings.role_id",
+	);
+	if (deferred.length === 0) return;
+	out.diagnostics = out.diagnostics.filter((d) => !deferred.includes(d));
+	for (const d of deferred) {
+		out.warnings.push({
+			code: "AUTHORITY_SERVER_DECIDES",
+			message: `${d.message}; a portable source has no dependency files, so the world resolves the role at apply`,
+		});
+	}
+}
+
 function readRoot(
 	filesystem: FilesystemPort,
 	tool: string,
@@ -307,6 +328,7 @@ async function computeApplyset(
 		extent_scope: extentScope,
 		authority,
 	});
+	if (params.source !== undefined) deferWorldRoleReferences(out);
 	if (port.readsAsPublisher?.() === false) {
 		const captured = scoped;
 		const observed = captured

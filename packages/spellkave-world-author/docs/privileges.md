@@ -191,7 +191,7 @@ selection belongs to `.45`; this section does not imply a hosted invocation.
 
 ## Defined, not yet checked
 
-The bootstrap also defines the following authority vocabulary. Definitions and
+The core fixture bundle also defines the following authority vocabulary. Definitions and
 role composition grant nothing by themselves. The corresponding implementation
 slice must supply the gate and binding semantics before these IDs authorize an
 operation; see [roles](./roles.md).

@@ -5,6 +5,9 @@
 // with the caller's ordinary credentials, never the owner's. A fake
 // connection stands in for the live world; no node.
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type ConnectLive, type LiveConnection, runCli } from "../cli";
 import { collect } from "./helpers";
@@ -12,8 +15,10 @@ import { collect } from "./helpers";
 afterEach(() => vi.unstubAllEnvs());
 describe("sk explain", () => {
 	it("shares its structured files answer with the author tool", async () => {
+		// World epoch 3: the kernel bootstrap defines no roles, so with no files
+		// both surfaces answer the same honest "not found".
 		const { io, out } = collect();
-		expect(await runCli(["--no-target", "explain", "role", "dm"], io)).toBe(0);
+		expect(await runCli(["--no-target", "explain", "role", "dm"], io)).toBe(2);
 		const tools = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "" },
 		});
@@ -25,9 +30,36 @@ describe("sk explain", () => {
 		expect({ ...details, kind: rowKind }).toEqual((answer as { details: unknown }).details);
 	});
 	it("unknown ids exit 2 with an authored nearest prefix", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "sk-explain-"));
+		try {
+			writeFileSync(
+				join(dir, "manifest.toml"),
+				`#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+[[bundles]]
+bundle_id = "rules"
+display_name = "Rules"
+author = "test"
+version = "1.0.0"
+[[role_definitions]]
+role_id = "dm"
+bundle_id = "rules"
+display_name = "DM"
+description = ""
+capability_ids = []
+`,
+			);
+			const { io, out } = collect();
+			expect(await runCli(["--target", dir, "explain", "role", "dmm"], io)).toBe(2);
+			expect(out.join("\n")).toContain('"nearest_ids":["dm"');
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+	it("offers no nearest ids when no file authors a role", async () => {
 		const { io, out } = collect();
 		expect(await runCli(["--no-target", "explain", "role", "dmm"], io)).toBe(2);
-		expect(out.join("\n")).toContain('"nearest_ids":["dm"');
+		expect(out.join("\n")).toContain('"nearest_ids":[]');
 	});
 	it("target live connects once with ordinary credentials and never uses an owner read", async () => {
 		vi.stubEnv("SPELLKAVE_URL", "http://127.0.0.1:1");

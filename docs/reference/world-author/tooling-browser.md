@@ -1109,14 +1109,12 @@ function explainVocabularyWith(kind: ExplainKind, id: string, source: "files" | 
 
 ### `extra_rows_by_natural_key_json`
 
-The candidate (target-resolved) rows for ONE row kind whose natural key
-is NOT already present among the workspace's own rows (#1968 R7 slice
-5.2, ADR-0087) — the merge-by-target "HOW" half of `authoring-verbs.ts`'s
-`augmentForValidation`. WHICH kinds to augment, WHEN (`target.kind`
-gating), and same-bundle filtering for the place kinds stay in
-TypeScript (policy, not manifest semantics) — see
-`spellkave_authoring::augment`'s module doc. `existing_json`/
-`candidate_json` are each a JSON array of row objects.
+The candidate (target-resolved) rows for ONE row kind whose natural key is NOT
+already present among the workspace's own rows — the merge-by-target "HOW" half of
+`authoring-verbs.ts`'s `augmentForValidation`. WHICH kinds to augment, WHEN
+(`target.kind` gating), and same-bundle filtering for the place kinds stay in
+TypeScript (policy, not manifest semantics) — see `spellkave_authoring::augment`'s
+module doc. `existing_json`/ `candidate_json` are each a JSON array of row objects.
 
 ```ts
 function extra_rows_by_natural_key_json(kind: string, existing_json: string, candidate_json: string): string;
@@ -1575,12 +1573,10 @@ function scopedInlineDeltaPreflight(toml: string, captured?: ScopedInstanceSnaps
 
 ### `shape_params_json`
 
-`shapeParamsJson(shapeId, radius)` (#1968 R7, ADR-0087 task 4.3) —
-the ONE place either TS caller (`compose.ts`'s aoe default,
-`authoring-verbs.ts`'s own `shapeParamsJson`) computes area-shape params
-formatting, closing the `shapeParamsJson` hand-mirror incident (ADR-0087
-Context) this migration was named for. `radius_json` is the radius value,
-JSON-encoded (a bare number).
+`shapeParamsJson(shapeId, radius)` — the ONE place either TS caller (`compose.ts`'s
+aoe default, `authoring-verbs.ts`'s own `shapeParamsJson`) computes area-shape
+params formatting, closing the `shapeParamsJson` hand-mirror incident this migration
+was named for. `radius_json` is the radius value, JSON-encoded (a bare number).
 
 ```ts
 function shape_params_json(shape_id: string, radius_json: string): string;

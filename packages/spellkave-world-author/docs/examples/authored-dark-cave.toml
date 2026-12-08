@@ -134,8 +134,8 @@ template_id = "authored_dark_cave/affordance/traverse_decaying_passage"
 allow_flat_tags = false
 author = "docs/modding"
 bundle_id = "authored_dark_cave"
-default_extent_params_json = ""
-default_extent_shape_id = ""
+default_extent_params_json = '{"ball_radius":0}'
+default_extent_shape_id = "core/area/node_ball"
 depends_on = ["core"]
 description = "A cave edge with hidden authored ambient darkness state."
 display_name = "Authored Dark Cave"
@@ -180,6 +180,7 @@ description = "A place-node affordance focus for inspecting the authored darknes
 display_name = "Dark Passage Focus"
 niche_id = "authored_dark_cave/dark_passage_focus"
 predicate_source = 'target.has_niche("authored_dark_cave/dark_passage_focus")'
+provider = "place"
 
 [[place_edge_affordance]]
 affordance_template_id = "authored_dark_cave/affordance/traverse_dark_passage"

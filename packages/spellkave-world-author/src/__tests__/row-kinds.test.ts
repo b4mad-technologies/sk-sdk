@@ -60,6 +60,8 @@ const FROZEN_PRE_PORT_TS_LITERAL: Readonly<Record<string, string>> = {
 	modifier_templates: "modifier_template_id",
 	condition_definitions: "condition_definition_id",
 	place_graphs: "place_graph_id",
+	// World epoch 3: pose components are manifest rows.
+	pose_component_definitions: "component_id",
 	place_seals: "place_graph_id",
 	place_nodes: "node_id",
 	place_edges: "edge_key",
@@ -121,6 +123,8 @@ const EXPECTED_COMPOSITE_KEY: Readonly<Record<string, readonly string[]>> = {
 	// sk-bwd: the IDENTITY -> capability
 	// bridge, where the tag is the PARENT rather than the discriminant.
 	tag_capability_grant: ["tag", "capability_id"],
+	// World epoch 3: machine ports declared per entity definition.
+	entity_port_definitions: ["entity_def_id", "slot_id"],
 };
 
 describe("ROW_KIND_COMPOSITE_KEY (wasm-served)", () => {
@@ -153,6 +157,7 @@ describe("ROW_KIND_COMPOSITE_KEY (wasm-served)", () => {
 // pre-port" oracle to compare against — these are structural checks against
 // the known Rust table (`crates/spellkave-schema/src/row_identity.rs`).
 const EXPECTED_STORAGE_KEY: Readonly<Record<string, readonly string[]>> = {
+	entity_port_definitions: ["entity_def_id", "slot_id"],
 	role_aggregations: ["role_id", "bundle_id"],
 	actor_capabilities: ["actor_entity_key", "capability_id", "source", "source_args_hash"],
 	object_state: ["entity_key", "state_id"],

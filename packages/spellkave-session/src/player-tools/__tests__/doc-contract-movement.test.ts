@@ -99,6 +99,8 @@ place_graph_id = "probe"
 local_id = "a"
 substrate_id = "outdoor"
 display_name = "A"
+pos_x = 0
+pos_y = 0
 
 [[place_edges]]
 edge_key = "probe/a->nowhere"

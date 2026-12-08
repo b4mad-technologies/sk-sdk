@@ -58,8 +58,8 @@
 			"x-source": "derived"
 		},
 		"h3_origin_res10": {
-			"type": "number",
-			"description": "When target_kind=place_graph, stamp origin_cell_res10 (and anchor node cell_res10 if anchor known). Must be within Number.MAX_SAFE_INTEGER. Real H3 encoding later.",
+			"type": "string",
+			"description": "When target_kind=place_graph, stamp origin_cell_res10 (res7/res4 parents derived) as a resolution-10 H3 cell in decimal u64 form (it exceeds Number.MAX_SAFE_INTEGER). The server derives node cells from the projected positions.",
 			"x-source": "derived"
 		}
 	},
