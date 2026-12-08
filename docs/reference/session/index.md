@@ -12,14 +12,28 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`ActingContextChoice`](#export-actingcontextchoice)
 - [`ActingContextError`](#export-actingcontexterror)
 - [`ActorlessSeatPorts`](#export-actorlessseatports)
+- [`AdmittedMapAsset`](#export-admittedmapasset)
 - [`AuthenticatedWorldKey`](#export-authenticatedworldkey)
 - [`BINDING_HASH_LENGTH`](#export-binding_hash_length)
+- [`BuiltMapExport`](#export-builtmapexport)
 - [`CanonicalBinding`](#export-canonicalbinding)
 - [`HeldWorldSeat`](#export-heldworldseat)
 - [`LiveSession`](#export-livesession)
+- [`MAP_READER_MANIFEST`](#export-map_reader_manifest)
+- [`MapAssetReference`](#export-mapassetreference)
+- [`MapBusyError`](#export-mapbusyerror)
+- [`MapExportHeader`](#export-mapexportheader)
+- [`MapExportReply`](#export-mapexportreply)
+- [`MapExportRequest`](#export-mapexportrequest)
+- [`MapProjection`](#export-mapprojection)
+- [`MapProjectionPort`](#export-mapprojectionport)
+- [`MapProjectorOptions`](#export-mapprojectoroptions)
+- [`MapScope`](#export-mapscope)
+- [`MapUnavailableError`](#export-mapunavailableerror)
 - [`OpenSessionDeps`](#export-opensessiondeps)
 - [`OpenSessionTimeoutError`](#export-opensessiontimeouterror)
 - [`PLAY_CONNECT_PHASE_TIMEOUT_MS`](#export-play_connect_phase_timeout_ms)
+- [`PUBLISHER_MAP_TTL_MS`](#export-publisher_map_ttl_ms)
 - [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
 - [`SeatReadOptions`](#export-seatreadoptions)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
@@ -44,10 +58,12 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`canonicalizeBinding`](#export-canonicalizebinding)
 - [`createActingContextSelector`](#export-createactingcontextselector)
 - [`createActingContextTool`](#export-createactingcontexttool)
+- [`createActorlessMapPorts`](#export-createactorlessmapports)
 - [`createActorlessSeatPorts`](#export-createactorlessseatports)
 - [`createWorldBindingRegistry`](#export-createworldbindingregistry)
 - [`credentialDeadline`](#export-credentialdeadline)
 - [`hashBinding`](#export-hashbinding)
+- [`normalizeMapAsset`](#export-normalizemapasset)
 - [`openSession`](#export-opensession)
 - [`openWorldBinding`](#export-openworldbinding)
 - [`requireSessionCredential`](#export-requiresessioncredential)
@@ -106,6 +122,18 @@ class ActingContextError extends Error {
 type ActorlessSeatPorts = ReturnType<typeof createActorlessSeatPorts>;
 ```
 
+<a id="export-admittedmapasset"></a>
+
+### `AdmittedMapAsset`
+
+[Source](../../../packages/spellkave-session/src/map-assets.ts)
+
+```ts
+interface AdmittedMapAsset extends MapAssetReference {
+    map_layer_id: string;
+}
+```
+
 <a id="export-authenticatedworldkey"></a>
 
 ### `AuthenticatedWorldKey`
@@ -128,6 +156,20 @@ Digest length, in hex chars, of `hashBinding`'s result — 12 hex chars = 48 bit
 
 ```ts
 const BINDING_HASH_LENGTH = 12;
+```
+
+<a id="export-builtmapexport"></a>
+
+### `BuiltMapExport`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+interface BuiltMapExport extends MapExportHeader, MapProjection {
+    unchanged: false;
+    admitted_assets: AdmittedMapAsset[];
+    built_at: string;
+}
 ```
 
 <a id="export-canonicalbinding"></a>
@@ -211,6 +253,151 @@ interface LiveSession {
      */
     revision(): number;
     close(): void;
+}
+```
+
+<a id="export-map_reader_manifest"></a>
+
+### `MAP_READER_MANIFEST`
+
+[Source](../../../packages/spellkave-session/src/map-rows.ts)
+
+```ts
+const MAP_READER_MANIFEST: ReaderManifest;
+```
+
+<a id="export-mapassetreference"></a>
+
+### `MapAssetReference`
+
+[Source](../../../packages/spellkave-session/src/map-assets.ts)
+
+```ts
+interface MapAssetReference {
+    module: string;
+    path: string;
+}
+```
+
+<a id="export-mapbusyerror"></a>
+
+### `MapBusyError`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+class MapBusyError extends Error {
+    readonly code = "map_busy";
+    constructor();
+}
+```
+
+<a id="export-mapexportheader"></a>
+
+### `MapExportHeader`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+interface MapExportHeader {
+    scope: MapScope;
+    authenticated_identity: string;
+    generation: string;
+    revision: number;
+    lease_expiry: number;
+    /** Policy only; does not reveal whether any archive is installed. */
+    satellite_allowed: boolean;
+}
+```
+
+<a id="export-mapexportreply"></a>
+
+### `MapExportReply`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+type MapExportReply = BuiltMapExport | (MapExportHeader & {
+    unchanged: true;
+});
+```
+
+<a id="export-mapexportrequest"></a>
+
+### `MapExportRequest`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+interface MapExportRequest {
+    if_generation?: string;
+    if_revision?: number;
+}
+```
+
+<a id="export-mapprojection"></a>
+
+### `MapProjection`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+type MapProjection = Pick<ExportWorldResult, "doc" | "backdrops" | "manifest">;
+```
+
+<a id="export-mapprojectionport"></a>
+
+### `MapProjectionPort`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+Must yield/offload expensive work, honor abort, and return only the public export fields.
+Node hosts use projectMapInWorker from
+
+- `@spellkave` /session/node.
+
+```ts
+type MapProjectionPort = (input: WorldOsmInput, stamp: {
+    tick: number;
+    timestamp: string;
+}, signal: AbortSignal) => Promise<MapProjection>;
+```
+
+<a id="export-mapprojectoroptions"></a>
+
+### `MapProjectorOptions`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+interface MapProjectorOptions {
+    project: MapProjectionPort;
+    /** Contract-test port, also used to verify handshake-token propagation. No recordings. */
+    publisherSql?: typeof createPublisherSqlReader;
+    now?: () => number;
+}
+```
+
+<a id="export-mapscope"></a>
+
+### `MapScope`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+type MapScope = "publisher-full" | "caller-scoped";
+```
+
+<a id="export-mapunavailableerror"></a>
+
+### `MapUnavailableError`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+class MapUnavailableError extends Error {
+    readonly code = "map_unavailable";
+    constructor();
 }
 ```
 
@@ -340,6 +527,16 @@ above the ~10s observed worst case for a caller that wants a bound at all.
 
 ```ts
 const PLAY_CONNECT_PHASE_TIMEOUT_MS = 30000;
+```
+
+<a id="export-publisher_map_ttl_ms"></a>
+
+### `PUBLISHER_MAP_TTL_MS`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+```ts
+const PUBLISHER_MAP_TTL_MS = 30000;
 ```
 
 <a id="export-seat_reader_manifest"></a>
@@ -525,6 +722,8 @@ interface WorldLease {
     readonly generation: number;
     readonly expiresAt: number;
     revision(): number;
+    /** Actorless map read, outside the mutation lane. Registry must have a yielding projection port. */
+    mapExport(request?: MapExportRequest): Promise<MapExportReply>;
     /** Synchronous projection of live caller-scoped rows; rejects after release, expiry or disconnect. */
     read<T>(project: (snapshot: SnapshotDb) => T): T;
     /** Serializes writes for the authenticated identity/world, using this exact credential.
@@ -582,6 +781,8 @@ interface WorldRegistryOptions {
     now?: () => number;
     /** Injected world handshake; production always uses the session-owned factory. */
     open?: typeof openWorldBinding;
+    /** Opt in to actorless map reads; Node hosts supply projectMapInWorker. */
+    map?: MapProjectorOptions;
 }
 ```
 
@@ -759,6 +960,29 @@ function createActingContextTool(selector: () => ReturnType<typeof createActingC
 }>;
 ```
 
+<a id="export-createactorlessmapports"></a>
+
+### `createActorlessMapPorts`
+
+[Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+Hosts resolve an explicit credential before entry; no actor selection or tool queue.
+
+```ts
+function createActorlessMapPorts(registry: WorldBindingRegistry): {
+    mapExport: (target: WorldTarget, credential: WorldCredential, request?: MapExportRequest) => Promise<MapExportReply>;
+    assetAdmission(target: WorldTarget, credential: WorldCredential, asset: MapAssetReference): Promise<{
+        scope: MapScope;
+        authenticated_identity: string;
+        generation: string;
+        revision: number;
+        lease_expiry: number;
+        satellite_allowed: boolean;
+        admitted: boolean;
+    }>;
+};
+```
+
 <a id="export-createactorlessseatports"></a>
 
 ### `createActorlessSeatPorts`
@@ -857,6 +1081,18 @@ path derivation) that cannot await.
 
 ```ts
 function hashBinding(binding: SessionBinding, sha256?: Sha256Hex): Promise<string>;
+```
+
+<a id="export-normalizemapasset"></a>
+
+### `normalizeMapAsset`
+
+[Source](../../../packages/spellkave-session/src/map-assets.ts)
+
+One canonical spelling shared by admission and later HTTP file resolution. No URL decoding.
+
+```ts
+function normalizeMapAsset(module: string, path: string): MapAssetReference | undefined;
 ```
 
 <a id="export-opensession"></a>
