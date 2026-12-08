@@ -2863,8 +2863,6 @@ type MetadataAttachmentRow = PublicMetadataAttachmentRow;
 ```ts
 interface MoveCall {
     actor_id: string;
-    from_node: string;
-    to_node: string;
     edge_id: string;
 }
 ```

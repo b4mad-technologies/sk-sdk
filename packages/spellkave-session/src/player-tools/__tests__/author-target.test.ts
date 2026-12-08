@@ -715,8 +715,6 @@ describe("createLiveAuthorTarget", () => {
 			roundDurationMs: 6000n,
 			autoJoinOnTargeting: false,
 			combatGridBlueprintId: "",
-			gridEdgeAffordanceTemplateId: "",
-			gridEdgeAffordanceBindingsJson: "",
 		};
 		const withRule = fakeDb({
 			session_definition: [session],
@@ -730,6 +728,8 @@ describe("createLiveAuthorTarget", () => {
 		});
 		const [row] = createLiveAuthorTarget({ db: () => withRule }).lookup("session_definitions");
 		expect(row?.turn_eligibility_pred).toBe("macro('srd/takes-turn')");
+		expect(row).not.toHaveProperty("grid_edge_affordance_template_id");
+		expect(row).not.toHaveProperty("grid_edge_affordance_bindings_json");
 
 		// No satellite row (or a module that predates the table): the field is
 		// absent, never an empty string a pre-ADR-0143 module would refuse.

@@ -29,11 +29,11 @@ describe("validateMove", () => {
 	it("returns the concrete r_move call for an adjacent edge", () => {
 		const call = validateMove(
 			SCOUT,
-			"tavern-to-square",
+			"1",
 			reader(
 				[
 					{
-						edge_id: "tavern-to-square",
+						edge_id: "1",
 						from_node_id: "tavern",
 						to_node_id: "square",
 					},
@@ -43,9 +43,7 @@ describe("validateMove", () => {
 		);
 		expect(call).toEqual({
 			actor_id: "scout-01",
-			from_node: "tavern",
-			to_node: "square",
-			edge_id: "tavern-to-square",
+			edge_id: "1",
 		});
 	});
 
@@ -61,11 +59,11 @@ describe("validateMove", () => {
 		expect(() =>
 			validateMove(
 				SCOUT,
-				"elsewhere",
+				"2",
 				reader(
 					[
 						{
-							edge_id: "elsewhere",
+							edge_id: "2",
 							from_node_id: "forest",
 							to_node_id: "river",
 						},
@@ -76,18 +74,18 @@ describe("validateMove", () => {
 		).toThrow(/not adjacent/);
 	});
 
-	it("rejects a one-way edge traversed against direction", () => {
+	it("rejects a 3 edge traversed against direction", () => {
 		// `place_edge` rows have no `bidirectional` column in the schema; every
-		// edge is treated one-way (from → to). A reverse traversal is stale by
+		// edge is treated 3 (from → to). A reverse traversal is stale by
 		// construction.
 		expect(() =>
 			validateMove(
 				SCOUT,
-				"one-way",
+				"3",
 				reader(
 					[
 						{
-							edge_id: "one-way",
+							edge_id: "3",
 							from_node_id: "square",
 							to_node_id: "tavern",
 						},
@@ -102,11 +100,11 @@ describe("validateMove", () => {
 		expect(() =>
 			validateMove(
 				SCOUT,
-				"tavern-to-square",
+				"1",
 				reader(
 					[
 						{
-							edge_id: "tavern-to-square",
+							edge_id: "1",
 							from_node_id: "tavern",
 							to_node_id: "square",
 						},
@@ -130,13 +128,13 @@ describe("listAdjacentMoves", () => {
 			SCOUT,
 			reader(
 				[
-					{ edge_id: "a", from_node_id: "tavern", to_node_id: "square" },
-					{ edge_id: "b", from_node_id: "forest", to_node_id: "tavern" },
+					{ edge_id: "4", from_node_id: "tavern", to_node_id: "square" },
+					{ edge_id: "5", from_node_id: "forest", to_node_id: "tavern" },
 				],
 				[],
 			),
 		);
-		expect(out).toEqual([{ edge_id: "a", to_node: "square" }]);
+		expect(out).toEqual([{ edge_id: "4", to_node: "square" }]);
 	});
 
 	it("returns [] when actor has no current node", () => {

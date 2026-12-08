@@ -340,7 +340,8 @@ export function placeWorld(
 	for (const n of nodes) {
 		if (!gmeta.has(n.place_graph_id)) continue;
 		if (!n.pos_present) {
-			// D-1.4: non-metric outdoor with cell → centroid.
+			// Keep D-1.4 until generated grid nodes are verified to always carry positions.
+			// Non-metric outdoor nodes with a cell use its centroid.
 			const c = cellCentroidLatLng(n.cell_res10);
 			if (c) {
 				commitNode(
