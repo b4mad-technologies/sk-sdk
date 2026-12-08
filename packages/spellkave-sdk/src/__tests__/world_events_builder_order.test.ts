@@ -65,7 +65,7 @@ describe("createWorldEventBuilder — order within one drain", () => {
 
 	it("non-numeric host ids do not throw and still sort oldest-first", () => {
 		const { db } = deltaFixture();
-		// legacy or malformed shape on purpose: nonnumeric host event IDs.
+		// Foreign-host defence: ordering untrusted event ids must not throw during a drain.
 		const resourceDeltaRows: Record<string, unknown>[] = [];
 		Object.assign(db, snapshotDbFromFixture({ event_resource_delta: resourceDeltaRows }));
 		const builder = primedBuilder(db);

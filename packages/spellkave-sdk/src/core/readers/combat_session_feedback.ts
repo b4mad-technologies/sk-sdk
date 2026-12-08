@@ -25,7 +25,7 @@ export function latestFeedback(
 	return { kind: "none", text: "No combat outcome observed yet." };
 }
 
-function failureStatus(status: unknown): boolean {
+function failureStatus(status: EvaluationProvenanceRow["status"]): boolean {
 	const normalized = tagString(status).toLowerCase();
 	return normalized === "failed" || normalized === "failure" || normalized === "rolledback";
 }

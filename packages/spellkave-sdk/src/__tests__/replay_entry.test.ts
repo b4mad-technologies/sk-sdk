@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { snapshotDbFromRows } from "../testing";
 import {
 	BoundedRecording,
 	captureSnapshotFrame,
@@ -141,32 +142,22 @@ describe("@spellkave/sdk/replay", () => {
 	});
 
 	it("replays captured world events without the live connection entry", () => {
-		// Deliberately keyed under the OLD `world_event` accessor (pre-#915
-		// PR-8, when the raw table was public) — `readRecentEvents` tries
-		// `world_event` first and falls back to this name, so
-		// pre-existing frozen captures (e.g.
-		// apps/world-review/src/fixtures/review-capture.json) keep replaying.
-		// The `Tick` row is deliberately kept: this fixture stands in for a
-		// capture recorded before scope-tick-event-visibility, when a tick row
-		// really did reach the view — replay must still decode it correctly
-		// even though the live server no longer writes one.
-		// legacy or malformed shape on purpose: tick/intent event tags and option-summary wrapper.
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_event: [
-				{ id: 1n, tick: 1n, kind: { tag: "tick" }, summary: { some: "World tick 1" } },
-				{ id: 2n, tick: 2n, kind: { tag: "intent" }, summary: { some: "Player looked" } },
+				{ id: 1n, tick: 1n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "World tick 1" },
+				{ id: 2n, tick: 2n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "Player looked" },
 			],
 		});
 		const frame = captureSnapshotFrame(db, { tick: 2, tables: ["world_event"] });
 
 		expect(frame.tables.world_event).toEqual([
-			{ id: 1, tick: 1, kind: { tag: "tick" }, summary: { some: "World tick 1" } },
-			{ id: 2, tick: 2, kind: { tag: "intent" }, summary: { some: "Player looked" } },
+			{ id: 1, tick: 1, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "World tick 1" },
+			{ id: 2, tick: 2, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "Player looked" },
 		]);
 		expect(readRecentEvents(snapshotDbFromCaptureFrame(frame), 1)).toEqual([
-			{ id: "2", tick: 2, kind: "intent", summary: "Player looked" },
+			{ id: "2", tick: 2, kind: "Layer2", summary: "Player looked" },
 		]);
 	});
 });

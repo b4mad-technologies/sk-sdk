@@ -1,3 +1,4 @@
+import type { FixtureRow } from "@spellkave/sdk/testing";
 import type { SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
@@ -63,14 +64,14 @@ function closedSessionWithOpponentCondition(conditionDefinitionId: string | unde
 				target_condition: [
 					{
 						rowId: 1n,
-						targetKind: "entity",
+						targetKind: { tag: "Entity" },
 						targetId: 9n,
 						conditionDefinitionId,
 						sourceId: "test",
 						appliedAtTick: 2n,
 						stackCount: 1,
 						bundleId: "srd",
-					},
+					} satisfies FixtureRow<"target_condition">,
 				],
 			};
 }
@@ -115,14 +116,14 @@ describe("session termination (U2)", () => {
 			target_condition: [
 				{
 					rowId: 1n,
-					targetKind: "entity",
+					targetKind: { tag: "Entity" },
 					targetId: 1n,
 					conditionDefinitionId: "srd/condition/dead",
 					sourceId: "test",
 					appliedAtTick: 2n,
 					stackCount: 1,
 					bundleId: "srd",
-				},
+				} satisfies FixtureRow<"target_condition">,
 			],
 		});
 		const closed = await sessionStatus.execute("poll-closed", {});

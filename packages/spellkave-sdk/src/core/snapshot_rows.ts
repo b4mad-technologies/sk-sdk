@@ -1,9 +1,10 @@
-// Camel/snake-tolerant raw-row helpers over a `SnapshotDb`, plus the two
+// Table-accessor helpers over a `SnapshotDb`, plus the two
 // content-free reads built on them (dead entity ids, entity-key resolution).
 //
 // This module knows NO bundle or condition id: a caller that needs "the dead
 // condition" passes its id in. The sdk stays id-free.
 
+import type { TargetConditionRow } from "../binding_rows";
 import type { SnapshotDb } from "../reader-manifest";
 import type { EntityRef } from "./ids";
 import { asEntityRef } from "./ids";
@@ -54,31 +55,16 @@ export function readDeadEntityIds(
 		"targetCondition",
 		"target_condition",
 	)) {
-		const row = raw as Record<string, unknown>;
-		const conditionId = fieldOf(
-			row,
-			"conditionId",
-			"condition_id",
-			"conditionDefinitionId",
-			"condition_definition_id",
-		);
+		const row = raw as TargetConditionRow;
+		if (row.targetKind.tag !== "Entity") continue;
+		const conditionId = row.conditionDefinitionId;
 		const isDead =
 			conditionId === deadConditionId ||
 			(deadConditionSuffix !== undefined &&
 				deadConditionSuffix !== "" &&
 				conditionId.endsWith(deadConditionSuffix));
 		if (!isDead) continue;
-		const entityId = fieldOf(
-			row,
-			"entityId",
-			"entity_id",
-			"targetEntityId",
-			"target_entity_id",
-			"targetBodyEntityId",
-			"target_body_entity_id",
-			"targetId",
-			"target_id",
-		);
+		const entityId = String(row.targetId);
 		if (entityId !== "") dead.add(entityId);
 	}
 	return dead;

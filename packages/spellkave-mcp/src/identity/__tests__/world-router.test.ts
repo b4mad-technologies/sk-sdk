@@ -164,7 +164,7 @@ function probeTables(presenceOnly = false) {
 				source: "character",
 				extentRef: "",
 				extentKindRef: "",
-				elevationClass: "",
+				elevationClass: { tag: "Public" } satisfies NonNullable<import("@spellkave/sdk/testing").FixtureRow<"capability">["elevationClass"]>,
 			},
 			{
 				entityId: 20n,
@@ -172,7 +172,7 @@ function probeTables(presenceOnly = false) {
 				source: "role_binding:dm",
 				extentRef: "region",
 				extentKindRef: "place_graph",
-				elevationClass: "internal",
+				elevationClass: { tag: "Internal" } satisfies NonNullable<import("@spellkave/sdk/testing").FixtureRow<"capability">["elevationClass"]>,
 			},
 			{
 				entityId: 30n,
@@ -180,7 +180,7 @@ function probeTables(presenceOnly = false) {
 				source: "role_binding:other",
 				extentRef: "another",
 				extentKindRef: "place_graph",
-				elevationClass: "internal",
+				elevationClass: { tag: "Internal" } satisfies NonNullable<import("@spellkave/sdk/testing").FixtureRow<"capability">["elevationClass"]>,
 			},
 		]),
 		entity_tag: table([]),
@@ -199,7 +199,7 @@ describe("presence and character routing", () => {
 			boundAtTick: 1,
 			selfCapabilities: [
 				{ capabilityId: "hero/walk" },
-				{ capabilityId: "frontier.read_internal", extentRef: "region", elevationClass: "internal" },
+				{ capabilityId: "frontier.read_internal", extentRef: "region", elevationClass: "Internal" },
 			],
 		});
 		expect(result?.selfCapabilities?.some((row) => row.capabilityId === "other/secret")).toBe(

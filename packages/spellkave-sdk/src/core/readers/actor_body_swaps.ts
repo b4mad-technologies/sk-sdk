@@ -10,7 +10,7 @@ import {
 	type SnapshotDb,
 } from "../../reader-manifest";
 import { type ActorId, asActorId, asEntityId, type EntityId } from "../ids";
-import { asNumber, asString, kindToString, rows } from "./_helpers";
+import { asString, rows } from "./_helpers";
 
 // `raw_event_actor_body_swapped` is private (ADR-0120, #915) — subscribe + read
 // the per-caller `event_actor_body_swapped` view instead
@@ -52,8 +52,8 @@ function toActorBodySwapEventRow(
 ): ActorBodySwapEventRow {
 	return {
 		event_id: asString(row.eventId),
-		tick: event ? asNumber(event.tick) : 0,
-		event_kind: event ? kindToString(event.kind) : "",
+		tick: event ? Number(event.tick) : 0,
+		event_kind: event ? event.kind.tag : "",
 		actor_id: asActorId(asString(row.actorId)),
 		previous_body_entity_id: asEntityId(asString(row.previousBodyEntityId)),
 		new_body_entity_id: asEntityId(asString(row.newBodyEntityId)),

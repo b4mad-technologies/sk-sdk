@@ -440,11 +440,6 @@ export function snapshotDbFromCaptureFrame(frame: SnapshotCaptureFrame): Snapsho
 
 export function readRecentEvents(db: SnapshotDb, n: number): WorldEventRow[] {
 	if (n <= 0) return [];
-	// `raw_world_event` is private (#915 PR-8); a live connection populates the
-	// per-caller `world_event` view instead. Try the new accessor
-	// first, falling back to the raw name so pre-#915-PR-8 frozen captures
-	// (e.g. apps/world-review/src/fixtures/review-capture.json) keyed under
-	// the old accessor still replay correctly.
 	const all = rows(db, "world_event").map(toEventRow);
 	all.sort((a, b) => (b.tick !== a.tick ? b.tick - a.tick : b.id.localeCompare(a.id)));
 	return all.slice(0, n);
@@ -463,7 +458,7 @@ function toEventRow(row: Record<string, unknown>): WorldEventRow {
 	const out: WorldEventRow = {
 		id: asString(row.id),
 		tick: asNumber(row.tick),
-		kind: kindToString(row.kind),
+		kind: (row.kind as { tag: string }).tag,
 	};
 	if (summary !== undefined) out.summary = summary;
 	return out;
@@ -476,30 +471,13 @@ function asString(value: unknown): string {
 function asNumber(value: unknown, fallback = 0): number {
 	if (typeof value === "number") return value;
 	if (typeof value === "bigint") return Number(value);
-	if (typeof value === "string") {
-		const n = Number(value);
-		return Number.isFinite(n) ? n : fallback;
-	}
 	return fallback;
 }
 
 function optString(value: unknown): string | undefined {
 	if (value === undefined || value === null) return undefined;
-	if (value && typeof value === "object") {
-		const some = (value as { some?: unknown }).some;
-		if (some !== undefined && some !== null) return String(some);
-	}
 	const s = String(value);
 	return s.length > 0 ? s : undefined;
-}
-
-function kindToString(value: unknown): string {
-	if (typeof value === "string") return value;
-	if (value && typeof value === "object") {
-		const tag = (value as { tag?: unknown }).tag;
-		if (typeof tag === "string") return tag;
-	}
-	return asString(value);
 }
 
 function toFixtureValue(value: unknown): unknown {
