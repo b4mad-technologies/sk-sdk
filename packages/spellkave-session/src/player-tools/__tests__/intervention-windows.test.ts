@@ -1,4 +1,5 @@
-import { asEntityRef, type SnapshotDb, snapshotDbFromFixture } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
@@ -6,7 +7,7 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 const ACTOR_ID = asEntityRef("1");
 
 function fixture(includeReactionSeat = false): SnapshotDb {
-	return snapshotDbFromFixture({
+	return snapshotDbFromRows({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -61,7 +62,7 @@ function fixture(includeReactionSeat = false): SnapshotDb {
 		pending_stochastic_resolution: [
 			{
 				pendingId: 7n,
-				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 6 }],
+				draws: [{ sourceId: "dsl_node:1", drawIndex: 0, value: 6n }],
 				predicateSource: "d20 >= 11",
 				rollBiasJson: "{}",
 				frozenFactsJson: "{}",
@@ -198,7 +199,7 @@ describe("spellkave_intervention_windows / extended spellkave_react_option", () 
 		const context = { db: () => db, act: { actorId: "1", actorClient: { react } } };
 		const windows = await tool(context, "spellkave_intervention_windows").execute("windows", {});
 		const rev = (windows.details as { rev: string }).rev;
-		db = snapshotDbFromFixture({
+		db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],

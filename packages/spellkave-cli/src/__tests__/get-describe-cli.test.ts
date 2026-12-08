@@ -374,6 +374,7 @@ describe("sk describe human rendering", () => {
 });
 
 describe("sk get and sk describe answer like the spellkave_get and spellkave_describe tools", () => {
+	// Publisher HTTP SQL exception: raw_ table names and SQL wire shapes are not public binding rows.
 	function table(rows: Record<string, unknown>[]): {
 		iter: () => Iterable<Record<string, unknown>>;
 	} {

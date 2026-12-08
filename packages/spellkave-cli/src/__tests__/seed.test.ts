@@ -1,4 +1,4 @@
-import { refusalError } from "@spellkave/sdk/testing";
+import { refusalError, snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 // `sk seed` loads compiled world manifests into a running world. These tests
 // run it against a fake connection: the command surface through `runCli` with
 // a fake seed target, and the apply seam (`seedTargetFromSession`) with a fake
@@ -268,10 +268,13 @@ describe("parseSeedArgs", () => {
 
 // The seam itself: the one binding call and the verdict read from the cache.
 describe("seedTargetFromSession", () => {
-	type Row = Record<string, unknown>;
+	type Tables = {
+		digests: FixtureRow<"manifest_apply_digest">[];
+		outcomes: FixtureRow<"manifest_apply_outcome">[];
+	};
 
-	function fakeSession(onApply: (toml: string, tables: { digests: Row[]; outcomes: Row[] }) => void) {
-		const tables = { digests: [] as Row[], outcomes: [] as Row[] };
+	function fakeSession(onApply: (toml: string, tables: Tables) => void) {
+		const tables: Tables = { digests: [], outcomes: [] };
 		const sent: string[] = [];
 		let disconnected = 0;
 		const session: SeedSession = {
@@ -282,10 +285,10 @@ describe("seedTargetFromSession", () => {
 						onApply(toml, tables);
 					},
 				},
-				db: {
-					manifest_apply_digest: { iter: () => tables.digests },
-					manifest_apply_outcome: { iter: () => tables.outcomes },
-				},
+				db: snapshotDbFromRows({
+					manifest_apply_digest: tables.digests,
+					manifest_apply_outcome: tables.outcomes,
+				}),
 			},
 			disconnect: () => {
 				disconnected += 1;
@@ -314,7 +317,7 @@ describe("seedTargetFromSession", () => {
 
 	it("returns the server's failure outcome with its code", async () => {
 		const fake = fakeSession((_toml, tables) => {
-			tables.outcomes.push({ ok: false, applyId: "3", digest: "", code: "MF-REF-001", message: "unknown reference" });
+			tables.outcomes.push({ ok: false, applyId: 3n, digest: "", code: "MF-REF-001", message: "unknown reference" });
 		});
 		const result = await seedTargetFromSession(fake.session).applyWorldManifest("x", options);
 		expect(result.ok).toBe(false);

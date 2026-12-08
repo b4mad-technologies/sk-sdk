@@ -1,4 +1,5 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Existing context casts stub delivery capabilities; binding row checks happen before the cast.
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import {
 	attachMapLayerToolDef,
 	authorFacingToolDefinitions,
@@ -83,7 +84,7 @@ describe("host capability-bound tool definitions", () => {
 	it("executes an SVG map in a browser and reserves Node capability for JPEG", async () => {
 		const definition = companionDefinition("spellkave_map");
 		const context = {
-			db: snapshotDbFromFixture({
+			db: snapshotDbFromRows({
 				manifest_authored_entity: [],
 				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 				entity_tag: [],
@@ -112,7 +113,7 @@ describe("host capability-bound tool definitions", () => {
 		const orient = companionDefinition("spellkave_orient");
 		const result = await orient.run(
 			{
-				db: snapshotDbFromFixture({
+				db: snapshotDbFromRows({
 					manifest_authored_entity: [],
 					manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 					entity_tag: [],

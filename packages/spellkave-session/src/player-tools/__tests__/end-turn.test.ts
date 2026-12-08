@@ -1,3 +1,4 @@
+import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/sdk/testing";
 import type { SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it, vi } from "vitest";
 
@@ -5,13 +6,12 @@ import { createEndTurnTool, createSpellkaveTools } from "../tools";
 
 const db: SnapshotDb = {};
 
-function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
-	const out: SnapshotDb = {
-		entity_tag: { iter: () => [] },
-		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-	};
-	for (const [name, rows] of Object.entries(parts)) out[name] = { iter: () => rows.values() };
-	return out;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 describe("spellkave_end_turn", () => {
