@@ -98,3 +98,9 @@ test("local catalogs respect lexical scopes", () => {
 	`);
 	assert.deepEqual(findings.map(f => f.name), ["missing_outer"]);
 });
+
+test("toy fixture exceptions are limited to the two documented handles", () => {
+	const file = "packages/spellkave-sdk/src/__tests__/snapshot-rows.test.ts";
+	assert.equal(check('snapshotDbFromFixture({ first: [], second: [] });', file).length, 0);
+	assert.equal(check('snapshotDbFromFixture({ missing_table: [] });', file).length, 1);
+});

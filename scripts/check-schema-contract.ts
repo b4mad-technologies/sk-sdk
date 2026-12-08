@@ -203,11 +203,16 @@ export function checkSources(texts: ReadonlyMap<string, string>, schema: SchemaS
 				}
 			}
 			// Fixture constructors take a map of table names, not manifest row kinds.
-			// This helper unit test deliberately uses first/second toy handles.
-			if (source.fileName !== "packages/spellkave-sdk/src/__tests__/snapshot-rows.test.ts" && ts.isCallExpression(node) && /^(?:makeDb|snapshotDbFromFixture)$/.test(key(node.expression) ?? "")) {
+			if (ts.isCallExpression(node) && /^(?:makeDb|snapshotDbFromFixture)$/.test(key(node.expression) ?? "")) {
 				const arg = node.arguments[0] && dereference(node.arguments[0], new Set());
-				if (arg && ts.isObjectLiteralExpression(arg)) for (const p of arg.properties)
-					if (ts.isPropertyAssignment(p) && key(p.name)) report(p.name, "table", key(p.name)!);
+				if (arg && ts.isObjectLiteralExpression(arg)) for (const p of arg.properties) {
+					if (!ts.isPropertyAssignment(p)) continue;
+					const name = key(p.name);
+					// The helper's ordering test deliberately uses these two toy handles.
+					if (source.fileName === "packages/spellkave-sdk/src/__tests__/snapshot-rows.test.ts" &&
+						(name === "first" || name === "second")) continue;
+					if (name) report(p.name, "table", name);
+				}
 			}
 			ts.forEachChild(node, visit);
 		}
