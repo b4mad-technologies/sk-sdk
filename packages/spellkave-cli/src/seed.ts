@@ -16,14 +16,14 @@ import { join, resolve } from "node:path";
 
 import {
 	applyWorldManifestReducer,
-	connect,
 	enqueueAndWaitManifestApply,
 	manifestApplyHandles,
 	type ManifestApplyResult,
 	subscribeLiveManifestApplyWait,
 } from "@spellkave/sdk";
 
-import { validateLocalCredential } from "@spellkave/session/node";
+import { openWorldBinding, guardWorldPort, createWorldManifestApplyPort } from "@spellkave/session";
+import { validateLocalCredential, localCredentialLeaseDeadline } from "@spellkave/session/node";
 
 import { UsageError } from "./args.ts";
 import { readBundleBodies } from "./bundle.ts";
@@ -124,10 +124,10 @@ export interface SeedSession {
  * the apply digest and outcome tables. The reducer only enqueues the apply;
  * the verdict is the new digest row (sealed) or the new outcome row (refused).
  */
-export function seedTargetFromSession(session: SeedSession): SeedTarget {
+export function seedTargetFromSession(session: SeedSession, apply = enqueueAndWaitManifestApply): SeedTarget {
 	return {
 		applyWorldManifest: (toml, options) =>
-			enqueueAndWaitManifestApply({
+			apply({
 				...manifestApplyHandles(session.conn),
 				enqueue: async () => {
 					await applyWorldManifestReducer(session.conn, { toml });
@@ -139,31 +139,20 @@ export function seedTargetFromSession(session: SeedSession): SeedTarget {
 	};
 }
 
-// Bookkeeping only: a seed connection submits manifests and acts as no actor.
-const SEED_CONNECTED_ACTOR_ID = "sk-seed";
-
-/** Production connector: one websocket connection for the whole seed run. */
+/** Production connector: one actorless session owner for the whole seed run. */
 export const connectSeedTarget: ConnectSeed = async (resolved) => {
-	const session = await connect(
-		{
-			url: resolved.url,
-			db: resolved.db,
-			token: validateLocalCredential(resolved.token),
-			connectedActorId: SEED_CONNECTED_ACTOR_ID,
-			// A fresh world has no content yet. Ask for one small public table
-			// instead of the full reader set.
-			readerManifests: [{ requiredTables: ["mod_bundle"] }],
-		},
-		{ onError: () => {}, onDisconnect: () => {}, onUpdate: () => {} },
-	);
+	const token = validateLocalCredential(resolved.token);
+	const world = await openWorldBinding({ url: resolved.url, db: resolved.db }, {
+		token, leaseExpiresAt: localCredentialLeaseDeadline(token),
+		// Fresh worlds need only this public catalog before manifest observation.
+		readerManifests: [{ requiredTables: ["mod_bundle"] }],
+	});
 	try {
-		await session.ready;
-		await subscribeLiveManifestApplyWait(session.conn);
-	} catch (error) {
-		session.disconnect();
-		throw error;
-	}
-	return seedTargetFromSession(session);
+		await world.run(() => subscribeLiveManifestApplyWait(world.session.conn));
+		return guardWorldPort(world, seedTargetFromSession({
+			conn: world.session.conn, disconnect: () => world.close(),
+		}, createWorldManifestApplyPort(world)));
+	} catch (error) { world.close(); throw error; }
 };
 
 export interface SeedArgs {

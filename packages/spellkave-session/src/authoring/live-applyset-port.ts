@@ -111,6 +111,8 @@ export type ApplysetPortSession = Session;
  */
 export function createLiveApplysetPort(deps: {
 	session: Session | (() => Session);
+	/** Owner-scoped observation/cancellation for standalone hosts. */
+	enqueueAndWait?: typeof enqueueAndWaitManifestApply;
 	rootPathFor: (absoluteRootFile: string) => string;
 	/** `sk` sets this after passing the five `entity_definition_initial_*`
 	 * tables in `readerManifests`. Pi does not. */
@@ -394,7 +396,7 @@ export function createLiveApplysetPort(deps: {
 			const session = current();
 			publisher(session);
 			const db = snapshotDb(session);
-			const result = await enqueueAndWaitManifestApply({
+			const result = await (deps.enqueueAndWait ?? enqueueAndWaitManifestApply)({
 				digestHandle: db.manifest_apply_digest,
 				outcomeHandle: db.manifest_apply_outcome,
 				enqueue: () =>

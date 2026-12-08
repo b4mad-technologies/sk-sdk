@@ -1,4 +1,5 @@
-import { createPublisherSqlReader } from "@spellkave/sdk";
+import type { createPublisherSqlReader } from "@spellkave/sdk";
+import { createWorldPublisherSqlReader } from "./world-publisher";
 import type { WorldOsmInput, ExportWorldResult } from "@spellkave/world-map";
 import { admitMapAssets, normalizeMapAsset, type MapAssetReference, type AdmittedMapAsset } from "./map-assets";
 import {
@@ -133,10 +134,7 @@ export function createMapProjector(
 			let input: WorldOsmInput;
 			let stamp: { tick: number; timestamp: string };
 			if (full) {
-				const query = (options.publisherSql ?? createPublisherSqlReader)({
-					url: transport.url, db: transport.db,
-					token: world.session.authenticatedToken ?? transport.token,
-				});
+				const query = createWorldPublisherSqlReader(world, { ...transport, reader: options.publisherSql });
 				const tables = {} as Record<PublisherMapTable, Record<string, unknown>[]>;
 				let next = 0, count = 0;
 				// Three bounded readers. Each statement is an independent, non-atomic snapshot.

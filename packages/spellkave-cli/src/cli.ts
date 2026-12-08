@@ -1,3 +1,4 @@
+import { openWorldBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort } from "@spellkave/session";
 import { rethrowReducerRefusal } from "@spellkave/sdk";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
@@ -106,10 +107,7 @@ import {
 } from "@spellkave/cli-plugin";
 import {
 	checkedProfileFile,
-	connect,
-	createPublisherSqlReader,
 	defaultReaderManifest,
-	enqueueAndWaitManifestApply,
 	invokeLiveReducer,
 	isLocalNodeProfile,
 	localNodeProfileName,
@@ -119,7 +117,6 @@ import {
 	readActorPrincipals,
 	readManifestExport,
 	type ResolvedConnection,
-	snapshotDb,
 	subscribeLiveManifestApplyWait,
 } from "@spellkave/sdk";
 import {
@@ -648,12 +645,6 @@ export type ConnectLive = (resolved: {
 	publicVocabularyOnly?: boolean;
 }) => Promise<LiveConnection>;
 
-// Provenance-buffer bookkeeping only (`ConnectArgs.connectedActorId` —
-// `packages/spellkave-sdk/src/connection.ts`): a delta-flush connection
-// submits manifests, it does not act as anyone, so this need not resolve to a
-// live actor.
-const LIVE_CONNECTED_ACTOR_ID = "sk-live-author";
-
 /**
  * Local-dev token precedence, mirroring
  * `packages/spellkave-agent-scenarios/src/wanderer.ts`'s
@@ -754,7 +745,7 @@ const NO_AUTHOR_CONNECTION =
  * once (`announceAuthorConnection`). A context naming a deleted profile is an
  * error unless the environment already supplies the target, in which case it
  * is only reported. The profile's `identity` stays irrelevant for an AUTHOR
- * flush (`LIVE_CONNECTED_ACTOR_ID` is fixed); only `connection` and the
+ * flush (it attaches no actor); only `connection` and the
  * credential are read.
  */
 export function resolveLiveConnection(profileName: string | undefined): ResolvedLiveConnection {
@@ -858,7 +849,7 @@ function announceAuthorConnection(
 }
 
 /**
- * `--live`'s production connector: one `@spellkave/sdk` connection per `sk`
+ * `--live`'s production connector: one actorless `@spellkave/session` binding per `sk`
  * invocation, closed by the caller once the tool settles (see `runTool`).
  * `resolved` is ALREADY the outcome of `resolveLiveConnection` — see the
  * `ConnectLive` type doc for why resolution lives outside this function.
@@ -870,12 +861,11 @@ async function defaultConnectLive(resolved: {
 	publicVocabularyOnly?: boolean;
 }): Promise<LiveConnection> {
 	liveAuthorProgress("connect");
-	const session = await connect(
+	const token = validateLocalCredential(resolved.token);
+	const world = await openWorldBinding(
+		{ url: resolved.url, db: resolved.db },
 		{
-			url: resolved.url,
-			db: resolved.db,
-			token: validateLocalCredential(resolved.token),
-			connectedActorId: LIVE_CONNECTED_ACTOR_ID,
+			token, leaseExpiresAt: localCredentialLeaseDeadline(token),
 			onDiagnostic: (line) => {
 				const diagnostic = line as Record<string, unknown>;
 				const additions = diagnostic.additions;
@@ -915,163 +905,177 @@ async function defaultConnectLive(resolved: {
 						},
 					],
 		},
-		{ onError: () => {}, onDisconnect: () => {}, onUpdate: () => {} },
 	);
+	const session = world.session;
+	const cleanup = new Set<() => void>();
+	world.signal.addEventListener("abort", () => {
+		for (const dispose of cleanup) { try { dispose(); } catch { /* Continue owner teardown. */ } }
+		cleanup.clear();
+	}, { once: true });
+	const applyManifest = createWorldManifestApplyPort(world);
 	try {
-		liveAuthorProgress("initial_subscription");
-		await session.ready;
-		if (resolved.publicVocabularyOnly)
-			return {
-				target: createLiveAuthorTarget({ db: () => snapshotDb(session) }),
-				readsAsPublisher: false,
-				connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
-				close: () => session.disconnect(),
-			};
-		if (session.readsAsPublisher) liveAuthorProgress("publisher_sql");
-		let inspectionSnapshot: OwnerSnapshot | undefined;
-		let publisherInspectionError: string | undefined;
-		if (session.readsAsPublisher) {
-			try {
-				inspectionSnapshot = await readPublisherSnapshot(createPublisherSqlReader({
-					url: resolved.url, db: resolved.db, token: session.authenticatedToken ?? resolved.token ?? "",
-				}));
-			} catch (error) {
-				publisherInspectionError = `publisher inspection unavailable: ${error instanceof Error ? error.message : "SQL read failed"}`;
-				console.warn(`sk: ${publisherInspectionError}`);
-			}
-		}
-		const publisherSnapshot = inspectionSnapshot;
-		const publisherSnapshotTick = session.currentWorldTick();
-		// The export view is subscribed only when the module lists it
-		// (`manifest_export_result`). `manifest_export` is no longer written.
-		liveAuthorProgress("manifest_subscription");
-		await subscribeLiveManifestApplyWait(session.conn);
-		const scopedSnapshot = createLiveScopedSnapshotPort({
-			session,
-			world: { url: resolved.url, db: resolved.db },
-		});
-		const exploration = createLiveExplorationPort({
-			session,
-			world: { url: resolved.url, db: resolved.db },
-		});
-		const applyDelta = async (toml: string): Promise<AuthorTargetApplyResult> => {
-			const db = snapshotDb(session);
-			return enqueueAndWaitManifestApply({
-				digestHandle: db.manifest_apply_digest,
-				outcomeHandle: db.manifest_apply_outcome,
-				enqueue: async () => {
-					liveAuthorProgress("enqueue");
-					await invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml });
-					liveAuthorProgress("manifest_result");
-				},
-				label: "sk applyDelta",
-			});
-		};
-		const exportManifest = async (bundleId: string): Promise<ManifestExportRow> => {
-			if (!session.exportViewSubscribed) {
-				throw new Error("manifest export is not available");
-			}
-			const db = snapshotDb(session);
-			const tickBefore = Number(
-				[...(db.worldTime?.iter() ?? db.world_time?.iter() ?? [])][0]?.tick ?? 0,
-			);
-			await invokeLiveReducer(session.conn, "rExportManifest", { bundleId }).catch(rethrowReducerRefusal);
-			const deadline = Date.now() + 5_000;
-			while (Date.now() < deadline) {
-				const row = readManifestExport(db, bundleId);
-				if (row !== undefined && row.requestedAtTick >= tickBefore) {
-					return {
-						bundleId: row.bundleId,
-						status: row.status,
-						rowCount: row.rowCount,
-						diagnostics: row.diagnostics,
-						manifestJson: row.manifestJson,
-					};
+		return await world.run(async () => {
+			liveAuthorProgress("initial_subscription");
+			if (resolved.publicVocabularyOnly)
+				return guardWorldPort(world, {
+					target: createLiveAuthorTarget({ db: () => world.snapshot() }),
+					readsAsPublisher: false,
+					connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
+					close: () => world.close(),
+				});
+			if (session.readsAsPublisher) liveAuthorProgress("publisher_sql");
+			let inspectionSnapshot: OwnerSnapshot | undefined;
+			let publisherInspectionError: string | undefined;
+			if (session.readsAsPublisher) {
+				try {
+					inspectionSnapshot = await readPublisherSnapshot(createWorldPublisherSqlReader(world, {
+						url: resolved.url, db: resolved.db, token,
+					}));
+				} catch (error) {
+					publisherInspectionError = `publisher inspection unavailable: ${error instanceof Error ? error.message : "SQL read failed"}`;
+					console.warn(`sk: ${publisherInspectionError}`);
 				}
-				await new Promise((r) => setTimeout(r, 10));
 			}
-			throw new Error(
-				`manifest export: timed out waiting for manifest_export_result row for '${bundleId}' ` +
-					`(tickBefore=${tickBefore})`,
-			);
-		};
-		return {
-			target: createLiveAuthorTarget({
-				db: () => snapshotDb(session),
-				applyDelta,
-				scopedSnapshot,
-				readsAsPublisher: () => session.readsAsPublisher,
-			}),
-			scenes: createLiveScenesPort({
-				session: () => session,
-				endpoint: () => `${resolved.url}/${resolved.db}`,
-				apply: applyDelta,
-			}),
-			grants: createLiveGrantsPort({
-				session: () => session,
-				endpoint: () => `${resolved.url}/${resolved.db}`,
-				apply: applyDelta,
-				writeArtifact: async (path, text) => {
-					writeFileSync(resolve(path), text);
+			const publisherSnapshot = () => {
+				world.assertOpen();
+				if (!world.session.readsAsPublisher) throw new Error("reader_unavailable: publisher inspection requires publisher access");
+				if (!inspectionSnapshot) throw new Error("reader_unavailable: publisher inspection unavailable");
+				return inspectionSnapshot;
+			};
+			const publisherSnapshotTick = session.currentWorldTick();
+			// The export view is subscribed only when the module lists it
+			// (`manifest_export_result`). `manifest_export` is no longer written.
+			liveAuthorProgress("manifest_subscription");
+			await subscribeLiveManifestApplyWait(session.conn);
+			world.assertOpen();
+			const scopedSnapshot = createLiveScopedSnapshotPort({
+				session: () => world.session,
+				world: { url: resolved.url, db: resolved.db },
+			});
+			const exploration = createLiveExplorationPort({
+				session: () => world.session,
+				world: { url: resolved.url, db: resolved.db },
+			});
+			cleanup.add(() => scopedSnapshot.close());
+			cleanup.add(() => exploration.close());
+			const applyDelta = async (toml: string): Promise<AuthorTargetApplyResult> => {
+				const db = world.snapshot();
+				return applyManifest({
+					digestHandle: db.manifest_apply_digest,
+					outcomeHandle: db.manifest_apply_outcome,
+					enqueue: async () => {
+						liveAuthorProgress("enqueue");
+						await invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml });
+						liveAuthorProgress("manifest_result");
+					},
+					label: "sk applyDelta",
+				});
+			};
+			const exportManifest = async (bundleId: string): Promise<ManifestExportRow> => {
+				if (!session.exportViewSubscribed) {
+					throw new Error("manifest export is not available");
+				}
+				const db = world.snapshot();
+				const tickBefore = Number(
+					[...(db.worldTime?.iter() ?? db.world_time?.iter() ?? [])][0]?.tick ?? 0,
+				);
+				await invokeLiveReducer(session.conn, "rExportManifest", { bundleId }).catch(rethrowReducerRefusal);
+				const deadline = Date.now() + 5_000;
+				while (Date.now() < deadline) {
+					world.assertOpen();
+					const row = readManifestExport(db, bundleId);
+					if (row !== undefined && row.requestedAtTick >= tickBefore) {
+						return {
+							bundleId: row.bundleId,
+							status: row.status,
+							rowCount: row.rowCount,
+							diagnostics: row.diagnostics,
+							manifestJson: row.manifestJson,
+						};
+					}
+					await new Promise((r) => setTimeout(r, 10));
+				}
+				throw new Error(
+					`manifest export: timed out waiting for manifest_export_result row for '${bundleId}' ` +
+						`(tickBefore=${tickBefore})`,
+				);
+			};
+			return guardWorldPort(world, {
+				target: createLiveAuthorTarget({
+					db: () => world.snapshot(),
+					applyDelta,
+					scopedSnapshot,
+					readsAsPublisher: () => session.readsAsPublisher,
+				}),
+				scenes: createLiveScenesPort({
+					session: () => world.session,
+					endpoint: () => `${resolved.url}/${resolved.db}`,
+					apply: applyDelta,
+				}),
+				grants: createLiveGrantsPort({
+					session: () => world.session,
+					endpoint: () => `${resolved.url}/${resolved.db}`,
+					apply: applyDelta,
+					writeArtifact: async (path, text) => {
+						world.assertOpen();
+						writeFileSync(resolve(path), text);
+					},
+				}),
+				exportManifest,
+				applyset: createLiveApplysetPort({
+					session: () => world.session,
+					enqueueAndWait: applyManifest,
+					rootPathFor: applysetRootPath,
+					definitionTablesSubscribed: true,
+					publisherSnapshot: inspectionSnapshot ? publisherSnapshot : undefined,
+					publisherInspectionError,
+					scopedSnapshot,
+				}),
+				canI: createLiveCanIPort({
+					conn: session.conn as never,
+					db: () => world.snapshot() as never,
+				}),
+				explainDisclosure: {
+					bindingSubjectsAdmitted: session.grantProtocolSupported,
+					connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
+					get readsAsPublisher() { return world.session.readsAsPublisher; },
+					identitiesForPresence: (body) => {
+						const db = world.snapshot();
+						const actorIds = new Set(
+							readActorPrincipals(db)
+								.filter((actor) => actor.current_body === body)
+								.map((actor) => String(actor.actor_id)),
+						);
+						if (!session.readsAsPublisher)
+							return readActorIdentityBindings(db)
+								.filter((binding) => actorIds.has(String(binding.actor_id)))
+								.map((binding) => binding.identity);
+						if (publisherInspectionError)
+							throw Object.assign(new Error(publisherInspectionError), { code: "reader_unavailable" });
+						return [...(publisherSnapshot()?.raw_actor_identity?.iter() ?? [])]
+							.filter((binding) => actorIds.has(String(binding.actorId ?? binding.actor_id)))
+							.map((binding) => connectedIdentityHex(binding.identity));
+					},
 				},
-			}),
-			exportManifest,
-			applyset: createLiveApplysetPort({
-				session,
-				rootPathFor: applysetRootPath,
-				definitionTablesSubscribed: true,
-				publisherSnapshot: publisherSnapshot ? () => publisherSnapshot : undefined,
-				publisherInspectionError,
-				scopedSnapshot,
-			}),
-			canI: createLiveCanIPort({
-				conn: session.conn as never,
-				db: () => snapshotDb(session) as never,
-			}),
-			explainDisclosure: {
-				bindingSubjectsAdmitted: session.grantProtocolSupported,
+				readInstance: session.readsAsPublisher
+					? publisherInspectionError ? {
+						get: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
+						describe: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
+					} : createOwnerInstanceRead({
+						snapshot: () => publisherSnapshot() as OwnerSnapshot,
+						worldTick: () => publisherSnapshotTick,
+						get readsAsPublisher() { return world.session.readsAsPublisher; },
+					})
+					: createScopedInstanceRead(scopedSnapshot),
+				exploration,
+				get readsAsPublisher() { return world.session.readsAsPublisher; },
 				connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
-				readsAsPublisher: session.readsAsPublisher,
-				identitiesForPresence: (body) => {
-					const db = snapshotDb(session);
-					const actorIds = new Set(
-						readActorPrincipals(db)
-							.filter((actor) => actor.current_body === body)
-							.map((actor) => String(actor.actor_id)),
-					);
-					if (!session.readsAsPublisher)
-						return readActorIdentityBindings(db)
-							.filter((binding) => actorIds.has(String(binding.actor_id)))
-							.map((binding) => binding.identity);
-					if (publisherInspectionError)
-						throw Object.assign(new Error(publisherInspectionError), { code: "reader_unavailable" });
-					return [...(publisherSnapshot?.raw_actor_identity?.iter() ?? [])]
-						.filter((binding) => actorIds.has(String(binding.actorId ?? binding.actor_id)))
-						.map((binding) => connectedIdentityHex(binding.identity));
-				},
-			},
-			readInstance: session.readsAsPublisher
-				? publisherInspectionError ? {
-					get: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
-					describe: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),
-				} : createOwnerInstanceRead({
-					snapshot: () => publisherSnapshot as OwnerSnapshot,
-					worldTick: () => publisherSnapshotTick,
-					readsAsPublisher: session.readsAsPublisher,
-				})
-				: createScopedInstanceRead(scopedSnapshot),
-			exploration,
-			readsAsPublisher: session.readsAsPublisher,
-			connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
-			close: () => {
-				exploration.close();
-				scopedSnapshot.close();
-				session.disconnect();
-			},
-		};
+				close: () => world.close(),
+			});
+		});
 	} catch (error) {
 		try {
-			session.disconnect();
+			world.close();
 		} catch {
 			// The socket may already be closed.
 		}
