@@ -111,7 +111,7 @@ function normalizeTargetKind(kind: string): string {
 	return kind.replace(/_/g, "").toLowerCase();
 }
 
-function dslIntValue(value: unknown): bigint | null {
+export function dslIntValue(value: unknown): bigint | null {
 	if (typeof value === "bigint") return value;
 	if (typeof value === "number") return BigInt(value);
 	if (typeof value === "string" && /^-?\d+$/.test(value)) return BigInt(value);
