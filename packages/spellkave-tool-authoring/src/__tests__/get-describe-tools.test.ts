@@ -1,6 +1,6 @@
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorToolContext } from "../authoring";
-import { createAuthorFacingBoundTools } from "../authoring";
 
 function fakeWorkspace(): AuthorToolContext["workspace"] {
 	return {
@@ -76,7 +76,7 @@ describe("spellkave_get / spellkave_describe", () => {
 			place: "inn/loft",
 			container_chain: [{ numeric_id: "10", entity_key: "chest", place: "inn/loft" }],
 			chain_end: { reason: "place" as const, numeric_id: "10" },
-			belonging: [{ entity_key: "potion", numeric_id: "11", relation: "containment" as const }],
+			belonging: [{ entity_key: "potion", numeric_id: "11", belongs_to_numeric_id: "10", relation: "containment" as const }],
 			match_count: 1,
 			left_out: 0,
 		};
@@ -86,7 +86,7 @@ describe("spellkave_get / spellkave_describe", () => {
 				get: () => {
 					throw new Error("get must not run");
 				},
-				describe: () => answer,
+				describe: async () => answer,
 			},
 		});
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
@@ -105,7 +105,7 @@ describe("spellkave_get / spellkave_describe", () => {
 		expect(parsed.place).toBe("inn/loft");
 		expect(parsed.chain_end).toEqual({ reason: "place", numeric_id: "10" });
 		expect(parsed.belonging).toEqual([
-			{ entity_key: "potion", numeric_id: "11", relation: "containment" },
+			{ entity_key: "potion", numeric_id: "11", belongs_to_numeric_id: "10", relation: "containment" },
 		]);
 		expect(d?.details).toEqual(answer);
 	});

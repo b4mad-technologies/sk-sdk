@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed dependency and selection objects exercise target vocabulary admission, foreign ownership and conflicting declarations."}
+import { recordRows } from "./helpers/records";
 import { inspectManifest, renderSchemaManifest } from "@spellkave/world-author";
 import { describe, expect, it } from "vitest";
 import { type AuthorTarget, createAuthorFacingBoundTools } from "../index.ts";
@@ -133,7 +134,7 @@ async function writeSelection(
 	})) as { details: { ok: boolean; diagnostics?: unknown } };
 	return {
 		...result,
-		persistedBundleIds: inspectManifest(toml).manifest.bundles?.map((row) => row.bundle_id),
+		persistedBundleIds: recordRows(inspectManifest(toml).manifest.bundles).map((row) => row.bundle_id),
 	};
 }
 

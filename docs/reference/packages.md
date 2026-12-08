@@ -71,7 +71,7 @@ flowchart BT
 | [`@spellkave/sdk`](../../packages/spellkave-sdk/README.md) | [yes](sdk.md) | direct `3.0.0` | `agent-observability`, `world-events` | `cli`, `player-mcp`, `session`, `test-lab`, `world-map` | — | — | 1 |
 | `@spellkave/session` | [yes](session.md) | indirect | `agent-observability`, `sdk`, `tool-authoring`, `tool-contracts`, `world-author`, `world-events`, `world-map` | `cli`, `player-mcp` | `test-lab` | — | 0 |
 | [`@spellkave/test-lab`](../../packages/spellkave-test-lab/README.md) | [yes](test-lab.md) | indirect | `sdk` | — | — | — | 0 |
-| [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/README.md) | [yes](tool-authoring.md) | indirect | `agent-observability`, `tool-contracts`, `world-author`, `world-map` | `cli`, `player-mcp`, `session` | — | — | 1 |
+| [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/README.md) | [yes](tool-authoring.md) | indirect | `agent-observability`, `tool-contracts`, `world-author`, `world-map` | `cli`, `player-mcp`, `session` | `sdk` | — | 1 |
 | `@spellkave/tool-contracts` | [yes](tool-contracts.md) | — | `world-events` | `cli`, `player-mcp`, `session`, `tool-authoring`, `world-author` | — | — | 0 |
 | [`@spellkave/world-author`](../../packages/spellkave-world-author/README.md) | [yes](world-author.md) | — | `tool-contracts` | `cli`, `session`, `tool-authoring` | `sdk`, `test-lab` | — | 122 |
 | `@spellkave/world-events` | [yes](world-events.md) | — | — | `sdk`, `session`, `tool-contracts` | — | — | 0 |

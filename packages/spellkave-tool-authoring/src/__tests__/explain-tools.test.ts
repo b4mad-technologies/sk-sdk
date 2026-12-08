@@ -1,7 +1,8 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "authored contribution text proves bootstrap and workspace composition retain exact descriptions"}
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
-import { type AuthorToolContext, createAuthorFacingBoundTools } from "../authoring";
+import { type AuthorToolContext, } from "../authoring";
 
 function tool(context: Partial<AuthorToolContext> = {}) {
 	return createAuthorFacingBoundTools({
@@ -142,6 +143,7 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 				{ bundle_id: "house-rules", description: "Our weather contribution." },
 			],
 		});
+		if (answer.content[0]?.type !== "text") throw new Error("missing explanation text");
 		expect(JSON.parse(answer.content[0].text!)).toEqual(answer.details);
 	});
 	it("finds no role in files that author none (the bootstrap carries no roles)", async () => {

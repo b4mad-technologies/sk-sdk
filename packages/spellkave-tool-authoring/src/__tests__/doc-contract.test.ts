@@ -25,11 +25,12 @@
 // as-a-testable-claim in the classic prose docs (manifest-format.md,
 // fixture-correctness.md).
 // ci-allow(embedded-manifest-schema): manifest-format naming counterexample - deliberately wrong field naming
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { validateManifestToml } from "@spellkave/world-author";
 import { describe, expect, it } from "vitest";
 
 import type { AuthorToolContext, AuthorWorkspace } from "../authoring";
-import { createAuthorFacingBoundTools } from "../authoring";
+
 import type { QueryListResult, QuerySummaryResult, VerbResult } from "../authoring-verbs";
 
 // ---------------------------------------------------------------------------
