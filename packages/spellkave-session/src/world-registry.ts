@@ -58,7 +58,7 @@ interface Entry {
 	key: string;
 	generation: number;
 	pending?: Promise<WorldBinding>;
-	cancel(): void;
+	cancel(error?: Error): void;
 	world?: WorldBinding;
 	root?: Root;
 	refs: number;
@@ -111,10 +111,10 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 	let nextGeneration = 0;
 	let closed = false;
 
-	function evict(entry: Entry): void {
+	function evict(entry: Entry, error?: Error): void {
 		if (entry.removed) return;
 		entry.removed = true;
-		entry.cancel();
+		entry.cancel(error);
 		if (entry.openingSettled) channels.delete(entry);
 		entries.delete(entry.key);
 		clearTimeout(entry.timer);
@@ -157,9 +157,9 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 		let entry = entries.get(key);
 		if (!entry) {
 			makeRoom();
-			let cancel!: () => void;
+			let cancel!: (error?: Error) => void;
 			const cancelled = new Promise<never>((_, reject) => {
-				cancel = () => reject(new SessionClosedError("World registry entry closed"));
+				cancel = (error) => reject(error ?? new SessionClosedError("World registry entry closed"));
 			});
 			const created: Entry = {
 				key,
@@ -179,6 +179,7 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 				leaseExpiresAt,
 				readerManifests: [{ requiredTables: requestedTables }],
 				readyTimeoutMs: openTimeoutMs,
+				onError: (error) => evict(created, error),
 			})).finally(() => {
 				created.openingSettled = true;
 				if (created.removed) channels.delete(created);

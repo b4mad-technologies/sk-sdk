@@ -69,7 +69,7 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 			return (await snapshot(target, credential)).heldSeats;
 		},
 		async claim(target: WorldTarget, credential: WorldCredential, actorId: string): Promise<void> {
-			if (!/^[1-9][0-9]*$/.test(actorId) || BigInt(actorId) > 18_446_744_073_709_551_615n) {
+			if (typeof actorId !== "string" || !/^[1-9][0-9]*$/.test(actorId) || BigInt(actorId) > 18_446_744_073_709_551_615n) {
 				throw new Error("Seat actor id must be a positive u64");
 			}
 			const lease = await registry.acquire(target, credential, [SEAT_READER_MANIFEST]);

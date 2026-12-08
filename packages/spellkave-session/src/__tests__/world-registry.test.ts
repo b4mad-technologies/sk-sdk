@@ -1,6 +1,6 @@
 // Contract-derived rows and injected transport; no server or recorded world state.
 import type { connect, ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, refusalError, type FixtureRow } from "@spellkave/sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openWorldBinding } from "../world-binding";
 import { createWorldBindingRegistry, WorldRegistryCapacityError } from "../world-registry";
@@ -231,6 +231,20 @@ describe("authenticated in-process world registry", () => {
 		} finally { registry.close(); h.registry.close(); }
 	});
 
+	it("evicts a subscription-faulted channel even without a transport disconnect", async () => {
+		const h = harness();
+		const auth = credential();
+		try {
+			const lease = await h.registry.acquire(target, auth);
+			h.channels[0]!.events.onError(new Error("subscription failed"));
+			expect(() => lease.read(() => "stale")).toThrow();
+			expect(h.channels[0]!.disconnect).toHaveBeenCalledOnce();
+			const replacement = await h.registry.acquire(target, auth);
+			expect(replacement.generation).toBeGreaterThan(lease.generation);
+			replacement.release();
+		} finally { h.registry.close(); }
+	});
+
 	it("fails closed on reader hydration errors rather than serving an old snapshot", async () => {
 		const h = harness();
 		const auth = credential();
@@ -306,6 +320,38 @@ describe("actorless seat ports", () => {
 			expect(h.channels[0]!.claim).toHaveBeenCalledWith({ actorId: 1n, role: "primary" });
 			expect(h.channels[1]!.claim).toHaveBeenCalledWith({ actorId: 2n, role: "primary" });
 		} finally { gate.resolve(); h.registry.close(); }
+	});
+
+	it("preserves a server seat-pin refusal and leaves the mutation lane usable", async () => {
+		const h = harness();
+		const ports = createActorlessSeatPorts(h.registry);
+		const auth = credential();
+		try {
+			await ports.snapshot(target, auth);
+			// Server identity_seats/model/seat_pin.rs uses SEAT-PIN-001.
+			const refusal = refusalError("SEAT-PIN-001");
+			h.channels[0]!.claim.mockRejectedValueOnce(refusal);
+			await expect(ports.claim(target, auth, "2")).rejects.toBe(refusal);
+			expect(h.channels[0]!.claim).toHaveBeenCalledOnce();
+			await ports.claim(target, auth, "1");
+			expect(h.channels[0]!.claim).toHaveBeenCalledTimes(2);
+			expect(h.connectFn).toHaveBeenCalledOnce();
+		} finally { h.registry.close(); }
+	});
+
+	it("reports an unavailable world instead of an empty seat result", async () => {
+		const h = harness();
+		const ports = createActorlessSeatPorts(h.registry);
+		const auth = credential();
+		const failure = new Error("world offline");
+		h.connectFn.mockImplementationOnce(async (_args, events) => {
+			events.onError(failure);
+			throw failure;
+		});
+		try {
+			await expect(ports.heldSeats(target, auth)).rejects.toBe(failure);
+			expect(await ports.findSeat(target, auth)).toMatchObject({ actorId: "10" });
+		} finally { h.registry.close(); }
 	});
 
 	it("projects live held/offered seats and claims through the caller's own connection", async () => {
