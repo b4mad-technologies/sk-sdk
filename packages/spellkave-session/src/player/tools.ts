@@ -3737,7 +3737,7 @@ const mapToolDef = defineTool<
 		// above never carries one, so it stays byte-identical to a non-jpg call.
 		// JPEG, not PNG (operator decision 2026-08-13): a full-resolution
 		// backdrop PNG runs 1.1-1.4 MB, over the repo's committed-file size gate
-		// — see writeJpegWithChurnGuard's own header for the ffmpeg -q:v 4
+		// — see writeJpegWithChurnGuard's own header for the in-process JPEG
 		// encode step. output_dir/output_name both stay OPTIONAL (bead sk-due):
 		// `resolveMapJpegOutput` defaults an omitted output_dir to a fresh temp
 		// directory and an omitted output_name to one derived from `graph`.

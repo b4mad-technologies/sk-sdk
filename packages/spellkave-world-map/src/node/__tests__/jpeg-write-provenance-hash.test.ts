@@ -1,7 +1,7 @@
 // A committed map JPEG is re-rendered only when its logical input changes.
 // The same graph and the same authored backdrop must give the same provenance
 // hash from any checkout path, or every worktree and runner sees churn.
-// Pure function, no ffmpeg. Bead: sk-h5tv.
+// Pure function, no image encoding. Bead: sk-h5tv.
 // keep-file(K3): a cross-host invariant of the hash; the CLI writes no JPEG
 import { describe, expect, it } from "vitest";
 

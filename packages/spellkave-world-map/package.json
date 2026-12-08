@@ -57,6 +57,7 @@
 		"@types/geojson-vt": "3.2.5",
 		"geojson-vt": "4.0.2",
 		"h3-js": "^4.5.0",
+		"jpeg-js": "0.4.4",
 		"smol-toml": "^1.9.1",
 		"termdot": "^0.1.13",
 		"vt-pbf": "3.1.3",

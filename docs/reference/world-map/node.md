@@ -78,9 +78,7 @@ interface MapJpegOutputTarget {
 
 [Source](../../../packages/spellkave-world-map/src/node/rasterize.ts)
 
-Host-boundary SVG → PNG. Uses
-
-- `@resvg` /resvg-js when available. Pure SVG remains the canonical product; this is only for pi-tui Image.
+Host-boundary SVG rasterization via the existing resvg renderer.
 
 ```ts
 interface RasterizeSvgResult {
@@ -388,9 +386,8 @@ function timgBytesToLines(bytes: Buffer): string[];
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
 
 Write `<dir>/<baseName>.jpg`, rasterized from `svg` at `width` via resvg
-then encoded via `ffmpeg -q:v 4` (same quality renders.ts's own
-`*-with-map.jpg` product views use) — but only when the deterministic
-source changed since the last write into `dir` (see module header). `dir`
+then encoded in-process at quality 87 over a white matte — only when the
+deterministic source changed since the last write into `dir` (see module header). `dir`
 and `baseName` are ALWAYS caller-supplied (no ambient/hardcoded location)
 — see `spellkave_map`'s own `output_dir`/`output_name` params
 (`resolveMapJpegOutput` below fills in a temp dir / derived name when a

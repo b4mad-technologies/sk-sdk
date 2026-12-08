@@ -1,17 +1,11 @@
-/**
- * Host-boundary SVG → PNG. Uses @resvg/resvg-js when available.
- * Pure SVG remains the canonical product; this is only for pi-tui Image.
- */
+/** Host-boundary SVG rasterization via the existing resvg renderer. */
 
 export interface RasterizeSvgResult {
 	png: Buffer;
 	mimeType: "image/png";
 }
 
-export async function rasterizeSvgToPng(
-	svg: string,
-	options: { width?: number } = {},
-): Promise<RasterizeSvgResult> {
+async function renderSvg(svg: string, options: { width?: number }) {
 	const { Resvg } = await import("@resvg/resvg-js");
 	const resvg = new Resvg(svg, {
 		fitTo:
@@ -22,6 +16,19 @@ export async function rasterizeSvgToPng(
 						value: options.width,
 					},
 	});
-	const rendered = resvg.render();
+	return resvg.render();
+}
+
+export async function rasterizeSvgToPng(
+	svg: string,
+	options: { width?: number } = {},
+): Promise<RasterizeSvgResult> {
+	const rendered = await renderSvg(svg, options);
 	return { png: Buffer.from(rendered.asPng()), mimeType: "image/png" };
+}
+
+/** Internal JPEG input: resvg pixels are premultiplied RGBA, not straight RGBA. */
+export async function rasterizeSvgToPixels(svg: string, options: { width?: number } = {}) {
+	const rendered = await renderSvg(svg, options);
+	return { pixels: rendered.pixels, width: rendered.width, height: rendered.height };
 }

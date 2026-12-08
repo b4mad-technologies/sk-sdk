@@ -1,8 +1,8 @@
-// The story job re-renders maps on runners without ffmpeg and then checks
+// The story job re-renders maps in text-only mode and then checks
 // `git diff --quiet`. With SPELLKAVE_MAP_JPEG_TEXT_ONLY=1 the JPEG writer must
-// touch nothing (no JPEG, no provenance sidecar), because the hash itself is
-// host-dependent and a rewritten sidecar would be reported as drift. Needs a
-// temp directory only; never shells out to ffmpeg. Bead: sk-zgbj.
+// touch nothing (no JPEG, no provenance sidecar), because a rewritten sidecar
+// would be reported as artwork drift. Needs a
+// temp directory only; never encodes artwork. Bead: sk-zgbj.
 // keep-file(K5): the contract with the story re-record job, which this suite does not drive
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,7 +78,7 @@ describe("writeJpegWithChurnGuard — text-only mode (sk-zgbj)", () => {
 		delete process.env.SPELLKAVE_MAP_JPEG_TEXT_ONLY;
 		const dir = freshDir();
 		// No sidecar at all + an existing binary = `canSkipRewrite`'s bootstrap
-		// branch, which trusts what is on disk. It never reaches ffmpeg, so this
+		// branch, which trusts what is on disk. It never reaches the encoder, so this
 		// case is safe to assert here — and it shows the difference: outside
 		// text-only, the tail write DOES persist a sidecar entry.
 		writeFileSync(join(dir, "map.jpg"), JPEG_BYTES);

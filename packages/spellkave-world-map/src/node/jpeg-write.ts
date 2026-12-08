@@ -1,68 +1,32 @@
 /**
- * Churn-guarded JPEG write for a caller-supplied output directory — the SAME
- * sha256(svg + width) provenance-sidecar pattern
- * `packages/spellkave-srd-cc/src/author/kavemouth/renders.ts` established
- * for the AUTHOR-side "with-map" product renders, generalized into a small
- * reusable helper so `spellkave_map`'s (and `spellkave_map_graph`'s)
- * `output_type: "jpg"` mode (shared tool runtime `tools.ts`/`authoring-verbs.ts`)
- * doesn't hand-roll a second copy. `resolveMapJpegOutput` below is the
- * companion piece — output_dir/output_name default resolution (bead sk-due).
+ * Write caller-supplied map artwork as JPEG in-process using resvg and jpeg-js.
+ * The churn guard hashes the raster width, SVG with host-specific backdrop hrefs
+ * normalised away, and authored map-layer rows. It deliberately excludes encoded
+ * bytes, encoder settings/version, fonts and other host-dependent render details.
+ * Existing artwork is not regenerated merely because the encoder changes.
  *
- * PNG -> JPEG (operator decision, 2026-08-13): a full-resolution backdrop
- * PNG runs 1.1-1.4 MB, well over the repo's `check-added-large-files
- * --maxkb=1024` pre-commit gate. Mirrors `renders.ts`'s own established
- * product-view path exactly: rasterize to PNG via resvg (still a PNG buffer
- * at this stage — `rasterizeSvgToPng` is unchanged, resvg has no native JPEG
- * output), write it to a dot-prefixed temp file, shell out to
- * `ffmpeg -q:v 4` to encode the JPEG, then delete the temp PNG.
- *
- * ffmpeg on CI (sk-zgbj, corrects this header's earlier "never on a CI
- * runner" claim): srd-integration.yml's story job DOES re-record the
- * kavemouth playthrough on a runner, and #2442's first execution died on
- * `spawnSync ffmpeg ENOENT` there. The churn guard below hides that whenever
- * the committed art is current — an unchanged source skips rasterize+encode
- * entirely — so the ENOENT only appears once the source actually drifts,
- * which is the worst possible moment for a confusing error. `textOnly` (see
- * `writeJpegWithChurnGuard`) is the CI answer, mirroring the author-side
- * `SRD_CC_AUTHOR_CHECK_TEXT_ONLY` idiom in
- * `packages/spellkave-srd-cc/src/author/kavemouth/renders.ts` — it produces
- * nothing AND compares nothing.
- *
- * Why a hash sidecar and not a byte-diff: encoded bytes are host-dependent
- * (fonts + native resvg build + ffmpeg version), so two machines rendering
- * the SAME logical map can produce different bytes — comparing raw bytes
- * would rewrite the file on every re-record.
- *
- * The hash therefore uses a HOST-INDEPENDENT source: the raster width, the
- * SVG with host-resolved backdrop `href=` payloads normalised away, and a
- * stable fingerprint of the authored `map_layers` rows that identify those
- * backdrops. That keeps real graph/SVG changes visible (style, labels,
- * topology, layout) while excluding the machine-local terms that made the old
- * `sha256(width + "\n" + svg)` claim false in practice (absolute `file://`
- * URLs and embedded `data:` payloads reaching the SVG). Proof target: two
- * consecutive recordings leave `git status` clean, and the same logical input
- * hashed from two checkout-path contexts produces the same digest.
+ * SPELLKAVE_MAP_JPEG_TEXT_ONLY=1 skips both rendering and sidecar updates, so a
+ * story re-record can leave committed artwork and provenance untouched.
  */
 
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	unlinkSync,
-	writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 
-import { rasterizeSvgToPng } from "./rasterize.ts";
+import jpeg from "jpeg-js";
+
+import { rasterizeSvgToPixels } from "./rasterize.ts";
+
+// Opaque 900x570 map: 59,793 B, RGB PSNR 41.51 dB vs 41.46 before;
+// synchronous encoding took 11 ms on Apple M4 / Node 24.22.1.
+const JPEG_QUALITY = 87;
+const JPEG_MATTE_RGB = [255, 255, 255] as const;
 
 const PROVENANCE_FILE = "provenance.json";
 
 /**
- * Skip PRODUCING the binary (keep recording its provenance) — the same
+ * Skip producing artwork and updating its provenance — the same
  * portability escape hatch `renders.ts` exposes as
  * `SRD_CC_AUTHOR_CHECK_TEXT_ONLY`, under its own name because this writer
  * serves `spellkave_map`'s tool path rather than the author check. Read per
@@ -144,9 +108,8 @@ export interface WriteJpegResult {
 
 /**
  * Write `<dir>/<baseName>.jpg`, rasterized from `svg` at `width` via resvg
- * then encoded via `ffmpeg -q:v 4` (same quality renders.ts's own
- * `*-with-map.jpg` product views use) — but only when the deterministic
- * source changed since the last write into `dir` (see module header). `dir`
+ * then encoded in-process at quality 87 over a white matte — only when the
+ * deterministic source changed since the last write into `dir` (see module header). `dir`
  * and `baseName` are ALWAYS caller-supplied (no ambient/hardcoded location)
  * — see `spellkave_map`'s own `output_dir`/`output_name` params
  * (`resolveMapJpegOutput` below fills in a temp dir / derived name when a
@@ -167,43 +130,32 @@ export async function writeJpegWithChurnGuard(
 	let written = false;
 	if (!canSkipRewrite(path, filename, hash, oldProvenance)) {
 		if (textOnlyMode()) {
-			// sk-zgbj (corrected): touch NOTHING on disk — not the JPEG, and
-			// deliberately not the sidecar either.
-			//
-			// The first cut wrote the new hash here, on the theory that the
-			// sidecar is a reproducible text stand-in for the binary. It is
-			// not. The old `sha256(width + "\\n" + svg)` hash included host-
-			// resolved backdrop `href=` payloads, so a foreign host could miss
-			// even when the logical map matched. That is also the real trigger
-			// behind this bead's original ENOENT — the guard never matched on
-			// a foreign host, so it always reached for ffmpeg; stale content
-			// merely made it look content-shaped. Writing the hash therefore
-			// did not report drift, it MANUFACTURED a diff on every runner and
-			// would have made the story gate permanently red (caught in #2459
-			// before that gate went live).
-			//
-			// So this mirrors the author side exactly: renders.ts's `textOnly`
-			// skips producing the binaries and its callers skip them on the
-			// COMPARE side too. Map-art drift is consequently not a CI-visible
-			// signal — it cannot be, on a host that can neither encode the
-			// binary nor reproduce its hash. It is caught where the art is
-			// actually regenerated: the local re-record.
+			// Neither artwork nor its source provenance may drift in text-only mode.
 			// eslint-disable-next-line no-console
 			console.error(
 				`[map-jpeg] ${filename}: SPELLKAVE_MAP_JPEG_TEXT_ONLY=1 — skipping ` +
-					"rasterize+ffmpeg and leaving provenance.json untouched. If the SOURCE " +
+					"rasterize+JPEG encoding and leaving provenance.json untouched. If the SOURCE " +
 					"genuinely changed, a local re-record refreshes both the JPEG and its hash.",
 			);
 			return { path, written: false };
 		}
-		const { png } = await rasterizeSvgToPng(svg, { width });
-		// resvg has no native JPEG output — rasterize to a temp PNG, then shell
-		// out to ffmpeg for the JPEG encode (same two-step renders.ts's own
-		// `*-with-map.jpg` product views use), and delete the temp file.
-		const tmpPng = join(dir, `.${baseName}.tmp.png`);
-		writeFileSync(tmpPng, png);
-		execFileSync("ffmpeg", ["-y", "-i", tmpPng, "-q:v", "4", path], { stdio: "pipe" });
-		unlinkSync(tmpPng);
+		const { pixels, width: pixelWidth, height } = await rasterizeSvgToPixels(svg, { width });
+		// Resvg returns premultiplied RGBA. Recover straight RGB before blending
+		// onto the matte; jpeg-js ignores alpha. The ordinary map renderer already
+		// paints an opaque canvas, so only arbitrary transparent SVGs need this.
+		for (let offset = 0; offset < pixels.length; offset += 4) {
+			const alpha = pixels[offset + 3]! / 255;
+			if (alpha === 1) continue;
+			for (let channel = 0; channel < 3; channel++) {
+				const straight = alpha === 0 ? 0 : Math.min(255, pixels[offset + channel]! / alpha);
+				pixels[offset + channel] = Math.round(
+					straight * alpha + JPEG_MATTE_RGB[channel]! * (1 - alpha),
+				);
+			}
+			pixels[offset + 3] = 255;
+		}
+		const encoded = jpeg.encode({ data: pixels, width: pixelWidth, height }, JPEG_QUALITY);
+		writeFileSync(path, encoded.data);
 		written = true;
 	}
 	// Always persist (even on skip): a fresh bootstrap sidecar still needs this
