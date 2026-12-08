@@ -471,8 +471,7 @@ describe("gateway /mcp request rate limits (sk-pzaq.5)", () => {
 	// sk-0m4.88: an MCP client that fires 3-4 tools/call at once used to lose the
 	// third onward to a 429 — and, because the SDK closes the transport on a
 	// failed POST, every sibling request with it.
-	// quarantine(sk-jay0.7.164.118): flaky: five setTimeout(0) turns do not wait for authenticate and body inspection before the gate count
-	it.skipIf(process.env.SPELLKAVE_RUN_QUARANTINED !== "1")(
+	it(
 		"queues one subject's parallel requests instead of rejecting them",
 		async () => {
 			const gate = gatedInvoke();
@@ -486,11 +485,9 @@ describe("gateway /mcp request rate limits (sk-pzaq.5)", () => {
 			const responses = Promise.all(
 				[0, 1, 2, 3].map(() => gateway.fetch(mcpRequest(toolCall(), token))),
 			);
-			await settle();
-			expect(gate.started()).toBeGreaterThan(0);
-			for (let round = 0; round < 8 && gate.started() > 0; round += 1) {
+			for (let call = 0; call < 4; call += 1) {
+				await vi.waitFor(() => expect(gate.started()).toBeGreaterThan(0));
 				gate.releaseAll();
-				await settle();
 			}
 
 			const statuses = (await responses).map((response) => response.status);
