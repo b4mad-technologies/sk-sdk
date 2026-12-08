@@ -1,11 +1,12 @@
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+// Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 
 it("carries a visible subject's public image in the scene list without revealing remote art", async () => {
-	const db = snapshotDbFromFixture({
+	const db = snapshotDbFromRows({
 		entity_tag: [],
-		entity_tag_coverage: [{ status: "complete", projectionVersion: 1, tick: 1n }],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 		manifest_authored_entity: [],
 		actor_spatial_location: [
@@ -22,15 +23,15 @@ it("carries a visible subject's public image in the scene list without revealing
 			},
 		],
 		place_graph_definition: [{ placeGraphId: "orbit", description: "" }],
-		entity: [1, 2, 3].map((id) => ({
+		entity: [1, 2, 3].map((id): FixtureRow<"entity"> => ({
 			entityId: BigInt(id),
 			entityDefId: "crew",
 			name: `Crew ${id}`,
 			kind: "actor",
 			quantity: 1n,
 		})),
-		public_metadata_attachment: [2, 3].map((id) => ({
-			rowId: BigInt(id),
+		public_metadata_attachment: [2, 3].map((id): FixtureRow<"public_metadata_attachment"> => ({
+			key: String(id),
 			namespace: "test.art.image",
 			audience: "public",
 			bundleId: "test",
