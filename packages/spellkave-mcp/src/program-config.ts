@@ -35,7 +35,7 @@ export const gatewayEnvironment = {
 	issuer: setting("WORKOS_ISSUER", "Required OAuth token issuer."),
 	workosKey: setting("WORKOS_API_KEY", "Enables last-sign-out checks against WorkOS user metadata."),
 	workosBaseUrl: setting("WORKOS_API_BASE_URL", "Overrides the WorkOS API base URL for last-sign-out checks."),
-	apiOrigin: setting("SPELLKAVE_API_ORIGIN", `Account API origin. Defaults to \`${PLAYER_MCP_DEFAULT_API_ORIGIN}\`.`),
+	apiOrigin: setting("SPELLKAVE_API_ORIGIN", `API-origin value parsed by the configuration loader. This gateway does not serve account API routes. Defaults to \`${PLAYER_MCP_DEFAULT_API_ORIGIN}\`.`),
 	allowedOrigins: setting("SPELLKAVE_MCP_ALLOWED_ORIGIN_HOSTNAMES", "Comma-separated browser origin hostnames. The canonical hostname and Spellkave website origins are always included."),
 	forwardedHeaders: setting("SPELLKAVE_MCP_TRUST_FORWARDED_HEADERS", "Set to `true` to trust forwarded headers subject to the gateway host checks."),
 	transcripts: setting("SPELLKAVE_MCP_PUBLIC_TRANSCRIPT_DIR", "Directory for public transcript recording. An empty value disables recording."),

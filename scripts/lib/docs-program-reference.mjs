@@ -26,7 +26,7 @@ export const programDetails = {
     lines: ["## Commands", "", "- [Command and flag reference](cli/commands.md)", ""],
   },
   "@spellkave/player-mcp": {
-    sources: ", program-config.ts, program-routes.ts, tools.ts and the session run-event settings",
+    sources: ", packages/spellkave-mcp/src/program-config.ts, packages/spellkave-mcp/src/program-routes.ts, packages/spellkave-mcp/src/tools.ts and packages/spellkave-session/src/node/observability.ts",
     lines: [
       "## Served tools", "",
       "The HTTP gateway and local stdio server project the session's tool roster. See the [player and DM tools](player-tools.md) for gameplay contracts. The roster follows the session's admitted authority.", "",
