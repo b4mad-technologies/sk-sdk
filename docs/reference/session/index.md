@@ -196,7 +196,7 @@ interface OpenSessionDeps {
     onDiagnostic?: (line: object) => void;
     /** Optional transport error hook, forwarded to `connect()`. */
     onError?: (err: Error) => void;
-    /** Optional disconnect hook, forwarded to `connect()`. */
+    /** Transport loss or credential expiry; owner-initiated close does not call this hook. */
     onDisconnect?: (err: Error | undefined) => void;
     /** Optional cache-mutation hook, forwarded to `connect()`. Receives the
      * moved table name (or `__applied`); nullary listeners remain valid. */
@@ -416,6 +416,7 @@ interface WorldBindingDeps {
     connectedActorId?: string;
     onDiagnostic?: (line: object) => void;
     onError?: (error: Error) => void;
+    /** Transport loss or credential expiry; never called for owner-initiated close. */
     onDisconnect?: (error: Error | undefined) => void;
     onUpdate?: (table?: string) => void;
     onReady?: (elapsedMs: number) => void;
@@ -477,7 +478,7 @@ const actingContextToolDef: import("@spellkave/tool-contracts/runtime").ToolDefi
 Attach one controlled actor on this credential's connection; no seat is needed to open the world.
 
 ```ts
-function attachActorContext(world: WorldBinding, actorId: string, deps?: Pick<OpenSessionDeps, "setup" | "setupTimeoutMs" | "resolveTimeoutMs" | "factualContextTimeoutMs" | "actorClientOptions" | "onPhase" | "authorityTools" | "readerManifests">): Promise<LiveSession>;
+function attachActorContext(world: WorldBinding, actorId: string, deps?: ActorContextDeps): Promise<LiveSession>;
 ```
 
 <a id="export-calleractingcontexts"></a>
@@ -603,8 +604,6 @@ function createActingContextTool(selector: () => ReturnType<typeof createActingC
 ### `credentialDeadline`
 
 [Source](../../../packages/spellkave-session/src/world-binding.ts)
-
-Expiry is a bound, not authentication. The world still verifies the bearer at handshake.
 
 ```ts
 function credentialDeadline(token: string, leaseExpiresAt?: number, now?: number): number;

@@ -79,6 +79,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`StartDaemonOptions`](#export-startdaemonoptions)
 - [`StatusRequest`](#export-statusrequest)
 - [`applyLiveDelta`](#export-applylivedelta)
+- [`attachLocalSessionDaemon`](#export-attachlocalsessiondaemon)
 - [`attachSessionDaemon`](#export-attachsessiondaemon)
 - [`bindingHash12`](#export-bindinghash12)
 - [`connectSetupSession`](#export-connectsetupsession)
@@ -129,6 +130,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 
 ```ts
 interface ActiveConnection {
+    expiresAt?: number;
     session: SessionPort;
     onUpdate?: (notify: (table?: string) => void) => () => void;
     actor: string;
@@ -221,6 +223,8 @@ interface ConnectionController {
     connect(input: ConnectToolInput): Promise<ConnectionResult>;
     disconnect(): Promise<void>;
     active(): ActiveConnection | undefined;
+    /** Async host dispatch must await this before reading synchronous context ports. */
+    ensureActive(): Promise<ActiveConnection | undefined>;
     onDisconnected(listener: () => void): () => void;
 }
 ```
@@ -233,6 +237,7 @@ interface ConnectionController {
 
 ```ts
 interface ConnectionControllerDeps {
+    now?: () => number;
     resolveSharedConnection(input: {
         profile?: string;
         url?: string;
@@ -630,7 +635,7 @@ class JsonlFrameDecoder {
 
 [Source](../../../packages/spellkave-session/src/node/local-credential.ts)
 
-Local CLI/stdio host lease for credentials without exp: one hour, never renewed implicitly.
+Local CLI/stdio host lease for credentials without exp: one hour.
 
 ```ts
 const LOCAL_CREDENTIAL_LEASE_MS: number;
@@ -692,6 +697,7 @@ to `openSession` for this (#1990/#1983); tests inject a fake.
 
 ```ts
 interface OpenedConnection {
+    expiresAt?: number;
     session: SessionPort;
     onUpdate?: (notify: (table?: string) => void) => () => void;
     /** The resolved actor id — same value as the requested `actor`, after direct-control validation. */
@@ -1323,6 +1329,26 @@ interface StatusRequest {
 function applyLiveDelta(session: SpellkaveSession, toml: string, label: string, options?: ApplyLiveDeltaOptions): Promise<void>;
 ```
 
+<a id="export-attachlocalsessiondaemon"></a>
+
+### `attachLocalSessionDaemon`
+
+[Source](../../../packages/spellkave-session/src/node/local-client.ts)
+
+Resolve and probe before each new request; never replay a request already sent.
+
+```ts
+function attachLocalSessionDaemon(resolve: () => {
+    binding: SessionBinding;
+    token: string;
+} | Promise<{
+    binding: SessionBinding;
+    token: string;
+}>, options?: AttachSessionDaemonOptions & {
+    now?: () => number;
+}): Promise<SessionDaemonClient>;
+```
+
 <a id="export-attachsessiondaemon"></a>
 
 ### `attachSessionDaemon`
@@ -1540,8 +1566,10 @@ function isResponse(value: unknown): value is Response;
 
 [Source](../../../packages/spellkave-session/src/node/local-credential.ts)
 
+Hosts never parse JWTs: exp-bearing credentials keep their own deadline.
+
 ```ts
-function localCredentialLeaseDeadline(now?: number): number;
+function localCredentialLeaseDeadline(token: string | undefined, now?: number): number | undefined;
 ```
 
 <a id="export-logpath"></a>
