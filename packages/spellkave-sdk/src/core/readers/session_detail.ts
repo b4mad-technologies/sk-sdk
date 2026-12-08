@@ -68,7 +68,7 @@ export interface ParticipantSessionDetail {
 	round_duration_ms: string | null;
 	opened_by: string | null;
 	/** `name` is the participant's entity name when the caller can see that
-	 * entity (`visible_entity`), else `null` — a client renders the id
+	 * entity (`entity`), else `null` — a client renders the id
 	 * otherwise, which is what a fight roster of "145, 143, 147" looked like. */
 	roster: Array<{ actor_id: string; ordinal: number; name: string | null }>;
 	current_actor: string | null;

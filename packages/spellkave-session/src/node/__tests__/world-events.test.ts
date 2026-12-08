@@ -123,7 +123,6 @@ function baseFixture(): {
 		pending_resolution_reactor: [],
 		pending_stochastic_resolution: [],
 		event_resource_delta: resourceDeltaRows,
-		visible_affordance: [],
 		affordance_template: [],
 		trace: [],
 		entity: [],

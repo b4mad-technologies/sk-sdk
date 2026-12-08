@@ -80,19 +80,6 @@ function fixtureDb(): SnapshotDb {
 		],
 		place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
 		place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
-		visible_affordance: [
-			{
-				affordanceId: 5n,
-				perceiverEntityId: 11n,
-				targetEntityId: 7n,
-				targetRef: { tag: "Entity", value: 7n },
-				derivedByTemplateId: "core/listen/affordance",
-				derivedFrom: "core/listen/affordance",
-				expiresAtTick: undefined,
-				derivedAtTick: 0,
-				bundleId: "core",
-			},
-		],
 		affordance_template: [
 			{ templateId: "core/listen/affordance", displayName: "Listen", capabilityId: "core/sense" },
 		],
@@ -154,21 +141,6 @@ describe("Spellkave companion AgentTool layer", () => {
 			],
 			place_node: [{ nodeId: "tavern" }, { nodeId: "square" }],
 			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
-			visible_affordance: [
-				{
-					affordanceId: 9n,
-					perceiverEntityId: 11n,
-					targetEntityId: 0n,
-					targetRef: { tag: "PlaceEdge", value: 7n },
-					derivedByTemplateId: "test/walk/affordance",
-					actionId: "",
-					interactionDescriptor: "movement.descriptor=test/walk",
-					derivedFrom: "",
-					expiresAtTick: undefined,
-					derivedAtTick: 0,
-					bundleId: "test",
-				},
-			],
 			affordance_template: [
 				{ templateId: "test/walk/affordance", displayName: "Take road", capabilityId: "" },
 			],

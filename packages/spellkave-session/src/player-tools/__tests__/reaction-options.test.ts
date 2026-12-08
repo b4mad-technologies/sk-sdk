@@ -430,16 +430,6 @@ describe("reaction listing faction disclosure", () => {
 			entity_tag: [
 				{ key: "k1", entityId: 2n, tag: "srd.faction.monsters", bundleId: "srd" },
 			],
-			visible_affordance: [
-				{
-					affordanceId: 100n,
-					perceiverEntityId: 1n,
-					targetEntityId: 2n,
-					targetRef: { tag: "Entity", value: 2n },
-					derivedByTemplateId: "srd/affordance/attack",
-					actionId: "srd/attack/melee",
-				},
-			],
 			pending_resolution: [
 				{
 					pendingId: 7n,

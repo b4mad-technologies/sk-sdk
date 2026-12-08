@@ -54,7 +54,7 @@ describe("createActorClient — move() unobserved (mocked, cannot be reproduced 
 			place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }],
 			place_edge: [
 				{
-					edgeId: "1",
+					edgeId: 1n,
 					fromNodeId: "tavern",
 					toNodeId: "hall",
 				},
@@ -109,8 +109,8 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 			actor_spatial_location: [actorRow],
 			place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }, { nodeId: "vault" }],
 			place_edge: [
-				{ edgeId: "1", fromNodeId: "tavern", toNodeId: "hall" },
-				{ edgeId: "2", fromNodeId: "hall", toNodeId: "vault" },
+				{ edgeId: 1n, fromNodeId: "tavern", toNodeId: "hall" },
+				{ edgeId: 2n, fromNodeId: "hall", toNodeId: "vault" },
 			],
 		});
 
@@ -146,7 +146,7 @@ describe("createActorClient — move() strict actor model (mocked)", () => {
 		const db = makeDb({
 			actor_spatial_location: [actorRow],
 			place_node: [{ nodeId: "tavern" }, { nodeId: "hall" }],
-			place_edge: [{ edgeId: "1", fromNodeId: "tavern", toNodeId: "hall" }],
+			place_edge: [{ edgeId: 1n, fromNodeId: "tavern", toNodeId: "hall" }],
 		});
 
 		const actor = createActorClient(db, "1", {

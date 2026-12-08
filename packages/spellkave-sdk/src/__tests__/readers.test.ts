@@ -111,10 +111,6 @@ describe("readManipulationContext", () => {
 					{ entityId: 9n, tag: "srd.faction.hostile" },
 				],
 				outcome_template: outcomeRows,
-				// An eager pair must have no effect on this read model.
-				visible_affordance: [
-					{ perceiverEntityId: 7n, targetEntityId: 9n, actionId: "demo/not-manipulation" },
-				],
 				manipulation_available_action: [
 					{
 						actionFactId: "action:7:demo/a",

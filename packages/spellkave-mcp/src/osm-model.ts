@@ -1,8 +1,7 @@
 /**
  * Per-world OSM export + MVT vector tiles cache for the player-mcp gateway (ADR-0123 / sk-adr8.13 / sk-adr8.14).
  *
- * Connects as the module publisher / operator identity so `visible_*` views
- * return the FULL catalog (fog-of-war is sk-adr8.15). Rebuilds via
+ * Connects with the configured identity; public views return its caller-scoped catalog. Rebuilds via
  * `@spellkave/world-map` `exportWorld(rows)` on subscription `onUpdate`
  * (debounced ≤1 s). Lazily computes and caches MVT GeoJSON layers and
  * geojson-vt indexes for `/tiles/…` routes.
@@ -174,7 +173,7 @@ export function effectiveOsmEnvironmentRows(
 			placeNodeId: String(raw.placeNodeId ?? raw.place_node_id ?? ""),
 			placeEdgeId: BigInt(String(raw.placeEdgeId ?? raw.place_edge_id ?? 0)),
 			locationDefId: String(raw.locationDefId ?? raw.location_def_id ?? ""),
-			cellRes10: BigInt(String(raw.cellRes10 ?? raw.cell_res10 ?? 0)),
+			cellRes10: BigInt(String(raw.cellRes10 ?? raw.cell_res_10 ?? 0)),
 			cellRes7: BigInt(String(raw.cellRes7 ?? raw.cell_res7 ?? 0)),
 			cellRes4: BigInt(String(raw.cellRes4 ?? raw.cell_res4 ?? 0)),
 			substrateId: String(raw.substrateId ?? raw.substrate_id ?? ""),
@@ -245,7 +244,7 @@ function buildSnapshot(session: SpellkaveSession): WorldOsmSnapshot {
 			) {
 				edgeStates.push({
 					edge_id: r.place_edge_id ?? r.placeEdgeId ?? r.edge_id ?? r.edgeId,
-					edge_key: r.edge_key ?? r.edgeKey,
+					edge_key: r.place_edge_key ?? r.placeEdgeKey,
 					state_id: r.state_id ?? r.stateId ?? "",
 					value: r.value,
 				});
