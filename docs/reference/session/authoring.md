@@ -436,7 +436,7 @@ interface ApplysetPort {
      * worktree root, as `sk dev seed` passes it.
      */
     rootPathFor(absoluteRootFile: string): string;
-    /** True only when the session opened the owner-table subscription. */
+    /** True when the authenticated identity matches the configured publisher. */
     readsAsPublisher?(): boolean;
     /** Rows on one retracted entity, or `"not_subscribed"` when the owner
      * tables or the five definition-seed catalogs are not in cache. */
@@ -655,7 +655,7 @@ interface AuthorToolContext {
     /**
      * Live `r_export_manifest` port (an earlier change, ADR-0149). Absent =
      * `spellkave_export` refuses as not-connected. The reducer answers the
-     * module publisher only; a non-publisher is refused with MF-EXPORT-001.
+     * module publisher only; a non-publisher is refused with AUTH-DIRECT-001.
      * Hosts that already wire `--live` pass the same session they use for
      * `applyDelta`.
      */
@@ -3253,7 +3253,7 @@ function classifyWorldAdded(args: {
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
-Owner-subscription places for the builder's prune reconstruction.
+Publisher HTTP SQL places for the builder's prune reconstruction.
 
 ```ts
 function collectLivePlaces(db: SnapshotLike): LivePlace[];
@@ -3265,7 +3265,7 @@ function collectLivePlaces(db: SnapshotLike): LivePlace[];
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
-Collect owner-table rows plus the entity row and the five seed catalogs
+Collect detached publisher rows plus the entity row and the five seed catalogs
 for `entityId`. Touches only `worldRowSnapshotAccessors`.
 
 ```ts
@@ -4235,6 +4235,10 @@ function createLiveApplysetPort(deps: {
      * tables in `readerManifests`. Pi does not. */
     definitionTablesSubscribed?: boolean;
     scopedSnapshot?: ScopedSnapshotPort;
+    /** Detached publisher HTTP SQL rows. Private tables are never subscribed. */
+    publisherSnapshot?: () => SnapshotLike;
+    /** A failed optional inspection must not disable unrelated authoring operations. */
+    publisherInspectionError?: string;
 }): ApplysetPort;
 ```
 
@@ -5962,13 +5966,12 @@ function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): st
 
 [Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
 
-Tables `collectWorldRows` must touch: owner subscription + definition
-seeds + the entity row + the authored-key map + public `actor` (body →
-identity). Pass `OWNER_SUBSCRIPTION_TABLES` from `@spellkave/sdk` at
-the live port.
+Tables `collectWorldRows` must touch: detached publisher HTTP SQL rows +
+definition seeds + entity + the authored-key map + public `actor` (body → identity).
+Private table names are snapshot inputs, never subscription queries.
 
 ```ts
-function worldRowSnapshotAccessors(ownerSubscription: readonly string[]): string[];
+function worldRowSnapshotAccessors(publisherTables: readonly string[]): string[];
 ```
 
 <a id="export-writerowstooldef"></a>

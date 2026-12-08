@@ -3,7 +3,7 @@
 // D-B note: EvaluationProvenanceRow has no correlationId field.
 // Secondary index uses bundleId as the correlation key.
 // This was verified against the generated binding at
-// packages/spellkave-bindings/src/module_bindings/visible_evaluation_provenance_table.ts.
+// packages/spellkave-bindings/src/module_bindings/evaluation_provenance_table.ts.
 
 import type { ProvenanceRow, ProvenanceWatermark } from "../provenance";
 

@@ -239,21 +239,6 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 					targetRef: { tag: "Entity", value: 10n },
 				},
 			],
-			visible_affordance: [
-				{
-					affordanceId: 8n,
-					perceiverEntityId: 1n,
-					targetEntityId: 10n,
-					targetRef: { tag: "Entity", value: 10n },
-					derivedByTemplateId: "srd/attack/melee/affordance",
-					actionId: "srd/attack/melee",
-					interactionDescriptor: "manipulation.action_id=srd/attack/melee",
-					derivedFrom: "",
-					expiresAtTick: undefined,
-					derivedAtTick: 0,
-					bundleId: "srd",
-				},
-			],
 			affordance_template: [
 				{
 					templateId: "srd/attack/melee/affordance",
@@ -342,21 +327,6 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 					nicheIds: [],
 					perceiverEntityId: 1n,
 					targetRef: { tag: "Entity", value: 10n },
-				},
-			],
-			visible_affordance: [
-				{
-					affordanceId: 8n,
-					perceiverEntityId: 1n,
-					targetEntityId: 10n,
-					targetRef: { tag: "Entity", value: 10n },
-					derivedByTemplateId: "srd/attack/melee/affordance",
-					actionId: "srd/attack/melee",
-					interactionDescriptor: "manipulation.action_id=srd/attack/melee",
-					derivedFrom: "",
-					expiresAtTick: undefined,
-					derivedAtTick: 0,
-					bundleId: "srd",
 				},
 			],
 			affordance_template: [
@@ -580,22 +550,6 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			outcome_template: [
 				{ outcomeTemplateId: "core/look/outcome", description: "Dust motes drift in the light." },
 			],
-			visible_affordance: [
-				{
-					affordanceId: 8n,
-					perceiverEntityId: 1n,
-					targetEntityId: 0n,
-					targetRef: { tag: "World" },
-					derivedByTemplateId: "core/look/affordance",
-					actionId: "",
-					interactionDescriptor: "sensing.query=core/look",
-					sensingVisibility: { tag: "Local" },
-					derivedFrom: "",
-					expiresAtTick: undefined,
-					derivedAtTick: 0,
-					bundleId: "core",
-				},
-			],
 			affordance_template: [
 				{ templateId: "core/look/affordance", displayName: "Look", capabilityId: "core/sense" },
 			],
@@ -663,21 +617,6 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			],
 			place_graph_definition: [{ placeGraphId: "town", description: "A small town." }],
 			place_edge: [{ edgeId: 7n, fromNodeId: "tavern", toNodeId: "square" }],
-			visible_affordance: [
-				{
-					affordanceId: 70n,
-					perceiverEntityId: 1n,
-					targetEntityId: 0n,
-					targetRef: { tag: "PlaceEdge", value: 7n },
-					derivedByTemplateId: "test/walk/affordance",
-					actionId: "",
-					interactionDescriptor: "movement.descriptor=test/walk",
-					derivedFrom: "",
-					expiresAtTick: undefined,
-					derivedAtTick: 1n,
-					bundleId: "test",
-				},
-			],
 			affordance_template: [
 				{ templateId: "test/walk/affordance", displayName: "Take road", capabilityId: "" },
 			],

@@ -133,7 +133,7 @@ visibility="Public"
 				(
 					await rows(
 						publisher,
-						`SELECT presence_entity_id FROM role_binding WHERE binding_id = '${b}/host'`,
+						`SELECT presence_entity_id FROM raw_role_binding WHERE binding_id = '${b}/host'`,
 					)
 				)[0]!.presence_entity_id,
 			),
@@ -160,7 +160,7 @@ visibility="Public"
 			actionId: `${kit}/cast_relieve_puddle`,
 			args: emptyManipulationArgs(),
 		});
-		const summons = await rows(publisher, "SELECT * FROM actor_identity WHERE role = 'summoner'");
+		const summons = await rows(publisher, "SELECT * FROM raw_actor_identity WHERE role = 'summoner'");
 		const ownSummon = summons.find((row) =>
 			JSON.stringify(row.identity).includes(driver.identity!),
 		);
@@ -171,7 +171,7 @@ visibility="Public"
 				: JSON.stringify(
 						await rows(
 							publisher,
-							`SELECT * FROM evaluation_provenance WHERE owner_body_entity_id = ${npcBody}`,
+							`SELECT * FROM raw_evaluation_provenance WHERE owner_body_entity_id = ${npcBody}`,
 						),
 					),
 		).toBeDefined();
@@ -186,7 +186,7 @@ visibility="Public"
 		expect(ownSummon!.assigned_by).toEqual([1, []]);
 
 		const act = async (caller: TestWorld, actorId: bigint, body: bigint) => {
-			const query = `SELECT * FROM evaluation_provenance WHERE owner_body_entity_id = ${body}`;
+			const query = `SELECT * FROM raw_evaluation_provenance WHERE owner_body_entity_id = ${body}`;
 			const before = new Set(
 				(await rows(publisher, query)).map((row) => String(row.provenance_id)),
 			);
@@ -207,7 +207,7 @@ visibility="Public"
 		};
 
 		const allSummons = async () =>
-			(await rows(publisher, "SELECT * FROM actor_identity WHERE role = 'summoner'")).filter(
+			(await rows(publisher, "SELECT * FROM raw_actor_identity WHERE role = 'summoner'")).filter(
 				(row) =>
 					JSON.stringify(row.identity).includes(driver.identity!) ||
 					JSON.stringify(row.identity).includes(replacement.identity!),
@@ -316,7 +316,7 @@ instance_id="${f.b}/mixed-clone"
 kind="place_node"
 id="${f.b}/graph/root"
 `;
-		const beforeBindings = await rows(f.publisher, "SELECT * FROM actor_identity");
+		const beforeBindings = await rows(f.publisher, "SELECT * FROM raw_actor_identity");
 		const beforeControls = await rows(f.publisher, "SELECT * FROM actor_driver_control");
 		const priorOutcomes = new Set(
 			(await rows(f.publisher, "SELECT apply_id FROM manifest_apply_outcome")).map((r) =>
@@ -361,14 +361,14 @@ id="${f.b}/graph/root"
 			beforeBindings,
 			beforeControls,
 			pending: await rows(f.publisher, "SELECT * FROM pending_manifest_apply"),
-			afterBindings: await rows(f.publisher, "SELECT * FROM actor_identity"),
+			afterBindings: await rows(f.publisher, "SELECT * FROM raw_actor_identity"),
 			afterControls: await rows(f.publisher, "SELECT * FROM actor_driver_control"),
 			graphs: await rows(
 				f.publisher,
 				`SELECT place_graph_id FROM place_graph_definition WHERE place_graph_id = '${f.b}/mixed-clone'`,
 			),
 			clonedLocations: (
-				await rows(f.publisher, "SELECT entity_id, place_node_id FROM entity_location")
+				await rows(f.publisher, "SELECT entity_id, place_node_id FROM raw_entity_location")
 			).filter((row) => String(row.place_node_id).startsWith(`${f.b}/mixed-clone/`)),
 			seals: outcomes[0]
 				? await rows(
@@ -378,7 +378,7 @@ id="${f.b}/graph/root"
 				: [],
 			rolledBackEntities: await rows(
 				f.publisher,
-				`SELECT entity_id FROM manifest_authored_entity WHERE manifest_key = '${f.b}:${f.b}/segment-b-rolled-back'`,
+				`SELECT entity_id FROM raw_manifest_authored_entity WHERE manifest_key = '${f.b}:${f.b}/segment-b-rolled-back'`,
 			),
 		};
 		await f.act(f.driver, f.summonActor, f.summonBody);

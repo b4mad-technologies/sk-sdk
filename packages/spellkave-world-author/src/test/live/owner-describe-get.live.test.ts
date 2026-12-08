@@ -1,5 +1,5 @@
 /**
- * Publisher `describe` / `get` over the owner cache, proven on private scenes of the package's
+ * Publisher `describe` / `get` over publisher HTTP SQL, proven on private scenes of the package's
  * one shared database. Re-homed from the kavemouth live file `owner-get-describe`
  * (ledger/designs/rehome-map-kernel-sdk.md): the world-author half that the sdk could not hold
  * because world-author depends on the sdk. Every assertion is scoped to the test's own scene.
@@ -48,16 +48,16 @@ describe.skipIf(!localNode)("owner describe / get on private scenes", () => {
 		const chestKey = key(s, "chest");
 		await waitForEvent(
 			asWorld(publisher),
-			() => {
-				const d = reader.describe({ kind: "entities", key: chestKey });
+			async () => {
+				const d = await reader.describe({ kind: "entities", key: chestKey });
 				return (
 					d.ok &&
 					d.belonging.some((b) => b.relation === "containment" && b.entity_key === key(s, "gem"))
 				);
 			},
-			"owner cache converges on the chest containing the gem",
+			"publisher SQL converges on the chest containing the gem",
 		);
-		const described = reader.describe({ kind: "entities", key: chestKey });
+		const described = await reader.describe({ kind: "entities", key: chestKey });
 		expect(described.ok).toBe(true);
 		if (!described.ok) return;
 		expect(described.labels).toContain(AUTHORED_ENTITIES_ONLY);
@@ -69,7 +69,7 @@ describe.skipIf(!localNode)("owner describe / get on private scenes", () => {
 			(row) => row.relation === "containment" && row.belongs_to_key === chestKey,
 		);
 		expect(inChest.map((row) => row.entity_key)).toEqual([key(s, "gem")]);
-		const listed = reader.get({ kind: "entities", key: chestKey });
+		const listed = await reader.get({ kind: "entities", key: chestKey });
 		expect(listed.ok).toBe(true);
 		if (listed.ok) expect(listed.row?.entity_key).toBe(chestKey);
 	}, 60_000);
@@ -95,14 +95,14 @@ describe.skipIf(!localNode)("owner describe / get on private scenes", () => {
 		const reader = ownerReader(publisher);
 		await waitForEvent(
 			asWorld(publisher),
-			() => reader.describe({ kind: "entities", key: String(target?.id) }).ok,
-			"owner cache resolves the PLAYER target id",
+			async () => (await reader.describe({ kind: "entities", key: String(target?.id) })).ok,
+			"publisher SQL resolves the PLAYER target id",
 		);
 		// from owner-get-describe.test.ts:188-198
-		const described = reader.describe({ kind: "entities", key: key(s, "chest") });
+		const described = await reader.describe({ kind: "entities", key: key(s, "chest") });
 		expect(described.ok).toBe(true);
 		if (described.ok) expect(described.numeric_id).toBe(String(target?.id));
-		const byId = reader.describe({ kind: "entities", key: String(target?.id) });
+		const byId = await reader.describe({ kind: "entities", key: String(target?.id) });
 		expect(byId.ok).toBe(true);
 		if (byId.ok) expect(byId.row.entity_key).toBe(key(s, "chest"));
 	}, 60_000);
@@ -117,21 +117,21 @@ describe.skipIf(!localNode)("owner describe / get on private scenes", () => {
 		const coinKey = key(s, "coin");
 		await waitForEvent(
 			asWorld(publisher),
-			() => {
-				const d = reader.describe({ kind: "entities", key: coinKey });
+			async () => {
+				const d = await reader.describe({ kind: "entities", key: coinKey });
 				return d.ok && d.place === s.reads.nodeId("yard");
 			},
 			"coin starts on the ground of the yard",
 		);
-		const before = reader.describe({ kind: "entities", key: coinKey });
+		const before = await reader.describe({ kind: "entities", key: coinKey });
 		expect(before.ok && before.container_chain).toEqual([]);
 		// World epoch 3 retired take_item: pick up through the core fixture's
 		// authored action.
 		await manipulateAction(hero.world, hero.entityId, coin, "core/pickup");
 		await waitForEvent(
 			asWorld(publisher),
-			() => {
-				const again = reader.describe({ kind: "entities", key: coinKey });
+			async () => {
+				const again = await reader.describe({ kind: "entities", key: coinKey });
 				return (
 					again.ok &&
 					again.place === s.reads.nodeId("yard") &&
@@ -141,7 +141,7 @@ describe.skipIf(!localNode)("owner describe / get on private scenes", () => {
 			"describe follows the pickup: hero in the chain, place still the yard",
 		);
 		// from owner-get-describe.test.ts:213-235
-		const described = reader.describe({ kind: "entities", key: coinKey });
+		const described = await reader.describe({ kind: "entities", key: coinKey });
 		expect(described.ok).toBe(true);
 		if (!described.ok) return;
 		expect(described.labels).toContain(AUTHORED_ENTITIES_ONLY);

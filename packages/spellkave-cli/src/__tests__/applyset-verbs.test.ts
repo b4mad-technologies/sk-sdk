@@ -572,7 +572,14 @@ describe("sk diff -k / sk apply -k", () => {
 			return {
 				...live,
 				exportManifest: async () => {
-					throw new Error("manifest export requires the module publisher: MF-EXPORT-001");
+					throw new Error(
+						JSON.stringify({
+							code: "AUTH-DIRECT-001",
+							message: "manifest export requires the module publisher",
+							retryable: false,
+							details: {},
+						}),
+					);
 				},
 			};
 		};
@@ -584,7 +591,7 @@ describe("sk diff -k / sk apply -k", () => {
 			world.connectLive,
 		);
 		expect(code).toBe(EXIT_IN_WORLD);
-		expect(io.out.join("\n")).toContain("MF-EXPORT-001");
+		expect(io.out.join("\n")).toContain("AUTH-DIRECT-001");
 	});
 
 	// keep(K2): rows play added to an applyset entity need a played world; applyset-prune.live covers them live
@@ -628,12 +635,12 @@ describe("sk diff -k / sk apply -k", () => {
 	});
 
 	// keep(K4): source-order check on the production connector
-	it("defaultConnectLive awaits ownerRowsReady before the applyset port", () => {
+	it("defaultConnectLive awaits publisher SQL before the applyset port", () => {
 		const source = readFileSync(new URL("../cli.ts", import.meta.url), "utf8");
 		const start = source.indexOf("async function defaultConnectLive");
 		const next = source.indexOf("\nasync function ", start + 1);
 		const fn = source.slice(start, next === -1 ? undefined : next);
-		const ready = fn.indexOf("await session.ownerRowsReady");
+		const ready = fn.indexOf("await readPublisherSnapshot");
 		const port = fn.indexOf("createLiveApplysetPort");
 		expect(ready).toBeGreaterThan(-1);
 		expect(port).toBeGreaterThan(ready);

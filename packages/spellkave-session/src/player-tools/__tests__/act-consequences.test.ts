@@ -58,21 +58,6 @@ function attackFixture(): {
 		pending_resolution_reactor: [],
 		pending_stochastic_resolution: [],
 		event_resource_delta: resourceDeltaRows,
-		visible_affordance: [
-			{
-				affordanceId: 8n,
-				perceiverEntityId: 1n,
-				targetEntityId: 2n,
-				targetRef: { tag: "Entity", value: 2n },
-				derivedByTemplateId: "srd/attack/melee/affordance",
-				actionId: "srd/attack/melee",
-				interactionDescriptor: "manipulation.action_id=srd/attack/melee",
-				derivedFrom: "",
-				expiresAtTick: undefined,
-				derivedAtTick: 0,
-				bundleId: "test",
-			},
-		],
 		affordance_template: [
 			{
 				templateId: "srd/attack/melee/affordance",
@@ -110,21 +95,6 @@ function braceFixture(): {
 		pending_resolution_reactor: [],
 		pending_stochastic_resolution: [],
 		event_resource_delta: resourceDeltaRows,
-		visible_affordance: [
-			{
-				affordanceId: 9n,
-				perceiverEntityId: 1n,
-				targetEntityId: 1n,
-				targetRef: { tag: "Entity", value: 1n },
-				derivedByTemplateId: "test/brace/affordance",
-				actionId: "test/brace",
-				interactionDescriptor: "manipulation.action_id=test/brace",
-				derivedFrom: "",
-				expiresAtTick: undefined,
-				derivedAtTick: 0,
-				bundleId: "test",
-			},
-		],
 		affordance_template: [
 			{ templateId: "test/brace/affordance", displayName: "Brace", capabilityId: "test/brace" },
 		],
@@ -342,7 +312,6 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 			pending_resolution_reactor: [],
 			pending_stochastic_resolution: [],
 			event_resource_delta: resourceDeltaRows,
-			visible_affordance: [],
 			affordance_template: [],
 			trace: [],
 			entity: [{ entityId: 1n, name: "Hero" }],

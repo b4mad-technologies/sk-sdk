@@ -2,7 +2,6 @@
 import {
 	createActorClient,
 	enqueueAndWaitManifestApply,
-	OWNER_SUBSCRIPTION_TABLES,
 	snapshotDb,
 	subscribeLiveManifestApplyWait,
 	invokeLiveReducer,
@@ -34,16 +33,11 @@ import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
 export function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext) {
 	const session = live.session;
 	const selector = createActingContextSelector(session, { boundBodyId: live.actorId });
-	const ownerAccessors = new Set<string>(
-		OWNER_SUBSCRIPTION_TABLES.flatMap((name) => [
-			name,
-			name.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()),
-		]),
-	);
-	// User tool readers cannot even dereference a publisher-only base handle.
+	// Ordinary views are caller-filtered; the authored operator mapping is
+	// publisher-only and must not enter the caller tool projection.
 	const callerDb = new Proxy(snapshotDb(session), {
 		get: (db, name, receiver) =>
-			typeof name === "string" && ownerAccessors.has(name)
+			name === "operator_manifest_authored_entity" || name === "operatorManifestAuthoredEntity"
 				? undefined
 				: Reflect.get(db, name, receiver),
 	});

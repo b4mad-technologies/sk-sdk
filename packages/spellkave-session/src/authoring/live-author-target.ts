@@ -328,10 +328,6 @@ export const LIVE_TABLE_ACCESSORS: Readonly<
 			round_duration_ms: liveInt(live.roundDurationMs ?? live.round_duration_ms),
 			auto_join_on_targeting: live.autoJoinOnTargeting ?? live.auto_join_on_targeting,
 			combat_grid_blueprint_id: live.combatGridBlueprintId ?? live.combat_grid_blueprint_id,
-			grid_edge_affordance_template_id:
-				live.gridEdgeAffordanceTemplateId ?? live.grid_edge_affordance_template_id,
-			grid_edge_affordance_bindings_json:
-				live.gridEdgeAffordanceBindingsJson ?? live.grid_edge_affordance_bindings_json,
 		}),
 	},
 	turn_scheduler: {

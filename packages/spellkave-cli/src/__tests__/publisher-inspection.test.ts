@@ -1,0 +1,90 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { connect, enqueueAndWaitManifestApply, subscribeLiveManifestApplyWait } from "@spellkave/sdk";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runCli } from "../cli";
+import { collect } from "./helpers";
+
+vi.mock("@spellkave/sdk", async (original) => ({
+	...(await original<typeof import("@spellkave/sdk")>()),
+	connect: vi.fn(),
+	enqueueAndWaitManifestApply: vi.fn(),
+	subscribeLiveManifestApplyWait: vi.fn(),
+}));
+
+let home: string;
+let session: { authenticatedToken: string; disconnect: ReturnType<typeof vi.fn> };
+let warnings: ReturnType<typeof vi.spyOn>;
+const sqlFetch = vi.fn();
+const handle = (rows: object[]) => ({ iter: () => rows });
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	home = mkdtempSync(join(tmpdir(), "sk-inspection-"));
+	vi.stubEnv("SPELLKAVE_HOME", home);
+	vi.stubEnv("SPELLKAVE_URL", "http://node.test");
+	vi.stubEnv("SPELLKAVE_DB", "test-world");
+	vi.stubEnv("SPELLKAVE_CONNECT_TOKEN", "test-token");
+	warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
+	vi.stubGlobal("fetch", sqlFetch);
+	sqlFetch.mockReset().mockRejectedValue(new Error("untrusted transport details"));
+	const live = {
+		ready: Promise.resolve(), readsAsPublisher: true, authenticatedToken: "test-token",
+		authenticatedIdentity: "a".repeat(64), grantProtocolSupported: true,
+		disconnect: vi.fn(), currentWorldTick: () => 10n,
+		conn: { db: {
+			roleDefinition: handle([{ roleId: "dm", bundleId: "test", displayName: "DM", description: "DM", capabilityIds: [] }]),
+			roleAggregation: handle([]), capabilityDefinition: handle([]),
+			roleBinding: handle([{ bindingId: "test/binding", bundleId: "test", description: "", extentKindRef: "world", extentRef: "", presenceEntityId: 10n, roleId: "dm", subject: "a".repeat(64) }]),
+			actor: handle([{ actorId: 1n, currentBody: 10n }]),
+		} },
+	};
+	session = live;
+	vi.mocked(connect).mockResolvedValue(live as unknown as Awaited<ReturnType<typeof connect>>);
+	vi.mocked(subscribeLiveManifestApplyWait).mockResolvedValue(undefined);
+	vi.mocked(enqueueAndWaitManifestApply).mockResolvedValue({ ok: true });
+});
+afterEach(() => {
+	vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.unstubAllGlobals();
+	rmSync(home, { recursive: true, force: true });
+});
+
+describe("optional publisher HTTP inspection in the production connector", () => {
+	it.each(["transport", "HTTP refusal", "empty token"])("keeps unrelated commands connected after %s", async (failure) => {
+		if (failure === "HTTP refusal") sqlFetch.mockResolvedValue(new Response("private response body", { status: 403 }));
+		if (failure === "empty token") session.authenticatedToken = "";
+		const captured = collect();
+		const exit = await runCli(["--format", "jsonl", "--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"'], captured.io);
+		expect(exit).toBe(0);
+		expect(enqueueAndWaitManifestApply).toHaveBeenCalled();
+		expect(warnings).toHaveBeenCalledTimes(1);
+		expect(warnings.mock.calls[0]?.[0]).toContain("publisher inspection unavailable:");
+		expect(session.disconnect).toHaveBeenCalledOnce();
+		expect(captured.out.join("\n")).not.toContain("untrusted transport details");
+	});
+
+	it.each([["get", "entities"], ["describe", "entities", "test/item"]])("reports unavailable inspection at instance use: %s", async (...args) => {
+		const captured = collect();
+		expect(await runCli(["--format", "jsonl", ...args], captured.io)).toBe(2);
+		expect(captured.out.join("\n")).toContain("reader_unavailable");
+		expect(captured.out.join("\n")).toContain("publisher inspection table raw_manifest_authored_entity: publisher SQL transport failed");
+		expect(warnings).toHaveBeenCalledTimes(1);
+	});
+
+	it("reports unavailable identity inspection when explaining a realised binding", async () => {
+		const captured = collect();
+		await runCli(["--format", "jsonl", "explain", "binding", "test/binding", "--target", "live"], captured.io);
+		expect(captured.out.join("\n")).toContain("publisher inspection unavailable:");
+		expect(warnings).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not attempt private SQL or warn for a vocabulary-only publisher command", async () => {
+		const captured = collect();
+		expect(await runCli(["--format", "jsonl", "explain", "role", "dm", "--target", "live"], captured.io)).toBe(0);
+		expect(sqlFetch).not.toHaveBeenCalled();
+		expect(warnings).not.toHaveBeenCalled();
+		expect(subscribeLiveManifestApplyWait).not.toHaveBeenCalled();
+		expect(session.disconnect).toHaveBeenCalledOnce();
+	});
+});

@@ -31,8 +31,6 @@ export interface LiveMovementReader {
 
 export interface MoveCall {
 	actor_id: string;
-	from_node: string;
-	to_node: string;
 	edge_id: string;
 }
 
@@ -84,8 +82,6 @@ export function validateMove(
 	}
 	return {
 		actor_id: actor.body_entity_id,
-		from_node: from,
-		to_node: to,
 		edge_id: edgeId,
 	};
 }

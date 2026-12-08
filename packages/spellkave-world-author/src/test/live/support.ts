@@ -4,7 +4,7 @@
  * Shared helpers for the world-author live tests (`pnpm test:live`). The package seeds ONE
  * database once (`seed.ts`); every test builds its own prefixed scene on it.
  */
-import { connect, type SpellkaveSession, snapshotDb } from "@spellkave/sdk";
+import { connect, createPublisherSqlReader, type SpellkaveSession } from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import {
 	applyManifestDelta,
@@ -15,7 +15,7 @@ import {
 	serializeApplyPerDb,
 	type TestWorld,
 } from "@spellkave/test-lab";
-import { createOwnerInstanceRead, type OwnerSnapshot } from "../../owner-instance-read";
+import { createOwnerInstanceRead, readPublisherSnapshot } from "../../owner-instance-read";
 
 export const localNode = process.env.SPELLKAVE_LOCAL_NODE === "1";
 
@@ -31,7 +31,7 @@ export function liveWorldRef(): SceneWorldRef {
 
 const quiet = { onError: () => {}, onDisconnect: () => {}, onUpdate: () => {} };
 
-/** Open an owner-table session (publisher with `token`, anonymous with `null`). */
+/** Open a caller-view session (publisher with `token`, anonymous with `null`). */
 export async function openOwnerSession(token: string | null): Promise<SpellkaveSession> {
 	const w = liveWorldRef();
 	const session = await connect(
@@ -40,13 +40,11 @@ export async function openOwnerSession(token: string | null): Promise<SpellkaveS
 			db: w.db,
 			token,
 			connectedActorId: "world-author-live-owner-read",
-			ownerTables: true,
 		},
 		quiet,
 	);
 	try {
 		await session.ready;
-		await session.ownerRowsReady;
 	} catch (error) {
 		session.disconnect();
 		throw error;
@@ -54,13 +52,23 @@ export async function openOwnerSession(token: string | null): Promise<SpellkaveS
 	return session;
 }
 
-/** The `spellkave_get` / `spellkave_describe` port over one session's owner cache. */
+/** Refresh the detached publisher HTTP SQL snapshot for each read. */
 export function ownerReader(session: SpellkaveSession) {
-	return createOwnerInstanceRead({
-		snapshot: () => snapshotDb(session) as OwnerSnapshot,
-		worldTick: () => session.currentWorldTick(),
-		readsAsPublisher: session.readsAsPublisher,
-	});
+	const read = async () => {
+		const w = liveWorldRef();
+		const snapshot = session.readsAsPublisher
+			? await readPublisherSnapshot(createPublisherSqlReader({ ...w, token: session.authenticatedToken ?? "" }))
+			: {};
+		return createOwnerInstanceRead({
+			snapshot: () => snapshot,
+			worldTick: () => session.currentWorldTick(),
+			readsAsPublisher: session.readsAsPublisher,
+		});
+	};
+	return {
+		get: async (input: Parameters<ReturnType<typeof createOwnerInstanceRead>["get"]>[0]) => (await read()).get(input),
+		describe: async (input: Parameters<ReturnType<typeof createOwnerInstanceRead>["describe"]>[0]) => (await read()).describe(input),
+	};
 }
 
 export const asWorld = (session: SpellkaveSession): TestWorld =>
