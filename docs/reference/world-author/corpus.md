@@ -160,7 +160,7 @@ const DOC_LINK_LIMIT = 16;
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:bdf966cce56ee66f72bd22fe6b7ffb0965bcc9dab863e3330f3c002f01092523";
+const authoringCorpusRevision = "sha256:d89ecba6ca557f29f17ee80f8600a7f0ae43baf49a2ddac39ccb3a08f704961b";
 ```
 
 <a id="export-authoringdocmetadata"></a>

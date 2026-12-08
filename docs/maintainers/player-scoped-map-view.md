@@ -239,7 +239,7 @@ surface, the picture underneath it is not (yet). Three pieces:
   (live-confirmed under the 1024 KB gate — see the kavemouth story's own
   `fixtures/kavemouth/story/level-1/maps/*.jpg` for the committed sizes).
   ffmpeg is fine here — this render only ever runs during a LIVE local
-  recording (`live-preseeded` tier, `SPELLKAVE_LOCAL_NODE=1`-gated), never on
+  recording outside sk-sdk, never on
   a CI runner (the SAME sk-dms.42 finding `generate.ts`'s own
   `SRD_CC_AUTHOR_CHECK_TEXT_ONLY` env-var skip documents; the session's
   OWN unit tests that exercise this path skip themselves via `it.skipIf` on

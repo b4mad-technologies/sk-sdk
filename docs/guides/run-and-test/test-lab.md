@@ -8,6 +8,9 @@ and the helpers in `patterns.ts` to record before-and-after state.
 import { connectTestWorld, scene, syncConnection } from "@spellkave/test-lab";
 ```
 
+sk-sdk tests run without a Spellkave server and without recorded fixtures.
+End-to-end tests run outside sk-sdk.
+
 Run the offline tests with `pnpm --filter @spellkave/test-lab test`. They
 use injected transports and file fixtures. The test-lab package depends on
 the SDK and the world bindings.

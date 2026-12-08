@@ -59,7 +59,7 @@ Host maps `20` → `srd/magic_item/longsword-plus-1` via `LOOT_CODE_CATALOG`.
 
 - Offline: `packages/spellkave-srd-cc/src/test/offline/magic-items-coverage.test.ts`
   (loot table fixture + catalog resolution).
-- Live (gated, `SPELLKAVE_LOCAL_NODE=1`):
+- Historical live coverage (end-to-end tests run outside sk-sdk):
   `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/q4-fanatic-loot.test.ts`
   seeds the loot entity directly and reads it back; it does not kill the
   fanatic or draw from the table. No test covers the draw-and-place step

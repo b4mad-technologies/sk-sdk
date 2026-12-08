@@ -160,8 +160,7 @@ The templates share action and niche with mutually exclusive predicates, so
   (potion-of-healing consume unit).
 - Live: `q4-fanatic-loot.test.ts` (one `srd/consume` row disclosed, the held
   potion as its target, HP rises, the last dose is deleted) and
-  `potions-and-recharge.test.ts` (condition applied), both when
-  `SPELLKAVE_LOCAL_NODE=1`.
+  `potions-and-recharge.test.ts` (condition applied), as historical coverage. End-to-end tests run outside sk-sdk.
 
 ## Related
 

@@ -663,9 +663,8 @@ of the decisions actually used (`root_takeover`, `world_added_rows`,
    publisher. Extra live rows are listed as `world_added_rows: { taken,
    left_behind }` under the pruned entity (`taken` go with the closure;
    `left_behind` are conditions and occupants the closure does not delete).
-   The live row "lists a world-applied condition as left behind and leaves
-   the residue" in `src/__tests__/applyset-prune.live.test.ts` proves the
-   condition listing and its persistence after the entity is gone. A publisher entity prune when those
+   Condition listing and persistence after entity removal require
+   end-to-end verification outside sk-sdk. A publisher entity prune when those
    rows cannot be read is refused unless `--force` (proof:
    `packages/spellkave-tool-authoring/src/__tests__/applyset-tools.test.ts`,
    "refuses cannot look when worldRows is missing" and "when authoredEntityId
@@ -1034,7 +1033,7 @@ repository root.
 
 | Script | What it checks | Needs |
 |---|---|---|
-| `test` | the unit tests in `src/__tests__/`; the `*.live.test.ts` files among them skip without a node | nothing |
+| `test` | the offline unit tests in `src/__tests__/`; end-to-end tests run outside sk-sdk | nothing |
 | `typecheck` | `tsc --noEmit` over `src/`, tests included | nothing |
 | `test:portable` | a packed `sk` outside this checkout (see "Portable candidate and evidence") | a packed archive from `pack:portable` |
 

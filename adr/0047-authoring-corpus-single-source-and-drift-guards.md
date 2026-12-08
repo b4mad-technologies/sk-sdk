@@ -1,5 +1,8 @@
 # ADR: Authoring corpus — single source per edge, drift guarded mechanically
 
+> Current sk-sdk policy: tests run without a Spellkave server or recorded fixtures.
+> End-to-end tests run outside sk-sdk. Live-suite commands below are historical.
+
 **Status:** Active
 **Date:** 2026-06-14
 **Author:** Marcel Hild

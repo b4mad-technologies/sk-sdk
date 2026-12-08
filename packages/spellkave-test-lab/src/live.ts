@@ -2003,7 +2003,7 @@ export interface ApplyManifestOptions {
 	tolerateAlreadyApplied?: boolean;
 	/// Folded into the thrown error message if the drain does not seal in
 	/// time, so a timeout across many sequential live-self-seeding test files
-	/// (`test:live-self-seeding` runs one node per suite) names which call hung.
+	/// names which external scenario call hung.
 	label?: string;
 }
 

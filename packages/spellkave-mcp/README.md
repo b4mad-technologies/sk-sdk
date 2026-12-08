@@ -20,6 +20,10 @@ HTTP answers: `401` with a `WWW-Authenticate` challenge for a missing or untrust
 
 How it answers and fails, with real records, is in [the guide](docs/guide.md#how-it-answers).
 
+## Test scope
+
+sk-sdk tests run without a Spellkave server and without recorded fixtures. End-to-end tests, including the AUTH-45, AUTH-50 and AUTH-56 caller journeys, run outside sk-sdk.
+
 ## Gateway identity
 
 The `@spellkave/player-mcp/identity` entry owns gateway identity, authentication, rate limiting, and the world catalog.
@@ -147,7 +151,6 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | rejects opaque API-key shaped secrets | [`api-key-auth.test.ts`](src/__tests__/api-key-auth.test.ts) | K1: pure token-shape classifier |
 | all 6 tests in the file | [`api-key-auth.test.ts`](src/__tests__/api-key-auth.test.ts) | K2: injected WorkOS fetch (4xx, 5xx, network error, cache) |
 | all 2 tests in the file | [`attached-gateway.test.ts`](src/__tests__/attached-gateway.test.ts) | K2: option seam of createAttachedPlayerMcpGateway with injected attach, env and fetch |
-| all 12 tests in the file | [`authority-tools.live.test.ts`](src/__tests__/authority-tools.live.test.ts) | K2: live caller-authenticated journeys against a staged world; the offline behaviour suite has no world |
 | all 1 tests in the file | [`correlation-integration.test.ts`](src/__tests__/correlation-integration.test.ts) | K2: injected session and reducer evidence |
 | all 24 tests in the file | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K2: injected daemon frames, timeouts and socket loss |
 | normalizeMapsBaseUrl strips trailing slashes and treats blank as unset | [`daemon-handler.test.ts`](src/__tests__/daemon-handler.test.ts) | K1: pure URL normalizer |
@@ -168,12 +171,11 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | rejects hostile origins, wrong content types, and oversized bodies | [`http.test.ts`](src/__tests__/http.test.ts) | K2: the MCP service's own guards with an injected 64-byte limit; in the hosted binary the gateway's 1 MiB check answers first (behaviour/browser.feature) |
 | accepts an SDK authoring example and refuses cap+1 before dispatch | [`http.test.ts`](src/__tests__/http.test.ts) | K1: GHSA-46jr-4wx8-v453 must be bounded before SDK schema validation. |
 | preserves the 1 MiB, 128-fragment source inside the 8 MiB HTTP envelope | [`http.test.ts`](src/__tests__/http.test.ts) | K2: max-size portable source through both real SDK HTTP body readers. |
-| all 10 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node |
+| all 9 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles |
 | all 13 tests in the file | [`must-gather.test.ts`](src/__tests__/must-gather.test.ts) | K1: bundle builders and redaction rule space over pure functions |
 | all 11 tests in the file | [`observability.test.ts`](src/__tests__/observability.test.ts) | K2: OTLP and run-event projection into injected sinks |
 | all 2 tests in the file | [`osm-api.test.ts`](src/__tests__/osm-api.test.ts) | K2: OSM API handler over a static world cache; the offline gateway has no world export |
 | all 3 tests in the file | [`overpass.test.ts`](src/__tests__/overpass.test.ts) | K1: Overpass QL parser table and golden |
-| all 1 tests in the file | [`parameterized-scenes.live.test.ts`](src/__tests__/parameterized-scenes.live.test.ts) | K2: live caller-authenticated journeys against a staged world; the offline behaviour suite has no world |
 | all 3 tests in the file | [`production-imports.test.ts`](src/__tests__/production-imports.test.ts) | K4: import-graph drift gate |
 | surfaces a verified roles claim on extra.roles (sk-jay0.5.14.10) | [`resource-server.test.ts`](src/__tests__/resource-server.test.ts) | K5: pins the roles claim of gateway-identity's verifier that the Account API's operator check reads; no MCP route reads roles |
 | omits extra.roles when the claim is absent (member with no org membership) | [`resource-server.test.ts`](src/__tests__/resource-server.test.ts) | K5: pins the roles claim of gateway-identity's verifier that the Account API's operator check reads; no MCP route reads roles |

@@ -15,14 +15,6 @@
 			"types": "./src/environment-ownership-fixture.ts",
 			"default": "./src/environment-ownership-fixture.ts"
 		},
-		"./seal-break-evidence": {
-			"types": "./src/seal-break-evidence.ts",
-			"default": "./src/seal-break-evidence.ts"
-		},
-		"./seal-break-fixture": {
-			"types": "./src/seal-break-fixture.ts",
-			"default": "./src/seal-break-fixture.ts"
-		},
 		"./lanes": {
 			"types": "./src/lanes.ts",
 			"default": "./src/lanes.ts"

@@ -74,7 +74,7 @@ await port.subscribeReaders([
 `resolvePresentPartyEntityIds`;
 `packages/spellkave-adventure-kavemouth/npcs/catalog.ts` supplies the
 resolver. Live proof:
-`just srd-cc-live src/test/live-self-seeding/mechanics/q4-quest-xp.test.ts` —
+Historical scenario `q4-quest-xp.test.ts` (end-to-end tests run outside sk-sdk) —
 `Aldwin granted 200 quest XP for Q4 to 2,143,15`, `xpAfter={hero:200,
 rogue:200, hesper:200}`. Before the table was subscribed the same wiring
 granted `to 2` alone (bead `sk-awlo.15`, PR #2792 measurement).

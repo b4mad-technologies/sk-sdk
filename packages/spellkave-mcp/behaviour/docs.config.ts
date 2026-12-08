@@ -83,6 +83,12 @@ export default defineDocs({
 	design: ["src/runtime.ts", "src/gateway.ts", "src/http.ts", "src/tools.ts"],
 	readmeSections: () => [
 		{
+			title: "Test scope",
+			lines: [
+				"sk-sdk tests run without a Spellkave server and without recorded fixtures. End-to-end tests, including the AUTH-45, AUTH-50 and AUTH-56 caller journeys, run outside sk-sdk.",
+			],
+		},
+		{
 			title: "Gateway identity",
 			lines: [
 				"The `@spellkave/player-mcp/identity` entry owns gateway identity, authentication, rate limiting, and the world catalog.",
