@@ -1,4 +1,4 @@
-import type { FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 import type { SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
@@ -15,20 +15,24 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 // wrapped tool instance (and its one persistent closure state) across a
 // active -> closed transition, mirroring the real world's own subscription
 // update between two tool calls.
-type TableRows = Record<string, Array<Record<string, unknown>>>;
+type TableRows = RowFixtureTables;
 
 function makeMutableDb(initial: TableRows): { db: SnapshotDb; set: (next: TableRows) => void } {
-	let parts = initial;
-	const db = new Proxy({} as SnapshotDb, {
+	const coverage = [{ status: "complete", projectionVersion: 1 }];
+	let current = snapshotDbFromRows({ ...initial, entity_tag_coverage: coverage });
+	// Keep the proxy target empty and its missing-table handles, as in the original harness.
+	const target: SnapshotDb = {};
+	const db = new Proxy(target, {
 		get(_target, prop: string) {
-			const rows =
-				prop === "entity_tag_coverage"
-					? [{ status: "complete", projectionVersion: 1 }]
-					: parts[prop];
-			return rows ? { iter: () => rows.values() } : { iter: () => [].values() };
+			return current[prop] ?? { iter: () => [] };
 		},
 	});
-	return { db, set: (next) => (parts = next) };
+	return {
+		db,
+		set: (next) => {
+			current = snapshotDbFromRows({ ...next, entity_tag_coverage: coverage });
+		},
+	};
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {

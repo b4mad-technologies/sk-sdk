@@ -1,10 +1,11 @@
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
 // #1921: integration-level proof that the observation register is wired
 // through the live act-tool dispatch path (not just the pure `observation.ts`
 // helpers, covered separately in observation.test.ts) — including the
 // authorization boundary: a resource change on a CO-LOCATED but different
 // entity must never leak into the acting actor's observation.
 
-import { asEntityRef, type SnapshotDb, snapshotDbFromFixture } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 
@@ -12,15 +13,12 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 
 const ACTOR_ID = asEntityRef("1");
 
-function makeDb(parts: Record<string, Array<Record<string, unknown>>>): SnapshotDb {
-	const out: SnapshotDb = {
-		entity_tag: { iter: () => [] },
-		entity_tag_coverage: { iter: () => [{ status: "complete", projectionVersion: 1 }] },
-	};
-	for (const [accessor, rows] of Object.entries(parts)) {
-		out[accessor] = { iter: () => rows.values() };
-	}
-	return out;
+function makeDb(parts: RowFixtureTables): SnapshotDb {
+	return snapshotDbFromRows({
+		entity_tag: [],
+		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		...parts,
+	});
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
@@ -54,7 +52,7 @@ const DIRECT_MANIPULATION_ROWS = {
 	// directly_controlled_actor_spatial_location, distinct from the
 	// perceiver-scoped visible_affordance rows below.
 	directly_controlled_actor_spatial_location: [{ entityId: 1n }],
-};
+} satisfies RowFixtureTables;
 
 describe("#1921 observation register — live act-tool dispatch", () => {
 	it("spellkave_manipulate reports the acting actor's own resource delta", async () => {
@@ -62,16 +60,16 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 		// reads — the mock manipulate callback mutates it in place, the same way
 		// a live node's subscription cache updates once the reducer's write is
 		// observed.
-		const heroHp = {
+		const heroHp: FixtureRow<"owned_object_state"> = {
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/hp",
-			value: 7,
+			value: { tag: "Int", value: 7n },
 			sourceTemplateId: "",
-			setAtTick: 0,
-			expiresAtTick: 0,
+			setAtTick: 0n,
+			expiresAtTick: 0n,
 			bundleId: "core",
-			rowId: 1n,
+			key: "1",
 		};
 		const db = makeDb({
 			...DIRECT_MANIPULATION_ROWS,
@@ -86,7 +84,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				actorId: "1",
 				actorClient: {
 					manipulate: async <T>(target: string, action: string, _args: string) => {
-						heroHp.value = 3; // the "reducer" wrote a new HP value
+						heroHp.value = { tag: "Int", value: 3n }; // the "reducer" wrote a new HP value
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -207,7 +205,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			...DIRECT_MANIPULATION_ROWS,
 			entity: [{ entityId: 10n, name: "Crypt Warden" }],
 			manipulation_context: [
-				{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true, nicheIds: [] },
+				{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 			],
 			action_definition: [
 				{
@@ -297,7 +295,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 			...DIRECT_MANIPULATION_ROWS,
 			entity: [{ entityId: 10n, name: "Crypt Warden" }],
 			manipulation_context: [
-				{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true, nicheIds: [] },
+				{ perceiverEntityId: 1n, schemaVersion: 1, revision: 1n, ready: true },
 			],
 			action_definition: [
 				{
@@ -386,27 +384,27 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 		// same call, but the acting actor is entity 1 — only entity 1's owned
 		// state may back an observation (ADR-0040 perception/range for a third
 		// party's state is explicitly out of scope for #1921).
-		const heroHp = {
+		const heroHp: FixtureRow<"owned_object_state"> = {
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/hp",
-			value: 7,
+			value: { tag: "Int", value: 7n },
 			sourceTemplateId: "",
-			setAtTick: 0,
-			expiresAtTick: 0,
+			setAtTick: 0n,
+			expiresAtTick: 0n,
 			bundleId: "core",
-			rowId: 1n,
+			key: "1",
 		};
-		const otherEntityCounter = {
+		const otherEntityCounter: FixtureRow<"owned_object_state"> = {
 			targetKind: "entity",
 			targetId: "99",
 			stateId: "phandelver/escort_stage",
-			value: 1,
+			value: { tag: "Int", value: 1n },
 			sourceTemplateId: "",
-			setAtTick: 0,
-			expiresAtTick: 0,
+			setAtTick: 0n,
+			expiresAtTick: 0n,
 			bundleId: "phandelver",
-			rowId: 2n,
+			key: "2",
 		};
 		const db = makeDb({
 			...DIRECT_MANIPULATION_ROWS,
@@ -428,7 +426,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 					manipulate: async <T>(target: string, action: string, _args: string) => {
 						// Only the CO-LOCATED OTHER entity's state changes; the acting
 						// actor's own hero HP is untouched.
-						otherEntityCounter.value = 2;
+						otherEntityCounter.value = { tag: "Int", value: 2n };
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -454,16 +452,16 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 	});
 
 	it("spellkave_manipulate prefers the authored outcome_template narrative (#1968 B-9) over the resource-delta fallback", async () => {
-		const heroHp = {
+		const heroHp: FixtureRow<"owned_object_state"> = {
 			targetKind: "entity",
 			targetId: "1",
 			stateId: "srd/hp",
-			value: 7,
+			value: { tag: "Int", value: 7n },
 			sourceTemplateId: "",
-			setAtTick: 0,
-			expiresAtTick: 0,
+			setAtTick: 0n,
+			expiresAtTick: 0n,
 			bundleId: "core",
-			rowId: 1n,
+			key: "1",
 		};
 		const db = makeDb({
 			...DIRECT_MANIPULATION_ROWS,
@@ -489,7 +487,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 				actorId: "1",
 				actorClient: {
 					manipulate: async <T>(target: string, action: string, _args: string) => {
-						heroHp.value = 3; // a resource DID also change this dispatch
+						heroHp.value = { tag: "Int", value: 3n }; // a resource DID also change this dispatch
 						return {
 							status: "success" as const,
 							actor_id: ACTOR_ID,
@@ -599,7 +597,7 @@ describe("#1921 observation register — live act-tool dispatch", () => {
 		// shared canonical affordance dispatcher" fixture shape: a scene exit
 		// only survives spellkave_scene's filter once it has a backing
 		// materialised movement affordance, not just raw place_edge geometry.
-		const db = snapshotDbFromFixture({
+		const db = snapshotDbFromRows({
 			entity_tag: [],
 			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 			world_time: [{ tick: 1n }],
