@@ -6,7 +6,7 @@
  * so it needs no srd bundle; the shared package DB carries `core` plus every scene any live test
  * of this package built. The test builds its OWN scene first and asserts that scene closes too.
  */
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import {
 	connectTestWorld,
 	operatorScopeManifest,

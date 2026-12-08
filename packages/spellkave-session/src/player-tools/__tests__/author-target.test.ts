@@ -9,7 +9,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import { createAuthorFacingBoundTools, resolveAuthorTarget } from "@spellkave/tool-authoring";
 import {
 	createLocalAuthorTarget,

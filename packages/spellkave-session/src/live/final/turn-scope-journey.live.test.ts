@@ -19,7 +19,7 @@
  */
 import { createActorClient, READER_SCOPED_TABLES, readActorSnapshot } from "@spellkave/sdk";
 import { readTurnState } from "@spellkave/sdk/readers";
-import type { SnapshotDb } from "@spellkave/sdk/replay";
+import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import {
 	advanceSessionTurn,
 	newScenePrefix,

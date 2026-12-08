@@ -13,14 +13,12 @@ import {
 	buildSubscribeSet,
 	CACHE_APPLIED_MARKER,
 	CONNECTION_BASELINE,
-	captureSnapshotFrame,
 	defaultReaderManifest,
 	getRegisteredReaderTables,
 	installRefreshHooks,
 	READER_SCOPED_TABLES,
 	registerReaderManifest,
 	SUBSCRIBED_TABLES,
-	snapshotDbFromCaptureFrame,
 	snapshotDbFromFixture,
 	snapshotFromDb,
 } from "../connection";
@@ -35,7 +33,6 @@ const _scopedEntry: TableName = "manipulation_context";
 import { resolveActor } from "../core/actor";
 import { asEntityId } from "../core/ids";
 import { listAdjacentMoves, validateMove } from "../core/movement";
-import { readRecentEvents } from "../core/readers/world_events";
 import { readManipulationContextRequiredTables } from "../readers";
 
 interface FakeRow {
@@ -241,52 +238,6 @@ describe("snapshotFromDb live-binding adapter", () => {
 			{ entity_id: "1", node_id: undefined },
 			{ entity_id: "2", node_id: undefined },
 		]);
-	});
-});
-
-describe("snapshot capture frames", () => {
-	it("captures selected binding-backed tables into a replayable checkpoint", () => {
-		const db = snapshotDbFromRows({
-			entity_tag: [],
-			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-
-			world_event: [
-				{ id: 1n, tick: 1n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "World tick 1" },
-				{ id: 2n, tick: 2n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "Player looked" },
-			],
-			place_node: [{ nodeId: "ignored" }],
-		});
-
-		const frame = captureSnapshotFrame(db, { tick: 2, tables: ["world_event"] });
-
-		expect(frame).toEqual({
-			kind: "spellkave.snapshot_frame",
-			version: 1,
-			tick: 2,
-			tables: {
-				world_event: [
-					{ id: 1, tick: 1, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "World tick 1" },
-					{ id: 2, tick: 2, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } }, summary: "Player looked" },
-				],
-			},
-		});
-		expect(readRecentEvents(snapshotDbFromCaptureFrame(frame), 5)).toEqual([
-			{ id: "2", tick: 2, kind: "Layer2", summary: "Player looked" },
-			{ id: "1", tick: 1, kind: "Layer2", summary: "World tick 1" },
-		]);
-	});
-
-	it("keeps oversized bigint ids JSON-representable without losing precision", () => {
-		const large = 9_007_199_254_740_993n;
-		const db = snapshotDbFromRows({
-			entity_tag: [],
-			entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
-			world_event: [{ id: large, tick: 1n, kind: { tag: "Layer2", value: { tag: "ApplyConsequence" } } }],
-		});
-
-		const frame = captureSnapshotFrame(db, { tick: 1, tables: ["world_event"] });
-
-		expect(frame.tables.world_event?.[0]?.id).toBe(large.toString());
 	});
 });
 

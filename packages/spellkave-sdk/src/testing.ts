@@ -1,6 +1,6 @@
 import { SenderError } from "spacetimedb";
 import type { BindingRows } from "./binding_rows";
-import { snapshotDbFromFixture, type SnapshotDb } from "./replay";
+import { snapshotDbFromFixture, type SnapshotDb } from "./snapshot";
 
 /** A partial binding row: omitted fields stay absent; supplied fields keep their schema types. */
 export type FixtureRow<K extends keyof BindingRows> = Partial<BindingRows[K]>;

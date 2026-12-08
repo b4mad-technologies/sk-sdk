@@ -4,7 +4,7 @@ import { refusalError } from "../testing";
 import { DisconnectedError, InternalError, UnknownCallResultError } from "spacetimedb";
 import { afterEach, expect, it, vi } from "vitest";
 import { observeReducerAttempt } from "../provenance";
-import type { SnapshotDb } from "../replay";
+import type { SnapshotDb } from "../snapshot";
 
 function cache() {
 	const listeners = {
