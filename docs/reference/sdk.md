@@ -15,4 +15,6 @@
 - [`@spellkave/sdk/node`](sdk/node.md)
 - [`@spellkave/sdk/world-events`](sdk/world-events.md)
 - [`@spellkave/sdk/place-frame`](sdk/place-frame.md)
+- [`@spellkave/sdk/place-frame-geo`](sdk/place-frame-geo.md)
 - [`@spellkave/sdk/environment-state`](sdk/environment-state.md)
+- [`@spellkave/sdk/testing`](sdk/testing.md)

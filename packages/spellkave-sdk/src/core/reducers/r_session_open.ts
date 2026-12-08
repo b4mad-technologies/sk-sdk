@@ -24,6 +24,8 @@ export interface SessionOpenResult {
 	sessionId?: bigint;
 	reason?: string;
 	host_code?: string;
+	refusal_code?: string;
+	retryable?: boolean;
 	lagWarning: boolean;
 	observedAtTick: bigint;
 }
@@ -66,6 +68,8 @@ export async function rSessionOpenWrapper(
 	if (result.status === "rejected") {
 		return {
 			status: "rejected",
+			...(result.refusal_code === undefined ? {} : { refusal_code: result.refusal_code }),
+			...(result.retryable === undefined ? {} : { retryable: result.retryable }),
 			...(result.host_code === undefined ? {} : { host_code: result.host_code }),
 			sessionDefId,
 			reason: result.reason ?? `r_session_open rejected by server`,

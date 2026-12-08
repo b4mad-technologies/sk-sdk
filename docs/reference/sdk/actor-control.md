@@ -486,6 +486,8 @@ interface ActorReleaseClaimResult {
     target_id: string;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -591,6 +593,7 @@ interface ActorWakeUpResult {
     reason?: string;
     host_code?: string;
     refusal_code?: string;
+    retryable?: boolean;
 }
 ```
 
@@ -694,6 +697,8 @@ interface InscribeTraceResult {
     trace_id?: bigint;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -823,6 +828,8 @@ interface SessionCloseResult {
     session?: SessionCloseSnapshot;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -842,6 +849,8 @@ interface SessionMoveResult {
     session: SessionMoveSnapshot | null;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }
@@ -861,6 +870,8 @@ interface SessionOpenResult {
     sessionId?: bigint;
     reason?: string;
     host_code?: string;
+    refusal_code?: string;
+    retryable?: boolean;
     lagWarning: boolean;
     observedAtTick: bigint;
 }

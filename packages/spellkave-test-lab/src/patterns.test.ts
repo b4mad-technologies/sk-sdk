@@ -1,4 +1,5 @@
-import { InternalError, SenderError } from "spacetimedb";
+import { refusalError } from "@spellkave/sdk/testing";
+import { InternalError } from "spacetimedb";
 import { describe, expect, it, vi } from "vitest";
 import type { TestWorld } from "./live";
 import { diffSnapshots, isServerRefusal, probe, recordedDraw } from "./patterns";
@@ -92,18 +93,18 @@ describe("probe verdicts", () => {
 	}
 
 	it("turns a server refusal into an ok:false verdict", async () => {
-		const refusal = new SenderError("not_your_turn");
+		const refusal = refusalError("SESSION-ERROR-001", { retryable: true });
 		const { verdict, diff } = await probe({
 			scene: fakeScene(),
 			act: () => Promise.reject(refusal),
 		});
-		expect(verdict).toEqual({ ok: false, error: refusal });
+		expect(verdict).toEqual({ ok: false, error: refusal, code: "SESSION-ERROR-001", retryable: true });
 		expect(diff.empty).toBe(true);
 	});
 
 	it("treats a wrapped refusal (an error whose cause is a SenderError) as a refusal", () => {
 		expect(
-			isServerRefusal(new Error("apply failed", { cause: new SenderError("MF-APPLY-013") })),
+			isServerRefusal(new Error("apply failed", { cause: refusalError("MF-APPLY-013", { retryable: true }) })),
 		).toBe(true);
 	});
 
