@@ -42,6 +42,8 @@ interface Operation<P extends TSchema, V, W extends OperationWorldNeed = "none",
     readonly description: string;
     readonly parameters: P;
     readonly world: W;
+    /** Declared machine-readable rejection codes; omitted means no rejections. */
+    readonly rejections?: readonly Code[];
     run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<OperationOutcome<V, Code>>;
 }
 ```
@@ -89,7 +91,6 @@ Resolved connection data, without opening a world or owning its lifetime.
 interface OperationConnection {
     readonly url: string;
     readonly db: string;
-    readonly token: string | undefined;
     readonly profile: string | undefined;
 }
 ```
@@ -300,8 +301,10 @@ class ToolCapabilityUnavailableError extends Error {
 
 [Source](../../../packages/spellkave-tool-contracts/src/operation.ts)
 
-Infer parameters and validate arguments, cancellation and the declared world capability.
+Infer parameters/rejections; validate arguments, cancellation, world grants and returned codes.
 
 ```ts
-function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, Code extends string = never>(operation: Operation<P, V, W, Client, NoInfer<Code>>): Operation<P, V, W, Client, Code>;
+function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, const Code extends string = never>(operation: Omit<Operation<P, V, W, Client, NoInfer<Code>>, "rejections"> & {
+    readonly rejections?: readonly Code[];
+}): Operation<P, V, W, Client, Code>;
 ```

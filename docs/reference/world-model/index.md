@@ -19,6 +19,7 @@ Entry point: `packages/spellkave-world-model/src/index.ts`
 - [`FrameGraph`](#export-framegraph)
 - [`FrameNode`](#export-framenode)
 - [`GeographicDisplacement`](#export-geographicdisplacement)
+- [`HOST_CODES`](#export-host_codes)
 - [`HostCode`](#export-hostcode)
 - [`MapPosition`](#export-mapposition)
 - [`PlaceFrames`](#export-placeframes)
@@ -290,6 +291,18 @@ type GeographicDisplacement = (from: MapPosition, to: MapPosition) => {
     east: number;
     north: number;
 } | null;
+```
+
+<a id="export-host_codes"></a>
+
+### `HOST_CODES`
+
+[Source](../../../packages/spellkave-world-model/src/act-result.ts)
+
+Canonical local diagnostic values, shared with roster adapters.
+
+```ts
+const HOST_CODES: Readonly<Record<HostCode, true>>;
 ```
 
 <a id="export-hostcode"></a>

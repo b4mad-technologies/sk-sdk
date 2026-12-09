@@ -26,6 +26,6 @@ it("adapts author docs against a local target", async () => {
 	});
 	// The same body also runs against a host-supplied per-call target, without connecting.
 	expect(await live.run({}, { ...context, world: {
-		kind: "per-call", connection: { url: "offline", db: "fixture", token: undefined, profile: undefined }, client: {},
+		kind: "per-call", connection: { url: "offline", db: "fixture", profile: undefined }, client: {},
 	} })).toEqual(result);
 });

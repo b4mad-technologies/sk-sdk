@@ -39,7 +39,6 @@ export interface OperationHost {
 export interface OperationConnection {
 	readonly url: string;
 	readonly db: string;
-	readonly token: string | undefined;
 	readonly profile: string | undefined;
 }
 
@@ -83,14 +82,17 @@ export interface Operation<P extends TSchema, V, W extends OperationWorldNeed = 
 	readonly description: string;
 	readonly parameters: P;
 	readonly world: W;
+	/** Declared machine-readable rejection codes; omitted means no rejections. */
+	readonly rejections?: readonly Code[];
 	run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<OperationOutcome<V, Code>>;
 }
 
-/** Infer parameters and validate arguments, cancellation and the declared world capability. */
-export function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, Code extends string = never>(
-	operation: Operation<P, V, W, Client, NoInfer<Code>>,
+/** Infer parameters/rejections; validate arguments, cancellation, world grants and returned codes. */
+export function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, const Code extends string = never>(
+	operation: Omit<Operation<P, V, W, Client, NoInfer<Code>>, "rejections"> & { readonly rejections?: readonly Code[] },
 ): Operation<P, V, W, Client, Code> {
-	return { ...operation, async run(params, ctx) {
+	const rejections = operation.rejections === undefined ? undefined : Object.freeze([...operation.rejections]);
+	return { ...operation, ...(rejections === undefined ? {} : { rejections }), async run(params, ctx) {
 		if (ctx.signal.aborted) throw new OperationError("aborted", "Operation aborted.", { cause: ctx.signal.reason });
 		if (operation.world !== "none" && ctx.world?.kind !== operation.world) {
 			throw new ToolCapabilityUnavailableError(operation.name, "world");
@@ -100,8 +102,16 @@ export function defineOperation<P extends TSchema, V, W extends OperationWorldNe
 		}
 		// Project only declared grants; passing a connected host to a file operation cannot leak it.
 		const { host, signal, config, progress } = ctx;
+		const world = ctx.world;
 		const granted = { host, signal, config, ...(progress === undefined ? {} : { progress }),
-			...(operation.world === "none" ? {} : { world: ctx.world }) } as OperationContext<W, Client>;
-		return operation.run(params, granted);
+			...(operation.world === "none" || world === undefined ? {} : { world: {
+				kind: world.kind, client: world.client,
+				connection: { url: world.connection.url, db: world.connection.db, profile: world.connection.profile },
+			} }) } as OperationContext<W, Client>;
+		const outcome = await operation.run(params, granted);
+		if (outcome.kind === "rejected" && !rejections?.includes(outcome.code)) {
+			throw new TypeError(`Operation '${operation.name}' returned undeclared rejection code '${outcome.code}'.`);
+		}
+		return outcome;
 	} };
 }

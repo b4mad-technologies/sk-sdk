@@ -1,5 +1,5 @@
 import type { ToolContract } from "@spellkave/tool-contracts";
-import type { HostCode } from "@spellkave/world-model";
+import { HOST_CODES, type HostCode } from "@spellkave/world-model";
 import type { Static, TSchema } from "typebox";
 import { defineOperation, OperationError, type Operation, type OperationContext, type OperationOutcome, type OperationWorldNeed } from "../operation.ts";
 import { bindTool, type ToolDefinition, type ToolRuntimePorts } from "./runtime.ts";
@@ -37,6 +37,8 @@ export function operationFromTool<TContext, P extends TSchema, R, Caps extends o
 	}
 	const operation = defineOperation<P, V, W, Client, RosterOperationCode>({
 		name: definition.name, description: definition.description, parameters: definition.parameters, world: options.world,
+		// Reuse the canonical value set; server provenance is carried in separate fields.
+		rejections: [...Object.keys(HOST_CODES) as HostCode[], "rejected", "unobserved"],
 		async run(params, ctx) {
 			const ports = options.ports(ctx);
 			// The world declaration lowers to the existing requiredCapabilities gate.

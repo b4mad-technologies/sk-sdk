@@ -7,7 +7,7 @@ import { spellkaveToolDefinitions, type SpellkaveToolContext } from "../tools.ts
 it("adapts the real status and events tools without changing their result envelopes", async () => {
 	const toolContext: SpellkaveToolContext = { db: snapshotDbFromRows({}) };
 	const context: OperationContext<"session"> = {
-		world: { kind: "session", connection: { url: "offline", db: "fixture", token: undefined, profile: undefined }, client: toolContext },
+		world: { kind: "session", connection: { url: "offline", db: "fixture", profile: undefined }, client: toolContext },
 		signal: new AbortController().signal, config: {},
 		host: { cwd: "/memory", env: {}, now: () => 0, readFile: () => null, exists: () => false, writeFile() {}, run: async () => ({ status: 0, stdout: "", stderr: "" }) },
 
@@ -21,6 +21,7 @@ it("adapts the real status and events tools without changing their result envelo
 		world: "session", ports: () => ({ context: toolContext, capabilities: {} }),
 		toolCallId: () => "operation-test", outcome: result => ({ kind: "ok", value: result }),
 	});
+	expect(status.rejections).toEqual(expect.arrayContaining(["not_connected", "rejected", "unobserved"]));
 	const statusResult = await status.run({}, context);
 	const eventsResult = await events.run({}, context);
 	expect(statusResult).toMatchObject({ kind: "ok", value: { details: { status: null } } });

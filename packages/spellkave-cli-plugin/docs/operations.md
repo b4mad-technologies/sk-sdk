@@ -58,14 +58,17 @@ at `sk example hello Ada`. Configuration declarations are metadata in this step;
 the current CLI does not yet apply them.
 
 OperationOutcome discriminates success with a typed value from rejection with a
-closed code and message. Declare an operation's rejection vocabulary explicitly:
+closed code and message. A rejections tuple declares the runtime vocabulary and
+infers its closed code type; an omitted tuple defaults to never. Returned codes
+outside that tuple throw TypeError as a programmer error:
 
 ```ts
 import { Type } from "typebox";
 import { defineOperation } from "@spellkave/tool-contracts/operation";
 const parameters = Type.Object({});
-export const start = defineOperation<typeof parameters, void, "none", unknown, "world_exists">({
+export const start = defineOperation({
   world: "none", name: "start", description: "Start a world", parameters,
+  rejections: ["world_exists"] as const,
   async run() { return { kind: "rejected", code: "world_exists", message: "Already exists" }; },
 });
 ```
@@ -87,13 +90,16 @@ OperationContext supplies host, signal and configuration. Process execution is
 asynchronous and cancellable. Direct callers supply their own AbortSignal;
 the CLI adapter's default signal does not yet receive Ctrl-C. World none grants
 no connection access. Per-call and session operations receive already-open
-host-owned grants; operations never connect themselves. The current CLI adapter
+host-owned grants; metadata includes only url, db and profile, without credentials.
+Operations never connect themselves. The current CLI adapter
 accepts only none; connected CLI open/close lifecycles and process cancellation
 wiring belong to step d.
 
 operationFromTool in `@spellkave/tool-contracts/runtime` wraps existing roster
 bodies. Supply world need, ports, call ID and an explicit RosterOperationOutcome
-projector. That type alone carries player codes and server provenance. The adapter
+projector. That type alone carries player codes and server provenance. Its code
+list reuses the existing HOST_CODES value set plus rejected/unobserved; runtime
+validation checks that list while server provenance fields pass through. The adapter
 lowers world need into bindTool's existing requiredCapabilities gate and preserves
 other capability checks and result coordination. PLAYER tools require session;
 AUTHOR tools use none locally or per-call against a live target. Do not infer

@@ -15,7 +15,7 @@ describe("operation CLI adapter", () => {
 		[{ kind: "ok", value: 42, findings: [{ code: "lint", message: "Check" }] }, false, 0],
 		[{ kind: "ok", value: 42, findings: [{ code: "lint", message: "Check" }] }, true, 3],
 	])("renders results; only rejection is 2 and findings need explicit opt-in", async (outcome, failOnFindings, status) => {
-		const operation = defineOperation<typeof parameters, number, "none", unknown, "world_exists">({ world: "none", name: "probe", description: "Probe", parameters, async run() { return outcome; } });
+		const operation = defineOperation({ rejections: ["world_exists"] as const, world: "none", name: "probe", description: "Probe", parameters, async run() { return outcome; } });
 		expect(await operationVerb(operation, { failOnFindings }).run({}, ctx)).toBe(status);
 		expect(record).toHaveBeenLastCalledWith({ kind: "operation_result", operation: "probe", outcome });
 	});

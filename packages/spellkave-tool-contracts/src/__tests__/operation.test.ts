@@ -47,7 +47,7 @@ describe("operation contract", () => {
 	});
 });
 
-const connection = { url: "offline", db: "fixture", token: undefined, profile: undefined };
+const connection = { url: "offline", db: "fixture", profile: undefined };
 it("grants none without leaking a supplied connection", async () => {
 	const operation = defineOperation({ world: "none", name: "files", description: "Files", parameters: Type.Object({}), async run(_, ctx) {
 		expect("world" in ctx).toBe(false);
@@ -63,12 +63,17 @@ it("grants none without leaking a supplied connection", async () => {
 it.each(["per-call", "session"] as const)("grants only the declared %s lifetime through the capability gate", async world => {
 	const operation = defineOperation({ world, name: "connected", description: "Read world", parameters: Type.Object({}), async run(_, ctx) {
 		expect(ctx.world.kind).toBe(world);
+		expect(ctx.world.connection).toEqual(connection);
+		if (false) {
+			// @ts-expect-error raw credentials are not part of a world grant
+			ctx.world.connection.token;
+		}
 		return { kind: "ok" as const, value: ctx.world.connection.db };
 	} });
 	expect("requiredCapabilities" in operation).toBe(false);
 	const grant = world === "per-call"
-		? { ...context, world: { kind: "per-call" as const, connection, client: {} } }
-		: { ...context, world: { kind: "session" as const, connection, client: {} } };
+		? { ...context, world: { kind: "per-call" as const, connection: { ...connection, token: "do-not-forward" }, client: {} } }
+		: { ...context, world: { kind: "session" as const, connection: { ...connection, token: "do-not-forward" }, client: {} } };
 	expect(await operation.run({}, grant)).toEqual({ kind: "ok", value: "fixture" });
 	await expect(operation.run({}, context as never)).rejects.toMatchObject({ name: "ToolCapabilityUnavailableError", capability: "world" });
 	const wrong = world === "session" ? "per-call" : "session";
@@ -77,18 +82,30 @@ it.each(["per-call", "session"] as const)("grants only the declared %s lifetime 
 
 it("requires an explicitly declared closed rejection vocabulary", async () => {
  const parameters = Type.Object({});
- const operation = defineOperation<typeof parameters, number, "none", unknown, "world_exists">({
+ const operation = defineOperation({ rejections: ["world_exists"] as const,
   world: "none", name: "start", description: "Start a world", parameters,
   async run() { return { kind: "rejected", code: "world_exists", message: "Already exists" }; },
  });
+ expect(operation.rejections).toEqual(["world_exists"]);
  expect(await operation.run({}, context)).toEqual({ kind: "rejected", code: "world_exists", message: "Already exists" });
- const outcome: OperationOutcome<number, "world_exists"> = await operation.run({}, context);
+ const outcome = await operation.run({}, context);
  if (outcome.kind === "rejected") expectTypeOf(outcome.code).toEqualTypeOf<"world_exists">();
  if (false) {
   // @ts-expect-error no rejection vocabulary declared: the default is never
   defineOperation({ world: "none", name: "bad", description: "Bad", parameters, async run() { return { kind: "rejected", code: "invented", message: "no" }; } });
+  // @ts-expect-error returning a different code cannot widen the declared tuple
+  defineOperation({ world: "none", name: "bad", description: "Bad", parameters, rejections: ["world_exists"] as const, async run() { return { kind: "rejected", code: "other", message: "no" }; } });
   // @ts-expect-error codes outside the declared union cannot be returned
   const invalid: OperationOutcome<number, "world_exists"> = { kind: "rejected", code: "other", message: "no" };
   void invalid;
  }
+});
+
+it.each([undefined, ["world_exists"] as const])("throws on rejection codes outside the runtime declaration", async rejections => {
+ const operation = defineOperation({
+  world: "none", name: "bad", description: "Bad result", parameters: Type.Object({}),
+  ...(rejections === undefined ? {} : { rejections }),
+  async run() { return { kind: "rejected", code: "undeclared", message: "Bug" } as never; },
+ });
+ await expect(operation.run({}, context)).rejects.toThrow(TypeError);
 });

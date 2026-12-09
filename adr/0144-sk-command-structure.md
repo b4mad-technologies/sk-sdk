@@ -435,12 +435,15 @@ adapt this function. Roster tools add canonical roster metadata; management
 operations never join the roster.
 
 The roster-free `@spellkave/tool-contracts/operation` subpath owns the base
-contract, importing only TypeBox. An operation declares its closed rejection-code
-type; the default is never, so an operation with no declared rejection vocabulary
-cannot return a rejection. Success returns `kind: "ok"` with a value and optional
+contract, importing only TypeBox. An operation declares a rejections tuple as
+runtime data, from which its closed rejection-code type is inferred. Omission
+defaults to never. A returned code outside the declared list throws TypeError
+as a programmer error. Success returns `kind: "ok"` with a value and optional
 advisory findings. Rejection returns `kind: "rejected"` with the declared code
 and a message. The roster adapter alone owns HostCode, rejected/unobserved and
-optional server failure_kind/refusal_code. Management operations can declare
+optional server failure_kind/refusal_code. Its runtime list is derived from the
+existing HOST_CODES value set plus rejected/unobserved, retaining membership
+validation without copying the vocabulary. Management operations can declare
 their own codes without borrowing player vocabulary.
 
 Usage and infrastructure failures are thrown typed errors. Existing argument
@@ -462,7 +465,8 @@ described TypeBox configuration keys; the generic CLI owns no plugin-specific ke
 Operations declare exactly one world need: none (files/processes), per-call
 (a host-owned connection for this call), or session (a held seat and its
 subscriptions). The host supplies the matching typed world grant and owns
-opening/closing it; an operation never connects itself. A none context has
+opening/closing it; an operation never connects itself. Grant metadata includes
+only url, db and profile; credentials remain with the host. A none context has
 no world port, and defineOperation checks that connected grants match the
 requested lifetime. The public Operation has no requiredCapabilities field:
 operationFromTool internally lowers the world declaration into bindTool's existing

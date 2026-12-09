@@ -1,6 +1,7 @@
 export {
 	type ActPlayerResult,
 	type HostCode,
+	HOST_CODES,
 	isHostCode,
 	SHARED_FAILURE_KINDS,
 	UNCONFIRMED_OUTCOME_MESSAGE,
