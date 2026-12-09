@@ -56,6 +56,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`BundleResourceDefinitionRow`](#export-bundleresourcedefinitionrow)
 - [`CACHE_APPLIED_MARKER`](#export-cache_applied_marker)
 - [`CONNECTION_BASELINE`](#export-connection_baseline)
+- [`CONNECT_TOKEN_ENV`](#export-connect_token_env)
 - [`CONTRACT_SHAPE_MISMATCH`](#export-contract_shape_mismatch)
 - [`CURRENT_CONTEXT_DIR`](#export-current_context_dir)
 - [`CliOverrides`](#export-clioverrides)
@@ -192,6 +193,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`ResolvedActor`](#export-resolvedactor)
 - [`ResolvedConnection`](#export-resolvedconnection)
 - [`SHAPE_DETAIL_MAX`](#export-shape_detail_max)
+- [`SPACETIME_CONFIG_PATH_ENV`](#export-spacetime_config_path_env)
 - [`STRICT_TABLES`](#export-strict_tables)
 - [`SUBSCRIBED_TABLES`](#export-subscribed_tables)
 - [`SchemaInventoryError`](#export-schemainventoryerror)
@@ -1414,6 +1416,18 @@ declared requirements.
 
 ```ts
 const CONNECTION_BASELINE: readonly ["config", "world_time", "directly_controlled_actor_spatial_location"];
+```
+
+<a id="export-connect_token_env"></a>
+
+### `CONNECT_TOKEN_ENV`
+
+[Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Explicit host connection-token override environment key.
+
+```ts
+const CONNECT_TOKEN_ENV = "SPELLKAVE_CONNECT_TOKEN";
 ```
 
 <a id="export-contract_shape_mismatch"></a>
@@ -3799,6 +3813,18 @@ Longest `shape_detail` carried; a shifted row can list many columns.
 
 ```ts
 const SHAPE_DETAIL_MAX = 1000;
+```
+
+<a id="export-spacetime_config_path_env"></a>
+
+### `SPACETIME_CONFIG_PATH_ENV`
+
+[Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Environment key selecting a SpacetimeDB client TOML credential file.
+
+```ts
+const SPACETIME_CONFIG_PATH_ENV = "SPACETIME_CONFIG_PATH";
 ```
 
 <a id="export-strict_tables"></a>

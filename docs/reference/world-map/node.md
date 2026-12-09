@@ -12,6 +12,8 @@ Entry point: `packages/spellkave-world-map/src/node/index.ts`
 - [`MapJpegOutputTarget`](#export-mapjpegoutputtarget)
 - [`RasterizeSvgResult`](#export-rasterizesvgresult)
 - [`SpatialToolResultLike`](#export-spatialtoolresultlike)
+- [`TERMINAL_IMAGES_ENV`](#export-terminal_images_env)
+- [`TIMG_BINARY_ENV`](#export-timg_binary_env)
 - [`TimgPixelation`](#export-timgpixelation)
 - [`WriteJpegResult`](#export-writejpegresult)
 - [`attachSpatialGraphImageToToolResult`](#export-attachspatialgraphimagetotoolresult)
@@ -111,6 +113,30 @@ interface SpatialToolResultLike {
     }>;
     details?: unknown;
 }
+```
+
+<a id="export-terminal_images_env"></a>
+
+### `TERMINAL_IMAGES_ENV`
+
+[Source](../../../packages/spellkave-world-map/src/node/timg-backend.ts)
+
+Environment key selecting terminal image presentation.
+
+```ts
+const TERMINAL_IMAGES_ENV = "SPELLKAVE_TERMINAL_IMAGES";
+```
+
+<a id="export-timg_binary_env"></a>
+
+### `TIMG_BINARY_ENV`
+
+[Source](../../../packages/spellkave-world-map/src/node/timg-backend.ts)
+
+Environment key selecting an explicit timg executable.
+
+```ts
+const TIMG_BINARY_ENV = "SPELLKAVE_TIMG";
 ```
 
 <a id="export-timgpixelation"></a>

@@ -21,6 +21,7 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`DEFAULT_IDLE_TIMEOUT_MS`](#export-default_idle_timeout_ms)
 - [`DEFAULT_METRICS_HEARTBEAT_INTERVAL_MS`](#export-default_metrics_heartbeat_interval_ms)
 - [`DEFAULT_RUN_EVENTS_MAX_BYTES`](#export-default_run_events_max_bytes)
+- [`DEFAULT_RUN_EVENTS_MODE`](#export-default_run_events_mode)
 - [`DEFAULT_RUN_EVENTS_ROOT_MAX_BYTES`](#export-default_run_events_root_max_bytes)
 - [`DEFAULT_SESSION_REQUEST_TIMEOUT_MS`](#export-default_session_request_timeout_ms)
 - [`DISCONNECT_PARAMETERS`](#export-disconnect_parameters)
@@ -55,7 +56,9 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`Request`](#export-request)
 - [`Response`](#export-response)
 - [`RunEventsMode`](#export-runeventsmode)
+- [`SESSION_ARTIFACTS_ROOT_ENV`](#export-session_artifacts_root_env)
 - [`SESSION_METRICS_SERVICE_NAME`](#export-session_metrics_service_name)
+- [`SESSION_RUNTIME_DIR_ENV`](#export-session_runtime_dir_env)
 - [`SESSION_RUN_DRIVER`](#export-session_run_driver)
 - [`SendSessionRequestOptions`](#export-sendsessionrequestoptions)
 - [`ServeDaemonOptions`](#export-servedaemonoptions)
@@ -389,6 +392,18 @@ A 32 MiB live file and one rotated generation bound each appender.
 
 ```ts
 const DEFAULT_RUN_EVENTS_MAX_BYTES: number;
+```
+
+<a id="export-default_run_events_mode"></a>
+
+### `DEFAULT_RUN_EVENTS_MODE`
+
+[Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Run-event mode used when its environment switch is unset or empty.
+
+```ts
+const DEFAULT_RUN_EVENTS_MODE: RunEventsMode;
 ```
 
 <a id="export-default_run_events_root_max_bytes"></a>
@@ -942,6 +957,18 @@ Selects disabled, JSONL, OTLP or combined run-event output.
 type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
 ```
 
+<a id="export-session_artifacts_root_env"></a>
+
+### `SESSION_ARTIFACTS_ROOT_ENV`
+
+[Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Environment key selecting the shared campaign run-artifact root.
+
+```ts
+const SESSION_ARTIFACTS_ROOT_ENV = "CAMPAIGN_ARTIFACTS_ROOT";
+```
+
 <a id="export-session_metrics_service_name"></a>
 
 ### `SESSION_METRICS_SERVICE_NAME`
@@ -953,6 +980,18 @@ query can tell this process from the npc-host (same heartbeat series).
 
 ```ts
 const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
+```
+
+<a id="export-session_runtime_dir_env"></a>
+
+### `SESSION_RUNTIME_DIR_ENV`
+
+[Source](../../../packages/spellkave-session/src/node/paths.ts)
+
+Environment key selecting the session socket and log runtime root.
+
+```ts
+const SESSION_RUNTIME_DIR_ENV = "XDG_RUNTIME_DIR";
 ```
 
 <a id="export-session_run_driver"></a>
