@@ -1,4 +1,3 @@
-import { CONNECT_TOKEN_ENV } from "./core/credential.ts";
 import { STRICT_REDUCERS } from "./core/world-contract/strict-reducers.ts";
 // SpacetimeDB connection lifecycle for the pi extension.
 //
@@ -37,6 +36,7 @@ import {
 	compareServedShape,
 	fetchServerSchema,
 } from "./core/binding_drift";
+import { CONNECT_TOKEN_ENV } from "./core/credential.ts";
 import { asEntityId, type EntityId } from "./core/ids";
 import { KERNEL_CONTRACT, KERNEL_CONTRACT_EPOCH } from "./core/kernel_contract.generated";
 import type { LiveMovementReader } from "./core/movement";

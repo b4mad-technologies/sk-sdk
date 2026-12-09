@@ -1,5 +1,7 @@
-import { cliEnvironment } from "./program-config.ts";
 /** Opt-in publisher subprocess diagnostics: fixed stage names, no caller data. */
+
+import { cliEnvironment } from "./program-config.ts";
+
 export type LiveAuthorStage =
 	| "connect"
 	| "initial_subscription"
