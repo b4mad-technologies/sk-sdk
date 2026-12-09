@@ -508,6 +508,25 @@ export function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarg
 	return renderSchemaManifest({ ...manifest, bundles: kept });
 }
 
+/** Refuse core-dependent defaults before staging or dispatch in a live world. */
+export function assertLiveScaffoldPrerequisites(
+	manifest: Record<string, unknown>,
+	target: AuthorTarget | undefined,
+): void {
+	if (target?.kind !== "live") return;
+	const missing = stringRows(manifest, "bundles").find((row) =>
+		isScaffoldBundleRow(row) && row.bundle_id !== "core" &&
+		!target.resolveRef("bundles", String(row.bundle_id)),
+	);
+	if (!missing || target.resolveRef("bundles", "core") ||
+		stringRows(manifest, "bundles").some((row) => row.bundle_id === "core")) return;
+	throw new Error(
+		"Auto-scaffolding requires bundle 'core', which is absent from the live world. " +
+		`Start a foundational bundle with spellkave_define_bundle using bundle_id='${missing.bundle_id}' and depends_on=[]; ` +
+		"define its spatial vocabulary explicitly before authoring places, or load core first.",
+	);
+}
+
 /** Core area shape a scaffolded bundle's place nodes default to (world epoch 3). */
 const SCAFFOLD_DEFAULT_EXTENT_SHAPE_ID = "core/area/node_ball";
 const SCAFFOLD_DEFAULT_EXTENT_PARAMS_JSON = '{"ball_radius":0}';
@@ -955,11 +974,12 @@ function withBorrowedOwnerBundles(
 			: Array.isArray(row?.depends_on)
 				? row.depends_on
 				: [];
-	// Only owners inside the dependency closure: a borrowed foreign bundle
-	// must still be refused as outside the declared dependencies.
+	// Live vocabulary is merged across bundles, including unrelated owners.
+	// Register those owners for validation without changing incoming dependencies.
+	// Local targets retain their dependency-scoped augmentation policy.
 	const incoming = stringRows(augmented, "bundles");
 	const reachable = bundleDependencyClosure(
-		incoming.flatMap((row) => dependsOn(row)) as string[],
+		[...incoming.flatMap((row) => dependsOn(row)), ...(target.kind === "live" ? owners : [])] as string[],
 		[...defined, ...incoming],
 	);
 	// Keep intermediate dependency headers too: without house -> bridge ->
@@ -1290,6 +1310,7 @@ function commitOrReport(
 	// standalone, honest fatal — offline single-file authoring stays exactly
 	// as strict as today.
 	const target = resolveAuthorTarget(context.target);
+	assertLiveScaffoldPrerequisites(manifest, target);
 	assertModifierTargetAdmission(manifest, target, toolName);
 	let validationToml = toml;
 	if (target !== undefined) {

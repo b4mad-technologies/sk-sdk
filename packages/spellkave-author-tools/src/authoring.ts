@@ -150,6 +150,7 @@ import {
 	tagEntityToolDef,
 	WRITE_ROWS_TOOL,
 	assertModifierTargetAdmission,
+	assertLiveScaffoldPrerequisites,
 	withoutRedundantScaffoldBundles,
 	writeRowsToolDef,
 } from "./authoring-verbs";
@@ -831,6 +832,22 @@ function authoringToolResult<T>(details: T): AuthorToolResult<T> {
 	return { content: [{ type: "text", text: JSON.stringify(details, null, 2) }], details };
 }
 
+/** Error fields are non-enumerable; expose the cause without losing its message to JSON. */
+function applyToolResult<T extends { ok: boolean; cause?: unknown }>(result: T): AuthorToolResult<T> {
+	const serialize = (cause: unknown, seen = new Set<Error>()): unknown => {
+		if (!(cause instanceof Error)) return cause;
+		if (seen.has(cause)) return { name: cause.name, message: cause.message };
+		seen.add(cause);
+		return {
+			...cause,
+			name: cause.name,
+			message: cause.message,
+			...(cause.cause === undefined ? {} : { cause: serialize(cause.cause, seen) }),
+		};
+	};
+	return authoringToolResult({ ...result, ...(result.cause === undefined ? {} : { cause: serialize(result.cause) }) });
+}
+
 // `defineTool`/`toAgentTool` (`./tool-registry`, issue #1380) is the same
 // single-registration-point helper `tools.ts` uses; here the host "context" is
 // just the corpus root path (`root: string`) rather than a `SpellkaveToolContext`.
@@ -1116,13 +1133,15 @@ const applyManifestDeltaToolDef = defineTool<
 		} catch {
 			// Parse refusals remain the apply target's responsibility.
 		}
-		if (manifest !== undefined)
+		if (manifest !== undefined) {
+			assertLiveScaffoldPrerequisites(manifest, target);
 			assertModifierTargetAdmission(manifest, target, APPLY_MANIFEST_DELTA_TOOL);
+		}
 		if (target !== undefined) {
 			const result = await target.applyBatch(
 				source === "scratch" ? withoutRedundantScaffoldBundles(toml, target) : toml,
 			);
-			return authoringToolResult({
+			return applyToolResult({
 				...result,
 				target: target.kind,
 				source,
@@ -1154,7 +1173,7 @@ const applyManifestDeltaToolDef = defineTool<
 			}
 		}
 		const result = await context.applyDelta(toml);
-		return authoringToolResult({ ...result, source, waited: "seal_or_outcome" });
+		return applyToolResult({ ...result, source, waited: "seal_or_outcome" });
 	},
 });
 

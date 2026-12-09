@@ -9,6 +9,8 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { enqueueAndWaitManifestApply } from "@spellkave/world-client";
+import { refusalError } from "@spellkave/world-client/testing";
 import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import { createAuthorFacingBoundTools, resolveAuthorTarget } from "@spellkave/author-tools";
 import {
@@ -43,6 +45,48 @@ function fakeDb(tables: Record<string, Record<string, unknown>[]>): SnapshotDb {
 }
 
 describe("createLiveAuthorTarget", () => {
+	it("authors a fresh bundle beside unrelated live vocabulary without copying it into the delta", async () => {
+		const target = createLiveAuthorTarget({ db: fakeDb({
+			resource_definition: [], object_state_definition: [], tag_value_definition: [],
+			entity_definition: [], dsl_macro_definition: [], modifier_target_definition: [], equipment_slot_definition: [],
+			mod_bundle: [
+				{ bundleId: "library", displayName: "Library", author: "test", version: "1", dependsOn: "base" },
+				{ bundleId: "base", displayName: "Base", author: "test", version: "1", dependsOn: "" },
+			],
+			capability_definition: [{ capabilityId: "library/look", bundleId: "library",
+				displayName: "Look", actorKind: "entity", defaultVisibility: { tag: "Public" }, description: "" }],
+		}) });
+		let toml: string | null = null;
+		const tool = createAuthorFacingBoundTools({ target, workspace: {
+			readToml: () => toml, writeToml: (next) => { toml = next; return "memory"; },
+		} }).find((tool) => tool.name === "spellkave_define_bundle")!;
+		const result = await tool.execute("bundle", { bundle_id: "house", depends_on: [] }) as { details: { ok: boolean } };
+		expect(result.details.ok).toBe(true);
+		const manifest = inspectManifest(toml!).manifest;
+		expect(manifest.bundles).toHaveLength(1);
+		expect(manifest.bundles).toMatchObject([{ bundle_id: "house", depends_on: [] }]);
+		expect(manifest.capability_definitions).toEqual([]);
+	});
+
+	it.each([null, { findings: [{ code: "MF-VAL-101", path: "bundles.depends_on", message: "unknown dependency 'missing'" }] }])(
+		"carries reducer validation findings through the live target and JSON tool result: %j", async (details) => {
+			const cause = refusalError("MF-APPLY-001", { message: "manifest validation failed", details });
+			const target = createLiveAuthorTarget({ db: fakeDb({}), applyDelta: () => enqueueAndWaitManifestApply({
+				digestHandle: undefined, outcomeHandle: undefined,
+				enqueue: async () => { throw cause; },
+			}) });
+			const tool = createAuthorFacingBoundTools({ target, workspace: {
+				readToml: () => null, writeToml: () => "memory",
+			} }).find((tool) => tool.name === "spellkave_apply_manifest_delta")!;
+			const result = await tool.execute("apply", { toml: renderSchemaManifest({ schema_version: "1.0.0" }) });
+			const json = JSON.parse(JSON.stringify(result)) as { details: Record<string, unknown> };
+			expect(json.details).toMatchObject({ ok: false, code: "MF-APPLY-001", details,
+				cause: { message: cause.message } });
+			if (details === null) expect(json.details.hint).toContain("server returned no validation findings");
+			else expect(json.details.hint).toBeUndefined();
+		},
+	);
+
 	// keep(K3): generated camelCase cache rows must retain the authored policy
 	// identity/source shape; private vocabulary must stay absent for scoped seats.
 	it("exposes subscribed publisher policy vocabulary without opening it to scoped seats", () => {

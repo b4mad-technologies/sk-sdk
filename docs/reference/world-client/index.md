@@ -2717,6 +2717,9 @@ type ManifestApplyResult = {
     retryable?: boolean;
     outcome?: ManifestApplyOutcomeSnap;
     cause?: unknown;
+    /** Opaque validation findings supplied by a reducer refusal. */
+    details?: unknown;
+    hint?: string;
 };
 ```
 

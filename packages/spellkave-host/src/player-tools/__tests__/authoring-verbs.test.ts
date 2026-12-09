@@ -131,7 +131,7 @@ function contextWith(overrides: Partial<AuthorToolContext> = {}): AuthorToolCont
 }
 
 /**
- * A "connected, nothing subscribed yet" live db fake for `createLiveAuthorTarget`
+ * A live db fake with core registered and empty definition tables for `createLiveAuthorTarget`
  * tests below (ledger finding #5): a REAL live `DbConnection.db` always exposes
  * an accessor for every schema table (possibly empty, never absent — table
  * existence and subscription/row-count are independent), so `commitOrReport`'s
@@ -144,6 +144,7 @@ function contextWith(overrides: Partial<AuthorToolContext> = {}): AuthorToolCont
  */
 function emptyLiveDb(extra: Record<string, { iter(): Iterable<Record<string, unknown>> }> = {}) {
 	return {
+		mod_bundle: { iter: () => [{ bundleId: "core", displayName: "Core", author: "test", version: "1", dependsOn: "" }] },
 		resource_definition: { iter: () => [] },
 		object_state_definition: { iter: () => [] },
 		// Finite tag selections now consult the public live vocabulary during
@@ -8803,7 +8804,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 function fakeTarget(overrides: Partial<AuthorTarget> = {}): AuthorTarget {
 	return {
 		kind: "local",
-		resolveRef: () => false,
+		resolveRef: (kind, id) => overrides.kind === "live" && kind === "bundles" && id === "core",
 		lookup: () => [],
 		applyBatch: async () => ({ ok: true }),
 		...overrides,
@@ -8911,6 +8912,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		const target = fakeTarget({
 			kind: "live",
 			resolveRef: (rowKind, id) =>
+				(rowKind === "bundles" && id === "core") ||
 				(rowKind === "entity_definitions" && id === "srd/monster/goblin") ||
 				(rowKind === "place_nodes" && id === "kernel_pack/arena/center"),
 		});
@@ -8943,7 +8945,8 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 			kind: "live",
 			resolveRef: (rowKind, id) =>
 				connected &&
-				((rowKind === "entity_definitions" && id === "srd/monster/goblin") ||
+				((rowKind === "bundles" && id === "core") ||
+					(rowKind === "entity_definitions" && id === "srd/monster/goblin") ||
 					(rowKind === "place_nodes" && id === "kernel_pack/arena/center")),
 		});
 		const context = contextWith({ workspace, target: () => (connected ? target : undefined) });
