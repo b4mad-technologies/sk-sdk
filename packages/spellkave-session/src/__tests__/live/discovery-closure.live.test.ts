@@ -19,7 +19,7 @@ import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/tool-authori
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
 import { nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createLiveAuthorTarget } from "../authoring";
+import { createLiveAuthorTarget } from "../../authoring";
 import {
 	type DiscoveryDetailResult,
 	type DiscoveryListResult,

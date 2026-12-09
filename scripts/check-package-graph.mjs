@@ -13,6 +13,19 @@ const excluded = new Set(['node_modules', 'dist', '.git', '.local', 'allure-resu
 export const packageName = specifier => specifier.startsWith('@')
   ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
 export const testFile = file => /(?:^|\/)(?:__tests__|tests|testing|test|behaviour|fixtures|scripts)(?:\/|$)|\.(?:test|spec|config)\./.test(file);
+export const liveFile = file => /(?:^|\/)live\/|\.(?:live|local-node)\.test\.ts$/.test(file);
+
+// Tests may exercise their package's production dependencies through any entry
+// point. Test-only workspace edges need an exact exception; third-party imports
+// are governed by the separate manifest declaration check.
+export function isolatedTestImport(edge, workspace, production) {
+  if (edge.from === edge.to) return true;
+  // This restriction takes precedence over production edges and external names.
+  if (edge.to === '@spellkave/test-lab') return liveFile(edge.file);
+  return builtin(edge.to) || edge.specifier?.startsWith('node:') ||
+    edge.specifier === '@spellkave/sdk/testing' || edge.to === '@spellkave/behaviour' ||
+    edge.to === 'vitest' || !workspace.has(edge.to) || production.includes(edgeKey(edge));
+}
 
 function filesIn(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -152,6 +165,12 @@ export function checkGraph(scan, allowed) {
     used.add(`${group}:${key}`);
     return true;
   }
+  for (const edge of imports) {
+    if (edge.kind === 'test' && !isolatedTestImport(edge, names, allowed.production) &&
+        !exempt('testImportExceptions', `${edge.file} -> ${edge.specifier ?? edge.to}`)) {
+      errors.push(`test isolation: ${edge.file}:${edge.line} -> ${edge.specifier ?? edge.to}`);
+    }
+  }
   for (const pkg of packages) {
     const own = imports.filter(edge => edge.from === pkg.name);
     const runtime = { ...pkg.dependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies };
@@ -170,7 +189,7 @@ export function checkGraph(scan, allowed) {
         errors.push(`declared dependency never imported: ${pkg.name} -> ${dep}`);
     }
   }
-  for (const group of ['productionDevExceptions', 'manifestUsage'])
+  for (const group of ['productionDevExceptions', 'manifestUsage', 'testImportExceptions'])
     for (const key of Object.keys(allowed[group] ?? {}))
       if (!used.has(`${group}:${key}`)) errors.push(`stale ${group}: ${key}`);
 
