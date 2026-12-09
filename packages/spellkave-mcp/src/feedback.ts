@@ -37,6 +37,7 @@ import {
 import { classifySessionError } from "./session-errors.ts";
 import { playerMcpServerInfo } from "./tools.ts";
 import { hashTranscriptSubject } from "./transcript.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 export {
 	buildFeedbackIssueBody,
@@ -106,7 +107,7 @@ export async function createFeedbackSinkFromEnv(
 	env: NodeJS.ProcessEnv = process.env,
 	options: Omit<GitHubFeedbackSinkOptions, "config"> = {},
 ): Promise<FeedbackSink> {
-	const appEnvPath = env.SPELLKAVE_FEEDBACK_APP_ENV?.trim() ?? "";
+	const appEnvPath = env[gatewayEnvironment.feedbackApp.name]?.trim() ?? "";
 	if (appEnvPath === "") return createMemoryFeedbackSink();
 	return createGitHubFeedbackSinkFromAppEnvFile(appEnvPath, options);
 }
