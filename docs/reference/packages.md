@@ -92,12 +92,12 @@ flowchart BT
 | `@spellkave/author-tools` | `.`, `./browser`, `./node`, `./node/authoring` |
 | `@spellkave/cli` | `.` |
 | `@spellkave/cli-plugin` | `.` |
-| `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs` |
+| `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain` |
 | `@spellkave/live-test-kit` | `.`, `./environment-ownership-fixture`, `./seal-break-evidence`, `./seal-break-fixture`, `./lanes`, `./live`, `./sql-snapshot` |
 | `@spellkave/play-tools` | `.` |
 | `@spellkave/player-mcp` | `.`, `./identity` |
 | `@spellkave/scenario-kit` | `./endpoint`, `./cli`, `./narrate`, `./steps`, `./setup`, `./vitest`, `./docs`, `./world`, `./git-env` |
-| `@spellkave/tool-contracts` | `.`, `./schemas`, `./roster`, `./metadata`, `./contract-guard`, `./snapshot-storage`, `./schemas/*.json`, `./runtime`, `./contracts/*.json` |
+| `@spellkave/tool-contracts` | `.`, `./schemas`, `./roster`, `./metadata`, `./contract-guard`, `./snapshot-storage`, `./schemas/*.json`, `./runtime`, `./contracts/*.json`, `./brain` |
 | `@spellkave/world-client` | `.`, `./readers`, `./schema-surface`, `./snapshot`, `./actor-control`, `./profiles`, `./node`, `./world-events`, `./place-frame-geo`, `./testing` |
 | `@spellkave/world-manifest` | `./npc-dm-documents`, `./npc-dm-presentation`, `./npc-dm-srd`, `./npc-quests`, `./npc-kinds`, `./corpus`, `.`, `./browser`, `./tooling`, `./tooling-browser`, `./docs/*` |
 | `@spellkave/world-map` | `.`, `./tiles`, `./svg`, `./node`, `./node/terminal`, `./cli` |

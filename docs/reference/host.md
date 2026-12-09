@@ -12,3 +12,4 @@
 - [`@spellkave/host/player-tools`](host/player-tools.md)
 - [`@spellkave/host/authoring`](host/authoring.md)
 - [`@spellkave/host/public-docs`](host/public-docs.md)
+- [`@spellkave/host/brain`](host/brain.md)
