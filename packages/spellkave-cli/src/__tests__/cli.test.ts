@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
+import { EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli, cliReference, CORE_COMMANDS, FILE_COMMAND_NAMES } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -299,6 +299,31 @@ describe("sk help", () => {
 		const text = io.out.join("\n");
 		expect(text.indexOf("apply_manifest_delta")).toBeLessThan(text.indexOf("author_place"));
 		expect(text.indexOf("map-inspect")).toBeLessThan(text.indexOf("map-render"));
+	});
+});
+
+describe("static CLI reference", () => {
+	it("covers core, file and registry command groups", () => {
+		const reference = cliReference();
+		expect(reference.core.map(({ title }) => title.split(" ")[0])).toEqual(expect.arrayContaining([...CORE_COMMANDS]));
+		expect(reference.files.map(({ title }) => title)).toEqual([...FILE_COMMAND_NAMES].sort());
+		expect(reference.author.some(({ title }) => title === "spellkave_define_modifier_target")).toBe(true);
+		expect(reference.player.some(({ title }) => title === "spellkave_scene_detail")).toBe(true);
+		expect(reference.exitCodes.map(([code]) => code)).toEqual([0, 1, 2, 3]);
+	});
+
+	it("matches built-in help emitted by the real dispatcher", async () => {
+		const reference = cliReference();
+		for (const title of ["config", "session stop", "grants restore", "explore search", "validate"]) {
+			const io = collect();
+			expect(await runCli(["help", ...title.split(" ")], io.io)).toBe(EXIT_OK);
+			const topic = [...reference.core, ...reference.files].find((item) => item.title === title);
+			expect(topic?.lines).toEqual(io.out);
+			expect(io.err).toEqual([]);
+		}
+		const io = collect();
+		await runCli(["help"], io.io);
+		expect(io.out.join("\n")).toContain(reference.globalOptions);
 	});
 });
 
