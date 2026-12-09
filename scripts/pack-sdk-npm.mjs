@@ -13,26 +13,28 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertPublishableDependencies, prepareEsmDirectory } from "./lib/npm-esm.mjs";
-import { sdkNpmPackages } from "./lib/sdk-npm-packages.mjs";
+import { sdkNpmPackPackages, sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const [version, destination] = process.argv.slice(2);
+const [version, destination, selection] = process.argv.slice(2);
+if (selection && selection !== "--publish-only") throw new Error(`Unknown pack option ${selection}`);
+const packages = selection === "--publish-only" ? sdkNpmPublishPackages : sdkNpmPackPackages;
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 if (!version || (!stableVersion.test(version) && !["0.0.0-ci", "0.0.0-bootstrap"].includes(version)) || !destination) {
-	throw new Error("Usage: node scripts/pack-sdk-npm.mjs VERSION OUTPUT_DIRECTORY");
+	throw new Error("Usage: node scripts/pack-sdk-npm.mjs VERSION OUTPUT_DIRECTORY [--publish-only]");
 }
 if (!existsSync(join(root, "packages/spellkave-world-manifest/src/corpus.generated.ts"))) {
 	throw new Error("Run pnpm build to prepare the authoring corpus before packing");
 }
 
-const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
+const packedPackages = new Set(packages.map((name) => `@spellkave/${name}`));
 const output = resolve(destination);
 mkdirSync(output, { recursive: true });
 
 const stagingRoot = mkdtempSync(join(tmpdir(), "sk-sdk-npm-"));
 const tarballs = [];
 try {
-	for (const name of sdkNpmPackages) {
+	for (const name of packages) {
 		const directory = `packages/spellkave-${name}`;
 		const source = join(root, directory);
 		const staged = join(stagingRoot, name);
@@ -40,7 +42,8 @@ try {
 
 		assertPublishableDependencies(manifest);
 		manifest.version = version;
-		delete manifest.private;
+		// Keep pack-only programs private as a second barrier against publication.
+		if (sdkNpmPublishPackages.includes(name)) delete manifest.private;
 		delete manifest.devDependencies;
 		delete manifest.scripts;
 		manifest.repository = {
@@ -48,13 +51,15 @@ try {
 			url: "git+https://github.com/b4mad-technologies/sk-sdk.git",
 			directory,
 		};
-		manifest.publishConfig = { access: "public", registry: "https://registry.npmjs.org/" };
+		if (sdkNpmPublishPackages.includes(name)) {
+			manifest.publishConfig = { access: "public", registry: "https://registry.npmjs.org/" };
+		}
 
 		for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
 			for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {
 				if (!range.startsWith("workspace:")) continue;
-				if (!published.has(dependency)) {
-					throw new Error(`${manifest.name} needs unpublished workspace package ${dependency}`);
+				if (!packedPackages.has(dependency)) {
+					throw new Error(`${manifest.name} needs workspace package outside the pack set: ${dependency}`);
 				}
 				manifest[field][dependency] = version;
 			}
@@ -102,11 +107,13 @@ try {
 		if (existsSync(join(source, "bin"))) {
 			const bin = join(staged, "bin");
 			cpSync(join(source, "bin"), bin, { recursive: true });
-			for (const name of readdirSync(bin)) {
-				const path = join(bin, name);
-				const launcher = readFileSync(path, "utf8")
-					.replace(/^#!\/usr\/bin\/env tsx$/m, "#!/usr/bin/env node")
-					.replace(/\.\.\/src\/([^"]+)\.ts"/g, "../dist/$1.js\"");
+			for (const binName of readdirSync(bin)) {
+				const path = join(bin, binName);
+				const launcher = binName === "sk.js" && manifest.name === "@spellkave/cli"
+					? '#!/usr/bin/env node\nimport { runCli } from "../dist/cli.js";\nprocess.exitCode = await runCli(process.argv.slice(2));\n'
+					: readFileSync(path, "utf8")
+						.replace(/^#!\/usr\/bin\/env tsx$/m, "#!/usr/bin/env node")
+						.replace(/\.\.\/src\/([^"]+)\.ts"/g, "../dist/$1.js\"");
 				writeFileSync(path, launcher);
 			}
 			prepareEsmDirectory(bin, manifest);
