@@ -1,98 +1,37 @@
-// keep-file(K1): the warn-mode mismatch event shape and its OTLP export
 import { describe, expect, it, vi } from "vitest";
-import {
-	CONTRACT_SHAPE_MISMATCH,
-	exportShapeMismatches,
-	shapeMismatchEvents,
-	shapeMismatchFields,
-	shapeTelemetryDriver,
-} from "../core/shape_telemetry";
+import { emitShapeMismatches, shapeMismatchFields } from "../core/shape_telemetry";
 
-const CHANGE = {
-	verdict: "breaking" as const,
-	item: "table actor",
-	detail: "column 2 changed: name: U32 -> name: String",
-};
+const fields = shapeMismatchFields([
+	{ verdict: "breaking", item: "table actor", detail: "column changed" },
+	{ verdict: "breaking", item: "table actor", detail: "second change" },
+], "world", 1);
 
-describe("shape mismatch telemetry", () => {
-	const fields = shapeMismatchFields([CHANGE], "kavemouth-1", 1);
-	const events = shapeMismatchEvents(fields, {
-		runId: "contract-check-x",
-		actorId: "42",
-		driver: "player-mcp",
-		now: new Date("2026-11-17T12:00:00Z"),
+describe("host-neutral shape telemetry", () => {
+	it("groups one item and bounds the detail", () => {
+		expect(fields).toEqual([{
+			shape_mode: "warn",
+			shape_database: "world",
+			shape_item: "table actor",
+			shape_detail: "column changed; second change",
+			client_epoch: 1,
+		}]);
+		const long = shapeMismatchFields([
+			{ verdict: "breaking", item: "table actor", detail: "x".repeat(2000) },
+		], "world", 1);
+		expect(long[0]?.shape_detail).toHaveLength(1000);
 	});
 
-	it("is one agent-run-events/v1 service row per mismatch", () => {
-		expect(events).toEqual([
-			{
-				v: "agent-run-events/v1",
-				run_id: "contract-check-x",
-				run_kind: "contract_check",
-				actor_id: "42",
-				role: "SERVICE",
-				controller_kind: "service",
-				driver: "player-mcp",
-				seed: "",
-				ts: "2026-11-17T12:00:00.000Z",
-				type: CONTRACT_SHAPE_MISMATCH,
-				data: {
-					shape_mode: "warn",
-					shape_database: "kavemouth-1",
-					shape_item: "table actor",
-					shape_detail: "column 2 changed: name: U32 -> name: String",
-					client_epoch: 1,
-				},
-			},
-		]);
+	it("does nothing without a host emitter or fresh mismatches", async () => {
+		await expect(emitShapeMismatches(fields, "42")).resolves.toBeUndefined();
+		const emit = vi.fn();
+		await emitShapeMismatches([], "42", emit);
+		expect(emit).not.toHaveBeenCalled();
 	});
 
-	it("posts the events to the world-actor OTLP logs endpoint with the logs headers", async () => {
-		const fetchFn = vi.fn().mockResolvedValue({ ok: true, status: 200 });
-		const sent = await exportShapeMismatches(
-			events,
-			{
-				SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT: "https://telemetry.example/v1/logs",
-				OTEL_EXPORTER_OTLP_LOGS_HEADERS: "cf-access-client-id=abc",
-				OTEL_RESOURCE_ATTRIBUTES: "deployment.environment=prod",
-			},
-			fetchFn as unknown as typeof fetch,
-		);
-		expect(sent).toBe(true);
-		expect(fetchFn).toHaveBeenCalledOnce();
-		const [url, init] = fetchFn.mock.calls[0] as [string, RequestInit];
-		expect(url).toBe("https://telemetry.example/v1/logs");
-		expect(new Headers(init.headers).get("cf-access-client-id")).toBe("abc");
-		expect(new Headers(init.headers).get("stream-name")).toBe("world_actor_run_events");
-		const body = String(init.body);
-		for (const field of [
-			"contract_shape_mismatch",
-			"shape_item",
-			"table actor",
-			"shape_detail",
-			"client_epoch",
-			"prod",
-		]) {
-			expect(body).toContain(field);
-		}
-	});
-
-	it("sends nothing without an endpoint and never throws", async () => {
-		const fetchFn = vi.fn();
-		expect(await exportShapeMismatches(events, {}, fetchFn as unknown as typeof fetch)).toBe(false);
-		expect(fetchFn).not.toHaveBeenCalled();
-		const failing = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
-		await expect(
-			exportShapeMismatches(
-				events,
-				{ SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT: "https://x/v1/logs" },
-				failing as unknown as typeof fetch,
-			),
-		).resolves.toBe(true);
-	});
-
-	it("names the host as the driver", () => {
-		expect(shapeTelemetryDriver({ OTEL_SERVICE_NAME: "spellkave-api" })).toBe("spellkave-api");
-		expect(shapeTelemetryDriver({})).toBe("spellkave-sdk");
+	it.each([
+		() => { throw new Error("sync delivery failed"); },
+		async () => { throw new Error("async delivery failed"); },
+	])("isolates host delivery failures", async (emit) => {
+		await expect(emitShapeMismatches(fields, "42", emit)).resolves.toBeUndefined();
 	});
 });

@@ -7,7 +7,7 @@ import {
 	type FrameNode,
 	type MapPosition,
 	rotateOffset,
-} from "../core/place_frame";
+} from "../place_frame";
 
 function graph(id: string, over: Partial<FrameGraph> = {}): FrameGraph {
 	return {
