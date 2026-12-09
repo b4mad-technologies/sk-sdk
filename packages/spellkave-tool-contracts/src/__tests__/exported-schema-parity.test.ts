@@ -33,3 +33,14 @@ describe.each([
 		}
 	});
 });
+
+it("pins the scene handle length mismatch until TypeBox counts code points, then remove the documented caveat", () => {
+	const name = "spellkave_scene_detail";
+	const contract = TOOL_CONTRACTS.find((tool) => tool.name === name)!;
+	const schema = JSON.parse(readFileSync(new URL(`../../schemas/${name}.json`, import.meta.url), "utf8"));
+	const input = { handle: "e\u0301", rev: "r" }; // One grapheme cluster, two code points.
+
+	expect(ajv.compile(schema)(input)).toBe(true);
+	// When a TypeBox upgrade accepts this handle, the mismatch is gone. Remove the README caveat.
+	expect(checkRuntimeSchema(contract.parameters, input)).toBe(false);
+});
