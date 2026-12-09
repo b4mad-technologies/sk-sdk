@@ -22,10 +22,11 @@ import {
 
 import { normalizeMapAsset, type MapAssetReference } from "@spellkave/session";
 import type { TilesModelStore } from "./osm-model.ts";
+import { tilesResource, worldTilesPathPattern } from "./program-routes.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 /** `/w/<slug>/…` path parser. */
-const WORLD_PATH =
-	/^\/w\/([a-z][a-z0-9-]{0,63})(?:\/(tiles\.json|backdrops\.json|style\.json|satellite\.pmtiles|maps-demo|tiles\/(\d+)\/(\d+)\/(\d+)\.(?:pbf|mvt)|assets\/(.+)|fonts\/(.+)))?$/;
+const WORLD_PATH = worldTilesPathPattern;
 
 export type WorldTilesPath =
 	| { kind: "root"; slug: string }
@@ -51,11 +52,11 @@ export function parseWorldTilesPath(pathname: string): WorldTilesPath | null {
 	const slug = match[1]!;
 	const rest = match[2];
 	if (rest === undefined) return { kind: "root", slug };
-	if (rest === "tiles.json") return { kind: "tiles_json", slug };
-	if (rest === "backdrops.json") return { kind: "backdrops", slug };
-	if (rest === "style.json") return { kind: "style", slug };
-	if (rest === "satellite.pmtiles") return { kind: "satellite", slug };
-	if (rest === "maps-demo") return { kind: "maps_demo", slug };
+	if (rest === tilesResource.tileJson) return { kind: "tiles_json", slug };
+	if (rest === tilesResource.backdrops) return { kind: "backdrops", slug };
+	if (rest === tilesResource.style) return { kind: "style", slug };
+	if (rest === tilesResource.satellite) return { kind: "satellite", slug };
+	if (rest === tilesResource.demo) return { kind: "maps_demo", slug };
 	if (match[3] !== undefined && match[4] !== undefined && match[5] !== undefined) {
 		const z = Number(match[3]);
 		const x = Number(match[4]);
@@ -255,7 +256,7 @@ function packageDir(): string {
 
 /** Loaded-bundle art overlay (`SPELLKAVE_MCP_WORLD_ASSETS_ROOT/<slug>/`). */
 export function defaultWorldAssetsRoot(): string | undefined {
-	const fromEnv = process.env.SPELLKAVE_MCP_WORLD_ASSETS_ROOT?.trim();
+	const fromEnv = process.env[gatewayEnvironment.worldAssets.name]?.trim();
 	return fromEnv === undefined || fromEnv === "" ? undefined : fromEnv;
 }
 

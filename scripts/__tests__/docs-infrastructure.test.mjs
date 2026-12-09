@@ -54,6 +54,11 @@ test("coverage counts unique owned symbols across aliases and ratchets without r
   }));
   write("packages/example/src/index.ts", "/** Described. */\nexport const value = 1;\nexport const missing = 2;\n");
   write("packages/example/src/alias.ts", 'export { value as renamed, missing } from "./index";\n');
+  write("packages/program/package.json", JSON.stringify({
+    name: "@spellkave/player-mcp", exports: { ".": "./src/index.ts" },
+  }));
+  write("packages/program/src/index.ts", "export const internal = 1;\n");
+  assert.equal(exportCoverage(root).has("@spellkave/player-mcp"), false);
   mkdirSync(join(root, "scripts/lib"), { recursive: true });
   assert.deepEqual(exportCoverage(root).get("@spellkave/cli-plugin"), { documented: 1, total: 2 });
   assert.match(checkExportCoverage(root, false)[0], /missing export coverage baseline/);

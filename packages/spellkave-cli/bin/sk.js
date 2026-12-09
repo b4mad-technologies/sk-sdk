@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Program reference: Registry-driven AUTHOR/PLAYER CLI with file commands and plugin groups.
 // Thin launcher, mirroring `packages/spellkave-author-cli/bin/spellkave-author.js`:
 // the ONE job here is turning a missing workspace install into an actionable
 // sentence rather than a raw ESM resolution stack.
