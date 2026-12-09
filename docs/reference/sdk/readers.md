@@ -307,9 +307,6 @@ interface ActionRechargeFiredEventRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_body_swaps.ts)
 
-Visible body-swap consequence joined to its world-event header, with separate principal and
-old/new body identifiers. Missing headers project tick zero and an empty event kind.
-
 ```ts
 interface ActorBodySwapEventRow {
     event_id: string;
@@ -349,9 +346,6 @@ interface ActorCoLocation {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_snapshot.ts)
 
-Condition applied to an entity body with stack count, source, bundle and application/expiry
-ticks.
-
 ```ts
 interface ActorConditionRow {
     condition_definition_id: string;
@@ -368,9 +362,6 @@ interface ActorConditionRow {
 ### `ActorIdentityBindingRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
-
-Caller-visible identity binding to a steering principal, including role, provenance and an
-optional live connection identifier.
 
 ```ts
 interface ActorIdentityBindingRow {
@@ -393,8 +384,6 @@ interface ActorIdentityBindingRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
 
-Steering principal and its current body, with separate branded actor and entity identifiers.
-
 ```ts
 interface ActorPrincipalRow {
     actor_id: ActorId;
@@ -409,9 +398,6 @@ interface ActorPrincipalRow {
 ### `ActorSnapshot`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actor_snapshot.ts)
-
-Located actor-body projection containing visible conditions, state pools, display name and
-faction. actor_id retains the supplied entity reference.
 
 ```ts
 interface ActorSnapshot {
@@ -546,10 +532,6 @@ interface AffordanceInputSchema {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
 
-Object-state match conditions and polling bounds. expectedValue takes precedence; otherwise
-previousValue plus delta sets the target, previousValue alone requires change, and no
-condition accepts any integer value.
-
 ```ts
 interface AwaitObjectStateAppliedOpts extends ObjectStateRef {
     previousValue?: number | bigint;
@@ -605,8 +587,6 @@ interface BoundedCollection<T> {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
 
-Authored capability catalog entry with its owning bundle, actor kind and display text.
-
 ```ts
 interface BundleCapabilityDefinitionRow {
     capability_id: string;
@@ -622,9 +602,6 @@ interface BundleCapabilityDefinitionRow {
 ### `BundleEntityRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
-
-Entity projection with decimal identifiers, definition, ownership and a nullable
-authored-key alias.
 
 ```ts
 interface BundleEntityRow {
@@ -645,8 +622,6 @@ interface BundleEntityRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
 
-Entity projection narrowed to entities whose kind is exactly `item`.
-
 ```ts
 type BundleItemRow = BundleEntityRow & {
     kind: "item";
@@ -658,9 +633,6 @@ type BundleItemRow = BundleEntityRow & {
 ### `BundleResourceDefinitionRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
-
-Authored resource catalog entry with bounds, recovery rule and an optional initial value
-represented as null when absent or non-finite.
 
 ```ts
 interface BundleResourceDefinitionRow {
@@ -680,9 +652,6 @@ interface BundleResourceDefinitionRow {
 ### `CONNECTION_BASELINE`
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
-
-Singleton and directly-controlled-location tables included independently of each reader’s
-declared requirements.
 
 ```ts
 const CONNECTION_BASELINE: readonly ["config", "world_time", "directly_controlled_actor_spatial_location"];
@@ -726,8 +695,6 @@ interface ChannelWindowRefreshEventRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
 
-Latest combat feedback text classified as a world event, rejection or no feedback.
-
 ```ts
 interface CombatFeedback {
     text: string;
@@ -740,9 +707,6 @@ interface CombatFeedback {
 ### `CombatGridCell`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
-
-Resolved combat grid coordinate with its place-node identifier and occupying body
-identifiers.
 
 ```ts
 interface CombatGridCell {
@@ -758,8 +722,6 @@ interface CombatGridCell {
 ### `CombatMove`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
-
-Combat movement display candidate with destination, label, cell cost and a blocked flag.
 
 ```ts
 interface CombatMove {
@@ -777,9 +739,6 @@ interface CombatMove {
 ### `CombatRosterEntry`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
-
-Combat display entry for a participant body, including turn/hero/defeat flags and optional
-visible health, node and grid position.
 
 ```ts
 interface CombatRosterEntry {
@@ -802,9 +761,6 @@ interface CombatRosterEntry {
 ### `CombatSessionView`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/combat_session_types.ts)
-
-Display-oriented combat projection combining session, roster, turn/waiting status, optional
-grid and feedback.
 
 ```ts
 interface CombatSessionView {
@@ -1057,8 +1013,6 @@ interface CurrentSceneProjection {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
 
-Resolved actor body and current place-node identifiers with the visible traces at that node.
-
 ```ts
 interface CurrentTraceProjection {
     actor_entity_id: string;
@@ -1072,9 +1026,6 @@ interface CurrentTraceProjection {
 ### `DriverToken`
 
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
-
-Observed world-instance, steering-principal, body and control generation carried with a
-decision to fence later dispatch.
 
 ```ts
 type DriverToken = NonNullable<Parameters<DbConnection["reducers"]["rMove"]>[0]["driverToken"]>;
@@ -1129,9 +1080,6 @@ interface EntityArt {
 ### `EntityBodyRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
-
-Entity body projection with its definition, quantity, ownership and creation tick. This is
-distinct from a steering principal.
 
 ```ts
 interface EntityBodyRow {
@@ -1194,9 +1142,6 @@ interface EntityIntState {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
 
-Display-oriented object state for an entity; value is formatted DSL text, with source,
-bundle and tick metadata.
-
 ```ts
 interface EntityObjectStateRow {
     /** ADR-0146 storage key: `[target_kind, target_id, state_id]`. */
@@ -1216,9 +1161,6 @@ interface EntityObjectStateRow {
 ### `EquipmentSlotRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/equipment.ts)
-
-Equipped slot projected with available slot-definition and equipped-entity display metadata.
-Missing joined metadata uses empty strings or a null authored key.
 
 ```ts
 interface EquipmentSlotRow {
@@ -1240,8 +1182,6 @@ interface EquipmentSlotRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/equipment.ts)
 
-Equipment rows for one resolved actor-body entity, retaining the supplied lookup reference.
-
 ```ts
 interface EquipmentSnapshot {
     actor_key: string;
@@ -1255,9 +1195,6 @@ interface EquipmentSnapshot {
 ### `EventApplyConsequenceEntry`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/apply_consequences.ts)
-
-Visible consequence application summary with event/template identifiers, optional
-target/source and write/trace counts.
 
 ```ts
 interface EventApplyConsequenceEntry {
@@ -1445,9 +1382,6 @@ const KNOWN_TABLES: readonly ["config", "world_time", "directly_controlled_actor
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/location_snapshot.ts)
 
-Visible outgoing topology edge with destination, optional compass direction and authored
-edge-affordance bindings. These bindings describe gates rather than permission to traverse.
-
 ```ts
 interface LocationOutgoingEdge {
     edge_id: string;
@@ -1489,9 +1423,6 @@ interface LocationOutgoingEdge {
 ### `LocationSnapshot`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/location_snapshot.ts)
-
-Visible place-node description, outgoing edges and present actors, with authored display and
-elevation metadata.
 
 ```ts
 interface LocationSnapshot {
@@ -1539,9 +1470,6 @@ interface LocationSnapshot {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_export.ts)
 
-Caller-scoped view name used to retrieve manifest export results when the served module
-advertises it.
-
 ```ts
 const MANIFEST_EXPORT_VIEW = "manifest_export_result";
 ```
@@ -1581,9 +1509,6 @@ interface ManifestApplyProvenanceRow {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_export.ts)
 
-One bundle’s export result, including request tick, manifest JSON, status, row count and
-diagnostics text.
-
 ```ts
 interface ManifestExportRow {
     bundleId: string;
@@ -1600,8 +1525,6 @@ interface ManifestExportRow {
 ### `ManifestExportUnavailableError`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/manifest_export.ts)
-
-Refuses manifest export when the served module does not advertise the caller export view.
 
 ```ts
 class ManifestExportUnavailableError extends Error {
@@ -1730,8 +1653,6 @@ interface ManipulationParticipantContext {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
 
-Object-state address consisting of target kind, target identifier and state identifier.
-
 ```ts
 interface ObjectStateRef {
     targetKind: string;
@@ -1745,9 +1666,6 @@ interface ObjectStateRef {
 ### `ObservedContainerContents`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/container_contents.ts)
-
-Direct-container observation with revision, coverage status and visible items. Unavailable
-coverage is distinct from an observed empty container.
 
 ```ts
 interface ObservedContainerContents {
@@ -1765,9 +1683,6 @@ interface ObservedContainerContents {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/container_contents.ts)
 
-Directly observed item reference and parent with display name, quantity and entity
-definition.
-
 ```ts
 interface ObservedContainerItem {
     target_ref: string;
@@ -1784,8 +1699,6 @@ interface ObservedContainerItem {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_knowledge.ts)
 
-An observer body’s visible learned-entity record and the tick of learning.
-
 ```ts
 interface ObserverKnowledgeEntry {
     observer_entity_id: string;
@@ -1800,8 +1713,6 @@ interface ObserverKnowledgeEntry {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_place_knowledge.ts)
 
-An observer body’s visible learned-place-node record and the tick of learning.
-
 ```ts
 interface ObserverPlaceKnowledgeEntry {
     observer_entity_id: string;
@@ -1815,9 +1726,6 @@ interface ObserverPlaceKnowledgeEntry {
 ### `ObserverTraceKnowledgeEntry`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/observer_trace_knowledge.ts)
-
-An observer body’s learned trace and captured perceived content. The trace identifier may
-outlive the current trace row.
 
 ```ts
 interface ObserverTraceKnowledgeEntry {
@@ -1875,9 +1783,6 @@ interface ParticipantSessionDetail {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/session_status.ts)
 
-Compact active-session state for a participant body, including turn ownership and an ordered
-roster whose names may be unknown.
-
 ```ts
 interface ParticipantSessionStatus {
     /** Explicitly distinguishes an active session from the `null` no-session result.
@@ -1921,9 +1826,6 @@ interface ParticipantSessionSummary {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/place_topology.ts)
 
-Admitted graph, node and edge projections in plain manifest row shape, limited to rows
-already visible in the supplied snapshot.
-
 ```ts
 interface PlaceTopology {
     place_graphs: Record<string, unknown>[];
@@ -1962,9 +1864,6 @@ type PublicSubjectArt = EntityArt;
 ### `READER_SCOPED_TABLES`
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
-
-Default reader table catalog. Explicit reader manifests replace the default reader union
-while retaining the connection baseline.
 
 ```ts
 const READER_SCOPED_TABLES: readonly ["world_event", "event_apply_consequence", "event_resource_delta", "event_condition_delta", "event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "condition_boundary_expiry", "economy_channel_spend", "economy_channel_budget", "actor", "actor_identity", "actor_driver_control", "actor_control_transition", "control_continuation", "control_continuation_refusal", "event_steering", "seat", "actor_spatial_location", "entity", "owned_object_state", "object_state", "target_condition", "manifest_authored_entity", "manifest_authored_entity_coverage", "place_node", "place_edge", "place_graph_definition", "map_layer", "substrate_definition", "turn_state", "session_participant", "action_definition", "manipulation_context", "manipulation_available_action", "manipulation_observed_target", "manipulation_participant_context", "manipulation_participant_binding", "manipulation_prompt", "prompt_occurrence", "affordance_template", "niche_definition", "outcome_template", "evaluation_provenance", "pending_resolution", "pending_resolution_reactor", "pending_stochastic_resolution", "session", "session_definition", "entity_tag", "entity_tag_coverage", "action_definition_tag", "observer_knowledge", "observer_place_knowledge", "observer_trace_knowledge", "trace", "capability_definition", "capability", "entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "entity_containment", "entity_description", "spatial_environment_state", "spatial_niche_attachment", "public_metadata_attachment", "metadata_attachment", "tag_value_definition"];
@@ -2042,9 +1941,6 @@ interface ReadActorStatesOptions {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
 
-Exact kind, inscriber and visibility filters plus an optional kind prefix for current-node
-trace queries. Supplied filters are combined.
-
 ```ts
 interface ReadCurrentTraceProjectionOptions {
     kind?: string;
@@ -2073,8 +1969,6 @@ interface ReadInventoryProjectionOptions {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/traces.ts)
 
-Optional exact kind and inscriber filters for location-scoped trace reads.
-
 ```ts
 interface ReadTracesAtOpts {
     kind?: string;
@@ -2087,9 +1981,6 @@ interface ReadTracesAtOpts {
 ### `ReaderManifest`
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
-
-Known table names required by a reader or explicit connection profile. A supplied manifest
-set replaces the default reader union.
 
 ```ts
 interface ReaderManifest {
@@ -2141,9 +2032,6 @@ interface ResourceDeltaEventRow {
 
 [Source](../../../packages/spellkave-sdk/src/reader-manifest.ts)
 
-Table names that the low-level connection requires the served module to advertise before
-opening its WebSocket.
-
 ```ts
 const STRICT_TABLES: readonly ["config", "world_time", "directly_controlled_actor_spatial_location", "world_event", "event_apply_consequence", "event_resource_delta", "event_condition_delta", "event_actor_body_swapped", "event_channel_spend", "event_boundary_fired", "event_channel_window_refresh", "event_action_recharge_fired", "condition_boundary_expiry", "economy_channel_spend", "economy_channel_budget", "actor", "actor_identity", "actor_driver_control", "actor_control_transition", "control_continuation", "control_continuation_refusal", "event_steering", "seat", "actor_spatial_location", "entity", "owned_object_state", "object_state", "target_condition", "manifest_authored_entity", "manifest_authored_entity_coverage", "place_node", "place_edge", "place_graph_definition", "map_layer", "substrate_definition", "turn_state", "session_participant", "action_definition", "manipulation_context", "manipulation_available_action", "manipulation_observed_target", "manipulation_participant_context", "manipulation_participant_binding", "manipulation_prompt", "prompt_occurrence", "affordance_template", "niche_definition", "outcome_template", "evaluation_provenance", "pending_resolution", "pending_resolution_reactor", "pending_stochastic_resolution", "session", "session_definition", "entity_tag", "entity_tag_coverage", "action_definition_tag", "observer_knowledge", "observer_place_knowledge", "observer_trace_knowledge", "trace", "capability_definition", "capability", "entity_equipment_slot", "equipment_slot_definition", "resource_definition", "resource_definition_tag", "entity_definition_tag", "tag_capability_grant", "entity_containment", "entity_description", "spatial_environment_state", "spatial_niche_attachment", "public_metadata_attachment", "metadata_attachment", "tag_value_definition"];
 ```
@@ -2191,10 +2079,6 @@ type SceneTargetKind = "actor" | "entity" | "exit" | "trace";
 ### `SeatRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/seats.ts)
-
-Public seat projection separating steering-principal and body identifiers. claimed means a
-binding exists and does not reveal the occupant identity or establish that a connection is
-live.
 
 ```ts
 interface SeatRow {
@@ -2290,9 +2174,6 @@ interface SessionParticipant {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/session.ts)
 
-Visible in-world session lifecycle, current-actor mirror and raw authored state, distinct
-from an SDK transport session.
-
 ```ts
 interface SessionSnapshot {
     sessionId: bigint;
@@ -2318,9 +2199,6 @@ interface SessionSnapshot {
 ### `SnapshotDb`
 
 [Source](../../../packages/spellkave-sdk/src/snapshot.ts)
-
-Host-neutral table accessors consumed by readers. Accessors expose iterators over
-binding-shaped rows and may provide update notifications; absent tables are undefined.
 
 ```ts
 interface SnapshotDb {
@@ -2373,9 +2251,6 @@ type TableName = (typeof KNOWN_TABLES)[number];
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
 
-Trace row projected for a player query with parsed payload, optional response metadata and
-inscription/expiry details.
-
 ```ts
 interface TraceQueryEntry {
     trace_id: string;
@@ -2398,9 +2273,6 @@ interface TraceQueryEntry {
 ### `TraceRow`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/traces.ts)
-
-Caller-visible trace with location, parsed and original payload, optional response metadata
-and inscription/expiry details.
 
 ```ts
 interface TraceRow {
@@ -2445,8 +2317,6 @@ interface TurnStateSnapshot {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/world_events.ts)
 
-Caller-visible world event with decimal identifier, numeric tick, kind and optional summary.
-
 ```ts
 interface WorldEventRow {
     id: string;
@@ -2461,9 +2331,6 @@ interface WorldEventRow {
 ### `WorldStatus`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/world_status.ts)
-
-World clock and available configuration header, including optional world-instance identity
-and live tick cadence.
 
 ```ts
 interface WorldStatus {
@@ -2514,10 +2381,6 @@ function assertManifestExportAvailable(tables: readonly string[]): void;
 ### `awaitObjectStateApplied`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
-
-Polls the supplied snapshot getter until an integer state matches the requested
-value/change, or returns null at timeout. Defaults to a two-second timeout and
-forty-millisecond polling interval; it does not dispatch a mutation.
 
 ```ts
 function awaitObjectStateApplied(db: () => SnapshotDb, opts: AwaitObjectStateAppliedOpts): Promise<bigint | null>;
@@ -3068,8 +2931,6 @@ const requiredTables: RequiredTables<[
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
 
-Looks up an exact capability identifier in the snapshot catalog, returning null when absent.
-
 ```ts
 function readCapabilityDefinition(db: SnapshotDb, capabilityId: string): BundleCapabilityDefinitionRow | null;
 ```
@@ -3139,8 +3000,6 @@ function readContainerContents(db: SnapshotDb, actor: EntityRef, containerRef: s
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
-Returns visible continuation refusals in snapshot iteration order.
-
 ```ts
 function readControlContinuationRefusals(db: SnapshotDb): {
     reason: string;
@@ -3157,8 +3016,6 @@ function readControlContinuationRefusals(db: SnapshotDb): {
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
-Returns visible control-continuation rows in snapshot iteration order.
-
 ```ts
 function readControlContinuations(db: SnapshotDb): {
     generation: bigint | undefined;
@@ -3174,8 +3031,6 @@ function readControlContinuations(db: SnapshotDb): {
 ### `readControlTransitions`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
-
-Returns visible actor control transitions in snapshot iteration order.
 
 ```ts
 function readControlTransitions(db: SnapshotDb): {
@@ -3236,10 +3091,6 @@ const requiredTables: RequiredTables<[
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/trace_query.ts)
 
-Resolves the body’s current node and returns its visible place-node traces in inscription
-order. Unresolved bodies or missing location rows return null; entity-anchored traces are
-outside this projection.
-
 ```ts
 function readCurrentTraceProjection(db: SnapshotDb, actorId: EntityRef, options?: ReadCurrentTraceProjectionOptions): CurrentTraceProjection | null;
 ```
@@ -3269,9 +3120,6 @@ const requiredTables: RequiredTables<[
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
-Returns visible driver-control rows, optionally restricted to a body. Accepts the body as a
-decimal identifier or an entity-prefixed reference.
-
 ```ts
 function readDriverControl(db: SnapshotDb, body?: string | bigint): DriverControlRow[];
 ```
@@ -3282,9 +3130,6 @@ function readDriverControl(db: SnapshotDb, body?: string | bigint): DriverContro
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
 
-Resolves an entity reference against the snapshot and returns its projected entity row, or
-null when unresolved or absent.
-
 ```ts
 function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRow | null;
 ```
@@ -3294,9 +3139,6 @@ function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRow | nul
 ### `readEntityBody`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
-
-Resolves an entity reference and returns its body projection, or null when the reference
-cannot resolve or no entity row is present.
 
 ```ts
 function readEntityBody(db: SnapshotDb, entityId: EntityRef): EntityBodyRow | null;
@@ -3408,10 +3250,6 @@ const entityTagTables: RequiredTables<[
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/equipment.ts)
 
-Resolves a body reference and projects its equipped slots with definition and entity
-metadata. An unresolved reference returns null; a resolved body with no slot rows returns an
-empty slots array.
-
 ```ts
 function readEquipment(db: SnapshotDb, actorKey: EntityRef): EquipmentSnapshot | null;
 ```
@@ -3437,9 +3275,6 @@ const requiredTables: RequiredTables<[
 ### `readEventApplyConsequences`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/apply_consequences.ts)
-
-Projects consequence applications already present in the caller-visible snapshot view,
-preserving optional source and target identifiers.
 
 ```ts
 function readEventApplyConsequences(db: SnapshotDb): EventApplyConsequenceEntry[];
@@ -3522,9 +3357,6 @@ const requiredTables: RequiredTables<[
 ### `readItem`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_entities.ts)
-
-Returns the resolved entity only when its kind is `item`; unresolved, absent and other-kind
-entities return null.
 
 ```ts
 function readItem(db: SnapshotDb, itemKey: EntityRef): BundleItemRow | null;
@@ -3669,10 +3501,6 @@ const requiredTables: RequiredTables<["map_layer"]>;
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/object_state.ts)
 
-Finds an object state by kind, identifier and state name and returns its Int payload as
-bigint. Missing or non-integer states return null; kind matching ignores case and
-underscores.
-
 ```ts
 function readObjectStateInt(db: SnapshotDb, ref: ObjectStateRef): bigint | null;
 ```
@@ -3692,9 +3520,6 @@ const requiredTables: RequiredTables<["object_state"]>;
 ### `readObjectStatesForEntity`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/actors_and_bodies.ts)
-
-Resolves an entity reference and returns its entity-targeted object states as display
-values. An unresolved reference returns an empty list.
 
 ```ts
 function readObjectStatesForEntity(db: SnapshotDb, entityId: EntityRef): EntityObjectStateRow[];
@@ -4064,9 +3889,6 @@ function readRecentTraces(db: SnapshotDb, n: number): TraceRow[];
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/bundle_definitions.ts)
 
-Looks up an exact resource definition identifier and projects numeric bounds and recovery
-settings, returning null when absent.
-
 ```ts
 function readResourceDefinition(db: SnapshotDb, resourceDefinitionId: string): BundleResourceDefinitionRow | null;
 ```
@@ -4076,8 +3898,6 @@ function readResourceDefinition(db: SnapshotDb, resourceDefinitionId: string): B
 ### `readSeats`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/seats.ts)
-
-Projects the snapshot’s public seat rows and orders them by numeric actor identifier.
 
 ```ts
 function readSeats(db: SnapshotDb): SeatRow[];
@@ -4497,9 +4317,6 @@ const requiredTables: RequiredTables<["spatial_environment_state"]>;
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/driver_control.ts)
 
-Returns steering events from the supplied snapshot’s camelCase or snake_case accessor,
-without adding sorting or filtering.
-
 ```ts
 function readSteeringEvents(db: SnapshotDb): {
     bodyEntityId: bigint;
@@ -4549,9 +4366,6 @@ function readTerminalSessions(db: SnapshotDb): SessionSnapshot[];
 ### `readTracesAt`
 
 [Source](../../../packages/spellkave-sdk/src/core/readers/traces.ts)
-
-Returns visible traces at an exact location, optionally filtered by kind and inscriber,
-ordered by inscription tick then numeric-aware trace identifier.
 
 ```ts
 function readTracesAt(db: SnapshotDb, locationKind: string, locationRef: string, opts?: ReadTracesAtOpts): TraceRow[];

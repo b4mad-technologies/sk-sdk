@@ -3,8 +3,16 @@ import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import { canonicalizeBinding } from "./binding";
 import { awaitWithTimeout, SessionClosedError } from "./session-errors";
 
+/**
+ * Explains why work on an expired world binding was refused and asks the caller to inspect
+ * state before retrying.
+ */
 export const WORLD_CREDENTIAL_EXPIRED_MESSAGE = "Credential lease expired; reconnect and inspect the world before retrying.";
 
+/**
+ * Rejects a missing or invalid explicit credential, an invalid lease, or a missing or
+ * unexpected handshake identity. The error code is `authentication_required`.
+ */
 export class SessionAuthenticationError extends Error {
 	readonly code = "authentication_required";
 	constructor(message = "An explicit authenticated world credential is required; supply a credential or run spacetime login") {
@@ -39,6 +47,11 @@ export function credentialExpiry(token: string): number | undefined {
 	return expiry;
 }
 
+/**
+ * Returns the earlier of the bearer’s decoded exp and the host lease, in epoch milliseconds.
+ * Requires a finite future deadline and rejects any explicitly invalid host lease. Decoding
+ * exp does not authenticate the bearer.
+ */
 export function credentialDeadline(token: string, leaseExpiresAt?: number, now = Date.now()): number {
 	const expiry = credentialExpiry(token);
 	if (leaseExpiresAt !== undefined && (!Number.isFinite(leaseExpiresAt) || leaseExpiresAt <= now))
@@ -50,13 +63,24 @@ export function credentialDeadline(token: string, leaseExpiresAt?: number, now =
 	return deadline;
 }
 
+/**
+ * World transport address and database name, before authentication or actor selection.
+ */
 export interface WorldTarget {
 	readonly url: string;
 	readonly db: string;
 }
+/**
+ * Canonical world address and database paired with the identity returned by the authenticated
+ * handshake.
+ */
 export interface AuthenticatedWorldKey extends WorldTarget {
 	readonly identity: string;
 }
+/**
+ * Explicit credential, subscription requirements and connection hooks for opening one
+ * authenticated world. A host lease is required when the bearer has no exp.
+ */
 export interface WorldBindingDeps {
 	token?: string;
 	/** Epoch milliseconds. May shorten a JWT exp; mandatory for a bearer without exp. */

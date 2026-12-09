@@ -13,6 +13,10 @@ import {
 	type WorldTarget,
 } from "./world-binding";
 
+/**
+ * Reports that the registry cannot open another credential channel because no idle, hydrated
+ * channel can be evicted.
+ */
 export class WorldRegistryCapacityError extends Error {
 	readonly code = "world_capacity";
 	constructor() {
@@ -21,6 +25,10 @@ export class WorldRegistryCapacityError extends Error {
 	}
 }
 
+/**
+ * Reports that the authenticated identity/world has reached its limit of running and queued
+ * mutations.
+ */
 export class WorldMutationCapacityError extends Error {
 	readonly code = "world_busy";
 	constructor() {
@@ -29,6 +37,10 @@ export class WorldMutationCapacityError extends Error {
 	}
 }
 
+/**
+ * Host-resolved bearer and optional absolute lease deadline. The same bearer and deadline
+ * identify a reusable credential channel.
+ */
 export interface WorldCredential {
 	/** Explicit bearer resolved by the host; no environment or anonymous fallback. */
 	token: string;
@@ -38,6 +50,10 @@ export interface WorldCredential {
 	leaseExpiresAt?: number;
 }
 
+/**
+ * A releasable handle to an authenticated credential channel. Reads and mutations reject after
+ * release; dispatched writes may still have applied when acknowledgement fails.
+ */
 export interface WorldLease {
 	/** Canonical target and actual identity returned by the world handshake. */
 	readonly binding: AuthenticatedWorldKey;
@@ -79,6 +95,9 @@ interface Entry {
 	mapProjector?: ReturnType<typeof createMapProjector>;
 }
 
+/**
+ * Limits, clock and opening/projection ports for the in-process authenticated world registry.
+ */
 export interface WorldRegistryOptions {
 	/** Maximum credential channels, including opening/abandoned transports. Default 64. */
 	maxBindings?: number;
@@ -322,4 +341,8 @@ export function createWorldBindingRegistry(options: WorldRegistryOptions = {}) {
 	};
 }
 
+/**
+ * Registry that acquires credential-scoped leases and closes all owned channels. Mutation
+ * ordering is shared by channels with the same authenticated identity and world.
+ */
 export type WorldBindingRegistry = ReturnType<typeof createWorldBindingRegistry>;

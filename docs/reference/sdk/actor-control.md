@@ -663,9 +663,6 @@ type AdvanceTurnResult = {
 
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
 
-Host-injected consent, NPC control, release and selected action reducer methods used by
-player control tools.
-
 ```ts
 type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWithdrawControl" | "rTakeNpcControl" | "rReturnNpcControl" | "rPrepareSteeredActor" | "rReleaseActor" | "rMove" | "rManipulate" | "rSense">;
 ```
@@ -675,9 +672,6 @@ type ControlReducerPort = Pick<DbConnection["reducers"], "rOfferControl" | "rWit
 ### `DEFAULT_OBSERVATION_POLL_MS`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control.ts)
-
-Default polling interval in milliseconds for bounded action observation when using
-snapshot-host polling.
 
 ```ts
 const DEFAULT_OBSERVATION_POLL_MS = 40;
@@ -703,9 +697,6 @@ const DEFAULT_OBSERVATION_TIMEOUT_MS = 2000;
 ### `DriverToken`
 
 [Source](../../../packages/spellkave-sdk/src/core/driver_control.ts)
-
-Observed world-instance, steering-principal, body and control generation carried with a
-decision to fence later dispatch.
 
 ```ts
 type DriverToken = NonNullable<Parameters<DbConnection["reducers"]["rMove"]>[0]["driverToken"]>;
@@ -932,10 +923,6 @@ type VisibilityClass = Parameters<RInscribeTraceFn>[0]["visibility"];
 ### `createActorClient`
 
 [Source](../../../packages/spellkave-sdk/src/core/actor_control.ts)
-
-Builds actor queries and action methods over an existing session, connection or snapshot. It
-opens no transport; live provenance comes from a session source, and supplied driver tokens
-are captured for dispatch.
 
 ```ts
 function createActorClient(source: ActorClientSource, actorId: string, options?: ActorClientOptions): ActorClient;

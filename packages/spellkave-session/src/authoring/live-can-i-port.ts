@@ -29,6 +29,10 @@ function checkResult(
 	}
 }
 
+/**
+ * Converts a tagged manipulation probe response into the authoring verdict envelope,
+ * preserving caller refusal separately from check results.
+ */
 export function mapProcedureResult(raw: unknown): CanIProbeAnswer {
 	const tagged = asTagged(raw);
 	if (tagged.tag === "RefusedCaller") {

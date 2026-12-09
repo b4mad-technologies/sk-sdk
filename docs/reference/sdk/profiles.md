@@ -73,8 +73,6 @@ const APP_CONFIG_FILENAME = "config.toml";
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Application configuration containing an optional default persona-profile name.
-
 ```ts
 interface AppConfig {
     default_profile?: string;
@@ -135,8 +133,6 @@ interface CliPathsEnv {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Profile world URL and database with an optional environment label.
-
 ```ts
 interface ConnectionConfig {
     url: string;
@@ -150,9 +146,6 @@ interface ConnectionConfig {
 ### `CredentialRef`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
-
-Host credential source: an environment-variable name, file path or inline secret value.
-Resolving a reference does not authenticate the resulting bearer.
 
 ```ts
 type CredentialRef = {
@@ -172,9 +165,6 @@ type CredentialRef = {
 ### `CredentialResolveEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
-
-Environment and injected text/token readers used to resolve host credential references
-without importing filesystem operations into the core.
 
 ```ts
 interface CredentialResolveEnv {
@@ -224,9 +214,6 @@ const ENV_OVERRIDE_ROOT = "SPELLKAVE_HOME";
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Persona role and in-world self reference with an optional credential source; these profile
-values do not establish handshake authority.
-
 ```ts
 interface IdentityConfig {
     role: string;
@@ -265,8 +252,6 @@ const LAST_USED_PROFILE_FILENAME = "last_used_profile";
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Optional per-profile interaction mode default.
-
 ```ts
 interface PersonaDefaults {
     mode?: string;
@@ -278,8 +263,6 @@ interface PersonaDefaults {
 ### `PersonaProfile`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
-
-Parsed connection, identity and interaction defaults for one host persona profile.
 
 ```ts
 interface PersonaProfile {
@@ -295,9 +278,6 @@ interface PersonaProfile {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Injected UTF-8 file reader required by the core profile loaders. Node-bound defaults are
-available through the SDK’s node entry point.
-
 ```ts
 interface ProfileIo {
     readFileSync?: (path: string) => string;
@@ -309,9 +289,6 @@ interface ProfileIo {
 ### `SpacetimeConfigTokenResolveEnv`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
-
-Environment, home directory and injected text/binary readers for optional CLI and
-Rust-client credential lookup.
 
 ```ts
 interface SpacetimeConfigTokenResolveEnv {
@@ -361,9 +338,6 @@ function checkedProfileFile(paths: CliPaths, name: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
 
-Decodes the UTF-8 token after a four-byte little-endian length prefix. Returns undefined for
-a missing, nonpositive or truncated payload; it does not authenticate the token.
-
 ```ts
 function decodeRustSdkCredentialToken(bytes: Uint8Array): string | undefined;
 ```
@@ -398,9 +372,6 @@ function lastUsedProfileFile(paths: CliPaths): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Reads and parses application configuration using the injected reader. A missing file returns
-an empty config; other read and parse failures propagate.
-
 ```ts
 function loadAppConfigFromDisk(path: string, io?: ProfileIo): AppConfig;
 ```
@@ -410,9 +381,6 @@ function loadAppConfigFromDisk(path: string, io?: ProfileIo): AppConfig;
 ### `loadProfileFromDisk`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
-
-Reads, parses and validates a persona profile through the injected reader. A missing profile
-file is an error.
 
 ```ts
 function loadProfileFromDisk(path: string, io?: ProfileIo): PersonaProfile;
@@ -438,9 +406,6 @@ function localNodeProfileName(worktreeRoot: string): string;
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Parses application TOML and rejects unknown keys or a non-string default_profile. An omitted
-default remains absent.
-
 ```ts
 function parseAppConfig(text: string): AppConfig;
 ```
@@ -450,10 +415,6 @@ function parseAppConfig(text: string): AppConfig;
 ### `parsePersonaProfile`
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
-
-Parses persona TOML, requiring connection and identity tables and rejecting unknown tables,
-keys or malformed credential references. Separate contract validation is performed by
-loadProfileFromDisk.
 
 ```ts
 function parsePersonaProfile(text: string): PersonaProfile;
@@ -639,9 +600,6 @@ function serializePersonaProfile(profile: PersonaProfile, header?: readonly stri
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
 
-Derives the Rust-client credential filename from URL and database, replacing characters
-outside ASCII letters, digits, underscore and hyphen with underscores.
-
 ```ts
 function spacetimeClientCredentialKey(url: string, db: string): string;
 ```
@@ -651,9 +609,6 @@ function spacetimeClientCredentialKey(url: string, db: string): string;
 ### `validateCredentialRef`
 
 [Source](../../../packages/spellkave-sdk/src/core/credential.ts)
-
-Checks that the selected reference’s name, path or inline value is nonempty. It reads no
-environment or file and does not validate the secret.
 
 ```ts
 function validateCredentialRef(ref: CredentialRef): CredentialValidation;

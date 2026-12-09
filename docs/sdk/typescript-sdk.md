@@ -8,6 +8,13 @@ The SDK gets its SpacetimeDB client through `@spellkave/bindings`. The SDK
 also declares SpacetimeDB directly so TypeScript can name the types used in its
 public reader declarations, including `readControlTransitions`.
 
+## Host connection boundary
+
+Hosts open worlds through `@spellkave/session`, with an explicit bearer and a
+credential expiry or lease deadline. Session-owned bindings and actor contexts
+provide live reads and actions. Start with [session onboarding](get-started.md);
+use this SDK's pure readers and snapshot helpers for projections and offline work.
+
 ## PLAYER projection flow
 
 The SDK readers under `src/core/readers/` provide deterministic projections for
@@ -51,7 +58,8 @@ control, capabilities, or gameplay predicates.
 `@spellkave/sdk/readers` and `@spellkave/sdk/schema-surface` are the names and
 HTTP schema helpers used at process start. They do not import `connection.ts`
 or the generated world bindings. Live `connect()` stays on the package
-root (`src/index.ts`).
+root (`src/index.ts`). The session package owns use of that live factory in
+host applications.
 
 `@spellkave/sdk/snapshot` provides the host-neutral snapshot core: `SnapshotDb`,
 `SnapshotFixtureTables`, `snapshotDbFromFixture`, `readRecentEvents`, and
@@ -67,15 +75,16 @@ that used them need their own recording design; this SDK supplies no replacement
 journal. Plain fixture snapshots retain their values and lazy iterables without
 JSON conversion.
 
-## Live tests live in `@spellkave/test-lab`
+## Offline tests and optional live helpers
 
-The live-node TypeScript test harness (test worlds, private scenes, forced
-RNG seed, manual scheduler control; ADR-0088 D-2) is its own package,
-[`packages/spellkave-test-lab`](test-lab.md)
-(`@spellkave/test-lab`). It depends on this SDK; the SDK does not depend on
-it and does not re-export it, so test-lab semantics stay out of the
-production surface (`connection.ts`, `readers.ts`, `snapshot.ts`,
-`provenance.ts`).
+Use `@spellkave/sdk/testing` for typed snapshot fixtures and refusal helpers.
+The [test helpers guide](test-lab.md) covers injected transports and file fixtures,
+plus optional live setup owned by the consumer. Live and local-node tests remain
+disabled by default. A live consumer supplies its disposable world, credentials,
+authority manifest and any provider test barrier it requires.
+
+`@spellkave/test-lab` depends on the SDK; the SDK production surface does not
+re-export the test-lab API.
 
 ## Actor action observation
 
@@ -170,5 +179,5 @@ when the server supplies a failure row. Throwing wrappers use
 for text-only consumers. A generic `MF-APPLY-029` row still cannot explain a
 server-side cause that was not persisted; use its correlation with node logs.
 
-See the [test-lab live probe verification](test-lab.md) for
-the owned-node proof, repeatability boundary, and counterfactual.
+See the [test helpers guide](test-lab.md) for offline defaults and optional
+consumer-supplied live setup.
