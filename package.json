@@ -9,8 +9,8 @@
   },
   "packageManager": "pnpm@11.13.1",
   "scripts": {
-    "contracts:generate": "tsx scripts/generate-contract-schemas.ts",
-    "contracts:check": "tsx scripts/generate-contract-schemas.ts --check",
+    "contracts:generate": "tsx scripts/generate-contract-schemas.ts && node scripts/generate-brain-types.mjs",
+    "contracts:check": "tsx scripts/generate-contract-schemas.ts --check && node scripts/generate-brain-types.mjs --check",
     "prepare:corpus": "node scripts/generate-authoring-corpus.ts --prepare",
     "build": "pnpm prepare:corpus && pnpm -r --if-present run build",
     "typecheck": "pnpm prepare:corpus && pnpm -r --if-present run typecheck && tsc -p tsconfig.tooling.json",
