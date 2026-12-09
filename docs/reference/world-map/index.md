@@ -74,7 +74,6 @@ Entry point: `packages/spellkave-world-map/src/index.ts`
 - [`projectSheetPoint`](#export-projectsheetpoint)
 - [`projectWorld`](#export-projectworld)
 - [`renderGeoJson`](#export-rendergeojson)
-- [`renderGeoJsonString`](#export-rendergeojsonstring)
 - [`renderOsmJson`](#export-renderosmjson)
 - [`renderOsmJsonString`](#export-renderosmjsonstring)
 - [`renderOsmXml`](#export-renderosmxml)
@@ -1302,18 +1301,6 @@ Untagged corner nodes, unresolved ways and relations do not produce features.
 
 ```ts
 function renderGeoJson(doc: OsmDocument): GeoJsonFeatureCollection;
-```
-
-<a id="export-rendergeojsonstring"></a>
-
-### `renderGeoJsonString`
-
-[Source](../../../packages/spellkave-world-map/src/writers/geojson.ts)
-
-Serializes the GeoJSON projection; pretty output uses indentation and a trailing newline.
-
-```ts
-function renderGeoJsonString(doc: OsmDocument, pretty?: boolean): string;
 ```
 
 <a id="export-renderosmjson"></a>

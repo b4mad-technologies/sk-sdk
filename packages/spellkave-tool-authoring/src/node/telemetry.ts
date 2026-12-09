@@ -5,8 +5,6 @@ import {
 } from "@spellkave/agent-observability";
 import type { ToolTelemetryPort } from "@spellkave/tool-contracts/runtime";
 
-export type NodeRunEmitter = RunEmitter;
-
 /** Create a throwaway in-memory observability stream for nested Node tool calls. */
 export function createNodeMemoryRunEmitter(
 	input: Parameters<typeof createRunEmitter>[0],

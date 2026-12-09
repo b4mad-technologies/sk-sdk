@@ -1156,20 +1156,6 @@ export function entityIdByName(db: SnapshotDb, name: string): bigint | null {
 	return null;
 }
 
-/**
- * Returns the first cached node identifier with an exact display name, or null.
- */
-export function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): string | null {
-	const handle = table(db, "placeNode", "place_node");
-	for (const raw of handle?.iter() ?? []) {
-		const row = raw as Record<string, unknown>;
-		if (String(row.displayName ?? row.display_name) === displayName) {
-			return String(row.nodeId ?? row.node_id);
-		}
-	}
-	return null;
-}
-
 /// All `place_node` ids whose node_id starts with `prefix` — proves a place-graph
 /// INSTANCE materialised (instance nodes are keyed `<graph>#<suffix>/<local>`),
 /// without reading the `raw_place_graph_definition` table.
@@ -2861,35 +2847,6 @@ export async function ownerActorIdentities(actorId: bigint): Promise<string[]> {
 	return rows.map((row) => JSON.stringify(row.identity));
 }
 
-/// Stable, sorted `observer_knowledge` keys for one observer body — used to prove
-/// a body-swap leaves the OLD body's knowledge rows byte-equal (no churn).
-///
-/// Reads the per-caller `observer_knowledge` view (ADR-0120, #915
-/// sweep PR-2), so results are bounded to bodies the CONNECTED caller
-/// currently occupies. That is the correct read-visibility question for a
-/// live client, but NOT the right tool to prove a substrate invariant across
-/// an identity change (e.g. a body swap): once the caller no longer occupies
-/// the old body, this legitimately returns nothing for it, regardless of
-/// whether the underlying row still exists unmutated. Use
-/// [`ownerObserverKnowledgeKeys`] for that case instead.
-export function observerKnowledgeKeys(db: SnapshotDb, observerEntityId: bigint): string[] {
-	const handle = table(db, "observerKnowledge", "observer_knowledge");
-	const keys: string[] = [];
-	for (const raw of handle?.iter() ?? []) {
-		const row = raw as Record<string, unknown>;
-		if (String(row.observerEntityId ?? row.observer_entity_id) !== String(observerEntityId))
-			continue;
-		keys.push(
-			[
-				String(row.knowledgeId ?? row.knowledge_id),
-				String(row.knownEntityId ?? row.known_entity_id),
-				String(row.learnedAtTick ?? row.learned_at_tick),
-			].join("|"),
-		);
-	}
-	return keys.sort();
-}
-
 let cachedOwnerToken: string | null | undefined;
 
 /// The database OWNER token, parsed from `SPACETIME_CONFIG_PATH`'s `cli.toml`
@@ -2947,7 +2904,7 @@ async function ownerSqlRows(query: string): Promise<Record<string, unknown>[]> {
 
 /// Stable, sorted `observer_knowledge` keys for one observer body, read via
 /// the OWNER-token raw table (not the per-caller `observer_knowledge`
-/// view `observerKnowledgeKeys` reads). Use this to prove a SUBSTRATE
+/// view exposed to the connected caller). Use this to prove a SUBSTRATE
 /// invariant across an identity change (e.g. a body swap), since the
 /// connected caller's own visibility legitimately narrows once it no longer
 /// occupies the body being inspected.
@@ -3097,18 +3054,6 @@ export function traceKnowledgeContent(
 		return String(row.content ?? "");
 	}
 	return null;
-}
-
-/// Count of `observer_trace_knowledge` rows referencing one trace (across all
-/// observers) — used to prove a Hidden trace is captured by nobody.
-export function traceKnowledgeCount(db: SnapshotDb, traceId: bigint): number {
-	const handle = table(db, "observerTraceKnowledge", "observer_trace_knowledge");
-	let n = 0;
-	for (const raw of handle?.iter() ?? []) {
-		const row = raw as Record<string, unknown>;
-		if (String(row.knownTraceId ?? row.known_trace_id) === String(traceId)) n += 1;
-	}
-	return n;
 }
 
 /// True if ANY observer captured `observer_trace_knowledge` with this content —

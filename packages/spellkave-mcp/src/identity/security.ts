@@ -37,10 +37,6 @@ export const DEFAULT_OSM_REQUEST_LIMIT: FixedWindowLimit = {
 	maxRequests: 120,
 	windowMs: 60_000,
 };
-export const DEFAULT_AUTHORIZATION_ATTEMPT_LIMIT: FixedWindowLimit = {
-	maxRequests: 10,
-	windowMs: 15 * 60_000,
-};
 export const DEFAULT_MAX_CONCURRENT_REQUESTS = 16;
 export const DEFAULT_MAX_CONCURRENT_REQUESTS_PER_SUBJECT = 2;
 /**

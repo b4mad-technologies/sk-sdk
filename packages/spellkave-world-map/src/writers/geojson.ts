@@ -108,10 +108,3 @@ export function renderGeoJson(doc: OsmDocument): GeoJsonFeatureCollection {
 
 	return { type: "FeatureCollection", features };
 }
-
-/**
- * Serializes the GeoJSON projection; pretty output uses indentation and a trailing newline.
- */
-export function renderGeoJsonString(doc: OsmDocument, pretty = true): string {
-	return JSON.stringify(renderGeoJson(doc), null, pretty ? 2 : undefined) + (pretty ? "\n" : "");
-}

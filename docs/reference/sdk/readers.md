@@ -272,7 +272,6 @@ Entry point: `packages/spellkave-sdk/src/readers.ts`
 - [`resolveEntityId`](#export-resolveentityid)
 - [`resourceDefinitionRequiredTables`](#export-resourcedefinitionrequiredtables)
 - [`suggestNextAction`](#export-suggestnextaction)
-- [`verbClassFromDescriptor`](#export-verbclassfromdescriptor)
 
 ## Export declarations
 
@@ -4699,14 +4698,4 @@ edge id), or null when there is none.
 
 ```ts
 function suggestNextAction(db: SnapshotDb, perceiverEntityId: EntityRef): SuggestedNextAction | null;
-```
-
-<a id="export-verbclassfromdescriptor"></a>
-
-### `verbClassFromDescriptor`
-
-[Source](../../../packages/spellkave-sdk/src/core/readers/_helpers.ts)
-
-```ts
-function verbClassFromDescriptor(descriptor: string): string;
 ```

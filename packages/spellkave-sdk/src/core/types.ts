@@ -51,13 +51,6 @@ export type ActorAttemptStatus =
 // Move result types
 // ---------------------------------------------------------------------------
 
-export interface ActorMoveCall {
-	actor_id: EntityRef;
-	from_node: string;
-	to_node: string;
-	edge_id: string;
-}
-
 export interface ActorMoveSuccess {
 	status: "success";
 	actor_id: EntityRef;

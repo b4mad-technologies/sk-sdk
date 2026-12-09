@@ -152,7 +152,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`OwnerInstanceRead`](#export-ownerinstanceread)
 - [`OwnerInstanceRowKind`](#export-ownerinstancerowkind)
 - [`PACE_TIME_PARAMS`](#export-pace_time_params)
-- [`PERSONA_DOCUMENTATION_VERSION`](#export-persona_documentation_version)
 - [`PERSONA_MAPPINGS`](#export-persona_mappings)
 - [`PLACEMENT_PARAMS`](#export-placement_params)
 - [`PLACE_ACTOR_TOOL`](#export-place_actor_tool)
@@ -280,7 +279,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`getToolParameters`](#export-gettoolparameters)
 - [`toolContractsForAuthority`](#export-toolcontractsforauthority)
 - [`toolContractsForRole`](#export-toolcontractsforrole)
-- [`toolNamesForRole`](#export-toolnamesforrole)
 - [`withDocsVersionEvidence`](#export-withdocsversionevidence)
 
 ## Export declarations
@@ -3070,16 +3068,6 @@ const PACE_TIME_PARAMS: Type.TObject<{
 }>;
 ```
 
-<a id="export-persona_documentation_version"></a>
-
-### `PERSONA_DOCUMENTATION_VERSION`
-
-[Source](../../../packages/spellkave-tool-contracts/src/personas.ts)
-
-```ts
-const PERSONA_DOCUMENTATION_VERSION: string;
-```
-
 <a id="export-persona_mappings"></a>
 
 ### `PERSONA_MAPPINGS`
@@ -5128,18 +5116,6 @@ Live hosts additionally filter by current authority.
 
 ```ts
 function toolContractsForRole(role: ToolRole): readonly ToolContract[];
-```
-
-<a id="export-toolnamesforrole"></a>
-
-### `toolNamesForRole`
-
-[Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
-
-Returns the canonical tool names in a selected offline role roster’s order.
-
-```ts
-function toolNamesForRole(role: ToolRole): readonly string[];
 ```
 
 <a id="export-withdocsversionevidence"></a>

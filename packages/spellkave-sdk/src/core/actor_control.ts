@@ -35,7 +35,6 @@ export type {
 	ActorManipulateSuccess,
 	ActorManipulateUnobservedNoProvenance,
 	ActorManipulateUnobservedTimeout,
-	ActorMoveCall,
 	ActorMoveRejected,
 	ActorMoveResult,
 	ActorMoveSuccess,

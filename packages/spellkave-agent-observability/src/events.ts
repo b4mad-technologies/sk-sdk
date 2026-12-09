@@ -163,18 +163,6 @@ export interface ToolCallData {
 }
 
 /**
- * Optional tool/token usage and dry-streak budget counters carried by budget-tick events.
- */
-export interface BudgetTickData {
-	tool_calls_used?: number;
-	max_tool_calls?: number;
-	dry_streak?: number;
-	max_dry_streak?: number;
-	tokens_used?: number;
-	token_budget?: number;
-}
-
-/**
  * Optional turn number and token/tool-call counts carried when a turn ends.
  */
 export interface TurnEndData {

@@ -107,7 +107,6 @@ Entry point: `packages/spellkave-test-lab/src/live.ts`
 - [`objectStateBoolTrueFor`](#export-objectstatebooltruefor)
 - [`objectStateInts`](#export-objectstateints)
 - [`objectStateSourceTemplate`](#export-objectstatesourcetemplate)
-- [`observerKnowledgeKeys`](#export-observerknowledgekeys)
 - [`operatorScopeManifest`](#export-operatorscopemanifest)
 - [`ownerActorIdentities`](#export-owneractoridentities)
 - [`ownerEntityContainmentRow`](#export-ownerentitycontainmentrow)
@@ -116,7 +115,6 @@ Entry point: `packages/spellkave-test-lab/src/live.ts`
 - [`placeEdgeId`](#export-placeedgeid)
 - [`placeEdgeIdBetween`](#export-placeedgeidbetween)
 - [`placeKnown`](#export-placeknown)
-- [`placeNodeIdByDisplayName`](#export-placenodeidbydisplayname)
 - [`placeNodeIdsWithPrefix`](#export-placenodeidswithprefix)
 - [`readFixtureSource`](#export-readfixturesource)
 - [`resolveInitialReaderManifests`](#export-resolveinitialreadermanifests)
@@ -128,7 +126,6 @@ Entry point: `packages/spellkave-test-lab/src/live.ts`
 - [`syncConnection`](#export-syncconnection)
 - [`traceKnowledgeContent`](#export-traceknowledgecontent)
 - [`traceKnowledgeContentExists`](#export-traceknowledgecontentexists)
-- [`traceKnowledgeCount`](#export-traceknowledgecount)
 - [`visibleCapabilityCount`](#export-visiblecapabilitycount)
 - [`visibleTraceAnchor`](#export-visibletraceanchor)
 - [`visibleTraceIdByPayload`](#export-visibletraceidbypayload)
@@ -1459,16 +1456,6 @@ function objectStateInts(db: SnapshotDb, entityId: bigint, stateId: string): num
 function objectStateSourceTemplate(db: SnapshotDb, targetId: bigint, stateId: string): string | null;
 ```
 
-<a id="export-observerknowledgekeys"></a>
-
-### `observerKnowledgeKeys`
-
-[Source](../../../packages/spellkave-test-lab/src/live.ts)
-
-```ts
-function observerKnowledgeKeys(db: SnapshotDb, observerEntityId: bigint): string[];
-```
-
 <a id="export-operatorscopemanifest"></a>
 
 ### `operatorScopeManifest`
@@ -1571,18 +1558,6 @@ function placeEdgeIdBetween(db: SnapshotDb, fromNode: string, toNode: string): b
 
 ```ts
 function placeKnown(db: SnapshotDb, observerEntityId: bigint, nodeId: string): boolean;
-```
-
-<a id="export-placenodeidbydisplayname"></a>
-
-### `placeNodeIdByDisplayName`
-
-[Source](../../../packages/spellkave-test-lab/src/live.ts)
-
-Returns the first cached node identifier with an exact display name, or null.
-
-```ts
-function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): string | null;
 ```
 
 <a id="export-placenodeidswithprefix"></a>
@@ -1705,16 +1680,6 @@ function traceKnowledgeContent(db: SnapshotDb, observerEntityId: bigint, traceId
 
 ```ts
 function traceKnowledgeContentExists(db: SnapshotDb, content: string): boolean;
-```
-
-<a id="export-traceknowledgecount"></a>
-
-### `traceKnowledgeCount`
-
-[Source](../../../packages/spellkave-test-lab/src/live.ts)
-
-```ts
-function traceKnowledgeCount(db: SnapshotDb, traceId: bigint): number;
 ```
 
 <a id="export-visiblecapabilitycount"></a>

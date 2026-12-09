@@ -8,7 +8,6 @@ export {
 	buildEntityNameMap,
 	descriptorValue,
 	resolveEntityId,
-	verbClassFromDescriptor,
 } from "./core/readers/_helpers";
 export type {
 	ActionRechargeFiredEventRow,

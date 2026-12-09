@@ -66,8 +66,6 @@ export {
 	PLAYER_MCP_WORLD_URL,
 	PLAYER_MCP_DEFAULT_API_ORIGIN,
 } from "./program-config.ts";
-
-export const PLAYER_MCP_WEBSITE_ORIGIN = "https://spellkave.com";
 export { NO_SEAT_HINT };
 
 /** Parsed `URL.hostname`s of a loopback canonical origin. IPv6 `[::1]` is not

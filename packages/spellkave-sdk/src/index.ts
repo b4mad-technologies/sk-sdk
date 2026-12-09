@@ -77,7 +77,7 @@ export * from "./core/profile";
 // Resolve an actor/entity key (or numeric ref) to its numeric entity id — the
 // key the relational tables (object_state, entity_tag) are keyed by. Used by
 // hosts that hold string actor ids but must read numeric-keyed state.
-export { descriptorValue, resolveEntityId, verbClassFromDescriptor } from "./core/readers/_helpers";
+export { descriptorValue, resolveEntityId } from "./core/readers/_helpers";
 export type { ActorBodySwapEventRow } from "./core/readers/actor_body_swaps";
 export { readActorBodySwapEvents } from "./core/readers/actor_body_swaps";
 export type { ActorConditionRow, ActorSnapshot } from "./core/readers/actor_snapshot";

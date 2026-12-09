@@ -14,6 +14,3 @@ export {
 	unauthorizedResponse,
 	wwwAuthenticate,
 } from "@spellkave/player-mcp/identity";
-
-/** @deprecated Use PlayerResourceServerConfig. Kept so existing imports compile during the cut. */
-export type PlayerOAuthConfig = import("@spellkave/player-mcp/identity").PlayerResourceServerConfig;
