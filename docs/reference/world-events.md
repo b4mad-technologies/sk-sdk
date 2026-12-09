@@ -8,3 +8,6 @@
 
 - [`@spellkave/world-events`](world-events/index.md)
 - [`@spellkave/world-events/schemas/*.json`](world-events/schemas--all.json.md)
+- [`@spellkave/world-events/instance-read`](world-events/instance-read.md)
+- [`@spellkave/world-events/docs-metadata`](world-events/docs-metadata.md)
+- [`@spellkave/world-events/observation-tokens`](world-events/observation-tokens.md)

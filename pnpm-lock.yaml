@@ -102,6 +102,9 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
+      '@spellkave/world-events':
+        specifier: workspace:*
+        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -188,9 +191,6 @@ importers:
       '@spellkave/session':
         specifier: workspace:*
         version: link:../spellkave-session
-      '@spellkave/tool-authoring':
-        specifier: workspace:*
-        version: link:../spellkave-tool-authoring
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
@@ -216,6 +216,9 @@ importers:
       '@spellkave/test-lab':
         specifier: workspace:*
         version: link:../spellkave-test-lab
+      '@spellkave/tool-authoring':
+        specifier: workspace:*
+        version: link:../spellkave-tool-authoring
       '@spellkave/validate-wasm':
         specifier: 3.0.0
         version: 3.0.0
@@ -348,6 +351,9 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
+      '@spellkave/world-events':
+        specifier: workspace:*
+        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -398,12 +404,12 @@ importers:
       '@spellkave/authoring-wasm':
         specifier: 3.0.0
         version: 3.0.0
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
       '@spellkave/validate-wasm':
         specifier: 3.0.0
         version: 3.0.0
+      '@spellkave/world-events':
+        specifier: workspace:*
+        version: link:../spellkave-world-events
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -414,6 +420,9 @@ importers:
       '@spellkave/test-lab':
         specifier: workspace:*
         version: link:../spellkave-test-lab
+      '@spellkave/tool-contracts':
+        specifier: workspace:*
+        version: link:../spellkave-tool-contracts
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
