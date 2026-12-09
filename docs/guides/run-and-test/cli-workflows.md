@@ -70,7 +70,14 @@ the separate `actor_spatial_locations` row).
 | `2` | in-world rejection — an explicit tool refusal or a rejected/unobserved PLAYER receipt, even with outer `ok: true` (invalid manifest, refused delta, rejected move) |
 | `3` | `sk lint --strict` — root-bundle findings present; `sk diff -k` — differences found (not `1` as in `kubectl diff`) |
 
-A tool that **throws** is infrastructure (`1`), never an in-world rejection.
+An unclassified tool exception is infrastructure (`1`). A structured
+`baseline_unavailable` error is a named AUTHOR refusal (`2`); its message alone
+never determines rejection. AUTHOR get/describe `ok: false` answers exit `2`,
+including unknown refusal codes, except `code: usage` exits `1`.
+
+The first AUTHOR interrupt requests cancellation and awaits cleanup (exit `1`).
+A second interrupt warns on stderr and forces exit `130`; cleanup may be incomplete.
+Final AUTHOR records follow cleanup; progress is on stderr in every format.
 An accepted action whose roll or resolution fails remains success (`0`); the
 action result describes that gameplay outcome. An unobserved receipt uses `2`
 to avoid claiming confirmed success, without claiming a confirmed world refusal.

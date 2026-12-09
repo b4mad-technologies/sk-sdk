@@ -77,8 +77,8 @@ Global options (must precede the tool name):
 | Code | Meaning |
 | --- | --- |
 | `0` | Success. |
-| `1` | Usage or infrastructure error, such as invalid arguments or an unreachable world. |
-| `2` | A world operation or validation rejected the request, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true). |
+| `1` | Usage or infrastructure error, such as invalid arguments, an unreachable world, or cooperative AUTHOR cancellation. |
+| `2` | A world operation or validation rejected the request, including any explicit AUTHOR get/describe refusal except usage, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true). |
 | `3` | Strict lint found findings, or applyset diff or dry-run found differences. |
 
 ## Plugins

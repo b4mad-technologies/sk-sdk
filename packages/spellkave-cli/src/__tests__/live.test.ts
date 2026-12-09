@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { readLastUsedProfile, resolveCliPaths } from "@spellkave/world-client/node";
 import type { AuthorTarget } from "@spellkave/author-tools";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ConnectLive, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
@@ -308,7 +308,7 @@ describe("sk --live --profile", () => {
 
 		expect(code).toBe(EXIT_OK);
 		expect(captured).toEqual([
-			{ url: "http://profile.example:9000", db: "profile-db", token: "tok-secret" },
+			{ url: "http://profile.example:9000", db: "profile-db", token: "tok-secret", signal: expect.any(AbortSignal) },
 		]);
 	});
 
@@ -498,6 +498,17 @@ describe("sk --live apply_manifest_delta journal", () => {
 		expect(code).toBe(EXIT_IN_WORLD);
 		const [entry] = journalLines();
 		expect(entry).toMatchObject({ ok: false, detail: "MF-VAL-001: refused", lines: 1 });
+	});
+
+	it.each([true, false])("journals structured baseline refusal versus prefix-only failure (%s)", async structured => {
+		const error = structured ? Object.assign(new Error("Publisher access required"), { code: "baseline_unavailable" }) : new Error("baseline_unavailable: prose alone");
+		const io = collect(); const close = vi.fn(async () => {});
+		expect(await runCli(["--format", "jsonl", "--live", "apply_manifest_delta", "--toml", 'schema_version = "1.0.0"\n'], io.io, async () => ({
+			target: fakeTarget(async () => { throw error; }), readsAsPublisher: true, connectedIdentity: "publisher", close,
+		}))).toBe(structured ? EXIT_IN_WORLD : EXIT_USAGE);
+		expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: structured ? "in_world" : "infra", message: error.message, reads_as_publisher: true, connected_identity: "publisher" });
+		expect(journalLines()).toMatchObject([{ ok: false, detail: error.message }]);
+		expect(close).toHaveBeenCalledOnce();
 	});
 
 	it("writes nothing when SPELLKAVE_LIVE_DELTA_JOURNAL=0", async () => {

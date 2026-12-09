@@ -97,3 +97,18 @@ it("prints the same expiry message from the seed command and tears down its owne
 	expect(captured.out.map((line) => JSON.parse(line))).toContainEqual(expect.objectContaining({ kind: "error", message: WORLD_CREDENTIAL_EXPIRED_MESSAGE }));
 	expect(disconnect).toHaveBeenCalledOnce(); expect(vi.getTimerCount()).toBe(0);
 });
+
+it("interrupts the production AUTHOR connector and disposes its owner and listener once", async () => {
+	let entered!: () => void;
+	const enqueued = new Promise<void>(resolve => { entered = resolve; });
+	vi.mocked(invokeLiveReducer).mockImplementationOnce(async () => { entered(); });
+	let interrupt!: () => void;
+	const unsubscribe = vi.fn(); const captured = collect();
+	const pending = runCli(["--format", "jsonl", "--live", "apply_manifest_delta", "--toml", manifest], captured.io, undefined, undefined, {
+		authorInvocation: { interrupts: { subscribe(listener) { interrupt = listener; return unsubscribe; } } },
+	});
+	await enqueued; interrupt();
+	expect(await pending).toBe(1);
+	expect(disconnect).toHaveBeenCalledOnce(); expect(unsubscribe).toHaveBeenCalledOnce(); expect(vi.getTimerCount()).toBe(0);
+	expect(captured.out.map(line => JSON.parse(line))).toEqual([expect.objectContaining({ kind: "error", scope: "infra", message: "Operation cancelled." })]);
+});

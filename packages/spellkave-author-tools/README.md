@@ -33,6 +33,6 @@ export async function authorDocs(author: AuthorToolContext, invocation: Operatio
 ```
 
 The existing bound-tool delivery stays on its current `bindTool` path until its
-host migrates to operations in the CLI dispatch slice. Both paths use one
+hosts migrate to operations (host cutover slice). Both paths use one
 definition list, with parity checks for names, schemas, metadata and order.
 See the [operation guide](../spellkave-cli-plugin/docs/operations.md#author-operation-factory).

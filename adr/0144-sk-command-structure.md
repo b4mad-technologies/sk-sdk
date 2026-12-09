@@ -531,8 +531,8 @@ operations from authorFacingToolDefinitions. Hosts explicitly choose local none
 or connected per-call, supply AuthorToolContext/capability/call-ID ports, and pass
 OperationContext host/config/signal and any world grant at run. Operation bodies
 and public tool delivery signatures stay unchanged; no implicit host is created.
-Existing bound-tool delivery moves onto operations when its host migrates in the
-CLI dispatch slice. One canonical definition list and metadata/order/schema parity
+Existing bound-tool delivery moves onto operations when its hosts migrate
+(host cutover slice). One canonical definition list and metadata/order/schema parity
 tests keep both paths aligned until then.
 
 ### Step d: held PLAYER/DM and authority-selected descriptors
@@ -548,3 +548,18 @@ Pacing and acting-context selection remain authority-selected operations outside
 static role menus, with current grants rechecked at execution. The static union
 remains 93 and the full contract set 95. Existing delivery signatures stay usable;
 hosts migrate delivery onto operations with their dispatch, without invented hosts.
+
+### Step e: AUTHOR CLI dispatch
+
+The CLI supplies a real native operation host and invokes AUTHOR descriptors with
+none or per-call world access. Its lifetime adapter passes cancellation to the
+connector, awaits cleanup, and forwards progress to stderr. Argument parsing stays
+before connection; result rendering, publisher provenance and delta journals stay
+in the CLI adapter. Final stdout is rendered after cleanup. The delivery factory
+remains on bindTool until its hosts migrate (host cutover slice).
+
+AUTHOR get/describe now share roster refusal classification: explicit ok false
+exits 2, except usage exits 1. Unknown refusal codes previously fell through to 0.
+The alias's absent-reader message now comes from the canonical operation body.
+Structured baseline_unavailable failures become rejections without interpreting
+message prefixes. Prefix-only exceptions remain infrastructure errors.

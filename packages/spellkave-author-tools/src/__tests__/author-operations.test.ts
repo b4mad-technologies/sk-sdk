@@ -139,3 +139,13 @@ it("propagates typed infrastructure failures from supplied target ports unchange
 	await expect(operation.run({ toml: initial }, { ...h.context, world: { kind: "per-call", connection, client: { ...h.author, target } } })).rejects.toBe(error);
 	expect(applyBatch).toHaveBeenCalledOnce(); expect(h.write).not.toHaveBeenCalled();
 });
+
+it("projects structured baseline refusals but propagates prefix-only errors", async () => {
+	const h = fixture();
+	let error = Object.assign(new Error("Publisher baseline access required"), { code: "baseline_unavailable" });
+	const target: AuthorTarget = { kind: "live", resolveRef: () => false, lookup: () => [], applyBatch: async () => { throw error; } };
+	const operation = find(createAuthorFacingOperations({ world: "none", context: () => ({ ...h.author, target }), toolCallId: () => "test" }), "spellkave_apply_manifest_delta");
+	expect(await operation.run({ toml: initial }, h.context)).toMatchObject({ kind: "rejected", result: { content: [{ type: "text", text: error.message }], details: { ok: false, code: "baseline_unavailable", message: error.message } } });
+	error = Object.assign(new Error("baseline_unavailable: prose alone"), { code: "unclassified" });
+	await expect(operation.run({ toml: initial }, h.context)).rejects.toBe(error);
+});

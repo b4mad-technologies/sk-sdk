@@ -1,3 +1,5 @@
+import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } from "./author-operation-dispatch.ts";
+import { renderAuthorResult, resultText } from "./author-operation-render.ts";
 import {
 	openWorldAuthorBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort,
 	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort,
@@ -192,7 +194,7 @@ import {
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
-import { bindTool, ToolArgumentValidationError, projectRosterResponse } from "@spellkave/tool-contracts/runtime";
+import { ToolArgumentValidationError, projectRosterResponse } from "@spellkave/tool-contracts/runtime";
 import { OperationError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
@@ -259,7 +261,6 @@ import {
 } from "./plugins.ts";
 import {
 	emitSpatialGraphPresentation,
-	maybeEmitSvgDetailsOnTerminal,
 	parseImagesModeFlag,
 	presentSpatialGraphOnTerminal,
 	type TerminalImagesMode,
@@ -394,6 +395,7 @@ async function withConsoleLogOnStderr<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 interface GlobalOptions {
+	authorInvocation?: AuthorInvocationPorts;
 	format: OutputFormat;
 	workspaceDir: string;
 	targetDir?: string;
@@ -641,6 +643,7 @@ export type ConnectLive = (resolved: {
 	db: string;
 	token?: string;
 	publicVocabularyOnly?: boolean;
+	signal?: AbortSignal;
 }) => Promise<LiveConnection>;
 
 /**
@@ -857,6 +860,7 @@ async function defaultConnectLive(resolved: {
 	db: string;
 	token?: string;
 	publicVocabularyOnly?: boolean;
+	signal?: AbortSignal;
 }): Promise<LiveConnection> {
 	liveAuthorProgress("connect");
 	const token = validateLocalCredential(resolved.token);
@@ -891,6 +895,16 @@ async function defaultConnectLive(resolved: {
 			publicVocabularyOnly: resolved.publicVocabularyOnly,
 		},
 	);
+	let closed = false;
+	const close = () => {
+		if (closed) return;
+		closed = true;
+		resolved.signal?.removeEventListener("abort", close);
+		world.close();
+	};
+	resolved.signal?.addEventListener("abort", close, { once: true });
+	if (resolved.signal?.aborted) { close(); throw new OperationError("aborted", "Operation cancelled."); }
+	world.signal.addEventListener("abort", () => resolved.signal?.removeEventListener("abort", close), { once: true });
 	const session = world.session;
 	const cleanup = new Set<() => void>();
 	world.signal.addEventListener("abort", () => {
@@ -906,7 +920,7 @@ async function defaultConnectLive(resolved: {
 					target: createLiveAuthorTarget({ db: () => world.snapshot() }),
 					readsAsPublisher: false,
 					connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
-					close: () => world.close(),
+					close,
 				});
 			if (session.readsAsPublisher) liveAuthorProgress("publisher_sql");
 			let inspectionSnapshot: OwnerSnapshot | undefined;
@@ -1005,12 +1019,12 @@ async function defaultConnectLive(resolved: {
 				exploration,
 				get readsAsPublisher() { return world.session.readsAsPublisher; },
 				connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
-				close: () => world.close(),
+				close,
 			});
 		});
 	} catch (error) {
 		try {
-			world.close();
+			close();
 		} catch {
 			// The socket may already be closed.
 		}
@@ -2535,23 +2549,14 @@ function unknownTool(io: RecordIo, name: string): number {
 	return EXIT_USAGE;
 }
 
-function resultText(result: AgentToolResult<unknown>): string {
-	return result.content
-		.filter((part): part is { type: "text"; text: string } => part.type === "text")
-		.map((part) => part.text)
-		.join("\n");
-}
-
-/**
- * In-world rejection is the registry's own `{ ok: false }` details convention
- * (see `commitOrReport` in `authoring-verbs.ts`) — a tool that ran correctly
- * and is reporting that the WORLD refused. A tool whose details carry no `ok`
- * field simply succeeded.
- */
-function isRejection(details: unknown): boolean {
-	return (
-		typeof details === "object" && details !== null && (details as { ok?: unknown }).ok === false
-	);
+/** Preserve the CLI's existing argument and infrastructure diagnostic records. */
+function renderAuthorError(io: RecordIo, error: Error) {
+	if (error instanceof ToolArgumentValidationError) {
+		io.record({ kind: "error", scope: "usage", tool: error.toolName,
+			message: `invalid parameters: ${error.issues.map(issue => `${issue.path || "/"} ${issue.message}`).join("; ")}` });
+		return;
+	}
+	io.record({ kind: "error", scope: error instanceof OperationError && error.cause instanceof UsageError ? "usage" : "infra", message: error.message });
 }
 
 async function runTool(
@@ -2634,220 +2639,88 @@ async function runTool(
 		return EXIT_USAGE;
 	}
 
-	// `--live` connects ONCE for this invocation and closes once the tool's
-	// result is in hand, success or failure — `sk` is one-shot, never a
-	// daemon holding a session across calls (#1990 slice 2 decision).
 	let live: LiveConnection | undefined;
 	let liveBinding: ExploreLiveTarget | undefined;
-	try {
-		if (options.live) {
-			const resolvedLive = resolveLiveConnection(options.profileName);
-			liveBinding = {
-				url: resolvedLive.url,
-				db: resolvedLive.db,
-				source: resolvedLive.source,
-				...(resolvedLive.profile === undefined ? {} : { profile: resolvedLive.profile }),
-			};
-			// Same visibility posture as PLAYER's `last_used` announce (#2002):
-			// a profile, a context or an overriding environment silently
-			// supplying a flush destination is exactly the mixing this was built
-			// to stop being silent about.
-			announceAuthorConnection(io, resolvedLive, "--live");
-			if (resolvedLive.source === "flag" && resolvedLive.profile !== undefined) {
-				rememberProfile(resolvedLive.profile);
-			}
-			try {
-				live = await connectLive({
-					...(def.name === EXPLAIN_TOOL && params.kind !== "binding"
-						? { publicVocabularyOnly: true }
-						: {}),
-					url: resolvedLive.url,
-					db: resolvedLive.db,
-					...(resolvedLive.token === undefined ? {} : { token: resolvedLive.token }),
-				});
-			} catch (error) {
-				if (def.name === CAN_I_TOOL) {
-					throw new Error(
-						`no reachable world. Start one with sk dev up or select one with sk config use-context. ${error instanceof Error ? error.message : String(error)}`,
-					);
-				}
-				throw error;
-			}
-		}
-		const context = buildContext(
-			options,
-			io,
-			live?.target,
-			live?.exportManifest,
-			live?.applyset,
-			live?.canI,
-			live?.readInstance,
-			live?.explainDisclosure ??
-				(live === undefined
-					? undefined
-					: { connectedIdentity: live.connectedIdentity, readsAsPublisher: live.readsAsPublisher }),
-			live?.grants,
-			live?.exploration,
-			live?.scenes,
-		);
-		const tool = bindTool(def as never, {
-			context,
-			capabilities: { node: nodeToolCapability },
-			validateArguments: false,
-		});
-		// sk-jay0.7.171.1: a `--live` delta flush leaves a journal entry either
-		// way — the applied TOML is the author's spec for the generator edit, and
-		// a failed attempt is still a record of what was tried.
-		const journalLiveDelta = (ok: boolean, detail: string | undefined) => {
-			if (!options.live || def.name !== APPLY_MANIFEST_DELTA_TOOL || liveBinding === undefined)
-				return;
-			const dir = resolveLiveDeltaJournalDir();
-			if (dir === undefined) return;
-			const explicitToml = (params as { toml?: unknown }).toml;
-			const source: "toml" | "scratch" =
-				typeof explicitToml === "string" && explicitToml.length > 0 ? "toml" : "scratch";
-			const toml =
-				source === "toml" ? (explicitToml as string) : (context.workspace.readToml() ?? "");
-			try {
-				const entry = recordLiveDelta({
-					dir,
-					toml,
-					source,
-					url: liveBinding.url,
-					db: liveBinding.db,
-					ok,
-					...(detail === undefined ? {} : { detail }),
-					durationMs: Date.now() - startedAt,
-				});
-				io.err(`sk: live delta journaled -> ${entry.path} (${ok ? "ok" : "failed"})`);
-			} catch (error) {
-				io.err(
-					`sk: live delta journal skipped — ${error instanceof Error ? error.message : String(error)}`,
-				);
-			}
-		};
-		const startedAt = Date.now();
-		let result: AgentToolResult<unknown>;
+	let publisher: Readonly<Record<string, unknown>> = {};
+	let startedAt = 0;
+	const journalLiveDelta = (resource: { author: ReturnType<typeof buildContext> }, ok: boolean, detail: string | undefined) => {
+		if (!options.live || def.name !== APPLY_MANIFEST_DELTA_TOOL || liveBinding === undefined)
+			return;
+		const dir = resolveLiveDeltaJournalDir();
+		if (dir === undefined) return;
+		const explicitToml = (params as { toml?: unknown }).toml;
+		const source: "toml" | "scratch" =
+			typeof explicitToml === "string" && explicitToml.length > 0 ? "toml" : "scratch";
+		const toml =
+			source === "toml" ? (explicitToml as string) : (resource.author.workspace.readToml() ?? "");
 		try {
-			result = (await tool.execute("sk", params as never)) as AgentToolResult<unknown>;
+			const entry = recordLiveDelta({
+				dir,
+				toml,
+				source,
+				url: liveBinding.url,
+				db: liveBinding.db,
+				ok,
+				...(detail === undefined ? {} : { detail }),
+				durationMs: Date.now() - startedAt,
+			});
+			io.err(`sk: live delta journaled -> ${entry.path} (${ok ? "ok" : "failed"})`);
 		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			journalLiveDelta(false, message);
-			if (live !== undefined) {
-				io.record({
-					kind: "error",
-					scope: message.startsWith("baseline_unavailable:") ? "in_world" : "infra",
-					tool: def.name,
-					message,
-					...publisherAnswerFields(live, def.name),
-				});
-				return message.startsWith("baseline_unavailable:") ? EXIT_IN_WORLD : EXIT_USAGE;
-			}
-			throw error;
-		}
-		captureDetails?.(result.details);
-		const rejected = isRejection(result.details);
-		// Named guidance is prose at the native CLI boundary. Explicit machine
-		// formats retain the shared tool envelope, including its metadata.
-		if (
-			def.name === DOCS_TOOL &&
-			!rejected &&
-			(options.format === "auto" || options.format === "human") &&
-			typeof result.details === "object" &&
-			result.details !== null &&
-			"doc" in result.details
-		) {
-			const doc = result.details.doc as { body?: unknown } | undefined;
-			if (typeof doc?.body === "string" && io.withFormat) {
-				io.withFormat("human").rawHuman(doc.body.trimEnd());
-				return EXIT_OK;
-			}
-		}
-		journalLiveDelta(
-			!rejected,
-			typeof result.details === "object" &&
-				result.details !== null &&
-				typeof (result.details as { detail?: unknown }).detail === "string"
-				? ((result.details as { detail: string }).detail as string)
-				: undefined,
-		);
-		const projectedDetails =
-			resultKind !== undefined &&
-			typeof result.details === "object" &&
-			result.details !== null &&
-			!Array.isArray(result.details)
-				? (result.details as Record<string, unknown>)
-				: undefined;
-		const projectedKind =
-			projectedDetails !== undefined && typeof projectedDetails.kind === "string"
-				? projectedDetails.kind
-				: undefined;
-		// Human terminals (Ghostty/Kitty/…): paint any tool-returned spatial SVG
-		// inline before the structured summary. JSONL is untouched.
-		await maybeEmitSvgDetailsOnTerminal(io, result.details, {
-			maxWidthCells: Math.max(40, process.stdout.columns ?? 100),
-		});
-		const projectedBody =
-			projectedDetails === undefined
-				? undefined
-				: Object.fromEntries(
-						Object.entries(projectedDetails).filter(
-							([key]) => key !== "kind" && !(io.format === "human" && key === "svg"),
-						),
-					);
-		const toolDetailsForHuman =
-			io.format === "human" &&
-			typeof result.details === "object" &&
-			result.details !== null &&
-			!Array.isArray(result.details)
-				? Object.fromEntries(
-						Object.entries(result.details as Record<string, unknown>).filter(
-							([key]) => key !== "svg",
-						),
-					)
-				: result.details;
-		const publisher = live === undefined ? {} : publisherAnswerFields(live, def.name);
-		const record: Record<string, unknown> =
-			projectedDetails === undefined
-				? {
-						kind: "tool_result",
-						tool: def.name,
-						ok: !rejected,
-						text: resultText(result),
-						details: toolDetailsForHuman,
-						...publisher,
-					}
-				: {
-						kind: resultKind,
-						ok: !rejected,
-						...(projectedKind === undefined ? {} : { rowKind: projectedKind }),
-						...projectedBody,
-						...publisher,
-					};
-		io.record(
-			projectRecord !== undefined && projectedDetails !== undefined
-				? projectRecord(record, io.format, liveBinding)
-				: record,
-		);
-		if (emitHints && !rejected && def.cli?.examples !== undefined) {
-			io.hint(
-				[
-					"Next:",
-					...def.cli.examples.map((example) => `  ${example.command} — ${example.description}`),
-				].join("\n"),
+			io.err(
+				`sk: live delta journal skipped — ${error instanceof Error ? error.message : String(error)}`,
 			);
 		}
-		if (rejected && (def.name === GET_TOOL || def.name === DESCRIBE_TOOL)) {
-			const code =
-				typeof result.details === "object" && result.details !== null
-					? (result.details as { code?: string }).code
-					: undefined;
-			return instanceReadExit(code);
+	};
+
+	const baseline = (details: unknown): details is { code: "baseline_unavailable"; message: string } =>
+		typeof details === "object" && details !== null && "code" in details && details.code === "baseline_unavailable";
+	const render = (result: Parameters<typeof renderAuthorResult>[0], rejected: boolean) => {
+		if (baseline(result.details)) {
+			io.record({ kind: "error", scope: "in_world", tool: def.name, message: result.details.message, ...publisher });
+			return;
 		}
-		return rejected ? EXIT_IN_WORLD : EXIT_OK;
-	} finally {
-		if (live !== undefined) await live.close();
-	}
+		return renderAuthorResult(result, rejected, {
+			definition: def, io, publisher, emitHints, resultKind, binding: liveBinding, projectRecord,
+			humanDocs: options.format === "auto" || options.format === "human",
+		});
+	};
+	return runAuthorOperation({
+		name: def.name, params, io, config: configValues(options.config), ports: options.authorInvocation,
+		async open(signal) {
+			if (options.live) {
+				const resolved = resolveLiveConnection(options.profileName);
+				liveBinding = { url: resolved.url, db: resolved.db, source: resolved.source, ...(resolved.profile === undefined ? {} : { profile: resolved.profile }) };
+				announceAuthorConnection(io, resolved, "--live");
+				if (resolved.source === "flag" && resolved.profile !== undefined) rememberProfile(resolved.profile);
+				try {
+					live = await connectLive({ signal, ...(def.name === EXPLAIN_TOOL && params.kind !== "binding" ? { publicVocabularyOnly: true } : {}), url: resolved.url, db: resolved.db, ...(resolved.token === undefined ? {} : { token: resolved.token }) });
+				} catch (error) {
+					if (def.name === CAN_I_TOOL) throw new Error(`no reachable world. Start one with sk dev up or select one with sk config use-context. ${error instanceof Error ? error.message : String(error)}`);
+					throw error;
+				}
+			}
+			try {
+				const author = buildContext(options, io, live?.target, live?.exportManifest, live?.applyset, live?.canI, live?.readInstance,
+					live?.explainDisclosure ?? (live === undefined ? undefined : { connectedIdentity: live.connectedIdentity, readsAsPublisher: live.readsAsPublisher }), live?.grants, live?.exploration, live?.scenes);
+				publisher = live === undefined ? {} : publisherAnswerFields(live, def.name);
+				startedAt = Date.now();
+				return { author, capabilities: { node: nodeToolCapability }, connection: liveBinding === undefined ? undefined : { url: liveBinding.url, db: liveBinding.db, profile: liveBinding.profile }, close: () => live?.close() };
+			} catch (error) { await live?.close(); throw error; }
+		},
+		onResult(result, rejected, resource) {
+			if (!baseline(result.details)) captureDetails?.(result.details);
+			const details = result.details as { detail?: unknown; message?: string } | undefined;
+			journalLiveDelta(resource, !rejected, baseline(details) ? details.message : typeof details?.detail === "string" ? details.detail : undefined);
+		},
+		onFailure(error, resource) { journalLiveDelta(resource, false, error instanceof Error ? error.message : String(error)); },
+		render,
+		async renderError(error, _resource, executionFailure) {
+			const result = authorUsageResult(error);
+			if (result) { await render(result, true); return; }
+			if (executionFailure && live !== undefined) io.record({ kind: "error", scope: "infra", tool: def.name, message: error.message, ...publisher });
+			else renderAuthorError(io, error);
+		},
+	});
 }
 
 /**
@@ -3448,8 +3321,8 @@ Exit: 0 ok, 1 usage/infra, 2 in-world rejection.
 // Exit meanings follow the shared plugin exit ladder and current dispatch.
 const CLI_EXIT_CODES = [
 	[EXIT_OK, "Success."],
-	[EXIT_USAGE, "Usage or infrastructure error, such as invalid arguments or an unreachable world."],
-	[EXIT_IN_WORLD, "A world operation or validation rejected the request, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true)."],
+	[EXIT_USAGE, "Usage or infrastructure error, such as invalid arguments, an unreachable world, or cooperative AUTHOR cancellation."],
+	[EXIT_IN_WORLD, "A world operation or validation rejected the request, including any explicit AUTHOR get/describe refusal except usage, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true)."],
 	[EXIT_LINT, "Strict lint found findings, or applyset diff or dry-run found differences."],
 ] as const;
 
@@ -3582,6 +3455,8 @@ async function quickStartContext(options: GlobalOptions): Promise<string[]> {
 
 /** Test seams for plugin loading and the host every plugin verb receives. */
 export interface CliExtras {
+	/** Native AUTHOR invocation ports for embedded callers and offline tests. */
+	authorInvocation?: AuthorInvocationPorts;
 	plugins?: PluginSource;
 	host?: HostDeps;
 	/** `sk seed`'s connector; tests pass a fake so no node is needed. */
@@ -3606,25 +3481,7 @@ export async function runCli(
 	);
 }
 
-/**
- * `sk diff -k` / `sk apply -k`: run the applyset tool against the author
- * path's world (they always connect, like `--live`), then render the row
- * diffs and pick the exit code (`sk diff`: 3 on differences).
- */
-function instanceReadExit(code: string | undefined): number {
-	if (code === "usage") return EXIT_USAGE;
-	if (
-		code === "not_publisher" ||
-		code === "unknown_key" ||
-		code === "ambiguous_bundle" ||
-		code === "reader_unavailable" ||
-		code === "not_found_in_scope"
-	) {
-		return EXIT_IN_WORLD;
-	}
-	return EXIT_OK;
-}
-
+/** Parse get/describe arguments before acquiring the invocation's world. */
 function parseInstanceReadArgs(
 	verb: "get" | "describe",
 	argv: string[],
@@ -3706,54 +3563,32 @@ async function runInstanceRead(
 	connectLive: ConnectLive,
 ): Promise<number> {
 	const input = parseInstanceReadArgs(verb, argv);
-	const resolvedLive = resolveLiveConnection(options.profileName);
-	announceAuthorConnection(io, resolvedLive, verb);
-	let live: LiveConnection;
-	try {
-		live = await connectLive({
-			url: resolvedLive.url,
-			db: resolvedLive.db,
-			...(resolvedLive.token === undefined ? {} : { token: resolvedLive.token }),
-		});
-	} catch (error) {
-		throw new Error(
-			`no reachable world. Start one with sk dev up or select one with sk config use-context. ${
-				error instanceof Error ? error.message : String(error)
-			}`,
-		);
-	}
-	try {
-		const port = live.readInstance;
-		const answer =
-			port === undefined
-				? {
-						ok: false as const,
-						code: "not_publisher" as const,
-						message: "reads_as_publisher is false",
-					}
-				: verb === "get"
-					? await port.get(input as OwnerGetInput)
-					: await port.describe(input as OwnerDescribeInput);
-		const publisher = {
-			reads_as_publisher: live.readsAsPublisher,
-			connected_identity: live.connectedIdentity,
-		};
-		const instanceKind = "kind" in answer ? answer.kind : undefined;
-		const rest = { ...answer } as Record<string, unknown>;
-		delete rest.kind;
-		io.record({
-			...rest,
-			kind: `${verb}_result`,
-			...(instanceKind === undefined ? {} : { instance_kind: instanceKind }),
-			...publisher,
-		});
-		if (answer.ok === false) {
-			return instanceReadExit(answer.code);
-		}
-		return EXIT_OK;
-	} finally {
-		await live.close();
-	}
+	let publisher: Record<string, unknown> = {};
+	const render = (result: Parameters<typeof renderAuthorResult>[0]) => {
+		const answer = result.details as Record<string, unknown>;
+		const { kind: instanceKind, ...rest } = answer;
+		io.record({ ...rest, kind: `${verb}_result`, ...(instanceKind === undefined ? {} : { instance_kind: instanceKind }), ...publisher });
+	};
+	return runAuthorOperation({
+		name: verb === "get" ? GET_TOOL : DESCRIBE_TOOL, params: input, io, config: configValues(options.config), ports: options.authorInvocation,
+		async open(signal) {
+			const resolved = resolveLiveConnection(options.profileName);
+			announceAuthorConnection(io, resolved, verb);
+			let live: LiveConnection;
+			try { live = await connectLive({ signal, url: resolved.url, db: resolved.db, ...(resolved.token === undefined ? {} : { token: resolved.token }) }); }
+			catch (error) { throw new Error(`no reachable world. Start one with sk dev up or select one with sk config use-context. ${error instanceof Error ? error.message : String(error)}`); }
+			try {
+				publisher = { reads_as_publisher: live.readsAsPublisher, connected_identity: live.connectedIdentity };
+				return { author: { workspace: createFileAuthorWorkspace(resolve(options.workspaceDir)), ...(live.readInstance === undefined ? {} : { readInstance: live.readInstance }) }, connection: { url: resolved.url, db: resolved.db, profile: resolved.profile }, close: () => live.close() };
+			} catch (error) { await live.close(); throw error; }
+		},
+		render,
+		renderError(error) {
+			const result = authorUsageResult(error);
+			if (result) { render(result); return; }
+			renderAuthorError(io, error);
+		},
+	});
 }
 
 /**
@@ -3893,6 +3728,7 @@ async function runCliDispatch(
 	let output = createRecordIo(io, "auto");
 	try {
 		const { options, rest: parsedRest } = parseGlobals(argv);
+		options.authorInvocation = extras.authorInvocation;
 		// Help is read-only even when written after a verb's positional arguments/flags.
 		const helpFlag = parsedRest.findIndex((token) => token === "--help" || token === "-h");
 		const rest =
