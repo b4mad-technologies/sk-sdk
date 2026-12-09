@@ -52,7 +52,12 @@ function render(page, upstream) {
 		);
 	}
 	lines[hits[0]] = banner(page);
-	return lines.join("\n");
+	// The pinned language reference links back into this repository. Retarget
+	// those links when the SDK-owned package directory moves; keep the pin.
+	return lines.join("\n").replaceAll(
+		"packages/spellkave-world-author/",
+		"packages/spellkave-world-manifest/",
+	);
 }
 
 async function fetchUpstream(page, sourceDir) {
