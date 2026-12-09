@@ -190,6 +190,13 @@ describe("isolated caller snapshot lifecycle", () => {
 		port.close();
 		await expect(port.read()).rejects.toThrow("reader_unavailable");
 	});
+	it("preserves the no-scope diagnosis from the captured coverage", async () => {
+		for (const row of fake.nextRows.authoring_coverage ?? []) row.scopes = [];
+		const port = createLiveScopedSnapshotPort({ session: host(), world: { url: "http://world", db: "a" } });
+		await expect(port.read()).rejects.toThrow("reader_unavailable: no authorized scope");
+		port.close();
+	});
+
 	it("bounds the pending queue and rejects every queued read on close during retirement", async () => {
 		const port = createLiveScopedSnapshotPort({
 			session: host(),

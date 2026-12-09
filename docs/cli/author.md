@@ -183,6 +183,13 @@ instance projections. Publisher inspection uses detached HTTP SQL reads of
 raw tables; these are not subscriptions or an atomic snapshot across tables.
 Incomplete or unavailable coverage is explicit and is not proof of absence.
 
+Live `sk explore` uses the same explicit publisher admission: a publisher needs
+no authored graph or role binding to explore a fresh world. Empty results are
+valid; instance coverage still reports the authored-entity projection limit.
+Ordinary callers continue to require an authorized read scope. Publisher reads
+use HTTP SQL, not an atomic snapshot across tables. An unavailable exploration
+includes a bounded `cause` alongside `reader_unavailable` in every output format.
+
 ```sh
 sk --profile staging get entities
 sk --profile staging describe entities <authored-key>

@@ -2093,8 +2093,8 @@ interface ExplorationResult {
     status?: "not_found_in_scope" | "unavailable" | "stale_cursor";
     reason?: string;
     /**
-     * Only for `source_unreadable` on a file source: one bounded line naming the caller's own
-     * file and what is wrong with it. Never set for a live source (Decision 4).
+     * Bounded, single-line diagnosis from the source reader on an unavailable result.
+     * Live readers supply infrastructure diagnostics, never row contents.
      */
     cause?: string;
     /** Only with `cause`: the one thing to change, written for the host that ran the call. */

@@ -1558,7 +1558,7 @@ interface ExplorationSnapshot {
 
 A file source the caller named cannot be read: missing, malformed or incomplete. Not
 transient, so it is never retried. Only a file port (the caller's own files) may throw
-it; the engine ignores it for `live`, whose reasons stay fixed and carry no free text.
+it; live failures use the fixed infrastructure reason with a bounded reader diagnosis.
 
 ```ts
 class ExplorationSourceError extends Error {

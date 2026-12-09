@@ -938,6 +938,15 @@ async function defaultConnectLive(resolved: {
 			const exploration = createLiveExplorationPort({
 				session: () => world.session,
 				world: { url: resolved.url, db: resolved.db },
+				publisher: session.readsAsPublisher ? {
+					snapshot: () => {
+						if (publisherInspectionError) throw new Error(publisherInspectionError);
+						return publisherSnapshot();
+					},
+					query: (sql) => createWorldPublisherSqlReader(world, {
+						url: resolved.url, db: resolved.db, token,
+					})(sql),
+				} : undefined,
 			});
 			cleanup.add(() => scopedSnapshot.close());
 			cleanup.add(() => exploration.close());

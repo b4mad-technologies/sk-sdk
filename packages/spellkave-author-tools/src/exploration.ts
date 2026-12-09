@@ -80,7 +80,7 @@ export interface ExplorationPort {
 /**
  * A file source the caller named cannot be read: missing, malformed or incomplete. Not
  * transient, so it is never retried. Only a file port (the caller's own files) may throw
- * it; the engine ignores it for `live`, whose reasons stay fixed and carry no free text.
+ * it; live failures use the fixed infrastructure reason with a bounded reader diagnosis.
  */
 export class ExplorationSourceError extends Error {
 	readonly hint: string;
@@ -264,7 +264,7 @@ function refusal(
 	reason: string,
 	recovery: NonNullable<ExplorationResult["recovery"]> = [],
 	valid?: string[],
-	diagnosis?: { cause: string; hint: string },
+	diagnosis?: { cause: string; hint?: string },
 ): ExplorationResult {
 	const { next: _next, recovery: _recovery, ...rest } = result;
 	const out: ExplorationResult = {
@@ -472,11 +472,11 @@ export async function explore(
 	const restart = [{ tool: "spellkave_query", params: { explore: replay } }];
 	let snapshot: ExplorationSnapshot;
 	try {
-		if (!port) throw new Error();
+		if (!port) throw new Error("exploration reader is not configured");
 		snapshot = await port.snapshot(sourceKind);
 	} catch (error) {
 		// A file source the caller named but that cannot be read will not heal by retrying:
-		// say why and what to change. Live keeps fixed reasons, so its errors never reach here.
+		// say why and what to change.
 		if (error instanceof ExplorationSourceError && sourceKind !== "live")
 			return refusal(
 				base(unavailableSource(sourceKind, "source_unreadable"), request.operation),
@@ -495,6 +495,8 @@ export async function explore(
 			"unavailable",
 			"reader_unavailable",
 			restart,
+			undefined,
+			{ cause: oneLine(error instanceof Error ? error.message : "exploration reader failed", CAUSE_CODE_POINTS) },
 		);
 	}
 	const token = await explorationSourceId(snapshot.source);
