@@ -14,3 +14,13 @@ The test proves the one normaliser reads both encodings to the same snapshot.
 The pair does not follow later schema changes; recapture it (`sk dev up`, curl
 the endpoint, gzip both with `gzip -9 -n`) only when the served encoding
 itself changes, for example on a SpacetimeDB upgrade.
+
+## SpacetimeDB 2.16.3 inventory fixtures
+
+`served-world-schema-2.16.3.json.gz` and
+`served-control-schema-2.16.3.json.gz` were captured from SpacetimeDB 2.16.3
+using `GET /v1/database/<db>/schema?version=10`. They contain module schema
+metadata only, with no row data or credentials. Offline inventory tests parse
+every section in both captures, including the world's `Procedures` and
+`ViewPrimaryKeys` sections. These captures are independent of the older
+snapshot comparison pair above.

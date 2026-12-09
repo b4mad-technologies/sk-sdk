@@ -48,6 +48,7 @@ const REQUIRED_SECTIONS = ["Typespace", "Tables", "Reducers", "CaseConversionPol
 const ALLOWED_SECTIONS = [
 	...REQUIRED_SECTIONS,
 	"Views",
+	"ViewPrimaryKeys",
 	"Types",
 	"Schedules",
 	"LifeCycleReducers",
@@ -109,6 +110,39 @@ function publicViewNames(entries: unknown[], url: string): string[] {
 	return names;
 }
 
+function validateViewPrimaryKeys(entries: unknown[], views: unknown[], url: string): void {
+	const knownViews = new Set(namedEntries(views, "Views", url));
+	const seen = new Set<string>();
+	for (const entry of entries) {
+		if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+			throw new SchemaInventoryError(`Schema inventory malformed ViewPrimaryKeys entry: ${url}`);
+		}
+		const key = entry as { view_source_name?: unknown; columns?: unknown };
+		if (Object.keys(key).length !== 2) {
+			throw new SchemaInventoryError(`Schema inventory malformed ViewPrimaryKeys entry: ${url}`);
+		}
+		const name = requireNonEmptyName(key.view_source_name, "ViewPrimaryKeys", url);
+		if (!knownViews.has(name)) {
+			throw new SchemaInventoryError(`Schema inventory ViewPrimaryKeys unknown view '${name}': ${url}`);
+		}
+		if (seen.has(name)) {
+			throw new SchemaInventoryError(`Schema inventory duplicate ViewPrimaryKeys name '${name}': ${url}`);
+		}
+		seen.add(name);
+		if (!Array.isArray(key.columns) || key.columns.length === 0) {
+			throw new SchemaInventoryError(`Schema inventory malformed ViewPrimaryKeys columns: ${url}`);
+		}
+		const columns = new Set<string>();
+		for (const column of key.columns) {
+			const columnName = requireNonEmptyName(column, "ViewPrimaryKeys column", url);
+			if (columns.has(columnName)) {
+				throw new SchemaInventoryError(`Schema inventory duplicate ViewPrimaryKeys column '${columnName}': ${url}`);
+			}
+			columns.add(columnName);
+		}
+	}
+}
+
 /**
  * Parse a RawModuleDefV10 JSON body into the name surface. Rejects missing,
  * duplicate, or malformed section/entry structure instead of skipping it.
@@ -125,6 +159,7 @@ export function parseServerSurface(schema: unknown, url: string): SchemaSurface 
 	const seen = new Set<SectionKind>();
 	let tables: unknown[] | undefined;
 	let views: unknown[] | undefined;
+	let viewPrimaryKeys: unknown[] | undefined;
 	let reducers: unknown[] | undefined;
 
 	for (const section of sections) {
@@ -168,6 +203,7 @@ export function parseServerSurface(schema: unknown, url: string): SchemaSurface 
 		}
 		if (kind === "Tables") tables = value;
 		else if (kind === "Views") views = value;
+		else if (kind === "ViewPrimaryKeys") viewPrimaryKeys = value;
 		else if (kind === "Reducers") reducers = value;
 	}
 
@@ -179,6 +215,7 @@ export function parseServerSurface(schema: unknown, url: string): SchemaSurface 
 
 	const tableNames = namedEntries(tables ?? [], "Tables", url);
 	const viewNames = publicViewNames(views ?? [], url);
+	validateViewPrimaryKeys(viewPrimaryKeys ?? [], views ?? [], url);
 	const reducerNames = namedEntries(reducers ?? [], "Reducers", url);
 	const tableSet = new Set(tableNames);
 	for (const name of viewNames) {

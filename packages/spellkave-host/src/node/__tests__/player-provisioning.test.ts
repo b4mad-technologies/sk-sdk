@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, existsSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { invokeLiveReducer } from "@spellkave/world-client";
+import { invokeLiveReducer, SchemaInventoryError } from "@spellkave/world-client";
 import { catalogueRefusal, refusalError } from "@spellkave/world-client/testing";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { openWorldBinding } from "../../world-binding.ts";
@@ -85,4 +85,20 @@ it.each([false, true])("author creation uses only the credential reference; coll
 	expect(outcome.kind).toBe(collision ? "rejected" : "ok");
 	if (collision) expect(writeFile).not.toHaveBeenCalled();
 	else expect(writeFile).toHaveBeenCalledWith("/fixtures/operator.toml", expect.stringContaining("/fixtures/operator.token"), { exclusive: true });
+});
+
+
+it("preserves schema inventory refusal details without endpoint or bearer secrets", async () => {
+	const h = await setup(); h.provision.close();
+	vi.mocked(openWorldBinding).mockRejectedValueOnce(new SchemaInventoryError(
+		"Schema inventory unknown section 'ViewPrimaryKeys': https://operator:synthetic-operator-token@world.invalid/schema?version=10",
+	));
+	await expect(openPlayerProvisioning(h.options)).rejects.toMatchObject({
+		reason: "connection",
+		message: "Cannot open the operator setup connection. Schema inventory unknown section 'ViewPrimaryKeys'",
+	});
+	vi.mocked(openWorldBinding).mockRejectedValueOnce(new Error("synthetic-operator-token"));
+	await expect(openPlayerProvisioning(h.options)).rejects.toMatchObject({
+		reason: "connection", message: "Cannot open the operator setup connection.",
+	});
 });
