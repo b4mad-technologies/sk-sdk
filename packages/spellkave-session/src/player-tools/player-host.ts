@@ -6,7 +6,7 @@ import {
 	snapshotDb,
 	liveReducerPorts,
 } from "@spellkave/sdk";
-import type { SpellkaveToolContext } from "@spellkave/session/player";
+import type { SpellkaveToolContext } from "@spellkave/play-tools";
 import { createActingContextSelector } from "../acting-context.ts";
 import type { ActiveConnection, ConnectionController } from "../node/connection-controller.ts";
 import { createWorldEventFeed, type WorldEventFeed } from "./world-events.ts";

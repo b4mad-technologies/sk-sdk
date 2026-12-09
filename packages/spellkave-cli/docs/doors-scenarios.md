@@ -20,7 +20,7 @@ operate it at either endpoint; play writes both endpoint facts together.
 
 ### Open, close and lock a door from either side
 
-Status: **verified** · Code: [`moveToolDef`](../../spellkave-session/src/player/tools.ts)
+Status: **verified** · Code: [`moveToolDef`](../../spellkave-play-tools/src/tools.ts)
 
 - Given a local SRD world with Ada at the closed cellar door
 

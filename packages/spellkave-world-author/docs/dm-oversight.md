@@ -295,7 +295,7 @@ installed command and independently verifies completion and atomic refusals.
 private control state, history, frozen continuations, publisher refusal audit and
 steering attribution. Driver-only and sight-only callers do not receive the
 DM's steering login. The local synthetic MCP/CLI consumer proof is
-`packages/spellkave-session/src/player/__tests__/act-as-consent.local-node.test.ts`.
+`packages/spellkave-play-tools/src/__tests__/act-as-consent.local-node.test.ts`.
 Proximity host integration remains transitional under `sk-jay0.3.24.144`;
 persistent hosted activation and legacy backfill/classification are owned by
 `sk-jay0.3.24.145`. A local proof does not certify public availability.

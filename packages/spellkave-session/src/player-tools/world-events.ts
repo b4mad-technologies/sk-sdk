@@ -4,7 +4,7 @@
 // old cursor. The first drain primes quietly; hosts must keep the connection
 // alive across turns to observe events between tool calls.
 
-import type { WorldEvent, WorldEventBuilder } from "@spellkave/session/player";
+import type { WorldEvent, WorldEventBuilder } from "@spellkave/play-tools";
 import { renderWorldEventLine } from "@spellkave/tool-contracts/runtime";
 
 /**
