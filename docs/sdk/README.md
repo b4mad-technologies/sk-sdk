@@ -27,7 +27,7 @@ against a Spellkave world.
 - [Tool contracts package README](../../packages/spellkave-tool-contracts/README.md)
 - [Test helpers API](../reference/live-test-kit.md)
 - [Test helpers package README](../../packages/spellkave-live-test-kit/README.md)
-- [Behaviour test API](../reference/behaviour.md)
+- [Scenario kit API](../reference/scenario-kit.md)
 - [Behaviour test package README](../../packages/spellkave-scenario-kit/README.md)
 - [Agent observability API](../reference/agent-observability.md)
 - [Agent observability package README](../../packages/spellkave-agent-observability/README.md)
