@@ -11,11 +11,11 @@ import { SESSION_ARTIFACTS_ROOT_ENV } from "./observability.ts";
 /**
  * Default driver label used by the player run observer.
  */
-export const PI_AGENT_DRIVER = "pi-dev";
+const PI_AGENT_DRIVER = "pi-dev";
 /**
  * Default experiment directory name used for player run artifacts.
  */
-export const PI_AGENT_EXPERIMENT_ID = "pi-agent";
+const PI_AGENT_EXPERIMENT_ID = "pi-agent";
 
 /**
  * Player body, world and artifact settings plus optional clock, sink and run-label overrides.
@@ -46,7 +46,7 @@ export interface PlayerRunObserver {
 /**
  * Builds a run identifier from an ISO timestamp, replacing colons and periods with hyphens.
  */
-export function piAgentRunId(now: Date): string {
+function piAgentRunId(now: Date): string {
 	return `run-${now.toISOString().replaceAll(":", "-").replaceAll(".", "-")}`;
 }
 
@@ -54,7 +54,7 @@ export function piAgentRunId(now: Date): string {
  * Resolves the player event file beneath the explicit artifact root, environment root or
  * worktree-local campaign-runs fallback.
  */
-export function piAgentArtifactPath(options: {
+function piAgentArtifactPath(options: {
 	cwd: string;
 	runId: string;
 	env?: NodeJS.ProcessEnv;

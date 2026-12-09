@@ -1,12 +1,8 @@
 // Session daemon observability (#2003): closes the sk blind spot in
-// world-actor observability by mirroring Pi's wiring
-// (`.pi/extensions/spellkave/src/extension/run-observability.ts`,
-// `main.ts`'s `reducerAttemptTelemetry`) around the daemon's own tool
-// dispatch. Two independent pieces, both env-gated by `SPELLKAVE_RUN_EVENTS`:
+// world-actor observability around the daemon's own tool dispatch. Two independent pieces, both env-gated by `SPELLKAVE_RUN_EVENTS`:
 //
 //   - `resolveReducerAttemptTelemetry` — the `WorldActorTracer` passed into
-//     `openSession`'s `actorClientOptions.reducerAttemptTelemetry` (the seam
-//     #1997/Pi already fills). Built BEFORE `openSession` runs, because the
+//     `openSession`'s `actorClientOptions.reducerAttemptTelemetry` (the actor-client telemetry seam). Built BEFORE `openSession` runs, because the
 //     actor client needs it at construction time.
 //   - `createSessionRunObserver` — the `agent-run-events/v1` emitter
 //     (`run_start`/`tool_call`/`run_end`). Built AFTER `openSession` succeeds
@@ -151,9 +147,9 @@ export function parseRunEventsMaxBytes(env: NodeJS.ProcessEnv = process.env): nu
 
 /**
  * The reducer-attempt tracer for `openSession`'s `actorClientOptions`. `off`
- * disables it unconditionally; any other mode reuses Pi's own env bootstrap
+ * disables it unconditionally; any other mode uses the shared env bootstrap
  * (`createWorldActorTracerFromEnv`: standard `OTEL_EXPORTER_OTLP_*` vars,
- * `SPELLKAVE_OTEL_DISABLED=1` escape hatch), so a daemon and a Pi session
+ * `SPELLKAVE_OTEL_DISABLED=1` escape hatch), so session hosts
  * pointed at the same collector need no daemon-specific config.
  */
 export function resolveReducerAttemptTelemetry(options: {
@@ -213,7 +209,7 @@ export function createSessionCausalTelemetry(tracer: WorldActorTracer): SessionC
 	};
 }
 
-/** Where the JSONL run-events file for `runId` lives. Pi's convention:
+/** Where the JSONL run-events file for `runId` lives. Artifact convention:
  * `CAMPAIGN_ARTIFACTS_ROOT` root when set, else a package-owned fallback —
  * here the daemon's own run dir, next to its log (`paths.ts`'s `runEventsPath`
  * derives the SAME per-binding file every time, so successive runs append to
@@ -260,7 +256,7 @@ export interface SessionRunObserverStatus {
 }
 
 /** The daemon-lifetime run observer `serveDaemon`/`SessionDispatcher` wrap
- * `invoke` dispatch with. Mirrors `PiRunObserver`'s shape. */
+ * `invoke` dispatch with. Records tool calls and one terminal event. */
 export interface SessionRunObserver {
 	readonly status: SessionRunObserverStatus;
 	observeToolCall<T>(

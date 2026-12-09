@@ -1,6 +1,6 @@
 import { snapshotDbFromRows } from "@spellkave/sdk/testing";
 import { describe, expect, it } from "vitest";
-import { createInventoryTool, createItemDetailTool } from "../tools";
+import { bindPlayerTool } from "../tools";
 
 const db = snapshotDbFromRows({
 	entity_tag: [],
@@ -72,7 +72,7 @@ const detailDb = snapshotDbFromRows({
 const detailContext = { db: detailDb, act: { actorId: "1" } };
 
 async function itemHandles() {
-	const result = await createInventoryTool(detailContext).execute("items", { kind: "item" });
+	const result = await bindPlayerTool("spellkave_inventory", detailContext).execute("items", { kind: "item" });
 	return result.details as {
 		items: { handle: string; rev: string; name: string }[];
 	};
@@ -80,7 +80,7 @@ async function itemHandles() {
 
 describe("queryable inventory tool", () => {
 	it("groups the implicit self inventory into a nested tree when unfiltered and under the bound", async () => {
-		const tool = createInventoryTool(context);
+		const tool = bindPlayerTool("spellkave_inventory", context);
 		expect((tool.parameters as { properties?: object }).properties).not.toHaveProperty("actor_id");
 		const result = await tool.execute("tree", {});
 		expect(result.details).toMatchObject({
@@ -105,7 +105,7 @@ describe("queryable inventory tool", () => {
 	});
 
 	it("marks the equipped item with its slot id and leaves others unmarked", async () => {
-		const tool = createInventoryTool(detailContext);
+		const tool = bindPlayerTool("spellkave_inventory", detailContext);
 		const result = await tool.execute("equipped", {});
 		const details = result.details as {
 			items: { name: string; equipped_slot?: string }[];
@@ -117,7 +117,7 @@ describe("queryable inventory tool", () => {
 	});
 
 	it("falls back to the flat paged list when a filter is applied, echoing it back", async () => {
-		const tool = createInventoryTool(context);
+		const tool = bindPlayerTool("spellkave_inventory", context);
 		const result = await tool.execute("filtered", { kind: "item" });
 		expect(result.details).toMatchObject({
 			listing: "paginated",
@@ -133,7 +133,7 @@ describe("queryable inventory tool", () => {
 	});
 
 	it("falls back to the flat paged list when the unfiltered count exceeds the limit", async () => {
-		const tool = createInventoryTool(context);
+		const tool = bindPlayerTool("spellkave_inventory", context);
 		const first = await tool.execute("paged-1", { limit: 1 });
 		expect(first.details).toMatchObject({
 			listing: "paginated",
@@ -166,7 +166,7 @@ describe("queryable inventory tool", () => {
 	it("keeps handle/rev alignment between the tree/paged listing and item detail", async () => {
 		const listed = await itemHandles();
 		const weapon = listed.items.find((item) => item.name === "Longsword");
-		const tool = createItemDetailTool(detailContext);
+		const tool = bindPlayerTool("spellkave_item_detail", detailContext);
 		expect((tool.parameters as { properties?: object }).properties).toEqual({
 			rev: expect.anything(),
 			handle: expect.anything(),
@@ -190,7 +190,7 @@ describe("queryable inventory tool", () => {
 	it("returns potion state without another object-state call", async () => {
 		const listed = await itemHandles();
 		const potion = listed.items.find((item) => item.name === "Healing Potion");
-		const result = await createItemDetailTool(detailContext).execute("potion", {
+		const result = await bindPlayerTool("spellkave_item_detail", detailContext).execute("potion", {
 			rev: potion?.rev ?? "",
 			handle: potion?.handle ?? "",
 		});
@@ -206,7 +206,7 @@ describe("queryable inventory tool", () => {
 
 	it("cannot read a remote inventory absent from the caller view", async () => {
 		const remote = { db, act: { actorId: "99" } };
-		expect((await createInventoryTool(remote).execute("remote", {})).details).toMatchObject({
+		expect((await bindPlayerTool("spellkave_inventory", remote).execute("remote", {})).details).toMatchObject({
 			root_entity_id: "99",
 			count: 0,
 			listing: "complete",
@@ -216,7 +216,7 @@ describe("queryable inventory tool", () => {
 
 	it("rejects stale, cross-domain, and remote handles", async () => {
 		const listed = await itemHandles();
-		const tool = createItemDetailTool(detailContext);
+		const tool = bindPlayerTool("spellkave_item_detail", detailContext);
 		// biome-ignore lint/style/noNonNullAssertion: fixture guarantees at least one item
 		const first = listed.items[0]!;
 		// T12: a REAL handle with a WRONG (caller-stale-copied) rev — the
@@ -234,7 +234,7 @@ describe("queryable inventory tool", () => {
 		});
 		const remote = { db: detailDb, act: { actorId: "99" } };
 		expect(
-			(await createItemDetailTool(remote).execute("remote", { rev: "irrelevant", handle: "i:0" }))
+			(await bindPlayerTool("spellkave_item_detail", remote).execute("remote", { rev: "irrelevant", handle: "i:0" }))
 				.details,
 		).toMatchObject({
 			status: "unknown_handle",
@@ -245,7 +245,7 @@ describe("queryable inventory tool", () => {
 	// #1932 (audit row 39): a kind/name_prefix filter matching nothing now says
 	// what kinds ARE carried, instead of a silent shown:0.
 	it("names the kinds actually carried when a filter matches nothing", async () => {
-		const tool = createInventoryTool(context);
+		const tool = bindPlayerTool("spellkave_inventory", context);
 		const result = await tool.execute("kind-miss", { kind: "weapon" });
 		expect(result.details).toMatchObject({
 			listing: "paginated",

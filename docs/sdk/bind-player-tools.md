@@ -13,6 +13,26 @@ See [session onboarding](get-started.md) for opening and closing a binding.
 - [`player-scoped-map-view.md`](../maintainers/player-scoped-map-view.md) records the player-visible map contract.
 - Node hosts compose the same tools through `@spellkave/session/player-tools`.
 
+## Binding tools
+
+Use `createPlayerFacingTools`, `createDmExtensionTools`, or
+`createPlayerFacingToolMap` for role rosters with shared observation cursors,
+scene suppression and session-termination handling. For a single bare tool,
+use the generic binder instead of the removed per-tool factories:
+
+```ts
+import { bindPlayerTool, type SpellkaveToolContext } from "@spellkave/session/player";
+
+export function bindScene(context: SpellkaveToolContext) {
+  return bindPlayerTool("spellkave_scene", context);
+}
+```
+
+`bindPlayerTool` resolves a canonical registry name, validates arguments and classifies act refusals. It does not
+apply the role registry's observation decorators. Node hosts can pass explicit
+capabilities as the third argument, including `companionNodeCapabilities` from
+`@spellkave/session/player-tools`.
+
 ## Portable product guidance
 
 The package owns [player-loop.md](../guides/player-and-npc/player-loop.md), projected through the
@@ -49,7 +69,7 @@ The host chooses `worldEvents.replyDelivery` when composing its PLAYER tools:
   waiting for or claiming NPC speech. `conversation.response` remains `null` and
   `awaiting_response` remains `true`. The client's event channel delivers replies.
 
-The browser Play host selects `events`. Pi and the session daemon retain bundling;
+The browser Play host selects `events`. The session daemon defaults to bundling;
 daemon hosts can select a mode through `StartDaemonOptions.replyDelivery`. MCP as
 a protocol does not imply either capability. The model does not choose this
 setting on individual tool calls, and existing tool result fields are retained.

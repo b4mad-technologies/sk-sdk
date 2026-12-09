@@ -33,7 +33,7 @@ export interface ToolResult<R> {
  * the one place a new Spellkave companion tool is declared.
  */
 /**
- * Compatibility view for existing Pi-facing execution bodies: the runtime is
+ * Result-envelope view for PLAYER execution bodies: the runtime is
  * generic over a complete result, while companion's historical `R` parameter
  * represents the `details` field inside the historical host result envelope.
  */

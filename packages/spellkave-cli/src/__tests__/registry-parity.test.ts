@@ -131,9 +131,7 @@ describe("registry parity", () => {
 		]);
 	});
 
-	// The Pi extension's parity test compares curated lists, because Pi's
-	// main.ts hand-assembles its registration. `sk` has no list: it enumerates
-	// the registry. So this source scan is what protects the claim; a literal
+	// `sk` enumerates the registry instead of assembling a separate list. So this source scan is what protects the claim; a literal
 	// tool name here means the generic path was bypassed.
 	it("hard-codes no tool name in executable code", () => {
 		// The connected tool is referenced ONLY through the registry's own

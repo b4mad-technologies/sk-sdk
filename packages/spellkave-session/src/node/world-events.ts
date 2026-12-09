@@ -4,8 +4,7 @@
 // PLAYER driving the world through `sk` finally sees incoming hits, damage
 // dealt, XP, and turn transitions.
 //
-// Mirrors `.pi/extensions/spellkave/src/extension/world-events.ts` (sk-dms.16)
-// — same ADR-0093 D-2 vocabulary, same D-5 recreate-trap contract. Before the
+// Uses the ADR-0093 D-2 vocabulary and D-5 recreate-trap contract. Before the
 // cursor moved onto the session, this feed constructed its own builder;
 // recreating one per `invoke` would be finding #98: a freshly constructed
 // builder primes quiet on its first `diffAndAdvance()` and silently drops
@@ -19,7 +18,7 @@
 // field on every response (`protocol.ts`). No unsolicited daemon→client
 // frames, no `PROTOCOL_VERSION` bump. A drain that throws must never turn a
 // working tool call into a failed one — events are a courtesy channel; the
-// tool's own result is the contract (same posture as the pi feed).
+// tool's own result is the contract even during a disconnect.
 //
 // PRIMING happens at construction, not on the first invoke: `startDaemon`
 // only builds this feed after `openSession` has subscribed, so the snapshot

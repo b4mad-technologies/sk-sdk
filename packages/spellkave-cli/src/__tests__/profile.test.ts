@@ -1,6 +1,6 @@
 // A person or agent keeps connection settings (world URL, database, actor,
 // token) in a named profile and selects it with `sk --profile <name>`, as
-// Pi does. These tests check precedence (`--actor` over `--profile` over the
+// the session controller does. These tests check precedence (`--actor` over `--profile` over the
 // environment), the fallback to the last used profile, loud errors instead
 // of a silent wrong world, and that remembering the profile never fails a
 // call. Real profile TOML in a temp SPELLKAVE_HOME; no node.

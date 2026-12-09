@@ -1,7 +1,7 @@
 import type { FixtureRow } from "@spellkave/sdk/testing";
 import { snapshotDbFromFixture } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
-import { createSelfStatesTool, createSelfSummaryTool } from "../tools";
+import { bindPlayerTool } from "../tools";
 
 const db = snapshotDbFromFixture({
 	entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -301,7 +301,7 @@ const context = { db, act: { actorId: "1" } };
 
 describe("queryable self tools", () => {
 	it("summarizes only the implicit connected actor", async () => {
-		const tool = createSelfSummaryTool(context);
+		const tool = bindPlayerTool("spellkave_self_summary", context);
 		expect((tool.parameters as { properties?: object }).properties).not.toHaveProperty("actor_id");
 		const result = await tool.execute("self", {});
 		expect(result.details).toMatchObject({
@@ -358,7 +358,7 @@ describe("queryable self tools", () => {
 	// own self_states kind, enriched with the bundle's tag_value_definition
 	// catalog — the static "who am I" fetched once at session start.
 	it("pages the connected actor's own identity facets, enriched where a catalog definition exists", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("identity-1", { kind: "identity" });
 		expect(result.details).toMatchObject({
 			shown: 3,
@@ -387,7 +387,7 @@ describe("queryable self tools", () => {
 	});
 
 	it("rejects kind=identity combined with a state filter as a structured invalid_filter", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("identity-invalid-filter", {
 			kind: "identity",
 			state_tag: "quest",
@@ -400,7 +400,7 @@ describe("queryable self tools", () => {
 	});
 
 	it("filters states and continues with truthful metadata", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const first = await tool.execute("states-1", { state_tag: "quest", limit: 1 });
 		expect(first.details).toMatchObject({ shown: 1, matched: 2, truncated: true });
 		const cursor = (first.details as { next_cursor: string }).next_cursor;
@@ -414,7 +414,7 @@ describe("queryable self tools", () => {
 	});
 
 	it("pages every implicit-self condition in stable order and closes continuation", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const first = await tool.execute("conditions-1", { kind: "condition", limit: 2 });
 		expect(first.details).toMatchObject({
 			shown: 2,
@@ -451,7 +451,7 @@ describe("queryable self tools", () => {
 	});
 
 	it("pages the connected actor's own capabilities", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("capabilities-1", { kind: "capability" });
 		expect(result.details).toMatchObject({
 			shown: 1,
@@ -474,7 +474,7 @@ describe("queryable self tools", () => {
 	// engine's recorded die faces (finding #22(a) made the row correct; this
 	// closes the "no tool reads it" half).
 	it("pages the connected actor's own recent evaluations, including the resolved die face", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("evaluations-1", { kind: "evaluation" });
 		expect(result.details).toMatchObject({
 			shown: 1,
@@ -494,7 +494,7 @@ describe("queryable self tools", () => {
 	});
 
 	it("rejects kind=evaluation combined with a state filter as a structured invalid_filter", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("evaluation-invalid-filter", {
 			kind: "evaluation",
 			state_tag: "quest",
@@ -510,7 +510,7 @@ describe("queryable self tools", () => {
 	// actor's own channel spend standing (current-window spent_ms, plus the
 	// last spend's cost_ms/remaining_ms), excluding a remote body's row.
 	it("pages the connected actor's own economy channel spends", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("economy-1", { kind: "economy" });
 		expect(result.details).toMatchObject({
 			shown: 1,
@@ -560,14 +560,14 @@ describe("queryable self tools", () => {
 		requestId,
 		excluded,
 	}) => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute(requestId, { kind });
 		const items = (result.details as { items: Array<Record<string, unknown>> }).items;
 		expect(items).not.toContainEqual(expect.objectContaining(excluded));
 	});
 
 	it("pages kind=economy_budget remaining without replacing kind=economy items", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("economy-budget-1", { kind: "economy_budget" });
 		expect(result.details).toMatchObject({
 			status: "ok",
@@ -588,7 +588,7 @@ describe("queryable self tools", () => {
 	});
 
 	it("rejects kind=economy combined with a state filter as a structured invalid_filter", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("economy-invalid-filter", {
 			kind: "economy",
 			state_tag: "quest",
@@ -605,13 +605,13 @@ describe("queryable self tools", () => {
 	// (covered above) and act-tool results already carry the roll that
 	// produced them.
 	it("does not include recent_evaluations in self_summary", async () => {
-		const tool = createSelfSummaryTool(context);
+		const tool = bindPlayerTool("spellkave_self_summary", context);
 		const result = await tool.execute("self-without-evaluations", {});
 		expect((result.details as { self: object }).self).not.toHaveProperty("recent_evaluations");
 	});
 
 	it("rejects kind=capability combined with a state filter as a structured invalid_filter", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("capability-invalid-filter", {
 			kind: "capability",
 			state_tag: "quest",
@@ -624,7 +624,7 @@ describe("queryable self tools", () => {
 	});
 
 	it("does not accept or honor a remote actor for condition pages", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		await expect(tool.execute("conditions-remote-override", {
 			kind: "condition",
 			actor_id: "2",
@@ -639,7 +639,7 @@ describe("queryable self tools", () => {
 			expect.objectContaining({ condition_definition_id: "remote/secret" }),
 		);
 
-		const unboundRemote = createSelfStatesTool({ db, act: { actorId: "2" } });
+		const unboundRemote = bindPlayerTool("spellkave_self_states", { db, act: { actorId: "2" } });
 		const denied = await unboundRemote.execute("conditions-remote-context", {
 			kind: "condition",
 			limit: 100,
@@ -650,7 +650,7 @@ describe("queryable self tools", () => {
 	// #1932 (audit row 25): combining kind=condition with a state-only filter used
 	// to throw a raw Error, surfacing as an unstructured isError string.
 	it("rejects kind=condition combined with a state filter as a structured invalid_filter, not a thrown Error", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("invalid-filter", { kind: "condition", state_tag: "quest" });
 		expect(result.details).toEqual({
 			status: "invalid_filter",
@@ -662,7 +662,7 @@ describe("queryable self tools", () => {
 	// #1932 (audit row 26): a state_tag filter that matches nothing now says what
 	// tags DO exist, instead of a silent shown:0.
 	it("names the tags actually present when a state_tag filter matches nothing", async () => {
-		const tool = createSelfStatesTool(context);
+		const tool = bindPlayerTool("spellkave_self_states", context);
 		const result = await tool.execute("tag-miss", { state_tag: "nonexistent" });
 		expect(result.details).toMatchObject({
 			matched: 0,
@@ -728,7 +728,7 @@ describe("queryable self tools", () => {
 		const evalContext = { db: evalDb, act: { actorId: "1" } };
 
 		it("explains a missed roll when queried with provenance_id", async () => {
-			const tool = createSelfStatesTool(evalContext);
+			const tool = bindPlayerTool("spellkave_self_states", evalContext);
 			const result = await tool.execute("eval-missed", {
 				kind: "evaluation",
 				provenance_id: "eval:missed-roll",
@@ -748,7 +748,7 @@ describe("queryable self tools", () => {
 		});
 
 		it("names the refused gate and failure detail when queried with provenance_id", async () => {
-			const tool = createSelfStatesTool(evalContext);
+			const tool = bindPlayerTool("spellkave_self_states", evalContext);
 			const result = await tool.execute("eval-refused", {
 				kind: "evaluation",
 				provenance_id: "eval:refused-gate",
@@ -769,7 +769,7 @@ describe("queryable self tools", () => {
 		});
 
 		it("does not return another actor's record (matched 0, no rows)", async () => {
-			const tool = createSelfStatesTool(evalContext);
+			const tool = bindPlayerTool("spellkave_self_states", evalContext);
 			const result = await tool.execute("eval-other", {
 				kind: "evaluation",
 				provenance_id: "eval:other-actor",
@@ -782,7 +782,7 @@ describe("queryable self tools", () => {
 		});
 
 		it("rejects provenance_id when passed with kind=state naming kind=evaluation", async () => {
-			const tool = createSelfStatesTool(evalContext);
+			const tool = bindPlayerTool("spellkave_self_states", evalContext);
 			const result = await tool.execute("eval-invalid-state", {
 				kind: "state",
 				provenance_id: "eval:missed-roll",
@@ -795,7 +795,7 @@ describe("queryable self tools", () => {
 		});
 
 		it("rejects provenance_id when kind is omitted (defaulting to state)", async () => {
-			const tool = createSelfStatesTool(evalContext);
+			const tool = bindPlayerTool("spellkave_self_states", evalContext);
 			const result = await tool.execute("eval-invalid-default", {
 				provenance_id: "eval:missed-roll",
 			});

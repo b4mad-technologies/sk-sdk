@@ -519,7 +519,7 @@ export function resolveReplyWindowMs(env: NodeJS.ProcessEnv): number | undefined
  * (2 × tick interval), so every act wedged the invoke queue for the whole
  * window. 8 s leaves framing headroom under 12 s.
  *
- * In-process hosts (pi extension, the adventure story recorder) never go
+ * In-process hosts (such as the adventure story recorder) never go
  * through the daemon and keep the full tick-scaled default — the cap is not
  * a tool-player default.
  */

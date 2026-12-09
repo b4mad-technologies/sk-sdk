@@ -2,7 +2,7 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 import type { SnapshotDb } from "@spellkave/sdk";
 import { SESSION_STATUS_PARAMS } from "@spellkave/tool-contracts/schemas";
 import { describe, expect, it } from "vitest";
-import { createSessionStatusTool } from "../tools";
+import { bindPlayerTool } from "../tools";
 
 function makeDb(parts: RowFixtureTables): SnapshotDb {
 	return snapshotDbFromRows({
@@ -18,7 +18,7 @@ describe("spellkave_session_status", () => {
 			lifecycle: "active",
 			originatingAction: "",
 		}));
-		const tool = createSessionStatusTool({
+		const tool = bindPlayerTool("spellkave_session_status", {
 			db: makeDb({
 				session: sessions,
 				session_participant: sessions.map(({ sessionId }): FixtureRow<"session_participant"> => ({
@@ -68,7 +68,7 @@ describe("spellkave_session_status", () => {
 				{ sessionId: 7n, actorId: "20", ordinal: 0, joinedAt: 0n },
 			],
 		});
-		const result = await createSessionStatusTool({ db, act: { actorId: "core/hero" } }).execute(
+		const result = await bindPlayerTool("spellkave_session_status", { db, act: { actorId: "core/hero" } }).execute(
 			"session-status",
 			{},
 		);
@@ -100,7 +100,7 @@ describe("spellkave_session_status", () => {
 			ordinal,
 			joinedAt: 0n,
 		}));
-		const result = await createSessionStatusTool({
+		const result = await bindPlayerTool("spellkave_session_status", {
 			db: makeDb({
 				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 				manifest_authored_entity: [],
@@ -124,7 +124,7 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("bounds a detailed participant roster with explicit overflow metadata", async () => {
-		const tool = createSessionStatusTool({
+		const tool = bindPlayerTool("spellkave_session_status", {
 			db: makeDb({
 				session: [{ sessionId: 9n, sessionDefId: "test/work", lifecycle: "active" }],
 				session_participant: Array.from({ length: 14 }, (_, ordinal) => ({
@@ -145,7 +145,7 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("returns an explicit no-session result", async () => {
-		const result = await createSessionStatusTool({
+		const result = await bindPlayerTool("spellkave_session_status", {
 			db: makeDb({ session: [], session_participant: [] }),
 			act: { actorId: "10" },
 		}).execute("session-status", {});
@@ -161,7 +161,7 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("fails closed when the implicit authored alias is unresolved", async () => {
-		const result = await createSessionStatusTool({
+		const result = await bindPlayerTool("spellkave_session_status", {
 			db: makeDb({
 				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 				manifest_authored_entity: [],
@@ -195,7 +195,7 @@ describe("spellkave_session_status", () => {
 		// empty) from "actor never resolved" (actor_unresolved, above) — both
 		// numeric ids, both empty session tables, so resolution success/failure is
 		// the only variable.
-		const result = await createSessionStatusTool({
+		const result = await bindPlayerTool("spellkave_session_status", {
 			db: makeDb({ manifest_authored_entity: [], session: [], session_participant: [] }),
 			act: { actorId: "10" },
 		}).execute("session-status", {});
@@ -220,7 +220,7 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("follows a participating external-wait session only through the detail route", async () => {
-		const tool = createSessionStatusTool({
+		const tool = bindPlayerTool("spellkave_session_status", {
 			db: makeDb({
 				session: [
 					{

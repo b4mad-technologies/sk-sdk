@@ -11,7 +11,6 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`ActiveConnection`](#export-activeconnection)
 - [`ApplyLiveDeltaOptions`](#export-applylivedeltaoptions)
 - [`AttachSessionDaemonOptions`](#export-attachsessiondaemonoptions)
-- [`CONNECT_PARAMETERS`](#export-connect_parameters)
 - [`ConnectToolInput`](#export-connecttoolinput)
 - [`ConnectionController`](#export-connectioncontroller)
 - [`ConnectionControllerDeps`](#export-connectioncontrollerdeps)
@@ -24,7 +23,6 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`DEFAULT_RUN_EVENTS_MODE`](#export-default_run_events_mode)
 - [`DEFAULT_RUN_EVENTS_ROOT_MAX_BYTES`](#export-default_run_events_root_max_bytes)
 - [`DEFAULT_SESSION_REQUEST_TIMEOUT_MS`](#export-default_session_request_timeout_ms)
-- [`DISCONNECT_PARAMETERS`](#export-disconnect_parameters)
 - [`DaemonAttachment`](#export-daemonattachment)
 - [`DaemonCommand`](#export-daemoncommand)
 - [`DaemonHandle`](#export-daemonhandle)
@@ -39,12 +37,9 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`InvokeRequest`](#export-invokerequest)
 - [`JsonlFrameDecoder`](#export-jsonlframedecoder)
 - [`LOCAL_CREDENTIAL_LEASE_MS`](#export-local_credential_lease_ms)
-- [`NO_VALID_PROFILE_RECOVERY`](#export-no_valid_profile_recovery)
 - [`OFF_SESSION_RUN_OBSERVER`](#export-off_session_run_observer)
 - [`OkResponse`](#export-okresponse)
 - [`OpenedConnection`](#export-openedconnection)
-- [`PI_AGENT_DRIVER`](#export-pi_agent_driver)
-- [`PI_AGENT_EXPERIMENT_ID`](#export-pi_agent_experiment_id)
 - [`PROTOCOL_VERSION`](#export-protocol_version)
 - [`PlayerRunObserver`](#export-playerrunobserver)
 - [`PlayerRunObserverOptions`](#export-playerrunobserveroptions)
@@ -106,8 +101,6 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 - [`parseRunEventsMaxBytes`](#export-parseruneventsmaxbytes)
 - [`parseRunEventsMode`](#export-parseruneventsmode)
 - [`parseRunEventsRootMaxBytes`](#export-parseruneventsrootmaxbytes)
-- [`piAgentArtifactPath`](#export-piagentartifactpath)
-- [`piAgentRunId`](#export-piagentrunid)
 - [`probeSocket`](#export-probesocket)
 - [`projectMapInWorker`](#export-projectmapinworker)
 - [`requestId`](#export-requestid)
@@ -186,33 +179,6 @@ interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
     ensureDaemonFn?: EnsureDaemon;
     requestTimeoutMs?: number;
 }
-```
-
-<a id="export-connect_parameters"></a>
-
-### `CONNECT_PARAMETERS`
-
-[Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
-
-Schema for selecting a player profile or explicit world/body and a host-resolved credential
-reference.
-
-```ts
-const CONNECT_PARAMETERS: Type.TObject<{
-    profile: Type.TOptional<Type.TString>;
-    url: Type.TOptional<Type.TString>;
-    db: Type.TOptional<Type.TString>;
-    actor: Type.TOptional<Type.TString>;
-    credential: Type.TOptional<Type.TUnion<[Type.TObject<{
-        source: Type.TLiteral<"env_var">;
-        name: Type.TString;
-    }>, Type.TObject<{
-        source: Type.TLiteral<"file">;
-        path: Type.TString;
-    }>, Type.TObject<{
-        source: Type.TLiteral<"spacetime_login">;
-    }>]>>;
-}>;
 ```
 
 <a id="export-connecttoolinput"></a>
@@ -428,18 +394,6 @@ Default socket request deadline in milliseconds for daemon clients.
 
 ```ts
 const DEFAULT_SESSION_REQUEST_TIMEOUT_MS = 15000;
-```
-
-<a id="export-disconnect_parameters"></a>
-
-### `DISCONNECT_PARAMETERS`
-
-[Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
-
-Empty argument schema for the disconnect tool.
-
-```ts
-const DISCONNECT_PARAMETERS: Type.TObject<{}>;
 ```
 
 <a id="export-daemonattachment"></a>
@@ -712,18 +666,6 @@ Local CLI/stdio host lease for credentials without exp: one hour.
 const LOCAL_CREDENTIAL_LEASE_MS: number;
 ```
 
-<a id="export-no_valid_profile_recovery"></a>
-
-### `NO_VALID_PROFILE_RECOVERY`
-
-[Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
-
-Recovery message returned when connection resolution cannot select a usable player profile.
-
-```ts
-const NO_VALID_PROFILE_RECOVERY = "No valid player profile. Pass `profile` (or url, db, and actor) to spellkave_connect, or run `just play-stage <adventure>` so a seat is staged. Clear a stale last-used pointer with `spellkave profile forget-last-used`.";
-```
-
 <a id="export-off_session_run_observer"></a>
 
 ### `OFF_SESSION_RUN_OBSERVER`
@@ -780,30 +722,6 @@ interface OpenedConnection {
     actorId: string;
     actorClient: ActorClient;
 }
-```
-
-<a id="export-pi_agent_driver"></a>
-
-### `PI_AGENT_DRIVER`
-
-[Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
-
-Default driver label used by the player run observer.
-
-```ts
-const PI_AGENT_DRIVER = "pi-dev";
-```
-
-<a id="export-pi_agent_experiment_id"></a>
-
-### `PI_AGENT_EXPERIMENT_ID`
-
-[Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
-
-Default experiment directory name used for player run artifacts.
-
-```ts
-const PI_AGENT_EXPERIMENT_ID = "pi-agent";
 ```
 
 <a id="export-protocol_version"></a>
@@ -1295,7 +1213,7 @@ interface SessionPort {
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
 The daemon-lifetime run observer `serveDaemon`/`SessionDispatcher` wrap
-`invoke` dispatch with. Mirrors `PiRunObserver`'s shape.
+`invoke` dispatch with. Records tool calls and one terminal event.
 
 ```ts
 interface SessionRunObserver {
@@ -1832,37 +1750,6 @@ refuses to start rather than silently running unbounded.
 function parseRunEventsRootMaxBytes(env?: NodeJS.ProcessEnv): number | undefined;
 ```
 
-<a id="export-piagentartifactpath"></a>
-
-### `piAgentArtifactPath`
-
-[Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
-
-Resolves the player event file beneath the explicit artifact root, environment root or
-worktree-local campaign-runs fallback.
-
-```ts
-function piAgentArtifactPath(options: {
-    cwd: string;
-    runId: string;
-    env?: NodeJS.ProcessEnv;
-    experimentId?: string;
-    artifactsRoot?: string;
-}): string;
-```
-
-<a id="export-piagentrunid"></a>
-
-### `piAgentRunId`
-
-[Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
-
-Builds a run identifier from an ISO timestamp, replacing colons and periods with hyphens.
-
-```ts
-function piAgentRunId(now: Date): string;
-```
-
 <a id="export-probesocket"></a>
 
 ### `probeSocket`
@@ -1920,9 +1807,9 @@ function requireSessionResult<R>(response: Response<R>): R;
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
 The reducer-attempt tracer for `openSession`'s `actorClientOptions`. `off`
-disables it unconditionally; any other mode reuses Pi's own env bootstrap
+disables it unconditionally; any other mode uses the shared env bootstrap
 (`createWorldActorTracerFromEnv`: standard `OTEL_EXPORTER_OTLP_*` vars,
-`SPELLKAVE_OTEL_DISABLED=1` escape hatch), so a daemon and a Pi session
+`SPELLKAVE_OTEL_DISABLED=1` escape hatch), so session hosts
 pointed at the same collector need no daemon-specific config.
 
 ```ts
@@ -1955,7 +1842,7 @@ function restrictSocketPermissions(path: string): void;
 Fallback `agent-run-events.jsonl` location for the daemon's own run
 (#2003): next to the daemon's log, in the same runtime dir this module
 already owns. `@spellkave/session/node`'s `observability.ts` only reaches
-for this when `CAMPAIGN_ARTIFACTS_ROOT` is unset — the Pi-mirrored default.
+for this when `CAMPAIGN_ARTIFACTS_ROOT` is unset — the local artifact default.
 
 ```ts
 function runEventsPath(binding: SessionBinding, env?: NodeJS.ProcessEnv): string;
@@ -2007,7 +1894,7 @@ function serveDaemon(options: ServeDaemonOptions): Promise<DaemonHandle>;
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
-Where the JSONL run-events file for `runId` lives. Pi's convention:
+Where the JSONL run-events file for `runId` lives. Artifact convention:
 `CAMPAIGN_ARTIFACTS_ROOT` root when set, else a package-owned fallback —
 here the daemon's own run dir, next to its log (`paths.ts`'s `runEventsPath`
 derives the SAME per-binding file every time, so successive runs append to

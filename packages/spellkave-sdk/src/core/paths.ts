@@ -1,4 +1,4 @@
-// XDG / SPELLKAVE_HOME path resolution for the Spellkave pi extension.
+// XDG / SPELLKAVE_HOME path resolution for Spellkave Node hosts.
 //
 // Mirrors the Rust contract in `client/src/paths.rs`:
 //   * SPELLKAVE_HOME override → <root>/{config,state,cache}

@@ -27,7 +27,7 @@ import { rows } from "@spellkave/test-lab/environment-ownership-fixture";
 import { startSealBreakEvidence } from "@spellkave/test-lab/seal-break-evidence";
 import { header, sealBreakFixture, sealBreakProbe } from "@spellkave/test-lab/seal-break-fixture";
 import { expect, it } from "vitest";
-import { createCommunicateTool, createManipulateTool } from "../tools";
+import { bindPlayerTool } from "../tools";
 
 it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 	"AUTH-48-01: utterance and reason carriage use existing tool contracts",
@@ -88,7 +88,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				action_id: "core/act/break-seal",
 				utterance,
 			};
-			const communicated = await createCommunicateTool(context).execute(
+			const communicated = await bindPlayerTool("spellkave_communicate", context).execute(
 				"seal-utterance",
 				utteranceRequest,
 			);
@@ -101,7 +101,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 			expect(await audit()).toMatchObject([
 				{ place_graph_id: `${b}/closed`, break_reason: utterance },
 			]);
-			const manipulate = createManipulateTool(context);
+			const manipulate = bindPlayerTool("spellkave_manipulate", context);
 			// Malformed JSON refusal and zero dispatch are proved offline in
 			// args-json-audit.test.ts; this journey observes real seal transitions.
 			const reason = "  Exact manipulate reason é.  ";
@@ -153,7 +153,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				},
 			});
 			const uncertainContext = { ...context, act: { actorId, actorClient: uncertainClient } };
-			const deferred = await createCommunicateTool(uncertainContext).execute(
+			const deferred = await bindPlayerTool("spellkave_communicate", uncertainContext).execute(
 				"seal-deferred-utterance",
 				deferredRequest,
 			);

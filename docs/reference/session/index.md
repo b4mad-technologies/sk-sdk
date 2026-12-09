@@ -530,7 +530,7 @@ interface OpenSessionDeps {
      * the #3464 "Connecting to SpacetimeDB WS…" stall). **OPT-IN** (#3477
      * RUM-lane review): `undefined` (the default) leaves this await unbounded,
      * matching every caller's behavior before an earlier change. Play passes
-     * `PLAY_CONNECT_PHASE_TIMEOUT_MS` (30s) explicitly; the Pi/MCP session
+     * `PLAY_CONNECT_PHASE_TIMEOUT_MS` (30s) explicitly; the MCP session
      * daemon, npc-brains' drive loop, `orient-adventure`, and the NPC seat do
      * not set this and keep waiting indefinitely, same as before #3477.
      */
@@ -582,7 +582,7 @@ Recommended bound for `readyTimeoutMs`/`factualContextTimeoutMs`
 is applied automatically any more: `undefined` (the default) leaves
 `session.ready`/factual-context readiness unbounded, the behavior every
 caller had before an earlier change first shipped a blanket 30s default that
-silently applied to every `openSession` caller, including the Pi/MCP
+silently applied to every `openSession` caller, including the MCP
 session daemon, npc-brains' drive loop, `orient-adventure`, and the NPC
 seat — none of which asked for a bound, and a cold or throttled world
 (e.g. right after a roll plus world re-load) would have turned their

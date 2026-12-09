@@ -1,5 +1,5 @@
 import { STRICT_REDUCERS } from "./core/world-contract/strict-reducers.ts";
-// SpacetimeDB connection lifecycle for the pi extension.
+// SpacetimeDB connection lifecycle for SDK clients.
 //
 // Wraps the generated TypeScript bindings in a small typed seam so the rest
 // of the extension code can subscribe, snapshot, and disconnect without
@@ -14,7 +14,7 @@ import { STRICT_REDUCERS } from "./core/world-contract/strict-reducers.ts";
 // this file stays read-side only.
 
 // Generated bindings ship as the workspace `@spellkave/bindings` package
-// (source-of-truth produced by `just generate`); pi extension consumes the
+// (source-of-truth produced by `just generate`); session hosts consume the
 // barrel export rather than reaching into the file layout.
 import { DbConnection, type SubscriptionHandle } from "@spellkave/bindings";
 // `@spellkave/world-events` is zero-dep and browser-gated (see the package's
