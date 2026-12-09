@@ -43,10 +43,9 @@ import type { LiveMovementReader } from "./core/movement";
 import { type ProvenanceBufferConfig, ProvenanceRingBuffer } from "./core/provenance_buffer";
 import {
 	CONTRACT_SHAPE_MISMATCH,
-	exportShapeMismatches,
-	shapeMismatchEvents,
+	emitShapeMismatches,
 	shapeMismatchFields,
-	shapeTelemetryDriver,
+	type ShapeMismatchEmitter,
 	unreportedShapeMismatches,
 } from "./core/shape_telemetry";
 import { TickIntervalEstimator } from "./core/tick_cadence";
@@ -208,6 +207,8 @@ export interface ConnectArgs {
 	/** Optional JSONL diagnostic sink (D-C). Called with structured log lines.
 	 *  Defaults to `console.warn(JSON.stringify(line))` when omitted. */
 	onDiagnostic?: (line: object) => void;
+	/** Optional host telemetry delivery; errors never prevent connection. */
+	onShapeMismatch?: ShapeMismatchEmitter;
 	/** Ring buffer size config (D3). Defaults: connectedCap=512, perSubjectCap=200. */
 	provenanceBufferSize?: Partial<ProvenanceBufferConfig>;
 	/** Optional reader profile for callers that only need a narrowed live-cache slice. */
@@ -217,8 +218,8 @@ export interface ConnectArgs {
 	 * CI, tests, local dev): throw {@link BindingShapeError} when the served
 	 * world module breaks a consumed row or reducer shape. `"warn"` (hosted
 	 * apps and services opt in explicitly): connect anyway and emit one
-	 * `contract_shape_mismatch` diagnostic per mismatch, plus the same event to
-	 * OpenObserve when the host has `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT`. See
+	 * `contract_shape_mismatch` diagnostic per mismatch, plus optional host delivery through
+	 * `onShapeMismatch`. See
 	 * {@link resolveShapeCheck} for the global and environment fallbacks.
 	 */
 	shapeCheck?: ShapeCheckMode;
@@ -316,8 +317,8 @@ export interface SpellkaveSession {
  * argument or type shape this client cannot decode or call (against the
  * generated KERNEL_CONTRACT, connect-time rules) → throws BindingShapeError
  * before .build() in "strict" mode (the default); in "warn" mode it connects
- * and emits one `contract_shape_mismatch` per change (diagnostic, plus OTLP
- * when configured). Other shape differences are a `binding_shape_diagnostic`.
+ * and emits one `contract_shape_mismatch` per change (diagnostic, plus the
+ * optional host callback). Other shape differences are a `binding_shape_diagnostic`.
  */
 export async function connect(
 	args: ConnectArgs,
@@ -363,14 +364,7 @@ export async function connect(
 			shapeMismatchFields(shape.breaking, args.db, KERNEL_CONTRACT_EPOCH),
 		);
 		for (const fields of mismatches) diagnostic({ kind: CONTRACT_SHAPE_MISMATCH, ...fields });
-		void exportShapeMismatches(
-			shapeMismatchEvents(mismatches, {
-				runId: `contract-check-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
-				actorId: args.connectedActorId,
-				driver: shapeTelemetryDriver(),
-				now: new Date(),
-			}),
-		);
+		void emitShapeMismatches(mismatches, args.connectedActorId, args.onShapeMismatch);
 	}
 	if (shape.diagnostics.length > 0 || shape.unchecked.length > 0) {
 		diagnostic({

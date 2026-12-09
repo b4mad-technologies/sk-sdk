@@ -14,11 +14,11 @@
  */
 export const production = [
   "@spellkave/cli -> @spellkave/cli-plugin",
-  "@spellkave/cli -> @spellkave/sdk", // R2c (.63.33): route world access through session.
+  "@spellkave/cli -> @spellkave/sdk", // Profile/credential/path imports only; schema:check enforces the symbol allow-list.
   "@spellkave/cli -> @spellkave/session",
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
-  "@spellkave/cli -> @spellkave/world-author", // R2c (.63.33): manifest apply belongs behind session.
+  "@spellkave/cli -> @spellkave/world-author", // Offline content and instance projections; live operations are session ports.
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/sdk",
@@ -26,7 +26,6 @@ export const production = [
   "@spellkave/player-mcp -> @spellkave/tool-authoring",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-map",
-  "@spellkave/sdk -> @spellkave/agent-observability", // R2a (.63.31): move OTLP sink ownership.
   "@spellkave/sdk -> @spellkave/bindings",
   "@spellkave/sdk -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/agent-observability",
@@ -43,7 +42,7 @@ export const production = [
   "@spellkave/tool-authoring -> @spellkave/world-map",
   "@spellkave/tool-contracts -> @spellkave/world-events",
   "@spellkave/world-author -> @spellkave/tool-contracts",
-  "@spellkave/world-map -> @spellkave/sdk", // R2a (.63.31): move pure geometry out of the SDK.
+  "@spellkave/world-map -> @spellkave/world-events", // Pure geometry lives in the dependency-free leaf.
 ];
 
 export const test = [
@@ -65,7 +64,6 @@ export const test = [
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-author",
   "@spellkave/player-mcp -> @spellkave/world-map",
-  "@spellkave/sdk -> @spellkave/agent-observability",
   "@spellkave/sdk -> @spellkave/bindings",
   "@spellkave/sdk -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/agent-observability",
@@ -124,10 +122,9 @@ export const manifestUsage = {
 };
 
 export const forbiddenReach = [
+  { from: "@spellkave/world-map", to: "@spellkave/sdk", kind: "all" },
   {
     from: '@spellkave/tool-authoring', to: '@spellkave/sdk', kind: 'production',
-    // R2a (.63.31): the only current route, through world-map geometry.
-    exceptEdges: ['production: @spellkave/world-map -> @spellkave/sdk'],
   },
   {
     from: '*', to: '@spellkave/bindings', kind: 'all',

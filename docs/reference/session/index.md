@@ -35,7 +35,9 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`PLAY_CONNECT_PHASE_TIMEOUT_MS`](#export-play_connect_phase_timeout_ms)
 - [`PUBLISHER_MAP_TTL_MS`](#export-publisher_map_ttl_ms)
 - [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
+- [`SeatClaimRefusedError`](#export-seatclaimrefusederror)
 - [`SeatReadOptions`](#export-seatreadoptions)
+- [`SeedSession`](#export-seedsession)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
 - [`SessionBinding`](#export-sessionbinding)
 - [`SessionClosedError`](#export-sessionclosederror)
@@ -47,6 +49,7 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`WorldBindingRegistry`](#export-worldbindingregistry)
 - [`WorldCredential`](#export-worldcredential)
 - [`WorldLease`](#export-worldlease)
+- [`WorldManifestApplyResult`](#export-worldmanifestapplyresult)
 - [`WorldMutationCapacityError`](#export-worldmutationcapacityerror)
 - [`WorldRegistryCapacityError`](#export-worldregistrycapacityerror)
 - [`WorldRegistryOptions`](#export-worldregistryoptions)
@@ -61,16 +64,23 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`createActingContextTool`](#export-createactingcontexttool)
 - [`createActorlessMapPorts`](#export-createactorlessmapports)
 - [`createActorlessSeatPorts`](#export-createactorlessseatports)
+- [`createWorldAuthorManifestPort`](#export-createworldauthormanifestport)
 - [`createWorldBindingRegistry`](#export-createworldbindingregistry)
+- [`createWorldDisclosurePort`](#export-createworlddisclosureport)
 - [`createWorldManifestApplyPort`](#export-createworldmanifestapplyport)
 - [`createWorldPublisherSqlReader`](#export-createworldpublishersqlreader)
+- [`createWorldSeedPort`](#export-createworldseedport)
 - [`credentialDeadline`](#export-credentialdeadline)
+- [`emitShapeMismatchTelemetry`](#export-emitshapemismatchtelemetry)
 - [`guardWorldPort`](#export-guardworldport)
 - [`hashBinding`](#export-hashbinding)
 - [`normalizeMapAsset`](#export-normalizemapasset)
+- [`observeWorldManifestApply`](#export-observeworldmanifestapply)
 - [`openSession`](#export-opensession)
+- [`openWorldAuthorBinding`](#export-openworldauthorbinding)
 - [`openWorldBinding`](#export-openworldbinding)
 - [`requireSessionCredential`](#export-requiresessioncredential)
+- [`seedTargetFromSession`](#export-seedtargetfromsession)
 - [`webCryptoSha256Hex`](#export-webcryptosha256hex)
 
 ## Export declarations
@@ -617,6 +627,21 @@ capability navigation adds its own reader set.
 const SEAT_READER_MANIFEST: ReaderManifest;
 ```
 
+<a id="export-seatclaimrefusederror"></a>
+
+### `SeatClaimRefusedError`
+
+[Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+A server refusal of a seat claim, distinct from an uncertain transport failure.
+
+```ts
+class SeatClaimRefusedError extends Error {
+    readonly refusalCode: string;
+    constructor(refusalCode: string, cause: unknown);
+}
+```
+
 <a id="export-seatreadoptions"></a>
 
 ### `SeatReadOptions`
@@ -630,6 +655,28 @@ bodies.
 interface SeatReadOptions {
     /** Include account navigation grants from every held character/presence. Default false. */
     includeSelfCapabilities?: boolean;
+}
+```
+
+<a id="export-seedsession"></a>
+
+### `SeedSession`
+
+[Source](../../../packages/spellkave-session/src/world-manifest.ts)
+
+The slice of a connected session that seeding uses.
+
+```ts
+interface SeedSession {
+    conn: {
+        reducers: {
+            rApplyWorldManifest(args: {
+                toml: string;
+            }): Promise<unknown>;
+        };
+        db: unknown;
+    };
+    disconnect(): void;
 }
 ```
 
@@ -836,6 +883,18 @@ interface WorldLease {
     /** Idempotent. Invalidates this lease; other leases and in-flight writes stay pinned. */
     release(): void;
 }
+```
+
+<a id="export-worldmanifestapplyresult"></a>
+
+### `WorldManifestApplyResult`
+
+[Source](../../../packages/spellkave-session/src/world-manifest.ts)
+
+Observed manifest verdict, including refusal details or the newly sealed digest.
+
+```ts
+type WorldManifestApplyResult = Awaited<ReturnType<typeof enqueueAndWaitManifestApply>>;
 ```
 
 <a id="export-worldmutationcapacityerror"></a>
@@ -1156,6 +1215,21 @@ function createActorlessSeatPorts(registry: WorldBindingRegistry): {
 };
 ```
 
+<a id="export-createworldauthormanifestport"></a>
+
+### `createWorldAuthorManifestPort`
+
+[Source](../../../packages/spellkave-session/src/world-author-ports.ts)
+
+Manifest writes and exports share the authenticated owner's lease and cache.
+
+```ts
+function createWorldAuthorManifestPort(world: WorldBinding, progress?: (phase: "enqueue" | "manifest_result") => void): {
+    applyDelta: (toml: string) => Promise<WorldManifestApplyResult>;
+    exportManifest: (bundleId: string) => Promise<ManifestExportRow>;
+};
+```
+
 <a id="export-createworldbindingregistry"></a>
 
 ### `createWorldBindingRegistry`
@@ -1171,6 +1245,30 @@ authenticated identity/world roots own mutation ordering. No actor context or da
 function createWorldBindingRegistry(options?: WorldRegistryOptions): {
     acquire: (target: WorldTarget, credential: WorldCredential, readers?: readonly ReaderManifest[]) => Promise<WorldLease>;
     close(): void;
+};
+```
+
+<a id="export-createworlddisclosureport"></a>
+
+### `createWorldDisclosurePort`
+
+[Source](../../../packages/spellkave-session/src/world-author-ports.ts)
+
+Caller-filtered identity reads; publisher rows must come from the owner's SQL port.
+
+```ts
+function createWorldDisclosurePort(world: WorldBinding, options: {
+    publisherInspectionError?: string;
+    publisherIdentities: () => Iterable<{
+        actorId?: unknown;
+        actor_id?: unknown;
+        identity?: unknown;
+    }>;
+}): {
+    bindingSubjectsAdmitted: boolean | undefined;
+    connectedIdentity: string;
+    readonly readsAsPublisher: boolean;
+    identitiesForPresence: (body: string) => string[];
 };
 ```
 
@@ -1206,6 +1304,21 @@ function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget
 }): (sql: string) => Promise<Record<string, unknown>[]>;
 ```
 
+<a id="export-createworldseedport"></a>
+
+### `createWorldSeedPort`
+
+[Source](../../../packages/spellkave-session/src/world-manifest.ts)
+
+Whole-manifest apply over an actorless owner's guarded cache and update stream.
+
+```ts
+function createWorldSeedPort(world: WorldBinding): Promise<{
+    applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/sdk").ManifestApplyResult>;
+    close: () => void;
+}>;
+```
+
 <a id="export-credentialdeadline"></a>
 
 ### `credentialDeadline`
@@ -1218,6 +1331,18 @@ exp does not authenticate the bearer.
 
 ```ts
 function credentialDeadline(token: string, leaseExpiresAt?: number, now?: number): number;
+```
+
+<a id="export-emitshapemismatchtelemetry"></a>
+
+### `emitShapeMismatchTelemetry`
+
+[Source](../../../packages/spellkave-session/src/shape-telemetry.ts)
+
+Default session adapter, also available to hosts that open the SDK directly.
+
+```ts
+const emitShapeMismatchTelemetry: ShapeMismatchEmitter;
 ```
 
 <a id="export-guardworldport"></a>
@@ -1264,6 +1389,18 @@ One canonical spelling shared by admission and later HTTP file resolution. No UR
 function normalizeMapAsset(module: string, path: string): MapAssetReference | undefined;
 ```
 
+<a id="export-observeworldmanifestapply"></a>
+
+### `observeWorldManifestApply`
+
+[Source](../../../packages/spellkave-session/src/world-manifest.ts)
+
+Add digest/outcome/export observation within the authenticated owner's lease.
+
+```ts
+function observeWorldManifestApply(world: WorldBinding): Promise<void>;
+```
+
 <a id="export-opensession"></a>
 
 ### `openSession`
@@ -1280,6 +1417,20 @@ state a caller could observe.
 
 ```ts
 function openSession(binding: SessionBinding, deps?: OpenSessionDeps): Promise<LiveSession>;
+```
+
+<a id="export-openworldauthorbinding"></a>
+
+### `openWorldAuthorBinding`
+
+[Source](../../../packages/spellkave-session/src/world-author-ports.ts)
+
+Hydrate the author catalog or only public vocabulary, without attaching an actor.
+
+```ts
+function openWorldAuthorBinding(target: WorldTarget, deps: Omit<WorldBindingDeps, "readerManifests"> & {
+    publicVocabularyOnly?: boolean;
+}): Promise<WorldBinding>;
 ```
 
 <a id="export-openworldbinding"></a>
@@ -1312,6 +1463,23 @@ No environment/SDK fallback: hosts resolve credentials before crossing the sessi
 
 ```ts
 function requireSessionCredential(token: string | undefined): string;
+```
+
+<a id="export-seedtargetfromsession"></a>
+
+### `seedTargetFromSession`
+
+[Source](../../../packages/spellkave-session/src/world-manifest.ts)
+
+Build the seed target over a connected session whose cache already follows
+the apply digest and outcome tables. The reducer only enqueues the apply;
+the verdict is the new digest row (sealed) or the new outcome row (refused).
+
+```ts
+function seedTargetFromSession(session: SeedSession, apply?: typeof enqueueAndWaitManifestApply): {
+    applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/sdk").ManifestApplyResult>;
+    close: () => void;
+};
 ```
 
 <a id="export-webcryptosha256hex"></a>

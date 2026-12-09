@@ -1,7 +1,14 @@
-import { invokeLiveReducer, type ReaderManifest } from "@spellkave/sdk";
+import { invokeLiveReducer, parseReducerRefusal, type ReaderManifest } from "@spellkave/sdk";
 import { readActorIdentityBindings, readActorPrincipals, readSeats, readSelfCapabilities, readWorldStatus } from "@spellkave/sdk/readers";
 import type { WorldTarget } from "./world-binding";
-import type { WorldBindingRegistry, WorldCredential } from "./world-registry";
+import type { WorldBindingRegistry, WorldCredential, WorldLease } from "./world-registry";
+
+/** A server refusal of a seat claim, distinct from an uncertain transport failure. */
+export class SeatClaimRefusedError extends Error {
+	constructor(readonly refusalCode: string, cause: unknown) {
+		super(cause instanceof Error ? cause.message : String(cause), { cause });
+	}
+}
 
 /**
  * Subscriptions needed for caller-scoped seat claims, actor identities and the world clock;
@@ -115,14 +122,19 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 			if (typeof actorId !== "string" || !/^[1-9][0-9]*$/.test(actorId) || BigInt(actorId) > 18_446_744_073_709_551_615n) {
 				throw new Error("Seat actor id must be a positive u64");
 			}
-			const lease = await registry.acquire(target, credential, [SEAT_READER_MANIFEST]);
+			let lease: WorldLease | undefined;
 			try {
+				lease = await registry.acquire(target, credential, [SEAT_READER_MANIFEST]);
 				await lease.mutate((session) => invokeLiveReducer(session.conn, "rClaimActor", {
 					actorId: BigInt(actorId),
 					role: "primary",
 				}));
+			} catch (error) {
+				const refusal = parseReducerRefusal(error);
+				if (refusal) throw new SeatClaimRefusedError(refusal.code, error);
+				throw error;
 			} finally {
-				lease.release();
+				lease?.release();
 			}
 		},
 	};

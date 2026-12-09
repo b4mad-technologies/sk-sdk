@@ -10,8 +10,7 @@
  * every write of that connection to the pinned actor (seat_pin.rs).
  */
 
-import type { ActorlessSeatPorts } from "@spellkave/session";
-import { parseReducerRefusal } from "@spellkave/sdk";
+import { type ActorlessSeatPorts, SeatClaimRefusedError } from "@spellkave/session";
 import { decodeJwtUnverified } from "./jwt.ts";
 import {
 	type CatalogWorld,
@@ -147,8 +146,7 @@ export async function resolveClaimedSeatRoute(
 			// following own primary binding is success; never claim again blindly.
 			seat = await probe(() => ports.findClaimedSeat(world, token, claim.actorId));
 			if (seat === null) {
-				const refusal = parseReducerRefusal(error);
-				if (refusal !== undefined) throw new SeatClaimUnavailableError(claim, refusal.code);
+				if (error instanceof SeatClaimRefusedError) throw new SeatClaimUnavailableError(claim, error.refusalCode);
 				throw new SeatClaimProbeError();
 			}
 		}

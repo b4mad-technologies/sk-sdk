@@ -1,6 +1,6 @@
 // Geographic bearing components, ported from places/model/geographic_index.rs.
 import { cellToLatLng, getResolution, isValidCell } from "h3-js";
-import type { GeographicDisplacement, MapPosition } from "./place_frame";
+import type { GeographicDisplacement, MapPosition } from "@spellkave/world-events";
 
 const METRES_PER_DEGREE = 111_320;
 const RADIANS_PER_DEGREE = Math.PI / 180;
@@ -25,7 +25,7 @@ function geographicPoint(position: MapPosition): [number, number] | null {
  * for absent ("0" or ""), invalid or non-resolution-10 datums, non-finite
  * points, and coincident points (component magnitude at most 1e-14).
  * Import from `@spellkave/sdk/place-frame-geo` to opt into H3; the
- * `@spellkave/sdk/place-frame` callback API itself has no H3 dependency.
+ * `@spellkave/world-events` callback API itself has no H3 dependency.
  */
 export const geographicDisplacement: GeographicDisplacement = (from, to) => {
 	const source = geographicPoint(from);
