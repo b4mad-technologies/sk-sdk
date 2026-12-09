@@ -499,6 +499,7 @@
 | `target_ref` | `server:r_manipulate.target_ref` |
 | `action_id` | `server:r_manipulate.action_id` |
 | `args_json` | `derived` |
+| `occurrence_id` | `server:r_manipulate.args.semantic_context.occurrence_id` |
 | `participant_context` | `server:r_manipulate.args.participant_context` |
 
 ### spellkave_release_claim

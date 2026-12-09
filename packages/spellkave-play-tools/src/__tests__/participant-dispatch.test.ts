@@ -4,11 +4,16 @@ import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/world-cl
 import { describe, expect, it, vi } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext, bindPlayerTool } from "../tools";
 
-function fixture({ empty = false, factored = true }: { empty?: boolean; factored?: boolean } = {}) {
+function fixture({ empty = false, factored = true, consumed = false }: { empty?: boolean; factored?: boolean; consumed?: boolean } = {}) {
 	const db = admittedFixture({
 		entity_tag: [],
 		entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
 		world_time: [{ tick: 1n }],
+		manipulation_prompt: [{
+			perceiverEntityId: 1n, occurrenceId: 9007199254740993n,
+			promptDefId: "test/prompt", contractVersion: 1, sourceRef: "entity:3",
+			responseActionIds: ["test/strike"], openedAtTick: 1n, consumed,
+		}],
 		entity: [
 			{ entityId: 1n, name: "Actor" },
 			{ entityId: 2n, name: "Target" },
@@ -112,7 +117,11 @@ describe("PLAYER participant dispatch", () => {
 						bindings: [{ role_id: "test/instrument", entity_id: "9007199254740993" }],
 					},
 				],
-				prompts: [],
+				prompts: [{
+					occurrence_id: "9007199254740993", prompt_def_id: "test/prompt",
+					contract_version: 1, source_ref: "entity:3", response_action_ids: ["test/strike"],
+					opened_at_tick: 1, consumed: false,
+				}],
 			},
 		});
 	});
@@ -139,31 +148,56 @@ describe("PLAYER participant dispatch", () => {
 		});
 	});
 
-	it("forwards a caller-supplied semantic_context through the factored composer unmangled (ADR-0142 D-3)", async () => {
+	it("builds semantic context from occurrence_id without losing participant or other args", async () => {
 		const { directManipulate, manipulate } = fixture();
 		await directManipulate.execute("direct", {
-			target_ref: "entity:2",
-			action_id: "test/strike",
-			args_json: JSON.stringify({
-				semantic_context: { source_ref: "entity:3", occurrence_id: 101 },
-			}),
+			target_ref: "entity:2", action_id: "test/strike",
+			occurrence_id: "9007199254740993", args_json: '{"quantity":2}',
 		});
 		expect(manipulate).toHaveBeenCalledOnce();
 		const firstCall = manipulate.mock.calls[0];
 		if (firstCall === undefined) throw new Error("expected direct manipulate dispatch");
-		// The wire text still carries the exact key the server's prompt-gate
-		// reads (`args::ManipulationSemanticContextArg`, r_manipulate/args.rs).
-		const forwardedArgs = JSON.parse(firstCall[2] as string);
-		expect(forwardedArgs.semantic_context).toEqual({
-			source_ref: "entity:3",
-			occurrence_id: 101,
+		expect(JSON.parse(firstCall[2])).toEqual({
+			quantity: 2, participant_context: "mpc:7",
+			semantic_context: { source_ref: "entity:3", occurrence_id: "9007199254740993" },
 		});
-		// And the SDK's own wire parser (the one `rManipulateWrapper` actually
-		// calls) must round-trip it into the typed reducer arg, not drop it —
-		// the exact regression this test guards against.
-		expect(manipulationArgsFromJson(firstCall[2] as string)).toMatchObject({
-			semanticContext: { sourceRef: "entity:3", occurrenceId: 101n },
+		expect(manipulationArgsFromJson(firstCall[2])).toMatchObject({
+			semanticContext: { sourceRef: "entity:3", occurrenceId: 9007199254740993n },
 		});
+	});
+
+	it.each([
+		["semantic_context", undefined], ["semanticContext", undefined],
+		["semantic_context", "9007199254740993"], ["semanticContext", "9007199254740993"],
+	])("rejects the retired args_json %s form with occurrence %s", async (key, occurrence_id) => {
+		const { directManipulate, manipulate } = fixture();
+		const result = await directManipulate.execute("direct", {
+			target_ref: "entity:2", action_id: "test/strike",
+			occurrence_id,
+			args_json: JSON.stringify({ [key!]: { source_ref: "entity:3", occurrence_id: "101" } }),
+		});
+		expect(result.details).toMatchObject({ receipt: { status: "rejected", host_code: "malformed_args" } });
+		expect(manipulate).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		{ occurrence_id: "99", action_id: "test/strike", factored: true },
+		{ occurrence_id: "9007199254740993", action_id: "other/action", factored: true },
+		{ occurrence_id: "9007199254740993", action_id: "test/strike", factored: false },
+	])("refuses an unavailable occurrence or mismatched response action: %o", async ({ factored, ...params }) => {
+		const { directManipulate, manipulate } = fixture({ factored });
+		const result = await directManipulate.execute("direct", { target_ref: "entity:2", ...params });
+		expect(result.details).toMatchObject({ receipt: { status: "rejected", host_code: "malformed_args" } });
+		expect(manipulate).not.toHaveBeenCalled();
+	});
+
+	it("refuses an already consumed prompt", async () => {
+		const { directManipulate, manipulate } = fixture({ consumed: true });
+		const result = await directManipulate.execute("direct", {
+			target_ref: "entity:2", action_id: "test/strike", occurrence_id: "9007199254740993",
+		});
+		expect(result.details).toMatchObject({ receipt: { status: "rejected", host_code: "malformed_args" } });
+		expect(manipulate).not.toHaveBeenCalled();
 	});
 
 	it("reports unavailable manipulation context without dispatching", async () => {

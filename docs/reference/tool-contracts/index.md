@@ -2613,6 +2613,7 @@ const MANIPULATE_PARAMS: Type.TObject<{
     target_ref: Type.TString;
     action_id: Type.TString;
     args_json: Type.TOptional<Type.TString>;
+    occurrence_id: Type.TOptional<Type.TString>;
     participant_context: Type.TOptional<Type.TString>;
     control_token: Type.TOptional<Type.TObject<{
         world_instance_id: Type.TString;
@@ -4490,6 +4491,7 @@ const TOOL_SCHEMAS: {
         target_ref: Type.TString;
         action_id: Type.TString;
         args_json: Type.TOptional<Type.TString>;
+        occurrence_id: Type.TOptional<Type.TString>;
         participant_context: Type.TOptional<Type.TString>;
         control_token: Type.TOptional<Type.TObject<{
             world_instance_id: Type.TString;

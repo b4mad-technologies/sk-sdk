@@ -665,7 +665,13 @@ export const MANIPULATE_PARAMS = Type.Object({
 	args_json: Type.Optional(
 		Type.String({
 			description:
-				"Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. May include participant_context (an mpc:<id> token from spellkave_manipulation_context.participants) when the action has more than one disclosed participant binding. A prompt-bound action (an action_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the attempt with prompt_context_required.",
+				"Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. May include participant_context (an mpc:<id> token from spellkave_manipulation_context.participants) when the action has more than one disclosed participant binding. For a prompt-bound action, supply occurrence_id from the prompt row; the tool builds semantic context. Do not send semantic_context or semanticContext in args_json.",
+		}),
+	),
+	occurrence_id: Type.Optional(
+		Type.String({
+			description: "Open prompt occurrence_id from spellkave_manipulation_context.prompts (or orient). The action_id must be listed in its response_action_ids. The tool resolves the source_ref and builds semantic context; the world validates the answer at dispatch.",
+			pattern: "^[0-9]+$",
 		}),
 	),
 	participant_context: Type.Optional(

@@ -87,6 +87,7 @@ export const toolParameterSources: Record<string, FieldSources> = {
 	spellkave_move: { edge_id: "r_move.edge_id" },
 	spellkave_manipulate: {
 		...manipulate,
+		occurrence_id: "r_manipulate.args.semantic_context.occurrence_id",
 		participant_context: "r_manipulate.args.participant_context",
 	},
 	spellkave_communicate: {

@@ -3404,10 +3404,39 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		// dispatchable as an explicit trial-and-error attempt: direct tools
 		// intentionally preserve reducer-authoritative experimentation.
 		const manipulationContext = readManipulationContext(currentDb(context), actorId);
+		// Prompt addressing is a tool input; semantic context is built from
+		// disclosed facts, never accepted as a second caller-controlled form.
+		let promptArgs = params.args_json;
+		try {
+			const parsed: unknown = JSON.parse(promptArgs?.trim() || "{}");
+			if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+				throw new Error("args_json must be a JSON object");
+			}
+			if ("semantic_context" in parsed || "semanticContext" in parsed) {
+				throw new Error("Use occurrence_id instead of args_json semantic_context or semanticContext.");
+			}
+			if (params.occurrence_id !== undefined) {
+				const prompt = manipulationContext.status === "ready"
+					? manipulationContext.prompts?.find((row) =>
+						row.occurrence_id === params.occurrence_id && !row.consumed &&
+						row.response_action_ids.includes(params.action_id))
+					: undefined;
+				if (prompt === undefined) throw new Error("occurrence_id must name an open disclosed prompt for this action_id.");
+				promptArgs = JSON.stringify({ ...parsed, semantic_context: {
+					source_ref: prompt.source_ref, occurrence_id: prompt.occurrence_id,
+				} });
+			}
+		} catch (error) {
+			return toolResult({ receipt: {
+				status: "rejected" as const, outcome: "rejected" as const,
+				host_code: "malformed_args",
+				reason: error instanceof Error ? error.message : "Malformed prompt arguments.",
+			} });
+		}
 		const factored = composeFactoredManipulationAttempt(manipulationContext, {
 			action_id: params.action_id,
 			target_ref: params.target_ref,
-			args_json: params.args_json,
+			args_json: promptArgs,
 			...(params.participant_context === undefined
 				? {}
 				: { participant_context: params.participant_context }),
@@ -3434,7 +3463,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		const targetId = factored.status === "not_assessed" ? factored.target_ref : params.target_ref;
 		const actionId = factored.status === "not_assessed" ? factored.action_id : params.action_id;
 		const argsJson =
-			factored.status === "not_assessed" ? factored.args_json : (params.args_json ?? "{}");
+			factored.status === "not_assessed" ? factored.args_json : (promptArgs ?? "{}");
 		const actionLabel =
 			factored.status === "not_assessed" && manipulationContext.status === "ready"
 				? manipulationContext.actions.find((action) => action.action_id === actionId)?.display_name
