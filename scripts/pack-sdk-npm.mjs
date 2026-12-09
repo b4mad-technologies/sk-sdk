@@ -85,12 +85,14 @@ try {
 					&& !/\.(test|spec)\./.test(entry) && !entry.endsWith(".map");
 			},
 		});
-		prepareEsmDirectory(dist, manifest);
 		for (const entry of extraFiles) {
 			if (!existsSync(join(source, entry))) throw new Error(`${manifest.name} lists missing file ${entry}`);
 			cpSync(join(source, entry), join(staged, entry), { recursive: true });
 			manifest.files.push(entry);
 		}
+		// Runtime imports may refer to package assets outside dist. Stage those
+		// assets before checking that every relative import has an emitted target.
+		prepareEsmDirectory(dist, manifest);
 		for (const conditions of Object.values(manifest.exports)) {
 			if (isAssetExport(conditions)) continue;
 			for (const path of Object.values(conditions)) {
