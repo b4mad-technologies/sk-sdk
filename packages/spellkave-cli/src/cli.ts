@@ -56,7 +56,7 @@ import {
 //     silently looking like a blocked gate. Resolution precedence (#2002,
 //     `resolveBinding` below): explicit `--actor` > `--profile <name>` >
 //     the plain env chain (`SPELLKAVE_URL`/`SPELLKAVE_DB`/`SPELLKAVE_ACTOR`).
-//     `--profile` resolves through `@spellkave/sdk`'s
+//     `--profile` resolves through `@spellkave/world-client`'s
 //     `loadProfileFromDisk`/`resolveConnection`/`CredentialRef` chain — the
 //     same seam the session connection controller uses and the
 //     installed Rust `spellkave` CLI's own `profile.rs`/`resolve.rs` mirror
@@ -112,7 +112,7 @@ import {
 	type PersonaProfile,
 	type ProfileSource,
 	type ResolvedConnection,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import {
 	listProfileNames,
 	loadProfileFromDisk,
@@ -126,7 +126,7 @@ import {
 	resolveSpacetimeLoginToken,
 	writeCurrentContext,
 	writeLastUsedProfile,
-} from "@spellkave/sdk/node";
+} from "@spellkave/world-client/node";
 import type { SessionBinding } from "@spellkave/session";
 import {
 	createLiveApplysetPort,
@@ -1041,7 +1041,7 @@ function publisherAnswerFields(
  * `--profile <name>` (#2002): `sk` as the third consumer of the shared
  * persona-profile FILE contract (`profiles/<name>.toml` + `last_used_profile`
  * state under the XDG config/state roots, pinned by
- * `openspec/specs/spellkave-cli`) — reusing `@spellkave/sdk`'s
+ * `openspec/specs/spellkave-cli`) — reusing `@spellkave/world-client`'s
  * `loadProfileFromDisk`/`resolveConnection`/`CredentialRef` chain, the SAME
  * seam the session connection controller uses. The
  * Rust `spellkave` CLI has its own implementation of the same contract

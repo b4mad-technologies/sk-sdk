@@ -3,7 +3,7 @@
 // subscribe-on-connect -> return a handle. This is the ONE place that
 // sequence happens (#1990 decision 4) — the daemon and any
 // future browser host are meant to call `openSession` instead of re-spelling
-// `@spellkave/sdk`'s connect/createActorClient/subscribe call chain, which
+// `@spellkave/world-client`'s connect/createActorClient/subscribe call chain, which
 // today is hand-rolled at ~110 call sites (walkthrough scripts, world-explorer
 // probes, live twin tests, wanderer.ts).
 //
@@ -15,7 +15,7 @@
 // already-resolved binding, like the Node connection controller.
 //
 // Connection subscription is the SELECT-* table subscription built centrally
-// by `connect()` (`buildSubscribeSet`, `packages/spellkave-sdk/src/connection.ts`).
+// by `connect()` (`buildSubscribeSet`, `packages/spellkave-world-client/src/connection.ts`).
 // The actor-scoped factual context is materialised by the server lifecycle;
 // opening a session never invokes a cache reducer.
 //
@@ -63,7 +63,7 @@ import {
 	type SpellkaveSession,
 	snapshot,
 	snapshotDb,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 
 import { AUTHORITY_TOOL_READER_MANIFEST, callerActingContexts } from "./acting-context";
 import type { SessionBinding } from "./binding.ts";

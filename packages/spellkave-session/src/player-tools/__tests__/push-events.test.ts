@@ -1,11 +1,11 @@
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // ADR-0093 P1 (D-2) — offline proof of `createWorldEventBuilder`
 // (`push-events.ts`), sibling to `world-deltas.test.ts`'s delta-tracker
 // proof: same fake-`SnapshotDb`-rows harness (no live node), same
 // mutate-the-fixture-array-between-calls idiom to simulate a world change
 // landing in the subscription cache.
 
-import type { SnapshotDb } from "@spellkave/sdk";
+import type { SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 
 import {

@@ -5,7 +5,7 @@
  * responsible for perception and row admission, while this package owns one
  * exhaustive portable result/renderer shape.
  *
- * Zero runtime dependencies so both `@spellkave/sdk` and
+ * Zero runtime dependencies so both `@spellkave/world-client` and
  * `@spellkave/tool-contracts/runtime` can import it without inverting their graph.
  */
 export interface SessionLifecycleEvent {

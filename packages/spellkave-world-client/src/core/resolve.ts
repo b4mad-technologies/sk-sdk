@@ -19,9 +19,9 @@
 //
 // Source-of-truth tags follow the Rust enum ordering for diagnostics.
 //
-// Browser-reachable through the `@spellkave/sdk` barrel: NO top-level `node:*`
+// Browser-reachable through the `@spellkave/world-client` barrel: NO top-level `node:*`
 // imports. File reads come in through injected `io` readers; Node hosts get the
-// `node:fs`-backed defaults from `@spellkave/sdk/node` (`node-io.ts`).
+// `node:fs`-backed defaults from `@spellkave/world-client/node` (`node-io.ts`).
 
 import {
 	appConfigFile,
@@ -148,7 +148,7 @@ export function readLastUsedProfile(
 	const reader = io.readFileSync;
 	if (reader === undefined) {
 		throw new Error(
-			"readLastUsedProfile requires io.readFileSync; use @spellkave/sdk/node for the Node-bound default",
+			"readLastUsedProfile requires io.readFileSync; use @spellkave/world-client/node for the Node-bound default",
 		);
 	}
 	const file =
@@ -178,7 +178,7 @@ export function readCurrentContext(
 	const reader = io.readFileSync;
 	if (reader === undefined) {
 		throw new Error(
-			"readCurrentContext requires io.readFileSync; use @spellkave/sdk/node for the Node-bound default",
+			"readCurrentContext requires io.readFileSync; use @spellkave/world-client/node for the Node-bound default",
 		);
 	}
 	try {
@@ -202,7 +202,7 @@ export function listProfileNames(
 	const reader = io.readdirSync;
 	if (reader === undefined) {
 		throw new Error(
-			"listProfileNames requires io.readdirSync; use @spellkave/sdk/node for the Node-bound default",
+			"listProfileNames requires io.readdirSync; use @spellkave/world-client/node for the Node-bound default",
 		);
 	}
 	try {

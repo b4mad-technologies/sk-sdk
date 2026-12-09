@@ -1,5 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
-import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/world-client/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
 

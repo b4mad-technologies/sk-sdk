@@ -5,7 +5,7 @@
  * and it must be the first thing that creates actors), then only the `core` substrate the
  * scenes depend on. Re-running against a seeded database is a no-op. Never wipes or publishes.
  */
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	applyManifestSource,
 	connectTestWorld,

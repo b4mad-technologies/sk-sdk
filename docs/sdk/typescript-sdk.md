@@ -1,4 +1,4 @@
-# @spellkave/sdk
+# @spellkave/world-client
 
 Host-neutral TypeScript SDK over generated Spellkave bindings. Runtime reads use
 `SnapshotDb`; writes use typed `ActorClient` reducer methods. Server views and
@@ -55,21 +55,21 @@ control, capabilities, or gameplay predicates.
 
 ## Lightweight subpaths (no live connection)
 
-`@spellkave/sdk/readers` and `@spellkave/sdk/schema-surface` are the names and
+`@spellkave/world-client/readers` and `@spellkave/world-client/schema-surface` are the names and
 HTTP schema helpers used at process start. They do not import `connection.ts`
 or the generated world bindings. Live `connect()` stays on the package
 root (`src/index.ts`). The session package owns use of that live factory in
 host applications.
 
-`@spellkave/sdk/snapshot` provides the host-neutral snapshot core: `SnapshotDb`,
+`@spellkave/world-client/snapshot` provides the host-neutral snapshot core: `SnapshotDb`,
 `SnapshotFixtureTables`, `snapshotDbFromFixture`, `readRecentEvents`, and
 `WorldEventRow`. It has no live connection or reducer surface. Snapshot rows use
 the generated 3.0.0 binding representation, including bigint IDs and ticks,
 tagged enums and tagged DSL values. Use `snapshotDbFromRows` from
-`@spellkave/sdk/testing` to check fixture rows against those types.
+`@spellkave/world-client/testing` to check fixture rows against those types.
 
-The former `@spellkave/sdk/replay` subpath has been removed. Replace snapshot
-imports with `@spellkave/sdk/snapshot`; there is no alias. The SDK's UI recording
+The former `@spellkave/world-client/replay` subpath has been removed. Replace snapshot
+imports with `@spellkave/world-client/snapshot`; there is no alias. The SDK's UI recording
 envelope and snapshot capture-frame APIs have also been removed. Applications
 that used them need their own recording design; this SDK supplies no replacement
 journal. Plain fixture snapshots retain their values and lazy iterables without
@@ -77,7 +77,7 @@ JSON conversion.
 
 ## Offline tests and optional live helpers
 
-Use `@spellkave/sdk/testing` for typed snapshot fixtures and refusal helpers.
+Use `@spellkave/world-client/testing` for typed snapshot fixtures and refusal helpers.
 The [test helpers guide](live-test-kit.md) covers injected transports and file fixtures,
 plus optional live setup owned by the consumer. Live and local-node tests remain
 disabled by default. A live consumer supplies its disposable world, credentials,
@@ -94,7 +94,7 @@ observation deadline remains a failure bound. Snapshot hosts without removable
 cache listeners retain the configured polling fallback. Listeners and the
 pending timer are removed when an attempt ends, including rejection or a
 caller predicate error. The injected-delivery contract is covered by
-[reducer_observation_delivery.test.ts](../../packages/spellkave-sdk/src/__tests__/reducer_observation_delivery.test.ts).
+[reducer_observation_delivery.test.ts](../../packages/spellkave-world-client/src/__tests__/reducer_observation_delivery.test.ts).
 The creation measurement (internal record, not in this repository)
 records local before/after and counterfactual timings with their limits.
 
@@ -131,8 +131,8 @@ or the scoped controller's conservative guard during rollback.
 
 ## World-event stream
 
-`createWorldEventBuilder` (`@spellkave/sdk/world-events`,
-[builder.ts](../../packages/spellkave-sdk/src/world-events/builder.ts)) derives the closed `WorldEvent`
+`createWorldEventBuilder` (`@spellkave/world-client/world-events`,
+[builder.ts](../../packages/spellkave-world-client/src/world-events/builder.ts)) derives the closed `WorldEvent`
 stream that Play, the player MCP gateway and `sk` deliver.
 Its contract and every dated change live in the design note
 `unified-world-event-stream.md`, which is not in this repository.
@@ -144,17 +144,17 @@ Since the compatibility decision of 2026-11-12:
   is last. The trace kinds (`speech_heard`, `trace_addressed`,
   `trace_departure`) keep reader order, newest-first. The readers' own sort is
   unchanged. Pinned by
-  [world_events_builder_order.test.ts](../../packages/spellkave-sdk/src/__tests__/world_events_builder_order.test.ts).
+  [world_events_builder_order.test.ts](../../packages/spellkave-world-client/src/__tests__/world_events_builder_order.test.ts).
 - `self_resource_spent` is not emitted when the delta's `source_entity_ref`
   is non-empty and not the actor. The rule keys on that field, which is the
   frame's `Actor` binding: a `ForEachActorInRadius` body rebinds it to each
   target, so a radius-applied delta reads as self-caused, stays a spend, and
   an area `self_hit` carries no `attacker_name`. Pinned by
-  [world_events_builder_spend_source.test.ts](../../packages/spellkave-sdk/src/__tests__/world_events_builder_spend_source.test.ts).
+  [world_events_builder_spend_source.test.ts](../../packages/spellkave-world-client/src/__tests__/world_events_builder_spend_source.test.ts).
 - `self_hit` may carry the optional `attacker_name`, resolved at emit time from
   the same source as `dealt_hit.target_name`. The key is absent when no name
   resolves or the attacker is the actor. Pinned by
-  [world_events_builder_attacker_name.test.ts](../../packages/spellkave-sdk/src/__tests__/world_events_builder_attacker_name.test.ts).
+  [world_events_builder_attacker_name.test.ts](../../packages/spellkave-world-client/src/__tests__/world_events_builder_attacker_name.test.ts).
 
 This changes delivery only: no kind was added or removed, no existing field
 changed type, server authority and persistent state are preserved, and no

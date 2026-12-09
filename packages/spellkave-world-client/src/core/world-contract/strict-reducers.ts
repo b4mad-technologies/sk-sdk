@@ -1,5 +1,5 @@
 // Hand-edited. The strict table surface is derived from
-// CONNECTION_BASELINE union READER_SCOPED_TABLES in @spellkave/sdk's
+// CONNECTION_BASELINE union READER_SCOPED_TABLES in @spellkave/world-client's
 // connection.ts.
 //
 // Strict reducers are the SDK-helper reducer set; add a reducer here only

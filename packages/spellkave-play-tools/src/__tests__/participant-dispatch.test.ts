@@ -1,6 +1,6 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
-import { manipulationArgsFromJson } from "@spellkave/sdk";
-import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/sdk/testing";
+import { manipulationArgsFromJson } from "@spellkave/world-client";
+import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext, bindPlayerTool } from "../tools";
 

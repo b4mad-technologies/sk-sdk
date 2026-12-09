@@ -3,14 +3,14 @@
 // This is the SINGLE SDK file that imports Node builtins (`node:fs`/`node:os`).
 // The browser-reachable core modules (`credential`, `paths`, `profile`,
 // `resolve`) are pure: they take injected readers and a `home` string, with no
-// top-level `node:*` import. Pulling them through the `@spellkave/sdk` barrel
+// top-level `node:*` import. Pulling them through the `@spellkave/world-client` barrel
 // must NOT drag `node:fs` into a Vite dev pre-bundle — that externalizes the
 // builtin into a shim that throws at module-eval and blanks the app. The
 // `__tests__/browser-import-boundary.test.ts` guard encodes that invariant.
 //
 // Node hosts (the session connection controller, CLI) import
 // their file-system-bound variants of these functions from here — exposed as
-// the `@spellkave/sdk/node` subpath — instead of from the pure modules. Each
+// the `@spellkave/world-client/node` subpath — instead of from the pure modules. Each
 // wrapper just pre-injects the `node:fs`/`node:os` defaults that used to live
 // inside the pure modules, preserving the original behavior exactly.
 

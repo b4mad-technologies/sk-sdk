@@ -1,4 +1,4 @@
-import { refusalError } from "@spellkave/sdk/testing";
+import { refusalError } from "@spellkave/world-client/testing";
 // A player's tool call is relayed to their session daemon, and slow, busy, refused or
 // lost daemons turn into clear tool errors instead of hangs or crashes. If it breaks,
 // players see raw failures or a stuck call. Runs against injected daemon frames,

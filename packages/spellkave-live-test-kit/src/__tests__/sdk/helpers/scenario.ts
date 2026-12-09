@@ -14,7 +14,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { DbConnection } from "@spellkave/sdk";
+import type { DbConnection } from "@spellkave/world-client";
 import {
 	asEntityRef,
 	connect,
@@ -29,8 +29,8 @@ import {
 	type SpellkaveSession,
 	liveReducerPorts,
 	readLiveSnapshot,
-} from "@spellkave/sdk";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+} from "@spellkave/world-client";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	actorIdForBody,
 	bindActorAsOperator,

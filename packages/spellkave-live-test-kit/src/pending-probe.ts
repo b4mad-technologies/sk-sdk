@@ -3,7 +3,7 @@ import type {
 	EvaluationProvenanceRow,
 	PendingStochasticResolutionRow,
 	SnapshotDb,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 
 /** Use actor-authorized projections on the canonical connection, including after reconnect. */
 export const PENDING_PROBE_READER_MANIFEST = {

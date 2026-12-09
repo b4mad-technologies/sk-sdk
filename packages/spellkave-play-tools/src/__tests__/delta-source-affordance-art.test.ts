@@ -1,5 +1,5 @@
-import { asEntityRef } from "@spellkave/sdk";
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { asEntityRef } from "@spellkave/world-client";
+import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import { createCompanionWorldDeltaSource } from "../delta-tracker";
 

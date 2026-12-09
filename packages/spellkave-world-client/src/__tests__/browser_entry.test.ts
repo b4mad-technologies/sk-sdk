@@ -50,7 +50,7 @@ function reachableLocalModules(entry: string): string[] {
 	return Array.from(seen).sort();
 }
 
-describe("@spellkave/sdk/readers browser entry", () => {
+describe("@spellkave/world-client/readers browser entry", () => {
 	it("is declared as a package subpath export", () => {
 		const pkg = JSON.parse(readFileSync(path.join(packageRoot, "package.json"), "utf8")) as {
 			exports?: Record<string, { default?: string; types?: string }>;

@@ -1,8 +1,8 @@
 import {
 	readMetadataAttachmentRows, readSubstrateDefinitions,
 	type ReaderManifest,
-} from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+} from "@spellkave/world-client";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import type { WorldOsmInput } from "@spellkave/world-map";
 import { readMapGeometry } from "@spellkave/play-tools";
 

@@ -3,7 +3,7 @@ export const sdkNpmPackages = [
 	"scenario-kit",
 	"cli-plugin",
 	"play-tools",
-	"sdk",
+	"world-client",
 	"session",
 	"live-test-kit",
 	"tool-authoring",

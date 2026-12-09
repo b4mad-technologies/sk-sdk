@@ -152,16 +152,16 @@ test('filesystem scan catches relative cross-package imports and preserves src/r
   assert.deepEqual(checkGraph(scan, policy(['a -> b'], ['a -> b'])), []);
 });
 
-const workspace = new Set(['own', '@spellkave/sdk', '@spellkave/scenario-kit', '@spellkave/live-test-kit', 'dependency', 'test-only']);
+const workspace = new Set(['own', '@spellkave/world-client', '@spellkave/scenario-kit', '@spellkave/live-test-kit', 'dependency', 'test-only']);
 const isolated = (site, production = []) => isolatedTestImport(site, workspace, production);
 
-test('test isolation allows own package, sdk/testing, behaviour, vitest and Node', () => {
-  for (const [to, specifier] of [['own', 'own/subpath'], ['@spellkave/sdk', '@spellkave/sdk/testing'],
+test('test isolation allows own package, world-client/testing, behaviour, vitest and Node', () => {
+  for (const [to, specifier] of [['own', 'own/subpath'], ['@spellkave/world-client', '@spellkave/world-client/testing'],
     ['@spellkave/scenario-kit', '@spellkave/scenario-kit/vitest'], ['vitest', 'vitest/config'], ['fs', 'node:fs']]) {
     assert.ok(isolated({ from: 'own', to, specifier, file: 'src/a.test.ts' }), specifier);
   }
-  for (const specifier of ['@spellkave/sdk', '@spellkave/sdk/node', '@spellkave/sdk/testing/private']) {
-    assert.equal(isolated({ from: 'own', to: '@spellkave/sdk', specifier }), false);
+  for (const specifier of ['@spellkave/world-client', '@spellkave/world-client/node', '@spellkave/world-client/testing/private']) {
+    assert.equal(isolated({ from: 'own', to: '@spellkave/world-client', specifier }), false);
   }
 });
 

@@ -4,7 +4,7 @@ import {
 	invokeLiveReducer,
 	readLiveRows,
 	type SpellkaveSession,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import { PACE_TIME_PARAMS, SPELLKAVE_PACE_TIME_TOOL } from "@spellkave/tool-contracts/schemas";
 import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 import type { Static } from "typebox";

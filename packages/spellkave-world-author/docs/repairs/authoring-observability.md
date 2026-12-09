@@ -11,7 +11,7 @@ Both tables are body-keyed. `observer_entity_id` points at
 `entity.entity_id`, not an actor identity, so possession-style body
 swaps use the body's memory rather than merging memories into the
 steering identity. The SDK reader is `readObserverKnowledge`
-(`packages/spellkave-sdk/src/core/readers/observer_knowledge.ts`). The former
+(`packages/spellkave-world-client/src/core/readers/observer_knowledge.ts`). The former
 worked concept tour was retired with `apps/world-walkthrough` (2026-08-11) and
 survives only at `archive/apps/world-walkthrough/out/observer-knowledge.md`.
 

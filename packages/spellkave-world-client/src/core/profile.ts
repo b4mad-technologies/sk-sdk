@@ -295,7 +295,7 @@ function read(path: string, io: ProfileIo): string | undefined {
 	const reader = io.readFileSync;
 	if (reader === undefined) {
 		throw new Error(
-			"profile loaders require io.readFileSync; use @spellkave/sdk/node for the Node-bound default",
+			"profile loaders require io.readFileSync; use @spellkave/world-client/node for the Node-bound default",
 		);
 	}
 	try {

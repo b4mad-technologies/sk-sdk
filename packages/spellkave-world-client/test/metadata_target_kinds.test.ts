@@ -10,7 +10,7 @@ import { METADATA_TARGET_KINDS } from "../src/core/readers/entity_art";
 //
 // `spellkave-validate-wasm` is a devDependency only. The runtime const stays
 // a plain literal array — this package keeps no extra runtime deps (see
-// packages/spellkave-sdk/CLAUDE.md §4, host-neutrality) — so the wasm module
+// packages/spellkave-world-client/CLAUDE.md §4, host-neutrality) — so the wasm module
 // is loaded by the test, never by a consumer.
 
 describe("METADATA_TARGET_KINDS", () => {

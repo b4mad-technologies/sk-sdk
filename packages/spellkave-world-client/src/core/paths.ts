@@ -12,7 +12,7 @@
 // so we must not branch on `darwin`/`win32` to native app-data roots. Doing so
 // forks persona state from the CLI (BUG-001).
 //
-// This module is browser-reachable through the `@spellkave/sdk` barrel, so it
+// This module is browser-reachable through the `@spellkave/world-client` barrel, so it
 // MUST NOT import Node builtins at the top level (see `node-io.ts`). Path
 // joining is pure string work (XDG forward-slash on every platform, matching
 // the Rust contract); the `home` default lives in the Node-only `node-io.ts`.
@@ -69,11 +69,11 @@ export function resolveCliPaths(opts: CliPathsEnv = {}): CliPaths {
 	}
 
 	// XDG fallback needs a home dir. This module is pure, so the Node-bound
-	// `homedir()` default is injected by `@spellkave/sdk/node`'s wrapper.
+	// `homedir()` default is injected by `@spellkave/world-client/node`'s wrapper.
 	const home = opts.home;
 	if (home === undefined) {
 		throw new Error(
-			"resolveCliPaths requires opts.home outside SPELLKAVE_HOME; use @spellkave/sdk/node for the Node-bound default",
+			"resolveCliPaths requires opts.home outside SPELLKAVE_HOME; use @spellkave/world-client/node for the Node-bound default",
 		);
 	}
 

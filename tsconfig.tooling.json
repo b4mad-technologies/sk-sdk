@@ -10,6 +10,6 @@
 		"scripts/**/*",
 		"packages/*/scripts/**/*",
 		"packages/*/vitest*.config.ts",
-		"packages/spellkave-sdk/test/**/*"
+		"packages/spellkave-world-client/test/**/*"
 	]
 }

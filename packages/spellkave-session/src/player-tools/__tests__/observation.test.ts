@@ -1,6 +1,6 @@
-import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/sdk/testing";
-import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
-import type { ActorStateEntry } from "@spellkave/sdk/readers";
+import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/world-client/testing";
+import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
+import type { ActorStateEntry } from "@spellkave/world-client/readers";
 import { describe, expect, it } from "vitest";
 
 import {

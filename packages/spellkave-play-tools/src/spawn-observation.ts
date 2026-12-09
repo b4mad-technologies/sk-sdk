@@ -1,4 +1,4 @@
-import type { SceneTarget } from "@spellkave/sdk/readers";
+import type { SceneTarget } from "@spellkave/world-client/readers";
 
 import type { SpawnedCreatureRef } from "./observation";
 import { spawnedActorsAfter } from "./observation";

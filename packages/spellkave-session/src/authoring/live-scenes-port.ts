@@ -4,7 +4,7 @@ import {
 	readLiveRows,
 	type SpellkaveSession,
 	subscribeSceneSource,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import type { SceneSourceSnapshot, ScenesPort } from "@spellkave/tool-authoring";
 /**
  * Captures a caller-authenticated scene source after its subscription applies and delegates

@@ -1,4 +1,4 @@
-import type { SpellkaveSession } from "@spellkave/sdk";
+import type { SpellkaveSession } from "@spellkave/world-client";
 import { describe, expect, it, vi } from "vitest";
 import { createLiveGrantsPort } from "./live-grants-port";
 

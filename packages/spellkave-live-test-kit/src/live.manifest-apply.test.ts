@@ -1,4 +1,4 @@
-import { refusalError } from "@spellkave/sdk/testing";
+import { refusalError } from "@spellkave/world-client/testing";
 import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

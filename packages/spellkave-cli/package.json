@@ -35,7 +35,7 @@
 	"dependencies": {
 		"@earendil-works/pi-tui": "1.5.2",
 		"@spellkave/cli-plugin": "workspace:*",
-		"@spellkave/sdk": "workspace:*",
+		"@spellkave/world-client": "workspace:*",
 		"@spellkave/session": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",

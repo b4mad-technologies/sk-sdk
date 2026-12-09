@@ -1,4 +1,4 @@
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 

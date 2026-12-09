@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readRecentEvents, snapshotDbFromFixture } from "../snapshot";
 import { type FixtureRow, snapshotDbFromRows } from "../testing";
 
-describe("@spellkave/sdk/snapshot", () => {
+describe("@spellkave/world-client/snapshot", () => {
 	it("reads native 3.0 events without a live connection", () => {
 		const db = snapshotDbFromRows({
 			world_event: [

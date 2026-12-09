@@ -97,6 +97,6 @@ describe("shape mismatch telemetry", () => {
 
 	it("names the host as the driver", () => {
 		expect(shapeTelemetryDriver({ OTEL_SERVICE_NAME: "spellkave-api" })).toBe("spellkave-api");
-		expect(shapeTelemetryDriver({})).toBe("spellkave-sdk");
+		expect(shapeTelemetryDriver({})).toBe("spellkave-world-client");
 	});
 });

@@ -1,11 +1,11 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
-import { invokeLiveReducer, liveReducerPorts, readLiveRows } from "@spellkave/sdk";
+import { invokeLiveReducer, liveReducerPorts, readLiveRows } from "@spellkave/world-client";
 /** AUTH-41 consumer journey: canonical MCP bodies plus installed caller CLI. */
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
-import { captureDriverToken, readDriverControl } from "@spellkave/sdk/readers";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
+import { captureDriverToken, readDriverControl } from "@spellkave/world-client/readers";
 import {
 	actAsCli,
 	actAsFixture,

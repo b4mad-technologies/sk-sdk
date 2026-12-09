@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import ts from "typescript";
-import { readBindingsExports, readBindingsSnapshot } from "../../packages/spellkave-sdk/scripts/generate-kernel-contract.ts";
+import { readBindingsExports, readBindingsSnapshot } from "../../packages/spellkave-world-client/scripts/generate-kernel-contract.ts";
 import { generatedFiles } from "../generate-contract-schemas.ts";
 import { TOOL_CONTRACTS } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
 import { workspaceAnalysis } from "./docs-reference.mjs";

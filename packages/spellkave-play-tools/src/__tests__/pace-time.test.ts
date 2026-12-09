@@ -1,4 +1,4 @@
-import { refusalError } from "@spellkave/sdk/testing";
+import { refusalError } from "@spellkave/world-client/testing";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import {

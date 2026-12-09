@@ -7,9 +7,9 @@ import {
 	readLiveSnapshot,
 	type SpellkaveSession,
 	subscribeSetForSurface,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import { createWorldBindingRegistry, openWorldBinding, type SessionBinding } from "@spellkave/session";
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { withRemoteMcpAccessToken, withRemoteMcpRequestSubject } from "../observability.ts";
 import { JwtBoundPlayerSessionClient } from "../runtime.ts";

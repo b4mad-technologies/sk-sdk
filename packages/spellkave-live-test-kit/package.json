@@ -45,7 +45,7 @@
 		"build": "tsc -p tsconfig.build.json"
 	},
 	"dependencies": {
-		"@spellkave/sdk": "workspace:*",
+		"@spellkave/world-client": "workspace:*",
 		"smol-toml": "^1.9.1",
 		"spacetimedb": "2.16.3"
 	},

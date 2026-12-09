@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { ManifestApplyResult } from "@spellkave/sdk";
+import type { ManifestApplyResult } from "@spellkave/world-client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";

@@ -1,4 +1,4 @@
-import type { ActorClient } from "@spellkave/sdk";
+import type { ActorClient } from "@spellkave/world-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { attachLocalSessionDaemon } from "../../node/local-client";
 import { SessionDaemonClient, type EnsureDaemon } from "../../node/client";

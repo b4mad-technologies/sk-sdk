@@ -1,6 +1,6 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 
-import { createActorClient, snapshot } from "@spellkave/sdk";
+import { createActorClient, snapshot } from "@spellkave/world-client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { simpleGraph } from "./helpers/manifest";
 import { Scenario } from "./helpers/scenario";

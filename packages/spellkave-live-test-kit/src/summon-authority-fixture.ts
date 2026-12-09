@@ -1,8 +1,8 @@
 // embedded-manifest: {"category":"dynamic_authoring_proof","rationale":"Unique principals and authored Spawn effects establish independent local summon-authority scenes."}
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { emptyManipulationArgs, invokeLiveReducer, targetRefFromString } from "@spellkave/sdk";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { emptyManipulationArgs, invokeLiveReducer, targetRefFromString } from "@spellkave/world-client";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import { parse, stringify } from "smol-toml";
 import { expect } from "vitest";
 import { actAsFixture } from "./act-as-fixture";

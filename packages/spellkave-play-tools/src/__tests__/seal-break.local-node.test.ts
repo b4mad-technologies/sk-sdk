@@ -10,8 +10,8 @@ import {
 	readLiveRows,
 	snapshotDb,
 	type SpellkaveSession,
-} from "@spellkave/sdk";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+} from "@spellkave/world-client";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	applyManifestDelta,
 	applyManifestSource,

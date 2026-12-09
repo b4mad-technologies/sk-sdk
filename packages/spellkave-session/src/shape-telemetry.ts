@@ -9,7 +9,7 @@ import {
 	parseOtelPairs,
 	serviceVersionFromEnv,
 } from "@spellkave/agent-observability/resource";
-import type { ShapeMismatchFields, ShapeMismatchEmitter } from "@spellkave/sdk";
+import type { ShapeMismatchFields, ShapeMismatchEmitter } from "@spellkave/world-client";
 const CONTRACT_SHAPE_MISMATCH = "contract_shape_mismatch";
 
 /** The `agent-run-events/v1` form of the mismatches (a service row, no actor decision). */
@@ -76,7 +76,7 @@ export async function exportShapeMismatches(
 
 /** The driver name for the OTLP envelope: the host's own service name when set. */
 export function shapeTelemetryDriver(env: Env | undefined = processEnv()): string {
-	return env?.OTEL_SERVICE_NAME?.trim() || env?.SPELLKAVE_SERVICE_NAME?.trim() || "spellkave-sdk";
+	return env?.OTEL_SERVICE_NAME?.trim() || env?.SPELLKAVE_SERVICE_NAME?.trim() || "spellkave-world-client";
 }
 
 /** Default session adapter, also available to hosts that open the SDK directly. */

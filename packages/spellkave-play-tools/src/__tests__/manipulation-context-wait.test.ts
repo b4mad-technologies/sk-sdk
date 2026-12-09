@@ -4,7 +4,7 @@
 // notification the communicate reply window uses (`waitForReply`), so these
 // cases drive a fake clock and a fake `onUpdate` and swap the snapshot the
 // tool reads between notifications, exactly as a cache delivery would.
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import type { ReplyWindowClock } from "../reply-window";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";

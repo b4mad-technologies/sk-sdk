@@ -14,8 +14,8 @@ const { connectMock } = vi.hoisted(() => ({
 	connectMock: vi.fn(),
 }));
 
-vi.mock("@spellkave/sdk", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@spellkave/sdk")>()),
+vi.mock("@spellkave/world-client", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@spellkave/world-client")>()),
 	connect: connectMock,
 }));
 

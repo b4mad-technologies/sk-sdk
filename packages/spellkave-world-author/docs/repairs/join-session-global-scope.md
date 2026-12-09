@@ -30,7 +30,7 @@ alarm` → `rush to reinforce once alarmed`) is authored as a
 `spatial_environment_state` (topology-scoped, keyed by `place_node_id`, written
 via the `ActorReachableNodes:<n>` Inscribe binding) — NOT an entity `object_state`.
 Read it with `readSpatialNodeStateBool({ placeNodeId, stateId })`
-(`@spellkave/sdk`), never `readObjectStateInt` keyed by the entity: the two
+(`@spellkave/world-client`), never `readObjectStateInt` keyed by the entity: the two
 tables are disjoint, and a probe that reads the wrong one silently returns
 `null`/`0` forever without ever failing loudly.
 

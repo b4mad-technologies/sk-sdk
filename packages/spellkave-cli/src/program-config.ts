@@ -1,4 +1,4 @@
-import { CONNECT_TOKEN_ENV, ENV_OVERRIDE_ROOT, SPACETIME_CONFIG_PATH_ENV } from "@spellkave/sdk";
+import { CONNECT_TOKEN_ENV, ENV_OVERRIDE_ROOT, SPACETIME_CONFIG_PATH_ENV } from "@spellkave/world-client";
 import {
 	DAEMON_ENV,
 	DEFAULT_IDLE_TIMEOUT_MS,

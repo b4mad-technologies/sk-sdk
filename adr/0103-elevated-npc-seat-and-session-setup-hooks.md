@@ -17,7 +17,7 @@ runtime content, calls initiative, watches thresholds) and AUTHOR (build time). 
 PLAYER-tool-only by construction: `sessionToolContext`, `seat.ts:474-479`). Everything that makes
 Aldwin a DM is bolted on:
 
-- A SECOND connection per DM through `@spellkave/sdk/test-lab` inside the production host
+- A SECOND connection per DM through `@spellkave/world-client/test-lab` inside the production host
   (`catalog.ts:368-372`, self-labelled "FOLLOW-UP SEAM"), existing only because `@spellkave/session`
   exposes no apply surface (CONTRACT NON-GOAL 4) and the apply-drain machinery
   (`runManifestApply`, `MANIFEST_SETUP_READER_MANIFEST`, `live.ts:57-59, 1776-1824`) lives in test-lab.
@@ -68,7 +68,7 @@ interface ElevatedSeatPort {
 `db()` is included because every consumer the port must carry (`watchForInitiative`,
 `watchForXpThreshold`, the apply drain-wait) reads the snapshot; it is the same connection's cache
 the PLAYER tools already read, so it adds no read authority. `actorClient` is the full
-`@spellkave/sdk` `ActorClient` (`core/types.ts:449`), not the PLAYER-narrowed `SpellkaveActorClient`
+`@spellkave/world-client` `ActorClient` (`core/types.ts:449`), not the PLAYER-narrowed `SpellkaveActorClient`
 (`companion-agent/tools.ts:206-218`, which deliberately omits `sessionOpen`): the watches today call
 `conn.reducers.rSessionOpen` / `rManipulate` directly (`initiative-watch.ts:323,397`,
 `xp-threshold-watch.ts:190-279`) and are rewritten to go through `port.actorClient`. The port
@@ -96,7 +96,7 @@ unchanged by this ADR.
 
 ### D-2: Harden the existing production apply primitive; test-lab becomes a consumer
 
-`packages/spellkave-sdk/src/manifest-apply.ts` ALREADY is the production apply module
+`packages/spellkave-world-client/src/manifest-apply.ts` ALREADY is the production apply module
 (`enqueueAndWaitManifestApply`, `waitForManifestApplyVerdict`, `MANIFEST_APPLY_WAIT_TABLES`). It lacks
 two things test-lab's `runManifestApply` (`live.ts:1764-1824`) has: the bounded MF-APPLY-013
 in-flight retry and `tolerateAlreadyApplied` (MF-APPLY-012). Both are added to
@@ -270,7 +270,7 @@ separate issue + canon-warden pass.
 ## References
 - ADR-0007, ADR-0094, ADR-0096, ADR-0097, ADR-0102 (D-3: connection-scoped claims stay for host-signed identities)
 - `packages/spellkave-session/src/session.ts`, `packages/spellkave-npc/src/seat/supervisor.ts`,
-  `packages/spellkave-adventure-elven-mini/npcs/catalog.ts`, `packages/spellkave-sdk/src/test-lab/live.ts`
+  `packages/spellkave-adventure-elven-mini/npcs/catalog.ts`, `packages/spellkave-world-client/src/test-lab/live.ts`
 - Beads sk-dms (design ruling 2026-08-11), sk-dms.34, sk-dms.44, sk-dms.45, sk-dms.48
 
 ## Review trail

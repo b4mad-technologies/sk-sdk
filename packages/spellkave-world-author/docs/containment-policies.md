@@ -56,7 +56,7 @@ conditions. There is no kernel-specific lock, lid or theft concept.
 
 ## Player reads and actions
 
-`readContainerContents(db, actor, containerRef)` in `@spellkave/sdk/readers` returns
+`readContainerContents(db, actor, containerRef)` in `@spellkave/world-client/readers` returns
 `container_ref`, `scope: "direct"`, `revision`, `status` and `items`. Items carry
 `target_ref: "item:<id>"`, `parent_ref`, `name`, `quantity` and `entity_def_id`.
 Subscribe using `containerContentsManifest` from that entry point.

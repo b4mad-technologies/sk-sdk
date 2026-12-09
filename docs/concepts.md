@@ -9,7 +9,7 @@
   held by an identity. Seat actor IDs and body IDs have different meanings.
 - [Body](reference/session/index.md#export-livesession) — the entity a character
   controls in the world. Actor attachment needs a body the caller may direct.
-- [Scene](reference/sdk/readers.md#export-currentsceneprojection) — the place,
+- [Scene](reference/world-client/readers.md#export-currentsceneprojection) — the place,
   targets, exits and traces visible from a body, within the caller's scope.
 - [Action](reference/player-tools.md#spellkave_manipulate-player) — an attempt
   whose admission and effects are decided by the world. Discovery is not a grant.

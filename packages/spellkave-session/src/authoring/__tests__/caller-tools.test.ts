@@ -1,11 +1,11 @@
-import { enqueueAndWaitManifestApply, type ManifestApplyResult } from "@spellkave/sdk";
-import { refusalError } from "@spellkave/sdk/testing";
+import { enqueueAndWaitManifestApply, type ManifestApplyResult } from "@spellkave/world-client";
+import { refusalError } from "@spellkave/world-client/testing";
 import { createAuthorFacingBoundTools, type AuthorToolContext } from "@spellkave/tool-authoring";
 import { describe, expect, it, vi } from "vitest";
 import { createCallerSessionTools } from "../caller-tools";
 
-vi.mock("@spellkave/sdk", async (original) => ({
-	...await original<typeof import("@spellkave/sdk")>(),
+vi.mock("@spellkave/world-client", async (original) => ({
+	...await original<typeof import("@spellkave/world-client")>(),
 	snapshotDb: () => ({}),
 	manifestApplyHandles: () => ({}),
 	subscribeLiveManifestApplyWait: async () => {},

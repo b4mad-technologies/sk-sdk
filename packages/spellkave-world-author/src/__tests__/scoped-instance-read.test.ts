@@ -1,5 +1,5 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "compact admitted rows independently prove normalized projector and Rust comparable identity parity", "signatures": ["schema_object", "schema_shape"]}
-import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 import { INSTANCE_ROW_KINDS } from "../filter-manifest-core";
 import { renderSchemaManifest } from "../manifest";

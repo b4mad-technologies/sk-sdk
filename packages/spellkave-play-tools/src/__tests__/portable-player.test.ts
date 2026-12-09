@@ -1,5 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
-import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/world-client/testing";
 import { DM_TOOL_NAMES, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
 import { decodeCursor, encodeCursor } from "../query-protocol.ts";

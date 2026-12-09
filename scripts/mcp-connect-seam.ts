@@ -3,12 +3,12 @@ import ts from "typescript";
 /** Programs resolve local profiles/credentials/paths. Session owns all world access.
  * Keep this list explicit: adding a reader/reducer here defeats the host boundary. */
 export const PROGRAM_SDK_IMPORTS = {
-	"@spellkave/sdk": [
+	"@spellkave/world-client": [
 		"appConfigFile", "checkedProfileFile", "CONNECT_TOKEN_ENV", "ENV_OVERRIDE_ROOT",
 		"isLocalNodeProfile", "localNodeProfileName", "PersonaProfile", "ProfileSource",
 		"ResolvedConnection", "SPACETIME_CONFIG_PATH_ENV",
 	],
-	"@spellkave/sdk/node": [
+	"@spellkave/world-client/node": [
 		"currentWorktreeRoot", "listProfileNames", "loadProfileFromDisk", "readCurrentContext",
 		"readLastUsedProfile", "resolveCliPaths", "resolveConnection", "resolveCredential",
 		"resolveSpacetimeClientCredentialToken", "resolveSpacetimeConfigPathToken",
@@ -16,7 +16,7 @@ export const PROGRAM_SDK_IMPORTS = {
 	],
 } as const;
 const allowedNames = new Set<string>(Object.values(PROGRAM_SDK_IMPORTS).flat());
-const sdkModule = (name: string) => name === "@spellkave/sdk" || name.startsWith("@spellkave/sdk/");
+const sdkModule = (name: string) => name === "@spellkave/world-client" || name.startsWith("@spellkave/world-client/");
 const isTest = (file: string) => /\/(?:__tests__|tests|testing|fixtures|behaviour)\/|\.(?:test|spec)\.[^/]+$/.test(file);
 
 /** Resolve aliases and facade exports too; spelling a world capability differently
@@ -28,7 +28,7 @@ export function programSdkViolations(program: ts.Program, root: string): string[
 		if (!symbol || seen.has(symbol)) return false;
 		seen.add(symbol);
 		if (symbol.flags & ts.SymbolFlags.Alias) return forbidden(checker.getAliasedSymbol(symbol), seen);
-		if (symbol.declarations?.some((d) => /\/spellkave-sdk\/src\//.test(d.getSourceFile().fileName)))
+		if (symbol.declarations?.some((d) => /\/spellkave-world-client\/src\//.test(d.getSourceFile().fileName)))
 			return !allowedNames.has(symbol.name);
 		return symbol.declarations?.some((d) => ts.isVariableDeclaration(d) && d.initializer &&
 			forbidden(checker.getSymbolAtLocation(d.initializer), seen)) ?? false;

@@ -14,8 +14,8 @@
  * SAME connection identity: `r_session_open` needs the caller to control every participant, and
  * `r_advance_turn` needs it to control the outgoing one (the foe, who holds the first turn).
  */
-import { createActorClient, READER_SCOPED_TABLES } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+import { createActorClient, READER_SCOPED_TABLES } from "@spellkave/world-client";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import {
 	advanceSessionTurn,
 	probe,

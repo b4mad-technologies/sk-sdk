@@ -12,9 +12,9 @@
 //
 // Failure modes are uniform: missing, unreadable, or empty source → throw.
 //
-// Browser-reachable through the `@spellkave/sdk` barrel: NO top-level `node:*`
+// Browser-reachable through the `@spellkave/world-client` barrel: NO top-level `node:*`
 // imports. File reads and the `home` dir come in through injected readers; Node
-// hosts get the `node:fs`/`node:os`-backed defaults from `@spellkave/sdk/node`
+// hosts get the `node:fs`/`node:os`-backed defaults from `@spellkave/world-client/node`
 // (`node-io.ts`). `smol-toml` and `Buffer` are pure/runtime-shimmed, so they
 // stay.
 
@@ -124,7 +124,7 @@ export function resolveCredential(ref: CredentialRef, opts: CredentialResolveEnv
 			const reader = opts.readFile;
 			if (reader === undefined) {
 				throw new Error(
-					"credential file resolution requires opts.readFile; use @spellkave/sdk/node for the Node-bound default",
+					"credential file resolution requires opts.readFile; use @spellkave/world-client/node for the Node-bound default",
 				);
 			}
 			let raw: string;
@@ -188,7 +188,7 @@ export function resolveSpacetimeConfigPathToken(
 	const reader = opts.readFile;
 	if (reader === undefined) {
 		throw new Error(
-			"resolveSpacetimeConfigPathToken requires opts.readFile; use @spellkave/sdk/node for the Node-bound default",
+			"resolveSpacetimeConfigPathToken requires opts.readFile; use @spellkave/world-client/node for the Node-bound default",
 		);
 	}
 	try {
@@ -227,7 +227,7 @@ export function resolveSpacetimeClientCredentialToken(
 	const reader = opts.readFileBytes;
 	if (home === undefined || reader === undefined) {
 		throw new Error(
-			"resolveSpacetimeClientCredentialToken requires opts.home + opts.readFileBytes; use @spellkave/sdk/node for the Node-bound defaults",
+			"resolveSpacetimeClientCredentialToken requires opts.home + opts.readFileBytes; use @spellkave/world-client/node for the Node-bound defaults",
 		);
 	}
 	const path = joinPath(
@@ -259,7 +259,7 @@ function defaultReadSpacetimeToken(opts: CredentialResolveEnv): string | undefin
 	const reader = opts.readFile;
 	if (home === undefined || reader === undefined) {
 		throw new Error(
-			"resolveSpacetimeLoginToken's default reader requires opts.home + opts.readFile; use @spellkave/sdk/node for the Node-bound defaults",
+			"resolveSpacetimeLoginToken's default reader requires opts.home + opts.readFile; use @spellkave/world-client/node for the Node-bound defaults",
 		);
 	}
 	const cliToml = joinPath(home, ".config", "spacetime", "cli.toml");

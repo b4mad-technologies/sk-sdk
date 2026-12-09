@@ -127,7 +127,7 @@ part of this corpus — see
 |---|---|
 | [`actor-identity-bindings`](./repairs/actor-identity-bindings.md) | [[actor_identities]] binds a SpacetimeDB login identity to an authored actor. |
 | [`actor-stat-self-only`](./repairs/actor-stat-self-only.md) | Gotcha — there is no cross-actor resource read/write shape. In an |
-| [`adjacent-moves-ungated`](./repairs/adjacent-moves-ungated.md) | listAdjacentMoves (packages/spellkave-sdk/src/core/movement.ts) iterates |
+| [`adjacent-moves-ungated`](./repairs/adjacent-moves-ungated.md) | listAdjacentMoves (packages/spellkave-world-client/src/core/movement.ts) iterates |
 | [`affordance-needs-niche-attachment`](./repairs/affordance-needs-niche-attachment.md) | **Gotcha — granting a capability via actor_capabilities does not, by |
 | [`apply-status-claim-lock`](./repairs/apply-status-claim-lock.md) | r_manipulate classifies a resolved action's consequence as *steering-shaped* |
 | [`authoring-observability`](./repairs/authoring-observability.md) | Observer knowledge is the canonical read surface for fog-of-war style |

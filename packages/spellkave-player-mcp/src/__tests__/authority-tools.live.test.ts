@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/session";
 import { type DaemonHandle, SessionDaemonClient, startDaemon } from "@spellkave/session/node";
 import {

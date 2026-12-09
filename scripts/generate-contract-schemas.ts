@@ -184,7 +184,7 @@ export function generatedFiles() {
 		["self-identity-row", "self_identity.ts", "SelfIdentityFacet"],
 		["manipulation-target-row", "manipulation_context.ts", "ManipulationObservedTarget"],
 	] as const) {
-		const schema = readType(`packages/spellkave-sdk/src/core/readers/${source}`, title);
+		const schema = readType(`packages/spellkave-world-client/src/core/readers/${source}`, title);
 		document(title, annotate(schema, toolResultRowSources[file], title));
 		emit(`${toolDirectory}/${file}.json`, title, schema);
 	}

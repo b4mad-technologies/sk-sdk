@@ -5,7 +5,7 @@ import {
 	type ReaderManifest,
 	readLiveRows,
 	type SpellkaveSession,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import { ACTING_CONTEXT_PARAMS, type LiveToolAuthority } from "@spellkave/tool-contracts";
 import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 

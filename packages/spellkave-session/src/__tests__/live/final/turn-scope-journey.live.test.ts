@@ -17,9 +17,9 @@
  * Final phase: a session turn writes the world-global `turn_state` row, and `timeStep` pauses
  * and advances the node clock every other test sees.
  */
-import { createActorClient, READER_SCOPED_TABLES, readActorSnapshot } from "@spellkave/sdk";
-import { readTurnState } from "@spellkave/sdk/readers";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+import { createActorClient, READER_SCOPED_TABLES, readActorSnapshot } from "@spellkave/world-client";
+import { readTurnState } from "@spellkave/world-client/readers";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import {
 	advanceSessionTurn,
 	newScenePrefix,

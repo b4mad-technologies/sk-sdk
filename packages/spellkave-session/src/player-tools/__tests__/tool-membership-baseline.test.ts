@@ -1,4 +1,4 @@
-import type { SnapshotDb } from "@spellkave/sdk";
+import type { SnapshotDb } from "@spellkave/world-client";
 import { AUTHOR_FACING_TOOL_NAMES, authorFacingToolDefinitions } from "@spellkave/tool-authoring";
 import { TOOL_CONTRACTS } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";

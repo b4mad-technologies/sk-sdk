@@ -1,4 +1,4 @@
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import { bindPlayerTool } from "../tools";
 

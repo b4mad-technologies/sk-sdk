@@ -1,4 +1,4 @@
-import { enqueueAndWaitManifestApply, applyWorldManifestReducer, manifestApplyHandles, subscribeLiveManifestApplyWait } from "@spellkave/sdk";
+import { enqueueAndWaitManifestApply, applyWorldManifestReducer, manifestApplyHandles, subscribeLiveManifestApplyWait } from "@spellkave/world-client";
 import { guardWorldPort } from "./world-ports";
 import type { WorldBinding } from "./world-binding";
 

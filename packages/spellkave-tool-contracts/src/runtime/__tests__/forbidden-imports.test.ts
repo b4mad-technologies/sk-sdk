@@ -7,7 +7,7 @@ const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".
 const sourceRoot = join(packageRoot, "src", "runtime");
 const forbidden = [
 	"node:",
-	"@spellkave/sdk",
+	"@spellkave/world-client",
 	"@spellkave/world-author",
 	"spacetimedb",
 	"@earendil-works/pi",

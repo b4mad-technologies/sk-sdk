@@ -79,7 +79,7 @@ export const SPELLKAVE_MAP_TOOL = "spellkave_map";
 // (fresh conversation, reloaded world, restarted host) legitimately needs.
 export const SPELLKAVE_ORIENT_TOOL = "spellkave_orient";
 
-// Perceive tools (read-only) over existing @spellkave/sdk readers.
+// Perceive tools (read-only) over existing @spellkave/world-client readers.
 /** ADR-0137's additive action-independent discovery projection. */
 export const SPELLKAVE_MANIPULATION_CONTEXT_TOOL = "spellkave_manipulation_context";
 /** ADR-0141's factual, action-independent sensing discovery projection. */
@@ -92,7 +92,7 @@ export const SPELLKAVE_OBSERVER_TRACE_KNOWLEDGE_TOOL = "spellkave_observer_trace
 export const SPELLKAVE_ENTITY_BODY_TOOL = "spellkave_entity_body";
 export const SPELLKAVE_ACTOR_PRINCIPALS_TOOL = "spellkave_actor_principals";
 
-// Act tools (invoke reducers) over existing @spellkave/sdk actor verbs.
+// Act tools (invoke reducers) over existing @spellkave/world-client actor verbs.
 export const SPELLKAVE_COMMUNICATE_TOOL = "spellkave_communicate";
 export const SPELLKAVE_SENSE_TOOL = "spellkave_sense";
 export const SPELLKAVE_SESSION_OPEN_TOOL = "spellkave_session_open";

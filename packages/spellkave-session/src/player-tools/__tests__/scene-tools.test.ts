@@ -1,5 +1,5 @@
-import type { SnapshotDb } from "@spellkave/sdk";
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import type { SnapshotDb } from "@spellkave/world-client";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import { dispatchGate } from "./helpers/dispatch-gate";
 import type { SpellkaveActorContext, SpellkaveToolContext } from "../tools";

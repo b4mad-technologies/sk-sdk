@@ -1,7 +1,7 @@
 // sk-jay0.1.46.2 (run 7 of sandbox/live-patch-loop): the orientation a model
 // host reads carries a bounded, snake_case manipulation context instead of
 // the whole camelCase registry.
-import type { ManipulationActionDescriptor, ManipulationContext } from "@spellkave/sdk";
+import type { ManipulationActionDescriptor, ManipulationContext } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import {
 	manipulationContextSummaryForPlayer,

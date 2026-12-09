@@ -1,7 +1,7 @@
 // Per-reducer wrapper for r_release_claim (multiplayer claim/lock contention).
 // Provenance-observed: the claim module emits evaluation_provenance, so success
 // is read from the server's verdict rather than a bespoke state predicate
-// (no client-side validation — @spellkave/sdk CLAUDE.md §1).
+// (no client-side validation — @spellkave/world-client CLAUDE.md §1).
 
 import type { DbConnection } from "@spellkave/bindings";
 import type { SnapshotDb } from "../../connection";

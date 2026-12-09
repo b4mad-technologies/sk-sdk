@@ -406,7 +406,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title:
 			"`adjacentMoves()` lists raw graph geometry, not gated traversability; to prove an edge now rejects, attempt `.move()` and check the status",
 		kind: "repair",
-		summary: "listAdjacentMoves (packages/spellkave-sdk/src/core/movement.ts) iterates",
+		summary: "listAdjacentMoves (packages/spellkave-world-client/src/core/movement.ts) iterates",
 		tags: ["repair", "troubleshooting", "gotcha", "adjacentMoves", "traversability", "move"],
 	},
 	{

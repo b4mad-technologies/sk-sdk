@@ -1,7 +1,7 @@
 # Player-scoped map view (`spellkave_map`, renamed 2026-08-13 from `spellkave_player_map` — bead sk-due)
 
 Status: **implemented**. Package: `@spellkave/play-tools` (+ one new
-`@spellkave/sdk` reader). Related: `spellkave_map_graph` (AUTHOR mode,
+`@spellkave/world-client` reader). Related: `spellkave_map_graph` (AUTHOR mode,
 `authoring-verbs.ts`), the world API.
 
 > **2026-12-08 scope/art ruling.** The actorless session map export now returns
@@ -35,9 +35,9 @@ live) world.
 
 **Is the fog-of-war substrate reachable from TS?** Yes, already. Bindings
 exist (`packages/spellkave-bindings/src/module_bindings/
-observer_place_knowledge_table.ts`) and `@spellkave/sdk` already
+observer_place_knowledge_table.ts`) and `@spellkave/world-client` already
 exports a reader over them: `readObserverPlaceKnowledge` (`packages/
-spellkave-sdk/src/core/readers/observer_place_knowledge.ts`), consumed today
+spellkave-world-client/src/core/readers/observer_place_knowledge.ts`), consumed today
 by `spellkave_observer_place_knowledge` (`tools.ts`). No SDK gap on the
 knowledge side.
 
@@ -46,12 +46,12 @@ knowledge side.
 `buildSpatialGraphView` consumes. AUTHOR's `spellkave_map_graph` sources these
 through `author-target.ts`'s `LIVE_TABLE_ACCESSORS` — a parallel, AUTHOR-only
 path that reads live tables directly via `db.<table>().iter()`, bypassing the
-`@spellkave/sdk` reader/`READER_SCOPED_TABLES` system entirely. That path is
+`@spellkave/world-client` reader/`READER_SCOPED_TABLES` system entirely. That path is
 legitimate for AUTHOR tooling but not reusable for a PLAYER-facing tool: the
 PLAYER binding invariant is explicit — "NPC/companion code never
 reads raw SQL — Companion SDK subscriptions only" (`packages/
 spellkave-session/docs/player/README.md`). So this design adds one new reader,
-`readPlaceTopology` (`packages/spellkave-sdk/src/core/readers/
+`readPlaceTopology` (`packages/spellkave-world-client/src/core/readers/
 place_topology.ts`), returning the full node/edge/graph catalog in the same
 manifest-row (snake_case) shape `LIVE_TABLE_ACCESSORS` already uses — so a
 PLAYER-scoped caller composes with the exact same `buildSpatialGraphView`
@@ -177,7 +177,7 @@ required for this PR.
 
 ## What shipped
 
-- `packages/spellkave-sdk/src/core/readers/place_topology.ts` — new reader,
+- `packages/spellkave-world-client/src/core/readers/place_topology.ts` — new reader,
   `readPlaceTopology(db)`, unfiltered public catalog projection.
 - `packages/spellkave-play-tools/src/tools.ts` — `playerMapGraphToolDef`
   (tool name `spellkave_player_map`), registered in both
@@ -231,7 +231,7 @@ surface, the picture underneath it is not (yet). Three pieces:
   backdrop-composed JPEG and returning its path as `details.jpg_path`; the
   default terminal/ASCII response is unaffected either way. Backdrop rows
   come from a new reader, `readMapLayers`
-  (`packages/spellkave-sdk/src/core/readers/map_layers.ts` — `map_layer` is
+  (`packages/spellkave-world-client/src/core/readers/map_layers.ts` — `map_layer` is
   `#[table(..., public)]`, same not-gated precedent `readPlaceTopology`
   documents above), resolved via the existing `mapLayersToBackdrops`, drawn
   `sheetAlign: true` (image-cell coords) with the local asset embedded as a

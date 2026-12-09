@@ -26,7 +26,7 @@ manipulation context — `spellkave manipulation-context targets
 <perceiver_entity_id>` (CLI, `client/src/cli/manipulation_context.rs`), the
 player tool `spellkave_manipulation_context`, or
 `readManipulationContext(db, perceiverEntityId).targets[].target_ref` in
-`@spellkave/sdk` (`packages/spellkave-sdk/src/core/readers/manipulation_context.ts`).
+`@spellkave/world-client` (`packages/spellkave-world-client/src/core/readers/manipulation_context.ts`).
 Those targets are disclosed references, not a claim that any action is legal
 against them; the reducer revalidates at act time. RH7's walkthrough
 originally escaped the attachment by resolving its ref through the per-actor

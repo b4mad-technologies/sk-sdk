@@ -1,9 +1,9 @@
-// Browser import boundary for the `@spellkave/sdk` package.
+// Browser import boundary for the `@spellkave/world-client` package.
 //
 // The dev-server blank-screen bug (PR #1237): the four core modules
 // (`credential`, `paths`, `profile`, `resolve`) imported `node:fs`/`os`/`path`
 // at the top level. They are re-exported from the root barrel, so Vite's dev
-// pre-bundler pulled `node:fs` through `@spellkave/web` -> `@spellkave/sdk` and
+// pre-bundler pulled `node:fs` through `@spellkave/web` -> `@spellkave/world-client` and
 // externalized it into a shim that throws at module-eval -- blanking
 // `world-admin` and `world-author`. (`vite build` tree-shook them out, so the
 // crash was dev-only and easy to miss.)
@@ -68,7 +68,7 @@ function walk(entries: string[]): Walk {
 	return { reachable, nodeImports };
 }
 
-describe("@spellkave/sdk browser import boundary", () => {
+describe("@spellkave/world-client browser import boundary", () => {
 	const result = walk(BROWSER_ENTRIES);
 
 	it("no module reachable from a browser entry imports a node:* builtin", () => {

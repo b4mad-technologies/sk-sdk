@@ -128,7 +128,7 @@ steps of the DM's creation guide:
 - the world API,
   `k5_dispatch_context_is_carried_only_when_opted_in`: the context reaches the
   payload only under the flag.
-- `packages/spellkave-sdk/src/__tests__/audience_trace_presentation.test.ts`:
+- `packages/spellkave-world-client/src/__tests__/audience_trace_presentation.test.ts`:
   the machine side is read from the occurrence's own trace; a malformed one is
   dropped and the question kept.
 - These are engine, kernel and reader tests. The hand-played live run is

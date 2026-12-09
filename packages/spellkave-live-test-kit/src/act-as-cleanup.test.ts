@@ -1,11 +1,11 @@
 // keep-file(K2): injected cleanup faults/admission controls must not mutate a real world.
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { actAsFixtureCleanup } from "./act-as-cleanup";
 import { rows } from "./environment-ownership-fixture";
 import { applyManifestSource, connectTestWorld, type TestWorld } from "./live";
 
-vi.mock("@spellkave/sdk/node", () => ({ resolveSpacetimeConfigPathToken: vi.fn() }));
+vi.mock("@spellkave/world-client/node", () => ({ resolveSpacetimeConfigPathToken: vi.fn() }));
 vi.mock("./live", () => ({
 	connectTestWorld: vi.fn(),
 	applyManifestDelta: vi.fn(),

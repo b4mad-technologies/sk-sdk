@@ -1717,7 +1717,7 @@ Result:
       "rel": "adjacent-moves-ungated",
       "title": "`adjacentMoves()` lists raw graph geometry, not gated traversability; to prove an edge now rejects, attempt `.move()` and check the status",
       "kind": "repair",
-      "summary": "listAdjacentMoves (packages/spellkave-sdk/src/core/movement.ts) iterates",
+      "summary": "listAdjacentMoves (packages/spellkave-world-client/src/core/movement.ts) iterates",
       "has_example": false
     },
     {
@@ -3334,7 +3334,7 @@ Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/ini
 |---|---:|---|---|---|
 | `affordance_seed_id` | no | string |  | entity_definitions.affordance_seed_id (default ''). |
 | `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `description` | no | string |  | entity_definitions.description (first-class column). PLAYER-REACHABLE: `readAuthorizedItemDetail` (@spellkave/sdk item_detail reader) falls back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md). |
+| `description` | no | string |  | entity_definitions.description (first-class column). PLAYER-REACHABLE: `readAuthorizedItemDetail` (@spellkave/world-client item_detail reader) falls back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md). |
 | `display_name` | no | string |  | entity_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
 | `grants_capability_while_equipped` | no | string |  | CSV capability ids granted to the bearer while it equips an entity of this definition (default ''). |
 | `grants_capability_while_present_in_location` | no | string |  | CSV capability ids granted to entities at locations where an entity of this definition is present (default ''). |

@@ -11,8 +11,8 @@ import {
 	suggestNextAction,
 	liveReducerPorts,
 	readLiveSnapshot,
-} from "@spellkave/sdk";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+} from "@spellkave/world-client";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { simpleGraph } from "./helpers/manifest";
 import { Scenario } from "./helpers/scenario";
@@ -146,7 +146,7 @@ describeLocal("SDK live local-node integration — synthetic graph", () => {
 
 		await s.waitForActorAt(actorId, nodeA, 4_000);
 
-		const db = readLiveSnapshot(s.session.conn) as unknown as import("@spellkave/sdk").SnapshotDb;
+		const db = readLiveSnapshot(s.session.conn) as unknown as import("@spellkave/world-client").SnapshotDb;
 
 		const worldEvents = readRecentEvents(db, 1);
 		// Wait for events to propagate if not yet available

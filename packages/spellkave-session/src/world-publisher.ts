@@ -1,4 +1,4 @@
-import { createPublisherSqlReader } from "@spellkave/sdk";
+import { createPublisherSqlReader } from "@spellkave/world-client";
 import type { WorldBinding, WorldTarget } from "./world-binding";
 
 /** Same PR #37 publisher check and exchanged-token preference for every host.

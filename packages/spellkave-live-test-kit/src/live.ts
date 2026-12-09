@@ -2,11 +2,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { DbConnection, LiveSubscription } from "@spellkave/sdk";
-import type { SnapshotDb as ReaderSnapshotDb, SpatialEnvironmentStateRow } from "@spellkave/sdk";
+import type { DbConnection, LiveSubscription } from "@spellkave/world-client";
+import type { SnapshotDb as ReaderSnapshotDb, SpatialEnvironmentStateRow } from "@spellkave/world-client";
 // Historical-client admission probes load their pinned reader module during
 // bootstrap. Resolve the new export only when a current-client state helper runs.
-import * as environmentStateReader from "@spellkave/sdk";
+import * as environmentStateReader from "@spellkave/world-client";
 import {
 	buildSubscribeSet,
 	connect,
@@ -27,15 +27,15 @@ import {
 	subscribeLiveQueries,
 	readLiveRows,
 	readLiveSnapshot,
-} from "@spellkave/sdk";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+} from "@spellkave/world-client";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 // Side-effect import: loads EVERY core reader module so each one registers its
 // ReaderManifest before any live-test-kit connect computes the default subscribe
 // set below. Tables that live only in reader registrations (e.g.
 // `entity_location` via co_location, `session_participant`/turn tables
 // via session) are otherwise silently absent — exactly the narrowing that made
 // the first manifest-only run of the srd-cc arena proofs go blind (#2080).
-import * as coreReaders from "@spellkave/sdk/readers";
+import * as coreReaders from "@spellkave/world-client/readers";
 import { countedStep, requireFinalPhase } from "./steps";
 
 const DEFAULT_URL = "http://127.0.0.1:3000";
@@ -77,7 +77,7 @@ export const MANIFEST_SETUP_READER_MANIFEST: ReaderManifest = {
 // PLUS the registered-reader union PLUS the always-on core manifest above —
 // mirroring `buildSubscribeSet()`'s own fallback-when-no-manifests shape
 // (`READER_SCOPED_TABLES ∪ getRegisteredReaderTables()`). The registered union
-// is deterministic here because the `import "@spellkave/sdk/readers"` side-effect above
+// is deterministic here because the `import "@spellkave/world-client/readers"` side-effect above
 // loads the complete core reader barrel before this function can run; a
 // static-catalog-only default silently narrowed relative to production
 // connects and blinded the srd-cc arena proofs on their first manifest-only
@@ -2139,7 +2139,7 @@ export interface ApplyManifestOptions {
 
 /// Re-export of the production predicate. Kept on this module so existing
 /// live-test-kit imports (`live.manifest-apply.test.ts`) stay stable.
-export { isManifestAlreadyApplied } from "@spellkave/sdk";
+export { isManifestAlreadyApplied } from "@spellkave/world-client";
 
 /// Test-only process-wide lane. Not moved into `manifest-apply.ts` (ADR-0103
 /// D-2: production serialization is per caller-owned lane).

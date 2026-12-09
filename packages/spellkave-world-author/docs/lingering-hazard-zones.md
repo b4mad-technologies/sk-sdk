@@ -379,7 +379,7 @@ trace back through the trace table and skips ids that no longer exist, so a
 decayed trace drops out of the trace read **even for someone who perceived
 it**. Only the observer's own memory copy stays readable, through
 `spellkave_observer_trace_knowledge` (`readObserverTraceKnowledge`,
-`packages/spellkave-sdk/src/core/readers/observer_trace_knowledge.ts`, which
+`packages/spellkave-world-client/src/core/readers/observer_trace_knowledge.ts`, which
 does not filter out decayed ids).
 
 So `expires_after_ticks` is right for traces that are ephemeral *by nature* —

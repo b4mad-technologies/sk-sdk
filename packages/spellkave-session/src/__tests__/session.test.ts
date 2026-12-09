@@ -1,10 +1,10 @@
 // T25: `LiveSession.onUpdate` — an additive, post-construction listener
 // registry over the same cache-mutation signal `openSession`'s constructor
-// `deps.onUpdate` callback already receives. `@spellkave/sdk`'s `connect` is
+// `deps.onUpdate` callback already receives. `@spellkave/world-client`'s `connect` is
 // mocked (same house pattern as `@spellkave/npc`'s `connection.test.ts`) so
 // this stays offline — no live node, no network `fetchServerSurface` call.
 
-import { asEntityId } from "@spellkave/sdk";
+import { asEntityId } from "@spellkave/world-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let capturedOnUpdate: ((table?: string) => void) | undefined;
@@ -23,8 +23,8 @@ const fakeActorClient = { subscribeAffordanceCache: vi.fn(async () => {}) };
 const resolvedHero = { body_entity_id: asEntityId("hero-1"), current_node_id: "start" };
 const MISSING_ACTOR_ERROR = "actor 'hero-1' not found in live actor_spatial_location — fail closed";
 
-vi.mock("@spellkave/sdk", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@spellkave/sdk")>();
+vi.mock("@spellkave/world-client", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@spellkave/world-client")>();
 	return {
 		...actual,
 		connect: vi.fn(
@@ -53,7 +53,7 @@ vi.mock("@spellkave/sdk", async (importOriginal) => {
 	};
 });
 
-import { connect, readManipulationContext, resolveActor } from "@spellkave/sdk";
+import { connect, readManipulationContext, resolveActor } from "@spellkave/world-client";
 import type { SessionBinding } from "../binding.ts";
 import { OpenSessionTimeoutError, openSession as openActorSession, attachActorContext, SessionClosedError, type OpenSessionDeps } from "../session.ts";
 

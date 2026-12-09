@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, parse as parsePath, resolve } from "node:path";
 
-import { appConfigFile } from "@spellkave/sdk";
-import { resolveCliPaths } from "@spellkave/sdk/node";
+import { appConfigFile } from "@spellkave/world-client";
+import { resolveCliPaths } from "@spellkave/world-client/node";
 import { parse, stringify, type TomlTable } from "smol-toml";
 
 import { UsageError } from "./args.ts";

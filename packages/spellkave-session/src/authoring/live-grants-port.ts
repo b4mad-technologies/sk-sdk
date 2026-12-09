@@ -4,7 +4,7 @@ import {
 	type SpellkaveSession,
 	subscribeGrantHandover,
 	subscribeGrantInventory,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import type { GrantSnapshot, GrantsPort } from "@spellkave/tool-authoring";
 
 function identity(value: unknown): string {

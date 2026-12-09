@@ -1,4 +1,4 @@
-import type { SpellkaveSession } from "@spellkave/sdk";
+import type { SpellkaveSession } from "@spellkave/world-client";
 import type { WorldEventFanout } from "@spellkave/world-model";
 import { describe, expect, it } from "vitest";
 import { worldEventsFor } from "../session-world-events.ts";

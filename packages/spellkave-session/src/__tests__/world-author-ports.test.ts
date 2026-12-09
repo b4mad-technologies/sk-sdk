@@ -1,6 +1,6 @@
 // Contract-derived rows and injected transport; no server or recordings.
-import type { SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import type { SpellkaveSession } from "@spellkave/world-client";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { openWorldBinding } from "../world-binding";
 import { createWorldAuthorManifestPort, createWorldDisclosurePort } from "../world-author-ports";

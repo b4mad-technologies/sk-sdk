@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const forbidden = [
 	"node:",
-	"@spellkave/sdk",
+	"@spellkave/world-client",
 	"@spellkave/session",
 	"@spellkave/tool-authoring/node",
 	"@spellkave/companion-agent",

@@ -1,4 +1,4 @@
-import { liveReducerPorts, subscribeLiveQueries } from "@spellkave/sdk";
+import { liveReducerPorts, subscribeLiveQueries } from "@spellkave/world-client";
 /** Tap real reducer calls, including developer setup and refused dispatch. */
 import type { TestWorld } from "./live";
 

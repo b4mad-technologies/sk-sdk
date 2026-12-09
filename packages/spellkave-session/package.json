@@ -48,7 +48,7 @@
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/play-tools": "workspace:*",
-		"@spellkave/sdk": "workspace:*",
+		"@spellkave/world-client": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/world-author": "workspace:*",

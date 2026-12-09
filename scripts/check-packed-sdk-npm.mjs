@@ -167,8 +167,8 @@ function checkMapWorker(consumer) {
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { projectMapInWorker } from "@spellkave/session/node";
-import { readPlaceTopology, readMapLayers } from "@spellkave/sdk";
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { readPlaceTopology, readMapLayers } from "@spellkave/world-client";
+import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 const requireSession = createRequire(import.meta.resolve("@spellkave/session/node"));
 assert.throws(() => requireSession.resolve("tsx"), { code: "MODULE_NOT_FOUND" });
 const db = snapshotDbFromRows({

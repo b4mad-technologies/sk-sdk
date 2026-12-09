@@ -1,4 +1,4 @@
-import type { SnapshotDb } from "@spellkave/sdk";
+import type { SnapshotDb } from "@spellkave/world-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 
@@ -260,7 +260,7 @@ describe("Spellkave companion AgentTool layer", () => {
 	// keep(K1): companion adapter preserves literal reducer arguments and structured non-arrival at the SDK deadline.
 	it("submits a stale edge 1:1 and returns a structured rejection (no client-side pre-check)", async () => {
 		vi.useFakeTimers();
-		// Post-ADR-0009 D-2 / @spellkave/sdk CLAUDE.md §1: the SDK performs ZERO
+		// Post-ADR-0009 D-2 / @spellkave/world-client CLAUDE.md §1: the SDK performs ZERO
 		// client-side adjacency validation. A stale edge_id is still passed 1:1 to
 		// r_move; the rejection comes from observing that the actor never arrived,
 		// not from a pre-submit guard. The tool returns a structured rejection

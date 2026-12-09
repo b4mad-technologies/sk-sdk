@@ -7,14 +7,14 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { localNodeProfileName } from "@spellkave/sdk";
-import * as sdkNode from "@spellkave/sdk/node";
+import { localNodeProfileName } from "@spellkave/world-client";
+import * as sdkNode from "@spellkave/world-client/node";
 import {
 	currentWorktreeRoot,
 	resolveCliPaths,
 	writeCurrentContext,
 	writeLastUsedProfile,
-} from "@spellkave/sdk/node";
+} from "@spellkave/world-client/node";
 import type { AuthorTarget } from "@spellkave/tool-authoring";
 
 import type { OwnerInstanceRead } from "@spellkave/world-model/instance-read";

@@ -26,8 +26,8 @@
 // swallow that act's own dealt_hit / self_hit as "already true".
 
 import type { WorldActorTracer } from "@spellkave/agent-observability";
-import { type EntityRef, resolveEntityId, type SnapshotDb } from "@spellkave/sdk";
-import { readRecentTraces } from "@spellkave/sdk/readers";
+import { type EntityRef, resolveEntityId, type SnapshotDb } from "@spellkave/world-client";
+import { readRecentTraces } from "@spellkave/world-client/readers";
 import {
 	createWorldEventBuilder,
 	type WorldEvent,

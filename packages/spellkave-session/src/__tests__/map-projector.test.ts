@@ -1,6 +1,6 @@
 // Contract-derived rows and injected SQL only. No server, saved snapshots or recordings.
-import type { connect, SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import type { connect, SpellkaveSession } from "@spellkave/world-client";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { exportWorld } from "@spellkave/world-map";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createActorlessMapPorts, MapBusyError, MapUnavailableError, type MapProjectionPort } from "../map-projector";

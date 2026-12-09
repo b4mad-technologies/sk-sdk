@@ -1,5 +1,5 @@
 // Existing context casts stub delivery capabilities; binding row checks happen before the cast.
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import {
 	attachMapLayerToolDef,
 	authorFacingToolDefinitions,

@@ -131,7 +131,7 @@ Don't assume one error string is exhaustive when grepping for this
 gotcha. Read the real `target_ref` from the caller-scoped manipulation
 context (`spellkave manipulation-context targets <perceiver_entity_id>`, or
 `readManipulationContext(db, perceiverEntityId).targets` in
-`@spellkave/sdk`) instead of hand-rolling `entity:<id>` for any target that
+`@spellkave/world-client`) instead of hand-rolling `entity:<id>` for any target that
 might already be carried; see
 [`manipulate-ref-niche-attachment`](./manipulate-ref-niche-attachment.md).
 
@@ -246,7 +246,7 @@ its `entity_definition_tag`) with `srd.player_character`; NPCs without the tag
 never appear and a new runtime claim refuses `claim_not_offered`. Hosting such
 an NPC needs publisher provisioning or the separately scoped drive writer; the
 playable tag also grants SRD capabilities, so do not add it merely to bind a host. Read it with `spellkave seat list` (JSONL `seat` lines) or
-`readSeats` in `@spellkave/sdk`; the doctor check `seat_catalog_readable`
+`readSeats` in `@spellkave/world-client`; the doctor check `seat_catalog_readable`
 proves the view is reachable. A seeded Kavemouth currently offers only the
 Creation Candidate — the pregen Renn body in `reference/` is not seeded.
 

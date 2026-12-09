@@ -52,7 +52,7 @@
 		"@spellkave/world-model": "workspace:*"
 	},
 	"devDependencies": {
-		"@spellkave/sdk": "workspace:*",
+		"@spellkave/world-client": "workspace:*",
 		"@spellkave/live-test-kit": "workspace:*",
 		"@types/node": "^24.12.4",
 		"tsx": "^4.19.2",

@@ -1,4 +1,4 @@
-import { parseReducerRefusal } from "@spellkave/sdk";
+import { parseReducerRefusal } from "@spellkave/world-client";
 
 /** A tool rejection for a returned reducer refusal; transport errors stay unclassified. */
 export function refusalResult(error: unknown) {

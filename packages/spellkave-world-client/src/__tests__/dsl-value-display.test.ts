@@ -1,4 +1,4 @@
-import { type FixtureRow, snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { type FixtureRow, snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import { asEntityRef } from "../core/ids";
 import { readActorStates } from "../core/readers/actor_states";

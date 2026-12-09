@@ -8,9 +8,9 @@ const harness = vi.hoisted(() => ({
 	setupDisconnect: vi.fn(),
 	sessionDisconnect: vi.fn(),
 }));
-vi.mock("@spellkave/sdk/node", () => ({ resolveSpacetimeConfigPathToken: harness.resolveToken }));
-vi.mock("@spellkave/sdk", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@spellkave/sdk")>()),
+vi.mock("@spellkave/world-client/node", () => ({ resolveSpacetimeConfigPathToken: harness.resolveToken }));
+vi.mock("@spellkave/world-client", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@spellkave/world-client")>()),
 	connect: harness.connect,
 	READER_SCOPED_TABLES: [],
 }));

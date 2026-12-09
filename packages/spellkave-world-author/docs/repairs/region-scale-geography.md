@@ -31,7 +31,7 @@ scene importer emits `pos_x`/`pos_y` from the scene's own pixel/note-pin
 layout, not the same origin or scale as a hand-authored graph like
 `base/spatial.toml`'s "1 unit ≈ 1 mile" trail. `readLocationSnapshot`'s
 `direction` field (X4) is derived purely from the two endpoint positions via
-`atan2` (`packages/spellkave-sdk/src/core/readers/location_snapshot.ts`), so
+`atan2` (`packages/spellkave-world-client/src/core/readers/location_snapshot.ts`), so
 it is internally consistent — but a brief's real-world claim (e.g. "Old Owl
 Well is 18mi SE of Conyberry") can come out differently once the actual
 imported positions are atan2'd (OV1: `region/conyberry_agatha` →

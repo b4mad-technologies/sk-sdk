@@ -335,7 +335,7 @@ describe("lintManifest — author-time duplication / binding smells (#836 Part C
 
 	// T3 (kavemouth tool-UX campaign, operator mandate 2026-08-04): the
 	// player-visible exit label is `direction ?? to_node_id`, where `direction`
-	// mirrors `packages/spellkave-sdk/src/core/readers/location_snapshot.ts`'s
+	// mirrors `packages/spellkave-world-client/src/core/readers/location_snapshot.ts`'s
 	// `metricDirection` (atan2 -> 8-way compass over authored pos_x/pos_y).
 	it("R10 duplicate-exit-label: flags two exits from the same node sharing the identical compass direction", () => {
 		const manifest = {
