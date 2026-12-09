@@ -1,7 +1,7 @@
 import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/world-client/testing";
 import { expect, it, vi } from "vitest";
 import { followExit, passTurn } from "../brain/examples.ts";
-import { createBrainSeat, BrainStateRangeError, type Brain, type Decision } from "../brain/index.ts";
+import { createBrainSeat, BrainStateRangeError, BrainStepError, type Brain, type Decision } from "../brain/index.ts";
 import { isDecision, isObservation } from "@spellkave/tool-contracts/brain";
 import type { SpellkaveActorClient } from "@spellkave/play-tools";
 
@@ -148,7 +148,7 @@ it("prevents overlapping steps and recovers after the pending decision resolves"
 	const decide = vi.fn(() => new Promise<Decision>((done) => { resolve = done; }));
 	const { seat } = setup(decide);
 	const first = seat.step();
-	await expect(seat.step()).rejects.toThrow(/in flight/);
+	await expect(seat.step()).rejects.toMatchObject({ name: "BrainStepError", reason: "step_in_flight" });
 	resolve({ kind: "idle", rule: "wait" });
 	expect((await first).observation.step).toBe(0);
 	const second = seat.step();
@@ -197,4 +197,55 @@ it("does not trust changes a brain makes to its copy of the observation", async 
 	});
 	await expect(seat.step()).rejects.toThrow(/unoffered exit/);
 	expect(move).not.toHaveBeenCalled();
+});
+
+
+it("records the failed dispatch as unobserved, advances once and rethrows the original error", async () => {
+	const decide = vi.fn<Brain>(() => ({ kind: "idle", rule: "next" }));
+	const { seat, move } = setup(decide);
+	decide.mockReturnValueOnce({ kind: "end_turn", rule: "older" });
+	const older = await seat.step();
+	expect(older.last.outcome).toBe("accepted");
+	const failure = new Error("example transport failure");
+	decide.mockReturnValueOnce({ kind: "move", rule: "failed-walk", edge_id: largeId });
+	move.mockRejectedValueOnce(failure);
+	await expect(seat.step()).rejects.toBe(failure);
+	const next = await seat.step();
+	expect(next.observation.step).toBe(older.observation.step + 2);
+	expect(next.observation.last).toEqual({ rule: "failed-walk", outcome: "unobserved", host_code: null, failure_kind: null, refusal_code: null });
+	expect(move).toHaveBeenCalledOnce();
+});
+
+it.each(["throws", "invalid", "unoffered"] as const)("keeps step and last unchanged when the brain %s before dispatch", async (mode) => {
+	const decide = vi.fn<Brain>(() => ({ kind: "idle", rule: "next" }));
+	const { seat, move, manipulate, react, endTurn } = setup(decide);
+	decide.mockReturnValueOnce({ kind: "end_turn", rule: "older" });
+	const older = await seat.step();
+	for (const send of [move, manipulate, react, endTurn]) send.mockClear();
+	const failure = new Error("example brain failure");
+	if (mode === "throws") decide.mockRejectedValueOnce(failure);
+	else if (mode === "invalid") decide.mockReturnValueOnce({ kind: "idle" } as Decision);
+	else decide.mockReturnValueOnce({ kind: "move", rule: "invented", edge_id: "123" });
+	const rejected = seat.step();
+	if (mode === "throws") await expect(rejected).rejects.toBe(failure);
+	else await expect(rejected).rejects.toMatchObject({
+		name: "BrainStepError", reason: mode === "invalid" ? "invalid_decision" : "unoffered_reference",
+		...(mode === "unoffered" ? { reference_name: "exit" } : {}),
+	});
+	for (const send of [move, manipulate, react, endTurn]) expect(send).not.toHaveBeenCalled();
+	const next = await seat.step();
+	expect(next.observation.step).toBe(older.observation.step + 1);
+	expect(next.observation.last).toEqual(older.last);
+});
+
+it("exposes typed seat and observation errors before calling the brain", async () => {
+	expect(() => createBrainSeat({ db: snapshotDbFromRows({}) }, passTurn)).toThrow(BrainStepError);
+	const unavailableBrain = vi.fn(passTurn);
+	const unavailable = setup(unavailableBrain, false, { actor: [] });
+	await expect(unavailable.seat.step()).rejects.toMatchObject({ name: "BrainStepError", reason: "seat_unavailable" });
+	expect(unavailableBrain).not.toHaveBeenCalled();
+	const invalidBrain = vi.fn(passTurn);
+	const invalid = setup(invalidBrain, false, { trace: [{ traceId: 5n, kind: "example/mark", inscribedBy: "2", inscribedAt: -1n, payloadJson: "{}" }] });
+	await expect(invalid.seat.step()).rejects.toMatchObject({ name: "BrainStepError", reason: "invalid_observation" });
+	expect(invalidBrain).not.toHaveBeenCalled();
 });

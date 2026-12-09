@@ -30,7 +30,7 @@ export async function inspectHeldSeats(target: WorldTarget, credential: WorldCre
 ## Player brains
 
 `@spellkave/host/brain` exports `createBrainSeat`, `Brain`, `BrainSeat`, and
-`BrainStateRangeError`. Types and validators live at
+`BrainStateRangeError` and `BrainStepError`. Types and validators live at
 `@spellkave/tool-contracts/brain`: `Observation`, `Decision`, `Last`,
 `isObservation`, and `isDecision`. The runtime is browser-safe and uses the
 existing player execution registry; it does not depend on host lifecycle.
@@ -78,3 +78,18 @@ canonical numeric inscribers and null for other inscribers.
 SDK-owned policies in `src/brain/examples.ts` illustrate declining reactions,
 yielding turns and following an offered exit. Player seats are the only brain
 surface; connection handling and scheduling belong to the caller.
+
+Seat and validation failures throw `BrainStepError`. Its closed `reason` is one
+of invalid_observation, invalid_decision, unoffered_reference, step_in_flight
+or seat_unavailable. An unoffered reference also sets `reference_name` (for
+example, "exit" or "prompt response"). Integer state range failures use
+`BrainStateRangeError` as described above. Errors thrown by the brain or the
+dispatch itself are rethrown unchanged.
+
+If the brain throws, returns an invalid decision or selects an unoffered
+reference, nothing is dispatched: the step counter and `last` stay unchanged.
+Once dispatch starts, the step advances exactly once. If its promise rejects,
+`last` records that decision's rule with an unobserved outcome and null codes
+before the original error is rethrown. The next observation therefore describes
+the failed decision rather than an older result. The seat releases its in-flight
+guard after either kind of failure, allowing the caller to retry.

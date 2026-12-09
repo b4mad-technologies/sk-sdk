@@ -35,6 +35,19 @@ export class BrainStateRangeError extends RangeError {
 	}
 }
 
+/** A seat or brain validation failure, distinguishable without parsing its message.
+ * Original errors thrown by a brain or dispatch are rethrown unchanged. */
+export class BrainStepError extends Error {
+	constructor(
+		public readonly reason: "invalid_observation" | "invalid_decision" | "unoffered_reference" | "step_in_flight" | "seat_unavailable",
+		message: string,
+		public readonly reference_name?: string,
+	) {
+		super(message);
+		this.name = "BrainStepError";
+	}
+}
+
 function stateValues(db: SnapshotDb, actor: ReturnType<typeof asEntityRef>): Observation["self"]["states"] {
 	return Object.fromEntries(Object.entries(readActorStateValues(db, actor)).map(([id, value]) => {
 		if (typeof value !== "bigint") return [id, value];
@@ -56,7 +69,7 @@ function readObservation(db: SnapshotDb, seatBody: string, step: number, last: O
 	const principal = readActorPrincipals(db).find((row) => row.current_body === String(entityId));
 	const world = readWorldStatus(db);
 	if (entityId === undefined || !principal || !world || !Number.isSafeInteger(world.tick)) {
-		throw new Error("Brain seat requires a visible actor, body and world tick");
+		throw new BrainStepError("seat_unavailable", "Brain seat requires a visible actor, body and world tick");
 	}
 	const own = readActorSnapshot(db, actor);
 	const session = readParticipantSessionStatus(db, actor);
@@ -159,7 +172,7 @@ function readObservation(db: SnapshotDb, seatBody: string, step: number, last: O
 }
 
 function requireOffer(offered: unknown, name: string): asserts offered {
-	if (!offered) throw new Error(`Brain decision references an unoffered ${name}`);
+	if (!offered) throw new BrainStepError("unoffered_reference", `Brain decision references an unoffered ${name}`, name);
 }
 
 function dispatch(
@@ -241,7 +254,7 @@ export interface BrainSeat {
  */
 export function createBrainSeat(context: SpellkaveToolContext, decide: Brain): BrainSeat {
 	const act = context.act;
-	if (!act) throw new Error("Brain seat requires a configured actor");
+	if (!act) throw new BrainStepError("seat_unavailable", "Brain seat requires a configured actor");
 	const seatBody = typeof act.actorId === "function" ? act.actorId() : act.actorId;
 	const tools = createPlayerFacingToolMap({ ...context, act: { ...act, actorId: seatBody } });
 	let last: Observation["last"] = null;
@@ -249,17 +262,29 @@ export function createBrainSeat(context: SpellkaveToolContext, decide: Brain): B
 	let inFlight = false;
 	return {
 		async step() {
-			if (!Number.isSafeInteger(step)) throw new RangeError("Brain step counter exceeds safe integer range");
-			if (inFlight) throw new Error("Brain seat already has a step in flight");
+			if (!Number.isSafeInteger(step)) throw new BrainStepError("invalid_observation", "Brain step counter exceeds safe integer range");
+			if (inFlight) throw new BrainStepError("step_in_flight", "Brain seat already has a step in flight");
 			inFlight = true;
 			try {
 				const { observation, reactionRevision, exitRevisions } = readObservation(currentDb(context), seatBody, step, last);
-				if (!isObservation(observation)) throw new Error("Invalid brain observation");
-				const decision = structuredClone(await decide(structuredClone(observation)));
-				if (!isDecision(decision)) throw new Error("Invalid brain decision");
+				if (!isObservation(observation)) throw new BrainStepError("invalid_observation", "Invalid brain observation");
+				const proposed = await decide(structuredClone(observation));
+				let decision: unknown;
+				try {
+					decision = structuredClone(proposed);
+				} catch {
+					throw new BrainStepError("invalid_decision", "Brain decision must be cloneable");
+				}
+				if (!isDecision(decision)) throw new BrainStepError("invalid_decision", "Invalid brain decision");
 				const pending = dispatch(tools, observation, reactionRevision, exitRevisions, decision);
 				step++;
-				const result = await pending;
+				let result: Awaited<typeof pending>;
+				try {
+					result = await pending;
+				} catch (error) {
+					last = previous(decision.rule, undefined);
+					throw error;
+				}
 				last = previous(decision.rule, result?.details);
 				return { observation, decision, last: structuredClone(last) };
 			} finally {
