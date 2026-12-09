@@ -8,7 +8,7 @@ import * as childProcess from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ApplyBundleCall, ApplysetPort, AuthorTarget, ManifestExportRow } from "@spellkave/tool-authoring";
+import type { ApplyBundleCall, ApplysetPort, AuthorTarget, ManifestExportRow } from "@spellkave/author-tools";
 import { applysetRootInfo, classifyAndBuildDelta, type ApplysetExtentScope, type ApplysetMemory } from "@spellkave/world-manifest/tooling";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { catalogueRefusal } from "@spellkave/world-client/testing";

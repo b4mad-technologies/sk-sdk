@@ -17,7 +17,7 @@
 // The result is a plain JSON-compatible object. Turning it into text is the generic
 // `stringifyToon` of `output.ts`, which knows nothing about exploration.
 
-import { EXPLORATION_BYTE_LIMIT } from "@spellkave/tool-authoring";
+import { EXPLORATION_BYTE_LIMIT } from "@spellkave/author-tools";
 
 type Ref = { kind: string; id: string; bundle?: string };
 type Item = {

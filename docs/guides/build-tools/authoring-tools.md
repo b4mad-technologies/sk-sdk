@@ -50,7 +50,7 @@ create modifier targets.
 
 ## Authority and discovery
 
-[Authority surface matrix](../../../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md) lists every registry verb,
+[Authority surface matrix](../../../packages/spellkave-author-tools/docs/authority-surface-matrix.md) lists every registry verb,
 capability alternatives, required ports and hosted disposition. Discovery is a
 conservative hint; exact role, extent, arguments and fresh authority remain
 server decisions. Presentation presets and documentary personas grant nothing.

@@ -22,9 +22,9 @@ validate, or visualize world content.
 - [World author package README](../../packages/spellkave-world-manifest/README.md)
 - [World map API](../reference/world-map.md)
 - [World map package README](../../packages/spellkave-world-map/README.md)
-- [Tool authoring API](../reference/tool-authoring.md)
-- [Tool authoring package README](../../packages/spellkave-tool-authoring/README.md)
-- [Authority surface matrix](../../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md)
+- [Tool authoring API](../reference/author-tools.md)
+- [Tool authoring package README](../../packages/spellkave-author-tools/README.md)
+- [Authority surface matrix](../../packages/spellkave-author-tools/docs/authority-surface-matrix.md)
 
 ## Background
 

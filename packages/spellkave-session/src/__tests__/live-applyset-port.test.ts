@@ -1,4 +1,4 @@
-import { type SnapshotLike } from "@spellkave/tool-authoring";
+import { type SnapshotLike } from "@spellkave/author-tools";
 import { describe, expect, it } from "vitest";
 import {
 	type ApplysetPortSession,

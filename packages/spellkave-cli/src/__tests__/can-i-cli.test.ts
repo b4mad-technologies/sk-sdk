@@ -5,7 +5,7 @@
 // leaking a verdict, and arguments converted to the probe's shape. A fake
 // probe stands in for the world; no node.
 // Guide: packages/spellkave-world-manifest/docs/can-i.md.
-import type { CanIPort, CanIProbeAnswer } from "@spellkave/tool-authoring";
+import type { CanIPort, CanIProbeAnswer } from "@spellkave/author-tools";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLiveCanIPort, mapProcedureResult } from "../can-i-port";
 import { type ConnectLive, runCli } from "../cli";

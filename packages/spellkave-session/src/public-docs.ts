@@ -1,4 +1,4 @@
-import { resolveDocsResult } from "@spellkave/tool-authoring";
+import { resolveDocsResult } from "@spellkave/author-tools";
 import type { DocsVersionEvidence } from "@spellkave/tool-contracts";
 import { DOCS_PARAMS } from "@spellkave/tool-contracts/schemas";
 import { Value } from "typebox/value";

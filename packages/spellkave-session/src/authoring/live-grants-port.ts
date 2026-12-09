@@ -5,7 +5,7 @@ import {
 	subscribeGrantHandover,
 	subscribeGrantInventory,
 } from "@spellkave/world-client";
-import type { GrantSnapshot, GrantsPort } from "@spellkave/tool-authoring";
+import type { GrantSnapshot, GrantsPort } from "@spellkave/author-tools";
 
 function identity(value: unknown): string {
 	if (value && typeof value === "object" && "toHexString" in value)

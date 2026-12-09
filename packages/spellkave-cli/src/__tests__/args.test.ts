@@ -4,7 +4,7 @@
 // parse, and that an unknown flag or a flag without a value is refused
 // rather than dropped. A wrong parse would send the world a different
 // request than the author typed. Pure parsing; no node.
-import { authorFacingToolDefinitions } from "@spellkave/tool-authoring";
+import { authorFacingToolDefinitions } from "@spellkave/author-tools";
 import { DIFF_MANIFEST_TOOL, EXPORT_MANIFEST_TOOL } from "@spellkave/tool-contracts";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";

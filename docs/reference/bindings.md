@@ -9,6 +9,7 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | Package manifest | Version or range |
 | --- | --- |
 | [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/package.json) | — |
+| [`@spellkave/author-tools`](../../packages/spellkave-author-tools/package.json) | — |
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
 | [`@spellkave/live-test-kit`](../../packages/spellkave-live-test-kit/package.json) | — |
@@ -16,7 +17,6 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/package.json) | — |
 | [`@spellkave/scenario-kit`](../../packages/spellkave-scenario-kit/package.json) | — |
 | [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
-| [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
 | [`@spellkave/world-client`](../../packages/spellkave-world-client/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/world-manifest`](../../packages/spellkave-world-manifest/package.json) | — |

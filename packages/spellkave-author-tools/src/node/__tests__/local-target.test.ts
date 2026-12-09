@@ -237,7 +237,7 @@ describe("local target applies against the dependency closure (sk-jay0.3.26.16)"
 
 describe("verb validation against a dependent local root (sk-jay0.3.26.26)", () => {
 	it("a fresh scratch's scaffolded header does not hide the root's depends_on", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/tool-authoring");
+		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
 		const dir = mkdtempSync(join(tmpdir(), "spellkave-scaffold-shadow-"));
 		try {
 			mkdirSync(join(dir, "rules"));
@@ -312,7 +312,7 @@ describe("verb validation against a dependent local root (sk-jay0.3.26.26)", () 
 
 describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", () => {
 	it("puts a potion into a chest in a world without NPCs", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/tool-authoring");
+		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
 		const dir = mkdtempSync(join(tmpdir(), "spellkave-stow-container-"));
 		try {
 			let scratch: string | null = null;
@@ -373,7 +373,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 	});
 
 	it("still refuses a stow with neither an actor nor a container", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/tool-authoring");
+		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
 		const tool = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "/scratch" },
 			defaultBundle: "cellar",
@@ -387,7 +387,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 // keep(K2): injects a changing scratch workspace into a target with no root on disk.
 describe("scratch dependency resolution before the first flush (sk-jay0.3.26.22)", () => {
 	it("defines a bundle then references a dependency id without writing the target", async () => {
-		const { createAuthorFacingBoundTools } = await import("@spellkave/tool-authoring");
+		const { createAuthorFacingBoundTools } = await import("@spellkave/author-tools");
 		const dir = mkdtempSync(join(tmpdir(), "spellkave-pending-deps-"));
 		try {
 			const dependency = join(dir, "srd.toml");

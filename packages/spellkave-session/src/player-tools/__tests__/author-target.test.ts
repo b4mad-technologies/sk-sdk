@@ -10,12 +10,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import type { SnapshotDb } from "@spellkave/world-client/snapshot";
-import { createAuthorFacingBoundTools, resolveAuthorTarget } from "@spellkave/tool-authoring";
+import { createAuthorFacingBoundTools, resolveAuthorTarget } from "@spellkave/author-tools";
 import {
 	createLocalAuthorTarget,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
-} from "@spellkave/tool-authoring/node/authoring";
+} from "@spellkave/author-tools/node/authoring";
 import {
 	inspectManifest,
 	loadBundleChain,

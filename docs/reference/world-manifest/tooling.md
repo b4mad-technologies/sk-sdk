@@ -1654,7 +1654,7 @@ interface GrantRow {
 
 [Source](../../../packages/spellkave-world-manifest/src/authoring-harness.ts)
 
-Structural match for `@spellkave/tool-authoring`'s `AuthorWorkspace` —
+Structural match for `@spellkave/author-tools`'s `AuthorWorkspace` —
 kept in sync by convention, not by import (see file header).
 
 ```ts
@@ -2765,7 +2765,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:11c4a36e1271225043f8bcb591fc6fc71ea80ee70e8154f50fd6a57bf3b288f4";
+const authoringCorpusRevision = "sha256:96143d652e737f3aa1377b50958519d6898e261d7123edf02f2fc31d40924d85";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -3704,7 +3704,7 @@ row with no `tag` field, an unrecognized prefix, an empty/omitted
 
 `refTagFamilies` is never seeded by this package (`./ref-tags.ts`'s
 header) — defaults to empty, so a caller that doesn't opt in (today,
-`@spellkave/tool-authoring`'s `spellkave_query` composite-key detail
+`@spellkave/author-tools`'s `spellkave_query` composite-key detail
 path, pending a manifest-level tag-vocabulary declaration surface
 proposed via OpenSpec) gets no ref-tag resolution, not a crash.
 

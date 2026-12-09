@@ -18,7 +18,7 @@ import {
 	collectWorldRows,
 	resolveAuthoredEntityId,
 	type SnapshotLike,
-} from "@spellkave/tool-authoring";
+} from "@spellkave/author-tools";
 import type { ScopedSnapshotPort } from "@spellkave/world-manifest";
 
 /** The baseline tables share one required, coherent subscription. */
@@ -107,7 +107,7 @@ export type ApplysetPortSession = Session;
 /**
  * `session` is a value or a thunk (a host whose connection comes and goes
  * wires a thunk); `rootPathFor` is the host's root-path rule
- * (`applysetRootPath` in `@spellkave/tool-authoring/node/authoring`).
+ * (`applysetRootPath` in `@spellkave/author-tools/node/authoring`).
  */
 export function createLiveApplysetPort(deps: {
 	session: Session | (() => Session);

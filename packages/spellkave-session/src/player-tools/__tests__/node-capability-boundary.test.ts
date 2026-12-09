@@ -4,7 +4,7 @@ import {
 	attachMapLayerToolDef,
 	authorFacingToolDefinitions,
 	mapGraphToolDef,
-} from "@spellkave/tool-authoring";
+} from "@spellkave/author-tools";
 import {
 	bindTool,
 	createToolRuntime,

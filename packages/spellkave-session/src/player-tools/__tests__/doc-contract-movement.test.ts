@@ -35,9 +35,9 @@
 // honesty contract.
 // ci-allow(embedded-manifest-schema): movement documentation counterexamples - deliberately incorrect TOML
 import { fileURLToPath } from "node:url";
-import type { AuthorToolContext } from "@spellkave/tool-authoring";
-import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
-import { createLocalAuthorTarget } from "@spellkave/tool-authoring/node/authoring";
+import type { AuthorToolContext } from "@spellkave/author-tools";
+import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
+import { createLocalAuthorTarget } from "@spellkave/author-tools/node/authoring";
 import { memoryWorkspace, validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 

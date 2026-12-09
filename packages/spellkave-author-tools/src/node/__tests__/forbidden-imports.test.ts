@@ -5,7 +5,7 @@ describe("Node package boundary", () => {
 	it.each(["node", "node/authoring"])("rejects %s in browsers because of a Node-only import", async (entry) => {
 		try {
 			await build({
-				stdin: { contents: `export * from "@spellkave/tool-authoring/${entry}";`, resolveDir: process.cwd() },
+				stdin: { contents: `export * from "@spellkave/author-tools/${entry}";`, resolveDir: process.cwd() },
 				bundle: true,
 				platform: "browser",
 				write: false,

@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import type { AuthorWorkspace } from "@spellkave/tool-authoring";
+import type { AuthorWorkspace } from "@spellkave/author-tools";
 
 /** Default scratch location under the caller's cwd. */
 export const SK_SCRATCH_DIR = join(".local", "sk-author-scratch");

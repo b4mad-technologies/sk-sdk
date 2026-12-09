@@ -6,7 +6,7 @@ export const sdkNpmPackages = [
 	"world-client",
 	"session",
 	"live-test-kit",
-	"tool-authoring",
+	"author-tools",
 	"tool-contracts",
 	"world-manifest",
 	"world-model",

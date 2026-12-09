@@ -10,12 +10,12 @@
 ## Packages on npm
 
 - [`@spellkave/agent-observability`](agent-observability.md)
+- [`@spellkave/author-tools`](author-tools.md)
 - [`@spellkave/cli-plugin`](cli-plugin.md)
 - [`@spellkave/live-test-kit`](live-test-kit.md)
 - [`@spellkave/play-tools`](play-tools.md)
 - [`@spellkave/scenario-kit`](scenario-kit.md)
 - [`@spellkave/session`](session.md)
-- [`@spellkave/tool-authoring`](tool-authoring.md)
 - [`@spellkave/tool-contracts`](tool-contracts.md)
 - [`@spellkave/world-client`](world-client.md)
 - [`@spellkave/world-manifest`](world-manifest.md)

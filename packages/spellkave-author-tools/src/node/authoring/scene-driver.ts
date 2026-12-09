@@ -3,7 +3,7 @@
  * list of AUTHOR-facing verb calls against one in-memory workspace and return
  * the accumulated manifest TOML.
  *
- * It lives here, not in `@spellkave/tool-authoring`, because it binds the
+ * It lives here, not in `@spellkave/author-tools`, because it binds the
  * Node capability and `tool-node` already depends on `tool-authoring`.
  * Callers: `@spellkave/adventure-runtime` (npc-host, so npc-host never loads
  * the srd-cc ruleset compiler) and `@spellkave/srd-cc`, which applies its own
@@ -15,7 +15,7 @@ import {
 	type AuthorToolContext,
 	type AuthorWorkspace,
 	createAuthorFacingBoundTools,
-} from "@spellkave/tool-authoring";
+} from "@spellkave/author-tools";
 import { nodeToolCapability } from "../capability.ts";
 
 /** A pending call against one of the AUTHOR-facing verb tools. */

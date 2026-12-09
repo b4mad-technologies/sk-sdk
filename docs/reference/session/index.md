@@ -94,7 +94,7 @@ caller-visible roles, grants, identity bindings and the current tick.
 
 ```ts
 const AUTHORITY_TOOL_READER_MANIFEST: {
-    requiredTables: ("capability_definition" | "actor" | "capability" | "role_binding" | "extent_kind_definition" | "role_aggregation" | "role_definition" | "world_time" | "actor_identity" | "grant_inventory")[];
+    requiredTables: ("actor" | "capability" | "actor_identity" | "capability_definition" | "role_binding" | "role_definition" | "role_aggregation" | "extent_kind_definition" | "world_time" | "grant_inventory")[];
 };
 ```
 

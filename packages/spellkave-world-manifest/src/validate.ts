@@ -142,7 +142,7 @@ export function validateCapabilityNicheProvider(
 }
 
 /**
- * sk-jay0.7.23.29: `commitOrReport` (`@spellkave/tool-authoring`'s
+ * sk-jay0.7.23.29: `commitOrReport` (`@spellkave/author-tools`'s
  * `authoring-verbs.ts`) calls this function once per AUTHOR tool call, each
  * time re-rendering (workspace ∪ augmented target) to a fresh TOML string and
  * re-running the FULL wasm validator over it — so a caller that drives many

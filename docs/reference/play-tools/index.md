@@ -1794,7 +1794,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         observation_gap?: string;
         receipt: {
             verb_class: string;
-            sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+            sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
                 failure_kind?: string;
@@ -1806,7 +1806,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
             host_code: string;
         } | {
             verb_class: string;
-            sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+            sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
                 failure_kind?: string;
@@ -2309,7 +2309,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -2321,7 +2321,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3024,7 +3024,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3036,7 +3036,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3687,7 +3687,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3699,7 +3699,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;

@@ -8,7 +8,7 @@ const forbidden = [
 	"node:",
 	"@spellkave/world-client",
 	"@spellkave/session",
-	"@spellkave/tool-authoring/node",
+	"@spellkave/author-tools/node",
 	"@spellkave/companion-agent",
 	"@earendil-works/pi",
 ];

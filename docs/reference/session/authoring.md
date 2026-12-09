@@ -280,7 +280,7 @@ const APPLYSET_APPLY_TOOL = "spellkave_applyset_apply";
 
 ### `APPLYSET_DEFINITION_TABLES`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-definition-tables.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-definition-tables.ts)
 
 Five public `entity_definition_initial_*` catalogs the apply tool needs
 for D-8's expected set. Named here so `sk` can pass them as a reader
@@ -330,7 +330,7 @@ const ATTACH_MAP_LAYER_TOOL = "spellkave_attach_map_layer";
 
 ### `AUTHORING_FACET_STEPS`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 The four-step authoring facet, named so the flow is greppable and stable. The
 Author drives them in order: discover the doc set, write a manifest, validate it
@@ -344,7 +344,7 @@ const AUTHORING_FACET_STEPS: readonly ["discover-docs", "write-manifest", "valid
 
 ### `AUTHOR_CONNECTED_TOOL_NAMES`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 The AUTHOR tools that need a destination (live connection or local target): the complement of `AUTHOR_OFFLINE_TOOL_NAMES`.
 
@@ -356,7 +356,7 @@ const AUTHOR_CONNECTED_TOOL_NAMES: readonly string[];
 
 ### `AUTHOR_FACING_TOOL_NAMES`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Names of the AUTHOR-facing subset, in registration order.
 
@@ -368,7 +368,7 @@ const AUTHOR_FACING_TOOL_NAMES: readonly string[];
 
 ### `AUTHOR_OFFLINE_TOOL_NAMES`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Names of tools that need neither a live connection nor a local target.
 ADR-0074: membership is exported by the registry. A host activates this list
@@ -395,7 +395,7 @@ const AUTHOR_PLACE_TOOL = "spellkave_author_place";
 
 ### `ApplyBundleCall`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-tools.ts)
 
 One `r_apply_bundle` call (ADR-0145 D-4).
 
@@ -416,7 +416,7 @@ interface ApplyBundleCall {
 
 ### `ApplysetDefinitionTable`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-definition-tables.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-definition-tables.ts)
 
 One public initial-entity definition catalog needed when comparing an applyset’s expected
 materialized rows.
@@ -429,7 +429,7 @@ type ApplysetDefinitionTable = (typeof APPLYSET_DEFINITION_TABLES)[number];
 
 ### `ApplysetPort`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-tools.ts)
 
 Host port for the applyset memory and `r_apply_bundle`. Absent = the two
 applyset tools refuse as not connected.
@@ -483,7 +483,7 @@ type ApplysetPortSession = Session;
 
 ### `AuthorFacingBoundTool`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Transport-neutral author tool bound to its parameter schema and host context.
 
@@ -495,7 +495,7 @@ type AuthorFacingBoundTool = BoundTool<AuthorFacingToolDefinition["parameters"],
 
 ### `AuthorFacingToolDefinition`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 One execution definition from the canonical author presentation roster.
 
@@ -507,7 +507,7 @@ type AuthorFacingToolDefinition = (typeof authorFacingToolDefinitions)[number];
 
 ### `AuthorFinding`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 A finding the AUTHOR subset routes out via callback rather than shared mutable
 state, so a host (or a test) observes findings without polling a run-state
@@ -532,7 +532,7 @@ type AuthorFinding = {
 
 ### `AuthorSnapshotDb`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Transport-neutral AUTHOR target contract; host adapters own concrete I/O.
 
@@ -546,7 +546,7 @@ interface AuthorSnapshotDb {
 
 ### `AuthorTarget`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Host-supplied local/live lookup and mutation target. Concrete I/O and admission belong to
 the adapter; local targets may also support entity removal.
@@ -569,7 +569,7 @@ interface AuthorTarget {
 
 ### `AuthorTargetApplyResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Batch-apply outcome with optional detail and the applyset selected by a newly created local
 root.
@@ -587,7 +587,7 @@ interface AuthorTargetApplyResult {
 
 ### `AuthorTargetLookupFilter`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Optional bundle restriction passed to an authoring target lookup.
 
@@ -601,7 +601,7 @@ interface AuthorTargetLookupFilter {
 
 ### `AuthorTargetRef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Direct authoring target or a getter that follows the host’s current target selection.
 
@@ -613,7 +613,7 @@ type AuthorTargetRef = AuthorTarget | (() => AuthorTarget | undefined);
 
 ### `AuthorTargetRemoveResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Apply outcome with optional counts of rows removed from the root and workspace.
 
@@ -630,7 +630,7 @@ interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
 
 ### `AuthorToolContext`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Host context the AUTHOR-facing subset binds against (parallel to
 `SpellkaveToolContext` for the PLAYER subset). `applyDelta` is OPTIONAL: its
@@ -736,7 +736,7 @@ interface AuthorToolContext {
 
 ### `AuthorToolResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Transport-neutral author result with content and structured details.
 
@@ -748,7 +748,7 @@ type AuthorToolResult<T> = ToolResult<T>;
 
 ### `AuthorWorkspace`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Host-owned scratch-manifest persistence. The writer returns a location descriptor for tool
 results and owns the host’s persistence policy.
@@ -773,7 +773,7 @@ interface AuthorWorkspace {
 
 ### `AuthoringFacetStep`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 ```ts
 type AuthoringFacetStep = (typeof AUTHORING_FACET_STEPS)[number];
@@ -819,7 +819,7 @@ const CAN_I_TOOL = "spellkave_can_i";
 
 ### `CanIPort`
 
-[Source](../../../packages/spellkave-tool-authoring/src/can-i-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/can-i-tools.ts)
 
 Host ports for authored-entity resolution and manipulation admission probing.
 
@@ -839,7 +839,7 @@ interface CanIPort {
 
 ### `CanIProbeAnswer`
 
-[Source](../../../packages/spellkave-tool-authoring/src/can-i-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/can-i-tools.ts)
 
 Separates caller refusal from a manipulation admission verdict and its disclosed check
 results.
@@ -858,7 +858,7 @@ type CanIProbeAnswer = {
 
 ### `CanITarget`
 
-[Source](../../../packages/spellkave-tool-authoring/src/can-i-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/can-i-tools.ts)
 
 Target kind and optional identifier supplied to the host’s manipulation probe.
 
@@ -873,7 +873,7 @@ interface CanITarget {
 
 ### `ConnectedAuthorAnswer`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Connection attribution attached to connected author answers, with an optional scope
 explanation for placed-instance reads.
@@ -1106,7 +1106,7 @@ const DOCS_TOOL = "spellkave_docs";
 
 ### `DOC_EXCERPT_CHARS`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Hit excerpt budget — enough to orient, cheap enough for top-N fanout.
 
@@ -1118,7 +1118,7 @@ const DOC_EXCERPT_CHARS = 600;
 
 ### `DOC_OVERSIZE_CHARS`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Full-doc body over this size defaults to outline unless `section` or `full`
 is set (~2k tokens at 4 chars/token).
@@ -1131,7 +1131,7 @@ const DOC_OVERSIZE_CHARS = 8000;
 
 ### `DefinitionSeeds`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type DefinitionSeeds = {
@@ -1171,7 +1171,7 @@ interface Diagnostic {
 
 ### `DocFetchResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 One doc fetched by id (#1983). Default progressive path for large docs is
 outline (headings) unless `section` or `full` is set.
@@ -1218,7 +1218,7 @@ interface DocFetchResult {
 
 ### `DocIndexEntry`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 One row of the bounded doc index: a discovered path and its title.
 
@@ -1249,7 +1249,7 @@ interface DocIndexEntry {
 
 ### `DocQueryHit`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 A scored doc hit from `queryDocs`.
 Progressive exposure: hits carry summary + short excerpt only — never the
@@ -1282,7 +1282,7 @@ interface DocQueryHit {
 
 ### `DocQueryOptions`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 ```ts
 interface DocQueryOptions {
@@ -1297,7 +1297,7 @@ interface DocQueryOptions {
 
 ### `DocsResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 The merged tool's three shapes: the bounded index, ranked hits, or one whole doc.
 
@@ -1357,7 +1357,7 @@ const EVAL_TOOL = "spellkave_eval";
 
 ### `EXPLAIN_VOCABULARY_TABLES`
 
-[Source](../../../packages/spellkave-tool-authoring/src/explain-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/explain-tools.ts)
 
 Public catalogs and the redacting binding view; no owner-table subscription.
 
@@ -1369,7 +1369,7 @@ const EXPLAIN_VOCABULARY_TABLES: readonly ["role_definition", "role_aggregation"
 
 ### `EXPLORATION_ARGUMENT_REASONS`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Reasons that depend only on the request and static schema: they fail loud.
 
@@ -1381,7 +1381,7 @@ const EXPLORATION_ARGUMENT_REASONS: ReadonlySet<string>;
 
 ### `EXPLORATION_BYTE_LIMIT`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 UTF-8 JSON byte bound used to keep exploration responses and bounded previews within the
 discovery budget.
@@ -1394,7 +1394,7 @@ const EXPLORATION_BYTE_LIMIT = 16384;
 
 ### `EXPLORATION_EXAMINED_ROW_LIMIT`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration-manifest.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration-manifest.ts)
 
 ```ts
 const EXPLORATION_EXAMINED_ROW_LIMIT = 50000;
@@ -1404,7 +1404,7 @@ const EXPLORATION_EXAMINED_ROW_LIMIT = 50000;
 
 ### `EXPLORATION_MANIFEST_KINDS`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration-manifest.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration-manifest.ts)
 
 ```ts
 const EXPLORATION_MANIFEST_KINDS: string[];
@@ -1414,7 +1414,7 @@ const EXPLORATION_MANIFEST_KINDS: string[];
 
 ### `EXPLORATION_PAGE_LIMIT`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Default page size for exploration walks other than the smaller initial search page.
 
@@ -1426,7 +1426,7 @@ const EXPLORATION_PAGE_LIMIT = 20;
 
 ### `EXPLORATION_SEARCH_LIMIT`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 A search page is a first look (five rows); every other walk keeps its page of twenty.
 
@@ -1450,7 +1450,7 @@ const EXPORT_MANIFEST_TOOL = "spellkave_export";
 
 ### `ExplorationIdentity`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Collection, kind, optional bundle and identifier naming one row within an admitted discovery
 snapshot.
@@ -1468,7 +1468,7 @@ interface ExplorationIdentity {
 
 ### `ExplorationPort`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Host snapshot provider for an explicitly selected live, workspace or local discovery source.
 
@@ -1482,7 +1482,7 @@ interface ExplorationPort {
 
 ### `ExplorationRelation`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Declared directed relationship between admitted rows, categorized for neighbors or
 references traversal.
@@ -1501,7 +1501,7 @@ interface ExplorationRelation {
 
 ### `ExplorationRow`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Admitted discovery row with display text, literal tags, scalar fields and contextual row
 identities.
@@ -1520,7 +1520,7 @@ interface ExplorationRow extends ExplorationIdentity {
 
 ### `ExplorationSnapshot`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Detached admitted rows and relations plus source coverage, static field/traversal support
 and optional authored bundle titles.
@@ -1557,7 +1557,7 @@ interface ExplorationSnapshot {
 
 ### `ExplorationSourceError`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 A file source the caller named cannot be read: missing, malformed or incomplete. Not
 transient, so it is never retried. Only a file port (the caller's own files) may throw
@@ -1574,7 +1574,7 @@ class ExplorationSourceError extends Error {
 
 ### `GrantArtifact`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Exported caller-visible unbundled role bindings with origin, coverage, expiry and digest
 receipts.
@@ -1602,7 +1602,7 @@ interface GrantArtifact {
 
 ### `GrantExtent`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Caller inventory entry for one role/extent, including bind permission and whole-world
 expansion coverage.
@@ -1622,7 +1622,7 @@ interface GrantExtent {
 
 ### `GrantSnapshot`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Caller grant inventory and visible bindings pinned to identity, endpoint, world instance and
 tick, with separate inventory and expansion completeness.
@@ -1646,7 +1646,7 @@ interface GrantSnapshot {
 
 ### `GrantsPort`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Caller-owned grant snapshot/apply ports with optional handover receipt and artifact
 persistence capabilities.
@@ -1670,7 +1670,7 @@ interface GrantsPort {
 
 ### `HandOverInput`
 
-[Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/hand-over-tools.ts)
 
 Guarded handover arguments derived from the canonical role-handover parameter schema.
 
@@ -1682,7 +1682,7 @@ type HandOverInput = Static<typeof HAND_OVER_ROLE_PARAMS>;
 
 ### `HandOverPreview`
 
-[Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/hand-over-tools.ts)
 
 Current role binding, authority/incarnation/revision preconditions and caller-visible
 context needed to review a subject replacement.
@@ -1703,7 +1703,7 @@ interface HandOverPreview {
 
 ### `HandOverReceipt`
 
-[Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/hand-over-tools.ts)
 
 Committed handover receipt correlated by request and binding identifiers, retaining
 additional server-provided evidence.
@@ -1761,7 +1761,7 @@ interface LiveAuthorTargetDeps {
 
 ### `LivePlace`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type LivePlace = {
@@ -1787,7 +1787,7 @@ const MAP_GRAPH_TOOL = "spellkave_map_graph";
 
 ### `ManifestExportRow`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 One successful `r_export_manifest` row, as the live port returns it.
 
@@ -1805,7 +1805,7 @@ interface ManifestExportRow {
 
 ### `ManifestRow`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Host-neutral manifest-shaped row exposed by an authoring target lookup.
 
@@ -1817,7 +1817,7 @@ type ManifestRow = Record<string, unknown>;
 
 ### `MappedDiagnostic`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 A validator diagnostic augmented with the PoC's best-effort offending-parameter guess.
 
@@ -1831,7 +1831,7 @@ interface MappedDiagnostic extends Diagnostic {
 
 ### `MemoryEntityView`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type MemoryEntityView = {
@@ -1853,7 +1853,7 @@ type MemoryEntityView = {
 
 ### `MemoryEntry`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type MemoryEntry = {
@@ -1879,7 +1879,7 @@ const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
 
 ### `PLACED_INSTANCE_READ_TOOLS`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Connected tools whose result can show placed instances.
 
@@ -1915,7 +1915,7 @@ const PLACE_ENTITY_TOOL = "spellkave_place_entity";
 
 ### `QUERY_LIST_PREFERRED_FIELDS`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 Kind → short list-projection when `fields: "preferred"`.
 Keep scalar, high-signal columns only (token budget). Kinds absent here
@@ -1941,7 +1941,7 @@ const QUERY_TOOL = "spellkave_query";
 
 ### `QueryDetailResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface QueryDetailResult {
@@ -1962,7 +1962,7 @@ interface QueryDetailResult {
 
 ### `QueryListItem`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface QueryListItem {
@@ -1977,7 +1977,7 @@ interface QueryListItem {
 
 ### `QueryListResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface QueryListResult {
@@ -1999,7 +1999,7 @@ interface QueryListResult {
 
 ### `QueryNotFoundResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface QueryNotFoundResult {
@@ -2014,7 +2014,7 @@ interface QueryNotFoundResult {
 
 ### `QueryResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 type QueryResult = QuerySummaryResult | QueryListResult | QueryDetailResult | QueryNotFoundResult | QuerySchemaIndexResult | QuerySchemaKindResult | QuerySchemaNotFoundResult;
@@ -2024,7 +2024,7 @@ type QueryResult = QuerySummaryResult | QueryListResult | QueryDetailResult | Qu
 
 ### `QuerySchemaIndexResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 The row-kind VOCABULARY (#1983) — `schema: true` with no `kind`. Every kind
 the manifest schema defines, flagged for whether this tool can also list its
@@ -2050,7 +2050,7 @@ interface QuerySchemaIndexResult {
 
 ### `QuerySchemaKindResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 One row kind's field shape (#1983) — `schema: true` with a `kind`.
 
@@ -2072,7 +2072,7 @@ interface QuerySchemaKindResult {
 
 ### `QuerySchemaNotFoundResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface QuerySchemaNotFoundResult {
@@ -2089,7 +2089,7 @@ interface QuerySchemaNotFoundResult {
 
 ### `QuerySummaryResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface QuerySummaryResult {
@@ -2129,7 +2129,7 @@ interface RefTagFamily {
 
 ### `RestorePreview`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Prepared grant rows and source, plan and destination pins checked again at restore time.
 
@@ -2148,7 +2148,7 @@ interface RestorePreview {
 
 ### `ReviewedScenePlan`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 Rendered scene plan retaining resolved dependency payloads and an optional caller source
 review.
@@ -2200,7 +2200,7 @@ const STOW_ITEM_TOOL = "spellkave_stow_item";
 
 ### `ScenePackage`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-render.ts)
 
 Data-only scene package naming a blueprint, dependency bundles and figure definitions with
 default/maximum counts.
@@ -2229,7 +2229,7 @@ interface ScenePackage {
 
 ### `ScenePlan`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-render.ts)
 
 Deterministic scene plan with generated identifiers, resolved values, dependency digests and
 offline-validated graph/population phases. It creates no controller bindings.
@@ -2265,7 +2265,7 @@ interface ScenePlan {
 
 ### `SceneReceipt`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 Phase-by-phase staging evidence with committed, refused or unknown outcomes, optional figure
 inspections and explicit incomplete cleanup coverage.
@@ -2303,7 +2303,7 @@ interface SceneReceipt {
 
 ### `SceneSourceSnapshot`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 Caller/endpoint/world-instance pin and digested server source payload used to review a scene
 blueprint.
@@ -2324,7 +2324,7 @@ interface SceneSourceSnapshot {
 
 ### `SceneValues`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-render.ts)
 
 Selected anchor, optional bearing and per-figure count overrides used to compose a scene.
 
@@ -2340,7 +2340,7 @@ interface SceneValues {
 
 ### `ScenesPort`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 Caller-owned scene-source snapshot and manifest-apply operations.
 
@@ -2395,7 +2395,7 @@ type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
 
 ### `SnapshotHandle`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type SnapshotHandle = {
@@ -2407,7 +2407,7 @@ type SnapshotHandle = {
 
 ### `SnapshotLike`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type SnapshotLike = Record<string, SnapshotHandle | undefined>;
@@ -2429,7 +2429,7 @@ const TAG_ENTITY_TOOL = "spellkave_tag_entity";
 
 ### `VerbResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface VerbResult {
@@ -2473,7 +2473,7 @@ const WRITE_ROWS_TOOL = "spellkave_write_rows";
 
 ### `WorldAddedHeading`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type WorldAddedHeading = "taken" | "left_behind";
@@ -2483,7 +2483,7 @@ type WorldAddedHeading = "taken" | "left_behind";
 
 ### `WorldAddedOnEntity`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type WorldAddedOnEntity = {
@@ -2497,7 +2497,7 @@ type WorldAddedOnEntity = {
 
 ### `WorldAddedRow`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type WorldAddedRow = WorldRowRef & {
@@ -2509,7 +2509,7 @@ type WorldAddedRow = WorldRowRef & {
 
 ### `WorldRowRef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type WorldRowRef = {
@@ -2522,7 +2522,7 @@ type WorldRowRef = {
 
 ### `WorldRowsOnEntity`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 type WorldRowsOnEntity = {
@@ -2536,7 +2536,7 @@ type WorldRowsOnEntity = {
 
 ### `WriteRowsExtra`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 interface WriteRowsExtra {
@@ -2558,7 +2558,7 @@ interface WriteRowsExtra {
 
 ### `annotatePlaceToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const annotatePlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -2576,7 +2576,7 @@ const annotatePlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
 
 ### `assertModifierTargetAdmission`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 Refuse visible cross-owner replacement before either workspace write or apply.
 
@@ -2588,7 +2588,7 @@ function assertModifierTargetAdmission(manifest: Record<string, unknown>, target
 
 ### `attachMapLayerToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const attachMapLayerToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -2621,7 +2621,7 @@ const attachMapLayerToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
 
 ### `authorFacingToolDefinitions`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Execution definitions in canonical AUTHOR presentation-roster order. Live composition
 separately determines the tools currently admitted for the caller.
@@ -3371,7 +3371,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
 
 ### `authorPlaceToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3402,7 +3402,7 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 ### `bindActorToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3424,7 +3424,7 @@ const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
 
 ### `bindEdgeAffordanceToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const bindEdgeAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3442,7 +3442,7 @@ const bindEdgeAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Aut
 
 ### `canonicalSceneJson`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-render.ts)
 
 Serializes scene data with recursively sorted object keys while preserving array order for
 digest calculation.
@@ -3455,7 +3455,7 @@ function canonicalSceneJson(value: unknown): string;
 
 ### `classifyWorldAdded`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 World rows that remain after subtracting memory + definition seeds.
 
@@ -3478,7 +3478,7 @@ function classifyWorldAdded(args: {
 
 ### `collectLivePlaces`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 Publisher HTTP SQL places for the builder's prune reconstruction.
 
@@ -3490,7 +3490,7 @@ function collectLivePlaces(db: SnapshotLike): LivePlace[];
 
 ### `collectWorldRows`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 Collect detached publisher rows plus the entity row and the five seed catalogs
 for `entityId`. Touches only `worldRowSnapshotAccessors`.
@@ -3503,7 +3503,7 @@ function collectWorldRows(db: SnapshotLike, entityId: string): WorldRowsOnEntity
 
 ### `compareExplorationKeys`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Lexicographically compares component arrays using UTF-8 byte order, then component count.
 
@@ -3515,7 +3515,7 @@ function compareExplorationKeys(a: readonly string[], b: readonly string[]): num
 
 ### `connectedAuthorAnswer`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Fields every connected author-tool answer carries (ADR-0150).
 
@@ -3531,7 +3531,7 @@ function connectedAuthorAnswer(input: {
 
 ### `createAuthorFacingBoundTools`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Bind the AUTHOR-facing subset without selecting a delivery adapter.
 
@@ -3553,235 +3553,6 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
     tools: () => ({
         execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
         parameters: import("typebox").TObject<{
-            op: import("typebox").TUnion<[import("typebox").TLiteral<"pause">, import("typebox").TLiteral<"resume">, import("typebox").TLiteral<"step">, import("typebox").TLiteral<"interval">]>;
-            ticks: import("typebox").TOptional<import("typebox").TInteger>;
-            seconds: import("typebox").TOptional<import("typebox").TInteger>;
-        }>;
-        name: string;
-        description: string;
-        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
-        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
-        admission: import("@spellkave/tool-contracts").ToolAdmission;
-        authority?: {
-            kind: "role-binding";
-            readSubject: boolean;
-        } | undefined;
-        label: string;
-        promptSnippet?: string | undefined;
-        promptGuidelines?: readonly string[] | undefined;
-        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
-    } | {
-        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
-        parameters: import("typebox").TObject<{
-            identity: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            identity: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            actor_id: import("typebox").TString;
-            presence_actor_id: import("typebox").TString;
-            world_instance_id: import("typebox").TString;
-            expected_generation: import("typebox").TString;
-            request_id: import("typebox").TString;
-            reason: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            actor_id: import("typebox").TString;
-            world_instance_id: import("typebox").TString;
-            expected_generation: import("typebox").TString;
-            request_id: import("typebox").TString;
-            reason: import("typebox").TString;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            detail: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"full">]>>;
-            action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-            wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">, import("typebox").TLiteral<"exit">, import("typebox").TLiteral<"trace">]>>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TOptional<import("typebox").TString>;
-            handle: import("typebox").TOptional<import("typebox").TString>;
-            target_ref: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            graph: import("typebox").TOptional<import("typebox").TString>;
-            slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
-            compose_parent: import("typebox").TOptional<import("typebox").TBoolean>;
-            z: import("typebox").TOptional<import("typebox").TNumber>;
-            z_tolerance: import("typebox").TOptional<import("typebox").TNumber>;
-            output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
-            output_dir: import("typebox").TOptional<import("typebox").TString>;
-            output_name: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TString>;
-            name_prefix: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TOptional<import("typebox").TString>;
-            handle: import("typebox").TOptional<import("typebox").TString>;
-            target_ref: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TInteger>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-            detail: import("typebox").TOptional<import("typebox").TBoolean>;
-            session_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TString;
-            handle: import("typebox").TString;
-            response_intent: import("typebox").TString;
-            selected_draw_index: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TString>;
-            kind_prefix: import("typebox").TOptional<import("typebox").TString>;
-            inscribed_by: import("typebox").TOptional<import("typebox").TString>;
-            visibility: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TString;
-            handle: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
-            state_prefix: import("typebox").TOptional<import("typebox").TString>;
-            state_tag: import("typebox").TOptional<import("typebox").TString>;
-            provenance_id: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            entity_ref: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TOptional<import("typebox").TString>;
-            handle: import("typebox").TOptional<import("typebox").TString>;
-            edge_id: import("typebox").TOptional<import("typebox").TString>;
-            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
-            control_token: import("typebox").TOptional<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            entity_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            entity_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            observer_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            observer_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            observer_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            entity_id: import("typebox").TString;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            target_ref: import("typebox").TString;
-            action_id: import("typebox").TString;
-            dispatch_text: import("typebox").TOptional<import("typebox").TString>;
-            args_json: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            session_def_id: import("typebox").TString;
-            participants_csv: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            control_tokens: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>>;
-            session_id: import("typebox").TString;
-            outcome: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            session_id: import("typebox").TString;
-            move_template_id: import("typebox").TString;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            target_ref: import("typebox").TString;
-            action_id: import("typebox").TString;
-            args_json: import("typebox").TOptional<import("typebox").TString>;
-            participant_context: import("typebox").TOptional<import("typebox").TString>;
-            control_token: import("typebox").TOptional<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            query_kind: import("typebox").TString;
-            visibility: import("typebox").TString;
-            control_token: import("typebox").TOptional<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            target_ref: import("typebox").TString;
-        }> | import("typebox").TObject<{}>;
-        name: string;
-        description: string;
-        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
-        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
-        admission: import("@spellkave/tool-contracts").ToolAdmission;
-        authority?: {
-            kind: "role-binding";
-            readSubject: boolean;
-        } | undefined;
-        label: string;
-        promptSnippet?: string | undefined;
-        promptGuidelines?: readonly string[] | undefined;
-        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
-    } | {
-        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
-        parameters: import("typebox").TObject<{
-            role: import("typebox").TString;
-            subject: import("typebox").TString;
-            extent_kind: import("typebox").TString;
-            extent: import("typebox").TString;
-            expires_at_tick: import("typebox").TOptional<import("typebox").TString>;
-            description: import("typebox").TOptional<import("typebox").TString>;
-            bundle: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            binding_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            subject: import("typebox").TOptional<import("typebox").TString>;
-            role: import("typebox").TOptional<import("typebox").TString>;
-            extent: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            out: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            binding_id: import("typebox").TString;
-            subject: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            binding_id: import("typebox").TString;
-            subject: import("typebox").TString;
-            expected_digest: import("typebox").TString;
-            expected_merged_role_digest: import("typebox").TString;
-            expected_incarnation: import("typebox").TString;
-            expected_revision: import("typebox").TString;
-            request_id: import("typebox").TString;
-            reason: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            package: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
-            values: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
-            setup_name: import("typebox").TString;
-            dependencies: import("typebox").TArray<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
-            expected_world_instance_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
             query: import("typebox").TOptional<import("typebox").TString>;
             doc: import("typebox").TOptional<import("typebox").TString>;
             section: import("typebox").TOptional<import("typebox").TString>;
@@ -4421,9 +4192,46 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
         }> | import("typebox").TObject<{
             entity_key: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            role: import("typebox").TString;
+            subject: import("typebox").TString;
+            extent_kind: import("typebox").TString;
+            extent: import("typebox").TString;
+            expires_at_tick: import("typebox").TOptional<import("typebox").TString>;
+            description: import("typebox").TOptional<import("typebox").TString>;
+            bundle: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            binding_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            subject: import("typebox").TOptional<import("typebox").TString>;
+            role: import("typebox").TOptional<import("typebox").TString>;
+            extent: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            out: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            binding_id: import("typebox").TString;
+            subject: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            binding_id: import("typebox").TString;
+            subject: import("typebox").TString;
+            expected_digest: import("typebox").TString;
+            expected_merged_role_digest: import("typebox").TString;
+            expected_incarnation: import("typebox").TString;
+            expected_revision: import("typebox").TString;
+            request_id: import("typebox").TString;
+            reason: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            package: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
+            values: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
+            setup_name: import("typebox").TString;
+            dependencies: import("typebox").TArray<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
+            expected_world_instance_id: import("typebox").TString;
         }>;
         name: string;
         description: string;
+        label: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
         admission: import("@spellkave/tool-contracts").ToolAdmission;
@@ -4431,7 +4239,199 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             kind: "role-binding";
             readSubject: boolean;
         } | undefined;
+        promptSnippet?: string | undefined;
+        promptGuidelines?: readonly string[] | undefined;
+        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
+    } | {
+        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
+        parameters: import("typebox").TObject<{
+            op: import("typebox").TUnion<[import("typebox").TLiteral<"pause">, import("typebox").TLiteral<"resume">, import("typebox").TLiteral<"step">, import("typebox").TLiteral<"interval">]>;
+            ticks: import("typebox").TOptional<import("typebox").TInteger>;
+            seconds: import("typebox").TOptional<import("typebox").TInteger>;
+        }>;
+        name: string;
+        description: string;
         label: string;
+        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
+        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
+        admission: import("@spellkave/tool-contracts").ToolAdmission;
+        authority?: {
+            kind: "role-binding";
+            readSubject: boolean;
+        } | undefined;
+        promptSnippet?: string | undefined;
+        promptGuidelines?: readonly string[] | undefined;
+        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
+    } | {
+        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
+        parameters: import("typebox").TObject<{
+            identity: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            identity: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            actor_id: import("typebox").TString;
+            presence_actor_id: import("typebox").TString;
+            world_instance_id: import("typebox").TString;
+            expected_generation: import("typebox").TString;
+            request_id: import("typebox").TString;
+            reason: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            actor_id: import("typebox").TString;
+            world_instance_id: import("typebox").TString;
+            expected_generation: import("typebox").TString;
+            request_id: import("typebox").TString;
+            reason: import("typebox").TString;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            detail: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"full">]>>;
+            action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+            wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">, import("typebox").TLiteral<"exit">, import("typebox").TLiteral<"trace">]>>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TOptional<import("typebox").TString>;
+            handle: import("typebox").TOptional<import("typebox").TString>;
+            target_ref: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            graph: import("typebox").TOptional<import("typebox").TString>;
+            slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
+            compose_parent: import("typebox").TOptional<import("typebox").TBoolean>;
+            z: import("typebox").TOptional<import("typebox").TNumber>;
+            z_tolerance: import("typebox").TOptional<import("typebox").TNumber>;
+            output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
+            output_dir: import("typebox").TOptional<import("typebox").TString>;
+            output_name: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TString>;
+            name_prefix: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TOptional<import("typebox").TString>;
+            handle: import("typebox").TOptional<import("typebox").TString>;
+            target_ref: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TInteger>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+            detail: import("typebox").TOptional<import("typebox").TBoolean>;
+            session_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TString;
+            handle: import("typebox").TString;
+            response_intent: import("typebox").TString;
+            selected_draw_index: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TString>;
+            kind_prefix: import("typebox").TOptional<import("typebox").TString>;
+            inscribed_by: import("typebox").TOptional<import("typebox").TString>;
+            visibility: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TString;
+            handle: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
+            state_prefix: import("typebox").TOptional<import("typebox").TString>;
+            state_tag: import("typebox").TOptional<import("typebox").TString>;
+            provenance_id: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            entity_ref: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TOptional<import("typebox").TString>;
+            handle: import("typebox").TOptional<import("typebox").TString>;
+            edge_id: import("typebox").TOptional<import("typebox").TString>;
+            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
+            control_token: import("typebox").TOptional<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            entity_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            entity_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            observer_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            observer_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            observer_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            entity_id: import("typebox").TString;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            target_ref: import("typebox").TString;
+            action_id: import("typebox").TString;
+            dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+            args_json: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            session_def_id: import("typebox").TString;
+            participants_csv: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            control_tokens: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>>;
+            session_id: import("typebox").TString;
+            outcome: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            session_id: import("typebox").TString;
+            move_template_id: import("typebox").TString;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            target_ref: import("typebox").TString;
+            action_id: import("typebox").TString;
+            args_json: import("typebox").TOptional<import("typebox").TString>;
+            participant_context: import("typebox").TOptional<import("typebox").TString>;
+            control_token: import("typebox").TOptional<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            query_kind: import("typebox").TString;
+            visibility: import("typebox").TString;
+            control_token: import("typebox").TOptional<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            target_ref: import("typebox").TString;
+        }> | import("typebox").TObject<{}>;
+        name: string;
+        description: string;
+        label: string;
+        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
+        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
+        admission: import("@spellkave/tool-contracts").ToolAdmission;
+        authority?: {
+            kind: "role-binding";
+            readSubject: boolean;
+        } | undefined;
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
         executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
@@ -4444,7 +4444,7 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
 
 ### `createDocsTool`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 `spellkave_docs` tool: dual-shape doc orientation. No `query` => the bounded
 doc index; `query` => ranked summary+excerpt hits; `doc` => section/outline/full.
@@ -4463,7 +4463,7 @@ function createDocsTool(root?: string): BoundTool<typeof DOCS_PARAMS, AuthorTool
 
 `session` is a value or a thunk (a host whose connection comes and goes
 wires a thunk); `rootPathFor` is the host's root-path rule
-(`applysetRootPath` in `@spellkave/tool-authoring/node/authoring`).
+(`applysetRootPath` in `@spellkave/author-tools/node/authoring`).
 
 ```ts
 function createLiveApplysetPort(deps: {
@@ -4491,7 +4491,7 @@ function createLiveApplysetPort(deps: {
 Creates a live author target from session-owned snapshot and execution ports.
 
 ```ts
-function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps): import("@spellkave/tool-authoring").AuthorTarget;
+function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps): import("@spellkave/author-tools").AuthorTarget;
 ```
 
 <a id="export-createlivecaniport"></a>
@@ -4638,7 +4638,7 @@ function createLiveScopedSnapshotPort(deps: {
 
 ### `defineActionToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4670,7 +4670,7 @@ const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
 
 ### `defineActionVerbToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4716,7 +4716,7 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 
 ### `defineAffordanceToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4736,7 +4736,7 @@ const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 
 ### `defineBehaviorToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4833,7 +4833,7 @@ const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
 
 ### `defineBundleToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineBundleToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4852,7 +4852,7 @@ const defineBundleToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
 
 ### `defineCapabilityToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineCapabilityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4870,7 +4870,7 @@ const defineCapabilityToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 
 ### `defineConditionToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4921,7 +4921,7 @@ const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<Author
 
 ### `defineConsequenceToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineConsequenceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4937,7 +4937,7 @@ const defineConsequenceToolDef: import("./tool-registry.ts").ToolDefinition<Auth
 
 ### `defineEntityTypeToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -4984,7 +4984,7 @@ const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<Autho
 
 ### `defineModifierTargetToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineModifierTargetToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5000,7 +5000,7 @@ const defineModifierTargetToolDef: import("./tool-registry.ts").ToolDefinition<A
 
 ### `defineNicheToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5024,7 +5024,7 @@ const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 ### `defineResourceToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineResourceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5045,7 +5045,7 @@ const defineResourceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
 
 ### `defineRollTableToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineRollTableToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5067,7 +5067,7 @@ const defineRollTableToolDef: import("./tool-registry.ts").ToolDefinition<Author
 
 ### `defineSessionToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5099,7 +5099,7 @@ const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
 
 ### `defineTraceKindToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5119,7 +5119,7 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
 
 ### `discoverDocs`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Discover the Author's packaged reference set as stable corpus ids, sorted for
 determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
@@ -5133,7 +5133,7 @@ function discoverDocs(_root?: string): string[];
 
 ### `docIndex`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 The bounded index of the packaged corpus — topic + id + title for every
 authoring doc. Topics run from general orientation to specific examples;
@@ -5147,7 +5147,7 @@ function docIndex(_root?: string): DocIndexEntry[];
 
 ### `equipItemToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const equipItemToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5162,7 +5162,7 @@ const equipItemToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
 
 ### `equipmentSlotsFromEntries`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 Wearer+slot from applyset memory `actor_equipment_slots` keys.
 
@@ -5177,7 +5177,7 @@ function equipmentSlotsFromEntries(entries: readonly MemoryEntry[], bundleId?: s
 
 ### `evalToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const evalToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5192,7 +5192,7 @@ const evalToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext
 
 ### `excerptDocBody`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 First ~n chars of prose on a paragraph boundary when possible.
 
@@ -5204,7 +5204,7 @@ function excerptDocBody(body: string, maxChars?: number): string;
 
 ### `explorationDigest`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Stable digest also used by file providers; all inputs are plain declared data.
 
@@ -5216,7 +5216,7 @@ function explorationDigest(value: unknown): Promise<string>;
 
 ### `explorationIdentityKey`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Serializes collection, kind, bundle and id in a fixed order for identity comparison; an
 absent bundle uses an empty string.
@@ -5229,7 +5229,7 @@ function explorationIdentityKey(ref: ExplorationIdentity): string;
 
 ### `explorationSourceId`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 The compact source identity token a response states once and a request echoes as
 `source_id`: it covers the source kind, root, world instance and connection epoch, so a
@@ -5243,7 +5243,7 @@ function explorationSourceId(source: ExplorationSource): Promise<string>;
 
 ### `explore`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration.ts)
 
 Runs bounded discovery over one host-admitted snapshot, checking source-bound
 references/cursors and returning explicit scope, coverage, truncation or availability
@@ -5257,7 +5257,7 @@ function explore(port: ExplorationPort | undefined, request: ExploreRequest): Pr
 
 ### `exportGrants`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Exports visible unbundled bindings and digest receipts. When an output path is supplied,
 persistence uses the host’s optional artifact writer.
@@ -5270,7 +5270,7 @@ function exportGrants(context: AuthorToolContext, out?: string): Promise<GrantAr
 
 ### `exportGrantsToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 ```ts
 const exportGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5285,7 +5285,7 @@ const exportGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolCo
 
 ### `fetchDoc`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 ```ts
 function fetchDoc(id: string, opts?: {
@@ -5305,7 +5305,7 @@ function fetchDoc(id: string, opts?: {
 
 ### `grantRole`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Composes a workspace/local role binding or applies a caller-owned live grant batch.
 Whole-world expansion requires complete inventory and bind authority for every expansion
@@ -5341,7 +5341,7 @@ function grantRole(context: AuthorToolContext, input: GrantInput): Promise<{
 
 ### `grantRoleToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 ```ts
 const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5381,7 +5381,7 @@ const grantRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolConte
 
 ### `grantSnapshot`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Requires a supporting grant port and an identified caller/world instance, then returns its
 supported protocol snapshot.
@@ -5394,7 +5394,7 @@ function grantSnapshot(context: AuthorToolContext): Promise<GrantSnapshot>;
 
 ### `handOverRole`
 
-[Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/hand-over-tools.ts)
 
 Applies a guarded subject replacement or reconciles the identical request from its private
 receipt. A missing committed receipt remains an error to reconcile with the same request
@@ -5412,7 +5412,7 @@ function handOverRole(context: AuthorToolContext, input: HandOverInput): Promise
 
 ### `handOverRoleToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/hand-over-tools.ts)
 
 ```ts
 const handOverRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5435,7 +5435,7 @@ const handOverRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolCo
 
 ### `linkPlacesToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const linkPlacesToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5457,7 +5457,7 @@ const linkPlacesToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
 
 ### `listGrantsToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 ```ts
 const listGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5475,7 +5475,7 @@ const listGrantsToolDef: import("./tool-registry").ToolDefinition<AuthorToolCont
 
 ### `loadAuthoringDocs`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Load the packaged doc set as one concatenated reference string. Kept for
 compatibility with older author prompts that expect framed bodies.
@@ -5488,7 +5488,7 @@ function loadAuthoringDocs(_root?: string): string;
 
 ### `mapGraphToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const mapGraphToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5521,7 +5521,7 @@ function mapProcedureResult(raw: unknown): CanIProbeAnswer;
 
 ### `memoryViewFromEntries`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 Applyset-memory entries that name `entityKey`, for D-8's expected set.
 
@@ -5533,7 +5533,7 @@ function memoryViewFromEntries(entries: readonly MemoryEntry[], entityKey: strin
 
 ### `offeredGrantTools`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Connected discovery uses caller-filtered server verdicts, never a preset.
 
@@ -5545,7 +5545,7 @@ function offeredGrantTools(context: AuthorToolContext): Promise<string[]>;
 
 ### `parseToolReferenceCatalog`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Parse the generated tool-reference body into one row per top-level tool
 (`## \`name\``), with label + one-line summary — the index humans and agents
@@ -5563,7 +5563,7 @@ function parseToolReferenceCatalog(body: string): Array<{
 
 ### `placeActorToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const placeActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5604,7 +5604,7 @@ const placeActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
 
 ### `placeEntityToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const placeEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5645,7 +5645,7 @@ const placeEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 ### `prepareHandOver`
 
-[Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/hand-over-tools.ts)
 
 Reads a current caller-authorized binding preview and canonicalizes the proposed holder,
 refusing an unchanged holder.
@@ -5671,7 +5671,7 @@ function prepareHandOver(context: AuthorToolContext, bindingId: string, subject:
 
 ### `prepareHandOverToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/hand-over-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/hand-over-tools.ts)
 
 ```ts
 const prepareHandOverToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5697,7 +5697,7 @@ const prepareHandOverToolDef: import("./tool-registry").ToolDefinition<AuthorToo
 
 ### `previewRestore`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Checks artifact digests and expiry evidence, optionally rebases remaining duration across
 world instances, and prepares destination-pinned rows without applying them.
@@ -5710,7 +5710,7 @@ function previewRestore(context: AuthorToolContext, artifact: GrantArtifact, reb
 
 ### `previewScene`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 Renders an offline scene plan and, when a scene port exists, checks it against the selected
 caller’s current blueprint source.
@@ -5728,7 +5728,7 @@ function previewScene(context: AuthorToolContext, input: {
 
 ### `projectExplorationManifest`
 
-[Source](../../../packages/spellkave-tool-authoring/src/exploration-manifest.ts)
+[Source](../../../packages/spellkave-author-tools/src/exploration-manifest.ts)
 
 ```ts
 function projectExplorationManifest(manifest: Record<string, unknown>, identity: Omit<ExplorationSource, "source_epoch" | "coverage" | "projection_version">, options?: {
@@ -5746,7 +5746,7 @@ function projectExplorationManifest(manifest: Record<string, unknown>, identity:
 
 ### `queryDocs`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Deterministic retrieval over the packaged authoring corpus. No LLM, no
 embeddings — offline-testable. Hits are summary + short excerpt only
@@ -5760,7 +5760,7 @@ function queryDocs(query: string, opts?: DocQueryOptions): DocQueryHit[];
 
 ### `queryToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const queryToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5826,7 +5826,7 @@ row with no `tag` field, an unrecognized prefix, an empty/omitted
 
 `refTagFamilies` is never seeded by this package (`./ref-tags.ts`'s
 header) — defaults to empty, so a caller that doesn't opt in (today,
-`@spellkave/tool-authoring`'s `spellkave_query` composite-key detail
+`@spellkave/author-tools`'s `spellkave_query` composite-key detail
 path, pending a manifest-level tag-vocabulary declaration surface
 proposed via OpenSpec) gets no ref-tag resolution, not a crash.
 
@@ -5838,7 +5838,7 @@ function refTagOutboundRefs(manifest: Record<string, unknown>, row: Record<strin
 
 ### `renderDocIndex`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Render `docIndex` as a compact `- path — title` list for a prompt.
 
@@ -5860,7 +5860,7 @@ function renderManifestInclude(rendered: string, options?: RenderManifestInclude
 
 ### `renderManifestIncludeRoot`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Render a standalone loader root that owns no rows and includes only the
 named generated fragments. This keeps deployment deltas on the typed wasm
@@ -5874,7 +5874,7 @@ function renderManifestIncludeRoot(includePaths: readonly string[]): string;
 
 ### `renderScene`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-render.ts)
 
 Validates a data package and resolved dependency payloads, then builds digested
 graph/population plans and their offline validation closure without applying world
@@ -5894,7 +5894,7 @@ function renderScene(input: {
 
 ### `renderSceneToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 ```ts
 const renderSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -5912,7 +5912,7 @@ const renderSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolCon
 
 ### `repoRoot`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Resolve the repo root from this module's location (package is 3 dirs deep).
 
@@ -5924,7 +5924,7 @@ function repoRoot(_filesystem: FilesystemPort): string;
 
 ### `resolveAuthorTarget`
 
-[Source](../../../packages/spellkave-tool-authoring/src/author-target.ts)
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
 
 Resolves a direct target or getter, returning undefined when no target is configured or the
 getter throws.
@@ -5937,7 +5937,7 @@ function resolveAuthorTarget(target: AuthorTargetRef | undefined): AuthorTarget 
 
 ### `resolveAuthoredEntityId`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 Numeric id for a retracted entity from the cached authored-key map.
 
@@ -5949,7 +5949,7 @@ function resolveAuthoredEntityId(db: SnapshotLike, bundleId: string, entityKey: 
 
 ### `resolveDocsResult`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Resolve the merged tool's shape: `doc` => one doc, else `query` => hits, else index.
 
@@ -5973,7 +5973,7 @@ function resolveRefTagValue(manifest: Record<string, unknown>, targetKind: strin
 
 ### `restoreGrants`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Checks that the artifact, row plan and caller destination still match the preview, then
 applies the prepared grant rows through the caller port.
@@ -5991,7 +5991,7 @@ function restoreGrants(context: AuthorToolContext, prepared: RestorePreview): Pr
 
 ### `revokeRole`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 Applies removal of a visible binding and confirms absence only after rereading the same
 destination with adequate current inventory/read authority.
@@ -6010,7 +6010,7 @@ function revokeRole(context: AuthorToolContext, id: string): Promise<{
 
 ### `revokeRoleToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/grant-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/grant-tools.ts)
 
 ```ts
 const revokeRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -6064,7 +6064,7 @@ function routeDamageMagnitude(amountExpr: string, damageType: string, opts?: Rou
 
 ### `sceneDigest`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-render.ts)
 
 Computes a SHA-256 hex digest of the canonical scene-data serialization.
 
@@ -6076,7 +6076,7 @@ function sceneDigest(value: unknown): Promise<string>;
 
 ### `sceneTextDigest`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-render.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-render.ts)
 
 Computes a SHA-256 hex digest of UTF-8 text without scene-data canonicalization.
 
@@ -6088,7 +6088,7 @@ function sceneTextDigest(value: string): Promise<string>;
 
 ### `seedsFromCollected`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 function seedsFromCollected(collected: WorldRowsOnEntity): DefinitionSeeds;
@@ -6098,7 +6098,7 @@ function seedsFromCollected(collected: WorldRowsOnEntity): DefinitionSeeds;
 
 ### `setMetadataToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const setMetadataToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -6142,7 +6142,7 @@ const setMetadataToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 
 ### `setMovementDefaultToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const setMovementDefaultToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -6158,7 +6158,7 @@ const setMovementDefaultToolDef: import("./tool-registry.ts").ToolDefinition<Aut
 
 ### `snapshotAccessorName`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 SnapshotDb accessors are camelCase; subscribe names are snake_case.
 
@@ -6170,7 +6170,7 @@ function snapshotAccessorName(table: string): string;
 
 ### `snapshotFromTables`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 ```ts
 function snapshotFromTables(tables: Record<string, Record<string, unknown>[]>): SnapshotLike;
@@ -6190,7 +6190,7 @@ function splitIncludedManifestMetadata(fragmentToml: string): import("./included
 
 ### `stageScene`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 Rebuilds and checks a reviewed plan, rechecks caller/world before each phase and the
 blueprint digest before the graph phase, and reports uncertain dispatch outcomes without
@@ -6207,7 +6207,7 @@ function stageScene(context: AuthorToolContext, input: {
 
 ### `stageSceneToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/scene-tools.ts)
+[Source](../../../packages/spellkave-author-tools/src/scene-tools.ts)
 
 ```ts
 const stageSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -6220,7 +6220,7 @@ const stageSceneToolDef: import("./tool-registry").ToolDefinition<AuthorToolCont
 
 ### `stowItemToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const stowItemToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -6249,7 +6249,7 @@ function stripManifestHeaders(rendered: string): string;
 
 ### `tagEntityToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const tagEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -6284,7 +6284,7 @@ function validateManifestToml(toml: string, containmentContextJson?: string): Di
 
 ### `withoutRedundantScaffoldBundles`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): string;
@@ -6294,7 +6294,7 @@ function withoutRedundantScaffoldBundles(toml: string, target: AuthorTarget): st
 
 ### `worldRowSnapshotAccessors`
 
-[Source](../../../packages/spellkave-tool-authoring/src/applyset-world-rows.ts)
+[Source](../../../packages/spellkave-author-tools/src/applyset-world-rows.ts)
 
 Tables `collectWorldRows` must touch: detached publisher HTTP SQL rows +
 definition seeds + entity + the authored-key map + public `actor` (body → identity).
@@ -6308,7 +6308,7 @@ function worldRowSnapshotAccessors(publisherTables: readonly string[]): string[]
 
 ### `writeRowsToolDef`
 
-[Source](../../../packages/spellkave-tool-authoring/src/authoring-verbs.ts)
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
 
 ```ts
 const writeRowsToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext, import("typebox").TObject<{

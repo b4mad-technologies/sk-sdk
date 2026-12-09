@@ -1,9 +1,9 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "A fixed empty manifest pins the scene driver’s output after composing authoring calls."}
-import type { AuthorToolContext } from "@spellkave/tool-authoring";
+import type { AuthorToolContext } from "@spellkave/author-tools";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { execute } = vi.hoisted(() => ({ execute: vi.fn() }));
-vi.mock("@spellkave/tool-authoring", () => ({
+vi.mock("@spellkave/author-tools", () => ({
 	createAuthorFacingBoundTools: (context: AuthorToolContext) => [
 		{ name: "spellkave_write_rows", execute: (...args: unknown[]) => execute(context, ...args) },
 	],

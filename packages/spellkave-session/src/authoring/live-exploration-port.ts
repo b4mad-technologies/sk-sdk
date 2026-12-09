@@ -14,7 +14,7 @@ import {
 	type ExplorationSnapshot,
 	explorationDigest,
 	projectExplorationManifest,
-} from "@spellkave/tool-authoring";
+} from "@spellkave/author-tools";
 import { type ExplorationSource } from "@spellkave/tool-contracts";
 import { AUTHORED_ENTITIES_ONLY } from "@spellkave/world-model/instance-read";
 import { createInstanceProjector, type OwnerSnapshot } from "@spellkave/world-manifest";

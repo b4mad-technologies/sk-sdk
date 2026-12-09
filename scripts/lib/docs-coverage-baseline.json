@@ -1,5 +1,6 @@
 {
   "@spellkave/agent-observability": 0,
+  "@spellkave/author-tools": 77,
   "@spellkave/behaviour": 0,
   "@spellkave/cli-plugin": 0,
   "@spellkave/live-test-kit": 81,

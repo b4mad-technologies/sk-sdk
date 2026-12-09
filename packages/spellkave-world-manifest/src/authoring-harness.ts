@@ -5,7 +5,7 @@
 // same file-based workspace, manifest merge/render/compare helpers, and
 // drift-check plumbing without re-deriving them.
 //
-// Deliberately has NO dependency on `@spellkave/tool-authoring` — the
+// Deliberately has NO dependency on `@spellkave/author-tools` — the
 // AUTHOR-facing verb tools (and their `AuthorWorkspace`/`AuthorToolContext`
 // types) live there; this module only needs the STRUCTURAL shape of a
 // workspace (`readToml`/`writeToml`), so it declares its own minimal
@@ -20,7 +20,7 @@ import { splitIncludedManifestMetadata } from "./included-manifest-metadata";
 import { inspectManifest } from "./inspect";
 import { renderSchemaManifest } from "./manifest";
 
-/** Structural match for `@spellkave/tool-authoring`'s `AuthorWorkspace` —
+/** Structural match for `@spellkave/author-tools`'s `AuthorWorkspace` —
  * kept in sync by convention, not by import (see file header). */
 export interface HarnessWorkspace {
 	readToml(): string | null;

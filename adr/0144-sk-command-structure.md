@@ -181,7 +181,7 @@ the function directly (D-9).
 ### D-9: `sk` verbs are thin over the same author methods generators call
 
 Every authoring verb `sk` exposes is a projection of one author-facing tool
-from `@spellkave/tool-authoring` (`authorFacingToolDefinitions`). The CLI
+from `@spellkave/author-tools` (`authorFacingToolDefinitions`). The CLI
 adds parsing, connection and output, never manifest semantics. A generator
 therefore has two equivalent forms: a list of `sk` calls, or the same calls
 made in-process through the library (the shape `driveManifestScene(calls:
@@ -234,7 +234,7 @@ generator-owned, and new generators may be written as verb-call lists.
 - **G-1: Two copies of the scene driver.** `driveManifestScene` exists in
   both `packages/spellkave-srd-cc/src/chapters/verb-runner.ts` and
   `packages/spellkave-adventure-runtime/src/dm/lib/scene-driver.ts`. The
-  single copy moves to `@spellkave/tool-authoring`, next to
+  single copy moves to `@spellkave/author-tools`, next to
   `createAuthorFacingBoundTools`, which srd-cc, adventure-runtime and `sk`
   already depend on. srd-cc keeps `overlayGeneratedToml` as its own step
   after the call. Tracked as `sk-jay0.7.174.1`.
@@ -340,7 +340,7 @@ comparison in the Rust core over wasm) and of D-9 stands.
 
 G-1 is closed (`sk-jay0.7.174.1`). The single `driveManifestScene` lives in
 `packages/spellkave-tool-node/src/authoring/scene-driver.ts`, not in
-`@spellkave/tool-authoring` as G-1 planned: the driver binds the Node
+`@spellkave/author-tools` as G-1 planned: the driver binds the Node
 capability (`nodeToolCapability`), and `tool-node` already depends on
 `tool-authoring`, so the planned home would have created a package cycle.
 srd-cc and adventure-runtime already depend on `tool-node`, so no new
@@ -422,5 +422,5 @@ stand intact.
 ## Postscript — 2026-12-01 — SDK package layout
 
 The Node adapters referred to as `@spellkave/tool-node` above are now
-exported by `@spellkave/tool-authoring/node` and
-`@spellkave/tool-authoring/node/authoring`. See [ADR-0125](0125-tool-package-graph-migration-contract.md#decision).
+exported by `@spellkave/author-tools/node` and
+`@spellkave/author-tools/node/authoring`. See [ADR-0125](0125-tool-package-graph-migration-contract.md#decision).
