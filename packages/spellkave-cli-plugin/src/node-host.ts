@@ -6,6 +6,11 @@ import path from "node:path";
 
 import type { HostDeps } from "./index.ts";
 
+/**
+ * Supplies Node filesystem, process and clock ports with an explicit environment and command
+ * working directory. File reads return null when unreadable; spawn errors become captured
+ * status results.
+ */
 export function createNodeHost(
 	env: Readonly<Record<string, string | undefined>> = process.env,
 	cwd: string = process.cwd(),

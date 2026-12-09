@@ -10,12 +10,18 @@ import { basename, dirname, join } from "node:path";
 
 import { buildSync } from "esbuild";
 
+/**
+ * Repository commit and watched-path dirty flag captured at behaviour-run setup.
+ */
 export interface RunRecord {
 	readonly commit: string;
 	readonly dirty: boolean;
 }
 
 /**
+ * Clears and recreates the result directory and records the repository commit
+ * and watched-path dirty flag.
+ *
  * @param results the package's results directory (cleared)
  * @param repo the repository root
  * @param watched repository paths whose local changes make the run "dirty"

@@ -32,6 +32,10 @@ import type { WorldBaseline, WorldSource } from "./world.ts";
 
 export type { WorldBaseline, WorldSource } from "./world.ts";
 
+/**
+ * Pool front door, lease/readiness deadlines, holder label, transport and optional
+ * wiped-module upload source.
+ */
 export interface PooledWorldSourceOptions {
 	/** Pool front door; defaults to `SPELLKAVE_STDB_POOL_URL`. */
 	poolUrl?: string;
@@ -48,11 +52,17 @@ export interface PooledWorldSourceOptions {
 	fetch?: typeof fetch;
 }
 
+/**
+ * Resettable leased test world with explicit release and caller-identity minting operations.
+ */
 export interface PooledWorldSource extends WorldSource {
 	release(): Promise<void>;
 	mintCaller(): Promise<{ identity: string; token: string }>;
 }
 
+/**
+ * Pool lease metadata with routing credential, baseline, generation and expiry.
+ */
 export interface Lease {
 	leaseId: string;
 	url: string;
@@ -64,6 +74,10 @@ export interface Lease {
 	expiresAt: string;
 }
 
+/**
+ * Reports that no database with the requested baseline became available within the lease wait,
+ * retaining the last pool message.
+ */
 export class PoolExhaustedError extends Error {
 	readonly baseline: WorldBaseline;
 	readonly waitedMs: number;
@@ -77,6 +91,10 @@ export class PoolExhaustedError extends Error {
 	}
 }
 
+/**
+ * Reports that a leased database did not pass SQL readiness within the deadline, retaining its
+ * last status.
+ */
 export class PoolNotReadyError extends Error {
 	readonly db: string;
 	readonly lastStatus: number | string;
@@ -95,6 +113,10 @@ const READY_SQL = "SELECT * FROM world_time";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Creates the pool adapter. Await reset before reading routing fields; reset releases the
+ * previous lease and acquires a ready replacement.
+ */
 export function createPooledWorldSource(options: PooledWorldSourceOptions = {}): PooledWorldSource {
 	const configuredUrl = options.poolUrl ?? process.env.SPELLKAVE_STDB_POOL_URL;
 	if (!configuredUrl?.trim()) {

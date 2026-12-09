@@ -20,6 +20,9 @@ import { join } from "node:path";
 import type { DocsConfig } from "./config.ts";
 import { featureOutlines, headerComment, type UnitTest, unitTests } from "./sources.ts";
 
+/**
+ * Explanations of the declared reasons for retaining unit tests alongside behaviour scenarios.
+ */
 export const K_RULES: Record<string, string> = {
 	K1: "one of several cases over a pure function",
 	K2: "a branch the public surface cannot provoke without an injected host, process, fault or TTY",
@@ -29,6 +32,10 @@ export const K_RULES: Record<string, string> = {
 };
 
 // GitHub's heading anchors: lowercase, drop punctuation except - and _, spaces to -.
+/**
+ * Builds the ASCII heading-anchor spelling used by behaviour documents, lowercasing and
+ * dropping unsupported punctuation.
+ */
 export const anchor = (text: string) =>
 	text
 		.toLowerCase()
@@ -140,6 +147,10 @@ function running(pkg: string): string[] {
 	];
 }
 
+/**
+ * Renders a package README from its command configuration, source comments, feature outlines
+ * and unit-test inventory without writing it.
+ */
 export function renderReadme(pkg: string, config: DocsConfig): string {
 	const json = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
 	const lines = [

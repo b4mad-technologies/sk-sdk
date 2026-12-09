@@ -199,6 +199,10 @@ function homeShortened(path: string, home: string): string {
 	return path.startsWith(`${home}/`) ? `~${path.slice(home.length)}` : path;
 }
 
+/**
+ * Writes configured guide/evidence Markdown from existing results, feature text and declared
+ * source metadata, returning the generated line counts.
+ */
 export function generateGuide(
 	pkg: string,
 	config: DocsConfig,

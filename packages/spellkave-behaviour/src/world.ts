@@ -10,6 +10,10 @@
  */
 export type WorldBaseline = "wiped" | "seeded";
 
+/**
+ * Test-world target, credential and explicit baseline reset port. Consumers reread target
+ * fields after each reset.
+ */
 export interface WorldSource {
 	readonly url: string;
 	readonly db: string;
