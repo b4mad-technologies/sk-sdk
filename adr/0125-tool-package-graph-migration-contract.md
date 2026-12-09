@@ -75,15 +75,15 @@ The browser and Node exports of a package have different reachability.
 ```text
 @spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-events
 @spellkave/sdk                           -> @spellkave/world-events
-@spellkave/world-author                  -> @spellkave/tool-contracts
-@spellkave/world-map                     -> @spellkave/sdk
+@spellkave/world-author                  -> @spellkave/world-events
+@spellkave/world-map                     -> @spellkave/world-events
 @spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-author, @spellkave/world-map/svg
 @spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-author, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-map/svg, @spellkave/world-events
-@spellkave/session                       -> @spellkave/play-tools, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/agent-observability
+@spellkave/session                       -> @spellkave/play-tools, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-events, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
 @spellkave/player-mcp/identity           -> @spellkave/sdk
-@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-map
 ```
 

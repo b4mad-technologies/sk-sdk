@@ -86,7 +86,6 @@ export const test = [
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
-  "@spellkave/session -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/world-map",
   "@spellkave/test-lab -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/sdk",
