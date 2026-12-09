@@ -30,7 +30,7 @@ import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
 import { createCallerSessionTools } from "../authoring/caller-tools";
 import type { SessionBinding } from "../binding.ts";
 import type { ToolResult } from "../player-tools/tool-registry.ts";
-import { refusalResult } from "../player/refusal-result";
+import { refusalResult } from "@spellkave/play-tools";
 import { type OpenSessionDeps, openSession } from "../session.ts";
 import {
 	createSessionCausalTelemetry,

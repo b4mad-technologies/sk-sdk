@@ -1,4 +1,4 @@
-# `@spellkave/session/player`
+# `@spellkave/play-tools`
 
 Browser-safe canonical execution for the PLAYER tool roster and the DM extension.
 The package owns tool bodies and projections. Hosts open authenticated bindings
@@ -21,7 +21,7 @@ scene suppression and session-termination handling. For a single bare tool,
 use the generic binder instead of the removed per-tool factories:
 
 ```ts
-import { bindPlayerTool, type SpellkaveToolContext } from "@spellkave/session/player";
+import { bindPlayerTool, type SpellkaveToolContext } from "@spellkave/play-tools";
 
 export function bindScene(context: SpellkaveToolContext) {
   return bindPlayerTool("spellkave_scene", context);

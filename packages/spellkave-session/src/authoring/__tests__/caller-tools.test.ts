@@ -15,7 +15,7 @@ vi.mock("@spellkave/tool-authoring", async (original) => ({
 	...await original<typeof import("@spellkave/tool-authoring")>(),
 	createAuthorFacingBoundTools: vi.fn(() => []),
 }));
-vi.mock("@spellkave/session/player", () => ({
+vi.mock("@spellkave/play-tools", () => ({
 	createPaceTimeTools: () => [],
 	createSpellkaveTools: () => [],
 }));

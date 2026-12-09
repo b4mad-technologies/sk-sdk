@@ -27,10 +27,6 @@
 			"types": "./src/authoring/index.ts",
 			"default": "./src/authoring/index.ts"
 		},
-		"./player": {
-			"types": "./src/player/index.ts",
-			"default": "./src/player/index.ts"
-		},
 		"./public-docs": {
 			"types": "./src/public-docs.ts",
 			"default": "./src/public-docs.ts"
@@ -46,11 +42,12 @@
 		"dev": "tsc --watch",
 		"test": "vitest run",
 		"test:live": "vitest run --config vitest.live.config.ts",
-		"test:browser-gate": "node scripts/check-browser-resolution.mjs && node scripts/check-player-browser-resolution.mjs",
+		"test:browser-gate": "node scripts/check-browser-resolution.mjs",
 		"typecheck": "tsc -p tsconfig.typecheck.json"
 	},
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
+		"@spellkave/play-tools": "workspace:*",
 		"@spellkave/sdk": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",

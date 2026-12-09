@@ -13,6 +13,11 @@
  * No generated outputs, node_modules, or CLI runtime bundles are scanned.
  */
 export const production = [
+  "@spellkave/play-tools -> @spellkave/sdk",
+  "@spellkave/play-tools -> @spellkave/tool-contracts",
+  "@spellkave/play-tools -> @spellkave/world-events",
+  "@spellkave/play-tools -> @spellkave/world-map",
+
   "@spellkave/cli -> @spellkave/cli-plugin",
   "@spellkave/cli -> @spellkave/sdk", // Profile/credential/path imports only; schema:check enforces the symbol allow-list.
   "@spellkave/cli -> @spellkave/session",
@@ -29,6 +34,7 @@ export const production = [
   "@spellkave/sdk -> @spellkave/bindings",
   "@spellkave/sdk -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/agent-observability",
+  "@spellkave/session -> @spellkave/play-tools",
   "@spellkave/session -> @spellkave/sdk",
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
@@ -47,6 +53,11 @@ export const production = [
 ];
 
 export const test = [
+  "@spellkave/play-tools -> @spellkave/sdk",
+  "@spellkave/play-tools -> @spellkave/test-lab",
+  "@spellkave/play-tools -> @spellkave/tool-contracts",
+  "@spellkave/play-tools -> @spellkave/world-events",
+
   "@spellkave/cli -> @spellkave/behaviour",
   "@spellkave/cli -> @spellkave/cli-plugin",
   "@spellkave/cli -> @spellkave/sdk",
@@ -69,12 +80,12 @@ export const test = [
   "@spellkave/sdk -> @spellkave/bindings",
   "@spellkave/sdk -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/agent-observability",
+  "@spellkave/session -> @spellkave/play-tools",
   "@spellkave/session -> @spellkave/sdk",
   "@spellkave/session -> @spellkave/test-lab",
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
-  "@spellkave/session -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/world-map",
   "@spellkave/test-lab -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/sdk",
@@ -93,6 +104,7 @@ export const productionDevExceptions = {};
 // Declarations used without a JS/TS import. Each is exact and must remain
 // unimported: adding an import or removing its declaration makes it stale.
 export const manifestUsage = {
+  '@spellkave/play-tools -> @types/node': 'Implicit Node ambient types for tsc and disabled local-node tests.',
   '@spellkave/player-mcp -> @spellkave/authoring-wasm': 'esbuild external in behaviour/support/setup.ts; resolved at run time from behaviour/.bin.',
   '@spellkave/player-mcp -> @spellkave/validate-wasm': 'esbuild external in behaviour/support/setup.ts; resolved at run time from behaviour/.bin.',
   '@spellkave/agent-observability -> @types/node': 'Implicit Node ambient types for tsc.',
@@ -127,6 +139,10 @@ export const manifestUsage = {
 };
 
 export const forbiddenReach = [
+  { from: "@spellkave/play-tools", to: "@spellkave/session", kind: "production" },
+  { from: "@spellkave/play-tools", to: "@spellkave/tool-authoring", kind: "production" },
+  { from: "@spellkave/play-tools", to: "@spellkave/world-author", kind: "production" },
+
   { from: "@spellkave/world-map", to: "@spellkave/sdk", kind: "all" },
   {
     from: '@spellkave/tool-authoring', to: '@spellkave/sdk', kind: 'production',

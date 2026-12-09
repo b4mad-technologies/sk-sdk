@@ -1,6 +1,6 @@
 # Player-scoped map view (`spellkave_map`, renamed 2026-08-13 from `spellkave_player_map` — bead sk-due)
 
-Status: **implemented**. Package: `@spellkave/session/player` (+ one new
+Status: **implemented**. Package: `@spellkave/play-tools` (+ one new
 `@spellkave/sdk` reader). Related: `spellkave_map_graph` (AUTHOR mode,
 `authoring-verbs.ts`), the world API.
 
@@ -179,7 +179,7 @@ required for this PR.
 
 - `packages/spellkave-sdk/src/core/readers/place_topology.ts` — new reader,
   `readPlaceTopology(db)`, unfiltered public catalog projection.
-- `packages/spellkave-session/src/player/tools.ts` — `playerMapGraphToolDef`
+- `packages/spellkave-play-tools/src/tools.ts` — `playerMapGraphToolDef`
   (tool name `spellkave_player_map`), registered in both
   `spellkaveToolDefinitions` and `playerFacingToolDefinitions`
   (`createPlayerFacingTools`/`createPlayerFacingToolMap`), plus the thin

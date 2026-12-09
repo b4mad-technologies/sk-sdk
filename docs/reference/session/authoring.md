@@ -3553,6 +3553,199 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
     tools: () => ({
         execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
         parameters: import("typebox").TObject<{
+            op: import("typebox").TUnion<[import("typebox").TLiteral<"pause">, import("typebox").TLiteral<"resume">, import("typebox").TLiteral<"step">, import("typebox").TLiteral<"interval">]>;
+            ticks: import("typebox").TOptional<import("typebox").TInteger>;
+            seconds: import("typebox").TOptional<import("typebox").TInteger>;
+        }>;
+        name: string;
+        label: string;
+        description: string;
+        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
+        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
+        admission: import("@spellkave/tool-contracts").ToolAdmission;
+        authority?: {
+            kind: "role-binding";
+            readSubject: boolean;
+        } | undefined;
+        promptSnippet?: string | undefined;
+        promptGuidelines?: readonly string[] | undefined;
+        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
+    } | {
+        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
+        parameters: import("typebox").TObject<{
+            identity: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            identity: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            actor_id: import("typebox").TString;
+            presence_actor_id: import("typebox").TString;
+            world_instance_id: import("typebox").TString;
+            expected_generation: import("typebox").TString;
+            request_id: import("typebox").TString;
+            reason: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            actor_id: import("typebox").TString;
+            world_instance_id: import("typebox").TString;
+            expected_generation: import("typebox").TString;
+            request_id: import("typebox").TString;
+            reason: import("typebox").TString;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            detail: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"full">]>>;
+            action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+            wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">, import("typebox").TLiteral<"exit">, import("typebox").TLiteral<"trace">]>>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TOptional<import("typebox").TString>;
+            handle: import("typebox").TOptional<import("typebox").TString>;
+            target_ref: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            graph: import("typebox").TOptional<import("typebox").TString>;
+            slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
+            compose_parent: import("typebox").TOptional<import("typebox").TBoolean>;
+            z: import("typebox").TOptional<import("typebox").TNumber>;
+            z_tolerance: import("typebox").TOptional<import("typebox").TNumber>;
+            output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
+            output_dir: import("typebox").TOptional<import("typebox").TString>;
+            output_name: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TString>;
+            name_prefix: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TOptional<import("typebox").TString>;
+            handle: import("typebox").TOptional<import("typebox").TString>;
+            target_ref: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TInteger>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+            detail: import("typebox").TOptional<import("typebox").TBoolean>;
+            session_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TString;
+            handle: import("typebox").TString;
+            response_intent: import("typebox").TString;
+            selected_draw_index: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TString>;
+            kind_prefix: import("typebox").TOptional<import("typebox").TString>;
+            inscribed_by: import("typebox").TOptional<import("typebox").TString>;
+            visibility: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TString;
+            handle: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
+            state_prefix: import("typebox").TOptional<import("typebox").TString>;
+            state_tag: import("typebox").TOptional<import("typebox").TString>;
+            provenance_id: import("typebox").TOptional<import("typebox").TString>;
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+            cursor: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            limit: import("typebox").TOptional<import("typebox").TNumber>;
+        }> | import("typebox").TObject<{
+            entity_ref: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            rev: import("typebox").TOptional<import("typebox").TString>;
+            handle: import("typebox").TOptional<import("typebox").TString>;
+            edge_id: import("typebox").TOptional<import("typebox").TString>;
+            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
+            control_token: import("typebox").TOptional<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            entity_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            entity_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            observer_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            observer_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            observer_id: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            entity_id: import("typebox").TString;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            target_ref: import("typebox").TString;
+            action_id: import("typebox").TString;
+            dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+            args_json: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            session_def_id: import("typebox").TString;
+            participants_csv: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            control_tokens: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>>;
+            session_id: import("typebox").TString;
+            outcome: import("typebox").TString;
+        }> | import("typebox").TObject<{
+            session_id: import("typebox").TString;
+            move_template_id: import("typebox").TString;
+        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
+            target_ref: import("typebox").TString;
+            action_id: import("typebox").TString;
+            args_json: import("typebox").TOptional<import("typebox").TString>;
+            participant_context: import("typebox").TOptional<import("typebox").TString>;
+            control_token: import("typebox").TOptional<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            query_kind: import("typebox").TString;
+            visibility: import("typebox").TString;
+            control_token: import("typebox").TOptional<import("typebox").TObject<{
+                world_instance_id: import("typebox").TString;
+                generation: import("typebox").TString;
+                actor_id: import("typebox").TString;
+                body_entity_id: import("typebox").TString;
+            }>>;
+            as_body_id: import("typebox").TOptional<import("typebox").TString>;
+        }> | import("typebox").TObject<{
+            target_ref: import("typebox").TString;
+        }> | import("typebox").TObject<{}>;
+        name: string;
+        label: string;
+        description: string;
+        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
+        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
+        admission: import("@spellkave/tool-contracts").ToolAdmission;
+        authority?: {
+            kind: "role-binding";
+            readSubject: boolean;
+        } | undefined;
+        promptSnippet?: string | undefined;
+        promptGuidelines?: readonly string[] | undefined;
+        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
+    } | {
+        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
+        parameters: import("typebox").TObject<{
             role: import("typebox").TString;
             subject: import("typebox").TString;
             extent_kind: import("typebox").TString;
@@ -4229,199 +4422,6 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
         }> | import("typebox").TObject<{
             entity_key: import("typebox").TString;
         }>;
-        name: string;
-        label: string;
-        description: string;
-        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
-        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
-        admission: import("@spellkave/tool-contracts").ToolAdmission;
-        authority?: {
-            kind: "role-binding";
-            readSubject: boolean;
-        } | undefined;
-        promptSnippet?: string | undefined;
-        promptGuidelines?: readonly string[] | undefined;
-        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
-    } | {
-        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
-        parameters: import("typebox").TObject<{
-            op: import("typebox").TUnion<[import("typebox").TLiteral<"pause">, import("typebox").TLiteral<"resume">, import("typebox").TLiteral<"step">, import("typebox").TLiteral<"interval">]>;
-            ticks: import("typebox").TOptional<import("typebox").TInteger>;
-            seconds: import("typebox").TOptional<import("typebox").TInteger>;
-        }>;
-        name: string;
-        label: string;
-        description: string;
-        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
-        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
-        admission: import("@spellkave/tool-contracts").ToolAdmission;
-        authority?: {
-            kind: "role-binding";
-            readSubject: boolean;
-        } | undefined;
-        promptSnippet?: string | undefined;
-        promptGuidelines?: readonly string[] | undefined;
-        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
-    } | {
-        execute: (id: string, args: never) => Promise<ToolResult<unknown>>;
-        parameters: import("typebox").TObject<{
-            identity: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            identity: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            actor_id: import("typebox").TString;
-            presence_actor_id: import("typebox").TString;
-            world_instance_id: import("typebox").TString;
-            expected_generation: import("typebox").TString;
-            request_id: import("typebox").TString;
-            reason: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            actor_id: import("typebox").TString;
-            world_instance_id: import("typebox").TString;
-            expected_generation: import("typebox").TString;
-            request_id: import("typebox").TString;
-            reason: import("typebox").TString;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            detail: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"full">]>>;
-            action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-            wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">, import("typebox").TLiteral<"exit">, import("typebox").TLiteral<"trace">]>>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TOptional<import("typebox").TString>;
-            handle: import("typebox").TOptional<import("typebox").TString>;
-            target_ref: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            graph: import("typebox").TOptional<import("typebox").TString>;
-            slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
-            compose_parent: import("typebox").TOptional<import("typebox").TBoolean>;
-            z: import("typebox").TOptional<import("typebox").TNumber>;
-            z_tolerance: import("typebox").TOptional<import("typebox").TNumber>;
-            output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
-            output_dir: import("typebox").TOptional<import("typebox").TString>;
-            output_name: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TString>;
-            name_prefix: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TOptional<import("typebox").TString>;
-            handle: import("typebox").TOptional<import("typebox").TString>;
-            target_ref: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TInteger>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-            detail: import("typebox").TOptional<import("typebox").TBoolean>;
-            session_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TString;
-            handle: import("typebox").TString;
-            response_intent: import("typebox").TString;
-            selected_draw_index: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TString>;
-            kind_prefix: import("typebox").TOptional<import("typebox").TString>;
-            inscribed_by: import("typebox").TOptional<import("typebox").TString>;
-            visibility: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TString;
-            handle: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
-            state_prefix: import("typebox").TOptional<import("typebox").TString>;
-            state_tag: import("typebox").TOptional<import("typebox").TString>;
-            provenance_id: import("typebox").TOptional<import("typebox").TString>;
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-            cursor: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            limit: import("typebox").TOptional<import("typebox").TNumber>;
-        }> | import("typebox").TObject<{
-            entity_ref: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            rev: import("typebox").TOptional<import("typebox").TString>;
-            handle: import("typebox").TOptional<import("typebox").TString>;
-            edge_id: import("typebox").TOptional<import("typebox").TString>;
-            wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
-            control_token: import("typebox").TOptional<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            entity_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            entity_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            observer_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            observer_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            observer_id: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            entity_id: import("typebox").TString;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            target_ref: import("typebox").TString;
-            action_id: import("typebox").TString;
-            dispatch_text: import("typebox").TOptional<import("typebox").TString>;
-            args_json: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            session_def_id: import("typebox").TString;
-            participants_csv: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            control_tokens: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>>;
-            session_id: import("typebox").TString;
-            outcome: import("typebox").TString;
-        }> | import("typebox").TObject<{
-            session_id: import("typebox").TString;
-            move_template_id: import("typebox").TString;
-        }> | import("typebox").TObject<{}> | import("typebox").TObject<{
-            target_ref: import("typebox").TString;
-            action_id: import("typebox").TString;
-            args_json: import("typebox").TOptional<import("typebox").TString>;
-            participant_context: import("typebox").TOptional<import("typebox").TString>;
-            control_token: import("typebox").TOptional<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            query_kind: import("typebox").TString;
-            visibility: import("typebox").TString;
-            control_token: import("typebox").TOptional<import("typebox").TObject<{
-                world_instance_id: import("typebox").TString;
-                generation: import("typebox").TString;
-                actor_id: import("typebox").TString;
-                body_entity_id: import("typebox").TString;
-            }>>;
-            as_body_id: import("typebox").TOptional<import("typebox").TString>;
-        }> | import("typebox").TObject<{
-            target_ref: import("typebox").TString;
-        }> | import("typebox").TObject<{}>;
         name: string;
         label: string;
         description: string;

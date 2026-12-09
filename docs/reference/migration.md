@@ -55,11 +55,12 @@ Where a former entry point covered several responsibilities, choose the current 
 
 | Former import | Current import |
 | --- | --- |
+| `@spellkave/session/player` | `@spellkave/play-tools` |
 | `@spellkave/companion-agent` | `@spellkave/session/player-tools`, `@spellkave/tool-contracts/schemas`, `@spellkave/tool-authoring`, `@spellkave/tool-authoring/node`, `@spellkave/world-events`, `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
-| `@spellkave/companion-agent/tools` | `@spellkave/session/player`, `@spellkave/session/player-tools`, `@spellkave/tool-authoring` |
+| `@spellkave/companion-agent/tools` | `@spellkave/play-tools`, `@spellkave/session/player-tools`, `@spellkave/tool-authoring` |
 | `@spellkave/companion-agent/tool-schemas` | `@spellkave/tool-contracts/schemas` |
-| `@spellkave/companion-agent/tool-registry` | `@spellkave/session/player-tools`, `@spellkave/session/player`, `@spellkave/tool-contracts` |
-| `@spellkave/companion-agent/query-protocol` | `@spellkave/session/player` |
+| `@spellkave/companion-agent/tool-registry` | `@spellkave/session/player-tools`, `@spellkave/play-tools`, `@spellkave/tool-contracts` |
+| `@spellkave/companion-agent/query-protocol` | `@spellkave/play-tools` |
 | `@spellkave/companion-agent/live-delta` | `@spellkave/session/node` |
 | `@spellkave/companion-agent/world-event-render` | `@spellkave/world-events` |
 | `@spellkave/companion-agent/spatial-graph` | `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
@@ -68,7 +69,7 @@ Where a former entry point covered several responsibilities, choose the current 
 | `@spellkave/companion-agent/test-helpers/observed-claim` | No direct public replacement |
 | `@spellkave/companion-agent/test-helpers/presence` | No direct public replacement |
 | `@spellkave/tool-runtime` | `@spellkave/tool-contracts/runtime` |
-| `@spellkave/tool-player` | `@spellkave/session/player` |
+| `@spellkave/tool-player` | `@spellkave/play-tools` |
 | `@spellkave/tool-node` | `@spellkave/tool-authoring/node` |
 | `@spellkave/tool-node/authoring` | `@spellkave/tool-authoring/node/authoring` |
 | `@spellkave/gateway-identity` | `@spellkave/player-mcp/identity` |

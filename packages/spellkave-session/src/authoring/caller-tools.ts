@@ -14,7 +14,7 @@ import {
 	createPaceTimeTools,
 	createSpellkaveTools,
 	type SpellkaveToolContext,
-} from "@spellkave/session/player";
+} from "@spellkave/play-tools";
 import { createScopedInstanceRead } from "@spellkave/world-author";
 import {
 	callerToolAuthority,

@@ -30,7 +30,7 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 
 import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it } from "vitest";
-import { createCompanionWorldDeltaSource, createDeltaTracker } from "../../player/delta-tracker";
+import { createCompanionWorldDeltaSource, createDeltaTracker } from "@spellkave/play-tools";
 import { dispatchGate } from "./helpers/dispatch-gate";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 

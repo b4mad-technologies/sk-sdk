@@ -135,4 +135,4 @@ What is known about a newer module (epoch 3):
 The gap closes when bindings for the newer epoch are published and this SDK
 moves to them. The apply call sits behind one seam for that reason:
 `SeedTarget.applyWorldManifest` in `src/seed.ts`, implemented by
-`seedTargetFromSession`. A changed apply call changes that function only.
+`createWorldSeedPort`. The session port owns the apply call.

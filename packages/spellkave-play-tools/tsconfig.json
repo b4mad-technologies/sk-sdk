@@ -1,0 +1,20 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"rootDir": "src",
+		"outDir": "dist",
+		"allowJs": true,
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"exactOptionalPropertyTypes": false,
+		"types": [
+			"node"
+		]
+	},
+	"include": [
+		"src/**/*"
+	],
+	"exclude": [
+		"src/__tests__/**"
+	]
+}

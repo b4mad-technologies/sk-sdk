@@ -4,7 +4,7 @@ import {
 } from "@spellkave/sdk";
 import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import type { WorldOsmInput } from "@spellkave/world-map";
-import { readMapGeometry } from "./player/map-geometry";
+import { readMapGeometry } from "@spellkave/play-tools";
 
 type Row = Record<string, unknown>;
 /**

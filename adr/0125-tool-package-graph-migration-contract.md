@@ -46,7 +46,7 @@ delta.
   authorization metadata, and PLAYER/DM/AUTHOR roster membership.
   `@spellkave/tool-contracts/runtime` owns transport-neutral binding,
   validation, dispatch, result shaping, and world-event coordination.
-- `@spellkave/session/player` owns the browser-safe PLAYER and DM execution
+- `@spellkave/play-tools` owns the browser-safe PLAYER and DM execution
   definitions and their portable observation, query, delta, and WorldEvent
   projection helpers. It takes injected capabilities and is independent of
   session lifecycle, Node, Pi, MCP, and transport.
@@ -75,15 +75,15 @@ The browser and Node exports of a package have different reachability.
 ```text
 @spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-events
 @spellkave/sdk                           -> @spellkave/world-events
-@spellkave/world-author                  -> @spellkave/tool-contracts
-@spellkave/world-map                     -> @spellkave/sdk
+@spellkave/world-author                  -> @spellkave/world-events
+@spellkave/world-map                     -> @spellkave/world-events
 @spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-author, @spellkave/world-map/svg
 @spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-author, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/session/player                -> @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-author, @spellkave/world-map/svg, @spellkave/world-events
-@spellkave/session                       -> @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/agent-observability
-@spellkave/session/player-tools           -> @spellkave/session/player, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
+@spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-map/svg, @spellkave/world-events
+@spellkave/session                       -> @spellkave/play-tools, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-events, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
 @spellkave/player-mcp/identity           -> @spellkave/sdk
-@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-map
 ```
 
@@ -92,7 +92,8 @@ tool packages and owns the bindings dependency. Contracts and runtime stay
 free of SDK, world-author, SpacetimeDB, Node, Pi, MCP, and host adapter imports.
 The authoring browser surfaces exclude their Node adapters, including
 relative imports. Portable PLAYER/DM execution excludes session lifecycle
-and host modules even within the same package.
+and host modules. The play-tools package must not depend on session,
+tool-authoring or world-author; its offline tests use SDK testing fixtures.
 
 The Node authoring adapters bind map raster and observability primitives to
 runtime ports. Map geometry and rendering remain with `world-map`.
@@ -115,7 +116,7 @@ Runtime ports call public authoring and world-client seams.
 | `@spellkave/tool-contracts`, `@spellkave/tool-contracts/runtime` | yes | yes |
 | `@spellkave/tool-authoring`, `@spellkave/tool-authoring/browser` | yes | yes |
 | `@spellkave/tool-authoring/node`, `@spellkave/tool-authoring/node/authoring` | no | yes |
-| `@spellkave/session`, `@spellkave/session/player` | yes | yes |
+| `@spellkave/session`, `@spellkave/play-tools` | yes | yes |
 | `@spellkave/session/node`, `@spellkave/session/player-tools` | no | yes |
 | `@spellkave/sdk` | yes | yes |
 
@@ -166,7 +167,7 @@ re-export fallback.
 
 The directed graph makes browser exclusion auditable and prevents a second
 registry source of truth. Ports keep execution portable while making Node and
-Pi capabilities explicit. Portable PLAYER/DM execution in `session/player`,
+Pi capabilities explicit. Portable PLAYER/DM execution in `play-tools`,
 session-owned serialized hosting, and MCP descriptor/relay ownership preserve
 the deployed protocol without turning a delivery adapter into a domain
 runtime. Leaving spatial-shim retirement with its existing bead
