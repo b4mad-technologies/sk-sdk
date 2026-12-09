@@ -4655,14 +4655,6 @@ const orientToolDef = defineTool<
 	},
 });
 
-export function createOrientTool(
-	context: SpellkaveToolContext,
-	capabilities: NodeToolCapabilities = {},
-	validateArguments = true,
-): PlayerBoundTool<typeof ORIENT_PARAMS, unknown> {
-	return bindPlayerTool(orientToolDef, context, capabilities, validateArguments);
-}
-
 async function controlAttempt(call: () => Promise<unknown>) {
 	try {
 		await call();
@@ -5448,18 +5440,6 @@ export type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
 // directly by factory rather than the full registry. Each is a thin bind of its
 // `ToolDefinition` above via `bindPlayerTool`. ---
 
-export function createStatusTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof STATUS_PARAMS, { status: ReturnType<typeof readWorldStatus> }> {
-	return bindPlayerTool(statusToolDef, context);
-}
-
-export function createEventsTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof EVENTS_PARAMS, { events: ReturnType<typeof readRecentEvents> }> {
-	return bindPlayerTool(eventsToolDef, context);
-}
-
 export function createSelfSummaryTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof SELF_SUMMARY_PARAMS, unknown> {
@@ -5504,43 +5484,10 @@ export function createItemDetailTool(
 	return bindPlayerTool(itemDetailToolDef, context);
 }
 
-export function createTraceDetailTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof TRACE_DETAIL_PARAMS, unknown> {
-	return bindPlayerTool(traceDetailToolDef, context);
-}
-
 export function createSessionStatusTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof SESSION_STATUS_PARAMS, unknown> {
 	return bindPlayerTool(sessionStatusToolDef, context);
-}
-
-export function createReactionOptionsTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof REACTION_OPTIONS_PARAMS, unknown> {
-	return bindPlayerTool(reactionOptionsToolDef, context);
-}
-
-export function createInterventionWindowsTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof INTERVENTION_WINDOWS_PARAMS, unknown> {
-	return bindPlayerTool(interventionWindowsToolDef, context);
-}
-
-export function createReactOptionTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof REACT_OPTION_PARAMS, unknown> {
-	return bindPlayerTool(reactOptionToolDef, context);
-}
-
-export function createSuggestNextActionTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof SUGGEST_NEXT_ACTION_PARAMS,
-	{ suggestion: ReturnType<typeof suggestNextAction> }
-> {
-	return bindPlayerTool(suggestNextActionToolDef, context);
 }
 
 /**
@@ -5556,97 +5503,10 @@ export function createMoveTool(
 	return bindPlayerTool(moveToolDef, context);
 }
 
-export function createEntityTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof ENTITY_PARAMS, { entity: ReturnType<typeof readEntity> }> {
-	return bindPlayerTool(entityToolDef, context);
-}
-
-export function createEntityContainerTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof ENTITY_CONTAINER_PARAMS,
-	{ container: ReturnType<typeof readEntityContainer> }
-> {
-	return bindPlayerTool(entityContainerToolDef, context);
-}
-
-export function createObserverKnowledgeTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof OBSERVER_KNOWLEDGE_PARAMS,
-	{ knowledge: ReturnType<typeof readObserverKnowledge> }
-> {
-	return bindPlayerTool(observerKnowledgeToolDef, context);
-}
-
-export function createObserverPlaceKnowledgeTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof OBSERVER_PLACE_KNOWLEDGE_PARAMS,
-	{ place_knowledge: ReturnType<typeof readObserverPlaceKnowledge> }
-> {
-	return bindPlayerTool(observerPlaceKnowledgeToolDef, context);
-}
-
-export function createObserverTraceKnowledgeTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof OBSERVER_TRACE_KNOWLEDGE_PARAMS,
-	{ trace_knowledge: ReturnType<typeof readObserverTraceKnowledge> }
-> {
-	return bindPlayerTool(observerTraceKnowledgeToolDef, context);
-}
-
-export function createTracesTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof TRACE_ENTRIES_PARAMS, unknown> {
-	return bindPlayerTool(tracesToolDef, context);
-}
-
-export function createEntityBodyTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof ENTITY_BODY_PARAMS, { body: ReturnType<typeof readEntityBody> }> {
-	return bindPlayerTool(entityBodyToolDef, context);
-}
-
-export function createActorPrincipalsTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof ACTOR_PRINCIPALS_PARAMS, { principals: ActorPrincipalRow[] }> {
-	return bindPlayerTool(actorPrincipalsToolDef, context);
-}
-
 export function createCommunicateTool(
 	context: SpellkaveToolContext,
 ): PlayerBoundTool<typeof COMMUNICATE_PARAMS, unknown> {
 	return bindPlayerTool(communicateToolDef, context);
-}
-
-export function createSessionOpenTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof SESSION_OPEN_PARAMS,
-	{ session: Awaited<ReturnType<ReturnType<typeof createActorClient>["sessionOpen"]>> }
-> {
-	return bindPlayerTool(sessionOpenToolDef, context);
-}
-
-export function createSessionCloseTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof SESSION_CLOSE_PARAMS,
-	{ session: Awaited<ReturnType<ReturnType<typeof createActorClient>["sessionClose"]>> }
-> {
-	return bindPlayerTool(sessionCloseToolDef, context);
-}
-
-export function createSessionMoveTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof SESSION_MOVE_PARAMS,
-	{ session: Awaited<ReturnType<ReturnType<typeof createActorClient>["sessionMove"]>> }
-> {
-	return bindPlayerTool(sessionMoveToolDef, context);
 }
 
 export function createEndTurnTool(context: SpellkaveToolContext): PlayerBoundTool<
@@ -5673,22 +5533,4 @@ export function createSenseContextTool(context: SpellkaveToolContext) {
 /** Bind the canonical direct PLAYER sensing attempt. */
 export function createSenseTool(context: SpellkaveToolContext) {
 	return bindPlayerTool(senseToolDef, context);
-}
-
-export function createReleaseClaimTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof RELEASE_CLAIM_PARAMS,
-	{ release_claim: Awaited<ReturnType<ReturnType<typeof createActorClient>["releaseClaim"]>> }
-> {
-	return bindPlayerTool(releaseClaimToolDef, context);
-}
-
-export function createWakeUpTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<
-	typeof WAKE_UP_PARAMS,
-	{ wake_up: Awaited<ReturnType<ReturnType<typeof createActorClient>["wakeUp"]>> }
-> {
-	return bindPlayerTool(wakeUpToolDef, context);
 }
