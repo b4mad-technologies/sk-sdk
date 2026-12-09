@@ -16,3 +16,4 @@
 - [`@spellkave/tool-contracts/runtime`](tool-contracts/runtime.md)
 - [`@spellkave/tool-contracts/contracts/*.json`](tool-contracts/contracts--all.json.md)
 - [`@spellkave/tool-contracts/brain`](tool-contracts/brain.md)
+- [`@spellkave/tool-contracts/operation`](tool-contracts/operation.md)

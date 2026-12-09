@@ -102,7 +102,7 @@ packages. Browser and Node exports have different transitive reachability.
 | `@spellkave/agent-observability` | — |
 | `@spellkave/author-tools` | `@spellkave/agent-observability`, `@spellkave/tool-contracts`, `@spellkave/world-manifest`, `@spellkave/world-map`, `@spellkave/world-model` |
 | `@spellkave/cli` | `@spellkave/author-tools`, `@spellkave/cli-plugin`, `@spellkave/host`, `@spellkave/tool-contracts`, `@spellkave/world-client`, `@spellkave/world-manifest`, `@spellkave/world-map`, `@spellkave/world-model` |
-| `@spellkave/cli-plugin` | — |
+| `@spellkave/cli-plugin` | `@spellkave/tool-contracts` (roster-free operation subpath) |
 | `@spellkave/host` | `@spellkave/agent-observability`, `@spellkave/author-tools`, `@spellkave/play-tools`, `@spellkave/tool-contracts`, `@spellkave/world-client`, `@spellkave/world-manifest`, `@spellkave/world-map`, `@spellkave/world-model` |
 | `@spellkave/live-test-kit` | `@spellkave/world-client` |
 | `@spellkave/play-tools` | `@spellkave/tool-contracts`, `@spellkave/world-client`, `@spellkave/world-map`, `@spellkave/world-model` |

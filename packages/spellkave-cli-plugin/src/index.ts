@@ -13,6 +13,9 @@
 // through `SkContext` instead.
 
 import type { Static, TSchema } from "typebox";
+import type { OperationConfigKey } from "@spellkave/tool-contracts/operation";
+
+export { operationVerb } from "./operation.ts";
 
 export { createNodeHost } from "./node-host.ts";
 
@@ -155,6 +158,8 @@ export type SkNode = SkGroup | SkVerb<any>;
  * Package-identified command tree mounted beneath the root group’s name.
  */
 export interface SkPlugin {
+	/** Declarative plugin-owned keys; hosts validate effective values against each schema. */
+	readonly configKeys?: readonly OperationConfigKey[];
 	/** The package that exports this plugin; echoed in `sk plugin list` and errors. */
 	readonly package: string;
 	/** Mounted at `sk <root.name>`. */

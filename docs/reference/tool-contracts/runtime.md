@@ -69,6 +69,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`createWorldEventFanout`](#export-createworldeventfanout)
 - [`defineTool`](#export-definetool)
 - [`isCausedByActor`](#export-iscausedbyactor)
+- [`operationFromTool`](#export-operationfromtool)
 - [`renderActResultLine`](#export-renderactresultline)
 - [`renderWorldEventLine`](#export-renderworldeventline)
 - [`shapeConsequences`](#export-shapeconsequences)
@@ -582,7 +583,7 @@ interface SpeechHeardEvent {
 
 ### `TOOL_CAPABILITY_UNAVAILABLE`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/capability-error.ts)
 
 Stable error raised when a host composes a tool without a required port.
 
@@ -594,7 +595,7 @@ const TOOL_CAPABILITY_UNAVAILABLE = "tool_capability_unavailable";
 
 ### `ToolArgumentIssue`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
 
 Runtime argument-validation finding with its schema path and diagnostic message.
 
@@ -609,7 +610,7 @@ interface ToolArgumentIssue {
 
 ### `ToolArgumentValidationError`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
 
 Raised before an execution body receives invalid TypeBox arguments.
 
@@ -625,7 +626,7 @@ class ToolArgumentValidationError extends Error {
 
 ### `ToolCapabilityUnavailableError`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/capability-error.ts)
 
 Reports a required host capability missing from a composed tool, preserving tool name and
 capability alongside the stable error code.
@@ -1209,6 +1210,26 @@ heard speech and other ambient observations.
 
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
+```
+
+<a id="export-operationfromtool"></a>
+
+### `operationFromTool`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+Wrap an unchanged roster body with explicit world lifetime and result projection.
+
+```ts
+function operationFromTool<TContext, P extends TSchema, R, Caps extends object, V, W extends OperationWorldNeed, Client = unknown>(definition: ToolDefinition<TContext, P, R, Caps>, options: {
+    /** PLAYER always session; AUTHOR local none / live per-call. */
+    world: W;
+    ports(ctx: OperationContext<W, Client>): ToolRuntimePorts<TContext, Caps, R>;
+    toolCallId(ctx: OperationContext<W, Client>): string;
+    outcome(result: R): OperationOutcome<V>;
+}): Operation<P, V, W, Client> & {
+    readonly roster: ToolContract;
+};
 ```
 
 <a id="export-renderactresultline"></a>

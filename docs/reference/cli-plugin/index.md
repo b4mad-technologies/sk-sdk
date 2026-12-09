@@ -29,6 +29,7 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`defineGroup`](#export-definegroup)
 - [`definePlugin`](#export-defineplugin)
 - [`defineVerb`](#export-defineverb)
+- [`operationVerb`](#export-operationverb)
 - [`validatePlugin`](#export-validateplugin)
 - [`verbPaths`](#export-verbpaths)
 
@@ -284,6 +285,8 @@ Package-identified command tree mounted beneath the root group’s name.
 
 ```ts
 interface SkPlugin {
+    /** Declarative plugin-owned keys; hosts validate effective values against each schema. */
+    readonly configKeys?: readonly OperationConfigKey[];
     /** The package that exports this plugin; echoed in `sk plugin list` and errors. */
     readonly package: string;
     /** Mounted at `sk <root.name>`. */
@@ -361,6 +364,26 @@ Typed constructor for a verb: `params` in `run` is `Static<P>`.
 
 ```ts
 function defineVerb<P extends TSchema>(verb: Omit<SkVerb<P>, "kind">): SkVerb<P>;
+```
+
+<a id="export-operationverb"></a>
+
+### `operationVerb`
+
+[Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
+
+CLI-only metadata and presentation, kept outside the operation.
+
+```ts
+function operationVerb<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown>(operation: Operation<P, V, W, Client>, options: {
+    readonly positionals?: readonly string[];
+    /** Render through the CLI sink; operations never print. */
+    readonly render?: (outcome: OperationOutcome<V>, ctx: SkContext) => void;
+} & (W extends "none" ? {
+    readonly context?: (ctx: SkContext) => OperationContext<W, Client>;
+} : {
+    readonly context: (ctx: SkContext) => OperationContext<W, Client>;
+})): SkVerb<P>;
 ```
 
 <a id="export-validateplugin"></a>

@@ -172,6 +172,9 @@ importers:
 
   packages/spellkave-cli-plugin:
     dependencies:
+      '@spellkave/tool-contracts':
+        specifier: workspace:*
+        version: link:../spellkave-tool-contracts
       typebox:
         specifier: 1.1.38
         version: 1.1.38
