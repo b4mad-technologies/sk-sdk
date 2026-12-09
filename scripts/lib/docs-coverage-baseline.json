@@ -12,5 +12,6 @@
   "@spellkave/tool-contracts": 32,
   "@spellkave/world-author": 220,
   "@spellkave/world-events": 0,
-  "@spellkave/world-map": 1
+  "@spellkave/world-map": 1,
+  "@spellkave/world-model": 0
 }

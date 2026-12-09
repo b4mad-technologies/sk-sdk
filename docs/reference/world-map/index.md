@@ -1228,7 +1228,7 @@ function parsePoiMetadata(payloadJson: string): PoiMetadataPayload | null;
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
 Internal placer over already-normalized typed rows.
-Follows the world's oriented map frames (`@spellkave/world-events`,
+Follows the world's oriented map frames (`@spellkave/world-model`,
 world epoch 3): graph offsets, explicit placement nodes, the portal with the
 smallest edge key, and rotations accumulated up the chain. Every root with a
 geographic datum is drawn on the equirectangular plane of the first one.

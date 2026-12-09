@@ -3411,12 +3411,12 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     pattern: import("typebox").TOptional<import("typebox").TString>;
     fields: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     limit: import("typebox").TOptional<import("typebox").TInteger>;
-}>, import("@spellkave/world-events/instance-read").OwnerGetAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/world-model/instance-read").OwnerGetAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     kind: import("typebox").TString;
     key: import("typebox").TString;
     bundle: import("typebox").TOptional<import("typebox").TString>;
     limit: import("typebox").TOptional<import("typebox").TInteger>;
-}>, import("@spellkave/world-events/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/world-model/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     query: import("typebox").TOptional<import("typebox").TString>;
     doc: import("typebox").TOptional<import("typebox").TString>;
     section: import("typebox").TOptional<import("typebox").TString>;

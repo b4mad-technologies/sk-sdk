@@ -6543,7 +6543,7 @@ function resolveCredential(ref: CredentialRef, opts?: CredentialResolveEnv): str
 
 ### `resolveEffectiveSpatialEnvironmentStates`
 
-[Source](../../../packages/spellkave-world-events/src/effective_environment_state.ts)
+[Source](../../../packages/spellkave-world-model/src/effective_environment_state.ts)
 
 Resolve only the rows already admitted to this caller; never expire values.
 
