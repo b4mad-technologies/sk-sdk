@@ -12,32 +12,14 @@ docs/guides/run-and-test/cli-workflows.md:counts_by_kind # TOON output from the 
 docs/guides/run-and-test/cli-workflows.md:examined_row_bound # Exploration coverage reason, not a request field.
 docs/guides/run-and-test/cli-workflows.md:no_live_projection # Exploration coverage reason, not a request field.
 docs/guides/run-and-test/cli-workflows.md:timg # External image renderer used by the CLI.
-docs/cli/commands.md:timg # CLI image-mode alias for quarter.
 docs/guides/run-and-test/cli-workflows.md:inspect # CLI file command defined in cli.ts.
 docs/guides/run-and-test/cli-workflows.md:lint # CLI file command defined in cli.ts.
 docs/cli/commands.md:inspect # CLI file command defined in cli.ts.
-docs/cli/commands.md:typecheck # Package script listed in the CLI manifest.
-docs/cli/commands.md:core # Built-in bundle name used in the export explanation.
-docs/cli/commands.md:spellkave # Name of the separate Rust command discussed in the monorepo guide.
 docs/cli/commands.md:spacetimedb_token # Key in the SpacetimeDB client configuration.
 docs/cli/commands.md:source_unreadable # CLI error for an unreadable authoring input.
-docs/cli/commands.md:baseline_unavailable # Applyset diagnostic emitted when a live baseline cannot be read.
-docs/cli/commands.md:tool_list # CLI JSONL record discriminator.
-docs/cli/commands.md:skill_path # CLI JSONL record discriminator.
-docs/cli/commands.md:validate_result # CLI JSONL record discriminator.
+docs/cli/output.md:tool_list # CLI JSONL record discriminator.
 docs/cli/seed.md:seed_result # CLI JSONL record discriminator.
 tool_result # CLI JSONL record discriminator.
-docs/cli/commands.md:world_added_rows # Applyset diff result field emitted by applyset-tools.ts.
-docs/cli/commands.md:force_used # Applyset result field emitted by applyset-tools.ts.
-docs/cli/commands.md:root_takeover # Applyset force-use result value.
-docs/cli/commands.md:pruned # Applyset result status.
-docs/cli/commands.md:created # Applyset result status.
-docs/cli/commands.md:adopted # Applyset result status.
-docs/cli/commands.md:moved # Applyset result status.
-docs/cli/commands.md:actor_identities # Manifest row family discussed in the identity explanation.
-docs/cli/commands.md:initial_capability # Manifest row family discussed in the identity explanation.
-docs/cli/commands.md:initial_condition # Manifest row family discussed in the identity explanation.
-docs/cli/commands.md:consequence_frame_writes # Server-rendered manifest family used to explain apply ordering.
 docs/authoring/render-manifest.md:nan # TOML literal discussed in metadata validation.
 docs/authoring/render-manifest.md:inf # TOML literal discussed in metadata validation.
 docs/authoring/render-manifest.md:entity_ids # Manifest metadata key interpreted by the Wasm validator.

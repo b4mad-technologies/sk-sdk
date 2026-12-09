@@ -6,7 +6,11 @@ into shell workflows.
 ## How-to guides
 
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md)
-- [Inspect available commands and flags](commands.md)
+- [Command overview and exploration](commands.md)
+- [Configure defaults, credentials and plugins](configure.md)
+- [Author content](author.md)
+- [Play through a session](play.md)
+- [Read output and exit codes](output.md)
 - [Seed a running world](seed.md)
 
 ## Reference
