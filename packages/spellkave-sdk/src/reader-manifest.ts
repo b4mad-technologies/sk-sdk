@@ -9,6 +9,10 @@ export type { SnapshotDb } from "./snapshot";
 // Always-subscribed session singletons every reader implicitly depends on.
 // Never declared by individual reader manifests — declaring them per-reader
 // would be noise (D5, design.md:138-143).
+/**
+ * Singleton and directly-controlled-location tables included independently of each reader’s
+ * declared requirements.
+ */
 export const CONNECTION_BASELINE = [
 	"config",
 	"world_time",
@@ -19,6 +23,10 @@ export const CONNECTION_BASELINE = [
 // of these must declare it in its own `requiredTables` export. The D2
 // completeness CI gate asserts every entry here has at least one declaring
 // reader — silent dead subscriptions are a build error, not a runtime surprise.
+/**
+ * Default reader table catalog. Explicit reader manifests replace the default reader union
+ * while retaining the connection baseline.
+ */
 export const READER_SCOPED_TABLES = [
 	// `raw_world_event` is private (#915 PR-8); the per-caller
 	// `world_event` dispatch view is the read model.
@@ -254,6 +262,10 @@ export const SUBSCRIBED_TABLES = [...CONNECTION_BASELINE, ...READER_SCOPED_TABLE
 
 export const KNOWN_TABLES = [...SUBSCRIBED_TABLES, ...REPLAY_PANEL_TABLES] as const;
 
+/**
+ * Table names that the low-level connection requires the served module to advertise before
+ * opening its WebSocket.
+ */
 export const STRICT_TABLES = [...CONNECTION_BASELINE, ...READER_SCOPED_TABLES] as const;
 
 /** Union of every subscribable table name known to this SDK. */
@@ -263,6 +275,10 @@ export type TableName = (typeof KNOWN_TABLES)[number];
  * to be a known `TableName`, catching typos at the declaration site. */
 export type RequiredTables<T extends readonly TableName[]> = T;
 
+/**
+ * Known table names required by a reader or explicit connection profile. A supplied manifest
+ * set replaces the default reader union.
+ */
 export interface ReaderManifest {
 	requiredTables: readonly TableName[];
 }

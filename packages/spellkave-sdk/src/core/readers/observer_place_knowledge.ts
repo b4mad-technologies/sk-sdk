@@ -13,6 +13,9 @@ export const requiredTables: RequiredTables<["observer_place_knowledge"]> = [
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An observer body’s visible learned-place-node record and the tick of learning.
+ */
 export interface ObserverPlaceKnowledgeEntry {
 	observer_entity_id: string;
 	known_node_id: string;

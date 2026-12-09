@@ -21,26 +21,42 @@ import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 
 import type { CredentialRef } from "./credential";
 
+/**
+ * Application configuration containing an optional default persona-profile name.
+ */
 export interface AppConfig {
 	default_profile?: string;
 }
 
+/**
+ * Profile world URL and database with an optional host environment selector.
+ */
 export interface ConnectionConfig {
 	url: string;
 	db: string;
 	env?: string;
 }
 
+/**
+ * Persona role and in-world self reference with an optional credential source; these profile
+ * values do not establish handshake authority.
+ */
 export interface IdentityConfig {
 	role: string;
 	in_world_self: string;
 	credential?: CredentialRef;
 }
 
+/**
+ * Optional per-profile interaction mode default.
+ */
 export interface PersonaDefaults {
 	mode?: string;
 }
 
+/**
+ * Parsed connection, identity and interaction defaults for one host persona profile.
+ */
 export interface PersonaProfile {
 	connection: ConnectionConfig;
 	identity: IdentityConfig;
@@ -53,6 +69,10 @@ const CONNECTION_KEYS = new Set(["url", "db", "env"]);
 const IDENTITY_KEYS = new Set(["role", "in_world_self", "credential"]);
 const DEFAULTS_KEYS = new Set(["mode"]);
 
+/**
+ * Parses application TOML and rejects unknown keys or a non-string default_profile. An omitted
+ * default remains absent.
+ */
 export function parseAppConfig(text: string): AppConfig {
 	const raw = parseToml(text) as Record<string, unknown>;
 	for (const k of Object.keys(raw)) {
@@ -70,6 +90,11 @@ export function parseAppConfig(text: string): AppConfig {
 	return out;
 }
 
+/**
+ * Parses persona TOML, requiring connection and identity tables and rejecting unknown tables,
+ * keys or malformed credential references. Separate contract validation is performed by
+ * loadProfileFromDisk.
+ */
 export function parsePersonaProfile(text: string): PersonaProfile {
 	const raw = parseToml(text) as Record<string, unknown>;
 	for (const k of Object.keys(raw)) {
@@ -234,16 +259,28 @@ export function serializePersonaProfile(
 	return `${comments.length > 0 ? `${comments}\n` : ""}${stringifyToml(body)}\n`;
 }
 
+/**
+ * Injected UTF-8 file reader required by the core profile loaders. Node-bound defaults are
+ * available through the SDK’s node entry point.
+ */
 export interface ProfileIo {
 	readFileSync?: (path: string) => string;
 }
 
+/**
+ * Reads and parses application configuration using the injected reader. A missing file returns
+ * an empty config; other read and parse failures propagate.
+ */
 export function loadAppConfigFromDisk(path: string, io: ProfileIo = {}): AppConfig {
 	const text = read(path, io);
 	if (text === undefined) return {};
 	return parseAppConfig(text);
 }
 
+/**
+ * Reads, parses and validates a persona profile through the injected reader. A missing profile
+ * file is an error.
+ */
 export function loadProfileFromDisk(path: string, io: ProfileIo = {}): PersonaProfile {
 	const text = read(path, io);
 	if (text === undefined) {

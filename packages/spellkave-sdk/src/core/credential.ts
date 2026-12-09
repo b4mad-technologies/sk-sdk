@@ -33,6 +33,10 @@ function joinPath(...segments: string[]): string {
 		.replace(/\/{2,}/g, "/");
 }
 
+/**
+ * Host credential source: an environment-variable name, file path or inline secret value.
+ * Resolving a reference does not authenticate the resulting bearer.
+ */
 export type CredentialRef =
 	| { kind: "env_var"; name: string }
 	| { kind: "file"; path: string }
@@ -47,6 +51,10 @@ export type CredentialValidation =
 	| { kind: "empty" }
 	| { kind: "missing_path"; path: string };
 
+/**
+ * Checks that the selected reference’s name, path or inline value is nonempty. It reads no
+ * environment or file and does not validate the secret.
+ */
 export function validateCredentialRef(ref: CredentialRef): CredentialValidation {
 	switch (ref.kind) {
 		case "env_var":
@@ -58,6 +66,10 @@ export function validateCredentialRef(ref: CredentialRef): CredentialValidation 
 	}
 }
 
+/**
+ * Environment and injected text/token readers used to resolve host credential references
+ * without importing filesystem operations into the core.
+ */
 export interface CredentialResolveEnv {
 	env?: NodeJS.ProcessEnv;
 	/** Override fs reader; tests inject. */
@@ -68,6 +80,10 @@ export interface CredentialResolveEnv {
 	home?: string;
 }
 
+/**
+ * Environment, home directory and injected text/binary readers for optional CLI and
+ * Rust-client credential lookup.
+ */
 export interface SpacetimeConfigTokenResolveEnv {
 	env?: NodeJS.ProcessEnv;
 	/** Override fs reader; tests inject. */
@@ -179,6 +195,10 @@ export function resolveSpacetimeConfigPathToken(
 	}
 }
 
+/**
+ * Derives the Rust-client credential filename from URL and database, replacing characters
+ * outside ASCII letters, digits, underscore and hyphen with underscores.
+ */
 export function spacetimeClientCredentialKey(url: string, db: string): string {
 	let key = "spellkave-";
 	for (const ch of `${url}-${db}`) {
@@ -217,6 +237,10 @@ export function resolveSpacetimeClientCredentialToken(
 	}
 }
 
+/**
+ * Decodes the UTF-8 token after a four-byte little-endian length prefix. Returns undefined for
+ * a missing, nonpositive or truncated payload; it does not authenticate the token.
+ */
 export function decodeRustSdkCredentialToken(bytes: Uint8Array): string | undefined {
 	if (bytes.length < 4) return undefined;
 	// biome-ignore lint/style/noNonNullAssertion: pre-existing debt from #1368 biome onboarding, tracked in #1455

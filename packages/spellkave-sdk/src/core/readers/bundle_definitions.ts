@@ -16,6 +16,9 @@ export const resourceRequiredTables: RequiredTables<["resource_definition"]> = [
 ];
 registerReaderManifest({ requiredTables: resourceRequiredTables });
 
+/**
+ * Authored capability catalog entry with its owning bundle, actor kind and display text.
+ */
 export interface BundleCapabilityDefinitionRow {
 	capability_id: string;
 	bundle_id: string;
@@ -24,6 +27,10 @@ export interface BundleCapabilityDefinitionRow {
 	description: string;
 }
 
+/**
+ * Authored resource catalog entry with bounds, recovery rule and an optional initial value
+ * represented as null when absent or non-finite.
+ */
 export interface BundleResourceDefinitionRow {
 	resource_definition_id: string;
 	bundle_id: string;
@@ -35,6 +42,9 @@ export interface BundleResourceDefinitionRow {
 	initial_value: number | null;
 }
 
+/**
+ * Looks up an exact capability identifier in the snapshot catalog, returning null when absent.
+ */
 export function readCapabilityDefinition(
 	db: SnapshotDb,
 	capabilityId: string,
@@ -52,6 +62,10 @@ export function readCapabilityDefinition(
 	};
 }
 
+/**
+ * Looks up an exact resource definition identifier and projects numeric bounds and recovery
+ * settings, returning null when absent.
+ */
 export function readResourceDefinition(
 	db: SnapshotDb,
 	resourceDefinitionId: string,

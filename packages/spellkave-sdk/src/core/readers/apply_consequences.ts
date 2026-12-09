@@ -14,6 +14,10 @@ export const requiredTables: RequiredTables<["event_apply_consequence"]> = [
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Visible consequence application summary with event/template identifiers, optional
+ * target/source and write/trace counts.
+ */
 export interface EventApplyConsequenceEntry {
 	event_id: string;
 	template_id: string;
@@ -29,6 +33,10 @@ export interface EventApplyConsequenceEntry {
 	traces_inscribed_count: number;
 }
 
+/**
+ * Projects consequence applications already present in the caller-visible snapshot view,
+ * preserving optional source and target identifiers.
+ */
 export function readEventApplyConsequences(db: SnapshotDb): EventApplyConsequenceEntry[] {
 	return rows<DbEventApplyConsequenceRow>(db, "event_apply_consequence").map((row) => ({
 		event_id: asString(row.eventId),
