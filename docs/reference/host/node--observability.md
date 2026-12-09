@@ -207,7 +207,7 @@ Resource `service.name` on session-daemon world-actor metrics so a freshness
 query can tell this process from the npc-host (same heartbeat series).
 
 ```ts
-const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
+const SESSION_METRICS_SERVICE_NAME = "spellkave-host-daemon";
 ```
 
 <a id="export-session_run_driver"></a>

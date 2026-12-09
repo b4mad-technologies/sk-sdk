@@ -178,7 +178,7 @@ export function localSessionDaemonCommand(): { command: string; args: string[] }
 	const require = createRequire(import.meta.url);
 	const tsxCli = require.resolve("tsx/cli");
 	const sessionNodeEntryDir = dirname(require.resolve("@spellkave/host/node"));
-	const daemonBin = join(sessionNodeEntryDir, "..", "..", "bin", "spellkave-session-daemon.js");
+	const daemonBin = join(sessionNodeEntryDir, "..", "..", "bin", "spellkave-host-daemon.js");
 	return { command: process.execPath, args: [tsxCli, daemonBin] };
 }
 
