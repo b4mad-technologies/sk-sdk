@@ -21,7 +21,8 @@
 		"build": "tsc -p tsconfig.build.json"
 	},
 	"dependencies": {
-		"typebox": "1.1.38"
+		"typebox": "1.1.38",
+		"@spellkave/tool-contracts": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/node": "^24.12.4",

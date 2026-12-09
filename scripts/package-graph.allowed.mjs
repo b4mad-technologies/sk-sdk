@@ -13,6 +13,7 @@
  * No generated outputs, node_modules, or CLI runtime bundles are scanned.
  */
 export const production = [
+  "@spellkave/cli-plugin -> @spellkave/tool-contracts", // Roster-free operation contract and CLI adapter.
   "@spellkave/play-tools -> @spellkave/world-client",
   "@spellkave/play-tools -> @spellkave/tool-contracts",
   "@spellkave/play-tools -> @spellkave/world-model",
@@ -53,6 +54,7 @@ export const production = [
 ];
 
 export const test = [
+  "@spellkave/cli-plugin -> @spellkave/tool-contracts", // Operation adapter tests use its public contract.
   "@spellkave/play-tools -> @spellkave/world-client",
   "@spellkave/play-tools -> @spellkave/live-test-kit",
   "@spellkave/play-tools -> @spellkave/tool-contracts",

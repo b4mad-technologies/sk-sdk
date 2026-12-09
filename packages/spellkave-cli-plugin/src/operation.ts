@@ -1,0 +1,58 @@
+import type { TSchema } from "typebox";
+import {
+	OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError,
+	type Operation, type OperationContext, type OperationOutcome,
+} from "@spellkave/tool-contracts/operation";
+import {
+	defineVerb, EXIT_OK, EXIT_USAGE, EXIT_IN_WORLD, EXIT_LINT,
+	type SkContext, type SkVerb,
+} from "./index.ts";
+import { createNodeOperationHost } from "./node-operation-host.ts";
+
+/** CLI adapter for file/process operations; connected adapters await host lifecycle support. */
+export function operationVerb<P extends TSchema, V, Code extends string = never>(
+	operation: Operation<P, V, "none", unknown, Code>,
+	options: {
+		readonly positionals?: readonly string[];
+		/** Findings are advisory unless this adapter explicitly opts into exit 3. */
+		readonly failOnFindings?: boolean;
+		/** Inject file/process ports and cancellation, without granting world access. */
+		readonly context?: (ctx: SkContext) => OperationContext;
+		/** Render through the CLI sink; operations never print. */
+		readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
+	} = {},
+): SkVerb<P> {
+	return defineVerb({
+		name: operation.name, description: operation.description, parameters: operation.parameters,
+		...(options.positionals === undefined ? {} : { positionals: options.positionals }),
+		async run(params, ctx) {
+			try {
+				const context = options.context?.(ctx) ?? {
+					host: createNodeOperationHost(ctx.host.env, ctx.host.cwd),
+					config: ctx.config, signal: new AbortController().signal,
+				};
+				const outcome = await operation.run(params, context);
+				if (options.render) options.render(outcome, ctx);
+				else ctx.out.record({ kind: "operation_result", operation: operation.name, outcome });
+				if (outcome.kind === "rejected") return EXIT_IN_WORLD;
+				return options.failOnFindings && outcome.findings?.length ? EXIT_LINT : EXIT_OK;
+			} catch (error) {
+				if (!(error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError || error instanceof OperationError)) throw error;
+				const usage = error instanceof ToolArgumentValidationError ||
+					(error instanceof OperationError && error.reason === "configuration");
+				const scope: "usage" | "infra" = usage ? "usage" : "infra";
+				const issues = error instanceof ToolArgumentValidationError ? error.issues : undefined;
+				const message = issues?.length
+					? `${error.message} ${issues.map(issue => `${issue.path || "/"} ${issue.message}`).join("; ")}`
+					: error.message;
+				ctx.out.record({
+					kind: "error", scope, command: operation.name, message,
+					...(issues === undefined ? {} : { issues }),
+					...(error instanceof OperationError ? { reason: error.reason } : {}),
+					...(error instanceof ToolCapabilityUnavailableError ? { code: error.code, capability: error.capability } : {}),
+				});
+				return EXIT_USAGE;
+			}
+		},
+	});
+}

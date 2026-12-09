@@ -24,6 +24,9 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`NodeToolCapability`](#export-nodetoolcapability)
 - [`RasterOutputPort`](#export-rasteroutputport)
 - [`ReactionWindowEvent`](#export-reactionwindowevent)
+- [`RosterOperation`](#export-rosteroperation)
+- [`RosterOperationCode`](#export-rosteroperationcode)
+- [`RosterOperationOutcome`](#export-rosteroperationoutcome)
 - [`SelfConditionChangedEvent`](#export-selfconditionchangedevent)
 - [`SelfHitEvent`](#export-selfhitevent)
 - [`SelfResourceSpentEvent`](#export-selfresourcespentevent)
@@ -69,6 +72,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`createWorldEventFanout`](#export-createworldeventfanout)
 - [`defineTool`](#export-definetool)
 - [`isCausedByActor`](#export-iscausedbyactor)
+- [`operationFromTool`](#export-operationfromtool)
 - [`renderActResultLine`](#export-renderactresultline)
 - [`renderWorldEventLine`](#export-renderworldeventline)
 - [`shapeConsequences`](#export-shapeconsequences)
@@ -408,6 +412,53 @@ interface ReactionWindowEvent {
 }
 ```
 
+<a id="export-rosteroperation"></a>
+
+### `RosterOperation`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+An operation retaining canonical roster metadata and its projected result type.
+
+```ts
+interface RosterOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown> extends Operation<P, V, W, Client, RosterOperationCode> {
+    readonly roster: ToolContract;
+    run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<RosterOperationOutcome<V>>;
+}
+```
+
+<a id="export-rosteroperationcode"></a>
+
+### `RosterOperationCode`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+Local player diagnostics plus existing rejected/unobserved action outcomes.
+
+```ts
+type RosterOperationCode = HostCode | "rejected" | "unobserved";
+```
+
+<a id="export-rosteroperationoutcome"></a>
+
+### `RosterOperationOutcome`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+Roster-specific server provenance stays outside the base operation contract.
+
+```ts
+type RosterOperationOutcome<V> = Extract<OperationOutcome<V>, {
+    kind: "ok";
+}> | {
+    readonly kind: "rejected";
+    readonly code: RosterOperationCode;
+    readonly message: string;
+    readonly failure_kind?: string;
+    readonly refusal_code?: string;
+};
+```
+
 <a id="export-selfconditionchangedevent"></a>
 
 ### `SelfConditionChangedEvent`
@@ -582,7 +633,7 @@ interface SpeechHeardEvent {
 
 ### `TOOL_CAPABILITY_UNAVAILABLE`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/capability-error.ts)
 
 Stable error raised when a host composes a tool without a required port.
 
@@ -594,7 +645,7 @@ const TOOL_CAPABILITY_UNAVAILABLE = "tool_capability_unavailable";
 
 ### `ToolArgumentIssue`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
 
 Runtime argument-validation finding with its schema path and diagnostic message.
 
@@ -609,7 +660,7 @@ interface ToolArgumentIssue {
 
 ### `ToolArgumentValidationError`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
 
 Raised before an execution body receives invalid TypeBox arguments.
 
@@ -625,7 +676,7 @@ class ToolArgumentValidationError extends Error {
 
 ### `ToolCapabilityUnavailableError`
 
-[Source](../../../packages/spellkave-tool-contracts/src/runtime/capabilities.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/capability-error.ts)
 
 Reports a required host capability missing from a composed tool, preserving tool name and
 capability alongside the stable error code.
@@ -1209,6 +1260,24 @@ heard speech and other ambient observations.
 
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
+```
+
+<a id="export-operationfromtool"></a>
+
+### `operationFromTool`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+Wrap an unchanged roster body with explicit world lifetime and result projection.
+
+```ts
+function operationFromTool<TContext, P extends TSchema, R, Caps extends object, V, W extends OperationWorldNeed, Client = unknown>(definition: ToolDefinition<TContext, P, R, Caps>, options: {
+    /** PLAYER always session; AUTHOR local none / live per-call. */
+    world: W;
+    ports(ctx: OperationContext<W, Client>): ToolRuntimePorts<TContext, Caps, R>;
+    toolCallId(ctx: OperationContext<W, Client>): string;
+    outcome(result: R): RosterOperationOutcome<V>;
+}): RosterOperation<P, V, W, Client>;
 ```
 
 <a id="export-renderactresultline"></a>

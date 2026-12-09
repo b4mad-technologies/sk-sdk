@@ -24,7 +24,8 @@ export type HostCode =
 	/** Classifier-only fallback for a nonempty unregistered local code; no tool emits it. */
 	| "unrecognized_host_code";
 
-const HOST_CODES: Readonly<Record<HostCode, true>> = {
+/** Canonical local diagnostic values, shared with roster adapters. */
+export const HOST_CODES: Readonly<Record<HostCode, true>> = Object.freeze({
 	ambiguous_handle: true,
 	cross_domain: true,
 	invalid_move_params: true,
@@ -46,7 +47,7 @@ const HOST_CODES: Readonly<Record<HostCode, true>> = {
 	unsupported_verb_class: true,
 	utterance_required: true,
 	unrecognized_host_code: true,
-};
+});
 
 /** Whether a value belongs to the TypeScript runtime's closed local code set. */
 export function isHostCode(value: unknown): value is HostCode {

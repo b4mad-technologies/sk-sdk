@@ -1,3 +1,5 @@
+import { ToolArgumentValidationError } from "../operation-errors.ts";
+export { ToolArgumentValidationError, type ToolArgumentIssue } from "../operation-errors.ts";
 import {
 	admitsTool,
 	getToolContract,
@@ -57,27 +59,6 @@ export interface ToolDefinition<
 export interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract, "parameters"> {
 	parameters: P;
 	execute: (toolCallId: string, params: Static<P>) => Promise<TResult>;
-}
-
-/**
- * Runtime argument-validation finding with its schema path and diagnostic message.
- */
-export interface ToolArgumentIssue {
-	path: string;
-	message: string;
-}
-
-/** Raised before an execution body receives invalid TypeBox arguments. */
-export class ToolArgumentValidationError extends Error {
-	readonly toolName: string;
-	readonly issues: readonly ToolArgumentIssue[];
-
-	constructor(toolName: string, issues: readonly ToolArgumentIssue[]) {
-		super(`Invalid arguments for '${toolName}'.`);
-		this.name = "ToolArgumentValidationError";
-		this.toolName = toolName;
-		this.issues = issues;
-	}
 }
 
 /**

@@ -31,3 +31,4 @@ world authoring.
 ## Maintainers
 
 - [Maintainers](maintainers/README.md) links to build instructions, decision records, and behaviour evidence.
+- [Writing operations and plugins](../packages/spellkave-cli-plugin/docs/operations.md)

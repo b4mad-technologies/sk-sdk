@@ -26,9 +26,11 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`SkPlugin`](#export-skplugin)
 - [`SkVerb`](#export-skverb)
 - [`createNodeHost`](#export-createnodehost)
+- [`createNodeOperationHost`](#export-createnodeoperationhost)
 - [`defineGroup`](#export-definegroup)
 - [`definePlugin`](#export-defineplugin)
 - [`defineVerb`](#export-defineverb)
+- [`operationVerb`](#export-operationverb)
 - [`validatePlugin`](#export-validateplugin)
 - [`verbPaths`](#export-verbpaths)
 
@@ -55,7 +57,7 @@ interface ConfigValue {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Shared exit status for a command that fails in the selected world.
+Shared exit status for a returned rejection in the selected world.
 
 ```ts
 const EXIT_IN_WORLD = 2;
@@ -91,7 +93,7 @@ const EXIT_OK = 0;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Shared exit status for usage or configuration failures.
+Shared exit status for usage, configuration or infrastructure failures.
 
 ```ts
 const EXIT_USAGE = 1;
@@ -284,6 +286,8 @@ Package-identified command tree mounted beneath the root group’s name.
 
 ```ts
 interface SkPlugin {
+    /** Declarative plugin-owned keys; hosts validate effective values against each schema. */
+    readonly configKeys?: readonly OperationConfigKey[];
     /** The package that exports this plugin; echoed in `sk plugin list` and errors. */
     readonly package: string;
     /** Mounted at `sk <root.name>`. */
@@ -326,6 +330,18 @@ status results.
 function createNodeHost(env?: Readonly<Record<string, string | undefined>>, cwd?: string): HostDeps;
 ```
 
+<a id="export-createnodeoperationhost"></a>
+
+### `createNodeOperationHost`
+
+[Source](../../../packages/spellkave-cli-plugin/src/node-operation-host.ts)
+
+Node filesystem/clock ports with asynchronous, cancellable process execution.
+
+```ts
+function createNodeOperationHost(env: Readonly<Record<string, string | undefined>>, cwd: string): OperationHost;
+```
+
 <a id="export-definegroup"></a>
 
 ### `defineGroup`
@@ -361,6 +377,26 @@ Typed constructor for a verb: `params` in `run` is `Static<P>`.
 
 ```ts
 function defineVerb<P extends TSchema>(verb: Omit<SkVerb<P>, "kind">): SkVerb<P>;
+```
+
+<a id="export-operationverb"></a>
+
+### `operationVerb`
+
+[Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
+
+CLI adapter for file/process operations; connected adapters await host lifecycle support.
+
+```ts
+function operationVerb<P extends TSchema, V, Code extends string = never>(operation: Operation<P, V, "none", unknown, Code>, options?: {
+    readonly positionals?: readonly string[];
+    /** Findings are advisory unless this adapter explicitly opts into exit 3. */
+    readonly failOnFindings?: boolean;
+    /** Inject file/process ports and cancellation, without granting world access. */
+    readonly context?: (ctx: SkContext) => OperationContext;
+    /** Render through the CLI sink; operations never print. */
+    readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
+}): SkVerb<P>;
 ```
 
 <a id="export-validateplugin"></a>

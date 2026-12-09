@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from "vitest";
+import { Type } from "typebox";
+import { defineOperation, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationOutcome } from "@spellkave/tool-contracts/operation";
+import { operationVerb, createNodeOperationHost, type SkContext } from "../index.ts";
+
+const parameters = Type.Object({});
+const host = createNodeOperationHost(process.env, process.cwd());
+const record = vi.fn();
+const ctx: SkContext = { out: { record, err() {}, hint() {}, format: "jsonl" }, host: { ...host, run() { throw new Error("sync process called"); } }, config: {}, resolveConnection() { throw new Error("no connection"); } };
+
+describe("operation CLI adapter", () => {
+	it.each<[OperationOutcome<number, "world_exists">, boolean, number]>([
+		[{ kind: "ok", value: 42 }, false, 0],
+		[{ kind: "rejected", code: "world_exists", message: "Already exists" }, false, 2],
+		[{ kind: "ok", value: 42, findings: [{ code: "lint", message: "Check" }] }, false, 0],
+		[{ kind: "ok", value: 42, findings: [{ code: "lint", message: "Check" }] }, true, 3],
+	])("renders results; only rejection is 2 and findings need explicit opt-in", async (outcome, failOnFindings, status) => {
+		const operation = defineOperation({ rejections: ["world_exists"] as const, world: "none", name: "probe", description: "Probe", parameters, async run() { return outcome; } });
+		expect(await operationVerb(operation, { failOnFindings }).run({}, ctx)).toBe(status);
+		expect(record).toHaveBeenLastCalledWith({ kind: "operation_result", operation: "probe", outcome });
+	});
+	it.each([
+		[new ToolArgumentValidationError("probe", [{ path: "/name", message: "Expected string" }]), "usage"],
+		[new ToolCapabilityUnavailableError("probe", "test"), "infra"],
+		[new OperationError("configuration", "missing"), "usage"],
+		[new OperationError("connection", "failed"), "infra"],
+		[new OperationError("filesystem", "failed"), "infra"],
+		[new OperationError("process", "failed"), "infra"],
+		[new OperationError("aborted", "cancelled"), "infra"],
+	] as const)("keeps thrown failures at exit 1 with structured diagnostics", async (error, scope) => {
+		const operation = defineOperation({ world: "none", name: "probe", description: "Probe", parameters, async run(): Promise<OperationOutcome<never>> { throw error; } });
+		expect(await operationVerb(operation).run({}, ctx)).toBe(1);
+		expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "error", command: "probe", scope, message: expect.stringContaining(error.message) }));
+		const diagnostic = record.mock.lastCall![0];
+		if (error instanceof ToolArgumentValidationError) {
+			expect(diagnostic.issues).toEqual(error.issues);
+			expect(diagnostic.message).toContain("/name Expected string");
+		}
+		if (error instanceof OperationError) expect(diagnostic.reason).toBe(error.reason);
+		if (error instanceof ToolCapabilityUnavailableError) expect(diagnostic.capability).toBe("test");
+	});
+	it("passes injected cancellation/progress and keeps rendering in the adapter", async () => {
+		const progress = vi.fn(); const render = vi.fn(); const signal = new AbortController().signal;
+		const operation = defineOperation({ world: "none", name: "probe", description: "Probe", parameters, async run(_, context) {
+			expect(context.signal).toBe(signal); context.progress?.({ message: "Working" });
+			return { kind: "ok" as const, value: context.host.now() };
+		} });
+		const verb = operationVerb(operation, { context: () => ({ host, signal, progress, config: {} }), render });
+		expect(await verb.run({}, ctx)).toBe(0); expect(progress).toHaveBeenCalledOnce(); expect(render).toHaveBeenCalledOnce();
+	});
+	it("runs asynchronously, captures nonzero status and throws typed spawn/cancellation errors", async () => {
+		const signal = new AbortController().signal;
+		const running = host.run(process.execPath, ["-e", "console.log('out'); console.error('err'); process.exitCode = 7"], { signal });
+		expect(running).toBeInstanceOf(Promise);
+		expect(await running).toEqual({ status: 7, stdout: "out\n", stderr: "err\n" });
+		await expect(host.run("/missing-operation-executable", [], { signal })).rejects.toMatchObject({ reason: "process" });
+		const controller = new AbortController();
+		const waiting = host.run(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { signal: controller.signal });
+		controller.abort();
+		await expect(waiting).rejects.toMatchObject({ reason: "aborted" });
+	});
+});
+
+it("reserves connected CLI adaptation for host lifecycle support", () => {
+ const connected = defineOperation({ world: "session", name: "observe", description: "Observe", parameters, async run() { return { kind: "ok" as const, value: true }; } });
+ if (false) {
+  // @ts-expect-error connected operations cannot be mounted with this step-a adapter
+  operationVerb(connected);
+ }
+ expect(connected.world).toBe("session");
+});
