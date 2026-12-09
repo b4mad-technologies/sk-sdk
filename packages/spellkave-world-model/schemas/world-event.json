@@ -656,7 +656,7 @@
 					"const": "self_condition_changed",
 					"x-source": "derived"
 				},
-				"condition_id": {
+				"condition_definition_id": {
 					"type": "string",
 					"x-source": "server:event_condition_delta.condition_definition_id"
 				},
@@ -682,7 +682,7 @@
 			},
 			"required": [
 				"kind",
-				"condition_id",
+				"condition_definition_id",
 				"applied",
 				"source_entity_id",
 				"observed_at_tick"
@@ -701,7 +701,7 @@
 					"type": "string",
 					"x-source": "derived"
 				},
-				"condition_id": {
+				"condition_definition_id": {
 					"type": "string",
 					"x-source": "server:event_condition_delta.condition_definition_id"
 				},
@@ -728,7 +728,7 @@
 			"required": [
 				"kind",
 				"target_name",
-				"condition_id",
+				"condition_definition_id",
 				"applied",
 				"source_entity_id",
 				"observed_at_tick"

@@ -846,8 +846,8 @@ interface ActorMoveRejected {
     host_code?: HostCode;
     actor_id: EntityRef;
     edge_id: string;
-    from_node?: string;
-    to_node?: string;
+    from_node_id?: string;
+    to_node_id?: string;
     actor_snapshot: ActorSnapshot | null;
     reason: string;
     provenance?: ProvenanceRow;
@@ -877,8 +877,8 @@ interface ActorMoveSuccess {
     status: "success";
     actor_id: EntityRef;
     edge_id: string;
-    from_node: string;
-    to_node: string;
+    from_node_id: string;
+    to_node_id: string;
     actor_snapshot: ActorSnapshot;
     provenance?: ProvenanceRow;
     lagWarning: boolean;
@@ -897,8 +897,8 @@ interface ActorMoveUnobservedNoProvenance {
     status: "unobserved_no_provenance";
     actor_id: EntityRef;
     edge_id: string;
-    from_node: string;
-    to_node: string;
+    from_node_id: string;
+    to_node_id: string;
     actor_snapshot: ActorSnapshot | null;
     reason: string;
     provenance?: ProvenanceRow;
@@ -918,8 +918,8 @@ interface ActorMoveUnobservedTimeout {
     status: "unobserved_timeout";
     actor_id: EntityRef;
     edge_id: string;
-    from_node: string;
-    to_node: string;
+    from_node_id: string;
+    to_node_id: string;
     actor_snapshot: ActorSnapshot | null;
     reason: string;
     provenance?: ProvenanceRow;
@@ -1092,7 +1092,7 @@ faction. actor_id retains the supplied entity reference.
 ```ts
 interface ActorSnapshot {
     actor_id: EntityRef;
-    current_node_id?: string;
+    place_node_id?: string;
     /**
      * Authored instance name from the `entity` table (#1849). Empty string is
      * unreachable in practice — every seeded entity carries a name — but is the
@@ -1129,7 +1129,7 @@ interface ActorSpatialLocationRow {
     /** Current place node id. The generated table makes this non-nullable, but
      * we accept undefined/empty defensively (e.g. mid-tick where a row could
      * carry an empty string until the next reducer settles). */
-    node_id?: string;
+    place_node_id?: string;
 }
 ```
 
@@ -1159,7 +1159,7 @@ interface ActorWakeUpResult {
 ```ts
 interface AdjacentMove {
     edge_id: string;
-    to_node: string;
+    to_node_id: string;
 }
 ```
 
@@ -1771,7 +1771,7 @@ Resolved actor body and current place-node identifiers with the visible traces a
 ```ts
 interface CurrentTraceProjection {
     actor_entity_id: string;
-    current_node_id: string;
+    place_node_id: string;
     entries: TraceQueryEntry[];
 }
 ```
@@ -3763,9 +3763,9 @@ interface ResolvedActor {
     /** Always defined for a successfully resolved actor — `r_move` requires
      * a from-node, and presence in `actor_spatial_location` is what defines
      * "exists" for this slice. May still be reported as undefined to callers
-     * if the row's `node_id` is empty, in which case movement validation
+     * if the row's `place_node_id` is empty, in which case movement validation
      * fails closed at the next layer. */
-    current_node_id: string | undefined;
+    place_node_id: string | undefined;
 }
 ```
 
@@ -5235,7 +5235,7 @@ read-only context so the LLM can pick a valid `edge_id` to feed the tool.
 ```ts
 function listAdjacentMoves(actor: ResolvedActor, reader: LiveMovementReader): Array<{
     edge_id: string;
-    to_node: string;
+    to_node_id: string;
 }>;
 ```
 

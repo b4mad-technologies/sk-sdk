@@ -35,3 +35,68 @@ include `malformed_args`, `not_configured` and `unknown_handle`; Luau diagnostic
 include `kind-act-invalid-args`, `kind-context-unavailable` and `quest-act-invalid`.
 Their common field name does not promise a common set of runtime policies or
 aliases. A consumer must use the vocabulary of the runtime it calls.
+
+## Copies of server facts
+
+| TypeScript view | Field | Server source |
+| --- | --- | --- |
+| Actor snapshot, self summary, resolved actor and current trace projection | `place_node_id` | actor_spatial_location.place_node_id |
+| Live actor-location reader rows | `place_node_id` | actor_spatial_location.place_node_id |
+| Move receipts and adjacent moves | `to_node_id` | place_edge.to_node_id |
+| Move receipts | `from_node_id` | place_edge.from_node_id |
+| Condition WorldEvents | `condition_definition_id` | event_condition_delta.condition_definition_id |
+
+These replace the former current-node, move-endpoint and condition-event
+spellings. The generated [migration reference](../reference/migration.md)
+records the exact before/after names. Scene listings keep `node_id`: they
+identify a place_node.node_id row, rather than copying an actor's location.
+Namespaced map-export tags and historical walkthrough output use their own
+serialization or the contract at the time the output was captured.
+
+## Intentional differences
+
+| View | Meaning and retained spelling |
+| --- | --- |
+| `control_token.body_entity_id` | The server DriverToken and actor_driver_control observation already call this body_entity_id. It fences a control decision; host self.entity_id identifies the observed entity. These fields belong to different structures. |
+| Resolved actor body and actor snapshot | `body_entity_id` labels the resolved body role. ActorSnapshot.actor_id retains the supplied EntityRef; the host self.actor_id is a steering seat. Converting either into a seat ID would change meaning. |
+| WorldEvent traces | `trace_kind` carries trace.kind, while WorldEvent.kind discriminates the derived event. Renaming the former would collide with the event discriminator. Direct trace rows already use kind. |
+| Full manipulation actions | `niche_requirements` contains objects with niche_id and two provider flags. The compact tool view and host niche_ids contain only IDs. Renaming objects into an IDs field would misdescribe the shape. |
+| Condition collections | `conditions` collects enriched rows or projected IDs. The collection is derived; each raw definition ID uses condition_definition_id. No server conditions column is copied into these collections. |
+| Event observation time | `observed_at_tick` is the builder's observation tick, marked derived. Host observation.tick is the world-time snapshot. trace.inscribed_at records historical inscription time; it remains separate. |
+
+The provider flags retained on each full niche object are
+`requires_spatial_attachment` and `admits_targets_without_membership`.
+
+## Brain states and player display rows
+
+The brain state view is a map from state_id to a typed boolean, integer or text
+scalar. `readActorStateValues` from `@spellkave/world-client/readers` derives this
+map directly from the body's owned object-state values. Its integer values are
+JavaScript bigint, preserving the server's signed i64 precision. Bool values
+stay boolean, and text values stay strings; no rendered value is parsed back
+into a type. Non-scalar DSL variants are omitted.
+
+```ts
+import { asEntityRef } from "@spellkave/world-client";
+import { readActorStateValues, type SnapshotDb } from "@spellkave/world-client/readers";
+
+export function brainStates(db: SnapshotDb, bodyRef: string) {
+  return readActorStateValues(db, asEntityRef(bodyRef));
+}
+```
+
+The PLAYER tools retain their display rows with state_id, display_name and
+rendered value. The typed reader is additive; it does not change those rows or
+ship a TypeScript brain interface.
+
+## Reactions and prompt answers
+
+Brain reactions address the server's pending_id. The TypeScript client readers
+and WorldEvents already expose it. PLAYER tools keep rev/handle and window_key
+as local freshness guards. response_intent remains a server-owned string on the
+TypeScript side; the host's accept/decline restriction is runtime policy.
+
+Both PLAYER prompt-answer tools take occurrence_id from an open disclosed
+prompt and build the server semantic context. Orient and manipulation_context
+expose the same prompt facts; either supplies the occurrence_id. Callers do not
+send a prompt row as semantic_context in args_json.

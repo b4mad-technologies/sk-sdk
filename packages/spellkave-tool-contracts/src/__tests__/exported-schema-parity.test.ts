@@ -137,3 +137,16 @@ it("keeps numeric parameter and JSDoc-generated event patterns equal to the shar
 		expect(isDecimalId(value)).toBe(valid);
 	}
 });
+
+it("keeps implementation package names and retired prompt spellings out of model-facing descriptions", () => {
+	function visit(value: unknown): void {
+		if (value === null || typeof value !== "object") return;
+		for (const [key, child] of Object.entries(value)) {
+			if (key === "description" && typeof child === "string") {
+				expect(child).not.toMatch(/@spellkave\/|responseActionIds?/);
+			}
+			visit(child);
+		}
+	}
+	for (const contract of TOOL_CONTRACTS) visit(contract);
+});

@@ -156,7 +156,7 @@
 | Field | Source |
 | --- | --- |
 | `kind` | `derived` |
-| `condition_id` | `server:event_condition_delta.condition_definition_id` |
+| `condition_definition_id` | `server:event_condition_delta.condition_definition_id` |
 | `applied` | `server:event_condition_delta.applied` |
 | `source_entity_id` | `server:event_condition_delta.source_entity_ref` |
 | `observed_at_tick` | `derived` |
@@ -167,7 +167,7 @@
 | --- | --- |
 | `kind` | `derived` |
 | `target_name` | `derived` |
-| `condition_id` | `server:event_condition_delta.condition_definition_id` |
+| `condition_definition_id` | `server:event_condition_delta.condition_definition_id` |
 | `applied` | `server:event_condition_delta.applied` |
 | `source_entity_id` | `server:event_condition_delta.source_entity_ref` |
 | `observed_at_tick` | `derived` |

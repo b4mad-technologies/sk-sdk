@@ -67,7 +67,7 @@ export interface DealtHitEvent {
  */
 export interface SelfConditionChangedEvent {
 	kind: "self_condition_changed";
-	condition_id: string;
+	condition_definition_id: string;
 	applied: boolean;
 	source_entity_id: string | null;
 	observed_at_tick: number;
@@ -80,7 +80,7 @@ export interface SelfConditionChangedEvent {
 export interface DealtConditionEvent {
 	kind: "dealt_condition";
 	target_name: string;
-	condition_id: string;
+	condition_definition_id: string;
 	applied: boolean;
 	source_entity_id: string | null;
 	observed_at_tick: number;
@@ -408,12 +408,12 @@ export function renderWorldEventLine(event: WorldEvent): string {
 			return `🌍 You hit ${event.target_name} for ${event.amount} damage.`;
 		case "self_condition_changed":
 			return event.applied
-				? `🌍 You are now affected by ${event.condition_id}.`
-				: `🌍 You are no longer affected by ${event.condition_id}.`;
+				? `🌍 You are now affected by ${event.condition_definition_id}.`
+				: `🌍 You are no longer affected by ${event.condition_definition_id}.`;
 		case "dealt_condition":
 			return event.applied
-				? `🌍 ${event.target_name} is now affected by ${event.condition_id}.`
-				: `🌍 ${event.target_name} is no longer affected by ${event.condition_id}.`;
+				? `🌍 ${event.target_name} is now affected by ${event.condition_definition_id}.`
+				: `🌍 ${event.target_name} is no longer affected by ${event.condition_definition_id}.`;
 		case "xp_gained": {
 			const remaining = event.new_value === undefined ? "" : ` — now at ${event.new_value}.`;
 			return `🌍 You gain ${event.amount} experience${remaining === "" ? "." : remaining}`;

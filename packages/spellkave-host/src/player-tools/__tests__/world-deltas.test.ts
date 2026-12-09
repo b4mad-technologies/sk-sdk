@@ -200,8 +200,8 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 							status: "success",
 							actor_id: "1",
 							edge_id: edgeId,
-							from_node: "tavern",
-							to_node: "square",
+							from_node_id: "tavern",
+							to_node_id: "square",
 							lagWarning: false,
 							observedAtTick: 1n,
 						};
@@ -271,10 +271,10 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 						status: "success",
 						actor_id: "1",
 						edge_id: edgeId,
-						from_node: "tavern",
-						to_node: "square",
+						from_node_id: "tavern",
+						to_node_id: "square",
 						actor_snapshot: {
-							current_node_id: "square",
+							place_node_id: "square",
 							states: [{ state_id: "srd/hp", display_name: "Hit Points", value: "11" }],
 							conditions: [],
 						},
@@ -300,8 +300,8 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		expect(receipt.move).not.toHaveProperty("actor_snapshot");
 		expect(receipt.move).toMatchObject({
 			status: "success",
-			to_node: "square",
-			from_node: "tavern",
+			to_node_id: "square",
+			from_node_id: "tavern",
 		});
 	});
 
@@ -397,8 +397,8 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 							status: "success",
 							actor_id: "1",
 							edge_id: edgeId,
-							from_node: "tavern",
-							to_node: "square",
+							from_node_id: "tavern",
+							to_node_id: "square",
 							lagWarning: false,
 							observedAtTick: 1n,
 						};

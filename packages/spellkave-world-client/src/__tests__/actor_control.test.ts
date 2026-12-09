@@ -86,7 +86,7 @@ describe("createActorClient — move() unobserved (mocked, cannot be reproduced 
 
 		const out = await actor.move("1");
 		expect(out.status).toBe("unobservable");
-		expect(out.actor_snapshot?.current_node_id).toBe("tavern");
+		expect(out.actor_snapshot?.place_node_id).toBe("tavern");
 		if (out.status === "unobservable") {
 			expect(out.reason).toContain("did not reach 'hall'");
 		}

@@ -121,7 +121,7 @@ describe("createWorldEventBuilder — trace_departure", () => {
 			location_ref: "inn",
 			observed_at_tick: 5,
 		});
-		expect(JSON.stringify(events[0])).not.toContain("to_node");
+		expect(JSON.stringify(events[0])).not.toContain("to_node_id");
 	});
 
 	it("names the mover only when the observer perceives them", () => {

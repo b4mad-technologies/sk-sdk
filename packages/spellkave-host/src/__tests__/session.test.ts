@@ -20,7 +20,7 @@ let capturedSession:
 	| undefined;
 
 const fakeActorClient = { subscribeAffordanceCache: vi.fn(async () => {}) };
-const resolvedHero = { body_entity_id: asEntityId("hero-1"), current_node_id: "start" };
+const resolvedHero = { body_entity_id: asEntityId("hero-1"), place_node_id: "start" };
 const MISSING_ACTOR_ERROR = "actor 'hero-1' not found in live actor_spatial_location — fail closed";
 
 vi.mock("@spellkave/world-client", async (importOriginal) => {

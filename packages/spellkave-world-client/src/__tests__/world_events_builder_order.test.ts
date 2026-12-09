@@ -45,7 +45,7 @@ describe("createWorldEventBuilder — order within one drain", () => {
 				e.kind === "self_hit"
 					? `hit:${e.new_value}`
 					: e.kind === "self_condition_changed"
-						? `condition:${e.condition_id}`
+						? `condition:${e.condition_definition_id}`
 						: e.kind,
 			);
 		expect(told).toEqual(["hit:5", "condition:test/dazed", "hit:0", "condition:test/down"]);

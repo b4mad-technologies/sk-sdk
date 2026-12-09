@@ -91,7 +91,7 @@ value_kind = "int"
 				readActorSnapshot(
 					readLiveSnapshot(live.session.conn) as unknown as SnapshotDb,
 					String(walker.entityId) as never,
-				)?.current_node_id;
+				)?.place_node_id;
 			const destination = s.reads.nodeId("cellar");
 
 			// The first host starts the journey, then goes away (a crashed or restarted host).

@@ -797,10 +797,10 @@ export function snapshotFromDb(db: SnapshotDb): {
 				const out: {
 					entity_id: EntityId;
 					aliases?: string[];
-					node_id: string | undefined;
+					place_node_id: string | undefined;
 				} = {
 					entity_id: asEntityId(entityId),
-					node_id: optionalString(row.placeNodeId),
+					place_node_id: optionalString(row.placeNodeId),
 				};
 				const aliases = entityAliases.get(entityId);
 				if (aliases !== undefined && aliases.length > 0) out.aliases = aliases;

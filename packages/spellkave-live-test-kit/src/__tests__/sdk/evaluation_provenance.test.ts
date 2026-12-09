@@ -37,7 +37,7 @@ describeLocal("evaluation_provenance — seeded fixture", () => {
 			observationPollMs: 40,
 		});
 
-		const move = client.adjacentMoves().find((e) => e.to_node === "core_baseline/interior");
+		const move = client.adjacentMoves().find((e) => e.to_node_id === "core_baseline/interior");
 		expect(move).not.toBeUndefined();
 		if (!move) return;
 
@@ -102,7 +102,7 @@ describeLocal("evaluation_provenance — synthetic graph", () => {
 			observationPollMs: 40,
 		});
 
-		const move = client.adjacentMoves().find((e) => e.to_node === s.nodeId("b"));
+		const move = client.adjacentMoves().find((e) => e.to_node_id === s.nodeId("b"));
 		expect(move).not.toBeUndefined();
 		if (!move) return;
 

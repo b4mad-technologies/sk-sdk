@@ -18,11 +18,11 @@ function reader(edges: PlaceEdgeRow[], nodes: PlaceNodeRow[]): LiveMovementReade
 
 const SCOUT: ResolvedActor = {
 	body_entity_id: asEntityId("scout-01"),
-	current_node_id: "tavern",
+	place_node_id: "tavern",
 };
 const SCOUT_NOWHERE: ResolvedActor = {
 	body_entity_id: asEntityId("scout-01"),
-	current_node_id: undefined,
+	place_node_id: undefined,
 };
 
 describe("validateMove", () => {
@@ -134,7 +134,7 @@ describe("listAdjacentMoves", () => {
 				[],
 			),
 		);
-		expect(out).toEqual([{ edge_id: "4", to_node: "square" }]);
+		expect(out).toEqual([{ edge_id: "4", to_node_id: "square" }]);
 	});
 
 	it("returns [] when actor has no current node", () => {

@@ -4,8 +4,8 @@ import { snapshotDbFromRows } from "../testing";
 import { travelSessionForActor } from "../core/readers/travel_session";
 
 const TRAVEL_STATE = JSON.stringify({
-	from_node: "phandalin/stonehill",
-	to_node: "phandalin/edermath",
+	from_node_id: "phandalin/stonehill",
+	to_node_id: "phandalin/edermath",
 	edge_id: 7,
 	selection_path: ["phandalin/stonehill", "phandalin/edermath"],
 });

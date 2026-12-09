@@ -52,8 +52,8 @@ export function createActorClientQueryMethods(context: ActorQueryMethodContext) 
 		},
 		locationSnapshot() {
 			const a = resolveActor(context.actorId, actorReaders(context.snapshotDb()).actors);
-			return a.current_node_id
-				? readLocationSnapshot(context.snapshotDb(), a.current_node_id)
+			return a.place_node_id
+				? readLocationSnapshot(context.snapshotDb(), a.place_node_id)
 				: null;
 		},
 		adjacentMoves() {

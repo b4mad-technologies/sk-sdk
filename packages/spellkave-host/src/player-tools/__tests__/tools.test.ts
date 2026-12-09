@@ -117,7 +117,7 @@ describe("Spellkave companion AgentTool layer", () => {
 			details: {
 				self: {
 					actor_id: "actor:scout",
-					current_node_id: "tavern",
+					place_node_id: "tavern",
 					conditions: { items: [{ condition_definition_id: "rested" }] },
 				},
 			},
@@ -239,8 +239,8 @@ describe("Spellkave companion AgentTool layer", () => {
 			details: {
 				actor_id: "11",
 				edge_id: "7",
-				from_node: "tavern",
-				to_node: "square",
+				from_node_id: "tavern",
+				to_node_id: "square",
 				observed_at_tick: "42",
 			},
 		});

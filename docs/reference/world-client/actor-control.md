@@ -368,8 +368,8 @@ interface ActorMoveRejected {
     host_code?: HostCode;
     actor_id: EntityRef;
     edge_id: string;
-    from_node?: string;
-    to_node?: string;
+    from_node_id?: string;
+    to_node_id?: string;
     actor_snapshot: ActorSnapshot | null;
     reason: string;
     provenance?: ProvenanceRow;
@@ -399,8 +399,8 @@ interface ActorMoveSuccess {
     status: "success";
     actor_id: EntityRef;
     edge_id: string;
-    from_node: string;
-    to_node: string;
+    from_node_id: string;
+    to_node_id: string;
     actor_snapshot: ActorSnapshot;
     provenance?: ProvenanceRow;
     lagWarning: boolean;
@@ -419,8 +419,8 @@ interface ActorMoveUnobservedNoProvenance {
     status: "unobserved_no_provenance";
     actor_id: EntityRef;
     edge_id: string;
-    from_node: string;
-    to_node: string;
+    from_node_id: string;
+    to_node_id: string;
     actor_snapshot: ActorSnapshot | null;
     reason: string;
     provenance?: ProvenanceRow;
@@ -440,8 +440,8 @@ interface ActorMoveUnobservedTimeout {
     status: "unobserved_timeout";
     actor_id: EntityRef;
     edge_id: string;
-    from_node: string;
-    to_node: string;
+    from_node_id: string;
+    to_node_id: string;
     actor_snapshot: ActorSnapshot | null;
     reason: string;
     provenance?: ProvenanceRow;
@@ -611,7 +611,7 @@ interface ActorWakeUpResult {
 ```ts
 interface AdjacentMove {
     edge_id: string;
-    to_node: string;
+    to_node_id: string;
 }
 ```
 

@@ -56,8 +56,8 @@ export interface ActorMoveSuccess {
 	status: "success";
 	actor_id: EntityRef;
 	edge_id: string;
-	from_node: string;
-	to_node: string;
+	from_node_id: string;
+	to_node_id: string;
 	actor_snapshot: ActorSnapshot;
 	provenance?: ProvenanceRow;
 	lagWarning: boolean;
@@ -70,8 +70,8 @@ export interface ActorMoveRejected {
 	host_code?: HostCode;
 	actor_id: EntityRef;
 	edge_id: string;
-	from_node?: string;
-	to_node?: string;
+	from_node_id?: string;
+	to_node_id?: string;
 	actor_snapshot: ActorSnapshot | null;
 	reason: string;
 	provenance?: ProvenanceRow;
@@ -83,8 +83,8 @@ export interface ActorMoveUnobservedTimeout {
 	status: "unobserved_timeout";
 	actor_id: EntityRef;
 	edge_id: string;
-	from_node: string;
-	to_node: string;
+	from_node_id: string;
+	to_node_id: string;
 	actor_snapshot: ActorSnapshot | null;
 	reason: string;
 	provenance?: ProvenanceRow;
@@ -96,8 +96,8 @@ export interface ActorMoveUnobservedNoProvenance {
 	status: "unobserved_no_provenance";
 	actor_id: EntityRef;
 	edge_id: string;
-	from_node: string;
-	to_node: string;
+	from_node_id: string;
+	to_node_id: string;
 	actor_snapshot: ActorSnapshot | null;
 	reason: string;
 	provenance?: ProvenanceRow;
@@ -114,7 +114,7 @@ export interface ActorMoveTravelling
 	status: "travelling";
 	/** Ticks still to go when this result was built. */
 	arrives_in_ticks: number;
-	/** Absolute world tick the actor is put down at `to_node`. */
+	/** Absolute world tick the actor is put down at `to_node_id`. */
 	arrives_at_tick: number;
 	/** The long-running-move session doing the walking. */
 	session_id: string;
@@ -359,7 +359,7 @@ export type ActorReactResult =
 
 export interface AdjacentMove {
 	edge_id: string;
-	to_node: string;
+	to_node_id: string;
 }
 
 export interface ActorClientOptions {

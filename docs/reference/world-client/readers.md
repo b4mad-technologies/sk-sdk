@@ -17,6 +17,7 @@ Entry point: `packages/spellkave-world-client/src/readers.ts`
 - [`ActorPrincipalRow`](#export-actorprincipalrow)
 - [`ActorSnapshot`](#export-actorsnapshot)
 - [`ActorStateEntry`](#export-actorstateentry)
+- [`ActorStateScalar`](#export-actorstatescalar)
 - [`AffordanceDefaults`](#export-affordancedefaults)
 - [`AffordanceInputField`](#export-affordanceinputfield)
 - [`AffordanceInputSchema`](#export-affordanceinputschema)
@@ -145,6 +146,7 @@ Entry point: `packages/spellkave-world-client/src/readers.ts`
 - [`readActorPrincipalsRequiredTables`](#export-readactorprincipalsrequiredtables)
 - [`readActorSnapshot`](#export-readactorsnapshot)
 - [`readActorSnapshotRequiredTables`](#export-readactorsnapshotrequiredtables)
+- [`readActorStateValues`](#export-readactorstatevalues)
 - [`readActorStates`](#export-readactorstates)
 - [`readActorStatesRequiredTables`](#export-readactorstatesrequiredtables)
 - [`readAffordanceDefaults`](#export-readaffordancedefaults)
@@ -415,7 +417,7 @@ faction. actor_id retains the supplied entity reference.
 ```ts
 interface ActorSnapshot {
     actor_id: EntityRef;
-    current_node_id?: string;
+    place_node_id?: string;
     /**
      * Authored instance name from the `entity` table (#1849). Empty string is
      * unreachable in practice — every seeded entity carries a name — but is the
@@ -462,6 +464,18 @@ interface ActorStateEntry {
     /** Authored tags (sorted), e.g. `["quest"]`. A consumer decides what they mean. */
     tags: string[];
 }
+```
+
+<a id="export-actorstatescalar"></a>
+
+### `ActorStateScalar`
+
+[Source](../../../packages/spellkave-world-client/src/core/readers/actor_states.ts)
+
+A brain state scalar. Integers remain bigint to preserve the server's i64 precision.
+
+```ts
+type ActorStateScalar = boolean | bigint | string;
 ```
 
 <a id="export-affordancedefaults"></a>
@@ -1061,7 +1075,7 @@ Resolved actor body and current place-node identifiers with the visible traces a
 ```ts
 interface CurrentTraceProjection {
     actor_entity_id: string;
-    current_node_id: string;
+    place_node_id: string;
     entries: TraceQueryEntry[];
 }
 ```
@@ -2236,7 +2250,7 @@ interface SelfIdentityFacet {
 interface SelfSummaryProjection {
     actor_id: EntityRef;
     entity_name: string;
-    current_node_id?: string;
+    place_node_id?: string;
     state_count: number;
     /** Public appearance prose (`srd/appearance`); `""` when unset. */
     appearance: string;
@@ -2871,6 +2885,20 @@ const requiredTables: RequiredTables<[
     "entity_tag",
     "entity_tag_coverage"
 ]>;
+```
+
+<a id="export-readactorstatevalues"></a>
+
+### `readActorStateValues`
+
+[Source](../../../packages/spellkave-world-client/src/core/readers/actor_states.ts)
+
+Read the actor body's owned bool/int/text states as a state_id-to-scalar map.
+This view bypasses display rendering and resource labels. Non-scalar DSL
+variants are omitted; PLAYER tools continue using their existing display rows.
+
+```ts
+function readActorStateValues(db: SnapshotDb, actorId: EntityRef): Readonly<Record<string, ActorStateScalar>>;
 ```
 
 <a id="export-readactorstates"></a>

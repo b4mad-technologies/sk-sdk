@@ -145,3 +145,27 @@ export function readActorStates(
 		})
 		.sort((a, b) => (a.state_id < b.state_id ? -1 : a.state_id > b.state_id ? 1 : 0));
 }
+
+/** A brain state scalar. Integers remain bigint to preserve the server's i64 precision. */
+export type ActorStateScalar = boolean | bigint | string;
+
+/**
+ * Read the actor body's owned bool/int/text states as a state_id-to-scalar map.
+ * This view bypasses display rendering and resource labels. Non-scalar DSL
+ * variants are omitted; PLAYER tools continue using their existing display rows.
+ */
+export function readActorStateValues(
+	db: SnapshotDb,
+	actorId: EntityRef,
+): Readonly<Record<string, ActorStateScalar>> {
+	const entityId = resolveEntityId(db, actorId);
+	if (entityId === undefined) return {};
+	const entries: Array<[string, ActorStateScalar]> = [];
+	for (const row of rows<ObjectStateRow>(db, "owned_object_state")) {
+		if (asString(row.targetKind) !== "entity" || String(row.targetId) !== String(entityId)) continue;
+		if (row.value.tag === "Bool" || row.value.tag === "Int" || row.value.tag === "Text") {
+			entries.push([asString(row.stateId), row.value.value]);
+		}
+	}
+	return Object.fromEntries(entries);
+}

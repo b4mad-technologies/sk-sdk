@@ -69,7 +69,7 @@ describe("readCurrentTraceProjection", () => {
 
 	it("derives the current node and excludes remote traces", () => {
 		const result = readCurrentTraceProjection(db, asEntityRef("test/hero"));
-		expect(result?.current_node_id).toBe("near");
+		expect(result?.place_node_id).toBe("near");
 		expect(result?.entries.map((entry) => entry.trace_id)).toEqual(["1", "2"]);
 	});
 
