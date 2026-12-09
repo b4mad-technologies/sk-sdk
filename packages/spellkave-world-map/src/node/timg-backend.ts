@@ -21,7 +21,7 @@ const PIXEL_FLAG: Record<TimgPixelation, string> = {
 };
 
 export function isTimgPixelation(mode: string): mode is TimgPixelation {
-	return mode in PIXEL_FLAG;
+	return Object.hasOwn(PIXEL_FLAG, mode);
 }
 
 /**
