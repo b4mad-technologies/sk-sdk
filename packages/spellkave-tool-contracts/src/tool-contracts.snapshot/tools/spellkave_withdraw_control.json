@@ -13,7 +13,8 @@
 				"minLength": 1,
 				"description": "Login identity whose steering consent is withdrawn."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

@@ -224,14 +224,14 @@ describe("public transcript recorder", () => {
 		};
 		const handler = createSessionToolHandler(client, undefined, recorder, () => 5);
 		await withRemoteMcpRequestContext("corr-handler", async () =>
-			withRemoteMcpRequestSubject(SUBJECT, () => handler("spellkave_move", { to: "inn/door" })),
+			withRemoteMcpRequestSubject(SUBJECT, () => handler("spellkave_move", { edge_id: "32" })),
 		);
 		expect(lines).toHaveLength(1);
 		expect(JSON.parse(lines[0]!).data).toMatchObject({
 			tool_name: "spellkave_move",
 			correlation_id: "corr-handler",
-			params: { to: "inn/door" },
-			text: 'spellkave_move:{"to":"inn/door"}',
+			params: { edge_id: "32" },
+			text: 'spellkave_move:{"edge_id":"32"}',
 			observation: { ok: 1 },
 			is_error: false,
 			duration_ms: 0,

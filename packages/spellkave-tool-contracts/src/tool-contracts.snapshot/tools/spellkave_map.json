@@ -85,7 +85,8 @@
 				"minLength": 1,
 				"description": "output_type='jpg' only; ignored otherwise. Base filename (no extension) for the JPEG written under output_dir, e.g. 'arrival'. Optional: omit for a name derived from graph, or 'map' when graph itself is also omitted."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"promptSnippet": "Draw the places you have already seen (fog of war)",

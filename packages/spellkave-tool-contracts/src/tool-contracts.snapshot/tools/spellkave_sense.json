@@ -39,7 +39,8 @@
 						"type": "string",
 						"pattern": "^[0-9]+$"
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"query_kind": {
 				"type": "string",
@@ -51,7 +52,8 @@
 				"description": "Authored visibility class from spellkave_sense_context (for example 'Local').",
 				"minLength": 1
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

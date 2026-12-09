@@ -39,7 +39,8 @@
 						"type": "string",
 						"pattern": "^[0-9]+$"
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"target_ref": {
 				"type": "string",
@@ -60,7 +61,8 @@
 				"description": "Optional mpc:<id> token from spellkave_manipulation_context.participants for this action. Required when the ready context lists more than one participant row for the action (e.g. Load with two bolts). May also be placed inside args_json; the two must agree.",
 				"minLength": 1
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

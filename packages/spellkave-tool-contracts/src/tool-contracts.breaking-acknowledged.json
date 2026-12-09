@@ -766,6 +766,174 @@
 			"to": false,
 			"reason": "Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling.",
 			"acknowledgedAt": "2026-12-08T22:54:19.831Z"
+		},
+		{
+			"tool": "spellkave_orient",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_self_summary",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_self_states",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_scene",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_map",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "parameters.properties.control_token.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_inventory",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_trace_detail",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_session_status",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_reaction_options",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_intervention_windows",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_react_option",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_manipulation_context",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_traces",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_communicate",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_sense_context",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_sense",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_sense",
+			"field": "parameters.properties.control_token.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_end_turn",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.properties.control_token.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_offer_control",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
+		},
+		{
+			"tool": "spellkave_withdraw_control",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.",
+			"acknowledgedAt": "2026-12-09T06:44:21.836Z"
 		}
 	]
 }

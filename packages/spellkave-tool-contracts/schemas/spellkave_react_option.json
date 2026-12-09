@@ -33,5 +33,6 @@
 			"x-source": "server:r_react.selected_draw_index"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

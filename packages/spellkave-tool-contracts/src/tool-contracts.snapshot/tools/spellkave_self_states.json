@@ -60,7 +60,8 @@
 				"type": "string",
 				"description": "Opaque next_cursor from the prior page."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"roles": [
