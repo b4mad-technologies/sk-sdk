@@ -3,7 +3,6 @@ export * from "./contract-data";
 export * from "./docs-metadata";
 export * from "./exploration";
 export * from "./metadata";
-export * from "./owner-instance-read";
 export * from "./personas";
 export * from "./roster";
 export * from "./schema-registry";

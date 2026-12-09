@@ -1,11 +1,12 @@
 // embedded-manifest: {"category": "production_schema_constructor", "rationale": "admitted instance snapshots produce a transient schema envelope for the existing Rust comparable path", "signatures": ["schema_shape"]}
 /** Shared projection over one detached caller-authenticated transaction snapshot. */
+
 import type {
 	OwnerDescribeAnswer,
 	OwnerGetAnswer,
 	ScopedInstanceRead,
 	ScopedReadSource,
-} from "@spellkave/tool-contracts";
+} from "@spellkave/world-events/instance-read";
 import {
 	describeManifestSchema,
 	inspectManifest,

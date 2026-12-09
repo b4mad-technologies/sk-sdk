@@ -13,11 +13,11 @@ export const production = [
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
   "@spellkave/cli -> @spellkave/world-author", // R2c (.63.33): manifest apply belongs behind session.
+  "@spellkave/cli -> @spellkave/world-events",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/sdk",
   "@spellkave/player-mcp -> @spellkave/session",
-  "@spellkave/player-mcp -> @spellkave/tool-authoring",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-map",
   "@spellkave/sdk -> @spellkave/agent-observability", // R2a (.63.31): move OTLP sink ownership.
@@ -35,9 +35,10 @@ export const production = [
   "@spellkave/tool-authoring -> @spellkave/agent-observability",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
+  "@spellkave/tool-authoring -> @spellkave/world-events",
   "@spellkave/tool-authoring -> @spellkave/world-map",
   "@spellkave/tool-contracts -> @spellkave/world-events",
-  "@spellkave/world-author -> @spellkave/tool-contracts",
+  "@spellkave/world-author -> @spellkave/world-events",
   "@spellkave/world-map -> @spellkave/sdk", // R2a (.63.31): move pure geometry out of the SDK.
 ];
 
@@ -50,6 +51,7 @@ export const test = [
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
   "@spellkave/cli -> @spellkave/world-author",
+  "@spellkave/cli -> @spellkave/world-events",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/behaviour",
@@ -75,9 +77,11 @@ export const test = [
   "@spellkave/tool-authoring -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
   "@spellkave/tool-authoring -> @spellkave/world-author", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
+  "@spellkave/tool-contracts -> @spellkave/world-events",
   "@spellkave/world-author -> @spellkave/sdk",
   "@spellkave/world-author -> @spellkave/test-lab", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
-  "@spellkave/world-author -> @spellkave/tool-contracts",
+  "@spellkave/world-author -> @spellkave/tool-contracts", // R2d (.63.34): portable task docs test checks PLAYER roster.
+  "@spellkave/world-author -> @spellkave/world-events",
   "@spellkave/world-map -> @spellkave/behaviour",
 ];
 

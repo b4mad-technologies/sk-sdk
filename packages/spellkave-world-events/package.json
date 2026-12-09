@@ -11,7 +11,19 @@
 			"types": "./src/index.ts",
 			"default": "./src/index.ts"
 		},
-		"./schemas/*.json": "./schemas/*.json"
+		"./schemas/*.json": "./schemas/*.json",
+		"./instance-read": {
+			"types": "./src/instance-read.ts",
+			"default": "./src/instance-read.ts"
+		},
+		"./docs-metadata": {
+			"types": "./src/docs-metadata.ts",
+			"default": "./src/docs-metadata.ts"
+		},
+		"./observation-tokens": {
+			"types": "./src/observation-tokens.ts",
+			"default": "./src/observation-tokens.ts"
+		}
 	},
 	"files": [
 		"src",

@@ -209,10 +209,7 @@ describe("#1921 observation register — pure helpers", () => {
 			});
 		}
 
-		// #1921 browser-wasm regression fix (#1968): describeOutcomeTemplate is
-		// now async — its Rust-sourced placeholder-token dependency
-		// (@spellkave/world-author/observation-tokens) resolves differently for
-		// Node vs. browser bundles, so every caller awaits one shared shape.
+		// Outcome interpolation consumes the portable, validator-checked token vocabulary.
 		it("returns null when the resolved outcome_template has no authored description — the caller falls back honestly", async () => {
 			const db = makeInterpolationDb("");
 			await expect(

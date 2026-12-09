@@ -15,7 +15,8 @@ import {
 	explorationDigest,
 	projectExplorationManifest,
 } from "@spellkave/tool-authoring";
-import { AUTHORED_ENTITIES_ONLY, type ExplorationSource } from "@spellkave/tool-contracts";
+import { type ExplorationSource } from "@spellkave/tool-contracts";
+import { AUTHORED_ENTITIES_ONLY } from "@spellkave/world-events/instance-read";
 import { createInstanceProjector, type OwnerSnapshot } from "@spellkave/world-author";
 import { LIVE_TABLE_ACCESSORS } from "./live-author-target";
 import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";

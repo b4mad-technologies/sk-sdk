@@ -1,4 +1,3 @@
-
 import type { EntityRef } from "@spellkave/sdk";
 import type { ActorStateEntry, SnapshotDb } from "@spellkave/sdk/readers";
 import {
@@ -9,20 +8,7 @@ import {
 	resolveEntityId,
 	type SceneTarget,
 } from "@spellkave/sdk/readers";
-// #1921 browser-wasm regression fix (#1968): import the dual-target
-// `./observation-tokens` subpath, NOT `@spellkave/world-author`'s default
-// entry. The default entry's static import graph (reference.ts/compose.ts/
-// row-kinds.ts/patch.ts/manifest.ts/validate.ts/inspect.ts) unconditionally
-// loads wasm-bindgen's `--target nodejs` builds, whose loaders execute
-// `fs.readFileSync(__dirname + ...)` at module top level — fatal the instant
-// this module (transitively reached from `tools.ts`) is imported into a
-// browser bundle (`apps/world-play`), independent of whether the function is
-// ever called. `./observation-tokens` resolves to a Node-safe sync-wrapped
-// implementation by default and to a lazy, browser-safe wasm-web
-// implementation under the "browser" export condition — see
-// `packages/spellkave-world-author/src/observation-tokens*.ts` for the full
-// explanation. This is why `describeOutcomeTemplate` below is now async.
-import { observationPlaceholderTokens } from "@spellkave/world-author/observation-tokens";
+import { observationPlaceholderTokens } from "@spellkave/world-events/observation-tokens";
 import { isUnobservedActStatus, UNCONFIRMED_OUTCOME_MESSAGE } from "./act-uncertainty";
 
 export interface ObservationEnvelope {
@@ -248,14 +234,9 @@ export function describeSelfResourceDelta(
  * player actually typed.
  *
  * Placeholder interpolation: the CLOSED, frozen token vocabulary
- * (`{target_name}` / `{actor_name}` / `{place_name}`) is single-sourced from
- * `spellkave_validate::OBSERVATION_PLACEHOLDER_TOKENS` (Rust) via
- * `@spellkave/world-author/observation-tokens`'s `observationPlaceholderTokens()`
- * — this function CONSUMES that list rather than hand-mirroring it
- * (canon-warden Phase-2 condition 3), so the two sides can never drift. This
- * function is `async` solely because that dual-target import is (#1921
- * browser-wasm regression fix, #1968) — the resolved value and its Rust
- * source are unchanged. Each token
+ * (`{target_name}` / `{actor_name}` / `{place_name}`) lives in the dependency-free
+ * `@spellkave/world-events/observation-tokens` leaf and is checked against the
+ * Rust validator by a parity test in world-author. Each token
  * resolves against data already reachable through an existing authorized
  * read, the same discipline every other function in this module follows:
  * the acting actor's own name (`readActorSnapshot`), the target's name

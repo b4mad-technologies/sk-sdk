@@ -30,11 +30,6 @@
 			"types": "./src/tooling.browser.ts",
 			"default": "./src/tooling.browser.ts"
 		},
-		"./observation-tokens": {
-			"types": "./src/observation-tokens.ts",
-			"browser": "./src/observation-tokens.browser.ts",
-			"default": "./src/observation-tokens.ts"
-		},
 		"./docs/*": "./docs/*"
 	},
 	"files": [
@@ -51,17 +46,18 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@spellkave/tool-contracts": "workspace:*",
 		"smol-toml": "^1.9.1",
 		"@spellkave/validate-wasm": "3.0.0",
-		"@spellkave/authoring-wasm": "3.0.0"
+		"@spellkave/authoring-wasm": "3.0.0",
+		"@spellkave/world-events": "workspace:*"
 	},
 	"devDependencies": {
 		"@spellkave/sdk": "workspace:*",
 		"@spellkave/test-lab": "workspace:*",
 		"@types/node": "^24.12.4",
 		"tsx": "^4.19.2",
-		"vitest": "^3.2.6"
+		"vitest": "^3.2.6",
+		"@spellkave/tool-contracts": "workspace:*"
 	},
 	"license": "PolyForm-Shield-1.0.0"
 }

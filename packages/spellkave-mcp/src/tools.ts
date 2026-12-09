@@ -4,7 +4,7 @@ import {
 	type JsonSchemaType,
 	McpServer,
 } from "@modelcontextprotocol/server";
-import { resolveDocsResult } from "@spellkave/tool-authoring";
+import { readPublicDocs } from "@spellkave/session/public-docs";
 import {
 	AUTHOR_TOOL_CONTRACTS,
 	DOCS_TOOL,
@@ -13,8 +13,6 @@ import {
 	PLAYER_TOOL_CONTRACTS,
 	type ToolContract,
 } from "@spellkave/tool-contracts";
-import { DOCS_PARAMS } from "@spellkave/tool-contracts/schemas";
-import { Value } from "typebox/value";
 
 import {
 	FEEDBACK_TOOL_DESCRIPTION,
@@ -140,13 +138,9 @@ export function createPlayerMcpServer(
 		instructions: PLAYER_MCP_INITIALIZE_INSTRUCTIONS,
 	});
 	for (const descriptor of publicDocsMcpToolDescriptors) {
-		server.registerTool(descriptor.name, descriptor, (args) => {
-			const details = resolveDocsResult(Value.Parse(DOCS_PARAMS, args), docsVersionEvidence);
-			return {
-				content: [{ type: "text" as const, text: JSON.stringify(details) }],
-				isError: "ok" in details && details.ok === false,
-			};
-		});
+		server.registerTool(descriptor.name, descriptor, (args) =>
+			readPublicDocs(args, docsVersionEvidence),
+		);
 	}
 	for (const descriptor of toolNames === undefined
 		? playerMcpToolDescriptors

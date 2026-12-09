@@ -1,4 +1,4 @@
-import type { OwnerDescribeAnswer, OwnerGetAnswer } from "@spellkave/tool-contracts";
+import type { OwnerDescribeAnswer, OwnerGetAnswer } from "@spellkave/world-events/instance-read";
 import {
 	DESCRIBE_PARAMS,
 	DESCRIBE_TOOL,
