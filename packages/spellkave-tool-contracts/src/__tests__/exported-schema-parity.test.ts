@@ -34,6 +34,39 @@ describe.each([
 	});
 });
 
+// Detail tools retain a plain object root for model-host compatibility. The
+// execution body, rather than a root union, enforces exactly one addressing mode.
+describe.each(["spellkave_scene_detail", "spellkave_item_detail"])("%s addressing contract", (name) => {
+	const contract = TOOL_CONTRACTS.find((tool) => tool.name === name)!;
+	const schema = JSON.parse(readFileSync(new URL(`../../schemas/${name}.json`, import.meta.url), "utf8"));
+	const checkJsonSchema = ajv.compile(schema);
+
+	it("exports a closed plain object without root combinators", () => {
+		for (const parameters of [contract.parameters, schema]) {
+			expect(parameters.type).toBe("object");
+			expect(parameters.additionalProperties).toBe(false);
+			for (const keyword of ["anyOf", "oneOf", "allOf"]) expect(parameters).not.toHaveProperty(keyword);
+			expect(parameters.description).toContain("runtime requires exactly one addressing mode");
+		}
+	});
+
+	it("leaves missing and mixed addressing modes to the runtime refusal", () => {
+		for (const input of [{}, { handle: "i:7" }, { rev: "r1" },
+			{ target_ref, handle: "i:7", rev: "r1" }]) {
+			expect(checkRuntimeSchema(contract.parameters, input)).toBe(true);
+			expect(checkJsonSchema(input)).toBe(true);
+		}
+	});
+
+	it("rejects unknown and retired keys even alongside valid addressing", () => {
+		for (const input of [{ target_id: target_ref }, { target_ref, target_id: target_ref },
+			{ handle: "i:7", rev: "r1", extra: true }]) {
+			expect(checkRuntimeSchema(contract.parameters, input)).toBe(false);
+			expect(checkJsonSchema(input)).toBe(false);
+		}
+	});
+});
+
 it("pins the scene handle length mismatch until TypeBox counts code points, then remove the documented caveat", () => {
 	const name = "spellkave_scene_detail";
 	const contract = TOOL_CONTRACTS.find((tool) => tool.name === name)!;
