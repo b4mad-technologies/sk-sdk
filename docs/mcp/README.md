@@ -6,11 +6,11 @@ Protocol gateway.
 ## Reference
 
 - [Player MCP program reference](../reference/player-mcp.md)
-- [Player MCP package README](../../packages/spellkave-mcp/README.md)
+- [Player MCP package README](../../packages/spellkave-player-mcp/README.md)
 - [Player and DM tools](../reference/player-tools.md)
 
 ## Background
 
 - [Roles and access](../guides/player-and-npc/persona-routes.md)
-- [Gateway behaviour guide](../../packages/spellkave-mcp/docs/guide.md)
-- [Gateway identity behaviour guide](../../packages/spellkave-mcp/docs/identity-guide.md)
+- [Gateway behaviour guide](../../packages/spellkave-player-mcp/docs/guide.md)
+- [Gateway identity behaviour guide](../../packages/spellkave-player-mcp/docs/identity-guide.md)

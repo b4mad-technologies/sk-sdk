@@ -1,6 +1,6 @@
 // The "logout everywhere" cutoff (ADR-0161 D-7 step 4). The behaviour suites
 // prove the refusal through real requests (packages/spellkave-api/behaviour/
-// logout.feature, packages/spellkave-mcp/behaviour/login.feature). What stays
+// logout.feature, packages/spellkave-player-mcp/behaviour/login.feature). What stays
 // here: the value and `iat` rules, and the WorkOS outage path, which no
 // scenario can provoke without an injected fetch.
 

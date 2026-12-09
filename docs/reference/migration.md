@@ -77,6 +77,14 @@ Where a former entry point covered several responsibilities, choose the current 
 | `@spellkave/sdk/place-frame` | `@spellkave/world-events` |
 | `@spellkave/sdk/environment-state` | `@spellkave/world-events` |
 
+## Source directories
+
+These moves change repository paths; npm import paths change only where listed above.
+
+| Former directory | Current directory |
+| --- | --- |
+| `packages/spellkave-mcp` | `packages/spellkave-player-mcp` |
+
 ## Acknowledgement details
 
 <details>

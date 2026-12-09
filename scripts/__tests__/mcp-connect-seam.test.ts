@@ -51,7 +51,7 @@ for (const source of [
 
 // Resolve the real workspace SDK too: the declaration-path check must not silently miss it.
 test("rejects connect through actual workspace package resolution", () => {
-	const root = fileURLToPath(new URL("../../packages/spellkave-mcp/src", import.meta.url));
+	const root = fileURLToPath(new URL("../../packages/spellkave-player-mcp/src", import.meta.url));
 	const file = root + "/__connect_guard_probe.ts";
 	const host = ts.createCompilerHost({});
 	const original = host.getSourceFile.bind(host);

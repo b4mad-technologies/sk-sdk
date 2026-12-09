@@ -193,6 +193,10 @@ function migrationPage(schemas) {
     "Where a former entry point covered several responsibilities, choose the current entry point that owns the API you use. See [ADR-0125](../../adr/0125-tool-package-graph-migration-contract.md#decision) for those responsibilities.", "",
     "| Former import | Current import |", "| --- | --- |",
     ...importMoves.imports.map(([from, to]) => `| ${code(from)} | ${to.map(code).join(", ") || "No direct public replacement"} |`), "",
+    "## Source directories", "",
+    "These moves change repository paths; npm import paths change only where listed above.", "",
+    "| Former directory | Current directory |", "| --- | --- |",
+    ...importMoves.directories.map(([from, to]) => `| ${code(from)} | ${code(to)} |`), "",
     "## Acknowledgement details", "",
     ...acknowledgements.entries.flatMap(({ tool, field, from, to, reason }) => [
       "<details>", `<summary><code>${escapeHtml(tool)}</code> · <code>${escapeHtml(field)}</code></summary>`, "",

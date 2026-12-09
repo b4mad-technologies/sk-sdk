@@ -96,5 +96,5 @@ export default defineDocs({
 		"behaviour/support/gateway.ts",
 		"behaviour/support/fake-issuer.ts",
 	],
-	watched: ["packages/spellkave-mcp", "packages/spellkave-behaviour"],
+	watched: ["packages/spellkave-player-mcp", "packages/spellkave-behaviour"],
 });
