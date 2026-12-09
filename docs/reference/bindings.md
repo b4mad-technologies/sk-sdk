@@ -13,7 +13,7 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
 | [`@spellkave/play-tools`](../../packages/spellkave-play-tools/package.json) | — |
-| [`@spellkave/player-mcp`](../../packages/spellkave-mcp/package.json) | — |
+| [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/package.json) | — |
 | [`@spellkave/sdk`](../../packages/spellkave-sdk/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
 | [`@spellkave/test-lab`](../../packages/spellkave-test-lab/package.json) | — |
