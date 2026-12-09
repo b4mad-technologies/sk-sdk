@@ -38,7 +38,7 @@ const WORLD_SLUG_ENV = "SPELLKAVE_WORLD_SLUG";
  * pass an explicit `command` override rather than rely on this default.
  */
 const DEFAULT_DAEMON_BIN = fileURLToPath(
-	new URL("../../bin/spellkave-session-daemon.js", import.meta.url),
+	new URL("../../bin/spellkave-host-daemon.js", import.meta.url),
 );
 
 /**

@@ -1,6 +1,6 @@
 // Process entry point for the session daemon (#1990). Spawned by
 // `spawn.ts`'s `ensureDaemon` (default command) via
-// `bin/spellkave-session-daemon.js`. Reads its binding from the ENVIRONMENT,
+// `bin/spellkave-host-daemon.js`. Reads its binding from the ENVIRONMENT,
 // never argv — `spawn.ts` sets these vars itself, so a token never appears in
 // a `ps`-visible command line.
 
@@ -32,7 +32,7 @@ async function main(): Promise<void> {
 		// useful is left in this process. Exit so the next attach spawns fresh.
 		onWorldConnectionLost: () => {
 			process.stderr.write(
-				"spellkave-session-daemon: world connection lost (reset/redeploy?) — exiting so the next attach starts fresh\n",
+				"spellkave-host-daemon: world connection lost (reset/redeploy?) — exiting so the next attach starts fresh\n",
 			);
 			process.exit(0);
 		},
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
 	// `observability.end`/`onClose` swallow their own failures).
 	function crash(kind: string, err: unknown): void {
 		const message = err instanceof Error ? (err.stack ?? err.message) : String(err);
-		process.stderr.write(`spellkave-session-daemon: ${kind}: ${message}\n`);
+		process.stderr.write(`spellkave-host-daemon: ${kind}: ${message}\n`);
 		void handle.close("error").finally(() => process.exit(1));
 	}
 	process.on("uncaughtException", (err) => crash("uncaught exception", err));
@@ -54,6 +54,6 @@ async function main(): Promise<void> {
 
 main().catch((err: unknown) => {
 	const message = err instanceof Error ? (err.stack ?? err.message) : String(err);
-	process.stderr.write(`spellkave-session-daemon: ${message}\n`);
+	process.stderr.write(`spellkave-host-daemon: ${message}\n`);
 	process.exitCode = 1;
 });

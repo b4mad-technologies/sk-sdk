@@ -1205,7 +1205,7 @@ function resolveBinding(
 export type EnsureDaemon = SessionEnsureDaemon;
 
 /**
- * `ensureDaemon`'s default spawn target relies on `bin/spellkave-session-daemon.js`'s
+ * `ensureDaemon`'s default spawn target relies on `bin/spellkave-host-daemon.js`'s
  * OWN `#!/usr/bin/env tsx` shebang resolving on the spawned child's `PATH` —
  * true under `pnpm`/`just`, not guaranteed for an arbitrary parent process
  * (flagged on `DEFAULT_DAEMON_BIN`, `@spellkave/host/node`'s `spawn.ts`).
@@ -1225,7 +1225,7 @@ function sessionDaemonCommand(): DaemonCommand {
 		const require = createRequire(import.meta.url);
 		const tsxCli = require.resolve("tsx/cli");
 		const sessionNodeEntryDir = dirname(require.resolve("@spellkave/host/node"));
-		const daemonBin = join(sessionNodeEntryDir, "..", "..", "bin", "spellkave-session-daemon.js");
+		const daemonBin = join(sessionNodeEntryDir, "..", "..", "bin", "spellkave-host-daemon.js");
 		cachedDaemonCommand = { command: process.execPath, args: [tsxCli, daemonBin] };
 	}
 	return cachedDaemonCommand;

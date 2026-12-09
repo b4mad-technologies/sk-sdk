@@ -50,7 +50,7 @@ export const SESSION_RUN_DRIVER = "sk-daemon";
 const SESSION_RUN_EXPERIMENT_ID = "sk-daemon";
 /** Resource `service.name` on session-daemon world-actor metrics so a freshness
  * query can tell this process from the npc-host (same heartbeat series). */
-export const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
+export const SESSION_METRICS_SERVICE_NAME = "spellkave-host-daemon";
 
 /** Master switch env var (#2003 design decision 4). */
 export const RUN_EVENTS_ENV = "SPELLKAVE_RUN_EVENTS";
