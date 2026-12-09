@@ -41,10 +41,10 @@ it("indexes nested fields and their full server provenance in the terms page", (
 
 it("keeps browser and default declarations on one page per export key", () => {
 	const reference = new URL("../../../../docs/reference/", import.meta.url);
-	const overview = readFileSync(new URL("world-author.md", reference), "utf8");
+	const overview = readFileSync(new URL("world-manifest.md", reference), "utf8");
 	const entries = overview.split("\n").filter((line) => line.includes("@spellkave/world-manifest/tooling`]"));
-	expect(entries).toEqual(["- [`@spellkave/world-manifest/tooling`](world-author/tooling.md)"]);
-	const tooling = readFileSync(new URL("world-author/tooling.md", reference), "utf8");
+	expect(entries).toEqual(["- [`@spellkave/world-manifest/tooling`](world-manifest/tooling.md)"]);
+	const tooling = readFileSync(new URL("world-manifest/tooling.md", reference), "utf8");
 	expect(tooling).toContain("Entry point: `packages/spellkave-world-manifest/src/tooling.ts`");
 	expect(tooling).toContain("Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`");
 });

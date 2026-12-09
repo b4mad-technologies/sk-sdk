@@ -10,7 +10,7 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 // author_place` → `spellkave_define_resource` → `spellkave_place_actor` →
 // `spellkave_define_behavior` → the existing `spellkave_apply_manifest_delta`)
 // reproduce a hand-authored 259-line example manifest (`packages/spellkave-
-// world-author/docs/examples/aoe-damage-spell.toml`) as cleanly as the doc's
+// world-manifest/docs/examples/aoe-damage-spell.toml`) as cleanly as the doc's
 // worked example does by hand? Each tool below implements ONLY the parameter
 // surface that worked example needs — every unsupported shape fails LOUDLY,
 // naming the offending parameter, rather than silently guessing (see
