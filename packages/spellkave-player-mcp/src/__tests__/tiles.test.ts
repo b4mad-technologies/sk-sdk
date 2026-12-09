@@ -34,8 +34,8 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../../../..");
 const assetsRoot = join(here, "fixtures");
-const fontsRoot = join(repoRoot, "packages/spellkave-mcp/static/fonts");
-const mapsDemoPath = join(repoRoot, "packages/spellkave-mcp/static/maps-demo.html");
+const fontsRoot = join(repoRoot, "packages/spellkave-player-mcp/static/fonts");
+const mapsDemoPath = join(repoRoot, "packages/spellkave-player-mcp/static/maps-demo.html");
 
 async function sampleCache() {
 	return buildWorldTilesCache("demo", sampleWorldRows, {

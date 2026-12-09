@@ -254,7 +254,7 @@ Alternatives entry ("file-based consumers are primary"):
   no other runtime reader of the event stream exists **except** the legacy
   gateway spectator recorder below.
 - **No new served transcript surface is admitted.** The existing gateway
-  spectator recorder and its endpoint (`packages/spellkave-mcp/src/transcript.ts`,
+  spectator recorder and its endpoint (`packages/spellkave-player-mcp/src/transcript.ts`,
   `GET /transcripts/<slug>`) stay live but deprecated; their retirement and
   the CI gate that will turn this sentence into a mechanized invariant are
   bead sk-rax8.2 (deferred). Until that gate exists this is a process rule,

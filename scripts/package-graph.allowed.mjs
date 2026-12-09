@@ -156,9 +156,9 @@ export const forbiddenReach = [
 
 // Test-only workspace imports. Exact files/subpaths only; removed imports expire.
 export const testImportExceptions = {
-  "packages/spellkave-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/tool-authoring": "ScenePackage types the target-parameterized authoring fixture in this disabled live MCP test; retain compile-time contract checking without duplicating its shape.",
+  "packages/spellkave-player-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/tool-authoring": "ScenePackage types the target-parameterized authoring fixture in this disabled live MCP test; retain compile-time contract checking without duplicating its shape.",
   "packages/spellkave-world-author/src/__tests__/portable-task-sources.test.ts -> @spellkave/tool-contracts": "PLAYER_TOOL_NAMES checks packaged public-help examples against the canonical PLAYER roster; copying the names would defeat this drift assertion.",
-  "packages/spellkave-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/world-author/tooling": "renderSchemaManifest authors the target-parameterized live scene fixtures used to exercise MCP sessions.",
+  "packages/spellkave-player-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/world-author/tooling": "renderSchemaManifest authors the target-parameterized live scene fixtures used to exercise MCP sessions.",
   "packages/spellkave-session/vitest.live.config.ts -> @spellkave/test-lab/lanes": "liveLaneTest selects live files and configures their step counter, reporter and hang watchdog.",
   "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the gated live documentation anchors in this mixed offline/live file.",
   "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/test-lab": "The gated live documentation anchors stage manifests, bind actors and observe scene state; offline anchors stay in this file for the evidence ledger.",

@@ -512,7 +512,7 @@ export function resolveReplyWindowMs(env: NodeJS.ProcessEnv): number | undefined
  * sk-0m4.121: upper bound on the DEFAULT (tick-scaled) `communicate` reply
  * window — for THIS host only. The hosted gateway fast-fails every daemon
  * invoke at `SESSION_INVOKE_FAST_FAIL_MS` (12 s,
- * `packages/spellkave-mcp/src/runtime.ts`); a synchronous wait longer than
+ * `packages/spellkave-player-mcp/src/runtime.ts`); a synchronous wait longer than
  * that never reaches the player anyway — the gateway has already answered
  * `awaiting_response=true` and the reply lands as a `speech_heard` world event
  * on the next call. A slow world can yield a tick-scaled timeout of roughly 100 seconds

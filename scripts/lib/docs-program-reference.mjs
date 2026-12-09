@@ -5,12 +5,12 @@ import {
   gatewayEnvironment,
   localEnvironment,
   LOCAL_PROFILE_OPTION,
-} from "../../packages/spellkave-mcp/src/program-config.ts";
-import { osmResources, programRoutes, tilesResources } from "../../packages/spellkave-mcp/src/program-routes.ts";
+} from "../../packages/spellkave-player-mcp/src/program-config.ts";
+import { osmResources, programRoutes, tilesResources } from "../../packages/spellkave-player-mcp/src/program-routes.ts";
 import {
   playerMcpGatewayToolDescriptors,
   publicDocsMcpToolDescriptors,
-} from "../../packages/spellkave-mcp/src/tools.ts";
+} from "../../packages/spellkave-player-mcp/src/tools.ts";
 import {
   RUN_EVENTS_ENV,
   RUN_EVENTS_MODES,
@@ -26,7 +26,7 @@ export const programDetails = {
     lines: ["## Commands", "", "- [Command, flag and environment reference](cli/commands.md)", ""],
   },
   "@spellkave/player-mcp": {
-    sources: ", packages/spellkave-mcp/src/program-config.ts, packages/spellkave-mcp/src/program-routes.ts, packages/spellkave-mcp/src/tools.ts and packages/spellkave-session/src/node/observability.ts",
+    sources: ", packages/spellkave-player-mcp/src/program-config.ts, packages/spellkave-player-mcp/src/program-routes.ts, packages/spellkave-player-mcp/src/tools.ts and packages/spellkave-session/src/node/observability.ts",
     lines: [
       "## Served tools", "",
       "The HTTP gateway and local stdio server project the session's tool roster. See the [player and DM tools](player-tools.md) for gameplay contracts. The roster follows the session's admitted authority.", "",

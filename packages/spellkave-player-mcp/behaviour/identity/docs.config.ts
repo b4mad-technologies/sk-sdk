@@ -22,5 +22,5 @@ export default defineDocs({
 	verbOf: () => "authkit-refresh-token",
 	design: ["src/identity/bin/authkit-refresh-token.ts", "src/identity/refresh-auth.ts", "src/identity/world-identity.ts"],
 	suite: ["vitest.identity-behaviour.config.ts", "behaviour/identity/steps.ts", "behaviour/identity/support/fake-authkit.ts"],
-	watched: ["packages/spellkave-mcp", "packages/spellkave-behaviour"],
+	watched: ["packages/spellkave-player-mcp", "packages/spellkave-behaviour"],
 });

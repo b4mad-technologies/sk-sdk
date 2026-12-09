@@ -56,7 +56,7 @@ function checkConsumerAccess() {
 		allowJs: true,
 		skipLibCheck: true,
 	});
-	for (const app of ["spellkave-mcp", "spellkave-cli"])
+	for (const app of ["spellkave-player-mcp", "spellkave-cli"])
 		assert.deepEqual(programSdkViolations(program, join(packagesDir, app, "src")), []);
 	const checker = program.getTypeChecker();
 	const violations: string[] = [];
