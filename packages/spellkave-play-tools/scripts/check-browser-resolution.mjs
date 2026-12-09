@@ -18,7 +18,8 @@ const result = await build({
 const forbidden = Object.keys(result.metafile.inputs).filter((path) =>
 	/(^|\/)(node:|node-adapter|companion-agent)(\/|$)/.test(path) ||
 	/(^|\/)src\/node\//.test(path) ||
-	/(^|\/)spellkave-(session|tool-authoring|world-author)\//.test(path),
+	/(^|\/)spellkave-(session|tool-authoring|world-author)\//.test(path) ||
+	/spellkave-(?:authoring|validate)-wasm/.test(path),
 );
 if (forbidden.length > 0) throw new Error(`browser bundle reaches forbidden inputs: ${forbidden.join(", ")}`);
 

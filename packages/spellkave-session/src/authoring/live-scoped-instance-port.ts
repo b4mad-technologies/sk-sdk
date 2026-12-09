@@ -8,7 +8,8 @@ import {
 	type LiveSubscription,
 	type SpellkaveSession,
 } from "@spellkave/sdk";
-import type { ScopedReadSource } from "@spellkave/tool-contracts";
+
+import type { ScopedReadSource } from "@spellkave/world-events/instance-read";
 import type {
 	OwnerSnapshot,
 	ScopedInstanceSnapshot,

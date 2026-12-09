@@ -1,25 +1,17 @@
 /**
  * Publisher HTTP SQL snapshot projector for `spellkave_get` / `spellkave_describe`.
  * Wiring-only raw-table `snapshot` / `worldTick` — no `db` on the returned port.
- * D-11 types live in `@spellkave/tool-contracts`; this module is the factory.
+ * D-11 types live in `@spellkave/world-events/instance-read`; this module is the factory.
  */
+
 import {
 	AUTHORED_ENTITIES_ONLY,
 	type OwnerDescribeAnswer,
 	type OwnerGetAnswer,
 	type OwnerInstanceRead,
-} from "@spellkave/tool-contracts";
+} from "@spellkave/world-events/instance-read";
 import { ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY } from "@spellkave/world-author/tooling";
 import { INSTANCE_ROW_KINDS, type InstanceRowKind } from "./filter-manifest-core";
-
-export {
-	AUTHORED_ENTITIES_ONLY,
-	type OwnerDescribeAnswer,
-	type OwnerDescribeInput,
-	type OwnerGetAnswer,
-	type OwnerGetInput,
-	type OwnerInstanceRead,
-} from "@spellkave/tool-contracts";
 
 export type OwnerSnapshotHandle = { iter(): Iterable<Record<string, unknown>> };
 export type OwnerSnapshot = {

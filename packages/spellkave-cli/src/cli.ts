@@ -194,12 +194,14 @@ import {
 	createOwnerInstanceRead,
 	readPublisherSnapshot,
 	createScopedInstanceRead,
-	type InstanceRead,
 	loadBundleChainDetailed,
-	type OwnerDescribeInput,
-	type OwnerGetInput,
 	type OwnerSnapshot,
 } from "@spellkave/world-author";
+import {
+	type InstanceRead,
+	type OwnerDescribeInput,
+	type OwnerGetInput,
+} from "@spellkave/world-events/instance-read";
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
 import { APPLYSET_APPLY_USAGE, APPLYSET_DIFF_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";

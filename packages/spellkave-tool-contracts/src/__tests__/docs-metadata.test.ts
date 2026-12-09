@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { type DocsMetadata, withDocsVersionEvidence } from "../docs-metadata";
+import { withDocsVersionEvidence } from "../docs-metadata";
+import { type DocsMetadata } from "@spellkave/world-events/docs-metadata";
 
 const metadata: DocsMetadata = {
 	document_id: "guide",

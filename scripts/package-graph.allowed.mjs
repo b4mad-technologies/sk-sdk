@@ -24,11 +24,11 @@ export const production = [
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
   "@spellkave/cli -> @spellkave/world-author", // Offline content and instance projections; live operations are session ports.
+  "@spellkave/cli -> @spellkave/world-events",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/sdk",
   "@spellkave/player-mcp -> @spellkave/session",
-  "@spellkave/player-mcp -> @spellkave/tool-authoring",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-map",
   "@spellkave/sdk -> @spellkave/bindings",
@@ -39,14 +39,16 @@ export const production = [
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
+  "@spellkave/session -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/world-map",
   "@spellkave/test-lab -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/agent-observability",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
+  "@spellkave/tool-authoring -> @spellkave/world-events",
   "@spellkave/tool-authoring -> @spellkave/world-map",
   "@spellkave/tool-contracts -> @spellkave/world-events",
-  "@spellkave/world-author -> @spellkave/tool-contracts",
+  "@spellkave/world-author -> @spellkave/world-events",
   "@spellkave/world-map -> @spellkave/world-events", // Pure geometry lives in the dependency-free leaf.
 ];
 
@@ -64,6 +66,7 @@ export const test = [
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
   "@spellkave/cli -> @spellkave/world-author",
+  "@spellkave/cli -> @spellkave/world-events",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/behaviour",
@@ -83,14 +86,17 @@ export const test = [
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
+  "@spellkave/session -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/world-map",
   "@spellkave/test-lab -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
+  "@spellkave/tool-contracts -> @spellkave/world-events",
   "@spellkave/world-author -> @spellkave/sdk",
   "@spellkave/world-author -> @spellkave/test-lab",
   "@spellkave/world-author -> @spellkave/tool-contracts",
+  "@spellkave/world-author -> @spellkave/world-events",
   "@spellkave/world-map -> @spellkave/behaviour",
 ];
 
@@ -151,6 +157,8 @@ export const forbiddenReach = [
 
 // Test-only workspace imports. Exact files/subpaths only; removed imports expire.
 export const testImportExceptions = {
+  "packages/spellkave-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/tool-authoring": "ScenePackage types the target-parameterized authoring fixture in this disabled live MCP test; retain compile-time contract checking without duplicating its shape.",
+  "packages/spellkave-world-author/src/__tests__/portable-task-sources.test.ts -> @spellkave/tool-contracts": "PLAYER_TOOL_NAMES checks packaged public-help examples against the canonical PLAYER roster; copying the names would defeat this drift assertion.",
   "packages/spellkave-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/world-author/tooling": "renderSchemaManifest authors the target-parameterized live scene fixtures used to exercise MCP sessions.",
   "packages/spellkave-session/vitest.live.config.ts -> @spellkave/test-lab/lanes": "liveLaneTest selects live files and configures their step counter, reporter and hang watchdog.",
   "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the gated live documentation anchors in this mixed offline/live file.",

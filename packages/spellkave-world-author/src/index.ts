@@ -1,4 +1,3 @@
-export type { InstanceRead } from "@spellkave/tool-contracts";
 export * from "./authoring-harness";
 export * from "./compose";
 export * from "./corpus";

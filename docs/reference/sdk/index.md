@@ -5794,8 +5794,8 @@ Returns visible actor control transitions in snapshot iteration order.
 function readControlTransitions(db: SnapshotDb): {
     reason: string;
     id: bigint;
-    generation: bigint;
     actorId: bigint;
+    generation: bigint;
     transition: string;
     requestedBy: import("spacetimedb").Identity;
     requestId: string;

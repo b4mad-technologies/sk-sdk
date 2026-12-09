@@ -1,5 +1,6 @@
-/** Browser-safe DTOs for `spellkave_get` / `spellkave_describe` (D-11). No runtime. */
+// Browser-safe DTOs for spellkave_get / spellkave_describe (D-11). No runtime dependencies.
 
+/** Coverage label for snapshots restricted to authored entities. */
 export const AUTHORED_ENTITIES_ONLY = "authored_entities_only";
 
 /**

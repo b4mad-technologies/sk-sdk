@@ -20,7 +20,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`APPLY_MANIFEST_DELTA_TOOL`](#export-apply_manifest_delta_tool)
 - [`ATTACH_MAP_LAYER_PARAMS`](#export-attach_map_layer_params)
 - [`ATTACH_MAP_LAYER_TOOL`](#export-attach_map_layer_tool)
-- [`AUTHORED_ENTITIES_ONLY`](#export-authored_entities_only)
 - [`AUTHOR_PLACE_PARAMS`](#export-author_place_params)
 - [`AUTHOR_PLACE_TOOL`](#export-author_place_tool)
 - [`AUTHOR_TOOL_CONTRACTS`](#export-author_tool_contracts)
@@ -79,7 +78,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`DOCS_PARAMS`](#export-docs_params)
 - [`DOCS_TOOL`](#export-docs_tool)
 - [`DOC_GAP_PARAMS`](#export-doc_gap_params)
-- [`DocsMetadata`](#export-docsmetadata)
 - [`DocsVersionEvidence`](#export-docsversionevidence)
 - [`EFFECT_PARAMS`](#export-effect_params)
 - [`END_TURN_PARAMS`](#export-end_turn_params)
@@ -125,7 +123,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`INTERVENTION_WINDOWS_PARAMS`](#export-intervention_windows_params)
 - [`INVENTORY_PARAMS`](#export-inventory_params)
 - [`ITEM_DETAIL_PARAMS`](#export-item_detail_params)
-- [`InstanceRead`](#export-instanceread)
 - [`LINK_PLACES_PARAMS`](#export-link_places_params)
 - [`LINK_PLACES_TOOL`](#export-link_places_tool)
 - [`LIST_GRANTS_PARAMS`](#export-list_grants_params)
@@ -145,12 +142,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`OBSERVER_TRACE_KNOWLEDGE_PARAMS`](#export-observer_trace_knowledge_params)
 - [`OFFER_CONTROL_PARAMS`](#export-offer_control_params)
 - [`ORIENT_PARAMS`](#export-orient_params)
-- [`OwnerDescribeAnswer`](#export-ownerdescribeanswer)
-- [`OwnerDescribeInput`](#export-ownerdescribeinput)
-- [`OwnerGetAnswer`](#export-ownergetanswer)
-- [`OwnerGetInput`](#export-ownergetinput)
-- [`OwnerInstanceRead`](#export-ownerinstanceread)
-- [`OwnerInstanceRowKind`](#export-ownerinstancerowkind)
 - [`PACE_TIME_PARAMS`](#export-pace_time_params)
 - [`PERSONA_MAPPINGS`](#export-persona_mappings)
 - [`PLACEMENT_PARAMS`](#export-placement_params)
@@ -245,8 +236,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`STOW_ITEM_PARAMS`](#export-stow_item_params)
 - [`STOW_ITEM_TOOL`](#export-stow_item_tool)
 - [`SUGGEST_NEXT_ACTION_PARAMS`](#export-suggest_next_action_params)
-- [`ScopedInstanceRead`](#export-scopedinstanceread)
-- [`ScopedReadSource`](#export-scopedreadsource)
 - [`SerializedToolSchema`](#export-serializedtoolschema)
 - [`SetMetadataParams`](#export-setmetadataparams)
 - [`SetMetadataUpdate`](#export-setmetadataupdate)
@@ -493,18 +482,6 @@ Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the 
 
 ```ts
 const ATTACH_MAP_LAYER_TOOL = "spellkave_attach_map_layer";
-```
-
-<a id="export-authored_entities_only"></a>
-
-### `AUTHORED_ENTITIES_ONLY`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Browser-safe DTOs for `spellkave_get` / `spellkave_describe` (D-11). No runtime.
-
-```ts
-const AUTHORED_ENTITIES_ONLY = "authored_entities_only";
 ```
 
 <a id="export-author_place_params"></a>
@@ -1641,41 +1618,6 @@ const DOC_GAP_PARAMS: Type.TObject<{
 }>;
 ```
 
-<a id="export-docsmetadata"></a>
-
-### `DocsMetadata`
-
-[Source](../../../packages/spellkave-tool-contracts/src/docs-metadata.ts)
-
-Additive public-help provenance. This object carries no world authority.
-
-```ts
-interface DocsMetadata {
-    document_id: string;
-    corpus_revision: string;
-    content_status: "implemented" | "planned" | "historical";
-    /** Distribution surfaces; this does not certify every described live action. */
-    supported_surfaces: string[];
-    server_revision: string;
-    compatibility: "unknown" | "compatible" | "mismatch";
-    feature_prerequisites?: Array<{
-        feature: string;
-        status: "implemented" | "planned" | "historical";
-        minimum_revision: string;
-    }>;
-    /** Original Markdown href to packaged document/section; never a file read. */
-    links?: Array<{
-        href: string;
-        document_id: string;
-        section?: string;
-    }>;
-    /** Counts refer to the delivered body, not other sections of the source. */
-    links_total?: number;
-    links_truncated?: boolean;
-    links_hint?: string;
-}
-```
-
 <a id="export-docsversionevidence"></a>
 
 ### `DocsVersionEvidence`
@@ -2568,19 +2510,6 @@ const ITEM_DETAIL_PARAMS: Type.TObject<{
 }>;
 ```
 
-<a id="export-instanceread"></a>
-
-### `InstanceRead`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance read port accepting either synchronous owner composition or asynchronous scoped
-composition.
-
-```ts
-type InstanceRead = OwnerInstanceRead | ScopedInstanceRead;
-```
-
 <a id="export-link_places_params"></a>
 
 ### `LINK_PLACES_PARAMS`
@@ -2908,148 +2837,6 @@ const ORIENT_PARAMS: Type.TObject<{
     cursor: Type.TOptional<Type.TString>;
     limit: Type.TOptional<Type.TNumber>;
 }>;
-```
-
-<a id="export-ownerdescribeanswer"></a>
-
-### `OwnerDescribeAnswer`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Entity description with related slices, container-chain termination and belongings, or an
-explicit lookup/scope failure.
-
-```ts
-type OwnerDescribeAnswer = {
-    ok: true;
-    source?: ScopedReadSource;
-    kind: "entities";
-    bundle?: string;
-    tick: string;
-    labels: readonly string[];
-    row: Record<string, unknown>;
-    slices: Partial<Record<OwnerInstanceRowKind, Record<string, unknown>[]>>;
-    numeric_id: string;
-    place?: string;
-    container_chain: Array<{
-        numeric_id: string;
-        entity_key?: string;
-        place?: string;
-    }>;
-    chain_end: {
-        reason: "place" | "none" | "cycle" | "outside_read_scope";
-        numeric_id?: string;
-    };
-    belonging: Array<{
-        entity_key: string;
-        numeric_id: string;
-        name?: string;
-        definition?: string;
-        belongs_to_key?: string;
-        belongs_to_numeric_id: string;
-        relation: "containment" | "ownership" | "equipment";
-    }>;
-    match_count: number;
-    left_out: number;
-} | {
-    ok: false;
-    source?: ScopedReadSource;
-    code: "not_publisher" | "unknown_key" | "ambiguous_bundle" | "usage" | "reader_unavailable" | "not_found_in_scope";
-    message: string;
-};
-```
-
-<a id="export-ownerdescribeinput"></a>
-
-### `OwnerDescribeInput`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Entity description request addressed by kind and key, with optional bundle and result limit.
-
-```ts
-type OwnerDescribeInput = {
-    kind: string;
-    key: string;
-    bundle?: string;
-    limit?: number;
-};
-```
-
-<a id="export-ownergetanswer"></a>
-
-### `OwnerGetAnswer`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance lookup result or explicit failure, optionally carrying caller-scoped source
-evidence and bounded-match counts.
-
-```ts
-type OwnerGetAnswer = {
-    ok: true;
-    source?: ScopedReadSource;
-    kind: string;
-    bundle?: string;
-    tick: string;
-    labels: readonly string[];
-    row?: Record<string, unknown>;
-    rows?: Record<string, unknown>[];
-    match_count?: number;
-    left_out?: number;
-} | {
-    ok: false;
-    source?: ScopedReadSource;
-    code: "not_publisher" | "unknown_key" | "ambiguous_bundle" | "usage" | "reader_unavailable" | "not_found_in_scope";
-    message: string;
-};
-```
-
-<a id="export-ownergetinput"></a>
-
-### `OwnerGetInput`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance lookup/list request with optional bundle, pattern, field selection and result
-limit.
-
-```ts
-type OwnerGetInput = {
-    kind: string;
-    key?: string;
-    bundle?: string;
-    pattern?: string;
-    fields?: string[];
-    limit?: number;
-};
-```
-
-<a id="export-ownerinstanceread"></a>
-
-### `OwnerInstanceRead`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Synchronous instance lookup and description port.
-
-```ts
-interface OwnerInstanceRead {
-    get(input: OwnerGetInput): OwnerGetAnswer;
-    describe(input: OwnerDescribeInput): OwnerDescribeAnswer;
-}
-```
-
-<a id="export-ownerinstancerowkind"></a>
-
-### `OwnerInstanceRowKind`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance row families that can appear in an entity description’s related slices.
-
-```ts
-type OwnerInstanceRowKind = "entities" | "actors" | "actor_spatial_locations" | "actor_capabilities" | "actor_equipment_slots" | "entity_containment" | "entity_tag" | "object_state";
 ```
 
 <a id="export-pace_time_params"></a>
@@ -4435,50 +4222,6 @@ Read a deterministic Spellkave suggestion or affordance summary from SDK state. 
 const SUGGEST_NEXT_ACTION_PARAMS: Type.TObject<{
     entity_ref: Type.TString;
 }>;
-```
-
-<a id="export-scopedinstanceread"></a>
-
-### `ScopedInstanceRead`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Asynchronous caller-scoped instance lookup and description port.
-
-```ts
-interface ScopedInstanceRead {
-    get(input: OwnerGetInput): Promise<OwnerGetAnswer>;
-    describe(input: OwnerDescribeInput): Promise<OwnerDescribeAnswer>;
-}
-```
-
-<a id="export-scopedreadsource"></a>
-
-### `ScopedReadSource`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Caller-scoped snapshot provenance: identity, world, epochs, tick and declared
-authorization/coverage evidence. reads_as_publisher is always false.
-
-```ts
-interface ScopedReadSource {
-    reads_as_publisher: false;
-    identity: string;
-    world: string;
-    connection_epoch: number;
-    source_epoch: number;
-    tick: string;
-    projection_version: number;
-    authorized_scopes: readonly string[];
-    read_depths?: readonly {
-        binding_id: string;
-        depth: "hidden" | "internal";
-    }[];
-    authorized_bundles?: readonly string[];
-    coverage: Readonly<Record<string, string>>;
-    labels: readonly string[];
-}
 ```
 
 <a id="export-serializedtoolschema"></a>

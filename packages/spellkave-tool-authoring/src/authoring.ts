@@ -19,7 +19,8 @@ import { renderSceneToolDef, type ScenesPort, stageSceneToolDef } from "./scene-
 // host-neutral.
 //
 
-import type { DocsMetadata, InstanceRead } from "@spellkave/tool-contracts";
+import type { InstanceRead } from "@spellkave/world-events/instance-read";
+import type { DocsMetadata } from "@spellkave/world-events/docs-metadata";
 import {
 	AUTHOR_TOOL_NAMES,
 	type DocsVersionEvidence,

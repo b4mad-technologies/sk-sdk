@@ -3,18 +3,16 @@ name: SDK npm packages
 on:
   pull_request:
   push:
-    branches: ['**']
+    branches: ['main']
     tags: ['v*']
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  docs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    outputs:
-      tarballs: ${{ steps.pack.outputs.tarballs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -41,10 +39,66 @@ jobs:
         run: |
           base=$(git merge-base "$HEAD_SHA" "$BASE_SHA")
           pnpm --filter @spellkave/tool-contracts run check-compat --base-commit "$base"
+
+  typecheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - name: Install dependencies
+        shell: bash
+        run: |
+          npm install --global pnpm@11.13.1
+          pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm build
+
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - name: Install dependencies
+        shell: bash
+        run: |
+          npm install --global pnpm@11.13.1
+          pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm -r run test:browser-gate
+
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      tarballs: ${{ steps.pack.outputs.tarballs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - name: Install dependencies
+        shell: bash
+        run: |
+          npm install --global pnpm@11.13.1
+          pnpm install --frozen-lockfile
+      - run: pnpm build
       - name: Pack and test isolated npm installs
         id: pack
         shell: bash
@@ -66,7 +120,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [docs, typecheck, test, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
