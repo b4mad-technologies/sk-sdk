@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connect, invokeLiveReducer, applyWorldManifestReducer, subscribeLiveManifestApplyWait, type SpellkaveSession } from "@spellkave/world-client";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
-import { renderManifest } from "@spellkave/world-author";
+import { renderManifest } from "@spellkave/world-manifest";
 import { WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "@spellkave/session";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli } from "../cli";

@@ -9,7 +9,7 @@
 // at all and the rule does not add a `SPELLKAVE_LOCAL_NODE` gate here.
 //
 // Each `it` below carries a `DOC-PROMISE: <doc-id>#<heading-slug>` comment —
-// a machine-checkable pointer into `packages/spellkave-world-author/docs/**`
+// a machine-checkable pointer into `packages/spellkave-world-manifest/docs/**`
 // (`<doc-id>` is that doc's corpus id / filename stem; `onramp` = README.md).
 // The `doc-promises` skgate registry gate fails the build if an anchor's doc
 // or heading no longer exists — bidirectional honesty: a test can't cite a
@@ -26,7 +26,7 @@
 // fixture-correctness.md).
 // ci-allow(embedded-manifest-schema): manifest-format naming counterexample - deliberately wrong field naming
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
-import { validateManifestToml } from "@spellkave/world-author";
+import { validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 import type { AuthorToolContext, AuthorWorkspace } from "../authoring";
@@ -69,7 +69,7 @@ function tableRows(manifest: Record<string, unknown>, table: string): Record<str
 }
 
 async function inspectManifestOf(workspace: ReturnType<typeof fakeWorkspace>) {
-	const { inspectManifest } = await import("@spellkave/world-author");
+	const { inspectManifest } = await import("@spellkave/world-manifest");
 	const toml = workspace.current();
 	if (toml === null) throw new Error("expected a persisted manifest");
 	return inspectManifest(toml).manifest as Record<string, unknown>;

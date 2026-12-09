@@ -5,7 +5,7 @@ import { execFile } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
-import { identityFieldsOf, parseSchemaManifestToml, rowIdentityKey } from "@spellkave/world-author";
+import { identityFieldsOf, parseSchemaManifestToml, rowIdentityKey } from "@spellkave/world-manifest";
 import { readMergedManifest, validateBundle } from "./bundle.ts";
 
 type Row = Record<string, unknown>;

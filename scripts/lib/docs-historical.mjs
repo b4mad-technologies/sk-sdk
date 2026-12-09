@@ -17,7 +17,7 @@ export function historicalWalkthroughPages(root) {
       "<!-- historical-walkthrough:start -->",
       "> **Historical recording — 2026-10-19.** The commands and results below belong to the run at 2026-10-19T17:40Z (commit `c5d2a66fb7`). They are archived evidence, not current CLI instructions.",
       ">",
-      "> The recorded `--target-id` flag is retired; current `sk manipulate --help` lists `--target-ref`. See the [current authored-door pattern](../../spellkave-world-author/docs/patterns/operable-door.md) for the supported calling pattern. The source scenario and the advertised `guide:doors` / `test:behaviour:doors` scripts are absent from this checkout, so this recording cannot be regenerated here.",
+      "> The recorded `--target-id` flag is retired; current `sk manipulate --help` lists `--target-ref`. See the [current authored-door pattern](../../spellkave-world-manifest/docs/patterns/operable-door.md) for the supported calling pattern. The source scenario and the advertised `guide:doors` / `test:behaviour:doors` scripts are absent from this checkout, so this recording cannot be regenerated here.",
       "<!-- historical-walkthrough:end -->",
       "",
       "",

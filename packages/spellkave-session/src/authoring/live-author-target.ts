@@ -10,7 +10,7 @@
 // exclusively `@spellkave/tool-authoring/node/authoring`.
 //
 // Dependency-direction note: `resolveRef`/`lookup` take a manifest ROW-KIND
-// name (a key of `@spellkave/world-author`'s `ROW_KIND_NATURAL_KEY`) — the
+// name (a key of `@spellkave/world-manifest`'s `ROW_KIND_NATURAL_KEY`) — the
 // SAME vocabulary the workspace's own upsert-by-key merge already uses
 // (`authoring-verbs.ts`), not a new verb-facing enum. `live` is a BOUNDED,
 // honestly-documented table (`LIVE_TABLE_ACCESSORS` below) —
@@ -25,7 +25,7 @@ import {
 	type ScopedInstanceSnapshot,
 	type ScopedSnapshotPort,
 	scopedInlineDeltaPreflight,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 
 // ---------------------------------------------------------------------------
 // `live` driver

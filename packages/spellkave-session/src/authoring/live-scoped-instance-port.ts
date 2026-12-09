@@ -14,7 +14,7 @@ import type {
 	OwnerSnapshot,
 	ScopedInstanceSnapshot,
 	ScopedSnapshotPort,
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 
 const TABLES = {
 	manifest_authored_entity: "authoring_authored_entity",

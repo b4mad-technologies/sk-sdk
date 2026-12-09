@@ -71,7 +71,7 @@ import {
 //
 // Contrast with the CLI this eventually retires,
 // `packages/spellkave-author-cli/src/cli.ts`: a 1198-line hand-written
-// `domain`/`command` switch over `@spellkave/world-author`, where every new
+// `domain`/`command` switch over `@spellkave/world-manifest`, where every new
 // verb needed a new arm.
 //
 // Output contract: commands emit structured records once. Non-interactive
@@ -196,7 +196,7 @@ import {
 	createScopedInstanceRead,
 	loadBundleChainDetailed,
 	type OwnerSnapshot,
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 import {
 	type InstanceRead,
 	type OwnerDescribeInput,

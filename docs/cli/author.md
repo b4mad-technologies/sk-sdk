@@ -29,7 +29,7 @@ sk lint ./content/manifest.toml --strict
 Without a path, inspect/validate/lint and map inspection use the configured
 author target. `--bundle` includes the root's fragments; `--dep` supplies
 dependency roots for file validation. The
-[authoring corpus](../../packages/spellkave-world-author/docs/index.md)
+[authoring corpus](../../packages/spellkave-world-manifest/docs/index.md)
 contains manifest patterns and validation repairs. Discovery describes facts
 and coverage; it does not reserve eligibility for a later write.
 
@@ -111,7 +111,7 @@ Without explicit dependencies, the configured dependency map resolves the
 root's closure. `SK_EXTERNAL_DIFF` selects an external viewer; see the
 [environment reference](../reference/cli/commands.md#environment) for its arguments.
 The comparison and pruning rules below supplement the
-[tool reference](../../packages/spellkave-world-author/docs/tool-reference.md)
+[tool reference](../../packages/spellkave-world-manifest/docs/tool-reference.md)
 and [installed workflow](../guides/run-and-test/cli-workflows.md).
 
 ### Prune inspection and limits
@@ -191,10 +191,10 @@ sk --profile staging describe entities <authored-key>
 `sk query --kind entities` reads the local workspace/target without connecting
 unless `--live` is selected. `sk get` presents authored keys with the
 `{bundle}:` prefix stripped; use the entity key and `--bundle` to disambiguate.
-See [Reading a world](../../packages/spellkave-world-author/docs/reading-a-world.md)
+See [Reading a world](../../packages/spellkave-world-manifest/docs/reading-a-world.md)
 for the supported kinds and disclosure limits. `sk can-i` asks about current
 admission; the answer does not authorize a later action. See
-[Can I?](../../packages/spellkave-world-author/docs/can-i.md).
+[Can I?](../../packages/spellkave-world-manifest/docs/can-i.md).
 
 ## Evaluate a rule offline
 
@@ -207,7 +207,7 @@ sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" \
   --dice 12
 ```
 
-Use [Rule bench](../../packages/spellkave-world-author/docs/rule-bench.md)
+Use [Rule bench](../../packages/spellkave-world-manifest/docs/rule-bench.md)
 for trace interpretation, and [Seed a world](seed.md) for loading roots.
 Before a content delta, `sk delta inspect <delta.toml> --against <roots...>`
 checks authored context offline; it cannot establish live progress or ownership.

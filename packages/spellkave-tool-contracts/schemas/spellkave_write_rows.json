@@ -14,7 +14,7 @@
 		},
 		"kind": {
 			"type": "string",
-			"description": "The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against @spellkave/world-author's live schema surface (describeManifestSchema()), never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference.",
+			"description": "The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against @spellkave/world-manifest's live schema surface (describeManifestSchema()), never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference.",
 			"x-source": "derived"
 		},
 		"rows": {

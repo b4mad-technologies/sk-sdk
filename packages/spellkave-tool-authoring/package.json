@@ -38,7 +38,7 @@
 	"dependencies": {
 		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
-		"@spellkave/world-author": "workspace:*",
+		"@spellkave/world-manifest": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
 		"h3-js": "^4.5.0",
 		"typebox": "1.1.38",

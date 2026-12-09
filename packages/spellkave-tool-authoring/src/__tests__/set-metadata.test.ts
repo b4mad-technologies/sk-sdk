@@ -1,7 +1,7 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "metadata editing proofs require exact root and attachment inputs to verify preservation"}
 import type { SetMetadataUpdate } from "@spellkave/tool-contracts/schemas";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
-import { inspectManifest } from "@spellkave/world-author";
+import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 import {

@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { authorFacingToolDefinitions } from "@spellkave/tool-authoring";
-import { inspectManifest } from "@spellkave/world-author";
+import { inspectManifest } from "@spellkave/world-manifest";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {

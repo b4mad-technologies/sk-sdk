@@ -3,7 +3,7 @@ import {
 	type ScopedInstanceSnapshot,
 	scopedComparableIdentities,
 	scopedComparableManifest,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 // `spellkave_applyset_diff` / `spellkave_applyset_apply` (ADR-0145, ADR-0144
 // D-9; openspec change `sk-diff-apply`): the kubectl client-side apply loop
 // for Spellkave manifests. `sk diff -k` / `sk apply -k` project these tools.
@@ -31,7 +31,7 @@ import {
 	applysetRootInfo,
 	classifyAndBuildDelta,
 	manifestRowIdentities,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 import type { Static } from "typebox";
 import type { LivePlace, WorldRowsOnEntity } from "./applyset-world-rows.ts";
 import {

@@ -52,7 +52,7 @@ try {
 		// npm resolves the package's own dependency closure from the tarball metadata.
 		await npmInstall(consumer, `${name}@${manifest.version}`);
 
-		if (name === "@spellkave/world-author") checkAuthoringDocs(consumer, tarballs, artifacts);
+		if (name === "@spellkave/world-manifest") checkAuthoringDocs(consumer, tarballs, artifacts);
 		if (name === "@spellkave/session") checkMapWorker(consumer);
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
@@ -78,8 +78,8 @@ try {
 			execFileSync(join(consumer, "node_modules", ".bin", bin), ["--help"], { cwd: consumer });
 		}
 
-		const validatorTypecheck = name === "@spellkave/world-author" ? `
-import { validateManifestToml } from "@spellkave/world-author";
+		const validatorTypecheck = name === "@spellkave/world-manifest" ? `
+import { validateManifestToml } from "@spellkave/world-manifest";
 const validate: (manifest: string) => readonly unknown[] = validateManifestToml;
 validate('schema_version = "1.0.0"');
 // @ts-expect-error A manifest is TOML text.
@@ -101,7 +101,7 @@ validateManifestToml(123);
 // The website renders the authoring docs, including the pattern catalogue,
 // from the installed package.
 function checkAuthoringDocs(consumer, tarballs, artifacts) {
-	const tarball = tarballs.find((file) => file.startsWith("spellkave-world-author-"));
+	const tarball = tarballs.find((file) => file.startsWith("spellkave-world-manifest-"));
 	const listed = execFileSync("tar", ["-tzf", join(artifacts, tarball)], { encoding: "utf8" }).split("\n");
 	const patterns = listed.filter((path) => /^package\/docs\/patterns\/[^/]+\.md$/.test(path));
 	if (patterns.length === 0) throw new Error(`${tarball} has no docs/patterns/*.md`);
@@ -110,10 +110,10 @@ function checkAuthoringDocs(consumer, tarballs, artifacts) {
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-const path = fileURLToPath(import.meta.resolve("@spellkave/world-author/docs/${page}"));
+const path = fileURLToPath(import.meta.resolve("@spellkave/world-manifest/docs/${page}"));
 assert.ok(readFileSync(path, "utf8").length > 0);
 `], { cwd: consumer, stdio: "inherit" });
-	console.log(`@spellkave/world-author: ${patterns.length} docs/patterns pages packed and resolvable`);
+	console.log(`@spellkave/world-manifest: ${patterns.length} docs/patterns pages packed and resolvable`);
 }
 
 function importStatements(entries) {
@@ -141,9 +141,9 @@ export default behaviourConfig({ steps: ["steps.mjs"] });
 }
 
 function checkRuntime(consumer, entries, name) {
-	const validatorSmoke = name === "@spellkave/world-author" ? `
+	const validatorSmoke = name === "@spellkave/world-manifest" ? `
 import assert from "node:assert/strict";
-import { validateManifestToml } from "@spellkave/world-author";
+import { validateManifestToml } from "@spellkave/world-manifest";
 const manifest = '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\\nschema_version = "1.0.0"\\n';
 assert.deepEqual(validateManifestToml(manifest), []);
 ` : "";

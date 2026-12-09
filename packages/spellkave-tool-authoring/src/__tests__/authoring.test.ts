@@ -2,7 +2,7 @@
 // Offline regression for the companion authoring facet (co-evolution-live-agents §4).
 //
 // The load-bearing property: the Author's reference doc set comes from the
-// packaged @spellkave/world-author corpus, not from filesystem globbing.
+// packaged @spellkave/world-manifest corpus, not from filesystem globbing.
 
 import { describe, expect, it } from "vitest";
 import {

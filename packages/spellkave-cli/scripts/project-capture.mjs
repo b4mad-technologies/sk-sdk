@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { tsImport } from "tsx/esm/api";
 
-const { projectScenarioGuide, sanitizeScenarioText } = await tsImport("../../spellkave-world-author/src/scenario-guidance.ts", { parentURL: import.meta.url, tsconfig: false });
+const { projectScenarioGuide, sanitizeScenarioText } = await tsImport("../../spellkave-world-manifest/src/scenario-guidance.ts", { parentURL: import.meta.url, tsconfig: false });
 const proof = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const receipt = JSON.parse(readFileSync(process.argv[3], "utf8"));
 const scope = process.argv[5] === "candidate"

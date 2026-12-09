@@ -31,7 +31,7 @@ import {
 	type TestWorld,
 	waitForEvent,
 } from "@spellkave/live-test-kit";
-import { buildApplysetParts } from "@spellkave/world-author/tooling";
+import { buildApplysetParts } from "@spellkave/world-manifest/tooling";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createProductionCliRunner } from "./production-cli-runner.ts";
 

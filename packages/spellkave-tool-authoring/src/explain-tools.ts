@@ -7,7 +7,7 @@ import {
 	inspectManifest,
 	ROW_KIND_NATURAL_KEY,
 	ROW_KIND_STORAGE_KEY,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 import { resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext } from "./authoring";
 import { defineTool } from "./tool-registry";

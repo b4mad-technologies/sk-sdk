@@ -1,6 +1,6 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed dependency and selection objects exercise target vocabulary admission, foreign ownership and conflicting declarations."}
 import { recordRows } from "./helpers/records";
-import { inspectManifest, renderSchemaManifest } from "@spellkave/world-author";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { type AuthorTarget, createAuthorFacingBoundTools } from "../index.ts";
 

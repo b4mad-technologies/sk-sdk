@@ -1,4 +1,4 @@
-import { composeGrant } from "@spellkave/world-author/tooling";
+import { composeGrant } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorToolContext } from "../authoring";
 import {

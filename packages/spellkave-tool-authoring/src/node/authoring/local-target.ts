@@ -10,7 +10,7 @@ import {
 	renderSchemaManifest,
 	validateManifestToml,
 	withRootApplyset,
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 import { nodeFilesystem } from "../filesystem.ts";
 import { entityReferenceFields, planEntityRemoval } from "./remove-entity.ts";
 

@@ -17,8 +17,8 @@
 - [`@spellkave/session`](session.md)
 - [`@spellkave/tool-authoring`](tool-authoring.md)
 - [`@spellkave/tool-contracts`](tool-contracts.md)
-- [`@spellkave/world-author`](world-author.md)
 - [`@spellkave/world-client`](world-client.md)
+- [`@spellkave/world-manifest`](world-manifest.md)
 - [`@spellkave/world-map`](world-map.md)
 - [`@spellkave/world-model`](world-model.md)
 

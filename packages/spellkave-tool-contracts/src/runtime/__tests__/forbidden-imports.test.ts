@@ -8,7 +8,7 @@ const sourceRoot = join(packageRoot, "src", "runtime");
 const forbidden = [
 	"node:",
 	"@spellkave/world-client",
-	"@spellkave/world-author",
+	"@spellkave/world-manifest",
 	"spacetimedb",
 	"@earendil-works/pi",
 	"@modelcontextprotocol/",

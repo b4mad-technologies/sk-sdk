@@ -1,5 +1,5 @@
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
-import { inspectManifest } from "@spellkave/world-author";
+import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import {

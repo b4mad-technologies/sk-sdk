@@ -4,7 +4,7 @@ import type {
 	ExplorationScalar,
 	ExplorationSource,
 } from "@spellkave/tool-contracts";
-import { ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY } from "@spellkave/world-author/tooling";
+import { ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY } from "@spellkave/world-manifest/tooling";
 import {
 	type ExplorationIdentity,
 	type ExplorationRelation,

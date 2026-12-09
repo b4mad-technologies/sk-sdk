@@ -3,7 +3,7 @@
 // Unit tests for the #1968 "connection-level target" `AuthorTarget` drivers
 // (`author-target.ts`): the `live` driver (fake `SnapshotDb`-shaped table
 // handles, no real SDK connection) and the `local` driver (real temp-dir
-// fixtures via `@spellkave/world-author`'s own harness — the same
+// fixtures via `@spellkave/world-manifest`'s own harness — the same
 // `writeOutputs`/`loadFlattened` machinery `authoring-harness.test.ts` uses).
 // ci-allow(embedded-manifest-schema): filesystem target parser malformed inputs - deliberately broken TOML
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -22,7 +22,7 @@ import {
 	renderSchemaManifest,
 	validateManifestToml,
 	writeOutputs,
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLiveAuthorTarget } from "../../authoring";
 

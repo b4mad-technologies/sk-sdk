@@ -67,13 +67,13 @@ copyright notice and third-party attribution.
 The release tag matches the version in the root `package.json` and selects
 one npm version for the content consumers and their runtime workspace
 dependencies. Published packages include compiled ESM and TypeScript
-declarations, including the generated authoring corpus. `@spellkave/world-author`
+declarations, including the generated authoring corpus. `@spellkave/world-manifest`
 also ships its Markdown authoring docs, readable through the
-`@spellkave/world-author/docs/*` export.
+`@spellkave/world-manifest/docs/*` export.
 
 | Published surface | Packages |
 | --- | --- |
-| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/world-client`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-model`, `@spellkave/world-map` |
+| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/world-client`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-manifest`, `@spellkave/world-model`, `@spellkave/world-map` |
 | CLI plugins | `@spellkave/cli-plugin` |
 | Test tooling | `@spellkave/scenario-kit`, `@spellkave/live-test-kit` |
 

@@ -6,7 +6,7 @@ import {
 	STAGE_SCENE_PARAMS,
 	STAGE_SCENE_TOOL,
 } from "@spellkave/tool-contracts/schemas";
-import { parseSchemaManifestToml, renderSchemaManifest } from "@spellkave/world-author/tooling";
+import { parseSchemaManifestToml, renderSchemaManifest } from "@spellkave/world-manifest/tooling";
 import type { AuthorToolContext } from "./authoring";
 import {
 	renderScene,

@@ -21,7 +21,7 @@ const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 if (!version || (!stableVersion.test(version) && !["0.0.0-ci", "0.0.0-bootstrap"].includes(version)) || !destination) {
 	throw new Error("Usage: node scripts/pack-sdk-npm.mjs VERSION OUTPUT_DIRECTORY");
 }
-if (!existsSync(join(root, "packages/spellkave-world-author/src/corpus.generated.ts"))) {
+if (!existsSync(join(root, "packages/spellkave-world-manifest/src/corpus.generated.ts"))) {
 	throw new Error("Run pnpm build to prepare the authoring corpus before packing");
 }
 

@@ -18,7 +18,7 @@ import {
 	type GrantInput,
 	type GrantRow,
 	grantDelta,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 import { defineTool } from "./tool-registry";
 
 function authoringToolResult<T>(details: T) {
@@ -157,7 +157,7 @@ export async function grantRole(context: AuthorToolContext, input: GrantInput) {
 		if (target?.kind === "local")
 			return { ...(await target.applyBatch(toml)), binding_ids: [row.binding_id], scripted: true };
 		const { parseSchemaManifestToml, renderSchemaManifest, validateManifestToml } = await import(
-			"@spellkave/world-author/tooling"
+			"@spellkave/world-manifest/tooling"
 		);
 		const current =
 			context.workspace.readToml() ?? renderSchemaManifest({ schema_version: "1.0.0" });
@@ -290,7 +290,7 @@ export async function exportGrants(
 		.sort((a, b) => a.binding_id.localeCompare(b.binding_id));
 	if (bindings.some((r) => !r.subject || r.subject.startsWith("$")))
 		throw new Error("export requires concrete subjects");
-	const { renderSchemaManifest } = await import("@spellkave/world-author/tooling");
+	const { renderSchemaManifest } = await import("@spellkave/world-manifest/tooling");
 	const manifest = renderSchemaManifest({ schema_version: "1.0.0", role_bindings: bindings });
 	const receipt: GrantArtifact["receipt"] = {
 		endpoint: snapshot.endpoint,
@@ -347,7 +347,7 @@ export async function previewRestore(
 	const snapshot = await grantSnapshot(context);
 	const same = snapshot.worldInstanceId === artifact.receipt.world_instance_id;
 	if (!same && !rebase) throw new Error("cross-epoch restore requires explicit expiry rebase");
-	const { parseSchemaManifestToml } = await import("@spellkave/world-author/tooling");
+	const { parseSchemaManifestToml } = await import("@spellkave/world-manifest/tooling");
 	const rows = (parseSchemaManifestToml(artifact.manifest).role_bindings ?? []) as GrantRow[];
 	for (const row of rows) {
 		const original = artifact.receipt.original_expiry.find((r) => r.binding_id === row.binding_id);

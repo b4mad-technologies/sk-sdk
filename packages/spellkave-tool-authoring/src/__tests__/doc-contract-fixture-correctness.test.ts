@@ -51,7 +51,7 @@
 // SRD twins into `@spellkave/srd`.
 // ci-allow(embedded-manifest-schema): fixture-correctness counterexamples - deliberately incorrect TOML the docs warn about
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
-import { inspectManifest, validateManifestToml } from "@spellkave/world-author";
+import { inspectManifest, validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 import type { AuthorToolContext, AuthorWorkspace } from "../authoring";

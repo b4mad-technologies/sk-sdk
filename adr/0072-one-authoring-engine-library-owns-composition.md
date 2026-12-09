@@ -13,7 +13,7 @@ validate primitives, and neither's documentation acknowledged the other
 (#1360, part of the external-audit campaign #1357):
 
 1. The **`spellkave-author` CLI** (`packages/spellkave-author-cli/`, 478-line
-   dispatcher over `packages/spellkave-world-author/src/patch.ts`) — the path
+   dispatcher over `packages/spellkave-world-manifest/src/patch.ts`) — the path
    the `spellkave-authoring` skill teaches. Nine patch ops as of #1361
    (`add-entity` … `add-capability-grant`), every one a flat single-row
    (or row-plus-tags) insert with upsert-by-identity semantics.
@@ -34,7 +34,7 @@ An evidence inventory (2026-07-02, recorded in #1360) established:
   `outcome_templates`, `affordance_templates`, `action_definitions`,
   `consequence_templates`, `consequence_frame_writes`, graphs, spatial state.
 - **The corpus contains zero hand-written TOML.** Every driver renders through
-  `@spellkave/world-author`'s `renderSchemaManifestJson` and the same
+  `@spellkave/world-manifest`'s `renderSchemaManifestJson` and the same
   wasm-compiled Rust validator the server runs at admission.
   `behavior-cluster.ts` is a downstream SDK consumer with a composition layer
   on top — not a rival implementation.
@@ -47,7 +47,7 @@ An evidence inventory (2026-07-02, recorded in #1360) established:
   regenerate byte-identical output (`world-fixtures/srd/SRD-MAP.md` records
   both). CI validates the committed TOML but never re-executes drivers —
   generate-then-commit, not build-time codegen.
-- **`@spellkave/world-author` is already a de facto shared library** with
+- **`@spellkave/world-manifest` is already a de facto shared library** with
   four-plus independent consumer classes: the CLI, the ~73 driver scripts,
   `packages/spellkave-companion-agent`, `packages/world-explorer`, and the
   browser workbench `apps/world-author` — the last importing the package
@@ -66,7 +66,7 @@ admitted fixture content** — not which is architecturally prettiest.
 
 ## Decision
 
-### D-1: `@spellkave/world-author` is the single authoring engine
+### D-1: `@spellkave/world-manifest` is the single authoring engine
 
 The library is the canonical authoring **engine** for programmatic composition
 — the composition layer *above* the manifest contract ("authoring surface"
@@ -74,7 +74,7 @@ stays what ADR-0025 D-1 defined it as: the manifest).
 The composition layer currently living in `scripts/srd/behavior-cluster.ts`
 (`ActorBehavior`, `clusterRows`, `mergeRowTables`, `renderFragmentFromRows`,
 `renderCompleteManifest`, `authorBehaviorFragment`, `INSTANCE_ROW_TABLES`) is
-**promoted into `packages/spellkave-world-author` as a first-class, documented
+**promoted into `packages/spellkave-world-manifest` as a first-class, documented
 library entry** (implementation tracked in
 [#1526](https://github.com/b4arena/spellkave/issues/1526), which also carries
 the migration order). Until that lands, `behavior-cluster.ts` is the interim canonical
@@ -238,7 +238,7 @@ one-line edits.
 ## Postscript 2026-07-24 — ADR-0087 relocates the engine's implementation
 
 ADR-0087 (`r7-rust-owned-manifest-ops`) moves the composition engine's
-IMPLEMENTATION into a Rust crate behind wasm; `@spellkave/world-author`
+IMPLEMENTATION into a Rust crate behind wasm; `@spellkave/world-manifest`
 remains the single authoring engine surface this ADR's D-1 names — a thin
 wrapper over the crate, not a second engine. D-1 and D-2 ("no second compose
 language") stand exactly as written.

@@ -28,7 +28,7 @@ import {
 	renderSchemaManifestJson,
 	splitIncludedManifestMetadata,
 	validateManifestToml,
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 import { parse as parseToml } from "smol-toml";
 
 export interface BundleBodies {

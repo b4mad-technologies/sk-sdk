@@ -3,7 +3,7 @@ import { recordRows } from "./helpers/records";
 /** Authors attach dependency policies and reference existing predicate inputs
  * without copying dependency rows into their workspace. Unknown and foreign
  * references remain fatal. CI owner: ci-js tool-authoring offline tests. */
-import { inspectManifest, renderSchemaManifest } from "@spellkave/world-author";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { type AuthorTarget, createAuthorFacingBoundTools } from "../index";
 

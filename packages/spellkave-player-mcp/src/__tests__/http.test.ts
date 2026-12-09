@@ -267,7 +267,7 @@ describe("PLAYER MCP HTTP service", () => {
 				? Object.values(value).reduce<number>((total, item) => total + 1 + count(item), 0)
 				: 0;
 		const largest = parse(readFileSync(
-			new URL("../../../spellkave-world-author/docs/examples/authored-dark-cave.toml", import.meta.url),
+			new URL("../../../spellkave-world-manifest/docs/examples/authored-dark-cave.toml", import.meta.url),
 			"utf8",
 		));
 		expect(count(largest)).toBeGreaterThan(0);

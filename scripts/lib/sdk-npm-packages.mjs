@@ -8,7 +8,7 @@ export const sdkNpmPackages = [
 	"live-test-kit",
 	"tool-authoring",
 	"tool-contracts",
-	"world-author",
+	"world-manifest",
 	"world-model",
 	"world-map",
 ];

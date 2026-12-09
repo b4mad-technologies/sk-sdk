@@ -6,7 +6,7 @@ import {
 	PREPARE_HAND_OVER_PARAMS,
 	PREPARE_HAND_OVER_TOOL,
 } from "@spellkave/tool-contracts/schemas";
-import { type GrantRow, renderSchemaManifest } from "@spellkave/world-author/tooling";
+import { type GrantRow, renderSchemaManifest } from "@spellkave/world-manifest/tooling";
 import type { Static } from "typebox";
 import type { AuthorToolContext } from "./authoring";
 import { grantSnapshot } from "./grant-tools";

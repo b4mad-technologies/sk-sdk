@@ -676,7 +676,7 @@ interface AuthorToolContext {
      */
     target?: AuthorTargetRef;
     /** Same-session identity projection for binding explanations; absent means redacted. */
-    explainDisclosure?: import("@spellkave/world-author/tooling").ExplainDisclosure;
+    explainDisclosure?: import("@spellkave/world-manifest/tooling").ExplainDisclosure;
     /**
      * Live `r_export_manifest` port (an earlier change, ADR-0149). Absent =
      * `spellkave_export` refuses as not-connected. The reducer answers the
@@ -931,7 +931,7 @@ const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Drives @spellkave/world-author's `clusterRows` — the SAME behavior-cluster builder the SRD content drivers use (FIX③, #1968 de-fork) — bundle-namespaced via `BehaviorConfig.idNamespace`. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Drives @spellkave/world-manifest's `clusterRows` — the SAME behavior-cluster builder the SRD content drivers use (FIX③, #1968 de-fork) — bundle-namespaced via `BehaviorConfig.idNamespace`. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
 
 ```ts
 const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
@@ -1140,7 +1140,7 @@ type DefinitionSeeds = {
 
 ### `Diagnostic`
 
-[Source](../../../packages/spellkave-world-author/src/diagnostics.ts)
+[Source](../../../packages/spellkave-world-manifest/src/diagnostics.ts)
 
 One validator diagnostic — mirrors `spellkave_validate::Diagnostic` (canonical JSON).
 
@@ -2119,7 +2119,7 @@ interface QuerySummaryResult {
 
 ### `RefTagFamily`
 
-[Source](../../../packages/spellkave-world-author/src/ref-tags.ts)
+[Source](../../../packages/spellkave-world-manifest/src/ref-tags.ts)
 
 ```ts
 interface RefTagFamily {
@@ -2718,7 +2718,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     preview_is_frozen: boolean;
     personal_consent_transfers: boolean;
     npc_holds_transfer: boolean;
-    binding: import("@spellkave/world-author").GrantRow;
+    binding: import("@spellkave/world-manifest").GrantRow;
     expected_digest: string;
     expected_merged_role_digest: string;
     expected_incarnation: string;
@@ -2782,7 +2782,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     extent: import("typebox").TOptional<import("typebox").TString>;
 }>, {
     ok: boolean;
-    bindings: import("@spellkave/world-author").GrantRow[];
+    bindings: import("@spellkave/world-manifest").GrantRow[];
     coverage: string;
 }, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     out: import("typebox").TOptional<import("typebox").TString>;
@@ -2868,7 +2868,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"predicate">, import("typebox").TLiteral<"int">, import("typebox").TLiteral<"text">]>;
     facts: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
     dice: import("typebox").TOptional<import("typebox").TArray<import("typebox").TInteger>>;
-}>, import("@spellkave/world-author").EvaluationResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, import("@spellkave/world-manifest").EvaluationResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     graph: import("typebox").TOptional<import("typebox").TString>;
     slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
     z: import("typebox").TOptional<import("typebox").TNumber>;
@@ -3398,7 +3398,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">]>;
     id: import("typebox").TString;
     target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
-}>, Record<string, unknown> | import("@spellkave/world-author").ExplainAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     kind: import("typebox").TString;
     key: import("typebox").TOptional<import("typebox").TString>;
     bundle: import("typebox").TOptional<import("typebox").TString>;
@@ -3630,7 +3630,7 @@ function createAuthorFacingBoundTools(context: AuthorToolContext, capabilities?:
 `spellkave_docs` tool: dual-shape doc orientation. No `query` => the bounded
 doc index; `query` => ranked summary+excerpt hits; `doc` => section/outline/full.
 Progressive exposure keeps token use bounded (design D1/D2/D6 + token gate).
-Reads ONLY the packaged `@spellkave/world-author` corpus.
+Reads ONLY the packaged `@spellkave/world-manifest` corpus.
 
 ```ts
 function createDocsTool(root?: string): BoundTool<typeof DOCS_PARAMS, AuthorToolResult<DocsResult>>;
@@ -4150,7 +4150,7 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
 [Source](../../../packages/spellkave-tool-authoring/src/authoring.ts)
 
 Discover the Author's packaged reference set as stable corpus ids, sorted for
-determinism. The corpus lives in `@spellkave/world-author`; this package keeps
+determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
 the tool names stable while avoiding filesystem globbing.
 
 ```ts
@@ -4835,7 +4835,7 @@ const queryToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
 
 ### `refTagOutboundRefs`
 
-[Source](../../../packages/spellkave-world-author/src/inspection.ts)
+[Source](../../../packages/spellkave-world-manifest/src/inspection.ts)
 
 Outbound refs for a `*_tag` satellite row's `tag` VALUE (finding #2,
 srd-cc battle-test ledger, 2026-07-27; design draft `packages/spellkave-
@@ -4878,7 +4878,7 @@ function renderDocIndex(root?: string): string;
 
 ### `renderManifestInclude`
 
-[Source](../../../packages/spellkave-world-author/src/included-manifest-metadata.ts)
+[Source](../../../packages/spellkave-world-manifest/src/included-manifest-metadata.ts)
 
 ```ts
 function renderManifestInclude(rendered: string, options?: RenderManifestIncludeOptions): string;
@@ -4999,7 +4999,7 @@ function resolveLocalAuthorTarget(dir: string, options?: ResolveLocalAuthorTarge
 
 ### `resolveRefTagValue`
 
-[Source](../../../packages/spellkave-world-author/src/ref-tags.ts)
+[Source](../../../packages/spellkave-world-manifest/src/ref-tags.ts)
 
 Compatibility helper for callers that only need a safe outbound target.
 
@@ -5066,7 +5066,7 @@ const revokeRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolCont
 
 ### `routeDamage`
 
-[Source](../../../packages/spellkave-world-author/src/damage.ts)
+[Source](../../../packages/spellkave-world-manifest/src/damage.ts)
 
 Build the canonical damage-type routing `delta_source` expression.
 
@@ -5081,7 +5081,7 @@ function routeDamage(amountExpr: string, damageType: string, opts?: RouteDamageO
 
 ### `routeDamageMagnitude`
 
-[Source](../../../packages/spellkave-world-author/src/damage.ts)
+[Source](../../../packages/spellkave-world-manifest/src/damage.ts)
 
 The un-negated sibling of `routeDamage`: the SAME routing ladder over
 the SAME bound `amountExpr`, but without the leading `-` — a bare positive
@@ -5218,7 +5218,7 @@ function snapshotFromTables(tables: Record<string, Record<string, unknown>[]>): 
 
 ### `splitIncludedManifestMetadata`
 
-[Source](../../../packages/spellkave-world-author/src/included-manifest-metadata.ts)
+[Source](../../../packages/spellkave-world-manifest/src/included-manifest-metadata.ts)
 
 ```ts
 function splitIncludedManifestMetadata(fragmentToml: string): import("./included-manifest-metadata-core").IncludedManifestMetadata;
@@ -5275,7 +5275,7 @@ const stowItemToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCon
 
 ### `stripManifestHeaders`
 
-[Source](../../../packages/spellkave-world-author/src/manifest-text.ts)
+[Source](../../../packages/spellkave-world-manifest/src/manifest-text.ts)
 
 Strip root-only headers when rendering a row-only include fragment.
 
@@ -5302,7 +5302,7 @@ const tagEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
 
 ### `validateManifestToml`
 
-[Source](../../../packages/spellkave-world-author/src/validate.ts)
+[Source](../../../packages/spellkave-world-manifest/src/validate.ts)
 
 Validate a manifest from its TOML source. Returns the validator's diagnostics
 (empty array = valid). Never throws on a rejected manifest — a rejection is a

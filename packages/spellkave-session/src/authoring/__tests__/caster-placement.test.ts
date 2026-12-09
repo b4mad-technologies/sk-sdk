@@ -2,7 +2,7 @@
 import type { AuthorTarget, AuthorWorkspace } from "@spellkave/tool-authoring";
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
 import { nodeToolCapability } from "@spellkave/tool-authoring/node";
-import { inspectManifest, renderSchemaManifest } from "@spellkave/world-author";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 const bundle = "caster_placement";

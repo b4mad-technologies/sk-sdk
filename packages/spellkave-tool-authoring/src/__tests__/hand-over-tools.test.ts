@@ -1,5 +1,5 @@
 import { record, recordRows } from "./helpers/records";
-import { parseSchemaManifestToml } from "@spellkave/world-author/tooling";
+import { parseSchemaManifestToml } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorToolContext } from "../authoring";
 import {
