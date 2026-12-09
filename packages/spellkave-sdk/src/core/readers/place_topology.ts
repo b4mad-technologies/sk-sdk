@@ -12,6 +12,10 @@ export const requiredTables: RequiredTables<
 > = ["place_node", "place_edge", "place_graph_definition"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Admitted graph, node and edge projections in plain manifest row shape, limited to rows
+ * already visible in the supplied snapshot.
+ */
 export interface PlaceTopology {
 	place_graphs: Record<string, unknown>[];
 	place_nodes: Record<string, unknown>[];

@@ -18,6 +18,9 @@ Entry point: `packages/spellkave-world-map/src/cli.ts`
 
 [Source](../../../packages/spellkave-world-map/src/cli.ts)
 
+Runs map export or usage output and returns a numeric exit status, reporting argument/export
+failures to stderr. Requested export paths are written through the Node loader and writers.
+
 ```ts
 function runCli(argv: string[]): Promise<number>;
 ```

@@ -8,6 +8,10 @@ export type CapabilityAlternative =
 	| { kind: "prefix"; prefix: string }
 	| { kind: "role-capabilities" };
 
+/**
+ * Discovery requirements: any accepted authority alternative plus every required host port.
+ * Argument gates, modes and limitations describe additional restrictions for consumers.
+ */
 export interface ToolAdmission {
 	anyOf: readonly CapabilityAlternative[];
 	ports: readonly string[];
@@ -16,6 +20,10 @@ export interface ToolAdmission {
 	limitations?: readonly string[];
 }
 
+/**
+ * Current discovery authority: available character/presence/publisher roles, capability
+ * identifiers and capabilities kept separate per body.
+ */
 export interface LiveToolAuthority {
 	capabilities: readonly string[];
 	/** Each body is kept separate for all-contained-capabilities grant discovery. */
@@ -27,6 +35,10 @@ export interface LiveToolAuthority {
 	publisher: boolean;
 }
 
+/**
+ * Requires all declared host ports and at least one authority alternative. This is tool
+ * discovery; argument-specific admission remains with execution and the world.
+ */
 export function admitsTool(
 	admission: ToolAdmission,
 	authority: LiveToolAuthority,

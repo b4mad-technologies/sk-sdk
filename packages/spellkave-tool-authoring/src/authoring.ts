@@ -821,6 +821,9 @@ export function resolveDocsResult(
 	};
 }
 
+/**
+ * Transport-neutral author result with content and structured details.
+ */
 export type AuthorToolResult<T> = ToolResult<T>;
 
 function authoringToolResult<T>(details: T): AuthorToolResult<T> {
@@ -878,6 +881,10 @@ export interface ManifestExportRow {
 	manifestJson: string;
 }
 
+/**
+ * Host-owned scratch-manifest persistence. The writer returns a location descriptor for tool
+ * results and owns the host’s persistence policy.
+ */
 export interface AuthorWorkspace {
 	/** Current scratch-bundle TOML, or `null` if nothing has been written yet. */
 	readToml(): string | null;
@@ -1397,6 +1404,10 @@ export const PLACED_INSTANCE_READ_TOOLS = new Set<string>([
 	"spellkave_describe",
 ]);
 
+/**
+ * Connection attribution attached to connected author answers, with an optional scope
+ * explanation for placed-instance reads.
+ */
 export interface ConnectedAuthorAnswer {
 	reads_as_publisher: boolean;
 	connected_identity: string;
@@ -1443,6 +1454,10 @@ for (const def of [
 	}
 }
 
+/**
+ * Execution definitions in canonical AUTHOR presentation-roster order. Live composition
+ * separately determines the tools currently admitted for the caller.
+ */
 export const authorFacingToolDefinitions = AUTHOR_TOOL_NAMES.map((name) => {
 	const definition = legacyAuthorFacingToolDefinitions.find((candidate) => candidate.name === name);
 	if (definition === undefined)
@@ -1450,6 +1465,9 @@ export const authorFacingToolDefinitions = AUTHOR_TOOL_NAMES.map((name) => {
 	return definition;
 });
 
+/**
+ * One execution definition from the canonical author presentation roster.
+ */
 export type AuthorFacingToolDefinition = (typeof authorFacingToolDefinitions)[number];
 
 /** Names of the AUTHOR-facing subset, in registration order. */
@@ -1499,6 +1517,9 @@ export const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[] = authorFacingToolDefi
 	)
 	.map((def) => def.name);
 
+/**
+ * Transport-neutral author tool bound to its parameter schema and host context.
+ */
 export type AuthorFacingBoundTool = BoundTool<AuthorFacingToolDefinition["parameters"], unknown>;
 
 /** Bind the AUTHOR-facing subset without selecting a delivery adapter. */

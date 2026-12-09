@@ -2,6 +2,9 @@
 
 export const AUTHORED_ENTITIES_ONLY = "authored_entities_only";
 
+/**
+ * Instance row families that can appear in an entity description’s related slices.
+ */
 export type OwnerInstanceRowKind =
 	| "entities"
 	| "actors"
@@ -12,6 +15,10 @@ export type OwnerInstanceRowKind =
 	| "entity_tag"
 	| "object_state";
 
+/**
+ * Instance lookup/list request with optional bundle, pattern, field selection and result
+ * limit.
+ */
 export type OwnerGetInput = {
 	kind: string;
 	key?: string;
@@ -21,6 +28,9 @@ export type OwnerGetInput = {
 	limit?: number;
 };
 
+/**
+ * Entity description request addressed by kind and key, with optional bundle and result limit.
+ */
 export type OwnerDescribeInput = {
 	kind: string;
 	key: string;
@@ -28,6 +38,10 @@ export type OwnerDescribeInput = {
 	limit?: number;
 };
 
+/**
+ * Instance lookup result or explicit failure, optionally carrying caller-scoped source
+ * evidence and bounded-match counts.
+ */
 export type OwnerGetAnswer =
 	| {
 			ok: true;
@@ -54,6 +68,10 @@ export type OwnerGetAnswer =
 			message: string;
 	  };
 
+/**
+ * Entity description with related slices, container-chain termination and belongings, or an
+ * explicit lookup/scope failure.
+ */
 export type OwnerDescribeAnswer =
 	| {
 			ok: true;
@@ -97,11 +115,18 @@ export type OwnerDescribeAnswer =
 			message: string;
 	  };
 
+/**
+ * Synchronous instance lookup and description port.
+ */
 export interface OwnerInstanceRead {
 	get(input: OwnerGetInput): OwnerGetAnswer;
 	describe(input: OwnerDescribeInput): OwnerDescribeAnswer;
 }
 
+/**
+ * Caller-scoped snapshot provenance: identity, world, epochs, tick and declared
+ * authorization/coverage evidence. reads_as_publisher is always false.
+ */
 export interface ScopedReadSource {
 	reads_as_publisher: false;
 	identity: string;
@@ -116,8 +141,15 @@ export interface ScopedReadSource {
 	coverage: Readonly<Record<string, string>>;
 	labels: readonly string[];
 }
+/**
+ * Asynchronous caller-scoped instance lookup and description port.
+ */
 export interface ScopedInstanceRead {
 	get(input: OwnerGetInput): Promise<OwnerGetAnswer>;
 	describe(input: OwnerDescribeInput): Promise<OwnerDescribeAnswer>;
 }
+/**
+ * Instance read port accepting either synchronous owner composition or asynchronous scoped
+ * composition.
+ */
 export type InstanceRead = OwnerInstanceRead | ScopedInstanceRead;

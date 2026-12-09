@@ -89,7 +89,7 @@ Omitting the reference uses the SpacetimeDB login lookup. Matching local-node
 profiles also support the worktree-specific credential discovery; explicit
 token/config-path choices take precedence there. Actor selection does not
 create a body or authenticate the caller. See the
-[environment reference](commands.md#environment-variables-reference).
+[environment reference](../reference/cli/commands.md#environment).
 
 ## Plugins
 

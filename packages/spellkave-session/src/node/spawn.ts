@@ -41,6 +41,10 @@ const DEFAULT_DAEMON_BIN = fileURLToPath(
 	new URL("../../bin/spellkave-session-daemon.js", import.meta.url),
 );
 
+/**
+ * Executable and argument vector to launch when no daemon is listening for the requested
+ * binding.
+ */
 export interface DaemonCommand {
 	command: string;
 	args: string[];
@@ -51,12 +55,20 @@ export interface SpawnedProcessLike {
 	unref(): void;
 }
 
+/**
+ * Injectable detached-process launch port. Standard output and error share the daemon log
+ * descriptor.
+ */
 export type SpawnDaemonFn = (
 	command: string,
 	args: string[],
 	options: { detached: boolean; stdio: ["ignore", number, number]; env: NodeJS.ProcessEnv },
 ) => SpawnedProcessLike;
 
+/**
+ * Daemon startup credential, lease, process and socket settings. Existing listening sockets
+ * are attached without spawning another process.
+ */
 export interface EnsureDaemonOptions {
 	token?: string;
 	leaseExpiresAt?: number;
@@ -76,6 +88,9 @@ export interface EnsureDaemonOptions {
 	probeFn?: (path: string) => Promise<boolean>;
 }
 
+/**
+ * Socket path returned by daemon discovery and whether that call spawned a process.
+ */
 export interface DaemonAttachment {
 	socketPath: string;
 	/** `true` when this call spawned a new daemon; `false` when it attached to one already listening. */

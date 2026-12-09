@@ -207,25 +207,9 @@ Global options precede the command; command-specific flags follow it. See the
 
 ## Environment variables reference
 
-| Variable | Used by | Meaning |
-|---|---|---|
-| `SPELLKAVE_URL` | `--live`, PLAYER | world connection URL — required unless `--profile` (or, for `--live`, the current context) supplies one; beats the current context with a stderr warning |
-| `SPELLKAVE_DB` | `--live`, PLAYER | database name (default `spellkave-dev`) |
-| `SPELLKAVE_ACTOR` | PLAYER | connected actor id, when not given via `--actor`/`--profile` |
-| `SPELLKAVE_CONNECT_TOKEN` | `--live`, PLAYER | explicit token override for environment-resolved connections and local-node credential discovery; other profiles resolve their own reference |
-| `SPACETIME_CONFIG_PATH` | `--live`, PLAYER | path to a `spacetimedb_token`-carrying TOML file for environment/local-node credential lookup |
-| `SPELLKAVE_AUTHOR_WORKSPACE` | AUTHOR | see [scratch settings](configure.md#local-authoring-defaults) |
-| `SPELLKAVE_AUTHOR_LOCAL_TARGET` | AUTHOR | see [local targets](configure.md#local-authoring-defaults) |
-| `SPELLKAVE_AUTHOR_BUNDLE` | AUTHOR write verbs | see [bundle defaults](configure.md#local-authoring-defaults) |
-| `SPELLKAVE_LIVE_DELTA_JOURNAL` | `--live apply_manifest_delta` | `0` switches the delta journal off (default on: the applied TOML as `.local/live-deltas/NNN-<utc>.toml` plus a line in `journal.jsonl`, failures included) |
-| `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` | `--live apply_manifest_delta` | journal directory (default `.local/live-deltas` under the cwd) |
-| `SK_EXTERNAL_DIFF` | `sk diff -k` | program run on two directories of live and file row values instead of the built-in unified diff (like `KUBECTL_EXTERNAL_DIFF`) |
-| `SPELLKAVE_HOME` | profiles, session runtime state | overrides the whole XDG root (`$SPELLKAVE_HOME/{config,state,cache}`) instead of the platform default |
-| `SPELLKAVE_RUN_EVENTS` | PLAYER (session daemon) | `off\|jsonl\|otlp\|jsonl+otlp` — observability master switch, default `jsonl`; captured at daemon **spawn** time, so changing it needs `sk session stop` + the next call respawning |
-| `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT` | PLAYER (session daemon), OTLP export modes | OTLP logs endpoint for run-event export |
-| `SPELLKAVE_SESSION_IDLE_TIMEOUT_MS` | PLAYER (session daemon) | override the daemon's idle-shutdown timeout (default 10 minutes); read at daemon **spawn** time from whatever is exported when `sk` first spawns it |
-| `CAMPAIGN_ARTIFACTS_ROOT` | PLAYER (session daemon) | when set, JSONL run-events land under `<root>/experiments/sk-daemon/runs/<run-id>/agent-run-events.jsonl` instead of the daemon's own runtime dir |
-| `XDG_RUNTIME_DIR` | PLAYER (session daemon) | session-daemon socket/log runtime root (`$XDG_RUNTIME_DIR/spellkave/`); falls back to `~/.spellkave/run/` when unset |
+See the [generated CLI environment reference](../reference/cli/commands.md#environment)
+for variable names, defaults, precedence and daemon spawn timing, sourced from
+the executable environment inventory.
 
 ## Observability
 

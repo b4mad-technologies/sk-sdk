@@ -58,6 +58,8 @@ const IMAGE_TAG_ENV = "SPELLKAVE_IMAGE_TAG";
 
 [Source](../../../packages/spellkave-agent-observability/src/node.ts)
 
+Append/truncate and rotation limits for a Node run-event JSONL file sink.
+
 ```ts
 interface JsonlFileSinkOptions {
     /**
@@ -265,6 +267,9 @@ function logSinkResourceAttributesFromEnv(env: NodeJS.ProcessEnv): Record<string
 ### `parseOtelPairs`
 
 [Source](../../../packages/spellkave-agent-observability/src/node-resource.ts)
+
+Parses comma-separated key=value pairs, trims names/values and URI-decodes values. Malformed
+escapes preserve the raw value text.
 
 ```ts
 function parseOtelPairs(value: string | undefined): Record<string, string>;

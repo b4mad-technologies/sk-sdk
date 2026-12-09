@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import type { HostDeps } from "@spellkave/cli-plugin";
+import { CLI_DEFAULT_DATABASE, cliEnvironment } from "./program-config.ts";
 
 const CRC_TABLE = (() => {
 	const table = new Uint32Array(256);
@@ -36,15 +37,15 @@ export function localNodeIdentity(host: HostDeps) {
 	const worktreeRoot = git("rev-parse", "--show-toplevel");
 	if (!worktreeRoot) return undefined;
 
-	const seed = env.SPELLKAVE_NODE_SEED || git("symbolic-ref", "--short", "HEAD") ||
+	const seed = env[cliEnvironment.nodeSeed.name] || git("symbolic-ref", "--short", "HEAD") ||
 		git("rev-parse", "--short", "HEAD") || "default";
-	const port = env.SPACETIME_PORT || String(3000 + posixCksum(new TextEncoder().encode(seed)) % 10000);
-	const localDir = env.SPELLKAVE_LOCAL_DIR || join(worktreeRoot, ".local");
-	const dataDir = env.SPACETIME_DATA_DIR || join(localDir, "nodes", port);
+	const port = env[cliEnvironment.nodePort.name] || String(3000 + posixCksum(new TextEncoder().encode(seed)) % 10000);
+	const localDir = env[cliEnvironment.localDir.name] || join(worktreeRoot, ".local");
+	const dataDir = env[cliEnvironment.nodeDataDir.name] || join(localDir, "nodes", port);
 	return {
 		worktreeRoot,
 		configPath: join(dataDir, "cli.toml"),
-		url: env.SPELLKAVE_URL || `http://127.0.0.1:${port}`,
-		db: env.SPELLKAVE_DB || "spellkave-dev",
+		url: env[cliEnvironment.worldUrl.name] || `http://127.0.0.1:${port}`,
+		db: env[cliEnvironment.database.name] || CLI_DEFAULT_DATABASE,
 	};
 }

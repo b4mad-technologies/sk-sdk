@@ -20,6 +20,7 @@ import {
 	renderPngWithTimg,
 	type TimgPixelation,
 } from "./timg-backend.ts";
+import { cliEnvironment } from "./program-config.ts";
 
 /** sk image backends: shared kitty/iterm2/off/auto + timg unicode/sixel modes. */
 export type TerminalImagesMode = SharedImagesMode | TimgPixelation | "timg";
@@ -223,7 +224,7 @@ export async function maybeEmitSvgDetailsOnTerminal(
 
 function resolvePresentationMode(mode: TerminalImagesMode | undefined): TerminalImagesMode {
 	if (mode !== undefined) return mode;
-	const env = process.env.SPELLKAVE_TERMINAL_IMAGES?.trim().toLowerCase();
+	const env = process.env[cliEnvironment.terminalImages.name]?.trim().toLowerCase();
 	if (env) {
 		const parsed = parseImagesModeFlag(env);
 		if (parsed !== undefined) return parsed;
@@ -253,8 +254,8 @@ function emptyPresentation(
 }
 
 function graphicsSkipReason(): string {
-	const term = process.env.TERM?.toLowerCase() ?? "";
-	const inTmux = Boolean(process.env.TMUX) || term.startsWith("tmux") || term.startsWith("screen");
+	const term = process.env[cliEnvironment.term.name]?.toLowerCase() ?? "";
+	const inTmux = Boolean(process.env[cliEnvironment.tmux.name]) || term.startsWith("tmux") || term.startsWith("screen");
 	if (inTmux) {
 		return "tmux/screen is active — try --images quarter (timg unicode blocks work over remote)";
 	}
@@ -263,6 +264,6 @@ function graphicsSkipReason(): string {
 	}
 	return (
 		"no native Kitty/iTerm2 capability; try --images quarter (timg) or --images kitty " +
-		`(TERM_PROGRAM=${JSON.stringify(process.env.TERM_PROGRAM ?? "")}, TERM=${JSON.stringify(process.env.TERM ?? "")})`
+		`(TERM_PROGRAM=${JSON.stringify(process.env[cliEnvironment.termProgram.name] ?? "")}, TERM=${JSON.stringify(process.env[cliEnvironment.term.name] ?? "")})`
 	);
 }

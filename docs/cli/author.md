@@ -52,7 +52,7 @@ sk --profile staging --live apply_manifest_delta
 ```
 
 Live delta journaling is controlled by the existing
-[environment settings](commands.md#environment-variables-reference).
+[environment settings](../reference/cli/commands.md#environment).
 For a client-supplied payload instead of host files, use the
 [shared authoring input](../guides/build-tools/authoring-tools.md).
 

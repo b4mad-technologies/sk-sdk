@@ -50,10 +50,18 @@ function stableRowFingerprint(rows: readonly Record<string, unknown>[]): string 
 	);
 }
 
+/**
+ * Serializes layer rows with sorted top-level keys and sorted row order for use as rendering
+ * provenance input.
+ */
 export function mapLayerFingerprint(layerRows: readonly Record<string, unknown>[]): string {
 	return stableRowFingerprint(layerRows);
 }
 
+/**
+ * Hashes width, layer fingerprint and SVG after replacing host-dependent backdrop hrefs with a
+ * placeholder.
+ */
 export function provenanceHash(svg: string, width: number, layerFingerprint = ""): string {
 	const assetIndependentSvg = svg.replace(HOST_DEPENDENT_BACKDROP_HREF, 'href="[backdrop]"');
 	return createHash("sha256")
@@ -99,6 +107,9 @@ function canSkipRewrite(
 	return oldProvenance[filename] === hash;
 }
 
+/**
+ * JPEG destination path and whether this call wrote new image bytes.
+ */
 export interface WriteJpegResult {
 	/** Absolute path the JPEG was (or already was) written to. */
 	path: string;
@@ -178,6 +189,10 @@ function defaultMapName(graph: string | undefined): string {
 	return slug.length > 0 ? slug : "map";
 }
 
+/**
+ * Filesystem destination and base filename for a map JPEG, plus the directory string to echo
+ * in the tool result.
+ */
 export interface MapJpegOutputTarget {
 	/** Absolute directory to actually write into. */
 	dir: string;

@@ -24,6 +24,8 @@ Entry point: `packages/spellkave-tool-contracts/src/roster.ts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
+Canonical author presentation descriptors in registry-defined roster order.
+
 ```ts
 const AUTHOR_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -33,6 +35,8 @@ const AUTHOR_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `AUTHOR_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
+
+Author presentation tool names derived from the canonical descriptors.
 
 ```ts
 const AUTHOR_TOOL_NAMES: string[];
@@ -44,6 +48,8 @@ const AUTHOR_TOOL_NAMES: string[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
+Canonical DM presentation descriptors in registry-defined roster order.
+
 ```ts
 const DM_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -53,6 +59,8 @@ const DM_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `DM_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
+
+DM presentation tool names derived from the canonical descriptors.
 
 ```ts
 const DM_TOOL_NAMES: string[];
@@ -64,6 +72,8 @@ const DM_TOOL_NAMES: string[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
+Canonical player presentation descriptors in registry-defined roster order.
+
 ```ts
 const PLAYER_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -74,6 +84,8 @@ const PLAYER_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
+Player presentation tool names derived from the canonical descriptors.
+
 ```ts
 const PLAYER_TOOL_NAMES: string[];
 ```
@@ -83,6 +95,8 @@ const PLAYER_TOOL_NAMES: string[];
 ### `toolNamesForRole`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
+
+Returns the canonical tool names in a selected offline role roster’s order.
 
 ```ts
 function toolNamesForRole(role: ToolRole): readonly string[];

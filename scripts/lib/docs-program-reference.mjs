@@ -23,7 +23,7 @@ const environmentRows = (settings) => Object.values(settings).map(({ name, descr
 export const programDetails = {
   "@spellkave/cli": {
     sources: "",
-    lines: ["## Commands", "", "- [Command and flag reference](cli/commands.md)", ""],
+    lines: ["## Commands", "", "- [Command, flag and environment reference](cli/commands.md)", ""],
   },
   "@spellkave/player-mcp": {
     sources: ", packages/spellkave-mcp/src/program-config.ts, packages/spellkave-mcp/src/program-routes.ts, packages/spellkave-mcp/src/tools.ts and packages/spellkave-session/src/node/observability.ts",

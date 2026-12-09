@@ -18,6 +18,10 @@ export interface OsmMeta {
 	timestamp: string;
 }
 
+/**
+ * Geographic OSM point with shared metadata and string-valued tags. Its identifier remains a
+ * decimal string.
+ */
 export interface OsmNode extends OsmMeta {
 	type: "node";
 	lat: number;
@@ -25,6 +29,10 @@ export interface OsmNode extends OsmMeta {
 	tags: Record<string, string>;
 }
 
+/**
+ * Ordered OSM node references with shared metadata and tags. A closed area repeats its first
+ * node reference at the end.
+ */
 export interface OsmWay extends OsmMeta {
 	type: "way";
 	/** Ordered node id refs (decimal strings). Closed areas repeat the first ref last. */
@@ -32,18 +40,28 @@ export interface OsmWay extends OsmMeta {
 	tags: Record<string, string>;
 }
 
+/**
+ * Typed node, way or relation reference and role within an OSM relation.
+ */
 export interface OsmMember {
 	type: "node" | "way" | "relation";
 	ref: string;
 	role: string;
 }
 
+/**
+ * OSM relation with ordered typed members, shared metadata and tags.
+ */
 export interface OsmRelation extends OsmMeta {
 	type: "relation";
 	members: OsmMember[];
 	tags: Record<string, string>;
 }
 
+/**
+ * In-memory export document containing ordered primitive collections and the world
+ * tick/timestamp used for export.
+ */
 export interface OsmDocument {
 	generator: string;
 	tick: number;
@@ -53,11 +71,18 @@ export interface OsmDocument {
 	relations: OsmRelation[];
 }
 
+/**
+ * Graph identifier and diagnostic reason for a graph omitted from geographic placement.
+ */
 export interface UnplacedGraph {
 	place_graph_id: string;
 	reason: string;
 }
 
+/**
+ * Georeferenced map artwork with its asset reference, source/license, image dimensions and
+ * ordered geographic corners.
+ */
 export interface BackdropEntry {
 	id: string;
 	graph: string;
@@ -77,6 +102,9 @@ export interface BackdropEntry {
 	maxzoom?: number;
 }
 
+/**
+ * Export origin, clock, primitive/backdrop counts, unplaced graph reasons and diagnostics.
+ */
 export interface ExportManifest {
 	generator: string;
 	timestamp: string;
@@ -99,6 +127,10 @@ export interface ExportManifest {
 	diagnostics: string[];
 }
 
+/**
+ * Portable export products: OSM primitives, georeferenced backdrops and the diagnostic
+ * manifest.
+ */
 export interface OsmExport {
 	doc: OsmDocument;
 	backdrops: BackdropEntry[];

@@ -41,6 +41,7 @@ export {
 	createSessionCausalTelemetry,
 	createSessionRunObserver,
 	DEFAULT_RUN_EVENTS_MAX_BYTES,
+	DEFAULT_RUN_EVENTS_MODE,
 	DEFAULT_RUN_EVENTS_ROOT_MAX_BYTES,
 	OFF_SESSION_RUN_OBSERVER,
 	otlpLogsHeadersFromEnv,
@@ -56,6 +57,7 @@ export {
 	resolveReducerAttemptTelemetry,
 	SESSION_METRICS_SERVICE_NAME,
 	SESSION_RUN_DRIVER,
+	SESSION_ARTIFACTS_ROOT_ENV,
 	type SessionCausalTelemetry,
 	type SessionRunObserver,
 	type SessionRunObserverStatus,
@@ -68,6 +70,7 @@ export {
 	restrictSocketPermissions,
 	runEventsPath,
 	runtimeDir,
+	SESSION_RUNTIME_DIR_ENV,
 	sha256HexNode,
 	socketPath,
 } from "./paths.ts";

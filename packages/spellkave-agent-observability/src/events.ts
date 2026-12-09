@@ -50,6 +50,9 @@ export interface AgentRunEnvelope {
 	ts: string;
 }
 
+/**
+ * Known run-event kind used by typed emitters.
+ */
 export type AgentRunEventType =
 	| "run_start"
 	| "run_end"
@@ -147,6 +150,10 @@ export interface AgentRunEvent extends AgentRunEnvelope {
 // --- Well-known payload shapes (advisory: emitters SHOULD provide these
 // fields; readers MUST NOT assume they are present). ---
 
+/**
+ * Advisory tool-call payload with the tool name and optional failure, summary and duration
+ * fields.
+ */
 export interface ToolCallData {
 	tool_name: string;
 	is_error?: boolean;
@@ -155,6 +162,9 @@ export interface ToolCallData {
 	duration_ms?: number;
 }
 
+/**
+ * Optional tool/token usage and dry-streak budget counters carried by budget-tick events.
+ */
 export interface BudgetTickData {
 	tool_calls_used?: number;
 	max_tool_calls?: number;
@@ -164,6 +174,9 @@ export interface BudgetTickData {
 	token_budget?: number;
 }
 
+/**
+ * Optional turn number and token/tool-call counts carried when a turn ends.
+ */
 export interface TurnEndData {
 	turn?: number;
 	input_tokens?: number;
@@ -197,6 +210,9 @@ export interface PlayerFeedbackData {
 	is_error?: boolean;
 }
 
+/**
+ * Open terminal classification and optional explanatory reason.
+ */
 export interface TerminalData {
 	/** Terminal classification, e.g. "explored_enough" | "converged" |
 	 * "budget_exhausted" | "timeout" | "error" — an open set. */
@@ -204,6 +220,9 @@ export interface TerminalData {
 	reason?: string;
 }
 
+/**
+ * Optional terminal and run-total fields supplied when an emitter ends a run.
+ */
 export interface RunEndData {
 	terminal?: string;
 	turns?: number;
@@ -239,6 +258,9 @@ export interface CycleWakeData {
 	revision?: number;
 }
 
+/**
+ * Bounded classification of whether a scheduled actor cycle ran, coalesced or was skipped.
+ */
 export type CycleWakeOutcome =
 	| "run"
 	| "skip_baseline"
@@ -247,6 +269,9 @@ export type CycleWakeOutcome =
 	| "skip_parked"
 	| "coalesced";
 
+/**
+ * Runtime catalog matching the typed cycle-wake outcome vocabulary for events and metrics.
+ */
 export const CYCLE_WAKE_OUTCOMES: readonly CycleWakeOutcome[] = [
 	"run",
 	"skip_baseline",
@@ -309,17 +334,29 @@ export interface HttpRequestData {
 export interface GatewayStartData {
 	image_tag: string;
 }
+/**
+ * Attachment lifecycle payload reporting whether a new session daemon was spawned.
+ */
 export interface SessionAttachData {
 	/** `true` when the attach spawned a new daemon; `false` when it joined one. */
 	spawned: boolean;
 }
+/**
+ * Subscription-loss classification carrying a transport code or lifecycle cause.
+ */
 export interface SubscriptionLostData {
 	/** Transport code (`ECONNREFUSED`, `ETIMEDOUT`, …) or a lifecycle word. */
 	cause: string;
 }
+/**
+ * Session-detachment lifecycle payload carrying the reason.
+ */
 export interface SessionDetachData {
 	reason: string;
 }
+/**
+ * Daemon-exit lifecycle payload carrying the run terminal reason.
+ */
 export interface DaemonExitData {
 	/** The run terminal the daemon closed with (`shutdown`, `idle_timeout`,
 	 * `world_connection_lost`, `error`). */
@@ -353,6 +390,9 @@ export const WORLD_LIFECYCLE_PHASES = [
 	"route_probe_failed",
 ] as const;
 
+/**
+ * One declared phase in the shared world-lifecycle event vocabulary.
+ */
 export type WorldLifecyclePhase = (typeof WORLD_LIFECYCLE_PHASES)[number];
 
 /** Bounded `failure_class` vocabulary for `host_boot_failed` (npc-host).
@@ -367,6 +407,9 @@ export const WORLD_LIFECYCLE_FAILURE_CLASSES = [
 	"all_seats_failed",
 ] as const;
 
+/**
+ * Bounded failure classification attached to world-host startup evidence.
+ */
 export type WorldLifecycleFailureClass = (typeof WORLD_LIFECYCLE_FAILURE_CLASSES)[number];
 
 /** Payload for `world_lifecycle` (sk-jay0.6.38.2). Scalars only — matches the

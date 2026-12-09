@@ -8,6 +8,9 @@ import { countMapPlaces } from "./inventory.ts";
 import { mapBounds } from "./layout.ts";
 import type { SpatialGraphLayout, SpatialGraphModel } from "./types.ts";
 
+/**
+ * Braille terminal plot dimensions and optional occupancy/title treatment.
+ */
 export interface RenderBrailleOptions {
 	/** Terminal character columns (default 56). Braille pixels = cols * 2. */
 	width?: number;

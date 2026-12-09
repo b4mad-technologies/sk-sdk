@@ -17,6 +17,10 @@ export interface SessionLifecycleEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed session turn change from an optional previous actor to the current actor, stamped
+ * with the observation tick.
+ */
 export interface TurnTransitionEvent {
 	kind: "turn_transition";
 	session_id: string;
@@ -25,6 +29,10 @@ export interface TurnTransitionEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed damage to this body’s resource, with optional resulting value and perceived
+ * attacker name.
+ */
 export interface SelfHitEvent {
 	kind: "self_hit";
 	resource_id: string;
@@ -43,6 +51,9 @@ export interface SelfHitEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed damage attributed to an attacker against a named target.
+ */
 export interface DealtHitEvent {
 	kind: "dealt_hit";
 	target_name: string;
@@ -51,6 +62,9 @@ export interface DealtHitEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed application or removal of a condition on this body, with an optional source entity.
+ */
 export interface SelfConditionChangedEvent {
 	kind: "self_condition_changed";
 	condition_id: string;
@@ -59,6 +73,10 @@ export interface SelfConditionChangedEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed application or removal of a condition on a named target, retaining the source
+ * entity when known.
+ */
 export interface DealtConditionEvent {
 	kind: "dealt_condition";
 	target_name: string;
@@ -68,6 +86,9 @@ export interface DealtConditionEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed experience gain with an optional resulting pool value.
+ */
 export interface XpGainedEvent {
 	kind: "xp_gained";
 	amount: number;
@@ -89,6 +110,10 @@ export interface SelfResourceSpentEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed opening or closing of a reaction/intervention window, identifying the pending
+ * resolution and originating action/actor.
+ */
 export interface ReactionWindowEvent {
 	kind: "reaction_window";
 	window_kind: "reaction" | "intervention";
@@ -100,6 +125,9 @@ export interface ReactionWindowEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Observed availability of an advancement action with its authored display name.
+ */
 export interface AdvancementAvailableEvent {
 	kind: "advancement_available";
 	action_id: string;
@@ -107,6 +135,10 @@ export interface AdvancementAvailableEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Perceived textual trace with inscription and observation times, speaker identity/name when
+ * available and optional addressee and response metadata.
+ */
 export interface SpeechHeardEvent {
 	kind: "speech_heard";
 	/** @pattern ^[0-9]+$ */
@@ -150,6 +182,10 @@ export interface SpeechHeardEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Perceived addressed non-text trace, retaining its payload and explicit self-addressing flag
+ * without deriving routing authority from the payload.
+ */
 export interface TraceAddressedEvent {
 	kind: "trace_addressed";
 	/** @pattern ^[0-9]+$ */
@@ -208,6 +244,10 @@ export interface TraceAddressedEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Perceived departure trace identifying the mover, departed node and traversed edge, with
+ * names and exit label only as supplied by the producer.
+ */
 export interface TraceDepartureEvent {
 	kind: "trace_departure";
 	/** @pattern ^[0-9]+$ */
@@ -245,6 +285,10 @@ export interface TraceDepartureEvent {
 	observed_at_tick: number;
 }
 
+/**
+ * Closed portable union of already-admitted world observations. Producers own perception and
+ * row admission; the vocabulary itself grants no access to world state.
+ */
 export type WorldEvent =
 	| SessionLifecycleEvent
 	| TurnTransitionEvent
@@ -302,6 +346,11 @@ export function shapeConsequences<TResult extends object>(
 	return port === undefined ? result : { ...result, consequences: collectConsequences(port) };
 }
 
+/**
+ * Applies same-observation-tick consequence attribution. Matches attributed dealt effects and
+ * opened windows/sessions, includes this cursor’s own resource spends and XP, and excludes
+ * heard speech and other ambient observations.
+ */
 export function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean {
 	// Attribution is deliberately stricter than temporal coincidence. Own-body
 	// observations, heard speech, turn changes, and newly visible affordances

@@ -18,6 +18,9 @@ import {
 
 type GeoJSONVT = ReturnType<typeof geojsonvt>;
 
+/**
+ * Ordered vector-layer names used by tile indexing, encoding and style metadata.
+ */
 export const TILE_LAYER_NAMES = [
 	"spellkave_node",
 	"spellkave_room",
@@ -26,8 +29,14 @@ export const TILE_LAYER_NAMES = [
 	"spellkave_backdrop_frame",
 ] as const;
 
+/**
+ * One canonical world-map vector-layer name.
+ */
 export type TileLayerName = (typeof TILE_LAYER_NAMES)[number];
 
+/**
+ * Shared geometry indexing, zoom, buffer and identifier settings passed to geojson-vt.
+ */
 export const GEOJSON_VT_OPTIONS = {
 	maxZoom: 22,
 	tolerance: 3,
@@ -39,12 +48,20 @@ export const GEOJSON_VT_OPTIONS = {
 	generateId: false,
 } as const;
 
+/**
+ * Vector-layer identifier, property type catalog and display description for TileJSON
+ * metadata.
+ */
 export interface TileLayerFields {
 	id: string;
 	fields: Record<string, "String" | "Number" | "Boolean">;
 	description: string;
 }
 
+/**
+ * One export’s GeoJSON, split vector layers and indexes with bounds, levels, clock and
+ * tick-based validator. Hosts own acquisition and cache lifetime.
+ */
 export interface WorldTilesCache {
 	slug: string;
 	tick: number;
@@ -277,6 +294,10 @@ function fieldCatalog(layers: Record<TileLayerName, GeoJsonFeatureCollection>): 
 	return out;
 }
 
+/**
+ * Builds GeoJSON, vector-layer indexes and geographic metadata from an existing export without
+ * loading a world or reading a credential.
+ */
 export function buildWorldTilesCacheFromExport(
 	slug: string,
 	result: { doc: OsmDocument; backdrops: readonly BackdropEntry[]; manifest: ExportManifest },
@@ -325,14 +346,23 @@ export function buildWorldTilesCache(
 	return buildWorldTilesCacheFromExport(slug, result);
 }
 
+/**
+ * Builds per-vector-layer field metadata from cached features.
+ */
 export function vectorLayerFields(cache: WorldTilesCache): TileLayerFields[] {
 	return fieldCatalog(cache.layers);
 }
 
+/**
+ * Returns the cached export manifest by reference.
+ */
 export function manifestOf(cache: WorldTilesCache): ExportManifest {
 	return cache.export.manifest;
 }
 
+/**
+ * Returns the cached export’s backdrop array by reference.
+ */
 export function backdropsOf(cache: WorldTilesCache): BackdropEntry[] {
 	return cache.export.backdrops;
 }

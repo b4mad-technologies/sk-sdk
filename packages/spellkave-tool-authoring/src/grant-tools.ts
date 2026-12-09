@@ -28,6 +28,10 @@ function authoringToolResult<T>(details: T) {
 import { resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext } from "./authoring";
 
+/**
+ * Caller inventory entry for one role/extent, including bind permission and whole-world
+ * expansion coverage.
+ */
 export interface GrantExtent {
 	role: string;
 	kind: string;
@@ -36,6 +40,10 @@ export interface GrantExtent {
 	expansionMember: boolean;
 	expansionComplete: boolean;
 }
+/**
+ * Caller grant inventory and visible bindings pinned to identity, endpoint, world instance and
+ * tick, with separate inventory and expansion completeness.
+ */
 export interface GrantSnapshot {
 	protocolVersion: number;
 	identity: string;
@@ -48,6 +56,10 @@ export interface GrantSnapshot {
 	inventory: GrantExtent[];
 	bindings: GrantRow[];
 }
+/**
+ * Caller-owned grant snapshot/apply ports with optional handover receipt and artifact
+ * persistence capabilities.
+ */
 export interface GrantsPort {
 	prepareHandOver?(
 		bindingId: string,
@@ -60,6 +72,10 @@ export interface GrantsPort {
 	apply(toml: string): Promise<{ ok: boolean; detail?: string; code?: string; retryable?: boolean }>;
 	writeArtifact?(path: string, text: string): Promise<void>;
 }
+/**
+ * Requires a supporting grant port and an identified caller/world instance, then returns its
+ * supported protocol snapshot.
+ */
 export async function grantSnapshot(context: AuthorToolContext): Promise<GrantSnapshot> {
 	if (!context.grants)
 		throw new Error("grant protocol unsupported: connect to a supporting module as the caller");
@@ -118,6 +134,11 @@ async function apply(
 		throw err;
 	}
 }
+/**
+ * Composes a workspace/local role binding or applies a caller-owned live grant batch.
+ * Whole-world expansion requires complete inventory and bind authority for every expansion
+ * extent.
+ */
 export async function grantRole(context: AuthorToolContext, input: GrantInput) {
 	const target = resolveAuthorTarget(context.target);
 	if (!context.grants && target?.kind !== "live") {
@@ -202,6 +223,10 @@ export async function offeredGrantTools(context: AuthorToolContext): Promise<str
 			: []),
 	];
 }
+/**
+ * Applies removal of a visible binding and confirms absence only after rereading the same
+ * destination with adequate current inventory/read authority.
+ */
 export async function revokeRole(context: AuthorToolContext, id: string) {
 	const snapshot = await grantSnapshot(context);
 	const destination = pin(snapshot);
@@ -234,6 +259,10 @@ export async function revokeRole(context: AuthorToolContext, id: string) {
 		};
 	return { ...result, binding_ids: [id] };
 }
+/**
+ * Exported caller-visible unbundled role bindings with origin, coverage, expiry and digest
+ * receipts.
+ */
 export interface GrantArtifact {
 	format: "spellkave-grants/v1";
 	manifest: string;
@@ -247,6 +276,10 @@ export interface GrantArtifact {
 	};
 	envelope_digest: string;
 }
+/**
+ * Exports visible unbundled bindings and digest receipts. When an output path is supplied,
+ * persistence uses the host’s optional artifact writer.
+ */
 export async function exportGrants(
 	context: AuthorToolContext,
 	out?: string,
@@ -283,6 +316,9 @@ export async function exportGrants(
 	}
 	return artifact;
 }
+/**
+ * Prepared grant rows and source, plan and destination pins checked again at restore time.
+ */
 export interface RestorePreview {
 	artifact: GrantArtifact;
 	destination: string;
@@ -291,6 +327,10 @@ export interface RestorePreview {
 	rows: GrantRow[];
 	expectedInstance: string;
 }
+/**
+ * Checks artifact digests and expiry evidence, optionally rebases remaining duration across
+ * world instances, and prepares destination-pinned rows without applying them.
+ */
 export async function previewRestore(
 	context: AuthorToolContext,
 	artifact: GrantArtifact,
@@ -331,6 +371,10 @@ export async function previewRestore(
 		expectedInstance: snapshot.worldInstanceId,
 	};
 }
+/**
+ * Checks that the artifact, row plan and caller destination still match the preview, then
+ * applies the prepared grant rows through the caller port.
+ */
 export async function restoreGrants(context: AuthorToolContext, prepared: RestorePreview) {
 	if (
 		prepared.sourceDigest !== prepared.artifact.envelope_digest ||

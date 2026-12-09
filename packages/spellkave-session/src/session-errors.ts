@@ -1,3 +1,6 @@
+/**
+ * Lifecycle phase reported by actor-session progress callbacks and tagged startup errors.
+ */
 export type SessionPhase = "ready" | "setup" | "resolve_actor" | "factual_context";
 
 /**
@@ -24,6 +27,9 @@ export function withPhase(err: unknown, phase: SessionPhase): unknown {
 	return err;
 }
 
+/**
+ * Refuses work whose owning session, world channel or generation is no longer usable.
+ */
 export class SessionClosedError extends Error {
 	constructor(message = "Session is closed") {
 		super(message);

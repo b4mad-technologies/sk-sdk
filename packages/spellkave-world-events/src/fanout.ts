@@ -26,6 +26,11 @@ export interface WorldEventFanout extends WorldEventBuilder {
 	drainObserved(): WorldEvent[];
 }
 
+/**
+ * Wraps one event cursor with a display tap and a separate claim hold. Claims remove events
+ * from the hold without removing them from display delivery; leftover drains consume the
+ * remaining hold.
+ */
 export function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout {
 	let hold: WorldEvent[] = [];
 	let observed: WorldEvent[] = [];

@@ -15,7 +15,6 @@ docs/guides/run-and-test/cli-workflows.md:timg # External image renderer used by
 docs/guides/run-and-test/cli-workflows.md:inspect # CLI file command defined in cli.ts.
 docs/guides/run-and-test/cli-workflows.md:lint # CLI file command defined in cli.ts.
 docs/cli/commands.md:inspect # CLI file command defined in cli.ts.
-docs/cli/commands.md:spacetimedb_token # Key in the SpacetimeDB client configuration.
 docs/cli/commands.md:source_unreadable # CLI error for an unreadable authoring input.
 docs/cli/output.md:tool_list # CLI JSONL record discriminator.
 docs/cli/seed.md:seed_result # CLI JSONL record discriminator.

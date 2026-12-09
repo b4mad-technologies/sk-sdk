@@ -13,6 +13,10 @@ export {
 	refTagOutboundRefs,
 } from "./inspection";
 
+/**
+ * Parses TOML through the installed validator and returns the parsed manifest with its
+ * structural summary.
+ */
 export function inspectManifest(toml: string): ManifestInspection {
 	return inspectSchemaManifest(
 		JSON.parse(parse_manifest_toml_to_json(toml)) as Record<string, unknown>,

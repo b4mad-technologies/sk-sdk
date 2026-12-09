@@ -13,11 +13,17 @@
  */
 export type DeltaDomain = "scene" | "affordance" | "inventory" | "trace";
 
+/**
+ * Semantic identity fingerprint and display name for one item in a projected delta domain.
+ */
 export interface WorldDeltaItem {
 	fingerprint: string;
 	name: string;
 }
 
+/**
+ * Actor-authorized self-state identifier and display value sampled for delta comparison.
+ */
 export interface WorldSelfStateProjection {
 	state_id: string;
 	value: string;
@@ -47,18 +53,29 @@ export interface WorldDeltaSource {
 	sample(): WorldDeltaProjection;
 }
 
+/**
+ * Bounded added/removed display names with the number of additional changes left out.
+ */
 export interface DomainDeltaNote {
 	added: string[];
 	removed: string[];
 	more: number;
 }
 
+/**
+ * Changed self-state display value with its previous value, or null when the state was not
+ * previously present.
+ */
 export interface SelfStateDelta {
 	state_id: string;
 	prev: string | null;
 	value: string;
 }
 
+/**
+ * Optional changed scene, affordance, inventory, trace and self-state domains attached to an
+ * attributable tool result.
+ */
 export interface WorldDeltas {
 	scene?: DomainDeltaNote;
 	affordance?: DomainDeltaNote;
@@ -68,6 +85,10 @@ export interface WorldDeltas {
 	self_truncated?: boolean;
 }
 
+/**
+ * Controls whether a sampled change is attributable to the carrying receipt and whether a
+ * successful move suppresses old-scene removal noise.
+ */
 export interface DiffAndAdvanceOptions {
 	/** Return this sample's delta only when the carrying receipt caused it. */
 	receiptAttributable?: boolean;
@@ -78,14 +99,24 @@ export interface DiffAndAdvanceOptions {
 	suppressSceneRemoved?: boolean;
 }
 
+/**
+ * Advancing cursor over host-projected world state, returning attributable changes or null
+ * while still advancing the sampled baseline.
+ */
 export interface DeltaTracker {
 	diffAndAdvance(options?: DiffAndAdvanceOptions): WorldDeltas | null;
 }
 
+/**
+ * Host presentation hook that turns structured deltas into content for its result envelope.
+ */
 export interface WorldDeltaContentPort<TContent> {
 	contentFor(deltas: WorldDeltas): TContent;
 }
 
+/**
+ * Shared delta tracker and host content renderer for coordinating one tool result.
+ */
 export interface WorldDeltaResultCoordinator<TContent> extends WorldDeltaContentPort<TContent> {
 	tracker: DeltaTracker;
 }
@@ -211,6 +242,10 @@ export function coordinateWorldDeltas<
 	return deltas === null ? result : appendWorldDeltas(result, deltas, coordinator);
 }
 
+/**
+ * Removes a destination node’s first path segment only when it matches the current node’s
+ * first segment; otherwise preserves the destination.
+ */
 export function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): string {
 	const separatorIndex = toNodeId.indexOf("/");
 	if (separatorIndex === -1) return toNodeId;

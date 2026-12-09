@@ -82,6 +82,9 @@ export function chooseScaleBar(
 	};
 }
 
+/**
+ * Formats a metre value with an m suffix, rounding non-integers to at most two decimal places.
+ */
 export function formatMetresLabel(metres: number): string {
 	if (Number.isInteger(metres) || Math.abs(metres - Math.round(metres)) < 1e-9) {
 		return `${Math.round(metres)} m`;

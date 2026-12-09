@@ -11,11 +11,17 @@
 
 import type { OsmDocument, OsmNode, OsmWay } from "../model.ts";
 
+/**
+ * Portable GeoJSON collection produced from an OSM document.
+ */
 export interface GeoJsonFeatureCollection {
 	type: "FeatureCollection";
 	features: GeoJsonFeature[];
 }
 
+/**
+ * GeoJSON point, line or polygon with a string identifier and scalar properties.
+ */
 export interface GeoJsonFeature {
 	type: "Feature";
 	id: string;
@@ -76,6 +82,10 @@ function wayToFeature(w: OsmWay, nodesById: Map<string, OsmNode>): GeoJsonFeatur
 	};
 }
 
+/**
+ * Projects tagged nodes to points and resolvable ways to lines or marked extent polygons.
+ * Untagged corner nodes, unresolved ways and relations do not produce features.
+ */
 export function renderGeoJson(doc: OsmDocument): GeoJsonFeatureCollection {
 	const nodesById = new Map(doc.nodes.map((n) => [n.id, n]));
 	const features: GeoJsonFeature[] = [];
@@ -99,6 +109,9 @@ export function renderGeoJson(doc: OsmDocument): GeoJsonFeatureCollection {
 	return { type: "FeatureCollection", features };
 }
 
+/**
+ * Serializes the GeoJSON projection; pretty output uses indentation and a trailing newline.
+ */
 export function renderGeoJsonString(doc: OsmDocument, pretty = true): string {
 	return JSON.stringify(renderGeoJson(doc), null, pretty ? 2 : undefined) + (pretty ? "\n" : "");
 }

@@ -7,6 +7,10 @@ import type { WorldOsmInput } from "@spellkave/world-map";
 import { readMapGeometry } from "./player/map-geometry";
 
 type Row = Record<string, unknown>;
+/**
+ * Caller-visible geometry, layers, metadata and environment subscriptions required before the
+ * registry can export a map.
+ */
 export const MAP_READER_MANIFEST: ReaderManifest = {
 	requiredTables: ["place_node", "place_edge", "place_graph_definition", "map_layer",
 		"substrate_definition", "world_time", "public_metadata_attachment", "metadata_attachment",

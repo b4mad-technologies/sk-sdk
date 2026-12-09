@@ -10,6 +10,9 @@
 import * as allure from "allure-js-commons";
 import { Before, Given as QpGiven, Then as QpThen, When as QpWhen } from "quickpickle";
 
+/**
+ * Feature/scenario tags and test context consumed by the Gherkin-to-Allure narration hooks.
+ */
 export type NarratedWorld = {
 	info: { feature: string; scenario: string; tags: string[]; step?: string };
 	context: { task: { suite?: { name: string } }; skip: () => void };
@@ -58,6 +61,15 @@ function register(keyword: string, define: typeof QpGiven) {
 
 // Capitalised on purpose: a module exporting `then` is a thenable, and
 // `await import()` of it never settles.
+/**
+ * Registers a Given step with Allure narration and data-table attachments.
+ */
 export const Given = register("Given", QpGiven);
+/**
+ * Registers a When step with Allure narration and data-table attachments.
+ */
 export const When = register("When", QpWhen);
+/**
+ * Registers a Then step with Allure narration and data-table attachments.
+ */
 export const Then = register("Then", QpThen);

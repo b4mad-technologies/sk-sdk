@@ -20,6 +20,8 @@ Entry point: `packages/spellkave-behaviour/src/setup.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/setup.ts)
 
+Repository commit and watched-path dirty flag captured at behaviour-run setup.
+
 ```ts
 interface RunRecord {
     readonly commit: string;
@@ -57,6 +59,9 @@ function bundleCli(entry: string, out: string, options?: {
 ### `startRun`
 
 [Source](../../../packages/spellkave-behaviour/src/setup.ts)
+
+Clears and recreates the result directory and records the repository commit
+and watched-path dirty flag.
 
 - `@param` results the package's results directory (cleared)
 - `@param` repo the repository root

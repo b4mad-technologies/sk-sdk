@@ -59,6 +59,9 @@ export interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract
 	execute: (toolCallId: string, params: Static<P>) => Promise<TResult>;
 }
 
+/**
+ * Runtime argument-validation finding with its schema path and diagnostic message.
+ */
 export interface ToolArgumentIssue {
 	path: string;
 	message: string;
@@ -77,6 +80,10 @@ export class ToolArgumentValidationError extends Error {
 	}
 }
 
+/**
+ * Canonical descriptor, host context, capabilities and call identifier supplied to a
+ * post-result coordination hook.
+ */
 export interface ToolResultInvocation<TContext, TCapabilities> {
 	contract: ToolContract;
 	context: TContext;
@@ -96,6 +103,10 @@ export interface WorldEventPort<TContext, TCapabilities, TResult> {
 	) => TResult | Promise<TResult>;
 }
 
+/**
+ * Explicit context and host capabilities for one bound tool, with optional consequence/result
+ * coordination and argument-validation control.
+ */
 export interface ToolRuntimePorts<TContext, TCapabilities extends object, TResult> {
 	context: TContext;
 	capabilities: TCapabilities;
@@ -113,6 +124,10 @@ export interface ToolRuntimePorts<TContext, TCapabilities extends object, TResul
 	validateArguments?: boolean;
 }
 
+/**
+ * Host composition of execution definitions and ports. Current authority can override the
+ * offline role preset and is rechecked when executing an admitted definition.
+ */
 export interface ToolRuntimeComposition<TContext, TCapabilities extends object> {
 	role?: ToolRole;
 	/** Live authority takes precedence over the offline presentation preset. */

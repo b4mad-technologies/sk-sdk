@@ -15,6 +15,10 @@ import type { InlineConfig } from "vitest/node";
 import { nestedScopes } from "./docs/sources.ts";
 import { RESULTS_ENV } from "./global-setup.ts";
 
+/**
+ * Step modules, suite scope, result setup, timeouts, tags, environment and parallelism
+ * supplied to the shared behaviour configuration.
+ */
 export interface BehaviourConfigOptions {
 	/** Step modules, after the narration hooks (package-relative). */
 	readonly steps: readonly string[];
@@ -33,6 +37,9 @@ export interface BehaviourConfigOptions {
 	readonly parallel?: boolean;
 }
 
+/**
+ * Default package-relative result directory for an unscoped behaviour suite.
+ */
 export const RESULTS = "behaviour/.results";
 
 /** A suite's results directory, package-relative. */
@@ -40,6 +47,10 @@ export const resultsPath = (scope?: string) => (scope ? `behaviour/${scope}/.res
 
 const CLEAR_RESULTS = fileURLToPath(new URL(`./global-setup${extname(import.meta.filename)}`, import.meta.url));
 
+/**
+ * Builds Vitest configuration with QuickPickle steps, narration hooks, Allure reporting and
+ * per-suite result setup. Feature parallelism is opt-in.
+ */
 export function behaviourConfig(options: BehaviourConfigOptions): ViteUserConfig {
 	const results = resultsPath(options.scope);
 	const config = {

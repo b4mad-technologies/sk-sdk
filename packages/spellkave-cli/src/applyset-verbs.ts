@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { UsageError } from "./args.ts";
 import type { RecordIo } from "./output.ts";
+import { cliEnvironment } from "./program-config.ts";
 
 /** `sk diff` exits 3 when it finds differences (kubectl diff exits 1). */
 export const EXIT_DIFFERENCES = 3;
@@ -225,7 +226,7 @@ export function finishApplysetVerb(
 	const conflictKeys = new Set(conflicts.map((row) => JSON.stringify([row.kind, row.key])));
 	for (const row of d.not_checked ?? [])
 		io.rawHuman(`not checked: ${row.reason} (${row.kind} ${row.key})`);
-	const external = env.SK_EXTERNAL_DIFF;
+	const external = env[cliEnvironment.externalDiff.name];
 	if (values.length > 0) {
 		if (external !== undefined && external.trim().length > 0) {
 			runExternalDiff(external, values);

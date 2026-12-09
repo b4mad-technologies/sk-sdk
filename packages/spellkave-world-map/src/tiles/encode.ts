@@ -15,6 +15,10 @@ const vtpbf = require("vt-pbf") as {
 	) => Uint8Array;
 };
 
+/**
+ * Encodes nonempty indexed layers at the requested tile coordinate. Returns null when every
+ * layer has no features at that tile.
+ */
 export function encodeMvtTile(
 	cache: WorldTilesCache,
 	z: number,

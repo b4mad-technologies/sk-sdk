@@ -39,6 +39,10 @@ interface SchemaNicheDefinitionRow {
 	provider?: string;
 }
 
+/**
+ * Warns when multiple actor-capability rows share the same body key and capability identifier,
+ * which makes the later upsert replace the earlier row.
+ */
 export function validateActorCapabilityRows(
 	rows: SchemaActorCapabilityRow[] | undefined,
 	pathPrefix = "actor_capabilities",

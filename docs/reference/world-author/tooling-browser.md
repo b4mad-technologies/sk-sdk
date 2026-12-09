@@ -486,6 +486,8 @@ type DiffOnlyFilter = "gaps" | "snapshot" | "changed";
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Expression family selected for isolated predicate, integer or text evaluation.
+
 ```ts
 type DslExpressionKind = "predicate" | "int" | "text";
 ```
@@ -506,6 +508,9 @@ const EXPLAIN_ROW_KINDS: readonly ["role_definitions", "role_aggregations", "rol
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Expression family/text with optional facts, supplied dice and manifest context. Facts and
+dice may already be serialized JSON.
+
 ```ts
 interface EvaluateDslExpressionOptions {
     expression: string;
@@ -521,6 +526,9 @@ interface EvaluateDslExpressionOptions {
 ### `EvaluationRejection`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Structured evaluator refusal with optional subject, field, draw, budget and parse-diagnostic
+evidence.
 
 ```ts
 interface EvaluationRejection {
@@ -549,6 +557,9 @@ interface EvaluationRejection {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Decoded evaluator report with optional result value, draws, trace, error and structured
+rejection.
+
 ```ts
 interface EvaluationResult {
     ok: boolean;
@@ -565,6 +576,8 @@ interface EvaluationResult {
 ### `EvaluationValue`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Tagged boolean, integer or text result decoded from the evaluator’s JSON response.
 
 ```ts
 type EvaluationValue = {
@@ -773,6 +786,8 @@ interface RefTagFamily {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Roll-table trace entry with its identifier and whether the evaluator kept it.
+
 ```ts
 interface RollTableSelection {
     entry_id: string;
@@ -865,6 +880,8 @@ interface ScopedSnapshotPort {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Evaluator draw evidence identifying its source, draw index and sampled value.
+
 ```ts
 interface StochasticDraw {
     source_id: string;
@@ -905,6 +922,9 @@ type SubjectRef = "Actor" | "ActorWieldedItem" | "Target" | "Location" | "Sessio
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Evaluation node trace with operator/depth/span, scope bindings, optional value/error and
+roll-table selections.
+
 ```ts
 interface TraceEntry {
     node_id: number;
@@ -926,6 +946,8 @@ interface TraceEntry {
 ### `TraceScopeEntry`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Subject and slot bound in one evaluation trace scope.
 
 ```ts
 interface TraceScopeEntry {
@@ -1246,6 +1268,9 @@ function inspectRowReferences(manifest: Record<string, unknown>, kind: string, i
 ### `inspectSchemaManifest`
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
+
+Summarizes array-valued row families and reference-like fields in a manifest object,
+retaining the supplied object without validating world admission.
 
 ```ts
 function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspection;

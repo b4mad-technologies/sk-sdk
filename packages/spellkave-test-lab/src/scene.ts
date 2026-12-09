@@ -41,12 +41,18 @@ export interface SceneWorldRef {
 	token: string;
 }
 
+/**
+ * Bundle dependencies and owner connection deadline for a declared test scene.
+ */
 export interface SceneOptions {
 	/** Bundles the scene depends on. Default `["core"]`. */
 	bundleDeps?: readonly string[];
 	connectTimeoutMs?: number;
 }
 
+/**
+ * Scene-local directed exits and optional per-exit traversal bindings.
+ */
 export interface ScenePlaceSpec {
 	/** Names of other places of this scene reachable from here (one-way edges). */
 	exits?: readonly string[];
@@ -58,6 +64,9 @@ export interface ScenePlaceSpec {
 	exitBindings?: Readonly<Record<string, string>>;
 }
 
+/**
+ * NPC placement, definition and capability inputs, with optional authored actor creation.
+ */
 export interface SceneNpcSpec {
 	at: string;
 	/** Entity definition. Default `core/creature/wolf` (generic, no named singleton). */
@@ -67,12 +76,18 @@ export interface SceneNpcSpec {
 	capabilities?: readonly string[];
 }
 
+/**
+ * Hero placement, optional entity definition and initial capability inputs.
+ */
 export interface SceneHeroSpec {
 	at: string;
 	def?: string;
 	capabilities?: readonly string[];
 }
 
+/**
+ * Applied hero’s dedicated test connection, identity and distinct body/principal identifiers.
+ */
 export interface SceneHero {
 	name: string;
 	/** Dedicated connection for this hero's identity. Set after `apply()`. */
@@ -82,6 +97,10 @@ export interface SceneHero {
 	actorId: bigint;
 }
 
+/**
+ * Scene-scoped entity/location and selected integer-state projections used by fixture
+ * assertions and diffs.
+ */
 export interface SceneReads {
 	/** Manifest-authored entity of this scene, or null before `apply()` lands. */
 	entityId(name: string): bigint | null;
@@ -104,6 +123,9 @@ export interface SceneReads {
 	snapshot(): SceneSnapshot;
 }
 
+/**
+ * Entity location captured for a scene diff; null represents no location row.
+ */
 export interface SceneEntitySnapshot {
 	/** Place node, or null when the entity has no location row. */
 	node: string | null;
@@ -112,6 +134,10 @@ export interface SceneEntitySnapshot {
 /** Keyed by entity id (decimal string). */
 export type SceneSnapshot = Map<string, SceneEntitySnapshot>;
 
+/**
+ * Declared test scene with owner/hero connections, fixture-building methods, scoped reads and
+ * connection cleanup.
+ */
 export interface Scene {
 	readonly prefix: string;
 	readonly bundleId: string;
@@ -157,7 +183,13 @@ export function validateScenePrefix(prefix: string): string {
 	return prefix;
 }
 
+/**
+ * Builds an entity key from a scene prefix and scene-local name.
+ */
 export const sceneEntityKey = (prefix: string, name: string): string => `${prefix}/${name}`;
+/**
+ * Builds a place-node identifier from a scene prefix and local place name.
+ */
 export const sceneNodeId = (prefix: string, place: string): string =>
 	`${prefix}/${SCENE_GRAPH}/${place}`;
 
@@ -179,6 +211,9 @@ interface BodyModel {
 	actor: boolean;
 	capabilities: readonly string[];
 }
+/**
+ * Declared places, bodies and bundle dependencies consumed by the pure scene manifest builder.
+ */
 export interface SceneModel {
 	prefix: string;
 	bundleDeps: readonly string[];
@@ -322,6 +357,10 @@ export function sceneManifestSource(
  */
 const applyQueues = new Map<string, Promise<unknown>>();
 
+/**
+ * Serializes apply tasks by URL/database within this process. A rejected task retains its
+ * rejection without blocking later queued tasks.
+ */
 export function serializeApplyPerDb<T>(
 	world: Pick<SceneWorldRef, "url" | "db">,
 	task: () => Promise<T>,
@@ -359,6 +398,10 @@ function rows(db: SnapshotDb, accessor: string, snake: string): Record<string, u
 	return Array.from(handle?.iter() ?? [], row);
 }
 
+/**
+ * Opens the owner-side fixture connection and returns a scene builder. Declared places and
+ * bodies are staged by its apply method; close disconnects its connections.
+ */
 export async function scene(
 	world: SceneWorldRef,
 	prefix: string = newScenePrefix(),

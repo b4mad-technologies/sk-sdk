@@ -38,6 +38,6 @@ hashes come from session inventory. Inventory probes known sockets and can
 report stale sockets. An idle daemon also shuts itself down after its configured
 timeout. Settings captured at spawn require stopping and respawning the daemon
 to take effect; see [Observability](commands.md#observability) and the
-[environment settings](commands.md#environment-variables-reference).
+[environment settings](../reference/cli/commands.md#environment).
 
 Read [Output](output.md) before consuming tool results and push records in a script.

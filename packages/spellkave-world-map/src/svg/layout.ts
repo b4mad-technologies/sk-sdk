@@ -408,6 +408,9 @@ function graphSortKey(graphId: string): string {
 	return graphId;
 }
 
+/**
+ * Computes the axis-aligned bounds of drawing points; an empty input returns zero bounds.
+ */
 export function mapBounds(nodes: readonly { x: number; y: number }[]): {
 	minX: number;
 	minY: number;

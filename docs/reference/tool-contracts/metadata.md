@@ -29,6 +29,8 @@ Entry point: `packages/spellkave-tool-contracts/src/metadata.ts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
 
+Canonical descriptor list joined to each tool’s actual TypeBox parameter schema.
+
 ```ts
 const TOOL_CONTRACTS: readonly ToolContract[];
 ```
@@ -39,6 +41,8 @@ const TOOL_CONTRACTS: readonly ToolContract[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Execution scheduling hints carried by tool descriptors.
+
 ```ts
 const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ```
@@ -48,6 +52,8 @@ const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ### `TOOL_ROLES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Canonical role labels used by presentation rosters.
 
 ```ts
 const TOOL_ROLES: readonly ["PLAYER", "DM", "AUTHOR"];
@@ -70,6 +76,8 @@ const TOOL_ROLE_ROSTERS: Readonly<Record<"PLAYER" | "DM" | "AUTHOR", readonly st
 ### `ToolCliMetadata`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+Optional positional argument order and documented command examples projected by CLI hosts.
 
 ```ts
 interface ToolCliMetadata {
@@ -101,6 +109,9 @@ interface ToolContract extends Omit<ToolContractData, "parameters"> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Portable tool descriptor data: schema, admission, presentation, scheduling and optional
+prompt/CLI metadata.
+
 ```ts
 interface ToolContractData {
     name: string;
@@ -126,6 +137,8 @@ interface ToolContractData {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Descriptor scheduling hint for parallel or sequential execution.
+
 ```ts
 type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 ```
@@ -136,6 +149,8 @@ type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
+Role label selecting an offline presentation roster, rather than proof of live authority.
+
 ```ts
 type ToolRole = (typeof TOOL_ROLES)[number];
 ```
@@ -145,6 +160,9 @@ type ToolRole = (typeof TOOL_ROLES)[number];
 ### `getToolContract`
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
+
+Returns the canonical descriptor for an exact tool name, throwing when no contract is
+registered.
 
 ```ts
 function getToolContract(name: string): ToolContract;
@@ -167,6 +185,9 @@ function toolContractsForAuthority(authority: import("./admission").LiveToolAuth
 ### `toolContractsForRole`
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
+
+Resolves an offline role roster to canonical descriptors in the roster’s presentation order.
+Live hosts additionally filter by current authority.
 
 ```ts
 function toolContractsForRole(role: ToolRole): readonly ToolContract[];

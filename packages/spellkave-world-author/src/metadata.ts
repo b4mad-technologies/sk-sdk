@@ -1,7 +1,13 @@
 import type { Diagnostic } from "./diagnostics";
 
+/**
+ * Metadata namespace identifier used by attachment rows.
+ */
 export type MetadataNamespace = string;
 
+/**
+ * Authored namespace audience and optional description/on-demand delivery metadata.
+ */
 export interface MetadataNamespaceRow {
 	namespace: string;
 	audience: string;
@@ -12,6 +18,9 @@ export interface MetadataNamespaceRow {
 	onDemand?: boolean;
 }
 
+/**
+ * Authored target/namespace attachment with a structured payload and optional source label.
+ */
 export interface MetadataAttachmentRow {
 	targetKind:
 		| "entity"
@@ -31,6 +40,9 @@ export interface MetadataAttachmentRow {
 	source?: string;
 }
 
+/**
+ * Bundle-scoped snake_case metadata row with a serialized JSON payload.
+ */
 export interface SchemaMetadataAttachmentRow {
 	target_kind: string;
 	target_ref: string;
@@ -40,6 +52,9 @@ export interface SchemaMetadataAttachmentRow {
 	source?: string;
 }
 
+/**
+ * Bundle-scoped snake_case namespace declaration and optional on-demand delivery flag.
+ */
 export interface SchemaMetadataNamespaceRow {
 	namespace: string;
 	audience: string;
@@ -49,6 +64,10 @@ export interface SchemaMetadataNamespaceRow {
 	on_demand?: boolean;
 }
 
+/**
+ * Converts namespace declarations to bundle-scoped schema rows; absent or empty input returns
+ * undefined.
+ */
 export function toSchemaMetadataNamespaceRows(
 	bundleId: string,
 	rows: MetadataNamespaceRow[] | undefined,
@@ -63,6 +82,10 @@ export function toSchemaMetadataNamespaceRows(
 	}));
 }
 
+/**
+ * Converts attachments to bundle-scoped schema rows and JSON-encodes payloads; absent or empty
+ * input returns undefined.
+ */
 export function toSchemaMetadataRows(
 	bundleId: string,
 	rows: MetadataAttachmentRow[] | undefined,
@@ -78,6 +101,10 @@ export function toSchemaMetadataRows(
 	}));
 }
 
+/**
+ * Returns diagnostics for duplicate namespace names, unregistered attachment namespaces and
+ * payloads that fail to decode as JSON objects.
+ */
 export function validateMetadataRows(
 	rows: SchemaMetadataAttachmentRow[] | undefined,
 	namespaces: SchemaMetadataNamespaceRow[] | undefined,

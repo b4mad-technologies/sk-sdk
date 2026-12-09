@@ -234,6 +234,9 @@ interface ConditionRow {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Test connection target, credential, provenance actor hint, reader profile and initial
+hydration deadline.
+
 ```ts
 interface ConnectTestWorldOptions {
     url?: string;
@@ -316,6 +319,9 @@ interface FailureProvenanceRow {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Isolated fixture bundle, bodies, capabilities, spatial layout and instance-state/equipment
+settings.
+
 ```ts
 interface IsolatedWorldOptions {
     bundleId?: string;
@@ -353,6 +359,8 @@ interface IsolatedWorldOptions {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Named isolated fixture and its optional construction settings.
+
 ```ts
 interface IsolatedWorldSpec {
     slug: string;
@@ -366,6 +374,9 @@ interface IsolatedWorldSpec {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Optional positive timeout captured from the environment at module load. An unset value
+leaves subscription waits unbounded; invalid configuration throws.
+
 ```ts
 const LIVE_WAIT_TIMEOUT_MS: number | undefined;
 ```
@@ -376,6 +387,9 @@ const LIVE_WAIT_TIMEOUT_MS: number | undefined;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Apply-digest and outcome subscriptions always retained by the test-world setup and drain
+machinery.
+
 ```ts
 const MANIFEST_SETUP_READER_MANIFEST: ReaderManifest;
 ```
@@ -385,6 +399,9 @@ const MANIFEST_SETUP_READER_MANIFEST: ReaderManifest;
 ### `ManifestProbeReceipt`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Submitted TOML/source hash, optional server admission seal and whether the apply was already
+acknowledged.
 
 ```ts
 interface ManifestProbeReceipt {
@@ -444,6 +461,9 @@ class SessionTurnRefusedError extends Error {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Minimal test-cache accessor shape exposing row iteration, with absent tables represented as
+undefined.
+
 ```ts
 interface SnapshotDb {
     [accessor: string]: {
@@ -470,6 +490,9 @@ class SyncConnectionTimeoutError extends Error {
 ### `TestWorld`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+SDK-backed test connection with cache access, reader-profile extension and explicit
+disconnection.
 
 ```ts
 interface TestWorld {
@@ -506,6 +529,8 @@ interface VisibleModifierRow {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Identifies expiration of an opted-in subscription-wait deadline.
+
 ```ts
 class WaitForTimeoutError extends Error {
 }
@@ -516,6 +541,8 @@ class WaitForTimeoutError extends Error {
 ### `WorldHandle`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Resolved isolated fixture identifiers, admission receipt and cleanup handle.
 
 ```ts
 interface WorldHandle {
@@ -547,6 +574,9 @@ interface WorldHandle {
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns the first matching cached action’s capability, success-link and self-eligibility
+projection, or null.
+
 ```ts
 function actionDefinition(db: SnapshotDb, actionId: string): ActionDefinitionRow | null;
 ```
@@ -567,6 +597,9 @@ function actorCurrentBody(db: SnapshotDb, actorId: bigint): bigint | null;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Finds the steering-principal identifier whose current body matches the supplied entity
+identifier, or null.
+
 ```ts
 function actorIdForBody(db: SnapshotDb, bodyEntityId: bigint): bigint | null;
 ```
@@ -586,6 +619,9 @@ function actorIdentityRoles(db: SnapshotDb, actorId: bigint): string[];
 ### `actorNodeId`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Reads a body’s node from actor_spatial_location, returning null when no matching location
+row exists.
 
 ```ts
 function actorNodeId(db: SnapshotDb, entityId: bigint): string | null;
@@ -648,6 +684,9 @@ function applyManifestDelta(world: TestWorld, toml: string, options?: ApplyManif
 ### `applyManifestFixture`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Loads a fixture TOML/include closure and passes it to the publisher fixture-apply path on
+the supplied test world.
 
 ```ts
 function applyManifestFixture(world: TestWorld, fixturePath: string, options?: ApplyManifestOptions): Promise<void>;
@@ -728,6 +767,9 @@ function assignDriver(host: TestWorld, presenceActorId: bigint, actorId: bigint,
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Checks cached autonomy-job events for a disabled flag on a matching job identifier
+substring.
+
 ```ts
 function autonomyJobDisabled(db: SnapshotDb, jobIdIncludes: string): boolean;
 ```
@@ -738,6 +780,8 @@ function autonomyJobDisabled(db: SnapshotDb, jobIdIncludes: string): boolean;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Checks whether a matching cached autonomy job has a nonempty place-node anchor.
+
 ```ts
 function autonomyJobHasAnchor(db: SnapshotDb, jobIdIncludes: string): boolean;
 ```
@@ -747,6 +791,8 @@ function autonomyJobHasAnchor(db: SnapshotDb, jobIdIncludes: string): boolean;
 ### `autonomyJobPresent`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Checks whether any cached autonomy job identifier contains the requested substring.
 
 ```ts
 function autonomyJobPresent(db: SnapshotDb, jobIdIncludes: string): boolean;
@@ -780,6 +826,8 @@ function bindActorAsOperator(world: TestWorld, actorId: bigint, role?: string): 
 ### `capabilitiesFor`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Projects cached capability identifiers and source strings for one entity.
 
 ```ts
 function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow[];
@@ -837,6 +885,8 @@ function castAction(world: TestWorld, actorEntityId: bigint, targetEntityId: big
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Projects cached condition rows whose target identifier matches the supplied body identifier.
+
 ```ts
 function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[];
 ```
@@ -857,6 +907,9 @@ function connectDedicatedClaimWorld(options?: ConnectTestWorldOptions, credentia
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Opens an SDK test connection and awaits initial hydration within its deadline, retaining
+apply bookkeeping subscriptions.
+
 ```ts
 function connectTestWorld(options?: ConnectTestWorldOptions): Promise<TestWorld>;
 ```
@@ -867,6 +920,8 @@ function connectTestWorld(options?: ConnectTestWorldOptions): Promise<TestWorld>
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns cached frame-write JSON strings matching a template identifier, in iteration order.
+
 ```ts
 function consequenceFrameWriteJsons(db: SnapshotDb, templateId: string): string[];
 ```
@@ -876,6 +931,9 @@ function consequenceFrameWriteJsons(db: SnapshotDb, templateId: string): string[
 ### `countRows`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Counts rows in an available subscribed accessor, optionally using its snake_case fallback.
+An absent handle contributes zero.
 
 ```ts
 function countRows(db: SnapshotDb, accessor: string, snakeName?: string): number;
@@ -906,6 +964,8 @@ function deferralRequests(db: SnapshotDb): DeferralRequestRow[];
 ### `effectDefinitionParams`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the cached parameter-schema JSON text for an exact effect definition, or null.
 
 ```ts
 function effectDefinitionParams(db: SnapshotDb, effectDefId: string): string | null;
@@ -968,6 +1028,8 @@ function entityIdByManifestKey(db: SnapshotDb, manifestKey: string): bigint | nu
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns the first cached entity identifier with an exact name, or null.
+
 ```ts
 function entityIdByName(db: SnapshotDb, name: string): bigint | null;
 ```
@@ -978,6 +1040,8 @@ function entityIdByName(db: SnapshotDb, name: string): bigint | null;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns identifiers from cached entity-location rows matching one place node.
+
 ```ts
 function entityIdsAtNode(db: SnapshotDb, nodeId: string): bigint[];
 ```
@@ -987,6 +1051,9 @@ function entityIdsAtNode(db: SnapshotDb, nodeId: string): bigint[];
 ### `entityIdsByDefinition`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns cached entity identifiers matching an exact definition identifier, in iteration
+order.
 
 ```ts
 function entityIdsByDefinition(db: SnapshotDb, entityDefId: string): bigint[];
@@ -1007,6 +1074,8 @@ function entityKnowledgeCount(db: SnapshotDb, observerEntityId: bigint): number;
 ### `entityNodeId`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Reads an entity’s node from entity_location, returning null when no matching row exists.
 
 ```ts
 function entityNodeId(db: SnapshotDb, entityId: bigint): string | null;
@@ -1073,6 +1142,8 @@ function freshIsolatedWorld(world: TestWorld, prefix: string, options?: Omit<Iso
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Checks for an exact capability identifier whose source contains the requested substring.
+
 ```ts
 function hasCapabilitySource(db: SnapshotDb, entityId: bigint, capabilityId: string, source: string): boolean;
 ```
@@ -1082,6 +1153,8 @@ function hasCapabilitySource(db: SnapshotDb, entityId: bigint, capabilityId: str
 ### `hasCondition`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Checks projected cached conditions for an exact condition definition identifier.
 
 ```ts
 function hasCondition(db: SnapshotDb, entityId: bigint, conditionDefinitionId: string): boolean;
@@ -1103,6 +1176,9 @@ function hasEntityWithDefAndQuantity(db: SnapshotDb, entityDefId: string, quanti
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Checks whether a Hidden-visibility capability row for the entity is already present in this
+cache.
+
 ```ts
 function hasHiddenCapability(db: SnapshotDb, entityId: bigint): boolean;
 ```
@@ -1112,6 +1188,9 @@ function hasHiddenCapability(db: SnapshotDb, entityId: bigint): boolean;
 ### `hasSpatialState`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Checks effective spatial environment state for a selected node/edge, optionally matching an
+integer tag or exact boolean value.
 
 ```ts
 function hasSpatialState(db: SnapshotDb, stateId: string, target: {
@@ -1130,6 +1209,9 @@ function hasSpatialState(db: SnapshotDb, stateId: string, target: {
 ### `intState`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Reads a matching integer object state as a JavaScript number, or null when no integer value
+is present.
 
 ```ts
 function intState(db: SnapshotDb, entityId: bigint, stateId: string): number | null;
@@ -1150,6 +1232,8 @@ function isManifestAlreadyApplied(error: unknown): boolean;
 ### `isolatedWorld`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Stages one isolated fixture and returns its resolved handle.
 
 ```ts
 function isolatedWorld(world: TestWorld, slug: string, options?: IsolatedWorldOptions): Promise<WorldHandle>;
@@ -1172,6 +1256,9 @@ function isolatedWorldManifestSource(specs: readonly IsolatedWorldSpec[]): strin
 ### `isolatedWorlds`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Stages fixture models in one publisher apply, extends the reader catalog and resolves
+handles for each specification.
 
 ```ts
 function isolatedWorlds(world: TestWorld, specs: readonly IsolatedWorldSpec[]): Promise<WorldHandle[]>;
@@ -1457,6 +1544,8 @@ function pauseTicks(world: TestWorld): Promise<void>;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Resolves an exact cached edge key to its bigint identifier, throwing when no edge matches.
+
 ```ts
 function placeEdgeId(db: SnapshotDb, edgeKey: string): bigint;
 ```
@@ -1466,6 +1555,9 @@ function placeEdgeId(db: SnapshotDb, edgeKey: string): bigint;
 ### `placeEdgeIdBetween`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns the first cached directed edge identifier between two nodes, or null when none
+matches.
 
 ```ts
 function placeEdgeIdBetween(db: SnapshotDb, fromNode: string, toNode: string): bigint | null;
@@ -1487,6 +1579,8 @@ function placeKnown(db: SnapshotDb, observerEntityId: bigint, nodeId: string): b
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Returns the first cached node identifier with an exact display name, or null.
+
 ```ts
 function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): string | null;
 ```
@@ -1496,6 +1590,8 @@ function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): string |
 ### `placeNodeIdsWithPrefix`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Returns cached place-node identifiers with the requested prefix, in iteration order.
 
 ```ts
 function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[];
@@ -1507,6 +1603,8 @@ function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[];
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Loads a repository fixture’s manifest text with its include closure resolved.
+
 ```ts
 function readFixtureSource(fixturePath: string): string;
 ```
@@ -1516,6 +1614,9 @@ function readFixtureSource(fixturePath: string): string;
 ### `resolveInitialReaderManifests`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Uses the complete test-reader default when no profile is supplied; explicit reader profiles
+are extended with required apply bookkeeping.
 
 ```ts
 function resolveInitialReaderManifests(readerManifests?: readonly ReaderManifest[]): readonly ReaderManifest[];
@@ -1556,6 +1657,9 @@ function setTestRng(world: TestWorld, seed: bigint | number | null): Promise<voi
 ### `sharedBundleWorldSpecs`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Copies fixture specifications with a shared explicit bundle identifier while preserving
+their other options.
 
 ```ts
 function sharedBundleWorldSpecs(specs: readonly IsolatedWorldSpec[], bundleId?: string): IsolatedWorldSpec[];
@@ -1619,6 +1723,8 @@ function traceKnowledgeCount(db: SnapshotDb, traceId: bigint): number;
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Counts capability rows for the entity that are already present in the supplied cache.
+
 ```ts
 function visibleCapabilityCount(db: SnapshotDb, entityId: bigint): number;
 ```
@@ -1675,6 +1781,9 @@ function waitFor(predicate: () => boolean | Promise<boolean>, message: string | 
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
 
+Polls the test cache for an entity with the selected definition until found or the helper
+deadline expires.
+
 ```ts
 function waitForEntityByDef(world: TestWorld, entityDefId: string, timeoutMs?: number): Promise<bigint>;
 ```
@@ -1684,6 +1793,8 @@ function waitForEntityByDef(world: TestWorld, entityDefId: string, timeoutMs?: n
 ### `waitForEntityNamed`
 
 [Source](../../../packages/spellkave-test-lab/src/live.ts)
+
+Polls the test cache for an exact entity name until found or the helper deadline expires.
 
 ```ts
 function waitForEntityNamed(world: TestWorld, name: string, timeoutMs?: number): Promise<bigint>;

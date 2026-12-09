@@ -19,6 +19,10 @@ async function renderSvg(svg: string, options: { width?: number }) {
 	return resvg.render();
 }
 
+/**
+ * Rasterizes SVG through the in-process renderer, optionally fitting to a width, and returns
+ * PNG bytes with their MIME type.
+ */
 export async function rasterizeSvgToPng(
 	svg: string,
 	options: { width?: number } = {},

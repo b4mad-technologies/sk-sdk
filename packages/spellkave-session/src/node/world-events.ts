@@ -96,6 +96,10 @@ function identityKey(identity: WorldEventIdentity): string {
 	return `${identity.kind}:${identity.id}`;
 }
 
+/**
+ * Live snapshot, connected body and optional shared builder/telemetry used by the daemon’s
+ * world-event delivery feed.
+ */
 export interface SessionWorldEventFeedDeps {
 	/** Live snapshot of the daemon's open session. */
 	db: () => SnapshotDb;
@@ -114,6 +118,10 @@ export interface SessionWorldEventDrainOptions {
 	auditVisibleTraces?: boolean;
 }
 
+/**
+ * Daemon-lifetime event feed exposing the shared builder and drains that suppress
+ * already-delivered event identifiers.
+ */
 export interface SessionWorldEventFeed {
 	/**
 	 * Drain whatever the world has done to this actor since the last drain

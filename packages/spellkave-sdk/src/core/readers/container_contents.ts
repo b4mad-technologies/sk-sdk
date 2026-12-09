@@ -23,6 +23,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Directly observed item reference and parent with display name, quantity and entity
+ * definition.
+ */
 export interface ObservedContainerItem {
 	target_ref: string;
 	parent_ref: string;
@@ -31,6 +35,10 @@ export interface ObservedContainerItem {
 	entity_def_id: string;
 }
 
+/**
+ * Direct-container observation with revision, coverage status and visible items. Unavailable
+ * coverage is distinct from an observed empty container.
+ */
 export interface ObservedContainerContents {
 	container_ref: string;
 	scope: "direct";

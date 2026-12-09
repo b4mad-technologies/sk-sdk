@@ -14,6 +14,9 @@ import { asString, optString, rows } from "./_helpers";
 export const requiredTables: RequiredTables<["world_event"]> = ["world_event"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Caller-visible world event with decimal identifier, numeric tick, kind and optional summary.
+ */
 export interface WorldEventRow {
 	id: string;
 	tick: number;
