@@ -74,12 +74,12 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
+      '@spellkave/world-model':
+        specifier: workspace:*
+        version: link:../spellkave-world-model
       '@toon-format/toon':
         specifier: 4.1.1
         version: 4.1.1
@@ -173,12 +173,12 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
+      '@spellkave/world-model':
+        specifier: workspace:*
+        version: link:../spellkave-world-model
       typebox:
         specifier: 1.1.38
         version: 1.1.38
@@ -305,9 +305,9 @@ importers:
       '@spellkave/bindings':
         specifier: 3.0.0
         version: 3.0.0(vue@3.5.46(typescript@5.9.3))
-      '@spellkave/world-events':
+      '@spellkave/world-model':
         specifier: workspace:*
-        version: link:../spellkave-world-events
+        version: link:../spellkave-world-model
       h3-js:
         specifier: ^4.5.0
         version: 4.5.0
@@ -348,12 +348,12 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
+      '@spellkave/world-model':
+        specifier: workspace:*
+        version: link:../spellkave-world-model
       typebox:
         specifier: 1.1.38
         version: 1.1.38
@@ -385,12 +385,12 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
+      '@spellkave/world-model':
+        specifier: workspace:*
+        version: link:../spellkave-world-model
       h3-js:
         specifier: ^4.5.0
         version: 4.5.0
@@ -413,9 +413,9 @@ importers:
 
   packages/spellkave-tool-contracts:
     dependencies:
-      '@spellkave/world-events':
+      '@spellkave/world-model':
         specifier: workspace:*
-        version: link:../spellkave-world-events
+        version: link:../spellkave-world-model
       typebox:
         specifier: 1.1.38
         version: 1.1.38
@@ -441,9 +441,9 @@ importers:
       '@spellkave/validate-wasm':
         specifier: 3.0.0
         version: 3.0.0
-      '@spellkave/world-events':
+      '@spellkave/world-model':
         specifier: workspace:*
-        version: link:../spellkave-world-events
+        version: link:../spellkave-world-model
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -467,15 +467,6 @@ importers:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/spellkave-world-events:
-    devDependencies:
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
   packages/spellkave-world-map:
     dependencies:
       '@maplibre/maplibre-gl-style-spec':
@@ -484,9 +475,9 @@ importers:
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
-      '@spellkave/world-events':
+      '@spellkave/world-model':
         specifier: workspace:*
-        version: link:../spellkave-world-events
+        version: link:../spellkave-world-model
       '@types/geojson-vt':
         specifier: 3.2.5
         version: 3.2.5
@@ -533,6 +524,15 @@ importers:
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^3.2.6
+        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/spellkave-world-model:
+    devDependencies:
+      esbuild:
+        specifier: 0.28.1
+        version: 0.28.1
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)

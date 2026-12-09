@@ -1,5 +1,5 @@
 // Projection of a SpacetimeDB `world_event` TABLE header onto the world-actor
-// OTLP path (sk-jay0.6.31.7). This is NOT `@spellkave/world-events` (the
+// OTLP path (sk-jay0.6.31.7). This is NOT `@spellkave/world-model` (the
 // player-facing delivery vocabulary). Wasm reducers cannot post OTLP; a host
 // subscriber forwards visible header scalars through `createOtlpHttpSink`.
 

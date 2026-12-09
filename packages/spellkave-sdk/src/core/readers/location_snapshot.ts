@@ -19,7 +19,7 @@ import {
 	type FrameGraph,
 	type FrameNode,
 	type PlaceFrames,
-} from "@spellkave/world-events";
+} from "@spellkave/world-model";
 import { geographicDisplacement } from "../place_frame_geo";
 import { asString, buildEntityFactionMap, buildEntityNameMap, rows } from "./_helpers";
 

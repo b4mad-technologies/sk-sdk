@@ -80,7 +80,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 
 ### `ActPlayerResult`
 
-[Source](../../../packages/spellkave-world-events/src/act-result.ts)
+[Source](../../../packages/spellkave-world-model/src/act-result.ts)
 
 Closed player-facing classification of one PLAYER act-tool envelope.
 
@@ -127,7 +127,7 @@ type ActPlayerResult = {
 
 ### `AdvancementAvailableEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed availability of an advancement action with its authored display name.
 
@@ -173,7 +173,7 @@ interface BoundTool<P extends TSchema, TResult> extends Omit<ToolContract, "para
 
 ### `DealtConditionEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed application or removal of a condition on a named target, retaining the source
 entity when known.
@@ -193,7 +193,7 @@ interface DealtConditionEvent {
 
 ### `DealtHitEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed damage attributed to an attacker against a named target.
 
@@ -390,7 +390,7 @@ interface RasterOutputPort {
 
 ### `ReactionWindowEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed opening or closing of a reaction/intervention window, identifying the pending
 resolution and originating action/actor.
@@ -412,7 +412,7 @@ interface ReactionWindowEvent {
 
 ### `SelfConditionChangedEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed application or removal of a condition on this body, with an optional source entity.
 
@@ -430,7 +430,7 @@ interface SelfConditionChangedEvent {
 
 ### `SelfHitEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed damage to this body’s resource, with optional resulting value and perceived
 attacker name.
@@ -459,7 +459,7 @@ interface SelfHitEvent {
 
 ### `SelfResourceSpentEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 This actor's own pool went down and the actor caused it (or nobody is named
 as the cause). A change another entity caused on this actor's pool is not a
@@ -497,7 +497,7 @@ interface SelfStateDelta {
 
 ### `SessionLifecycleEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Browser-safe vocabulary for host-observed world consequences (ADR-0093
 D-2). This closed union is a delivery protocol over already-authorized host
@@ -523,7 +523,7 @@ interface SessionLifecycleEvent {
 
 ### `SpeechHeardEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Perceived textual trace with inscription and observation times, speaker identity/name when
 available and optional addressee and response metadata.
@@ -778,7 +778,7 @@ interface ToolTelemetryPort {
 
 ### `TurnTransitionEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed session turn change from an optional previous actor to the current actor, stamped
 with the observation tick.
@@ -892,7 +892,7 @@ interface WorldDeltas {
 
 ### `WorldEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Closed portable union of already-admitted world observations. Producers own perception and
 row admission; the vocabulary itself grants no access to world state.
@@ -905,7 +905,7 @@ type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | D
 
 ### `WorldEventBuilder`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Single-consumer cursor over derived world events. `takeWhere` and
 `diffAndAdvance` compete for the same sequence: an event flows through
@@ -922,7 +922,7 @@ interface WorldEventBuilder extends WorldEventDeltaSource {
 
 ### `WorldEventCoordinatorPort`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Runtime-facing capability port for collecting events caused by one call.
 
@@ -938,7 +938,7 @@ interface WorldEventCoordinatorPort {
 
 ### `WorldEventDeltaSource`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 The single serialized delta source supplied by an SDK-owning host.
 
@@ -952,7 +952,7 @@ interface WorldEventDeltaSource {
 
 ### `WorldEventFanout`
 
-[Source](../../../packages/spellkave-world-events/src/fanout.ts)
+[Source](../../../packages/spellkave-world-model/src/fanout.ts)
 
 One inner cursor, many consumers.
 
@@ -1001,7 +1001,7 @@ interface WorldEventPort<TContext, TCapabilities, TResult> {
 
 ### `WorldEventSource`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Compatibility-friendly name for a host's event-delta source.
 
@@ -1056,7 +1056,7 @@ interface WorldSessionPort<TSession> {
 
 ### `XpGainedEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed experience gain with an optional resulting pool value.
 
@@ -1102,7 +1102,7 @@ function bindTool<TContext, P extends TSchema, TResult, TCapabilities extends ob
 
 ### `classifyActResult`
 
-[Source](../../../packages/spellkave-world-events/src/act-result.ts)
+[Source](../../../packages/spellkave-world-model/src/act-result.ts)
 
 Reads a tool result or its details envelope into the closed player-action vocabulary. Uses
 explicit receipt, observation and reply fields; unfamiliar results remain undescribable
@@ -1116,7 +1116,7 @@ function classifyActResult(input: unknown): ActPlayerResult;
 
 ### `collectConsequences`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Take each matching event exactly once from the host source. The source owns
 subscriptions and buffering; the runtime owns common attribution and result
@@ -1174,7 +1174,7 @@ function createWorldDeltaTracker(source: WorldDeltaSource): DeltaTracker;
 
 ### `createWorldEventFanout`
 
-[Source](../../../packages/spellkave-world-events/src/fanout.ts)
+[Source](../../../packages/spellkave-world-model/src/fanout.ts)
 
 Wraps one event cursor with a display tap and a separate claim hold. Claims remove events
 from the hold without removing them from display delivery; leftover drains consume the
@@ -1201,7 +1201,7 @@ function defineTool<TContext, P extends TSchema, TResult, TCapabilities extends 
 
 ### `isCausedByActor`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Applies same-observation-tick consequence attribution. Matches attributed dealt effects and
 opened windows/sessions, includes this cursor’s own resource spends and XP, and excludes
@@ -1215,7 +1215,7 @@ function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number)
 
 ### `renderActResultLine`
 
-[Source](../../../packages/spellkave-world-events/src/act-result.ts)
+[Source](../../../packages/spellkave-world-model/src/act-result.ts)
 
 Renders one classified action result, preferring authored player messages, heard replies and
 observation prose while retaining unconfirmed and unrenderable outcomes.
@@ -1228,7 +1228,7 @@ function renderActResultLine(result: ActPlayerResult): string;
 
 ### `renderWorldEventLine`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 One terse 🌍-voiced line per event, shared by browser and Node hosts.
 The exhaustive switch keeps the world's narration distinct from agent
@@ -1243,7 +1243,7 @@ function renderWorldEventLine(event: WorldEvent): string;
 
 ### `shapeConsequences`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Add the stable `consequences` result field only when a host wired a port.
 

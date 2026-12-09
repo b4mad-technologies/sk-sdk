@@ -6,8 +6,8 @@
 
 ## World events and action results
 
-- [`WorldEvent`](../../packages/spellkave-world-events/schemas/world-event.json)
-- [`ActPlayerResult`](../../packages/spellkave-world-events/schemas/act-player-result.json)
+- [`WorldEvent`](../../packages/spellkave-world-model/schemas/world-event.json)
+- [`ActPlayerResult`](../../packages/spellkave-world-model/schemas/act-player-result.json)
 
 ## Tool parameters
 

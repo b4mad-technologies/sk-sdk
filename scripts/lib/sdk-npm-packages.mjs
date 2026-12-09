@@ -9,6 +9,6 @@ export const sdkNpmPackages = [
 	"tool-authoring",
 	"tool-contracts",
 	"world-author",
-	"world-events",
+	"world-model",
 	"world-map",
 ];

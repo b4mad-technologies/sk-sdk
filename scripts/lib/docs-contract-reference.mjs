@@ -6,7 +6,7 @@ import importMoves from "./reference-import-moves.json" with { type: "json" };
 import { generated } from "./docs-reference.mjs";
 
 const toolDirectory = "packages/spellkave-tool-contracts";
-const eventDirectory = "packages/spellkave-world-events";
+const eventDirectory = "packages/spellkave-world-model";
 const prefix = "docs/reference/";
 const schemaSources = "the JSON Schemas produced by scripts/generate-contract-schemas.ts";
 const code = (text) => "`" + text.replaceAll("|", "\\|") + "`";

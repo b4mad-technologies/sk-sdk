@@ -52,7 +52,7 @@ describe("production dependency boundary", () => {
 			dependencies?: Record<string, string>;
 		};
 		expect(manifest.dependencies).toEqual({
-			"@spellkave/world-events": "workspace:*",
+			"@spellkave/world-model": "workspace:*",
 			typebox: "1.1.38",
 		});
 	});

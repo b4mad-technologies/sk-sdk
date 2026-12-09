@@ -63,7 +63,7 @@
 	},
 	"dependencies": {
 		"@spellkave/bindings": "3.0.0",
-		"@spellkave/world-events": "workspace:*",
+		"@spellkave/world-model": "workspace:*",
 		"h3-js": "^4.5.0",
 		"smol-toml": "^1.9.1",
 		"spacetimedb": "2.16.3"

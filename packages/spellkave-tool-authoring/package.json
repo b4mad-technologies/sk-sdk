@@ -42,7 +42,7 @@
 		"@spellkave/world-map": "workspace:*",
 		"h3-js": "^4.5.0",
 		"typebox": "1.1.38",
-		"@spellkave/world-events": "workspace:*"
+		"@spellkave/world-model": "workspace:*"
 	},
 	"devDependencies": {
 		"@spellkave/sdk": "workspace:*",

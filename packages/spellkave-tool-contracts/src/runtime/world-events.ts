@@ -24,4 +24,4 @@ export {
 	type WorldEventFanout,
 	type WorldEventSource,
 	type XpGainedEvent,
-} from "@spellkave/world-events";
+} from "@spellkave/world-model";

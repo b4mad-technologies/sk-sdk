@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, it } from "vitest";
 
-import { SHARED_FAILURE_KINDS } from "@spellkave/world-events";
+import { SHARED_FAILURE_KINDS } from "@spellkave/world-model";
 
 it("pins the shared failure kinds missing from the server refusal catalogue", () => {
 	const cataloguePath = createRequire(import.meta.url).resolve("@spellkave/bindings/refusal-codes.json");

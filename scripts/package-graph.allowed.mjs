@@ -15,7 +15,7 @@
 export const production = [
   "@spellkave/play-tools -> @spellkave/sdk",
   "@spellkave/play-tools -> @spellkave/tool-contracts",
-  "@spellkave/play-tools -> @spellkave/world-events",
+  "@spellkave/play-tools -> @spellkave/world-model",
   "@spellkave/play-tools -> @spellkave/world-map",
 
   "@spellkave/cli -> @spellkave/cli-plugin",
@@ -24,7 +24,7 @@ export const production = [
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
   "@spellkave/cli -> @spellkave/world-author", // Offline content and instance projections; live operations are session ports.
-  "@spellkave/cli -> @spellkave/world-events",
+  "@spellkave/cli -> @spellkave/world-model",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/sdk",
@@ -32,31 +32,31 @@ export const production = [
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-map",
   "@spellkave/sdk -> @spellkave/bindings",
-  "@spellkave/sdk -> @spellkave/world-events",
+  "@spellkave/sdk -> @spellkave/world-model",
   "@spellkave/session -> @spellkave/agent-observability",
   "@spellkave/session -> @spellkave/play-tools",
   "@spellkave/session -> @spellkave/sdk",
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
-  "@spellkave/session -> @spellkave/world-events",
+  "@spellkave/session -> @spellkave/world-model",
   "@spellkave/session -> @spellkave/world-map",
   "@spellkave/live-test-kit -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/agent-observability",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
-  "@spellkave/tool-authoring -> @spellkave/world-events",
+  "@spellkave/tool-authoring -> @spellkave/world-model",
   "@spellkave/tool-authoring -> @spellkave/world-map",
-  "@spellkave/tool-contracts -> @spellkave/world-events",
-  "@spellkave/world-author -> @spellkave/world-events",
-  "@spellkave/world-map -> @spellkave/world-events", // Pure geometry lives in the dependency-free leaf.
+  "@spellkave/tool-contracts -> @spellkave/world-model",
+  "@spellkave/world-author -> @spellkave/world-model",
+  "@spellkave/world-map -> @spellkave/world-model", // Pure geometry lives in the dependency-free leaf.
 ];
 
 export const test = [
   "@spellkave/play-tools -> @spellkave/sdk",
   "@spellkave/play-tools -> @spellkave/live-test-kit",
   "@spellkave/play-tools -> @spellkave/tool-contracts",
-  "@spellkave/play-tools -> @spellkave/world-events",
+  "@spellkave/play-tools -> @spellkave/world-model",
 
   "@spellkave/cli -> @spellkave/scenario-kit",
   "@spellkave/cli -> @spellkave/cli-plugin",
@@ -66,7 +66,7 @@ export const test = [
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
   "@spellkave/cli -> @spellkave/world-author",
-  "@spellkave/cli -> @spellkave/world-events",
+  "@spellkave/cli -> @spellkave/world-model",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/scenario-kit",
@@ -78,7 +78,7 @@ export const test = [
   "@spellkave/player-mcp -> @spellkave/world-author",
   "@spellkave/player-mcp -> @spellkave/world-map",
   "@spellkave/sdk -> @spellkave/bindings",
-  "@spellkave/sdk -> @spellkave/world-events",
+  "@spellkave/sdk -> @spellkave/world-model",
   "@spellkave/session -> @spellkave/agent-observability",
   "@spellkave/session -> @spellkave/play-tools",
   "@spellkave/session -> @spellkave/sdk",
@@ -91,11 +91,11 @@ export const test = [
   "@spellkave/tool-authoring -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
-  "@spellkave/tool-contracts -> @spellkave/world-events",
+  "@spellkave/tool-contracts -> @spellkave/world-model",
   "@spellkave/world-author -> @spellkave/sdk",
   "@spellkave/world-author -> @spellkave/live-test-kit",
   "@spellkave/world-author -> @spellkave/tool-contracts",
-  "@spellkave/world-author -> @spellkave/world-events",
+  "@spellkave/world-author -> @spellkave/world-model",
   "@spellkave/world-map -> @spellkave/scenario-kit",
 ];
 

@@ -20,8 +20,8 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
 | [`@spellkave/world-author`](../../packages/spellkave-world-author/package.json) | — |
-| [`@spellkave/world-events`](../../packages/spellkave-world-events/package.json) | — |
 | [`@spellkave/world-map`](../../packages/spellkave-world-map/package.json) | — |
+| [`@spellkave/world-model`](../../packages/spellkave-world-model/package.json) | — |
 
 ## Resolved versions
 

@@ -1,5 +1,5 @@
 import type { SpellkaveSession } from "@spellkave/sdk";
-import type { WorldEventFanout } from "@spellkave/world-events";
+import type { WorldEventFanout } from "@spellkave/world-model";
 
 /**
  * Shim over `SpellkaveSession.worldEvents` (`ledger/designs/session-owns-the-world-event-cursor.md`,

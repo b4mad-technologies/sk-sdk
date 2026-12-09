@@ -68,6 +68,8 @@ delta.
 - `@spellkave/scenario-kit` owns Gherkin suite setup, narration, CLI/endpoint
   runners and documentation generation. Its `behaviour-docs` binary keeps
   its command name.
+- `@spellkave/world-model` is the dependency-free shared leaf for world
+  events, act results, geometry, instance-read ports and shared metadata/types.
 
 The contracts package owns the role rosters. Both canonical execution
 surfaces order their definitions from those rosters.
@@ -80,21 +82,21 @@ The arrows show the allowed workspace edges for the tool and host surfaces.
 The browser and Node exports of a package have different reachability.
 
 ```text
-@spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-events
-@spellkave/sdk                           -> @spellkave/world-events
-@spellkave/world-author                  -> @spellkave/world-events
-@spellkave/world-map                     -> @spellkave/world-events
+@spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-model
+@spellkave/sdk                           -> @spellkave/world-model
+@spellkave/world-author                  -> @spellkave/world-model
+@spellkave/world-map                     -> @spellkave/world-model
 @spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-author, @spellkave/world-map/svg
 @spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-author, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-map/svg, @spellkave/world-events
-@spellkave/session                       -> @spellkave/play-tools, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-events, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-map/svg, @spellkave/world-model
+@spellkave/session                       -> @spellkave/play-tools, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
 @spellkave/player-mcp/identity           -> @spellkave/sdk
 @spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-map
 ```
 
-`world-events` remains a shared leaf. `@spellkave/sdk` remains independent of
+`world-model` remains a shared leaf. `@spellkave/sdk` remains independent of
 tool packages and owns the bindings dependency. Contracts and runtime stay
 free of SDK, world-author, SpacetimeDB, Node, Pi, MCP, and host adapter imports.
 The authoring browser surfaces exclude their Node adapters, including

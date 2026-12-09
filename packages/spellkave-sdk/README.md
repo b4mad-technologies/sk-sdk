@@ -10,7 +10,7 @@ npm install @spellkave/sdk
 
 [Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/sdk/typescript-sdk.md) · [API reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/sdk.md)
 
-Pure geometry now lives in `@spellkave/world-events`: import `createPlaceFrames`,
+Pure geometry now lives in `@spellkave/world-model`: import `createPlaceFrames`,
 `exitDirection`, and `resolveEffectiveSpatialEnvironmentStates` there. The former
 SDK subpaths `place-frame` and `environment-state` are removed.
 The H3 adapter remains at `@spellkave/sdk/place-frame-geo`.

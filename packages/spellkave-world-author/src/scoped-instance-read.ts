@@ -6,7 +6,7 @@ import type {
 	OwnerGetAnswer,
 	ScopedInstanceRead,
 	ScopedReadSource,
-} from "@spellkave/world-events/instance-read";
+} from "@spellkave/world-model/instance-read";
 import {
 	describeManifestSchema,
 	inspectManifest,

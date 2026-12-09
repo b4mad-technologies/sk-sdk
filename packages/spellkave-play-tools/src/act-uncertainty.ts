@@ -1,5 +1,5 @@
 /** Missing completion evidence is neither a refusal nor proof of no effect. */
-export { UNCONFIRMED_OUTCOME_MESSAGE } from "@spellkave/world-events";
+export { UNCONFIRMED_OUTCOME_MESSAGE } from "@spellkave/world-model";
 
 export function isUnobservedActStatus(status: string): boolean {
 	return (

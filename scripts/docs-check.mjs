@@ -44,7 +44,7 @@ expected.set("docs/reference/packages.md", packagesPage(root, new Set([...pages,
 const retired = new Set([
   "docs/bindings.md",
   "docs/packages.md",
-  "packages/spellkave-world-events/docs/contract-fields.md",
+  "packages/spellkave-world-model/docs/contract-fields.md",
   "packages/spellkave-session/docs/player/tool-reference.md",
 ]);
 const problems = [...checkAdjacentDocBlocks(root), ...checkExportCoverage(root, update)];

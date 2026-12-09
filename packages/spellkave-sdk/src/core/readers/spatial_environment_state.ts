@@ -7,9 +7,9 @@
 // `raw_spatial_environment_state` is private (ADR-0120, #915 sweep PR-4); read
 // the per-caller `spatial_environment_state` view.
 
-import { resolveEffectiveSpatialEnvironmentStates } from "@spellkave/world-events";
+import { resolveEffectiveSpatialEnvironmentStates } from "@spellkave/world-model";
 
-export { resolveEffectiveSpatialEnvironmentStates } from "@spellkave/world-events";
+export { resolveEffectiveSpatialEnvironmentStates } from "@spellkave/world-model";
 
 import type { SpatialEnvironmentStateRow } from "../../binding_rows";
 import {

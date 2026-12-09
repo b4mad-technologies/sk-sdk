@@ -1,4 +1,4 @@
-import type { DocsMetadata } from "@spellkave/world-events/docs-metadata";
+import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
 
 /** Supplied by an already-authorized host context read, never by docs arguments. */
 export interface DocsVersionEvidence {

@@ -47,13 +47,13 @@ and explain the source; the viewer labels each page with its origin.
 ## JSON Schema contracts
 
 `@spellkave/tool-contracts/schemas/<tool-name>.json` exposes the live tool
-parameter schemas. `@spellkave/world-events/schemas/world-event.json` and
-`@spellkave/world-events/schemas/act-player-result.json` describe the two
+parameter schemas. `@spellkave/world-model/schemas/world-event.json` and
+`@spellkave/world-model/schemas/act-player-result.json` describe the two
 player-facing unions.
 
 Run `pnpm contracts:generate` to update the schemas and field reference.
 The generator reads the TypeScript declarations at build tooling time so
-`@spellkave/world-events` keeps zero runtime dependencies. The workspace
+`@spellkave/world-model` keeps zero runtime dependencies. The workspace
 tests check the artifacts for drift.
 [Contract field sources](docs/reference/contract-fields.md)
 
@@ -73,7 +73,7 @@ also ships its Markdown authoring docs, readable through the
 
 | Published surface | Packages |
 | --- | --- |
-| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-events`, `@spellkave/world-map` |
+| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-model`, `@spellkave/world-map` |
 | CLI plugins | `@spellkave/cli-plugin` |
 | Test tooling | `@spellkave/scenario-kit`, `@spellkave/live-test-kit` |
 

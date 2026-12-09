@@ -8,7 +8,7 @@ import { actResultSources, type FieldSources, toolParameterSources, toolResultRo
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const toolDirectory = "packages/spellkave-tool-contracts/schemas";
-const eventDirectory = "packages/spellkave-world-events/schemas";
+const eventDirectory = "packages/spellkave-world-model/schemas";
 export const contractFieldsPage = "docs/reference/contract-fields.md";
 const dialect = "https://json-schema.org/draft/2020-12/schema";
 
@@ -165,7 +165,7 @@ export function generatedFiles() {
 		["act-result.ts", "ActPlayerResult", "act-player-result.json", actResultSources],
 	] as const) {
 		sections.push(`## ${title}`);
-		const variants = readType(`packages/spellkave-world-events/src/${source}`, title).anyOf;
+		const variants = readType(`packages/spellkave-world-model/src/${source}`, title).anyOf;
 		if (!variants) throw new Error(`Expected a union type named ${title}`);
 		const sourceMap: Record<string, FieldSources> = sources;
 		const pending = new Set(Object.keys(sourceMap));

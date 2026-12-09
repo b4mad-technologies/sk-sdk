@@ -25,7 +25,7 @@
 	"dependencies": {
 		"@spellkave/sdk": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
-		"@spellkave/world-events": "workspace:*",
+		"@spellkave/world-model": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
 		"typebox": "1.1.38"
 	},

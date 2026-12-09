@@ -49,7 +49,7 @@
 		"smol-toml": "^1.9.1",
 		"@spellkave/validate-wasm": "3.0.0",
 		"@spellkave/authoring-wasm": "3.0.0",
-		"@spellkave/world-events": "workspace:*"
+		"@spellkave/world-model": "workspace:*"
 	},
 	"devDependencies": {
 		"@spellkave/sdk": "workspace:*",

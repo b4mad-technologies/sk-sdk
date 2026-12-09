@@ -79,7 +79,7 @@ export type AgentRunEventType =
 	// sk-jay0.6.31.7: one per visible `world_event` TABLE header row, emitted
 	// by the adventure NPC host over the existing world-actor OTLP path.
 	// Distinct from `world_event` above (player-facing delivery vocabulary in
-	// `@spellkave/world-events`). Payload is the scalar allowlist only.
+	// `@spellkave/world-model`). Payload is the scalar allowlist only.
 	| "world_table_event"
 	// A self-driven actor cycle failed after its trigger had already been
 	// accepted. This is distinct from the initiating transport/tool result.

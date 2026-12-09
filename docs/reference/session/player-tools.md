@@ -161,7 +161,7 @@ const ARRIVAL_NO_DESCRIPTION_GAP = "This place has no description of its own, an
 
 ### `AdvancementAvailableEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed availability of an advancement action with its authored display name.
 
@@ -265,7 +265,7 @@ const DM_EXTENSION_TOOL_NAMES: readonly string[];
 
 ### `DealtConditionEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed application or removal of a condition on a named target, retaining the source
 entity when known.
@@ -285,7 +285,7 @@ interface DealtConditionEvent {
 
 ### `DealtHitEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed damage attributed to an attacker against a named target.
 
@@ -674,7 +674,7 @@ class QueryProtocolError extends Error {
 
 ### `ReactionWindowEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed opening or closing of a reaction/intervention window, identifying the pending
 resolution and originating action/actor.
@@ -738,7 +738,7 @@ interface SeatOrientation {
 
 ### `SelfConditionChangedEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed application or removal of a condition on this body, with an optional source entity.
 
@@ -756,7 +756,7 @@ interface SelfConditionChangedEvent {
 
 ### `SelfHitEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed damage to this body’s resource, with optional resulting value and perceived
 attacker name.
@@ -785,7 +785,7 @@ interface SelfHitEvent {
 
 ### `SelfResourceSpentEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 This actor's own pool went down and the actor caused it (or nobody is named
 as the cause). A change another entity caused on this actor's pool is not a
@@ -848,7 +848,7 @@ interface SessionEndedOutcome {
 
 ### `SessionLifecycleEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Browser-safe vocabulary for host-observed world consequences (ADR-0093
 D-2). This closed union is a delivery protocol over already-authorized host
@@ -907,7 +907,7 @@ interface SpawnedCreatureRef {
 
 ### `SpeechHeardEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Perceived textual trace with inscription and observation times, speaker identity/name when
 available and optional addressee and response metadata.
@@ -1239,7 +1239,7 @@ interface ToolResult<R> {
 
 ### `TurnTransitionEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed session turn change from an optional previous actor to the current actor, stamped
 with the observation tick.
@@ -1292,7 +1292,7 @@ interface WorldDeltas {
 
 ### `WorldEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Closed portable union of already-admitted world observations. Producers own perception and
 row admission; the vocabulary itself grants no access to world state.
@@ -1305,7 +1305,7 @@ type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | D
 
 ### `WorldEventBuilder`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Single-consumer cursor over derived world events. `takeWhere` and
 `diffAndAdvance` compete for the same sequence: an event flows through
@@ -1399,7 +1399,7 @@ interface WorldEventFeedDeps {
 
 ### `XpGainedEvent`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 Observed experience gain with an optional resulting pool value.
 
@@ -2107,7 +2107,7 @@ player actually typed.
 
 Placeholder interpolation: the CLOSED, frozen token vocabulary
 (`{target_name}` / `{actor_name}` / `{place_name}`) lives in the dependency-free
-`@spellkave/world-events/observation-tokens` leaf and is checked against the
+`@spellkave/world-model/observation-tokens` leaf and is checked against the
 Rust validator by a parity test in world-author. Each token
 resolves against data already reachable through an existing authorized
 read, the same discipline every other function in this module follows:
@@ -3446,7 +3446,7 @@ function refusalResult(error: unknown): {
 
 ### `renderWorldEventLine`
 
-[Source](../../../packages/spellkave-world-events/src/world-events.ts)
+[Source](../../../packages/spellkave-world-model/src/world-events.ts)
 
 One terse 🌍-voiced line per event, shared by browser and Node hosts.
 The exhaustive switch keeps the world's narration distinct from agent

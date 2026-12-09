@@ -17,10 +17,10 @@ import { STRICT_REDUCERS } from "./core/world-contract/strict-reducers.ts";
 // (source-of-truth produced by `just generate`); session hosts consume the
 // barrel export rather than reaching into the file layout.
 import { DbConnection, type SubscriptionHandle } from "@spellkave/bindings";
-// `@spellkave/world-events` is zero-dep and browser-gated (see the package's
+// `@spellkave/world-model` is zero-dep and browser-gated (see the package's
 // own header) — this is the one new edge B1/B2 add to the SDK's package
 // graph, per `ledger/designs/session-owns-the-world-event-cursor.md`.
-import { createWorldEventFanout, type WorldEventFanout } from "@spellkave/world-events";
+import { createWorldEventFanout, type WorldEventFanout } from "@spellkave/world-model";
 
 import type {
 	ActorSpatialLocationRow,

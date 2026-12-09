@@ -24,7 +24,7 @@ Components describe a direction, not a distance in metres. Returns `null`
 for absent ("0" or ""), invalid or non-resolution-10 datums, non-finite
 points, and coincident points (component magnitude at most 1e-14).
 Import from `@spellkave/sdk/place-frame-geo` to opt into H3; the
-`@spellkave/world-events` callback API itself has no H3 dependency.
+`@spellkave/world-model` callback API itself has no H3 dependency.
 
 ```ts
 const geographicDisplacement: GeographicDisplacement;
