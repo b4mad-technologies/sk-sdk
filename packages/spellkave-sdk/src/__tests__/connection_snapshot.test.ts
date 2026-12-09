@@ -441,7 +441,7 @@ describe("buildSubscribeSet", () => {
 		//
 		// It is NOT a wire change for any deployed connection. Every production
 		// caller that omits `readerManifests` already loaded scene.ts before B2:
-		// the daemon, Pi, Play and `sk` all reach it through the PLAYER tools,
+		// the daemon, Play and `sk` all reach it through the PLAYER tools,
 		// and `gateway-identity/world-router.ts` imports the `@spellkave/sdk/
 		// readers` barrel directly. The paths that genuinely widen are local
 		// setup/seed connections (`connectSetupSession`) and this test. The

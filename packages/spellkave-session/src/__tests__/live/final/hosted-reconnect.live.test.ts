@@ -23,7 +23,7 @@ import {
 	timeStep,
 } from "@spellkave/test-lab";
 import { afterAll, describe, expect, it } from "vitest";
-import { type LiveSession, openSession } from "../../session";
+import { type LiveSession, openSession } from "../../../session";
 import { applySceneExtras, closeExtrasOwner, liveWorldRef, localNode } from "../support";
 
 /** The hosted session's own connection as a sync target. */

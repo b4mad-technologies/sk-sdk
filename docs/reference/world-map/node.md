@@ -176,7 +176,7 @@ interface WriteJpegResult {
 [Source](../../../packages/spellkave-world-map/src/node/tool-result-image.ts)
 
 If `details.svg` is present, rasterize to PNG and append an ImageContent
-block so Pi's TUI (and any host that renders tool-result images) shows the
+block so hosts that render tool-result images show the
 map inline — same product as `sk map-render` without --out.
 
 Large `svg` is stripped from details after rasterize to keep LLM context small;

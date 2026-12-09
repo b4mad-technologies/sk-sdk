@@ -35,7 +35,7 @@ describe("local credential deadlines", () => {
 		expect(resolve).toHaveBeenCalledTimes(4);
 	});
 
-	it("makes Pi expiry explicit and re-resolves only through awaited ensureActive", async () => {
+	it("makes controller expiry explicit and re-resolves only through awaited ensureActive", async () => {
 		let now = 1000;
 		const resolveHostLogin = vi.fn(() => `credential-${now}`);
 		const openConnection = vi.fn<ConnectionControllerDeps["openConnection"]>(async (_input, callbacks) => ({

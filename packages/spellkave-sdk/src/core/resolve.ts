@@ -3,14 +3,13 @@
 // Mirrors the Rust contract in `client/src/resolve.rs` exactly:
 //
 //   Profile selection precedence:
-//     1. explicit override (CLI --profile, or `/spellkave <name>` argument)
+//     1. explicit override (CLI --profile or host profile selection)
 //     2. last-used profile from state
 //     3. default_profile in app config
 //     4. None
 //
 //   Connection field precedence (per field):
-//     1. explicit override (--url / --db; pi has no equivalent yet, but the
-//        slot exists for parity with the Rust contract)
+//     1. explicit override (--url / --db)
 //     2. selected profile's connection.{url, db}
 //     3. built-in default
 //
@@ -52,8 +51,7 @@ export interface CliOverrides {
 	url?: string;
 	db?: string;
 	/**
-	 * Explicit profile override. For pi this comes from the optional argument
-	 * to `/spellkave <profile-name>`; for the Rust CLI it is `--profile`.
+	 * Explicit profile override; the CLI supplies `--profile`.
 	 */
 	profile?: string;
 }

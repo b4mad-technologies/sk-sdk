@@ -1,28 +1,14 @@
-// The `sk` host's scratch-bundle persistence — this CLI's implementation of
-// `@spellkave/tool-authoring`'s `AuthorWorkspace` port (#1983).
-//
-// Sibling to `.pi/extensions/spellkave/src/extension/workspace.ts`. Two
-// deliberate differences from the Pi one, both flowing from the different
-// host:
-//
-//  1. NOT cwd-repointable. Pi binds one `AuthorToolContext` for a whole
-//     session whose cwd moves per tool call; a `sk` process is one
-//     invocation against one directory, fixed at construction.
-//  2. A NARROWER write guard. Pi's `assertScratchTomlShape` additionally
-//     pins `bundle_id = "pi_author_scratch"` + `depends_on = ["core"]`,
-//     because a Pi session authors into ONE anonymous scratch bundle. `sk`
-//     is pointed at a real bundle by the caller (`--bundle`, `--target
-//     world-fixtures/<mod>`), so pinning an id here would make the CLI
-//     unable to do its actual job. What survives is the one invariant the
-//     wasm validator genuinely does not hold — never poison the `core`
-//     profile — which is host policy in EVERY host, Pi included.
+// The CLI implementation of the AuthorWorkspace persistence port.
+// Each invocation uses one directory fixed at construction. The caller selects
+// a real bundle, so the write guard accepts any bundle id and dependency set
+// while rejecting the core profile to avoid poisoning it.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import type { AuthorWorkspace } from "@spellkave/tool-authoring";
 
-/** Default scratch location under the caller's cwd, distinct from Pi's `.local/pi-author-scratch`. */
+/** Default scratch location under the caller's cwd. */
 export const SK_SCRATCH_DIR = join(".local", "sk-author-scratch");
 
 /**

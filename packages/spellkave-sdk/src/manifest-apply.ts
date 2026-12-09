@@ -1,5 +1,5 @@
 // Production manifest-apply primitive (sk-0m4.45, ADR-0103 D-2).
-// CLI / sk / Pi / elevated seats / test-lab all resolve on the same two
+// CLI / elevated seats / test-lab all resolve on the same two
 // subscribed signals: a new `manifest_apply_digest` seal (ok) or a new
 // `manifest_apply_outcome` verdict row (repeat seal or real MF-APPLY failure).
 //

@@ -2,11 +2,7 @@
 import { manipulationArgsFromJson } from "@spellkave/sdk";
 import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/sdk/testing";
 import { describe, expect, it, vi } from "vitest";
-import {
-	createManipulateTool,
-	createPlayerFacingToolMap,
-	type SpellkaveToolContext,
-} from "../tools";
+import { createPlayerFacingToolMap, type SpellkaveToolContext, bindPlayerTool } from "../tools";
 
 function fixture({ empty = false, factored = true }: { empty?: boolean; factored?: boolean } = {}) {
 	const db = admittedFixture({
@@ -75,7 +71,7 @@ function fixture({ empty = false, factored = true }: { empty?: boolean; factored
 	} as unknown as SpellkaveToolContext);
 	return {
 		map,
-		directManipulate: createManipulateTool({
+		directManipulate: bindPlayerTool("spellkave_manipulate", {
 			db,
 			act: { actorId: "1", actorClient: { manipulate } },
 		} as unknown as SpellkaveToolContext),

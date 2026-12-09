@@ -8,7 +8,7 @@
  */
 import { probe, type Scene, scene } from "@spellkave/test-lab";
 import { afterAll, describe, expect, it } from "vitest";
-import { startDaemon } from "../node/daemon";
+import { startDaemon } from "../../node/daemon";
 import { closeExtrasOwner, liveWorldRef, localNode } from "./support";
 
 describe.skipIf(!localNode)("startDaemon push feed (live node)", () => {

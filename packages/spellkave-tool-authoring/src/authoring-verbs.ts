@@ -275,7 +275,7 @@ function slugify(id: string): string {
 function currentDb(context: AuthorToolContext): AuthorSnapshotDb | undefined {
 	if (context.db === undefined) return undefined;
 	try {
-		// A host's `db` thunk (e.g. the Pi extension's) may throw "not connected"
+		// A host's `db` thunk (e.g. an in-process host's) may throw "not connected"
 		// rather than being absent — `spellkave_lookup` is in the ALWAYS-offline-
 		// active subset (AUTHOR_OFFLINE_TOOL_NAMES), so a disconnected host must
 		// fall back to workspace-only, never surface a connection error here.
@@ -425,7 +425,7 @@ function requireManifest(context: AuthorToolContext): Record<string, unknown> {
  * Idempotently ensure `bundleId` has a `[[bundles]]` header row — FIX②b
  * (#1968): every write verb self-scaffolds so authoring can start from a
  * genuinely EMPTY workspace. Mirrors what a host's scratch-shape guard expects
- * (e.g. the Pi extension's `assertScratchTomlShape`): a `depends_on` including
+ * (e.g. a guard for a scratch bundle): a `depends_on` including
  * `"core"`; the schema directive itself is supplied by the render path, not
  * this function. Returns rows ADDED (0 when the header already exists).
  */
@@ -658,8 +658,8 @@ export interface VerbResult {
 	diagnostics?: MappedDiagnostic[];
 	/**
 	 * #1968 verb-UX round 3: present only when the HOST's `AuthorWorkspace.writeToml`
-	 * rejected an otherwise-VALID render via its own scratch-shape guard (e.g. the Pi
-	 * extension's `assertScratchTomlShape` — "never poison the core profile", see
+	 * rejected an otherwise-VALID render via its own scratch-shape guard (e.g.
+	 * "never poison the core profile", see
 	 * `AuthorWorkspace.writeToml`'s own doc comment). Mirrors the retired
 	 * `spellkave_write_manifest_toml`/`patch_manifest` tools' identical `{ ok: false,
 	 * guard }` shape (#1968 item 7 retired them as agent tools, but never ported this
@@ -1351,7 +1351,7 @@ function commitOrReport(
 	}
 	// #1968 verb-UX round 3: a VALID render may still be REJECTED by the host's own
 	// scratch-shape guard (`AuthorWorkspace.writeToml`'s doc comment — "never poison
-	// the core profile", e.g. the Pi extension's `assertScratchTomlShape`). Catch it
+	// the core profile"). Catch it
 	// here rather than letting it escape as an uncaught throw — mirrors the retired
 	// `spellkave_write_manifest_toml`/`patch_manifest` tools' identical graceful
 	// `{ ok: false, guard }` rejection shape (never ported into `commitOrReport` when
@@ -2470,7 +2470,7 @@ export const mapGraphToolDef = defineTool<
 			}
 		}
 
-		// Attach PNG ImageContent so Pi TUI and sk share one tool result shape.
+		// Attach PNG ImageContent for hosts that render tool-result images.
 		return await map.attachSpatialGraphImage({
 			content: [{ type: "text" as const, text }],
 			details: {

@@ -20,11 +20,11 @@ import { emitShapeMismatchTelemetry } from "../shape-telemetry";
 // (what used to be "write the rendered TOML to `.local/**` and require a
 // separate `just seed <file>`") is replaced by this module's
 // `applyLiveDelta`, which rides the SAME `createLiveAuthorTarget`
-// (`@spellkave/session/authoring`, #1968 "connection-level target" decision) the Pi
-// extension's own `spellkave_apply_manifest_delta` tool uses live —
+// (`@spellkave/session/authoring`, #1968 "connection-level target" decision) that in-process
+// hosts use for live `spellkave_apply_manifest_delta` calls —
 // `applyBatch` dispatches through `r_apply_manifest_delta`. After enqueue it
 // waits via `@spellkave/sdk`'s `waitForManifestApplyVerdict` (sk-0m4.45) —
-// the same waiter CLI / sk / Pi / test-lab use — until a new digest seals
+// the same waiter CLI / test-lab use — until a new digest seals
 // or a `manifest_apply_outcome` failure row appears. Digest + outcome are
 // not in CONNECTION_BASELINE; this session additively subscribes them.
 //

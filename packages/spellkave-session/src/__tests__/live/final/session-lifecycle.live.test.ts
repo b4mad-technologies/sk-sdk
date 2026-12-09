@@ -31,7 +31,7 @@ import {
 	SPELLKAVE_SESSION_OPEN_TOOL,
 } from "@spellkave/tool-contracts/schemas";
 import { afterAll, describe, expect, it } from "vitest";
-import { createSpellkaveTools, type SpellkaveCompanionTool } from "../../player-tools/tools";
+import { createSpellkaveTools, type SpellkaveCompanionTool } from "../../../player-tools/tools";
 import {
 	applySceneExtras,
 	closeExtrasOwner,

@@ -4,7 +4,7 @@
 // the canonical AUTHOR registry works through host-provided ports
 // (`AuthorWorkspace`, `AuthorTarget`) — not one of them takes a filesystem
 // path, because the host, not the tool, decides where content lives. That
-// invariant is what lets the same registry serve an in-process Pi session and
+// invariant is what lets the same registry serve a local authoring host and
 // a live-connected agent. The commands here take paths and resolve a bundle's
 // `[[include]]` fragments plus its `depends_on` closure off disk, so they
 // belong to this CLI rather than to a surface an end user is handed on a live
