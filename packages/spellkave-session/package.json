@@ -30,6 +30,10 @@
 		"./player": {
 			"types": "./src/player/index.ts",
 			"default": "./src/player/index.ts"
+		},
+		"./public-docs": {
+			"types": "./src/public-docs.ts",
+			"default": "./src/public-docs.ts"
 		}
 	},
 	"files": [

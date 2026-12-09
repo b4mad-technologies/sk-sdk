@@ -45,7 +45,6 @@
 		"@spellkave/sdk": "workspace:*",
 		"@spellkave/session": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
-		"@spellkave/tool-authoring": "workspace:*",
 		"tsx": "^4.19.2",
 		"typebox": "1.1.38",
 		"@spellkave/world-map": "workspace:*"
@@ -64,7 +63,8 @@
 		"smol-toml": "^1.9.1",
 		"@spellkave/world-author": "workspace:*",
 		"@spellkave/authoring-wasm": "3.0.0",
-		"@spellkave/validate-wasm": "3.0.0"
+		"@spellkave/validate-wasm": "3.0.0",
+		"@spellkave/tool-authoring": "workspace:*"
 	},
 	"license": "PolyForm-Shield-1.0.0"
 }

@@ -6,11 +6,8 @@
 // verbs answer exactly like their registry tools. A fake publisher
 // connection stands in for the world; no node.
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
-import {
-	createOwnerInstanceRead,
-	type OwnerInstanceRead,
-	type OwnerSnapshot,
-} from "@spellkave/world-author";
+import { createOwnerInstanceRead, type OwnerSnapshot } from "@spellkave/world-author";
+import { type OwnerInstanceRead } from "@spellkave/world-events/instance-read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ConnectLive, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli";
 import { collect, snapshotText } from "./helpers";

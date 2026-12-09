@@ -44,7 +44,8 @@
 		"@toon-format/toon": "4.1.1",
 		"smol-toml": "^1.9.1",
 		"tsx": "^4.19.2",
-		"typebox": "1.1.38"
+		"typebox": "1.1.38",
+		"@spellkave/world-events": "workspace:*"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-agent-core": "1.5.2"

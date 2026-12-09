@@ -1,7 +1,11 @@
 import { build } from "esbuild";
 
 const result = await build({
-	entryPoints: ["src/index.ts"],
+	stdin: {
+		contents: ["index", "instance-read", "docs-metadata", "observation-tokens"]
+			.map((name) => `export * from "./src/${name}.ts";`).join("\n"),
+		resolveDir: process.cwd(),
+	},
 	bundle: true,
 	format: "esm",
 	metafile: true,

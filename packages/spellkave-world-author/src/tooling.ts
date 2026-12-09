@@ -1,7 +1,6 @@
 /** Node/default author-tool surface. Browser builds select `tooling.browser`. */
 
 // Export owning modules directly: importing the index here creates a conditional-export cycle.
-export type { InstanceRead } from "@spellkave/tool-contracts";
 export { extra_rows_by_natural_key_json, shape_params_json } from "@spellkave/authoring-wasm";
 export * from "./applyset";
 export { manifestRowIdentities } from "./applyset";

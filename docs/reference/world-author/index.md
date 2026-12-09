@@ -8,7 +8,6 @@
 
 Entry point: `packages/spellkave-world-author/src/index.ts`
 
-- [`AUTHORED_ENTITIES_ONLY`](#export-authored_entities_only)
 - [`ActionDefinitionRow`](#export-actiondefinitionrow)
 - [`ActorBehavior`](#export-actorbehavior)
 - [`ActorCapabilityGrant`](#export-actorcapabilitygrant)
@@ -65,7 +64,6 @@ Entry point: `packages/spellkave-world-author/src/index.ts`
 - [`INSTANCE_ROW_TABLES`](#export-instance_row_tables)
 - [`InboundRowRef`](#export-inboundrowref)
 - [`IncludedManifestMetadata`](#export-includedmanifestmetadata)
-- [`InstanceRead`](#export-instanceread)
 - [`InstanceRowKind`](#export-instancerowkind)
 - [`KeyMap`](#export-keymap)
 - [`KindDiff`](#export-kinddiff)
@@ -94,11 +92,6 @@ Entry point: `packages/spellkave-world-author/src/index.ts`
 - [`OutboundRowRef`](#export-outboundrowref)
 - [`OutcomeBranch`](#export-outcomebranch)
 - [`OutcomeTemplateRow`](#export-outcometemplaterow)
-- [`OwnerDescribeAnswer`](#export-ownerdescribeanswer)
-- [`OwnerDescribeInput`](#export-ownerdescribeinput)
-- [`OwnerGetAnswer`](#export-ownergetanswer)
-- [`OwnerGetInput`](#export-ownergetinput)
-- [`OwnerInstanceRead`](#export-ownerinstanceread)
 - [`OwnerSnapshot`](#export-ownersnapshot)
 - [`OwnerSnapshotHandle`](#export-ownersnapshothandle)
 - [`PRESENT_GROUPS`](#export-present_groups)
@@ -191,7 +184,6 @@ Entry point: `packages/spellkave-world-author/src/index.ts`
 - [`mergeAuthoringDocExample`](#export-mergeauthoringdocexample)
 - [`mergeRowTables`](#export-mergerowtables)
 - [`mergedRoleCapabilityIds`](#export-mergedrolecapabilityids)
-- [`observationPlaceholderTokens`](#export-observationplaceholdertokens)
 - [`outboundRefsExcluding`](#export-outboundrefsexcluding)
 - [`parseMapKey`](#export-parsemapkey)
 - [`parseNpcQuestArtifact`](#export-parsenpcquestartifact)
@@ -242,18 +234,6 @@ Entry point: `packages/spellkave-world-author/src/index.ts`
 - [`zeroObjectStateExpiry`](#export-zeroobjectstateexpiry)
 
 ## Export declarations
-
-<a id="export-authored_entities_only"></a>
-
-### `AUTHORED_ENTITIES_ONLY`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Browser-safe DTOs for `spellkave_get` / `spellkave_describe` (D-11). No runtime.
-
-```ts
-const AUTHORED_ENTITIES_ONLY = "authored_entities_only";
-```
 
 <a id="export-actiondefinitionrow"></a>
 
@@ -1264,19 +1244,6 @@ interface IncludedManifestMetadata {
 }
 ```
 
-<a id="export-instanceread"></a>
-
-### `InstanceRead`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance read port accepting either synchronous owner composition or asynchronous scoped
-composition.
-
-```ts
-type InstanceRead = OwnerInstanceRead | ScopedInstanceRead;
-```
-
 <a id="export-instancerowkind"></a>
 
 ### `InstanceRowKind`
@@ -1732,136 +1699,6 @@ interface OutcomeTemplateRow {
     actionId: string;
     /** Consequence applied when an outcome graph commits this template. */
     consequenceTemplateId?: string;
-}
-```
-
-<a id="export-ownerdescribeanswer"></a>
-
-### `OwnerDescribeAnswer`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Entity description with related slices, container-chain termination and belongings, or an
-explicit lookup/scope failure.
-
-```ts
-type OwnerDescribeAnswer = {
-    ok: true;
-    source?: ScopedReadSource;
-    kind: "entities";
-    bundle?: string;
-    tick: string;
-    labels: readonly string[];
-    row: Record<string, unknown>;
-    slices: Partial<Record<OwnerInstanceRowKind, Record<string, unknown>[]>>;
-    numeric_id: string;
-    place?: string;
-    container_chain: Array<{
-        numeric_id: string;
-        entity_key?: string;
-        place?: string;
-    }>;
-    chain_end: {
-        reason: "place" | "none" | "cycle" | "outside_read_scope";
-        numeric_id?: string;
-    };
-    belonging: Array<{
-        entity_key: string;
-        numeric_id: string;
-        name?: string;
-        definition?: string;
-        belongs_to_key?: string;
-        belongs_to_numeric_id: string;
-        relation: "containment" | "ownership" | "equipment";
-    }>;
-    match_count: number;
-    left_out: number;
-} | {
-    ok: false;
-    source?: ScopedReadSource;
-    code: "not_publisher" | "unknown_key" | "ambiguous_bundle" | "usage" | "reader_unavailable" | "not_found_in_scope";
-    message: string;
-};
-```
-
-<a id="export-ownerdescribeinput"></a>
-
-### `OwnerDescribeInput`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Entity description request addressed by kind and key, with optional bundle and result limit.
-
-```ts
-type OwnerDescribeInput = {
-    kind: string;
-    key: string;
-    bundle?: string;
-    limit?: number;
-};
-```
-
-<a id="export-ownergetanswer"></a>
-
-### `OwnerGetAnswer`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance lookup result or explicit failure, optionally carrying caller-scoped source
-evidence and bounded-match counts.
-
-```ts
-type OwnerGetAnswer = {
-    ok: true;
-    source?: ScopedReadSource;
-    kind: string;
-    bundle?: string;
-    tick: string;
-    labels: readonly string[];
-    row?: Record<string, unknown>;
-    rows?: Record<string, unknown>[];
-    match_count?: number;
-    left_out?: number;
-} | {
-    ok: false;
-    source?: ScopedReadSource;
-    code: "not_publisher" | "unknown_key" | "ambiguous_bundle" | "usage" | "reader_unavailable" | "not_found_in_scope";
-    message: string;
-};
-```
-
-<a id="export-ownergetinput"></a>
-
-### `OwnerGetInput`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance lookup/list request with optional bundle, pattern, field selection and result
-limit.
-
-```ts
-type OwnerGetInput = {
-    kind: string;
-    key?: string;
-    bundle?: string;
-    pattern?: string;
-    fields?: string[];
-    limit?: number;
-};
-```
-
-<a id="export-ownerinstanceread"></a>
-
-### `OwnerInstanceRead`
-
-[Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Synchronous instance lookup and description port.
-
-```ts
-interface OwnerInstanceRead {
-    get(input: OwnerGetInput): OwnerGetAnswer;
-    describe(input: OwnerDescribeInput): OwnerDescribeAnswer;
 }
 ```
 
@@ -2531,7 +2368,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-author/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:f3894ad91be08f57c577ee3242b0d8735d064b48fbfdf3d01609ed856747f58f";
+const authoringCorpusRevision = "sha256:4613868969733fb86aeb576f49fed89f3cd9333df895500c2919a3c4b9a0899d";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -3284,24 +3121,6 @@ function mergeRowTables(...sets: (Record<string, unknown[]> | Record<string, unk
 
 ```ts
 function mergedRoleCapabilityIds(roleId: string, lookup: VocabularyLookup): string[];
-```
-
-<a id="export-observationplaceholdertokens"></a>
-
-### `observationPlaceholderTokens`
-
-[Source](../../../packages/spellkave-world-author/src/reference.ts)
-
-#1968 B-9 (canon-warden Phase-2 condition 3): the FROZEN closed set of
-presentation-layer placeholder tokens an authored `outcome_template.description`
-may reference, single-sourced from `spellkave_validate::OBSERVATION_PLACEHOLDER_TOKENS`
-(Rust). Callers that resolve/interpolate observation prose (the companion
-agent's `observation.ts`) import THIS function rather than hand-mirroring
-the list — see the wasm export's own doc comment for why the set does not
-grow by convention.
-
-```ts
-function observationPlaceholderTokens(): string[];
 ```
 
 <a id="export-outboundrefsexcluding"></a>

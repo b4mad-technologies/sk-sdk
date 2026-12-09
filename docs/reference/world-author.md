@@ -16,5 +16,4 @@
 - [`@spellkave/world-author/browser`](world-author/browser.md)
 - [`@spellkave/world-author/tooling`](world-author/tooling.md)
 - [`@spellkave/world-author/tooling-browser`](world-author/tooling-browser.md)
-- [`@spellkave/world-author/observation-tokens`](world-author/observation-tokens.md)
 - [`@spellkave/world-author/docs/*`](world-author/docs--all.md)
