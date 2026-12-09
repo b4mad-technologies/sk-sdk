@@ -4,6 +4,8 @@
 
 [Reference index](index.md)
 
+Public npm release package: `@spellkave/player-mcp`. Included in the SDK release workflow.
+
 ## Binaries
 
 | Command | Launcher | Purpose |
@@ -11,6 +13,8 @@
 | `spellkave-player-mcp` | [`./bin/spellkave-player-mcp.js`](../../packages/spellkave-player-mcp/bin/spellkave-player-mcp.js) | OAuth-protected HTTP MCP gateway backed by caller sessions. |
 | `spellkave-player-mcp-health` | [`./bin/spellkave-player-mcp-health.js`](../../packages/spellkave-player-mcp/bin/spellkave-player-mcp-health.js) | HTTP readiness probe for the configured gateway listener. |
 | `spellkave-player-mcp-local` | [`./bin/spellkave-player-mcp-local.js`](../../packages/spellkave-player-mcp/bin/spellkave-player-mcp-local.js) | Local stdio MCP transport using a persona profile and session daemon. |
+
+Every binary accepts `--help` without configuration, a listener or a world connection.
 
 ## Served tools
 

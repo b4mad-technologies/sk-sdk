@@ -1,5 +1,14 @@
 # `sk` — the registry-driven Spellkave CLI
 
+The CLI is part of the public npm release set. After its first registry release:
+
+```sh
+npm install @spellkave/cli
+npm exec -- sk --help
+```
+
+For an unreleased revision, use the [packed program install guide](../../docs/maintainers/packed-cli.md).
+
 `sk` is a command-line surface over the shared role contracts and their
 session/authoring implementations. Registry tool commands, flags, and
 schema-derived help come from that registry at runtime.

@@ -1,6 +1,15 @@
-# Consume the CLI before its first release
+# Consume packed CLI and player MCP programs
 
-Local tarballs are a pre-release bridge for sibling checkouts. Nothing is
+The public release set includes `@spellkave/cli` and `@spellkave/player-mcp`.
+After their first registry release, install them with:
+
+```sh
+npm install @spellkave/cli @spellkave/player-mcp
+npm exec -- sk --help
+npm exec -- spellkave-player-mcp --help
+```
+
+Local tarballs let consumers test the same packages before a release. Nothing is
 published by these commands. Run them in an SDK checkout with Node 24 and
 pnpm 11.13.1 after installing its locked dependencies:
 
@@ -48,8 +57,10 @@ Public third-party dependencies still come from npm. After their metadata and
 archives have been cached, `npm install --offline --save /tmp/sk-sdk-tarballs/*.tgz`
 can install without fetching. An empty cache cannot do this. The consumer check
 first warms that cache through isolated registry installs, then installs the
-CLI's workspace dependency closure from tarballs into a second temporary
-project with `--offline`. It runs the installed `sk --help` and validates a
+entire publish set from tarballs into a second temporary
+project with `--offline`. It runs all three player MCP bins with `--help`,
+loads their runtime imports without starting a gateway or connecting to a world,
+and runs the installed `sk --help` and validates a
 minimal manifest through the installed bin, without a world or a server. It
 also invokes sibling JavaScript and unbuilt TypeScript plugins outside
 node_modules, including a TypeScript helper imported without its extension.
@@ -90,13 +101,10 @@ own typecheck separately.
 
 ## Pack and publish boundaries
 
-`scripts/lib/sdk-npm-packages.mjs` defines two explicit sets:
-
-- [sdkNpmPublishPackages](../../scripts/lib/sdk-npm-packages.mjs): the existing twelve public library packages,
-  including `cli-plugin`.
-- [sdkNpmPackPackages](../../scripts/lib/sdk-npm-packages.mjs): those twelve packages plus `cli`.
-
-The CLI keeps "private: true" in its packed manifest. The release workflow's
-publish matrix uses only [sdkNpmPublishTarballs](../../scripts/lib/sdk-npm-packages.mjs), derived from the publish set;
-the bootstrap publisher packs only that set with `--publish-only`. The CLI is
-absent from both publication paths. MCP remains outside the pack set.
+[sdkNpmPublishPackages](../../scripts/lib/sdk-npm-packages.mjs) is the single
+ordered list for packing, isolated install checks, bootstrap setup and the
+release workflow. It contains twelve libraries plus `cli` and `player-mcp`.
+Every packed manifest has public npm publish configuration and versioned
+workspace dependencies. No workspace or file dependency specifiers are shipped.
+The bootstrap script pairs names with tarballs in this same order; the workflow
+publishes the tested pack output as its matrix. Packing itself publishes nothing.

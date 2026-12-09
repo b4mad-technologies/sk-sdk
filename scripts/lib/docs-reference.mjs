@@ -209,7 +209,7 @@ export function exportCoverage(root) {
   const checker = program.getTypeChecker();
   const published = new Set(sdkNpmPublishPackages.map((name) => `@spellkave/${name}`));
   return new Map(manifests
-    .filter(({ name }) => published.has(name))
+    .filter(({ name }) => published.has(name) && !Object.hasOwn(programDetails, name))
     .map(({ name, directory }) => {
       const symbols = new Set();
       for (const { variants } of entries.get(name)) {
@@ -257,6 +257,7 @@ export function referencePages(root) {
         : `the export map in ${manifest.directory}/package.json`), "",
       "[Reference index](index.md)", "",
       ...(details ? [
+        ...(published.has(manifest.name) ? ["Public npm release package: `" + manifest.name + "`. Included in the SDK release workflow.", ""] : []),
         "## Binaries", "",
         "| Command | Launcher | Purpose |", "| --- | --- | --- |",
         ...binaryReference(root, manifest), "",
