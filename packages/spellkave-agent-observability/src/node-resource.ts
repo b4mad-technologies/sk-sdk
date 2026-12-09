@@ -1,5 +1,9 @@
 import { OTLP_LOG_SAFE_RESOURCE_ATTRIBUTE_KEYS } from "./otel.ts";
 
+/**
+ * Parses comma-separated key=value pairs, trims names/values and URI-decodes values. Malformed
+ * escapes preserve the raw value text.
+ */
 export function parseOtelPairs(value: string | undefined): Record<string, string> {
 	const out: Record<string, string> = {};
 	if (value === undefined) return out;

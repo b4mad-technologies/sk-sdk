@@ -3,6 +3,9 @@
 // links to the authoritative world row that caused it without pretending to
 // be an in-process child call.
 
+/**
+ * Correlation and world-cause field names retained by the common causal-context normalizer.
+ */
 export const WORLD_ACTOR_CAUSAL_FIELDS = [
 	"correlation_id",
 	"world_slug",
@@ -16,8 +19,15 @@ export const WORLD_ACTOR_CAUSAL_FIELDS = [
 	"failure_class",
 ] as const;
 
+/**
+ * One allowed field name in the host-supplied causal context.
+ */
 export type WorldActorCausalField = (typeof WORLD_ACTOR_CAUSAL_FIELDS)[number];
 
+/**
+ * Explicit host correlation and world-cause references carried as evidence links; callers
+ * supply non-secret values rather than credentials.
+ */
 export interface WorldActorCausalContext {
 	/** Fresh non-secret identifier for one synchronous host request. */
 	correlation_id?: string;

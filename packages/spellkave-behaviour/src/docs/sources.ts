@@ -61,6 +61,10 @@ export function featuresHash(pkg: string, scope?: string): string {
 	return hash.digest("hex").slice(0, 12);
 }
 
+/**
+ * Feature-file headings, rule/scenario names and code/spec tags used by generated
+ * documentation.
+ */
 export interface FeatureOutline {
 	readonly file: string;
 	readonly title: string;
@@ -71,6 +75,10 @@ export interface FeatureOutline {
 	readonly specTags: readonly string[];
 }
 
+/**
+ * Reads feature headings, tags, rules and scenario names in configured order followed by path
+ * order.
+ */
 export function featureOutlines(
 	pkg: string,
 	order: readonly string[] = [],
@@ -164,6 +172,10 @@ export function specScenarioIds(specFile: string): string[] {
 	return [...read(specFile).matchAll(/^#### Scenario: ([A-Z]+-\d+) /gm)].map((m) => m[1] ?? "");
 }
 
+/**
+ * Unit-test inventory entry with its retention/replacement reason and the scope of the
+ * annotation that supplied it.
+ */
 export interface UnitTest {
 	readonly file: string;
 	readonly name: string;

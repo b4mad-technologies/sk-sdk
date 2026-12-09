@@ -6,6 +6,10 @@ import { expect } from "vitest";
 import { type Run, records } from "./cli.ts";
 import { type NarratedWorld, Then } from "./narrate.ts";
 
+/**
+ * CLI name and getter for the scenario’s last command result used by shared contract
+ * assertions.
+ */
 export interface ContractStepOptions<W extends NarratedWorld> {
 	/** The tool as the sentences name it: "sk", "skgate". */
 	readonly tool: string;
@@ -13,6 +17,10 @@ export interface ContractStepOptions<W extends NarratedWorld> {
 	readonly lastRun: (world: W) => Run;
 }
 
+/**
+ * Registers shared success/exit-status, JSONL and help-channel assertions for a CLI behaviour
+ * suite.
+ */
 export function contractSteps<W extends NarratedWorld>({ tool, lastRun }: ContractStepOptions<W>) {
 	const why = (run: Run) => `${run.stdout}\n${run.stderr}`;
 

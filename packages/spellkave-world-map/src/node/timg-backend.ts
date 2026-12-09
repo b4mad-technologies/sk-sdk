@@ -19,6 +19,10 @@ export function isTimgPixelation(mode: string): mode is TimgPixelation {
 	return mode in PIXEL_FLAG;
 }
 
+/**
+ * Returns the explicit SPELLKAVE_TIMG override directly; otherwise finds timg on PATH and
+ * probes its version, returning null when no usable binary is found.
+ */
 export function findTimgBinary(env: NodeJS.ProcessEnv = process.env): string | null {
 	const override = env.SPELLKAVE_TIMG?.trim();
 	if (override) return override;

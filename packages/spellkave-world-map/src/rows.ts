@@ -33,6 +33,10 @@ function effectiveStateRows(input: readonly Record<string, unknown>[]): Record<s
 	).map((row) => row.raw);
 }
 
+/**
+ * Normalized graph definition with its parent/placement, geographic origins, unit scale,
+ * bearing and display metadata.
+ */
 export interface GraphRow {
 	place_graph_id: string;
 	parent_graph_id: string;
@@ -57,6 +61,10 @@ export interface GraphRow {
 	anchor_side_bearings: { side: string; bearing_deg: number }[];
 }
 
+/**
+ * Normalized place node with optional authored position, geographic cells, elevation and
+ * extent geometry.
+ */
 export interface NodeRow {
 	node_id: string;
 	place_graph_id: string;
@@ -78,6 +86,10 @@ export interface NodeRow {
 	is_ephemeral: boolean;
 }
 
+/**
+ * Normalized topology edge with endpoints, portal anchors, elevation and movement-default
+ * inheritance metadata.
+ */
 export interface EdgeRow {
 	edge_id?: string;
 	edge_key: string;
@@ -100,6 +112,10 @@ export interface EdgeRow {
 	inherit_movement_default: boolean;
 }
 
+/**
+ * Normalized artwork layer with asset reference, image/grid geometry, placement, state and
+ * zoom metadata.
+ */
 export interface MapLayerRow {
 	map_layer_id: string;
 	place_graph_id: string;
@@ -123,11 +139,18 @@ export interface MapLayerRow {
 	bundle_id: string;
 }
 
+/**
+ * Substrate identifier mapped to the coordinate kind used for spatial classification.
+ */
 export interface SubstrateDef {
 	substrate_id: string;
 	coordinate_kind_id: string;
 }
 
+/**
+ * Metadata payload addressed by target kind/reference and namespace, with optional audience
+ * and bundle labels.
+ */
 export interface MetadataAttachmentRow {
 	target_kind: string;
 	target_ref: string;
@@ -145,6 +168,9 @@ export interface EdgeAffordanceRow {
 	bindings_json?: string;
 }
 
+/**
+ * Normalized environment-state value addressed by edge identifier or authored edge key.
+ */
 export interface EdgeStateRow {
 	edge_id?: string;
 	edge_key?: string;
@@ -152,24 +178,37 @@ export interface EdgeStateRow {
 	value: boolean | string | number | Record<string, unknown>;
 }
 
+/**
+ * Niche attachment to a place node with an optional boolean condition value.
+ */
 export interface SpatialNicheAttachmentRow {
 	place_node_id: string;
 	niche_id: string;
 	condition_bool?: boolean;
 }
 
+/**
+ * Display metadata for a niche referenced by visible spatial attachments.
+ */
 export interface NicheDefinitionRow {
 	niche_id: string;
 	display_name: string;
 	description?: string;
 }
 
+/**
+ * Normalized environment-state value addressed by place-node identifier.
+ */
 export interface NodeStateRow {
 	node_id: string;
 	state_id: string;
 	value: boolean | string | number | Record<string, unknown>;
 }
 
+/**
+ * Typed row collections and resolved default extent settings consumed by map placement/export
+ * after boundary normalization.
+ */
 export interface NormalizedRows {
 	place_graphs: GraphRow[];
 	place_nodes: NodeRow[];

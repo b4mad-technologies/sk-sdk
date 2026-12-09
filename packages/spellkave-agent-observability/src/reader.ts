@@ -12,6 +12,10 @@ import {
 	type TerminalData,
 } from "./events.ts";
 
+/**
+ * Parsed run-event envelopes and the count of unparseable or foreign nonblank lines skipped by
+ * the reader.
+ */
 export interface ParsedRunEvents {
 	events: AgentRunEvent[];
 	/** Lines that failed JSON.parse or are not agent-run-events/v1. */
@@ -47,6 +51,10 @@ export function parseRunEvents(jsonl: string): ParsedRunEvents {
 
 // --- Aggregations: the first two the playtest judge actually needs. ---
 
+/**
+ * Per-run tool/error, turn, token and gap-report totals computed from available event payload
+ * fields.
+ */
 export interface RunTotals {
 	run_id: string;
 	tool_calls: number;
@@ -86,6 +94,9 @@ export function aggregateRunTotals(events: readonly AgentRunEvent[]): RunTotals 
 	return totals;
 }
 
+/**
+ * Terminal/reason projection with a separate flag for a started run lacking a run-end event.
+ */
 export interface TerminalClassification {
 	/** The terminal from the `terminal` event (preferred) or `run_end.terminal`. */
 	terminal: string | null;

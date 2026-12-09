@@ -2,19 +2,36 @@
 export interface AuthorSnapshotDb {
 	readonly [table: string]: unknown;
 }
+/**
+ * Host-neutral manifest-shaped row exposed by an authoring target lookup.
+ */
 export type ManifestRow = Record<string, unknown>;
+/**
+ * Optional bundle restriction passed to an authoring target lookup.
+ */
 export interface AuthorTargetLookupFilter {
 	bundle?: string;
 }
+/**
+ * Batch-apply outcome with optional detail and the applyset selected by a newly created local
+ * root.
+ */
 export interface AuthorTargetApplyResult {
 	ok: boolean;
 	detail?: string;
 	/** Set when a local target created a new root and named its applyset. */
 	applyset?: string;
 }
+/**
+ * Apply outcome with optional counts of rows removed from the root and workspace.
+ */
 export interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
 	removed?: { root: Record<string, number>; workspace: Record<string, number> };
 }
+/**
+ * Host-supplied local/live lookup and mutation target. Concrete I/O and admission belong to
+ * the adapter; local targets may also support entity removal.
+ */
 export interface AuthorTarget {
 	readonly kind: "live" | "local";
 	resolveRef(rowKind: string, id: string): boolean;
@@ -26,7 +43,14 @@ export interface AuthorTarget {
 		workspace: { readToml(): string | null; writeToml(toml: string): string },
 	): Promise<AuthorTargetRemoveResult>;
 }
+/**
+ * Direct authoring target or a getter that follows the host’s current target selection.
+ */
 export type AuthorTargetRef = AuthorTarget | (() => AuthorTarget | undefined);
+/**
+ * Resolves a direct target or getter, returning undefined when no target is configured or the
+ * getter throws.
+ */
 export function resolveAuthorTarget(target: AuthorTargetRef | undefined): AuthorTarget | undefined {
 	if (target === undefined) return undefined;
 	try {

@@ -90,6 +90,10 @@ export interface RunEmitterOptions {
 	freezeDurationMs?: boolean;
 }
 
+/**
+ * Run-scoped emitter that stamps one frozen metadata envelope and forwards typed events to its
+ * sinks, with asynchronous best-effort sink closure.
+ */
 export interface RunEmitter {
 	/** The frozen envelope this emitter stamps (without `ts`). */
 	readonly envelope: Omit<AgentRunEnvelope, "ts">;

@@ -53,6 +53,10 @@ function toDiagnostic(raw: RawDiagnostic): Diagnostic {
 	return d;
 }
 
+/**
+ * Decodes validator diagnostic JSON and maps snake_case source spans to the public camelCase
+ * diagnostic representation.
+ */
 export function diagnosticsFromJson(json: string): Diagnostic[] {
 	const raw = JSON.parse(json) as RawDiagnostic[];
 	return raw.map(toDiagnostic);

@@ -2,6 +2,10 @@ import { countMapPlaces } from "./inventory.ts";
 import { mapBounds } from "./layout.ts";
 import type { SpatialGraphLayout, SpatialGraphModel, SpatialGraphNode } from "./types.ts";
 
+/**
+ * Terminal plot dimensions, character set, color, occupancy and title/legend treatment for the
+ * ASCII or box-drawing renderer.
+ */
 export interface RenderAsciiOptions {
 	/** Max character columns for the plot (default 72). */
 	width?: number;

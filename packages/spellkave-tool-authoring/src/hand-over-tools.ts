@@ -12,6 +12,10 @@ import type { AuthorToolContext } from "./authoring";
 import { grantSnapshot } from "./grant-tools";
 import { defineTool } from "./tool-registry";
 
+/**
+ * Current role binding, authority/incarnation/revision preconditions and caller-visible
+ * context needed to review a subject replacement.
+ */
 export interface HandOverPreview {
 	binding: GrantRow;
 	expected_digest: string;
@@ -21,18 +25,29 @@ export interface HandOverPreview {
 	source_tick: string;
 	context: Record<string, unknown>;
 }
+/**
+ * Committed handover receipt correlated by request and binding identifiers, retaining
+ * additional server-provided evidence.
+ */
 export interface HandOverReceipt {
 	request_id: string;
 	binding_id: string;
 	key: string;
 	[key: string]: unknown;
 }
+/**
+ * Guarded handover arguments derived from the canonical role-handover parameter schema.
+ */
 export type HandOverInput = Static<typeof HAND_OVER_ROLE_PARAMS>;
 function canonicalSubject(subject: string, caller: string): string {
 	const value = subject.trim() === "$sender" ? caller : subject.trim();
 	if (!value) throw new Error("handover requires an explicit subject");
 	return /^(?:0x)?[a-f0-9]{64}$/i.test(value) ? value.replace(/^0x/i, "").toLowerCase() : value;
 }
+/**
+ * Reads a current caller-authorized binding preview and canonicalizes the proposed holder,
+ * refusing an unchanged holder.
+ */
 export async function prepareHandOver(
 	context: AuthorToolContext,
 	bindingId: string,
@@ -55,6 +70,11 @@ export async function prepareHandOver(
 		npc_holds_transfer: false,
 	};
 }
+/**
+ * Applies a guarded subject replacement or reconciles the identical request from its private
+ * receipt. A missing committed receipt remains an error to reconcile with the same request
+ * identifier.
+ */
 export async function handOverRole(context: AuthorToolContext, input: HandOverInput) {
 	const snapshot = await grantSnapshot(context);
 	const port = context.grants;

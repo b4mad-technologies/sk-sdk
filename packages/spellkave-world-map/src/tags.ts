@@ -9,6 +9,10 @@
 /** Default storey height (metres) — ADR-0123 D-2 / G-1. */
 export const LEVEL_HEIGHT_M = 3.0;
 
+/**
+ * Spatial rendering class vocabulary. Substrate classification currently returns indoor,
+ * outdoor or tactical.
+ */
 export type SpatialClass = "indoor" | "outdoor" | "tactical" | "drop";
 
 /** Kernel bootstrap seed used when substrate_definitions rows are absent. */
@@ -18,6 +22,10 @@ export const CORE_SUBSTRATE_KINDS: Readonly<Record<string, string>> = {
 	tactical: "tactical_grid",
 };
 
+/**
+ * Classifies a substrate by its coordinate kind, falling back to core substrate mappings and
+ * then outdoor treatment for unknown kinds.
+ */
 export function spatialClassOf(
 	substrateId: string,
 	kindBySubstrate: ReadonlyMap<string, string>,

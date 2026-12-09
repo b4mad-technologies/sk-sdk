@@ -55,6 +55,8 @@ interface ConfigValue {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Shared exit status for a command that fails in the selected world.
+
 ```ts
 const EXIT_IN_WORLD = 2;
 ```
@@ -77,6 +79,8 @@ const EXIT_LINT = 3;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Shared successful-command exit status returned by plugin verbs.
+
 ```ts
 const EXIT_OK = 0;
 ```
@@ -87,6 +91,8 @@ const EXIT_OK = 0;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Shared exit status for usage or configuration failures.
+
 ```ts
 const EXIT_USAGE = 1;
 ```
@@ -96,6 +102,8 @@ const EXIT_USAGE = 1;
 ### `ExitCode`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Shared command exit-status union used by the CLI and plugin verb return values.
 
 ```ts
 type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD | typeof EXIT_LINT;
@@ -168,6 +176,9 @@ interface OutputSink {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Reports an invalid imported plugin contract with the package name included in the
+diagnostic.
+
 ```ts
 class PluginContractError extends Error {
     constructor(packageName: string, detail: string);
@@ -198,6 +209,8 @@ interface ResolvedConnection {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Captured child-command status and text written to stdout and stderr.
+
 ```ts
 interface RunResult {
     readonly status: number;
@@ -211,6 +224,9 @@ interface RunResult {
 ### `SkContext`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Output, host I/O, effective configuration and connection resolution explicitly supplied to a
+plugin verb.
 
 ```ts
 interface SkContext {
@@ -228,6 +244,8 @@ interface SkContext {
 ### `SkGroup`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Named command group containing child groups/verbs and an optional default child verb.
 
 ```ts
 interface SkGroup {
@@ -250,6 +268,8 @@ interface SkGroup {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Group or schema-parameterized verb in a plugin’s command tree.
+
 ```ts
 type SkNode = SkGroup | SkVerb<any>;
 ```
@@ -259,6 +279,8 @@ type SkNode = SkGroup | SkVerb<any>;
 ### `SkPlugin`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Package-identified command tree mounted beneath the root group’s name.
 
 ```ts
 interface SkPlugin {
@@ -274,6 +296,9 @@ interface SkPlugin {
 ### `SkVerb`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Schema-typed asynchronous command leaf with optional positional argument order and a shared
+CLI exit status.
 
 ```ts
 interface SkVerb<P extends TSchema = TSchema> {
@@ -293,6 +318,10 @@ interface SkVerb<P extends TSchema = TSchema> {
 
 [Source](../../../packages/spellkave-cli-plugin/src/node-host.ts)
 
+Supplies Node filesystem, process and clock ports with an explicit environment and command
+working directory. File reads return null when unreadable; spawn errors become captured
+status results.
+
 ```ts
 function createNodeHost(env?: Readonly<Record<string, string | undefined>>, cwd?: string): HostDeps;
 ```
@@ -303,6 +332,9 @@ function createNodeHost(env?: Readonly<Record<string, string | undefined>>, cwd?
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
+Constructs a typed group node from its name, description, children and optional default
+verb.
+
 ```ts
 function defineGroup(group: Omit<SkGroup, "kind">): SkGroup;
 ```
@@ -312,6 +344,8 @@ function defineGroup(group: Omit<SkGroup, "kind">): SkGroup;
 ### `definePlugin`
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Typed identity helper for exporting a plugin definition.
 
 ```ts
 function definePlugin(plugin: SkPlugin): SkPlugin;

@@ -64,6 +64,10 @@ const DEFAULT_SHARED_BUNDLE_ID = "test_srd_runner_lab";
 // apply-drain bookkeeping, not a domain reader's dependency, so their
 // `TableName` home is `REPLAY_PANEL_TABLES` (reader-manifest.ts), not
 // `READER_SCOPED_TABLES`.
+/**
+ * Apply-digest and outcome subscriptions always retained by the test-world setup and drain
+ * machinery.
+ */
 export const MANIFEST_SETUP_READER_MANIFEST: ReaderManifest = {
 	requiredTables: ["manifest_apply_digest", "manifest_apply_outcome"],
 };
@@ -98,6 +102,10 @@ function defaultTestWorldReaderManifests(): readonly ReaderManifest[] {
 	];
 }
 
+/**
+ * Test connection target, credential, provenance actor hint, reader profile and initial
+ * hydration deadline.
+ */
 export interface ConnectTestWorldOptions {
 	url?: string;
 	db?: string;
@@ -123,6 +131,10 @@ export interface ConnectTestWorldOptions {
 /// never end up without the table this file's own drain-wait machinery needs.
 /// Exported as a pure function so its behavior is unit-testable without a
 /// live node (see `live.subscriptions.test.ts`).
+/**
+ * Uses the complete test-reader default when no profile is supplied; explicit reader profiles
+ * are extended with required apply bookkeeping.
+ */
 export function resolveInitialReaderManifests(
 	readerManifests?: readonly ReaderManifest[],
 ): readonly ReaderManifest[] {
@@ -160,6 +172,10 @@ export function operatorScopeManifest(name: string, tables: readonly string[]): 
 /// healthy local-node connect + subscribe.
 const DEFAULT_CONNECT_TIMEOUT_MS = 45_000;
 
+/**
+ * SDK-backed test connection with cache access, reader-profile extension and explicit
+ * disconnection.
+ */
 export interface TestWorld {
 	conn: DbConnection;
 	identity?: string;
@@ -169,10 +185,18 @@ export interface TestWorld {
 	disconnect(): void;
 }
 
+/**
+ * Minimal test-cache accessor shape exposing row iteration, with absent tables represented as
+ * undefined.
+ */
 export interface SnapshotDb {
 	[accessor: string]: { iter(): Iterable<unknown> } | undefined;
 }
 
+/**
+ * Isolated fixture bundle, bodies, capabilities, spatial layout and instance-state/equipment
+ * settings.
+ */
 export interface IsolatedWorldOptions {
 	bundleId?: string;
 	capabilityIds?: readonly string[];
@@ -214,11 +238,17 @@ export interface IsolatedWorldOptions {
 	}[];
 }
 
+/**
+ * Named isolated fixture and its optional construction settings.
+ */
 export interface IsolatedWorldSpec {
 	slug: string;
 	options?: IsolatedWorldOptions;
 }
 
+/**
+ * Resolved isolated fixture identifiers, admission receipt and cleanup handle.
+ */
 export interface WorldHandle {
 	manifestReceipt: ManifestProbeReceipt;
 	slug: string;
@@ -260,6 +290,10 @@ export interface ActionDefinitionRow {
 	selfEligible: boolean;
 }
 
+/**
+ * Opens an SDK test connection and awaits initial hydration within its deadline, retaining
+ * apply bookkeeping subscriptions.
+ */
 export async function connectTestWorld(options: ConnectTestWorldOptions = {}): Promise<TestWorld> {
 	const ready = promiseWithResolvers<void>();
 	let session: SpellkaveSession | undefined;
@@ -327,6 +361,10 @@ export async function connectTestWorld(options: ConnectTestWorldOptions = {}): P
 	}
 }
 
+/**
+ * Loads a fixture TOML/include closure and passes it to the publisher fixture-apply path on
+ * the supplied test world.
+ */
 export async function applyManifestFixture(
 	world: TestWorld,
 	fixturePath: string,
@@ -339,6 +377,9 @@ export async function applyManifestFixture(
 	);
 }
 
+/**
+ * Stages one isolated fixture and returns its resolved handle.
+ */
 export async function isolatedWorld(
 	world: TestWorld,
 	slug: string,
@@ -376,6 +417,10 @@ export function isolatedWorldManifestSource(specs: readonly IsolatedWorldSpec[])
 	return renderIsolatedWorldManifest(models);
 }
 
+/**
+ * Stages fixture models in one publisher apply, extends the reader catalog and resolves
+ * handles for each specification.
+ */
 export async function isolatedWorlds(
 	world: TestWorld,
 	specs: readonly IsolatedWorldSpec[],
@@ -402,6 +447,10 @@ export async function isolatedWorlds(
 	return handles;
 }
 
+/**
+ * Copies fixture specifications with a shared explicit bundle identifier while preserving
+ * their other options.
+ */
 export function sharedBundleWorldSpecs(
 	specs: readonly IsolatedWorldSpec[],
 	bundleId = DEFAULT_SHARED_BUNDLE_ID,
@@ -791,6 +840,10 @@ export async function manualTicks(world: TestWorld, options: { ticks: number }):
 // (moved there by #1968 slice 5, absorbing the old `@spellkave/srd-runner`
 // shim) — the SDK exposes only the generic, caller-parameterized `intState`
 // below.
+/**
+ * Reads a matching integer object state as a JavaScript number, or null when no integer value
+ * is present.
+ */
 export function intState(db: SnapshotDb, entityId: bigint, stateId: string): number | null {
 	const handle = table(db, "objectState", "object_state");
 	for (const raw of handle?.iter() ?? []) {
@@ -812,6 +865,10 @@ export function intState(db: SnapshotDb, entityId: bigint, stateId: string): num
 	return null;
 }
 
+/**
+ * Checks effective spatial environment state for a selected node/edge, optionally matching an
+ * integer tag or exact boolean value.
+ */
 export function hasSpatialState(
 	db: SnapshotDb,
 	stateId: string,
@@ -842,16 +899,26 @@ export function hasSpatialState(
 	return false;
 }
 
+/**
+ * Checks whether any cached autonomy job identifier contains the requested substring.
+ */
 export function autonomyJobPresent(db: SnapshotDb, jobIdIncludes: string): boolean {
 	return autonomyJobs(db, jobIdIncludes).length > 0;
 }
 
+/**
+ * Checks whether a matching cached autonomy job has a nonempty place-node anchor.
+ */
 export function autonomyJobHasAnchor(db: SnapshotDb, jobIdIncludes: string): boolean {
 	return autonomyJobs(db, jobIdIncludes).some(
 		(row) => optionalString(row.anchorPlaceNodeId ?? row.anchor_place_node_id) !== null,
 	);
 }
 
+/**
+ * Checks cached autonomy-job events for a disabled flag on a matching job identifier
+ * substring.
+ */
 export function autonomyJobDisabled(db: SnapshotDb, jobIdIncludes: string): boolean {
 	const handle = table(db, "eventAutonomyJob", "event_autonomy_job");
 	for (const raw of handle?.iter() ?? []) {
@@ -862,6 +929,9 @@ export function autonomyJobDisabled(db: SnapshotDb, jobIdIncludes: string): bool
 	return false;
 }
 
+/**
+ * Resolves an exact cached edge key to its bigint identifier, throwing when no edge matches.
+ */
 export function placeEdgeId(db: SnapshotDb, edgeKey: string): bigint {
 	const handle = table(db, "placeEdge", "place_edge");
 	for (const raw of handle?.iter() ?? []) {
@@ -875,6 +945,10 @@ export function placeEdgeId(db: SnapshotDb, edgeKey: string): bigint {
 
 /// The directed `place_edge` connecting `fromNode` → `toNode`, mirroring the Rust
 /// twins' `edge_id(from, to)` lookup (the SDK `r_move` needs the concrete edge id).
+/**
+ * Returns the first cached directed edge identifier between two nodes, or null when none
+ * matches.
+ */
 export function placeEdgeIdBetween(
 	db: SnapshotDb,
 	fromNode: string,
@@ -893,6 +967,10 @@ export function placeEdgeIdBetween(
 	return null;
 }
 
+/**
+ * Reads a body’s node from actor_spatial_location, returning null when no matching location
+ * row exists.
+ */
 export function actorNodeId(db: SnapshotDb, entityId: bigint): string | null {
 	const handle = table(db, "actorSpatialLocation", "actor_spatial_location");
 	for (const raw of handle?.iter() ?? []) {
@@ -904,6 +982,10 @@ export function actorNodeId(db: SnapshotDb, entityId: bigint): string | null {
 	return null;
 }
 
+/**
+ * Returns cached entity identifiers matching an exact definition identifier, in iteration
+ * order.
+ */
 export function entityIdsByDefinition(db: SnapshotDb, entityDefId: string): bigint[] {
 	const handle = table(db, "entity");
 	const ids: bigint[] = [];
@@ -917,6 +999,9 @@ export function entityIdsByDefinition(db: SnapshotDb, entityDefId: string): bigi
 }
 
 /// Read a committed fixture's manifest source (with includes resolved).
+/**
+ * Loads a repository fixture’s manifest text with its include closure resolved.
+ */
 export function readFixtureSource(fixturePath: string): string {
 	return readManifestWithIncludes(findRepoPath(fixturePath));
 }
@@ -924,6 +1009,10 @@ export function readFixtureSource(fixturePath: string): string {
 /// Count rows in a subscribed table by SDK accessor (+ optional snake_case
 /// fallback) — for "rejection-before-writes" falsifiers that assert a reducer
 /// branch grew no table except provenance.
+/**
+ * Counts rows in an available subscribed accessor, optionally using its snake_case fallback.
+ * An absent handle contributes zero.
+ */
 export function countRows(db: SnapshotDb, accessor: string, snakeName?: string): number {
 	const handle = snakeName === undefined ? table(db, accessor) : table(db, accessor, snakeName);
 	let n = 0;
@@ -1020,6 +1109,9 @@ export function objectStateSourceTemplate(
 	return null;
 }
 
+/**
+ * Polls the test cache for an exact entity name until found or the helper deadline expires.
+ */
 export async function waitForEntityNamed(
 	world: TestWorld,
 	name: string,
@@ -1034,6 +1126,10 @@ export async function waitForEntityNamed(
 	throw new Error(`entity '${name}' not authored within ${timeoutMs}ms`);
 }
 
+/**
+ * Polls the test cache for an entity with the selected definition until found or the helper
+ * deadline expires.
+ */
 export async function waitForEntityByDef(
 	world: TestWorld,
 	entityDefId: string,
@@ -1048,6 +1144,9 @@ export async function waitForEntityByDef(
 	throw new Error(`no entity with definition '${entityDefId}' within ${timeoutMs}ms`);
 }
 
+/**
+ * Returns the first cached entity identifier with an exact name, or null.
+ */
 export function entityIdByName(db: SnapshotDb, name: string): bigint | null {
 	const handle = table(db, "entity");
 	for (const raw of handle?.iter() ?? []) {
@@ -1057,6 +1156,9 @@ export function entityIdByName(db: SnapshotDb, name: string): bigint | null {
 	return null;
 }
 
+/**
+ * Returns the first cached node identifier with an exact display name, or null.
+ */
 export function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): string | null {
 	const handle = table(db, "placeNode", "place_node");
 	for (const raw of handle?.iter() ?? []) {
@@ -1071,6 +1173,9 @@ export function placeNodeIdByDisplayName(db: SnapshotDb, displayName: string): s
 /// All `place_node` ids whose node_id starts with `prefix` — proves a place-graph
 /// INSTANCE materialised (instance nodes are keyed `<graph>#<suffix>/<local>`),
 /// without reading the `raw_place_graph_definition` table.
+/**
+ * Returns cached place-node identifiers with the requested prefix, in iteration order.
+ */
 export function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[] {
 	const handle = table(db, "placeNode", "place_node");
 	const ids: string[] = [];
@@ -1082,6 +1187,9 @@ export function placeNodeIdsWithPrefix(db: SnapshotDb, prefix: string): string[]
 	return ids;
 }
 
+/**
+ * Returns identifiers from cached entity-location rows matching one place node.
+ */
 export function entityIdsAtNode(db: SnapshotDb, nodeId: string): bigint[] {
 	const handle = table(db, "entityLocation", "entity_location");
 	const ids: bigint[] = [];
@@ -1094,6 +1202,9 @@ export function entityIdsAtNode(db: SnapshotDb, nodeId: string): bigint[] {
 	return ids;
 }
 
+/**
+ * Reads an entity’s node from entity_location, returning null when no matching row exists.
+ */
 export function entityNodeId(db: SnapshotDb, entityId: bigint): string | null {
 	const handle = table(db, "entityLocation", "entity_location");
 	for (const raw of handle?.iter() ?? []) {
@@ -1105,6 +1216,10 @@ export function entityNodeId(db: SnapshotDb, entityId: bigint): string | null {
 	return null;
 }
 
+/**
+ * Finds the steering-principal identifier whose current body matches the supplied entity
+ * identifier, or null.
+ */
 export function actorIdForBody(db: SnapshotDb, bodyEntityId: bigint): bigint | null {
 	const handle = table(db, "actor");
 	for (const raw of handle?.iter() ?? []) {
@@ -1116,6 +1231,9 @@ export function actorIdForBody(db: SnapshotDb, bodyEntityId: bigint): bigint | n
 	return null;
 }
 
+/**
+ * Returns the cached parameter-schema JSON text for an exact effect definition, or null.
+ */
 export function effectDefinitionParams(db: SnapshotDb, effectDefId: string): string | null {
 	const handle = table(db, "effectDefinition", "effect_definition");
 	for (const raw of handle?.iter() ?? []) {
@@ -1356,6 +1474,9 @@ function provenanceStatusTag(value: unknown): string {
 	return "";
 }
 
+/**
+ * Projects cached condition rows whose target identifier matches the supplied body identifier.
+ */
 export function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[] {
 	const handle = table(db, "targetCondition", "target_condition");
 	const rows: ConditionRow[] = [];
@@ -1372,6 +1493,9 @@ export function conditionsFor(db: SnapshotDb, entityId: bigint): ConditionRow[] 
 	return rows;
 }
 
+/**
+ * Checks projected cached conditions for an exact condition definition identifier.
+ */
 export function hasCondition(
 	db: SnapshotDb,
 	entityId: bigint,
@@ -1382,6 +1506,9 @@ export function hasCondition(
 	);
 }
 
+/**
+ * Projects cached capability identifiers and source strings for one entity.
+ */
 export function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow[] {
 	const handle = table(db, "capability", "capability");
 	const rows: CapabilityRow[] = [];
@@ -1401,6 +1528,10 @@ export function capabilitiesFor(db: SnapshotDb, entityId: bigint): CapabilityRow
 /// projected to callers the see-as broadening admits, so this distinguishes a DM
 /// inside a grant's extent (sees the foreign body's Hidden capability) from a
 /// passive player outside it (does not). The SDK enum lands as `{ tag: "Hidden" }`.
+/**
+ * Checks whether a Hidden-visibility capability row for the entity is already present in this
+ * cache.
+ */
 export function hasHiddenCapability(db: SnapshotDb, entityId: bigint): boolean {
 	const handle = table(db, "capability", "capability");
 	for (const raw of handle?.iter() ?? []) {
@@ -1416,10 +1547,16 @@ export function hasHiddenCapability(db: SnapshotDb, entityId: bigint): boolean {
 	return false;
 }
 
+/**
+ * Counts capability rows for the entity that are already present in the supplied cache.
+ */
 export function visibleCapabilityCount(db: SnapshotDb, entityId: bigint): number {
 	return capabilitiesFor(db, entityId).length;
 }
 
+/**
+ * Checks for an exact capability identifier whose source contains the requested substring.
+ */
 export function hasCapabilitySource(
 	db: SnapshotDb,
 	entityId: bigint,
@@ -1431,6 +1568,10 @@ export function hasCapabilitySource(
 	);
 }
 
+/**
+ * Returns the first matching cached action’s capability, success-link and self-eligibility
+ * projection, or null.
+ */
 export function actionDefinition(db: SnapshotDb, actionId: string): ActionDefinitionRow | null {
 	const handle = table(db, "actionDefinition", "action_definition");
 	for (const raw of handle?.iter() ?? []) {
@@ -1446,6 +1587,9 @@ export function actionDefinition(db: SnapshotDb, actionId: string): ActionDefini
 	return null;
 }
 
+/**
+ * Returns cached frame-write JSON strings matching a template identifier, in iteration order.
+ */
 export function consequenceFrameWriteJsons(db: SnapshotDb, templateId: string): string[] {
 	const handle = table(db, "consequenceTemplateFrameWrite", "consequence_template_frame_write");
 	const rows: string[] = [];
@@ -2061,6 +2205,10 @@ async function synchronizeManifestSnapshot(world: TestWorld): Promise<void> {
 	}
 }
 
+/**
+ * Submitted TOML/source hash, optional server admission seal and whether the apply was already
+ * acknowledged.
+ */
 export interface ManifestProbeReceipt {
 	/** Exact submitted bytes, including expanded includes when supplied by the caller. */
 	toml: string;
@@ -2285,6 +2433,10 @@ function srdRunnerTimings(): (label: string, started: number) => number {
 // workflows for the full list), and `just srd-cc-live` defaults to the same,
 // so a stalled wait names itself after 60 s (PR #3625 post-mortem, 2026-09-24).
 const LIVE_WAIT_TIMEOUT_ENV = "SPELLKAVE_LIVE_WAIT_TIMEOUT_MS";
+/**
+ * Optional positive timeout captured from the environment at module load. An unset value
+ * leaves subscription waits unbounded; invalid configuration throws.
+ */
 export const LIVE_WAIT_TIMEOUT_MS = (() => {
 	const configured = process.env[LIVE_WAIT_TIMEOUT_ENV];
 	if (configured === undefined) return undefined;
@@ -2295,6 +2447,9 @@ export const LIVE_WAIT_TIMEOUT_MS = (() => {
 	return timeoutMs;
 })();
 
+/**
+ * Identifies expiration of an opted-in subscription-wait deadline.
+ */
 export class WaitForTimeoutError extends Error {}
 
 type SubscriptionTableHandle = {

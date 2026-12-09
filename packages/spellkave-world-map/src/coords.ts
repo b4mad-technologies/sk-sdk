@@ -28,11 +28,17 @@ import { buildCoordinateKindMap, spatialClassOf } from "./tags.ts";
 
 // ─── Projection math ─────────────────────────────────────────────────────────
 
+/**
+ * East and north displacement in metres in the shared world projection frame.
+ */
 export interface WorldOffset {
 	east_m: number;
 	north_m: number;
 }
 
+/**
+ * Clockwise bearing in degrees and the scale from graph-local units to metres.
+ */
 export interface ProjectionParams {
 	bearing_deg: number;
 	scale: number;
@@ -68,6 +74,10 @@ export function composeProjection(parent: WorldOffset, child: WorldOffset): Worl
 /** Mean metres per degree of latitude (WGS84 equirectangular; ADR-0123 G-3). */
 export const METRES_PER_DEG_LAT = 111_320;
 
+/**
+ * Converts an east/north metre offset around a latitude/longitude origin using the
+ * equirectangular approximation.
+ */
 export function worldOffsetToLatLng(
 	off: WorldOffset,
 	lat0: number,
@@ -92,6 +102,10 @@ export function latLngToPlane(
 	return { x: east, y: -north };
 }
 
+/**
+ * Converts east/north offsets to an origin-relative drawing plane with positive y pointing
+ * south.
+ */
 export function worldOffsetToPlane(
 	off: WorldOffset,
 	originEast = 0,
@@ -142,6 +156,10 @@ export function cellRes10ToHex(value: unknown): string | null {
 	return null;
 }
 
+/**
+ * Returns an accepted H3 cell’s latitude/longitude centroid, or null when the input cannot
+ * resolve to a valid cell.
+ */
 export function cellCentroidLatLng(cell: unknown): { lat: number; lon: number } | null {
 	const hex = cellRes10ToHex(cell);
 	if (hex === null || !isValidCell(hex)) return null;
@@ -169,6 +187,10 @@ export function sheetToLocal(
 
 // ─── Full-world composition ──────────────────────────────────────────────────
 
+/**
+ * Normalized place node with its world metre offsets, geographic position and accumulated
+ * graph bearing.
+ */
 export interface PlacedNode {
 	node: NodeRow;
 	east_m: number;
@@ -179,6 +201,10 @@ export interface PlacedNode {
 	composed_bearing_deg: number;
 }
 
+/**
+ * Placed node coordinates and rich placement records, plus unplaced graph reasons, diagnostics
+ * and the selected geographic origin.
+ */
 export interface ProjectWorldResult {
 	/** node_id → WGS84 */
 	positions: Map<string, { lat: number; lon: number }>;
@@ -190,6 +216,9 @@ export interface ProjectWorldResult {
 	origin: { lat: number; lon: number; hex: string } | null;
 }
 
+/**
+ * Optional diagnostics prepended to the world projection’s own placement findings.
+ */
 export interface ProjectWorldOpts {
 	/** Extra diagnostics to prepend (e.g. loader notes). */
 	diagnostics?: string[];

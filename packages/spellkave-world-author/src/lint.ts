@@ -23,6 +23,9 @@ import { bundleScope, resolveTagPrefixFamily, visibleRefTagFamilies } from "./ta
 
 const SPELL_CATALOG_PREFIX = "srd/spell/";
 
+/**
+ * Author-time lint rule identifier for structural, vocabulary and duplication findings.
+ */
 export type LintRule =
 	| "twin-action"
 	| "dangling-required-capability"
@@ -34,6 +37,10 @@ export type LintRule =
 	| "ambiguous-ref-tag"
 	| "duplicate-exit-label";
 
+/**
+ * Non-fatal authoring warning with rule, subject identifier, message and optional authored
+ * bundle ownership.
+ */
 export interface LintFinding {
 	rule: LintRule;
 	severity: "warning";
@@ -487,6 +494,9 @@ function lintDuplicateExitLabels(manifest: Record<string, unknown>): LintFinding
 	return findings;
 }
 
+/**
+ * Optional caller-declared reference-tag vocabulary supplied to manifest linting.
+ */
 export interface LintManifestOptions {
 	/**
 	 * The `dangling-ref-tag` rule's (R9) vocabulary of ref-typed `*_tag` value

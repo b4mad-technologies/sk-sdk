@@ -75,6 +75,9 @@ Entry point: `packages/spellkave-world-map/src/svg/index.ts`
 
 [Source](../../../packages/spellkave-world-map/src/svg/compose.ts)
 
+Child/parent unit scales, bearing and center/anchor points used to compose a child point
+into its parent frame.
+
 ```ts
 interface AnchorComposeParams {
     /** Child graph-local units -> world METRES. For a session grid this is
@@ -115,6 +118,8 @@ interface AnchorComposeParams {
 
 [Source](../../../packages/spellkave-world-map/src/svg/index.ts)
 
+View-model selection and SVG rendering options for the browser SVG-only product.
+
 ```ts
 type BuildSpatialGraphSvgViewOptions = SpatialViewOptions & RenderSvgOptions;
 ```
@@ -124,6 +129,8 @@ type BuildSpatialGraphSvgViewOptions = SpatialViewOptions & RenderSvgOptions;
 ### `BuildSpatialGraphViewOptions`
 
 [Source](../../../packages/spellkave-world-map/src/svg/index.ts)
+
+View/slice and renderer options plus primary terminal mode and explicit artifact selection.
 
 ```ts
 type BuildSpatialGraphViewOptions = SpatialViewOptions & RenderSvgOptions & RenderAsciiOptions & RenderBrailleOptions & {
@@ -178,6 +185,8 @@ type MapOutputType = "utf8" | "ascii" | "braille" | "inventory" | "svg" | "jpg";
 
 [Source](../../../packages/spellkave-world-map/src/svg/compose.ts)
 
+Two-dimensional point expressed in the caller’s coordinate frame.
+
 ```ts
 interface Point2D {
     x: number;
@@ -191,6 +200,8 @@ interface Point2D {
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
+Clockwise bearing in degrees and the scale from graph-local units to metres.
+
 ```ts
 interface ProjectionParams {
     bearing_deg: number;
@@ -203,6 +214,9 @@ interface ProjectionParams {
 ### `RenderAsciiOptions`
 
 [Source](../../../packages/spellkave-world-map/src/svg/render-ascii.ts)
+
+Terminal plot dimensions, character set, color, occupancy and title/legend treatment for the
+ASCII or box-drawing renderer.
 
 ```ts
 interface RenderAsciiOptions {
@@ -231,6 +245,8 @@ interface RenderAsciiOptions {
 
 [Source](../../../packages/spellkave-world-map/src/svg/render-braille.ts)
 
+Braille terminal plot dimensions and optional occupancy/title treatment.
+
 ```ts
 interface RenderBrailleOptions {
     /** Terminal character columns (default 56). Braille pixels = cols * 2. */
@@ -247,6 +263,8 @@ interface RenderBrailleOptions {
 ### `RenderSvgOptions`
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
+
+SVG canvas, backdrop handling and display controls applied to a supplied spatial layout.
 
 ```ts
 interface RenderSvgOptions {
@@ -323,6 +341,8 @@ type SpatialArtifact = "svg" | "utf8" | "ascii" | "braille";
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
 
+Occupancy count attached to one place-node identifier.
+
 ```ts
 interface SpatialGraphActorCluster {
     placeNodeId: string;
@@ -335,6 +355,8 @@ interface SpatialGraphActorCluster {
 ### `SpatialGraphBackdrop`
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
+
+Artwork placement in graph cell coordinates with image bounds, rotation and alignment state.
 
 ```ts
 interface SpatialGraphBackdrop {
@@ -357,6 +379,8 @@ interface SpatialGraphBackdrop {
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
 
+Model edge between place nodes with its graph identifier and optional authored edge key.
+
 ```ts
 interface SpatialGraphEdge {
     from: string;
@@ -372,6 +396,9 @@ interface SpatialGraphEdge {
 ### `SpatialGraphLayout`
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
+
+Drawing-plane nodes/edges and per-graph offsets, with optional floor panels, cross-floor
+edges and H3 footprints.
 
 ```ts
 interface SpatialGraphLayout {
@@ -404,6 +431,8 @@ interface SpatialGraphLayout {
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
 
+Graph placement and display metadata used when composing topology and artwork into a view.
+
 ```ts
 interface SpatialGraphMeta {
     graphId: string;
@@ -431,6 +460,9 @@ interface SpatialGraphMeta {
 ### `SpatialGraphModel`
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
+
+View model containing selected nodes/edges, graph metadata, occupancy, reachability, floor
+slicing and notable scopes.
 
 ```ts
 interface SpatialGraphModel {
@@ -522,6 +554,9 @@ interface SpatialGraphSvgView {
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
 
+Optional plain topology, occupancy, artwork and visible niche rows supplied by a host for
+building a spatial view.
+
 ```ts
 interface SpatialGraphToolRows {
     place_graphs?: readonly Record<string, unknown>[];
@@ -551,6 +586,9 @@ interface SpatialGraphToolRows {
 
 [Source](../../../packages/spellkave-world-map/src/svg/index.ts)
 
+Shared view model and layout status with inventory and optionally rendered SVG/terminal
+artifacts.
+
 ```ts
 interface SpatialGraphView {
     model: SpatialGraphModel;
@@ -574,6 +612,8 @@ interface SpatialGraphView {
 ### `SpatialLod`
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
+
+Selects structural places alone or furnished presentation with occupancy badges.
 
 ```ts
 type SpatialLod = "structure" | "furnished";
@@ -614,6 +654,9 @@ type SpatialTerminalMode = "utf8" | "ascii" | "braille";
 ### `SpatialViewOptions`
 
 [Source](../../../packages/spellkave-world-map/src/svg/types.ts)
+
+Graph selection, floor/coordinate slicing, detail and parent-composition options used to
+build a view model.
 
 ```ts
 interface SpatialViewOptions {
@@ -659,6 +702,8 @@ interface SpatialViewOptions {
 ### `WorldOffset`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+East and north displacement in metres in the shared world projection frame.
 
 ```ts
 interface WorldOffset {
@@ -740,6 +785,9 @@ function chooseScaleBar(layoutPxPerGraphUnit: number, metresPerGraphUnit: number
 
 [Source](../../../packages/spellkave-world-map/src/svg/compose.ts)
 
+Centers a child point, applies the child/parent unit ratio and clockwise bearing, then
+offsets it to the parent anchor. Nonpositive unit scales fall back to unit scale.
+
 ```ts
 function composeChildLocalToParentFrame(localX: number, localY: number, params: AnchorComposeParams): Point2D;
 ```
@@ -776,6 +824,8 @@ function countMapPlaces(model: SpatialGraphModel): number;
 
 [Source](../../../packages/spellkave-world-map/src/svg/scale.ts)
 
+Formats a metre value with an m suffix, rounding non-integers to at most two decimal places.
+
 ```ts
 function formatMetresLabel(metres: number): string;
 ```
@@ -785,6 +835,9 @@ function formatMetresLabel(metres: number): string;
 ### `isEphemeralInstanceGraph`
 
 [Source](../../../packages/spellkave-world-map/src/svg/compose.ts)
+
+Uses an explicit boolean ephemeral-instance flag when present; otherwise recognizes the
+session-grid identifier prefix.
 
 ```ts
 function isEphemeralInstanceGraph(row: Record<string, unknown>, graphId: string): boolean;
@@ -872,6 +925,8 @@ function localBoundsCenter(nodes: readonly Point2D[]): Point2D;
 ### `mapBounds`
 
 [Source](../../../packages/spellkave-world-map/src/svg/layout.ts)
+
+Computes the axis-aligned bounds of drawing points; an empty input returns zero bounds.
 
 ```ts
 function mapBounds(nodes: readonly {
@@ -1044,6 +1099,9 @@ function sharedMetresPerGraphUnit(graphs: readonly {
 
 [Source](../../../packages/spellkave-world-map/src/svg/h3-layout.ts)
 
+Selects H3 composition for an unscoped view with at least two outdoor nodes and either a
+valid graph origin or sufficient valid node-cell coverage.
+
 ```ts
 function shouldUseH3WorldLayout(graphScoped: boolean, nodes: readonly SpatialGraphNode[], _cellByNodeId: ReadonlyMap<string, string | null>, graphs?: readonly SpatialGraphMeta[]): boolean;
 ```
@@ -1100,6 +1158,9 @@ function svgNodeIds(svg: string): string[];
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
 
+Converts an east/north metre offset around a latitude/longitude origin using the
+equirectangular approximation.
+
 ```ts
 function worldOffsetToLatLng(off: WorldOffset, lat0: number, lng0: number): {
     lat: number;
@@ -1112,6 +1173,9 @@ function worldOffsetToLatLng(off: WorldOffset, lat0: number, lng0: number): {
 ### `worldOffsetToPlane`
 
 [Source](../../../packages/spellkave-world-map/src/coords.ts)
+
+Converts east/north offsets to an origin-relative drawing plane with positive y pointing
+south.
 
 ```ts
 function worldOffsetToPlane(off: WorldOffset, originEast?: number, originNorth?: number): {

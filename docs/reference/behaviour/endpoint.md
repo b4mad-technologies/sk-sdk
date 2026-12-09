@@ -20,6 +20,9 @@ Entry point: `packages/spellkave-behaviour/src/endpoint.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/endpoint.ts)
 
+Owned child endpoint with its reported bound port, accumulated output and idempotent
+asynchronous stop operation.
+
 ```ts
 interface EndpointProcess {
     readonly port: number;
@@ -34,6 +37,9 @@ interface EndpointProcess {
 ### `startEndpointProcess`
 
 [Source](../../../packages/spellkave-behaviour/src/endpoint.ts)
+
+Spawns a configured endpoint and waits for its readiness capture to report a valid bound
+port. Startup failure stops the owned child and retains stdout/stderr in the diagnostic.
 
 ```ts
 function startEndpointProcess(options: {

@@ -47,6 +47,10 @@ export function fnv1a63String(key: string): string {
 	return fnv1a63(key).toString(10);
 }
 
+/**
+ * Injected key-to-decimal-identifier function used by an OSM primitive registry; the registry
+ * detects collisions between distinct keys.
+ */
 export type IdHasher = (key: string) => string;
 
 /**
