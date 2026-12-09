@@ -20,8 +20,8 @@
 | `spellkave_define_consequence` | Accept `object` or `"BreakPlaceSeal"` for `frame_writes[]`. |
 | `spellkave_define_action_verb` | Accept `object` or `"BreakPlaceSeal"` for `consequence.frame_writes[]`. |
 | `spellkave_attach_map_layer` | Use a nonempty `asset_module`. Use a nonempty `posture`. Use a nonempty `source_kind`. Supply `asset_module`, `posture`, `source_kind` (now required). |
-| `spellkave_scene_detail` | Rename `target_id` to `target_ref`. |
-| `spellkave_item_detail` | Rename `target_id` to `target_ref`. |
+| `spellkave_scene_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
+| `spellkave_item_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
 | `spellkave_release_claim` | Rename `target_id` to `target_ref`. Supply `target_ref` (now required). |
 | `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. Publish decimal-string constraints for the existing shared world-event IDs. |
 | `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. |
@@ -1094,5 +1094,27 @@ A resolution-10 H3 cell exceeds Number.MAX_SAFE_INTEGER, so the number parameter
 **After** `0`
 
 World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead.
+
+</details>
+
+<details>
+<summary><code>spellkave_scene_detail</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling.
+
+</details>
+
+<details>
+<summary><code>spellkave_item_detail</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling.
 
 </details>

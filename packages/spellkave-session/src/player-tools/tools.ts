@@ -1,7 +1,6 @@
 import {
 	createDmExtensionTools as createPortableDmExtensionTools,
 	createMapTool as createPortableMapTool,
-	createOrientTool as createPortableOrientTool,
 	createPlayerFacingToolMap as createPortablePlayerFacingToolMap,
 	createPlayerFacingTools as createPortablePlayerFacingTools,
 	createSpellkaveTools as createPortableSpellkaveTools,
@@ -41,13 +40,6 @@ export function createDmExtensionTools(context: SpellkaveToolContext) {
  */
 export function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: PlayerToolState) {
 	return createPortablePlayerFacingToolMap(context, nodeCapabilities, false, state);
-}
-
-/**
- * Binds the player orientation tool with the package’s Node capabilities.
- */
-export function createOrientTool(context: SpellkaveToolContext) {
-	return createPortableOrientTool(context, nodeCapabilities, false);
 }
 
 /**
