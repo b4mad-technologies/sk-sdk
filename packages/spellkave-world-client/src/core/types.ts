@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Shared result types for actor-control verbs.
 //
 // Extracted from actor_control.ts as part of the D4 mechanical split.
@@ -66,7 +67,7 @@ export interface ActorMoveSuccess {
 export interface ActorMoveRejected {
 	status: "rejected";
 	refusal_code?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	actor_id: EntityRef;
 	edge_id: string;
 	from_node?: string;
@@ -155,7 +156,7 @@ export interface ActorManipulateSuccess<T> {
 export interface ActorManipulateRejected<T> {
 	status: "rejected";
 	refusal_code?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	actor_id: EntityRef;
 	target_id: string;
 	action_id: string;
@@ -220,7 +221,7 @@ export type AdvanceTurnResult =
 			sessionId: bigint;
 			reason: string;
 			refusal_code?: string;
-			host_code?: string;
+			host_code?: HostCode;
 			failure_kind?: string;
 	  }
 	| {
@@ -243,7 +244,7 @@ export interface ActorSenseSuccess {
 export interface ActorSenseRejected {
 	status: "rejected";
 	refusal_code?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	actor_id: EntityRef;
 	query_kind: string;
 	visibility_class: string;
@@ -306,7 +307,7 @@ export interface ActorReactSuccess {
 export interface ActorReactRejected {
 	status: "rejected";
 	refusal_code?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	actor_id: EntityRef;
 	pending_id: bigint;
 	response_intent: string;

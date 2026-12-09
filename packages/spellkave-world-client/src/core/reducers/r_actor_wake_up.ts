@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Per-reducer wrapper for r_actor_wake_up — connect-path perception seeding.
 //
 // The server reducer is idempotent and emits no provenance (it seeds
@@ -18,7 +19,7 @@ export interface ActorWakeUpResult {
 	status: "submitted" | "rejected" | "unobservable";
 	actor_id: EntityRef;
 	reason?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	refusal_code?: string;
 	retryable?: boolean;
 }

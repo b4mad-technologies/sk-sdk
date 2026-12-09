@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Per-reducer wrapper for r_session_move.
 // Success predicate: the session row advances from its pre-call lifecycle clock
 // or transitions lifecycle, as observed in the subscribed session table.
@@ -28,7 +29,7 @@ export interface SessionMoveResult {
 	moveTemplateId: string;
 	session: SessionMoveSnapshot | null;
 	reason?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	refusal_code?: string;
 	retryable?: boolean;
 	lagWarning: boolean;

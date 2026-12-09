@@ -266,7 +266,7 @@ type ActorClientSource = SpellkaveSession | DbConnection | SnapshotDb;
 interface ActorManipulateRejected<T> {
     status: "rejected";
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     actor_id: EntityRef;
     target_id: string;
     action_id: string;
@@ -365,7 +365,7 @@ interface ActorManipulateUnobservedTimeout<T> {
 interface ActorMoveRejected {
     status: "rejected";
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     actor_id: EntityRef;
     edge_id: string;
     from_node?: string;
@@ -472,7 +472,7 @@ interface ActorReleaseClaimResult {
     actor_id: EntityRef;
     target_id: string;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -492,7 +492,7 @@ interface ActorReleaseResult {
     /** Selected actor, or omitted for all bindings admitted by the caller's seat claim. */
     actor_id?: ActorId;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
 }
@@ -508,7 +508,7 @@ interface ActorReleaseResult {
 interface ActorSenseRejected {
     status: "rejected";
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     actor_id: EntityRef;
     query_kind: string;
     visibility_class: string;
@@ -596,7 +596,7 @@ interface ActorWakeUpResult {
     status: "submitted" | "rejected" | "unobservable";
     actor_id: EntityRef;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
 }
@@ -632,7 +632,7 @@ type AdvanceTurnResult = {
     sessionId: bigint;
     reason: string;
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     failure_kind?: string;
 } | {
     status: "unobservable" | "unobserved_timeout" | "unobserved_no_provenance";
@@ -710,7 +710,7 @@ interface InscribeTraceResult {
     /** trace_id of the inscribed row, if observable. */
     trace_id?: bigint;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -851,7 +851,7 @@ interface SessionCloseResult {
     outcome: string;
     session?: SessionCloseSnapshot;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -872,7 +872,7 @@ interface SessionMoveResult {
     moveTemplateId: string;
     session: SessionMoveSnapshot | null;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -893,7 +893,7 @@ interface SessionOpenResult {
     /** Session id from the session table row, if observable. */
     sessionId?: bigint;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;

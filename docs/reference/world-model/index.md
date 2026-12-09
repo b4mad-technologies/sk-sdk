@@ -18,6 +18,7 @@ Entry point: `packages/spellkave-world-model/src/index.ts`
 - [`FrameGraph`](#export-framegraph)
 - [`FrameNode`](#export-framenode)
 - [`GeographicDisplacement`](#export-geographicdisplacement)
+- [`HostCode`](#export-hostcode)
 - [`MapPosition`](#export-mapposition)
 - [`PlaceFrames`](#export-placeframes)
 - [`ReactionWindowEvent`](#export-reactionwindowevent)
@@ -45,6 +46,7 @@ Entry point: `packages/spellkave-world-model/src/index.ts`
 - [`createWorldEventFanout`](#export-createworldeventfanout)
 - [`exitDirection`](#export-exitdirection)
 - [`isCausedByActor`](#export-iscausedbyactor)
+- [`isHostCode`](#export-ishostcode)
 - [`projectSheetPosition`](#export-projectsheetposition)
 - [`renderActResultLine`](#export-renderactresultline)
 - [`renderWorldEventLine`](#export-renderworldeventline)
@@ -76,7 +78,7 @@ type ActPlayerResult = {
     failure_kind?: string;
     refusal_code?: string;
     /** @description Code set by the local tool layer before dispatch; never a server code. */
-    host_code?: string;
+    host_code?: HostCode;
     player_message: string | null;
     reason: string | null;
 } | {
@@ -275,6 +277,19 @@ type GeographicDisplacement = (from: MapPosition, to: MapPosition) => {
 } | null;
 ```
 
+<a id="export-hostcode"></a>
+
+### `HostCode`
+
+[Source](../../../packages/spellkave-world-model/src/act-result.ts)
+
+Diagnostics emitted by the TypeScript runtime. The Luau host owns a separate
+closed set; neither set is server vocabulary or an alias of the other.
+
+```ts
+type HostCode = "ambiguous_handle" | "cross_domain" | "invalid_move_params" | "invalid_sensing_descriptor" | "malformed_args" | "move_in_flight" | "no_active_session" | "not_configured" | "not_connected" | "not_your_turn" | "option_unavailable" | "participant_context_conflict" | "participant_context_required" | "stale_handle" | "unknown_handle" | "unknown_participant_context" | "unsupported_manipulation_contract" | "unsupported_scene_action" | "unsupported_verb_class" | "utterance_required";
+```
+
 <a id="export-mapposition"></a>
 
 ### `MapPosition`
@@ -332,7 +347,7 @@ interface ReactionWindowEvent {
     kind: "reaction_window";
     window_kind: "reaction" | "intervention";
     phase: "opened" | "closed";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     pending_id: string;
     originating_action_id: string;
     originating_actor: string;
@@ -459,7 +474,7 @@ available and optional addressee and response metadata.
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     trace_id: string;
     trace_kind: string;
     text: string;
@@ -518,7 +533,7 @@ without deriving routing authority from the payload.
 ```ts
 interface TraceAddressedEvent {
     kind: "trace_addressed";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     trace_id: string;
     /** The authored trace kind, carried verbatim. Consumers that care about a
      *  specific vocabulary match on this; this package never does. */
@@ -835,6 +850,18 @@ heard speech and other ambient observations.
 
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
+```
+
+<a id="export-ishostcode"></a>
+
+### `isHostCode`
+
+[Source](../../../packages/spellkave-world-model/src/act-result.ts)
+
+Whether a value belongs to the TypeScript runtime's closed local code set.
+
+```ts
+function isHostCode(value: unknown): value is HostCode;
 ```
 
 <a id="export-projectsheetposition"></a>

@@ -32,7 +32,7 @@ function lookupEdge(db: SnapshotDb, edgeId: string): PlaceEdgeRow | undefined {
 
 /** The decimal `edge_id` string the SDK carries, as the reducer's `u64`. */
 function edgeIdArg(edgeId: string): bigint {
-	if (!/^\d+$/.test(edgeId)) throw new Error(`edge_id '${edgeId}' is not a decimal edge ID`);
+	if (!/^(0|[1-9][0-9]{0,19})$/.test(edgeId)) throw new Error(`edge_id '${edgeId}' is not a decimal edge ID`);
 	return BigInt(edgeId);
 }
 

@@ -47,7 +47,68 @@
 					"x-source": "server:contract/refusal-codes.json"
 				},
 				"host_code": {
-					"type": "string",
+					"anyOf": [
+						{
+							"const": "ambiguous_handle"
+						},
+						{
+							"const": "cross_domain"
+						},
+						{
+							"const": "invalid_move_params"
+						},
+						{
+							"const": "invalid_sensing_descriptor"
+						},
+						{
+							"const": "malformed_args"
+						},
+						{
+							"const": "move_in_flight"
+						},
+						{
+							"const": "no_active_session"
+						},
+						{
+							"const": "not_configured"
+						},
+						{
+							"const": "not_connected"
+						},
+						{
+							"const": "not_your_turn"
+						},
+						{
+							"const": "option_unavailable"
+						},
+						{
+							"const": "participant_context_conflict"
+						},
+						{
+							"const": "participant_context_required"
+						},
+						{
+							"const": "stale_handle"
+						},
+						{
+							"const": "unknown_handle"
+						},
+						{
+							"const": "unknown_participant_context"
+						},
+						{
+							"const": "unsupported_manipulation_contract"
+						},
+						{
+							"const": "unsupported_scene_action"
+						},
+						{
+							"const": "unsupported_verb_class"
+						},
+						{
+							"const": "utterance_required"
+						}
+					],
 					"description": "Code set by the local tool layer before dispatch; never a server code.",
 					"x-source": "derived"
 				},

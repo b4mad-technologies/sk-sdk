@@ -1,3 +1,4 @@
+import { isHostCode, type HostCode } from "@spellkave/world-model";
 import { readMapGeometry } from "./map-geometry";
 import {
 	asEntityRef,
@@ -811,6 +812,7 @@ function presentValues<T>(
 }
 
 function localActRejection<T extends { status: string }>(details: T) {
+	if (!isHostCode(details.status)) throw new Error(`Unknown local act diagnostic: ${details.status}`);
 	return { ...details, outcome: "rejected" as const, host_code: details.status };
 }
 
@@ -830,7 +832,7 @@ function actOutcome(verbStatus: string): "accepted" | "rejected" | "unobserved" 
 }
 
 function actReceiptStatus(result: { status: string }) {
-	if (result.status === "rejected" && "host_code" in result && typeof result.host_code === "string") {
+	if (result.status === "rejected" && "host_code" in result && isHostCode(result.host_code)) {
 		return { status: "rejected" as const, outcome: "rejected" as const, host_code: result.host_code };
 	}
 	return { status: "dispatched" as const, outcome: actOutcome(result.status) };
@@ -2185,7 +2187,7 @@ async function dispatchRawEdgeMove(
 		to_node: string;
 		observed_at_tick: string;
 		reason?: string;
-		host_code?: string;
+		host_code?: HostCode;
 		failure_detail?: string | null;
 		provenance_id?: string;
 	}>
@@ -3288,7 +3290,7 @@ const sessionOpenToolDef = defineTool({
 
 function parseSessionToolId(value: string): bigint {
 	// Node adapters may validate arguments before handing them to the SDK.
-	if (typeof value !== "string" || !/^[0-9]+$/.test(value)) {
+	if (typeof value !== "string" || !/^(0|[1-9][0-9]{0,19})$/.test(value)) {
 		throw new Error("session_id must be a decimal string");
 	}
 	const id = BigInt(value);

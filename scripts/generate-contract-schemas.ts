@@ -69,6 +69,7 @@ function readType(sourceFile: string, name: string): Schema {
 		}
 		if (ts.isTypeReferenceNode(node)) {
 			const reference = declarations.get(node.typeName.getText(source));
+			if (reference && ts.isTypeAliasDeclaration(reference)) return convert(reference.type);
 			if (
 				reference &&
 				ts.isInterfaceDeclaration(reference) &&

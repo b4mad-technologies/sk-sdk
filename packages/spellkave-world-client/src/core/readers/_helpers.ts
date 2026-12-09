@@ -138,7 +138,7 @@ export function parseEntityIdRef(ref: string): bigint | undefined {
 	let trimmed = ref;
 	if (trimmed.startsWith("entity:")) trimmed = trimmed.slice("entity:".length);
 	else if (trimmed.startsWith("item:")) trimmed = trimmed.slice("item:".length);
-	if (trimmed === "" || !/^\d+$/.test(trimmed)) return undefined;
+	if (trimmed === "" || !/^(0|[1-9][0-9]{0,19})$/.test(trimmed)) return undefined;
 	try {
 		return BigInt(trimmed);
 	} catch {

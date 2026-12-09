@@ -950,6 +950,320 @@
 			"acknowledgedAt": "2026-12-09T12:30:00.000Z",
 			"from": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. A prompt-bound answer (a action_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context, e.g. dm/dialog/choice/2) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the answer with prompt_context_required.",
 			"to": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. For a prompt-bound answer, supply occurrence_id from the prompt row; the tool builds semantic context. Do not send semantic_context or semanticContext in args_json."
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "parameters.properties.control_token.properties.generation.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "parameters.properties.control_token.properties.actor_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "parameters.properties.control_token.properties.body_entity_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "parameters.properties.edge_id.pattern",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_session_status",
+			"field": "parameters.properties.session_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_communicate",
+			"field": "parameters.properties.occurrence_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_sense",
+			"field": "parameters.properties.control_token.properties.generation.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_sense",
+			"field": "parameters.properties.control_token.properties.actor_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_sense",
+			"field": "parameters.properties.control_token.properties.body_entity_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_session_close",
+			"field": "parameters.properties.control_tokens.items.properties.generation.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_session_close",
+			"field": "parameters.properties.control_tokens.items.properties.actor_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_session_close",
+			"field": "parameters.properties.control_tokens.items.properties.body_entity_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_session_close",
+			"field": "parameters.properties.session_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_session_move",
+			"field": "parameters.properties.session_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.properties.control_token.properties.generation.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.properties.control_token.properties.actor_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.properties.control_token.properties.body_entity_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_manipulate",
+			"field": "parameters.properties.occurrence_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_take_npc_control",
+			"field": "parameters.properties.actor_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_take_npc_control",
+			"field": "parameters.properties.presence_actor_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_take_npc_control",
+			"field": "parameters.properties.expected_generation.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_return_npc_control",
+			"field": "parameters.properties.actor_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_return_npc_control",
+			"field": "parameters.properties.expected_generation.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_grant_role",
+			"field": "parameters.properties.expires_at_tick.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "spellkave_hand_over_role",
+			"field": "parameters.properties.expected_revision.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "reaction_window.properties.pending_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "speech_heard.properties.trace_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_addressed.properties.trace_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_departure.properties.trace_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "trace_departure.properties.via_place_edge_id.pattern",
+			"from": "^[0-9]+$",
+			"to": "^(0|[1-9][0-9]{0,19})$",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "rejected.properties.host_code.type",
+			"from": "string",
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
+		},
+		{
+			"tool": "act-player-result",
+			"field": "rejected.properties.host_code.anyOf",
+			"to": [
+				{
+					"const": "ambiguous_handle"
+				},
+				{
+					"const": "cross_domain"
+				},
+				{
+					"const": "invalid_move_params"
+				},
+				{
+					"const": "invalid_sensing_descriptor"
+				},
+				{
+					"const": "malformed_args"
+				},
+				{
+					"const": "move_in_flight"
+				},
+				{
+					"const": "no_active_session"
+				},
+				{
+					"const": "not_configured"
+				},
+				{
+					"const": "not_connected"
+				},
+				{
+					"const": "not_your_turn"
+				},
+				{
+					"const": "option_unavailable"
+				},
+				{
+					"const": "participant_context_conflict"
+				},
+				{
+					"const": "participant_context_required"
+				},
+				{
+					"const": "stale_handle"
+				},
+				{
+					"const": "unknown_handle"
+				},
+				{
+					"const": "unknown_participant_context"
+				},
+				{
+					"const": "unsupported_manipulation_contract"
+				},
+				{
+					"const": "unsupported_scene_action"
+				},
+				{
+					"const": "unsupported_verb_class"
+				},
+				{
+					"const": "utterance_required"
+				}
+			],
+			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.",
+			"acknowledgedAt": "2026-12-09T12:44:57.490Z"
 		}
 	]
 }

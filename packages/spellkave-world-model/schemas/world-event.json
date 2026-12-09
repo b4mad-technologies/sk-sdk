@@ -286,7 +286,7 @@
 				},
 				"pending_id": {
 					"type": "string",
-					"pattern": "^[0-9]+$",
+					"pattern": "^(0|[1-9][0-9]{0,19})$",
 					"x-source": "server:pending_resolution.pending_id"
 				},
 				"originating_action_id": {
@@ -352,7 +352,7 @@
 				},
 				"trace_id": {
 					"type": "string",
-					"pattern": "^[0-9]+$",
+					"pattern": "^(0|[1-9][0-9]{0,19})$",
 					"x-source": "server:trace.trace_id"
 				},
 				"trace_kind": {
@@ -479,7 +479,7 @@
 				},
 				"trace_id": {
 					"type": "string",
-					"pattern": "^[0-9]+$",
+					"pattern": "^(0|[1-9][0-9]{0,19})$",
 					"x-source": "server:trace.trace_id"
 				},
 				"trace_kind": {
@@ -580,7 +580,7 @@
 				},
 				"trace_id": {
 					"type": "string",
-					"pattern": "^[0-9]+$",
+					"pattern": "^(0|[1-9][0-9]{0,19})$",
 					"x-source": "server:trace.trace_id"
 				},
 				"trace_kind": {
@@ -608,7 +608,7 @@
 				},
 				"via_place_edge_id": {
 					"type": "string",
-					"pattern": "^[0-9]+$",
+					"pattern": "^(0|[1-9][0-9]{0,19})$",
 					"x-source": "server:trace.payload_json"
 				},
 				"exit_label": {

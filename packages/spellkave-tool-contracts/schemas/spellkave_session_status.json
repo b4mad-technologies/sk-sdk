@@ -22,7 +22,7 @@
 		},
 		"session_id": {
 			"type": "string",
-			"pattern": "^[0-9]+$",
+			"pattern": "^(0|[1-9][0-9]{0,19})$",
 			"description": "Read details for a previously observed session, including its terminal state. Requires participation; implies detail.",
 			"x-source": "derived"
 		}

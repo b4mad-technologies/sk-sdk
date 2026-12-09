@@ -28,7 +28,7 @@
 		},
 		"expires_at_tick": {
 			"type": "string",
-			"pattern": "^[0-9]+$",
+			"pattern": "^(0|[1-9][0-9]{0,19})$",
 			"x-source": "derived"
 		},
 		"description": {

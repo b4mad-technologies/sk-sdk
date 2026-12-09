@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 import type { DbConnection } from "@spellkave/bindings";
 import { reducerRejection } from "../../provenance";
 import type { ActorId } from "../ids";
@@ -9,7 +10,7 @@ export interface ActorReleaseResult {
 	/** Selected actor, or omitted for all bindings admitted by the caller's seat claim. */
 	actor_id?: ActorId;
 	reason?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	refusal_code?: string;
 	retryable?: boolean;
 }

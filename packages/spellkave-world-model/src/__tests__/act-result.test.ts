@@ -406,3 +406,17 @@ it("keeps the terminal outcome and each server code independent of derived prose
 		receipt: { status: "dispatched", outcome: "travelling" },
 	})).toHaveProperty("outcome", "accepted");
 });
+
+it("retains registered TypeScript host codes and never invents host aliases", async () => {
+	const { isHostCode } = await import("../act-result.ts");
+	for (const host_code of ["malformed_args", "not_connected", "unknown_participant_context"]) {
+		expect(isHostCode(host_code)).toBe(true);
+		expect(classifyActResult({ receipt: { status: "rejected", outcome: "rejected", host_code } }))
+			.toMatchObject({ kind: "rejected", host_code });
+	}
+	for (const host_code of ["kind-act-invalid-args", "future_local_diagnostic", ""]) {
+		expect(isHostCode(host_code)).toBe(false);
+		expect(classifyActResult({ receipt: { status: "rejected", outcome: "rejected", host_code } }))
+			.not.toHaveProperty("host_code");
+	}
+});

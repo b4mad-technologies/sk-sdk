@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Per-reducer wrapper for r_session_close.
 // Success predicate: the existing session row disappears or reaches the
 // requested terminal lifecycle in the subscribed session table.
@@ -29,7 +30,7 @@ export interface SessionCloseResult {
 	outcome: string;
 	session?: SessionCloseSnapshot;
 	reason?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	refusal_code?: string;
 	retryable?: boolean;
 	lagWarning: boolean;

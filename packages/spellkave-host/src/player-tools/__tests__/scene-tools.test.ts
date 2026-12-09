@@ -692,7 +692,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 			},
 		};
 		const tool = bindPlayerTool("spellkave_move", context);
-		const result = await tool.execute("mv", { edge_id: " 7 " });
+		const result = await tool.execute("mv", { edge_id: "7" });
 		expect(moveCalls).toEqual(["7"]);
 		expect(snapshotPathCalled).toBe(false);
 		expect((result.details as { edge_id: string }).edge_id).toBe("7");

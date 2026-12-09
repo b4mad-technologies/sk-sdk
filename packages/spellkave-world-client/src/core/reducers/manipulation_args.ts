@@ -224,7 +224,7 @@ function enrollmentIdFromUnknown(value: unknown): bigint {
 		!(
 			typeof value === "number" ||
 			typeof value === "bigint" ||
-			(typeof value === "string" && /^[0-9]+$/.test(value))
+			(typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/.test(value))
 		)
 	)
 		throw new Error("participant_entity_ids requires integer ids");

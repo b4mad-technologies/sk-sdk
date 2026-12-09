@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Per-reducer wrapper for r_manipulate.
 // Ported from actor_control.ts; Phase 4 lagWarning + observedAtTick threaded.
 
@@ -36,7 +37,7 @@ export async function rManipulateWrapper<T>(
 	successOnProvenance = false,
 	telemetry?: ReducerAttemptTelemetry,
 ): Promise<ActorManipulateResult<T>> {
-	function refuse(host_code: string, reason: string): ActorManipulateRejected<T> {
+	function refuse(host_code: HostCode, reason: string): ActorManipulateRejected<T> {
 		return {
 			status: "rejected",
 			host_code,

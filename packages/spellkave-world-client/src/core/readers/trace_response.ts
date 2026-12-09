@@ -61,7 +61,7 @@ export function readTraceResponse(db: SnapshotDb, payload: unknown): TraceRespon
 	if (slot === undefined) return undefined;
 	const response: TraceResponse = { action_id: actionId, slot };
 	// u64 identities travel as decimal strings, avoiding JavaScript precision loss.
-	if (typeof body.occurrence_id !== "string" || !/^\d+$/.test(body.occurrence_id)) return response;
+	if (typeof body.occurrence_id !== "string" || !/^(0|[1-9][0-9]{0,19})$/.test(body.occurrence_id)) return response;
 	response.occurrence_id = body.occurrence_id;
 	const occurrence = rows<PromptOccurrenceRow>(db, "prompt_occurrence").find(
 		(row) => String(row.occurrenceId) === body.occurrence_id,

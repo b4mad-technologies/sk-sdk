@@ -25,15 +25,15 @@
 					},
 					"generation": {
 						"type": "string",
-						"pattern": "^[0-9]+$"
+						"pattern": "^(0|[1-9][0-9]{0,19})$"
 					},
 					"actor_id": {
 						"type": "string",
-						"pattern": "^[0-9]+$"
+						"pattern": "^(0|[1-9][0-9]{0,19})$"
 					},
 					"body_entity_id": {
 						"type": "string",
-						"pattern": "^[0-9]+$"
+						"pattern": "^(0|[1-9][0-9]{0,19})$"
 					}
 				},
 				"additionalProperties": false
@@ -51,6 +51,7 @@
 			"edge_id": {
 				"type": "string",
 				"minLength": 1,
+				"pattern": "^(0|[1-9][0-9]{0,19})$",
 				"description": "Adjacent-exit mode: identifier of an adjacent exit from where you are. Prefer rev+handle instead — this mode exists when you do not have a scene handle."
 			},
 			"wait_for_arrival_ms": {

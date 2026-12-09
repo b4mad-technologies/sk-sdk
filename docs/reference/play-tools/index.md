@@ -657,7 +657,7 @@ interface ReactionWindowEvent {
     kind: "reaction_window";
     window_kind: "reaction" | "intervention";
     phase: "opened" | "closed";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     pending_id: string;
     originating_action_id: string;
     originating_actor: string;
@@ -888,7 +888,7 @@ available and optional addressee and response metadata.
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     trace_id: string;
     trace_kind: string;
     text: string;
@@ -1653,7 +1653,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         receipt: {
             reason?: string | undefined;
             advance: AdvanceTurnResult;
-            host_code?: string | undefined;
+            host_code?: HostCode | undefined;
             status: "rejected" | "dispatched";
             outcome: "rejected" | "unobserved" | "accepted" | "travelling";
         };
@@ -1805,7 +1805,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
             };
             status: "rejected";
             outcome: "rejected";
-            host_code: string;
+            host_code: HostCode;
         } | {
             verb_class: string;
             sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
@@ -2321,7 +2321,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         };
         status: "rejected";
         outcome: "rejected";
-        host_code: string;
+        host_code: HostCode;
     } | {
         verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
@@ -2363,7 +2363,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     receipt: {
         reason?: string | undefined;
         advance: AdvanceTurnResult;
-        host_code?: string | undefined;
+        host_code?: HostCode | undefined;
         status: "rejected" | "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
     };
@@ -3038,7 +3038,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         };
         status: "rejected";
         outcome: "rejected";
-        host_code: string;
+        host_code: HostCode;
     } | {
         verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
@@ -3080,7 +3080,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     receipt: {
         reason?: string | undefined;
         advance: AdvanceTurnResult;
-        host_code?: string | undefined;
+        host_code?: HostCode | undefined;
         status: "rejected" | "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
     };
@@ -3703,7 +3703,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         };
         status: "rejected";
         outcome: "rejected";
-        host_code: string;
+        host_code: HostCode;
     } | {
         verb_class: string;
         sense: Omit<import("@spellkave/world-client").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
@@ -3745,7 +3745,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     receipt: {
         reason?: string | undefined;
         advance: AdvanceTurnResult;
-        host_code?: string | undefined;
+        host_code?: HostCode | undefined;
         status: "rejected" | "dispatched";
         outcome: "rejected" | "unobserved" | "accepted" | "travelling";
     };

@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Per-reducer wrapper for r_release_claim (multiplayer claim/lock contention).
 // Provenance-observed: the claim module emits evaluation_provenance, so success
 // is read from the server's verdict rather than a bespoke state predicate
@@ -22,7 +23,7 @@ export interface ActorReleaseClaimResult {
 	actor_id: EntityRef;
 	target_id: string;
 	reason?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	refusal_code?: string;
 	retryable?: boolean;
 	lagWarning: boolean;

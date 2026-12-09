@@ -146,7 +146,7 @@ export function resultFromProbe(
 }
 
 function isEntityId(value: string): boolean {
-	return /^[0-9]+$/.test(value);
+	return /^(0|[1-9][0-9]{0,19})$/.test(value);
 }
 
 async function resolveBody(port: CanIPort, as: string): Promise<string> {
