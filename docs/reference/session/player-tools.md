@@ -1995,7 +1995,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         observation_gap?: string;
         receipt: {
             verb_class: string;
-            sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+            sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
                 failure_kind?: string;
@@ -2007,7 +2007,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             host_code: string;
         } | {
             verb_class: string;
-            sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+            sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
                 failure_kind?: string;
@@ -2164,7 +2164,7 @@ function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import(
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -2176,7 +2176,7 @@ function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import(
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -2337,9 +2337,14 @@ observation semantics, and an authored template line can never say what a
 player actually typed.
 
 Placeholder interpolation: the CLOSED, frozen token vocabulary
-(`{target_name}` / `{actor_name}` / `{place_name}`) lives in the dependency-free
-`@spellkave/world-events/observation-tokens` leaf and is checked against the
-Rust validator by a parity test in world-author. Each token
+(`{target_name}` / `{actor_name}` / `{place_name}`) is single-sourced from
+`spellkave_validate::OBSERVATION_PLACEHOLDER_TOKENS` (Rust) via
+`@spellkave/world-author/observation-tokens`'s `observationPlaceholderTokens()`
+— this function CONSUMES that list rather than hand-mirroring it
+(canon-warden Phase-2 condition 3), so the two sides can never drift. This
+function is `async` solely because that dual-target import is (#1921
+browser-wasm regression fix, #1968) — the resolved value and its Rust
+source are unchanged. Each token
 resolves against data already reachable through an existing authorized
 read, the same discipline every other function in this module follows:
 the acting actor's own name (`readActorSnapshot`), the target's name
@@ -2673,7 +2678,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -2685,7 +2690,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -2795,8 +2800,8 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     request_id: string;
     control: {
         holder: import("spacetimedb").Identity | undefined;
-        actorId: bigint;
         generation: bigint;
+        actorId: bigint;
         bodyEntityId: bigint;
         tombstone: boolean;
         lastRequestId: string | undefined;
@@ -2820,8 +2825,8 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     request_id: string;
     control: {
         holder: import("spacetimedb").Identity | undefined;
-        actorId: bigint;
         generation: bigint;
+        actorId: bigint;
         bodyEntityId: bigint;
         tombstone: boolean;
         lastRequestId: string | undefined;
@@ -3388,7 +3393,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3400,7 +3405,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3510,8 +3515,8 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     request_id: string;
     control: {
         holder: import("spacetimedb").Identity | undefined;
-        actorId: bigint;
         generation: bigint;
+        actorId: bigint;
         bodyEntityId: bigint;
         tombstone: boolean;
         lastRequestId: string | undefined;
@@ -3535,8 +3540,8 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     request_id: string;
     control: {
         holder: import("spacetimedb").Identity | undefined;
-        actorId: bigint;
         generation: bigint;
+        actorId: bigint;
         bodyEntityId: bigint;
         tombstone: boolean;
         lastRequestId: string | undefined;
@@ -4049,7 +4054,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -4061,7 +4066,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -4159,8 +4164,8 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     request_id: string;
     control: {
         holder: import("spacetimedb").Identity | undefined;
-        actorId: bigint;
         generation: bigint;
+        actorId: bigint;
         bodyEntityId: bigint;
         tombstone: boolean;
         lastRequestId: string | undefined;
@@ -4184,8 +4189,8 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     request_id: string;
     control: {
         holder: import("spacetimedb").Identity | undefined;
-        actorId: bigint;
         generation: bigint;
+        actorId: bigint;
         bodyEntityId: bigint;
         tombstone: boolean;
         lastRequestId: string | undefined;

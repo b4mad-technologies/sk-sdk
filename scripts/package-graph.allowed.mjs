@@ -8,11 +8,11 @@
  */
 export const production = [
   "@spellkave/cli -> @spellkave/cli-plugin",
-  "@spellkave/cli -> @spellkave/sdk", // R2c (.63.33): route world access through session.
+  "@spellkave/cli -> @spellkave/sdk", // Profile/credential/path imports only; schema:check enforces the symbol allow-list.
   "@spellkave/cli -> @spellkave/session",
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
-  "@spellkave/cli -> @spellkave/world-author", // R2c (.63.33): manifest apply belongs behind session.
+  "@spellkave/cli -> @spellkave/world-author", // Offline content and instance projections; live operations are session ports.
   "@spellkave/cli -> @spellkave/world-events",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
@@ -78,7 +78,7 @@ export const test = [
   "@spellkave/tool-contracts -> @spellkave/world-events",
   "@spellkave/world-author -> @spellkave/sdk",
   "@spellkave/world-author -> @spellkave/test-lab", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
-  "@spellkave/world-author -> @spellkave/tool-contracts", // R2d (.63.34): portable task docs test checks PLAYER roster.
+  "@spellkave/world-author -> @spellkave/tool-contracts", // Public corpus guidance is checked against the canonical PLAYER roster.
   "@spellkave/world-author -> @spellkave/world-events",
   "@spellkave/world-map -> @spellkave/behaviour",
 ];

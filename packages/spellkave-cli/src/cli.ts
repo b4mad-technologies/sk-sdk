@@ -1,5 +1,7 @@
-import { openWorldBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort } from "@spellkave/session";
-import { rethrowReducerRefusal } from "@spellkave/sdk";
+import {
+	openWorldAuthorBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort,
+	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort,
+} from "@spellkave/session";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
 	type GrantArtifact,
@@ -107,17 +109,11 @@ import {
 } from "@spellkave/cli-plugin";
 import {
 	checkedProfileFile,
-	defaultReaderManifest,
-	invokeLiveReducer,
 	isLocalNodeProfile,
 	localNodeProfileName,
 	type PersonaProfile,
 	type ProfileSource,
-	readActorIdentityBindings,
-	readActorPrincipals,
-	readManifestExport,
 	type ResolvedConnection,
-	subscribeLiveManifestApplyWait,
 } from "@spellkave/sdk";
 import {
 	listProfileNames,
@@ -164,16 +160,13 @@ import {
 } from "@spellkave/session/player-tools";
 import { localNodeIdentity } from "./local-node-identity.ts";
 import {
-	APPLYSET_DEFINITION_TABLES,
 	type ApplysetPort,
 	AUTHOR_OFFLINE_TOOL_NAMES,
 	type AuthorFinding,
 	type AuthorTarget,
-	type AuthorTargetApplyResult,
 	type AuthorToolContext,
 	authorFacingToolDefinitions,
 	connectedAuthorAnswer,
-	EXPLAIN_VOCABULARY_TABLES,
 	type ExplorationPort,
 	type ManifestExportRow,
 	PLACED_INSTANCE_READ_TOOLS,
@@ -865,7 +858,7 @@ async function defaultConnectLive(resolved: {
 }): Promise<LiveConnection> {
 	liveAuthorProgress("connect");
 	const token = validateLocalCredential(resolved.token);
-	const world = await openWorldBinding(
+	const world = await openWorldAuthorBinding(
 		{ url: resolved.url, db: resolved.db },
 		{
 			token, leaseExpiresAt: localCredentialLeaseDeadline(token),
@@ -893,20 +886,7 @@ async function defaultConnectLive(resolved: {
 					console.warn(JSON.stringify(line));
 				}
 			},
-			readerManifests: resolved.publicVocabularyOnly
-				? [{ requiredTables: [...EXPLAIN_VOCABULARY_TABLES] }]
-				: [
-						defaultReaderManifest(),
-						// mod_bundle: the live target resolves `bundles` from it, so a
-						// scaffolded header is not sent over a published bundle (sk-jay0.3.26.26).
-						{
-							requiredTables: [
-								...APPLYSET_DEFINITION_TABLES,
-								...EXPLAIN_VOCABULARY_TABLES,
-								"mod_bundle",
-							],
-						},
-					],
+			publicVocabularyOnly: resolved.publicVocabularyOnly,
 		},
 	);
 	const session = world.session;
@@ -949,7 +929,7 @@ async function defaultConnectLive(resolved: {
 			// The export view is subscribed only when the module lists it
 			// (`manifest_export_result`). `manifest_export` is no longer written.
 			liveAuthorProgress("manifest_subscription");
-			await subscribeLiveManifestApplyWait(session.conn);
+			await observeWorldManifestApply(world);
 			world.assertOpen();
 			const scopedSnapshot = createLiveScopedSnapshotPort({
 				session: () => world.session,
@@ -961,48 +941,7 @@ async function defaultConnectLive(resolved: {
 			});
 			cleanup.add(() => scopedSnapshot.close());
 			cleanup.add(() => exploration.close());
-			const applyDelta = async (toml: string): Promise<AuthorTargetApplyResult> => {
-				const db = world.snapshot();
-				return applyManifest({
-					digestHandle: db.manifest_apply_digest,
-					outcomeHandle: db.manifest_apply_outcome,
-					enqueue: async () => {
-						liveAuthorProgress("enqueue");
-						await invokeLiveReducer(session.conn, "rApplyManifestDelta", { toml });
-						liveAuthorProgress("manifest_result");
-					},
-					label: "sk applyDelta",
-				});
-			};
-			const exportManifest = async (bundleId: string): Promise<ManifestExportRow> => {
-				if (!session.exportViewSubscribed) {
-					throw new Error("manifest export is not available");
-				}
-				const db = world.snapshot();
-				const tickBefore = Number(
-					[...(db.worldTime?.iter() ?? db.world_time?.iter() ?? [])][0]?.tick ?? 0,
-				);
-				await invokeLiveReducer(session.conn, "rExportManifest", { bundleId }).catch(rethrowReducerRefusal);
-				const deadline = Date.now() + 5_000;
-				while (Date.now() < deadline) {
-					world.assertOpen();
-					const row = readManifestExport(db, bundleId);
-					if (row !== undefined && row.requestedAtTick >= tickBefore) {
-						return {
-							bundleId: row.bundleId,
-							status: row.status,
-							rowCount: row.rowCount,
-							diagnostics: row.diagnostics,
-							manifestJson: row.manifestJson,
-						};
-					}
-					await new Promise((r) => setTimeout(r, 10));
-				}
-				throw new Error(
-					`manifest export: timed out waiting for manifest_export_result row for '${bundleId}' ` +
-						`(tickBefore=${tickBefore})`,
-				);
-			};
+			const { applyDelta, exportManifest } = createWorldAuthorManifestPort(world, liveAuthorProgress);
 			return guardWorldPort(world, {
 				target: createLiveAuthorTarget({
 					db: () => world.snapshot(),
@@ -1038,28 +977,10 @@ async function defaultConnectLive(resolved: {
 					conn: session.conn as never,
 					db: () => world.snapshot() as never,
 				}),
-				explainDisclosure: {
-					bindingSubjectsAdmitted: session.grantProtocolSupported,
-					connectedIdentity: connectedIdentityHex(session.authenticatedIdentity),
-					get readsAsPublisher() { return world.session.readsAsPublisher; },
-					identitiesForPresence: (body) => {
-						const db = world.snapshot();
-						const actorIds = new Set(
-							readActorPrincipals(db)
-								.filter((actor) => actor.current_body === body)
-								.map((actor) => String(actor.actor_id)),
-						);
-						if (!session.readsAsPublisher)
-							return readActorIdentityBindings(db)
-								.filter((binding) => actorIds.has(String(binding.actor_id)))
-								.map((binding) => binding.identity);
-						if (publisherInspectionError)
-							throw Object.assign(new Error(publisherInspectionError), { code: "reader_unavailable" });
-						return [...(publisherSnapshot()?.raw_actor_identity?.iter() ?? [])]
-							.filter((binding) => actorIds.has(String(binding.actorId ?? binding.actor_id)))
-							.map((binding) => connectedIdentityHex(binding.identity));
-					},
-				},
+				explainDisclosure: createWorldDisclosurePort(world, {
+					publisherInspectionError,
+					publisherIdentities: () => publisherSnapshot()?.raw_actor_identity?.iter() ?? [],
+				}),
 				readInstance: session.readsAsPublisher
 					? publisherInspectionError ? {
 						get: () => ({ ok: false, code: "reader_unavailable", message: publisherInspectionError! }),

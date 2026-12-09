@@ -12,4 +12,3 @@
 - [`@spellkave/session/player-tools`](session/player-tools.md)
 - [`@spellkave/session/authoring`](session/authoring.md)
 - [`@spellkave/session/player`](session/player.md)
-- [`@spellkave/session/public-docs`](session/public-docs.md)
