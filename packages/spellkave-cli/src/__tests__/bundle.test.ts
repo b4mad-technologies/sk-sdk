@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+	lintBundle,
 	readBundleBodies,
 	readMergedManifest,
 	stripRootOnlyHeader,
@@ -38,6 +39,49 @@ describe("bundle include loading", () => {
 
 	afterEach(() => {
 		if (dir) rmSync(dir, { recursive: true, force: true });
+	});
+
+	it("lints movement against include and dependency rows, keeping warnings advisory", async () => {
+		dir = mkdtempSync(join(tmpdir(), "movement-lint-"));
+		const entry = join(dir, "manifest.toml");
+		const dependency = join(dir, "rules.toml");
+		writeFileSync(entry, root("scene", "traversal.toml"));
+		writeFileSync(join(dir, "traversal.toml"), `[[movement_defaults]]
+bundle_id = "scene"
+affordance_template_id = "rules/step"
+`);
+		const rules = `${root("rules")}
+[[affordance_templates]]
+bundle_id = "rules"
+template_id = "rules/step"
+display_name = "Step"
+capability_id = "rules/walk"
+niche_id = "rules/passable"
+outcome_template_id = "rules/moved"
+predicate_source = "actor.status('rules/ready') == true"
+[[outcome_templates]]
+bundle_id = "rules"
+outcome_template_id = "rules/moved"
+display_name = "Moved"
+movement_descriptor = "move"
+`;
+		writeFileSync(dependency, rules);
+		const incomplete = await lintBundle(entry, [dependency], true);
+		expect(incomplete.clean).toBe(true); // Findings belong to the dependency.
+		expect(incomplete.findings.map((finding) => finding.rule)).toEqual([
+			"movement-actor-status", "movement-edge-attachment",
+		]);
+		writeFileSync(dependency, `${rules}
+[[spatial_niche_attachments]]
+bundle_id = "rules"
+niche_id = "rules/passable"
+place_edge_id = 0
+`);
+		const complete = await lintBundle(entry, [dependency], true);
+		expect(complete.findings).toEqual([
+			expect.objectContaining({ rule: "movement-actor-status", severity: "warning", bundleId: "rules" }),
+		]);
+		expect(complete.clean).toBe(true);
 	});
 
 	// keep(K1): inline/dotted metadata and native u64 row text are projection grammar cases.

@@ -35,7 +35,10 @@ export type LintRule =
 	| "dead-target-capability"
 	| "dangling-ref-tag"
 	| "ambiguous-ref-tag"
-	| "duplicate-exit-label";
+	| "duplicate-exit-label"
+	| "movement-outcome-descriptor"
+	| "movement-edge-attachment"
+	| "movement-actor-status";
 
 /**
  * Non-fatal authoring warning with rule, subject identifier, message and optional authored
@@ -494,9 +497,66 @@ function lintDuplicateExitLabels(manifest: Record<string, unknown>): LintFinding
 	return findings;
 }
 
-/**
- * Optional caller-declared reference-tag vocabulary supplied to manifest linting.
- */
+// Movement is identified by its authored traversal consumers, never by id spelling.
+// The CLI supplies the merged include/dependency closure; no live reads are needed.
+function lintMovementTemplates(manifest: Record<string, unknown>): LintFinding[] {
+	const movementIds = new Set(
+		[...rows(manifest, "place_edge_affordance"), ...rows(manifest, "movement_defaults")]
+			.map((row) => str(row, "affordance_template_id")),
+	);
+	const outcomes = new Map(
+		rows(manifest, "outcome_templates").map((row) => [str(row, "outcome_template_id"), row]),
+	);
+	const edgeNiches = new Set(
+		rows(manifest, "spatial_niche_attachments")
+			.filter((row) => {
+				// The schema inspector serializes u64 ids as decimal strings;
+				// loose TOML include parsing can also supply numeric ids.
+				const edge = row.place_edge_id;
+				return typeof edge === "string"
+					? /^\d+$/.test(edge)
+					: typeof edge === "number" && Number.isInteger(edge) && edge >= 0;
+			})
+			.map((row) => str(row, "niche_id")),
+	);
+	const findings: LintFinding[] = [];
+	for (const template of rows(manifest, "affordance_templates")) {
+		const id = str(template, "template_id");
+		if (!id || !movementIds.has(id)) continue;
+		const warn = (rule: LintRule, message: string) => {
+			findings.push({ rule, severity: "warning", id, bundleId: str(template, "bundle_id"), message });
+		};
+		const outcomeId = str(template, "outcome_template_id");
+		const outcome = outcomeId ? outcomes.get(outcomeId) : undefined;
+		if (!outcome || str(outcome, "movement_descriptor") !== "move") {
+			warn(
+				"movement-outcome-descriptor",
+				`movement template '${id}' needs an outcome with movement_descriptor exactly 'move'; outcome '${outcomeId ?? "(missing)"}' is absent or has another descriptor in the manifest closure.`,
+			);
+		}
+		const niche = str(template, "niche_id");
+		if (!niche || !edgeNiches.has(niche)) {
+			warn(
+				"movement-edge-attachment",
+				`movement template '${id}' has no edge spatial_niche_attachments row for niche '${niche ?? "(missing)"}' in the manifest closure. Attach it per edge or use place_edge_id = 0 for all edges; place-node attachments do not count.`,
+			);
+		}
+		// Ignore quoted literals so text mentioning actor.status is not treated as a call.
+		const predicate = (str(template, "predicate_source") ?? "").replace(
+			/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,
+			"",
+		);
+		if (/\bactor\s*\.\s*status\s*\(/.test(predicate)) {
+			warn(
+				"movement-actor-status",
+				`movement template '${id}' reads actor.status(...). Currently movement predicates cannot read actor conditions; grant a capability with grants_capability_while_active and test actor.has_capability(...) instead.`,
+			);
+		}
+	}
+	return findings;
+}
+
+/** Optional caller-declared reference-tag vocabulary supplied to manifest linting. */
 export interface LintManifestOptions {
 	/**
 	 * The `dangling-ref-tag` rule's (R9) vocabulary of ref-typed `*_tag` value
@@ -532,6 +592,7 @@ export function lintManifest(
 		...lintDeadTargetCapability(manifest),
 		...lintDanglingRefTag(manifest, options.refTagFamilies ?? []),
 		...lintDuplicateExitLabels(manifest),
+		...lintMovementTemplates(manifest),
 	];
 	return findings.sort((a, b) => a.rule.localeCompare(b.rule) || a.id.localeCompare(b.id));
 }
@@ -547,4 +608,7 @@ export const LINT_RULES: LintRule[] = [
 	"dangling-ref-tag",
 	"ambiguous-ref-tag",
 	"duplicate-exit-label",
+	"movement-outcome-descriptor",
+	"movement-edge-attachment",
+	"movement-actor-status",
 ];

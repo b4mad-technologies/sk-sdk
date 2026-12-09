@@ -1372,7 +1372,7 @@ interface LintManifestOptions {
 Author-time lint rule identifier for structural, vocabulary and duplication findings.
 
 ```ts
-type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-capability" | "spell-delimiter-drift" | "tag-repetition" | "dead-target-capability" | "dangling-ref-tag" | "ambiguous-ref-tag" | "duplicate-exit-label";
+type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-capability" | "spell-delimiter-drift" | "tag-repetition" | "dead-target-capability" | "dangling-ref-tag" | "ambiguous-ref-tag" | "duplicate-exit-label" | "movement-outcome-descriptor" | "movement-edge-attachment" | "movement-actor-status";
 ```
 
 <a id="export-loadbundlechaindetailedoptions"></a>
@@ -2368,7 +2368,7 @@ function authorBehaviorFragment(opts: {
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:fdb3deb8eafccb681c38c4b1747ab0422d8a18947fd7f5ba2eab81147261c5f0";
+const authoringCorpusRevision = "sha256:937e10ea3102f9a5d0649189a435d00b887542a673a5eb2492f5c31f760c823f";
 ```
 
 <a id="export-authoringdocmetadata"></a>

@@ -1,0 +1,27 @@
+#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
+schema_version = "1.0.0"
+
+# Minimal assembled authoring closure: template and traversal belong to different bundles.
+[[affordance_templates]]
+bundle_id = "rules"
+template_id = "rules/step"
+display_name = "Step"
+capability_id = "rules/walk"
+niche_id = "rules/passable"
+outcome_template_id = "rules/moved"
+predicate_source = 'actor.has_capability("rules/walk")'
+
+[[outcome_templates]]
+bundle_id = "rules"
+outcome_template_id = "rules/moved"
+display_name = "Moved"
+movement_descriptor = "move"
+
+[[movement_defaults]]
+bundle_id = "scene"
+affordance_template_id = "rules/step"
+
+[[spatial_niche_attachments]]
+bundle_id = "scene"
+niche_id = "rules/passable"
+place_edge_id = 0
