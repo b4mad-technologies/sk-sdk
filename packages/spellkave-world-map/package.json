@@ -73,13 +73,10 @@
 	},
 	"devDependencies": {
 		"@earendil-works/pi-tui": "1.5.2",
-		"@mapbox/vector-tile": "2.0.4",
 		"@spellkave/behaviour": "workspace:*",
 		"@types/node": "^24.12.4",
-		"@types/pbf": "3.0.5",
 		"allure-js-commons": "3.13.0",
 		"allure-vitest": "3.13.0",
-		"pbf": "4.0.1",
 		"quickpickle": "1.11.2",
 		"tsx": "^4.19.2",
 		"typescript": "~5.9.3",
