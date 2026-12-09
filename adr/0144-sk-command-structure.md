@@ -484,7 +484,9 @@ edge uses the operation subpath.
 Step d will wrap the existing tool bodies, migrate core and plugin verbs, remove
 SkVerb's exit-code return, supply connected contexts with host-owned open/close
 lifecycles, validate plugin configuration and wire process cancellation to the
-operation signal. The default step-a signal does not yet receive Ctrl-C.
+operation signal. Step a initially supplied a signal without Ctrl-C; the invocation
+helper now requests cancellation on the first interrupt and forces exit 130 on
+the second, warning that cleanup may be incomplete.
 SkGroup, SkPlugin, positionals and default-child selection stay CLI metadata.
 New functionality belongs in plugins; the generic command program stays stable.
 
@@ -506,3 +508,18 @@ are returned without following them. Operation bodies import no `node:` modules
 or `child_process`: all side effects use the injected host. Legacy HostDeps and
 SkContext.host remain unchanged. The portable operation/testing subpath supplies
 an in-memory files/clock fake with explicitly injected process and HTTP handlers.
+
+### Step d: lossless roster outcomes and shared classification
+
+RosterOperationOutcome<V> now requires `result: V` on its rejected arm; the ok
+arm retains `value: V`. This is a public API break in @spellkave/tool-contracts/runtime:
+RosterOperation.run and operationFromTool's outcome projector must return the
+lossless rejected arm. The base OperationOutcome contract is unchanged.
+
+projectRosterResult and projectRosterResponse share classification for direct
+roster invocation and daemon consumers. A rejected or unobserved action receipt
+maps to CLI exit 2 even when the tool's outer ok is true. An accepted action with
+a failed roll remains a successful value (exit 0). Explicit local HostCode and
+server refusal provenance remain separate; no refusal is inferred from prose.
+The complete classification and migration table is in the
+[operation guide](../packages/spellkave-cli-plugin/docs/operations.md#lossless-roster-result-projection).

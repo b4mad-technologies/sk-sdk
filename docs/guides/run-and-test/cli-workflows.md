@@ -67,10 +67,13 @@ the separate `actor_spatial_locations` row).
 |---|---|
 | `0` | success |
 | `1` | usage or infrastructure error (bad flags, unresolvable connection, a tool that threw) |
-| `2` | in-world rejection — a tool ran correctly and reported `ok: false` (invalid manifest, refused delta, validator diagnostic) |
+| `2` | in-world rejection — an explicit tool refusal or a rejected/unobserved PLAYER receipt, even with outer `ok: true` (invalid manifest, refused delta, rejected move) |
 | `3` | `sk lint --strict` — root-bundle findings present; `sk diff -k` — differences found (not `1` as in `kubectl diff`) |
 
 A tool that **throws** is infrastructure (`1`), never an in-world rejection.
+An accepted action whose roll or resolution fails remains success (`0`); the
+action result describes that gameplay outcome. An unobserved receipt uses `2`
+to avoid claiming confirmed success, without claiming a confirmed world refusal.
 
 ---
 

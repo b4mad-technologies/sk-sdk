@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { operationFromTool, type ToolDefinition, type NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
+import { operationFromTool, projectRosterResult, type ToolDefinition, type NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import { DOCS_PARAMS } from "@spellkave/tool-contracts/schemas";
@@ -15,7 +15,7 @@ it("adapts author docs against a local target", async () => {
 	};
 	const operation = operationFromTool(definition, {
 		world, ports: () => ({ context: { workspace: { readToml: () => null, writeToml: () => { throw new Error("offline docs never write"); } } }, capabilities: {} }),
-		toolCallId: () => "operation-docs", outcome: result => ({ kind: "ok", value: result }),
+		toolCallId: () => "operation-docs", outcome: result => projectRosterResult(result),
 	});
 	const result = await operation.run({}, context);
 	expect(result.kind).toBe("ok");
@@ -23,7 +23,7 @@ it("adapts author docs against a local target", async () => {
 	const live = operationFromTool(definition, {
 		world: "per-call",
 		ports: () => ({ context: { workspace: { readToml: () => null, writeToml: () => { throw new Error("docs never write"); } } }, capabilities: {} }),
-		toolCallId: () => "operation-docs", outcome: result => ({ kind: "ok", value: result }),
+		toolCallId: () => "operation-docs", outcome: result => projectRosterResult(result),
 	});
 	// The same body also runs against a host-supplied per-call target, without connecting.
 	expect(await live.run({}, { ...context, world: {
