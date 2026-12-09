@@ -140,8 +140,9 @@ fail as stale exceptions, and new differences fail until reviewed.
 The current exceptions are the disjoint `host_code` sets, host accept|decline
 reaction policy, host palette `display_name` allowing null despite the server's
 non-null String column, and host `dispatch_text` maxLength 1024 while the SDK and
-server's general argument stay unbounded. The server's break-place-seal reason
-has an operation-specific 1024 UTF-8 byte limit. The host should clarify whether
+server's general argument stay unbounded. The shipped bindings describe
+r_manipulate.args.dispatch_text as Option<String> without a bound; the server
+enforces no general bound. The host should clarify whether
 its schema bound counts code points or bytes. Body/seat references, trace_kind,
 niche objects, condition collections, observation clocks, state rows/maps and
 reaction handles retain the distinct identities documented above; they do not

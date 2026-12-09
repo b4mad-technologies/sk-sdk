@@ -87,6 +87,6 @@
     "keyword": "maxLength",
     "sdkValue": null,
     "hostValue": 1024,
-    "reason": "SDK stays unbounded; host maxLength 1024 is host policy. world.schema.json r_manipulate.args.dispatch_text is Option<String> without a bound; server places/workflows/break_place_seal.rs:24 bounds only its own reason, not general dispatch text (coordinator ruling)."
+    "reason": "SDK stays unbounded; host maxLength 1024 is host policy. The shipped @spellkave/bindings world.schema.json r_manipulate.args.dispatch_text is Option<String> without a bound; the server enforces no general bound."
   }
 ]
