@@ -105,6 +105,10 @@ async function ensureParent(path: string): Promise<void> {
 	await mkdir(dirname(resolve(path)), { recursive: true });
 }
 
+/**
+ * Runs map export or usage output and returns a numeric exit status, reporting argument/export
+ * failures to stderr. Requested export paths are written through the Node loader and writers.
+ */
 export async function runCli(argv: string[]): Promise<number> {
 	let args: ReturnType<typeof parseArgs>;
 	try {

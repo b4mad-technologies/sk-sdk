@@ -7,6 +7,10 @@
 
 import type { OsmDocument, OsmNode, OsmRelation, OsmWay } from "../model.ts";
 
+/**
+ * OSM JSON envelope with generator, optional timestamp metadata and string-identifier
+ * primitives.
+ */
 export interface OsmJsonDocument {
 	version: number;
 	generator: string;
@@ -15,6 +19,9 @@ export interface OsmJsonDocument {
 	elements: OsmJsonElement[];
 }
 
+/**
+ * Node, way or relation JSON element whose identifier and references remain strings.
+ */
 export type OsmJsonElement =
 	| {
 			type: "node";
@@ -106,6 +113,10 @@ function relEl(r: OsmRelation): OsmJsonElement {
 	return el;
 }
 
+/**
+ * Projects document primitives into OSM JSON in node, way and relation order, omitting empty
+ * tags and preserving string identifiers.
+ */
 export function renderOsmJson(doc: OsmDocument): OsmJsonDocument {
 	const elements: OsmJsonElement[] = [
 		...doc.nodes.map(nodeEl),

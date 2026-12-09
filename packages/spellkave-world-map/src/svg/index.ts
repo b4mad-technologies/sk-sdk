@@ -84,6 +84,10 @@ export type SpatialTerminalMode = "utf8" | "ascii" | "braille";
  */
 export type SpatialArtifact = "svg" | "utf8" | "ascii" | "braille";
 
+/**
+ * Shared view model and layout status with inventory and optionally rendered SVG/terminal
+ * artifacts.
+ */
 export interface SpatialGraphView {
 	model: SpatialGraphModel;
 	svg: string | null;
@@ -100,6 +104,9 @@ export interface SpatialGraphView {
 	hasLayout: boolean;
 }
 
+/**
+ * View/slice and renderer options plus primary terminal mode and explicit artifact selection.
+ */
 export type BuildSpatialGraphViewOptions = SpatialViewOptions &
 	RenderSvgOptions &
 	RenderAsciiOptions &
@@ -274,6 +281,9 @@ export interface SpatialGraphSvgView {
 	hasLayout: boolean;
 }
 
+/**
+ * View-model selection and SVG rendering options for the browser SVG-only product.
+ */
 export type BuildSpatialGraphSvgViewOptions = SpatialViewOptions & RenderSvgOptions;
 
 /**
