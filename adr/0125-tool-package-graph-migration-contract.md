@@ -65,6 +65,9 @@ delta.
 - `@spellkave/live-test-kit` owns optional live-test lanes, fixtures and
   observation helpers. Production programs do not import it; package tests
   may use it only in the live lanes admitted by the graph policy.
+- `@spellkave/scenario-kit` owns Gherkin suite setup, narration, CLI/endpoint
+  runners and documentation generation. Its `behaviour-docs` binary keeps
+  its command name.
 
 The contracts package owns the role rosters. Both canonical execution
 surfaces order their definitions from those rosters.

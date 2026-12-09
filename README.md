@@ -75,7 +75,7 @@ also ships its Markdown authoring docs, readable through the
 | --- | --- |
 | SDK and authoring | `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-events`, `@spellkave/world-map` |
 | CLI plugins | `@spellkave/cli-plugin` |
-| Test tooling | `@spellkave/behaviour`, `@spellkave/live-test-kit` |
+| Test tooling | `@spellkave/scenario-kit`, `@spellkave/live-test-kit` |
 
 The SDK npm workflow builds and tests the workspace on pull requests and
 pushes. It installs each package separately in an empty project, using a

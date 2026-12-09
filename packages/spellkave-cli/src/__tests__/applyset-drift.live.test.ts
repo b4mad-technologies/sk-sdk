@@ -13,7 +13,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import { execFileSyncGit } from "@spellkave/behaviour/git-env";
+import { execFileSyncGit } from "@spellkave/scenario-kit/git-env";
 import {
 	enqueueAndWaitManifestApply,
 	invokeLiveReducer,

@@ -1,4 +1,4 @@
-// What @spellkave/behaviour tells its own document generator: it has no
+// What @spellkave/scenario-kit tells its own document generator: it has no
 // behaviour suite of its own (sk-dev and gates are its suites), so its README
 // is commands, design and unit tests only.
 
@@ -27,11 +27,11 @@ export default defineDocs({
 		{
 			title: "Install from npm",
 			lines: [
-				"Install `@spellkave/behaviour` for the docs generator and standalone helpers.",
+				"Install `@spellkave/scenario-kit` for the docs generator and standalone helpers.",
 				"For a Gherkin suite, install its runner peers alongside it.",
 				"",
 				"```sh",
-				"npm install -D @spellkave/behaviour vitest@^3.2.6 @vitest/runner@^3.2.6 quickpickle@1.11.2 allure-vitest@3.13.0",
+				"npm install -D @spellkave/scenario-kit vitest@^3.2.6 @vitest/runner@^3.2.6 quickpickle@1.11.2 allure-vitest@3.13.0",
 				"```",
 			],
 		},
@@ -55,5 +55,5 @@ export default defineDocs({
 		"src/docs/main.ts",
 	],
 	suite: [],
-	watched: ["packages/spellkave-behaviour"],
+	watched: ["packages/spellkave-scenario-kit"],
 });

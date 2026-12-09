@@ -3,7 +3,7 @@
 // instead of starting tsx each time. The built-in behaviour setup has already
 // cleared the results. Each scenario makes its own directory (steps.ts), so
 // there is nothing else to prepare.
-import { bundleCli } from "@spellkave/behaviour/setup";
+import { bundleCli } from "@spellkave/scenario-kit/setup";
 
 import { BUNDLE, LAUNCHERS } from "./paths.ts";
 

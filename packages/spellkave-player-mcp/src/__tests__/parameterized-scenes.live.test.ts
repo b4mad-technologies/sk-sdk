@@ -10,7 +10,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { execFileSyncGit } from "@spellkave/behaviour/git-env";
+import { execFileSyncGit } from "@spellkave/scenario-kit/git-env";
 import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/session";

@@ -72,7 +72,7 @@ export function behaviourConfig(options: BehaviourConfigOptions): ViteUserConfig
 				...(options.scope ? [] : nestedScopes(process.cwd()).map((name) => `behaviour/${name}/**`)),
 			],
 			globalSetup: [CLEAR_RESULTS, ...(options.globalSetup ?? [])],
-			setupFiles: ["allure-vitest/setup", "@spellkave/behaviour/narrate", ...options.steps],
+			setupFiles: ["allure-vitest/setup", "@spellkave/scenario-kit/narrate", ...options.steps],
 			env: { ...options.env, [RESULTS_ENV]: results },
 			testTimeout: options.testTimeout ?? 120_000,
 			hookTimeout: options.hookTimeout ?? 120_000,

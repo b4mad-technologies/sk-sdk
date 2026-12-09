@@ -4,6 +4,7 @@
   "@spellkave/cli-plugin": 0,
   "@spellkave/live-test-kit": 81,
   "@spellkave/play-tools": 14,
+  "@spellkave/scenario-kit": 0,
   "@spellkave/sdk": 267,
   "@spellkave/session": 6,
   "@spellkave/test-lab": 81,

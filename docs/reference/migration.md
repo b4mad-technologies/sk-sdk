@@ -55,6 +55,7 @@ Where a former entry point covered several responsibilities, choose the current 
 
 | Former import | Current import |
 | --- | --- |
+| `@spellkave/behaviour` | `@spellkave/scenario-kit` |
 | `@spellkave/test-lab` | `@spellkave/live-test-kit` |
 | `@spellkave/session/player` | `@spellkave/play-tools` |
 | `@spellkave/companion-agent` | `@spellkave/session/player-tools`, `@spellkave/tool-contracts/schemas`, `@spellkave/tool-authoring`, `@spellkave/tool-authoring/node`, `@spellkave/world-events`, `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
@@ -84,6 +85,7 @@ These moves change repository paths; npm import paths change only where listed a
 
 | Former directory | Current directory |
 | --- | --- |
+| `packages/spellkave-behaviour` | `packages/spellkave-scenario-kit` |
 | `packages/spellkave-test-lab` | `packages/spellkave-live-test-kit` |
 | `packages/spellkave-mcp` | `packages/spellkave-player-mcp` |
 

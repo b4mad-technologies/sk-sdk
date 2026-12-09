@@ -2,7 +2,7 @@
 // @code tag must resolve to the code behind that scenario.
 
 import { resolve } from "node:path";
-import { danglingCodeTags, guideDrift, loadDocsConfig } from "@spellkave/behaviour/docs";
+import { danglingCodeTags, guideDrift, loadDocsConfig } from "@spellkave/scenario-kit/docs";
 import { expect, it } from "vitest";
 
 const PKG = resolve(import.meta.dirname, "../../..");

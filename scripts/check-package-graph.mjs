@@ -23,7 +23,7 @@ export function isolatedTestImport(edge, workspace, production) {
   // This restriction takes precedence over production edges and external names.
   if (edge.to === '@spellkave/live-test-kit') return liveFile(edge.file);
   return builtin(edge.to) || edge.specifier?.startsWith('node:') ||
-    edge.specifier === '@spellkave/sdk/testing' || edge.to === '@spellkave/behaviour' ||
+    edge.specifier === '@spellkave/sdk/testing' || edge.to === '@spellkave/scenario-kit' ||
     edge.to === 'vitest' || !workspace.has(edge.to) || production.includes(edgeKey(edge));
 }
 

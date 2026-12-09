@@ -855,7 +855,7 @@ type SceneSnapshot = Map<string, SceneEntitySnapshot>;
 
 [Source](../../../packages/spellkave-live-test-kit/src/scene.ts)
 
-Structural world reference. `WorldSource` from `@spellkave/behaviour` satisfies it.
+Structural world reference. `WorldSource` from `@spellkave/scenario-kit` satisfies it.
 
 ```ts
 interface SceneWorldRef {

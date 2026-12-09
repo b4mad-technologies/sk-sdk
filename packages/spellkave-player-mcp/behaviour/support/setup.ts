@@ -5,7 +5,7 @@
 // two seconds. The @launcher scenario runs the real bin/spellkave-player-mcp.js.
 import { resolve } from "node:path";
 
-import { bundleCli, startRun } from "@spellkave/behaviour/setup";
+import { bundleCli, startRun } from "@spellkave/scenario-kit/setup";
 
 import docs from "../docs.config.ts";
 import { BUNDLE, HEALTH_BUNDLE, PKG, REPO } from "./gateway.ts";

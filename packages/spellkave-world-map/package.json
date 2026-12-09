@@ -73,7 +73,7 @@
 	},
 	"devDependencies": {
 		"@earendil-works/pi-tui": "1.5.2",
-		"@spellkave/behaviour": "workspace:*",
+		"@spellkave/scenario-kit": "workspace:*",
 		"@types/node": "^24.12.4",
 		"allure-js-commons": "3.13.0",
 		"allure-vitest": "3.13.0",

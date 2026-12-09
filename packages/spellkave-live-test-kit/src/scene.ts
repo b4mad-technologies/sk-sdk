@@ -12,7 +12,7 @@
  * the package run, not here.
  *
  * `scene()` takes a structural `{url, db, token}` so callers holding a leased
- * or local world need no dependency edge to `@spellkave/behaviour`. `token`
+ * or local world need no dependency edge to `@spellkave/scenario-kit`. `token`
  * is the DB owner credential: manifest applies run on a connection that
  * carries it, hero identities are minted anonymously and never touch disk.
  *
@@ -33,7 +33,7 @@ import {
 	waitForEvent,
 } from "./live";
 
-/** Structural world reference. `WorldSource` from `@spellkave/behaviour` satisfies it. */
+/** Structural world reference. `WorldSource` from `@spellkave/scenario-kit` satisfies it. */
 export interface SceneWorldRef {
 	url: string;
 	db: string;

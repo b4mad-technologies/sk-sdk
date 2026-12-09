@@ -1,5 +1,5 @@
 {
-	"name": "@spellkave/behaviour",
+	"name": "@spellkave/scenario-kit",
 	"version": "0.0.0",
 	"private": true,
 	"description": "Black-box behaviour suites that document a package: Gherkin narration into results, a CLI runner that records transcripts, shared contract steps, and the generators that turn a run into a guide, evidence and a README.",

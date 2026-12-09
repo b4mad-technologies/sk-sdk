@@ -9,7 +9,7 @@
 // `fake-authkit.ts` fakes over HTTPS. The shape follows that fake on purpose
 // (`startFake…()` -> `{ issuer, requests, close() }`), and the Account API
 // suite builds a similar fake issuer in `packages/spellkave-api`; once both
-// exist, one shared helper in `@spellkave/behaviour` can replace them.
+// exist, one shared helper in `@spellkave/scenario-kit` can replace them.
 //
 // A generated public key under an example issuer provides the reference
 // shape. Each scenario signs with its own ephemeral key. The fake serves

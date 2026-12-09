@@ -56,7 +56,7 @@
 		"@types/pbf": "3.0.5",
 		"pbf": "4.0.1",
 		"vitest": "^3.2.6",
-		"@spellkave/behaviour": "workspace:*",
+		"@spellkave/scenario-kit": "workspace:*",
 		"allure-js-commons": "3.13.0",
 		"allure-vitest": "3.13.0",
 		"quickpickle": "1.11.2",

@@ -16,9 +16,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import { argvOf, cliRunner, type Run } from "@spellkave/behaviour/cli";
-import { Given, type NarratedWorld, Then, When } from "@spellkave/behaviour/narrate";
-import { contractSteps } from "@spellkave/behaviour/steps";
+import { argvOf, cliRunner, type Run } from "@spellkave/scenario-kit/cli";
+import { Given, type NarratedWorld, Then, When } from "@spellkave/scenario-kit/narrate";
+import { contractSteps } from "@spellkave/scenario-kit/steps";
 import { After } from "quickpickle";
 import { expect } from "vitest";
 

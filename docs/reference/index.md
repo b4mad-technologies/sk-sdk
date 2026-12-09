@@ -10,10 +10,10 @@
 ## Packages on npm
 
 - [`@spellkave/agent-observability`](agent-observability.md)
-- [`@spellkave/behaviour`](behaviour.md)
 - [`@spellkave/cli-plugin`](cli-plugin.md)
 - [`@spellkave/live-test-kit`](live-test-kit.md)
 - [`@spellkave/play-tools`](play-tools.md)
+- [`@spellkave/scenario-kit`](scenario-kit.md)
 - [`@spellkave/sdk`](sdk.md)
 - [`@spellkave/session`](session.md)
 - [`@spellkave/tool-authoring`](tool-authoring.md)
