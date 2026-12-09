@@ -8,7 +8,7 @@ export interface SpatialToolResultLike {
 
 /**
  * If `details.svg` is present, rasterize to PNG and append an ImageContent
- * block so Pi's TUI (and any host that renders tool-result images) shows the
+ * block so hosts that render tool-result images show the
  * map inline — same product as `sk map-render` without --out.
  *
  * Large `svg` is stripped from details after rasterize to keep LLM context small;
@@ -37,7 +37,7 @@ export async function attachSpatialGraphImageToToolResult<T extends SpatialToolR
 			(block) => typeof block.text === "string" && block.text.length > 0,
 		);
 		// Keep details.svg for hosts (sk) that paint from the vector; add ImageContent
-		// for Pi TUI tool-result rendering (Ghostty/Kitty).
+		// for terminal tool-result rendering (Ghostty/Kitty).
 		return {
 			...result,
 			content: [

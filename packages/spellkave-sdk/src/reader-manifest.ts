@@ -215,7 +215,7 @@ export const REPLAY_PANEL_TABLES = [
 	"mod_bundle",
 	// manifest_apply_digest / manifest_apply_outcome: drain-wait bookkeeping
 	// (`connectTestWorld`'s `MANIFEST_SETUP_READER_MANIFEST` in `test-lab/live.ts`
-	// plus sk/Pi/live-delta apply waiters, sk-0m4.45). Not a domain reader's
+	// plus CLI/live-delta apply waiters, sk-0m4.45). Not a domain reader's
 	// dependency — kept here rather than READER_SCOPED_TABLES.
 	"manifest_apply_digest",
 	// Private baseline memory is exposed only through exact-publisher views.

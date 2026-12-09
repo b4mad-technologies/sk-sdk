@@ -1,6 +1,5 @@
 import {
 	createDmExtensionTools as createPortableDmExtensionTools,
-	createMapTool as createPortableMapTool,
 	createPlayerFacingToolMap as createPortablePlayerFacingToolMap,
 	createPlayerFacingTools as createPortablePlayerFacingTools,
 	createSpellkaveTools as createPortableSpellkaveTools,
@@ -40,11 +39,4 @@ export function createDmExtensionTools(context: SpellkaveToolContext) {
  */
 export function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: PlayerToolState) {
 	return createPortablePlayerFacingToolMap(context, nodeCapabilities, false, state);
-}
-
-/**
- * Binds the player map tool with the package’s Node capabilities.
- */
-export function createMapTool(context: SpellkaveToolContext) {
-	return createPortableMapTool(context, nodeCapabilities, false);
 }

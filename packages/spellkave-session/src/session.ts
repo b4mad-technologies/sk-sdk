@@ -1,7 +1,7 @@
 // Actor adapter over the authenticated, optionally actorless world lifecycle.
 // Resolve -> openWorldBinding -> attachActorContext ->
 // subscribe-on-connect -> return a handle. This is the ONE place that
-// sequence happens (#1990 decision 4) — the daemon, the Pi extension, and any
+// sequence happens (#1990 decision 4) — the daemon and any
 // future browser host are meant to call `openSession` instead of re-spelling
 // `@spellkave/sdk`'s connect/createActorClient/subscribe call chain, which
 // today is hand-rolled at ~110 call sites (walkthrough scripts, world-explorer
@@ -12,8 +12,7 @@
 // `node:fs`, so it lives one layer up, in the Node-only caller that builds a
 // `SessionBinding` + token before calling `openSession` (see
 // `@spellkave/session/node`'s `daemon.ts`). This module starts from an
-// already-resolved binding, exactly like `.pi/extensions/spellkave`'s
-// `connection-controller.ts` does at its own `connectSession` seam.
+// already-resolved binding, like the Node connection controller.
 //
 // Connection subscription is the SELECT-* table subscription built centrally
 // by `connect()` (`buildSubscribeSet`, `packages/spellkave-sdk/src/connection.ts`).
@@ -85,7 +84,7 @@ const DEFAULT_OPEN_SESSION_TIMEOUT_MS = 4_000;
  * is applied automatically any more: `undefined` (the default) leaves
  * `session.ready`/factual-context readiness unbounded, the behavior every
  * caller had before sk-jay0.6.38.25 first shipped a blanket 30s default that
- * silently applied to every `openSession` caller, including the Pi/MCP
+ * silently applied to every `openSession` caller, including the MCP
  * session daemon, npc-brains' drive loop, `orient-adventure`, and the NPC
  * seat — none of which asked for a bound, and a cold or throttled world
  * (e.g. right after a roll plus world re-load) would have turned their
@@ -156,7 +155,7 @@ export interface OpenSessionDeps {
 	 * the #3464 "Connecting to SpacetimeDB WS…" stall). **OPT-IN** (#3477
 	 * RUM-lane review): `undefined` (the default) leaves this await unbounded,
 	 * matching every caller's behavior before sk-jay0.6.38.25. Play passes
-	 * `PLAY_CONNECT_PHASE_TIMEOUT_MS` (30s) explicitly; the Pi/MCP session
+	 * `PLAY_CONNECT_PHASE_TIMEOUT_MS` (30s) explicitly; the MCP session
 	 * daemon, npc-brains' drive loop, `orient-adventure`, and the NPC seat do
 	 * not set this and keep waiting indefinitely, same as before #3477.
 	 */
@@ -361,10 +360,10 @@ export async function attachActorContext(
 				: { body_entity_id: presence.bodyId };
 		deps.onPhase?.("resolve_actor", Date.now() - phaseStartedAt);
 		const rawActorClient = createActorClient(session, resolved.body_entity_id, {
-			// Generic session hosts (the daemon, the Pi extension) cannot supply
+			// Generic session hosts (including the daemon) cannot supply
 			// a world-state predicate for every authored action; the server's
 			// provenance is authoritative — same rationale as
-			// `connection-controller.ts`'s `createActorClient` wiring.
+			// the Node connection controller's actor-client wiring.
 			successOnProvenance: true,
 			...deps.actorClientOptions,
 		});

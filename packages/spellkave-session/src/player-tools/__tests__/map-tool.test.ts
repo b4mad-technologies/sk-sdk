@@ -1,12 +1,12 @@
+import { companionNodeCapabilities } from "../node-adapter.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative } from "node:path";
 import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/sdk/testing";
 import { nodeToolCapability } from "@spellkave/tool-authoring/node";
-import { createMapTool as createPortableMapTool } from "@spellkave/session/player";
 import type { NodeMapPort } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
-import { createMapTool } from "../tools";
+import { bindPlayerTool } from "../tools";
 
 // Smallest valid 1x1 transparent PNG (well-known minimal fixture bytes) —
 // stands in for a real map backdrop asset without depending on a
@@ -58,7 +58,7 @@ function fogOfWarDb() {
 describe("spellkave_map (fog-of-war)", () => {
 	it("draws only the actor's known nodes and known-to-known edges", async () => {
 		const context = { db: fogOfWarDb(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("t1", { graph: "town" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("t1", { graph: "town" });
 		const details = result.details as {
 			places: number;
 			routes: number;
@@ -88,7 +88,7 @@ describe("spellkave_map (fog-of-war)", () => {
 			place_edge: [],
 		});
 		const context = { db, act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("t2", { graph: "town" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("t2", { graph: "town" });
 		const details = result.details as { places: number; known_nodes: number; has_layout: boolean };
 		expect(details.known_nodes).toBe(0);
 		expect(details.places).toBe(0);
@@ -143,7 +143,7 @@ describe("spellkave_map (fog-of-war)", () => {
 			],
 		});
 		const context = { db, act: { actorId: "kavemouth/adventure/hero_1" } };
-		const result = await createMapTool(context).execute("t4", { graph: "town" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("t4", { graph: "town" });
 		const details = result.details as {
 			known_nodes: number;
 			places: number;
@@ -170,7 +170,7 @@ describe("spellkave_map (fog-of-war)", () => {
 			place_edge: [],
 		});
 		const context = { db, act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("t3", { graph: "town" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("t3", { graph: "town" });
 		const details = result.details as { known_nodes: number; places: number; inventory: string };
 		expect(details.known_nodes).toBe(0);
 		expect(details.places).toBe(0);
@@ -316,7 +316,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 		elevation,
 		graph,
 	}) => {
-		const result = await createMapTool(context(floorFixture(elevation))).execute("floor", {
+		const result = await bindPlayerTool("spellkave_map", context(floorFixture(elevation)), companionNodeCapabilities, false).execute("floor", {
 			output_type: "svg",
 			...(graph === undefined ? {} : { graph }),
 		});
@@ -328,7 +328,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 	});
 
 	it("honors an explicit z=0 instead of following the anchor", async () => {
-		const details = detailsOf(await createMapTool(context()).execute("explicit-floor", { z: 0 }));
+		const details = detailsOf(await bindPlayerTool("spellkave_map", context(), companionNodeCapabilities, false).execute("explicit-floor", { z: 0 }));
 		expect(details.svg).toContain('data-node-id="dungeon/crypt/upper"');
 		expect(details.svg).not.toContain('data-node-id="session_grid_9/c_0_0"');
 		expect(details.session_tokens).toEqual([]);
@@ -336,7 +336,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 
 	it("keeps the bare grid's own zero elevation when parent composition is disabled", async () => {
 		const details = detailsOf(
-			await createMapTool(context()).execute("bare-grid", {
+			await bindPlayerTool("spellkave_map", context(), companionNodeCapabilities, false).execute("bare-grid", {
 				compose_parent: false,
 				slice: "elevation_band",
 			}),
@@ -348,7 +348,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 
 	it("preserves the default floor for an explicitly requested authored parent graph", async () => {
 		const details = detailsOf(
-			await createMapTool(context()).execute("parent", { graph: "dungeon/crypt" }),
+			await bindPlayerTool("spellkave_map", context(), companionNodeCapabilities, false).execute("parent", { graph: "dungeon/crypt" }),
 		);
 		expect(details.svg).toContain('data-node-id="dungeon/crypt/upper"');
 		expect(details.svg).not.toContain('data-node-id="dungeon/crypt/center"');
@@ -360,7 +360,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 		fixture.place_node = fixture.place_node.filter(
 			(node) => node.nodeId !== "dungeon/crypt/center",
 		);
-		const details = detailsOf(await createMapTool(context(fixture)).execute("missing-anchor", {}));
+		const details = detailsOf(await bindPlayerTool("spellkave_map", context(fixture), companionNodeCapabilities, false).execute("missing-anchor", {}));
 		expect(details.svg).toContain('data-node-id="session_grid_9/c_0_0"');
 		expect(details.session_tokens.map((token) => token.node_id)).toEqual(tokenCells);
 	});
@@ -368,7 +368,7 @@ describe("spellkave_map (session grid anchor floor, sk-jay0.1.76.15.8)", () => {
 	// keep(K2): injected raster persistence exposes the JPEG input without encoding or filesystem output.
 	it("uses the same anchor floor for JPEG input and session tokens", async () => {
 		const writeJpeg = vi.fn<NodeMapPort["writeJpeg"]>(async () => ({ jpgPath: "map.jpg" }));
-		const result = await createPortableMapTool(context(), {
+		const result = await bindPlayerTool("spellkave_map", context(), {
 			node: {
 				...nodeToolCapability,
 				map: {
@@ -393,7 +393,7 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 
 	it("draws the grid composed over the crypt's own known topology by default", async () => {
 		const context = { db: cryptGridDb(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("grid1", { graph: "session_grid_9" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("grid1", { graph: "session_grid_9" });
 		const details = result.details as { places: number; routes: number; has_layout: boolean };
 		// 2 crypt rooms; the 9 grid cells group under one GRID layer (sk-zz8).
 		expect(details.places).toBe(2);
@@ -403,7 +403,7 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 
 	it("compose_parent: false is the escape hatch back to the grid alone", async () => {
 		const context = { db: cryptGridDb(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("grid2", {
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("grid2", {
 			graph: "session_grid_9",
 			compose_parent: false,
 		});
@@ -452,7 +452,7 @@ describe("spellkave_map (session-grid composition, sk-pej D-2)", () => {
 			),
 			place_edge: [],
 		});
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("grid3", {
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("grid3", {
 			graph: "session_grid_9",
 		});
 		const details = result.details as { places: number; has_layout: boolean };
@@ -493,7 +493,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 
 	it("draws the grid composed over the crypt when NO graph is named", async () => {
 		const context = { db: cryptGridDbInSession(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("auto1", {});
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("auto1", {});
 		const details = result.details as { places: number; has_layout: boolean };
 		// Same 2 named crypt places the D-2 test gets when it spells
 		// out graph: "session_grid_9" — the point is that it needed no id.
@@ -504,7 +504,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 	it("does NOT override an explicit graph= naming the parent location", async () => {
 		// The on-demand escape hatch: "show me the region, I know I'm fighting."
 		const context = { db: cryptGridDbInSession(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("auto2", { graph: "dungeon/crypt" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("auto2", { graph: "dungeon/crypt" });
 		const details = result.details as { places: number };
 		expect(details.places).toBe(2);
 	});
@@ -513,8 +513,8 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 		// Regression guard: a player NOT fighting must see exactly the pre-D-3
 		// behaviour, not a grid leaked in from somebody else's session.
 		const context = { db: snapshotDbFromRows(cryptGridFixture()), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("auto3", {});
-		const explicit = await createMapTool(context).execute("auto3b", { graph: "dungeon/crypt" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("auto3", {});
+		const explicit = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("auto3b", { graph: "dungeon/crypt" });
 		expect((result.details as { inventory: string }).inventory).not.toContain("session_grid");
 		expect((explicit.details as { places: number }).places).toBe(2);
 	});
@@ -524,7 +524,7 @@ describe("spellkave_map (auto-selects the session's grid, sk-pej D-3)", () => {
 		// `session_grid_<id>` then matches no place_graph row, and the tool must
 		// draw the ordinary map rather than error or render nothing.
 		const context = { db: cryptGridDbInSession(404n), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("auto4", {});
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("auto4", {});
 		const details = result.details as { inventory: string };
 		expect(details.inventory).not.toContain("session_grid");
 	});
@@ -617,7 +617,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 			writeFileSync(assetPath, Buffer.from(TINY_PNG_BASE64, "base64"));
 			try {
 				const context = { db: jpegModeDb(assetPath), act: { actorId: "1" } };
-				const result = await createMapTool(context).execute("jpg1", {
+				const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("jpg1", {
 					output_type: "jpg",
 					graph: "town",
 					output_dir: dir,
@@ -658,7 +658,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 			const relDir = relative(process.cwd(), absDir);
 			try {
 				const context = { db: jpegModeDb(assetPath), act: { actorId: "1" } };
-				const result = await createMapTool(context).execute("jpg-rel", {
+				const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("jpg-rel", {
 					output_type: "jpg",
 					graph: "town",
 					output_dir: relDir,
@@ -693,20 +693,20 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 				// backdrop's own contribution to the rendered JPEG's byte size (the
 				// backdrop asset is embedded as a base64 data URI in the SVG source
 				// the tool rasterizes — see backdropAssetDataHref).
-				const withBackdrop = await createMapTool({
+				const withBackdrop = await bindPlayerTool("spellkave_map", {
 					db: jpegModeDb(assetPath),
 					act: { actorId: "1" },
-				}).execute("jpg-with", {
+				}, companionNodeCapabilities, false).execute("jpg-with", {
 					output_type: "jpg",
 					graph: "town",
 					output_dir: dir,
 					output_name: "with-backdrop",
 				});
 				const noBackdropDb = jpegModeDb(join(dir, "does-not-exist.png"));
-				const withoutBackdrop = await createMapTool({
+				const withoutBackdrop = await bindPlayerTool("spellkave_map", {
 					db: noBackdropDb,
 					act: { actorId: "1" },
-				}).execute("jpg-without", {
+				}, companionNodeCapabilities, false).execute("jpg-without", {
 					output_type: "jpg",
 					graph: "town",
 					output_dir: dir,
@@ -737,14 +737,14 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 					output_dir: dir,
 					output_name: "turn-1",
 				};
-				await createMapTool(context).execute("jpg1", params);
+				await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("jpg1", params);
 				const expectedPath = join(dir, "turn-1.jpg");
 				// Deliberately corrupt the file — a churn-guarded second call with the
 				// SAME deterministic source (svg + width) must skip the rewrite, so
 				// the corruption survives; a real rewrite would clobber it back to a
 				// valid JPEG.
 				writeFileSync(expectedPath, Buffer.from("corrupted"));
-				const result2 = await createMapTool(context).execute("jpg2", params);
+				const result2 = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("jpg2", params);
 				expect((result2.details as { jpg_path?: string | null }).jpg_path).toBe(expectedPath);
 				expect(readFileSync(expectedPath).toString()).toBe("corrupted");
 			} finally {
@@ -791,15 +791,15 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 					output_dir: dir,
 					output_name: "turn-1",
 				};
-				await createMapTool({ db: oneNodeDb, act: { actorId: "1" } }).execute("jpg1", params);
+				await bindPlayerTool("spellkave_map", { db: oneNodeDb, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("jpg1", params);
 				const expectedPath = join(dir, "turn-1.jpg");
 				const firstBytes = readFileSync(expectedPath);
 
 				const twoNodeDb = jpegModeDb(assetPath);
-				const result2 = await createMapTool({
+				const result2 = await bindPlayerTool("spellkave_map", {
 					db: twoNodeDb,
 					act: { actorId: "1" },
-				}).execute("jpg2", params);
+				}, companionNodeCapabilities, false).execute("jpg2", params);
 				expect((result2.details as { jpg_path?: string | null }).jpg_path).toBe(expectedPath);
 				// Different known-node set -> different SVG source -> different bytes
 				// (host-independent proxy: byte length changes with an extra node +
@@ -825,7 +825,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 			writeFileSync(assetPath, Buffer.from(TINY_PNG_BASE64, "base64"));
 			try {
 				const context = { db: jpegModeDb(assetPath), act: { actorId: "1" } };
-				const result = await createMapTool(context).execute("jpg-derived-name", {
+				const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("jpg-derived-name", {
 					output_type: "jpg",
 					graph: "town",
 					output_dir: dir,
@@ -851,7 +851,7 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 			writeFileSync(assetPath, Buffer.from(TINY_PNG_BASE64, "base64"));
 			try {
 				const context = { db: jpegModeDb(assetPath), act: { actorId: "1" } };
-				const result = await createMapTool(context).execute("jpg-default-dir", {
+				const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("jpg-default-dir", {
 					output_type: "jpg",
 					graph: "town",
 				});
@@ -931,13 +931,13 @@ describe("spellkave_map (JPEG-with-backdrop mode)", () => {
 						placeGraphId: "dungeon/crypt",
 					})),
 				});
-				const composed = await createMapTool({ db, act: { actorId: "1" } }).execute("grid-jpg-1", {
+				const composed = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("grid-jpg-1", {
 					output_type: "jpg",
 					graph: "session_grid_9",
 					output_dir: dir,
 					output_name: "composed",
 				});
-				const alone = await createMapTool({ db, act: { actorId: "1" } }).execute("grid-jpg-2", {
+				const alone = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("grid-jpg-2", {
 					output_type: "jpg",
 					graph: "session_grid_9",
 					compose_parent: false,
@@ -1032,7 +1032,7 @@ describe("spellkave_map (output_type selectivity)", () => {
 		["svg" as const, "svg"],
 	])("output_type=%s returns ONLY details.%s among the text/svg artifacts", async (outputType, key) => {
 		const context = { db: singleGraphDb(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("sel", {
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("sel", {
 			graph: "town",
 			output_type: outputType,
 		});
@@ -1048,7 +1048,7 @@ describe("spellkave_map (output_type selectivity)", () => {
 
 	it("output_type=inventory carries none of svg/utf8/ascii/braille, only details.inventory", async () => {
 		const context = { db: singleGraphDb(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("sel-inv", {
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("sel-inv", {
 			graph: "town",
 			output_type: "inventory",
 		});
@@ -1062,12 +1062,12 @@ describe("spellkave_map (output_type selectivity)", () => {
 	});
 
 	// Same default as the author twin: the output surface must not differ by
-	// role. A PLAYER agent runs in the same Pi TUI an author does (the
+	// role. A PLAYER agent runs in the same the host TUI an author does (the
 	// `playtest` skill hosts one), and that host paints its inline picture from
 	// details.svg — a text default would leave the player without the map.
 	it("defaults to output_type=svg when omitted, matching spellkave_map_graph", async () => {
 		const context = { db: singleGraphDb(), act: { actorId: "1" } };
-		const result = await createMapTool(context).execute("sel-default", { graph: "town" });
+		const result = await bindPlayerTool("spellkave_map", context, companionNodeCapabilities, false).execute("sel-default", { graph: "town" });
 		const details = result.details as Record<string, unknown>;
 		expect(typeof details.svg).toBe("string");
 		expect(details.utf8).toBeUndefined();
@@ -1115,7 +1115,7 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 			{ entityId: 2n, placeNodeId: "session_grid_9/c_1_0" },
 		]);
 		// No graph named: sk-pej D-3 auto-selects the open session's own grid.
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("occ1", {});
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("occ1", {});
 		const details = result.details as { places: number; inventory: string };
 		expect(details.places).toBe(2);
 		expect(details.inventory).toContain("session_grid_9/c_0_0  actors=1");
@@ -1130,7 +1130,7 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 			// of the drawn set this call renders.
 			{ entityId: 2n, placeNodeId: "dungeon/crypt/altar" },
 		]);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("occ2", {
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("occ2", {
 			graph: "session_grid_9",
 			compose_parent: false,
 		});
@@ -1148,7 +1148,7 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 			// session_participant roster.
 			{ entityId: 3n, placeNodeId: "session_grid_9/c_2_2" },
 		]);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("occ3", {});
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("occ3", {});
 		const details = result.details as { inventory: string };
 		expect(details.inventory).toContain("session_grid_9/c_0_0  actors=1");
 		expect(details.inventory).not.toMatch(/session_grid_9\/c_2_2.*actors=/);
@@ -1156,7 +1156,7 @@ describe("spellkave_map (session-roster occupants, sk-e7n)", () => {
 
 	it("no open session means no occupants (pre-change behaviour, unchanged)", async () => {
 		const db = snapshotDbFromRows(cryptGridFixture());
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("occ4", {
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("occ4", {
 			graph: "session_grid_9",
 		});
 		const details = result.details as { inventory: string };
@@ -1207,7 +1207,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 				{ entityId: 2n, name: "Cellar Rat" },
 			],
 		);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok1", {});
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("tok1", {});
 		const details = result.details as {
 			session_tokens?: { node_id: string; actor_id: string; name: string; is_me: boolean }[];
 		};
@@ -1229,7 +1229,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 				{ entityId: 2n, name: "Cellar Rat" },
 			],
 		);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok2", {});
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("tok2", {});
 		const details = result.details as { session_tokens?: { node_id: string }[] };
 		expect(details.session_tokens).toHaveLength(2);
 		expect(details.session_tokens?.every((t) => t.node_id === "session_grid_9/c_0_0")).toBe(true);
@@ -1242,7 +1242,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 		const db = cryptGridDbWithNamedOccupants([
 			{ entityId: 2n, placeNodeId: "session_grid_9/c_0_0" },
 		]);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok3", {});
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("tok3", {});
 		const details = result.details as { session_tokens?: { actor_id: string; name: string }[] };
 		expect(details.session_tokens).toContainEqual({
 			node_id: "session_grid_9/c_0_0",
@@ -1260,7 +1260,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 			{ entityId: 1n, placeNodeId: "session_grid_9/c_0_0" },
 			{ entityId: 3n, placeNodeId: "session_grid_9/c_2_2" },
 		]);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok4", {});
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("tok4", {});
 		const details = result.details as { session_tokens?: { actor_id: string }[] };
 		expect(details.session_tokens?.some((t) => t.actor_id === "3")).toBe(false);
 	});
@@ -1273,7 +1273,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 			{ entityId: 1n, placeNodeId: "session_grid_9/c_0_0" },
 			{ entityId: 2n, placeNodeId: "dungeon/crypt/altar" },
 		]);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok5", {
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("tok5", {
 			graph: "session_grid_9",
 			compose_parent: false,
 		});
@@ -1287,7 +1287,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 	// empty array) when the caller is in no session at all.
 	it("is absent (not an empty array) when the caller is in no session", async () => {
 		const db = snapshotDbFromRows(cryptGridFixture());
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok6", {
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("tok6", {
 			graph: "session_grid_9",
 		});
 		const details = result.details as { session_tokens?: unknown };
@@ -1298,7 +1298,7 @@ describe("spellkave_map (session_tokens, sk-jay0.4.2)", () => {
 	// case: the field is present, just empty — distinct from "no session".
 	it("is an empty array when the session has no participant placed on a drawn cell", async () => {
 		const db = cryptGridDbWithNamedOccupants([]);
-		const result = await createMapTool({ db, act: { actorId: "1" } }).execute("tok7", {});
+		const result = await bindPlayerTool("spellkave_map", { db, act: { actorId: "1" } }, companionNodeCapabilities, false).execute("tok7", {});
 		const details = result.details as { session_tokens?: unknown[] };
 		expect(details.session_tokens).toEqual([]);
 	});

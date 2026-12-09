@@ -1,4 +1,4 @@
-// Agent hosts (sk, pi) show a spatial-graph tool result as a picture: the
+// Terminal hosts show a spatial-graph tool result as a picture: the
 // tool result gains one PNG image block, keeps the SVG and inventory in its
 // details, and adding it twice changes nothing. Renders with resvg; no node.
 // keep-file(K5): the tool-result shape is a contract with the agent hosts, which this suite does not drive

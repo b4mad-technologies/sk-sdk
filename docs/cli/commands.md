@@ -2,7 +2,7 @@
 
 `sk` is a command-line surface over the shared role contracts and their
 session/authoring implementations — the same contracts an in-process agent
-host (the Pi extension) binds directly. Registry tool commands, flags, and
+host binds directly. Registry tool commands, flags, and
 schema-derived help come from that registry at runtime. Adding a tool to the
 registry makes it callable from `sk` without edits in this package
 (`src/__tests__/registry-parity.test.ts`). File commands and repository

@@ -5,7 +5,7 @@ import { PLAYER_TOOL_CONTRACTS } from "../roster";
 
 /**
  * OpenAI-backed hosts reject a tool whose `parameters` root is an anyOf/oneOf
- * union, and Pi forwards our TypeBox schema verbatim — a union root took down
+ * union, and tool hosts forward our TypeBox schema verbatim — a union root took down
  * every prompt that carried the AUTHOR roster (sk-jay0.7.90). Unions below the
  * root are fine; only the root is constrained.
  */

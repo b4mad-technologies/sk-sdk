@@ -8,7 +8,7 @@
 // builtin into a shim that throws at module-eval and blanks the app. The
 // `__tests__/browser-import-boundary.test.ts` guard encodes that invariant.
 //
-// Node hosts (the pi extension `main.ts`, the world-explorer wanderer) import
+// Node hosts (the session connection controller, CLI) import
 // their file-system-bound variants of these functions from here — exposed as
 // the `@spellkave/sdk/node` subpath — instead of from the pure modules. Each
 // wrapper just pre-injects the `node:fs`/`node:os` defaults that used to live

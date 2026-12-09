@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { decodeCursor, encodeCursor } from "../query-protocol.ts";
 import {
 	contextActorId,
-	createMapTool,
 	createPlayerFacingToolMap,
 	DM_EXTENSION_TOOL_NAMES,
 	dmExtensionToolDefinitions,
@@ -14,6 +13,7 @@ import {
 	playerFacingToolDefinitions,
 	type SpellkaveToolContext,
 	spellkaveToolDefinitions,
+	bindPlayerTool,
 } from "../tools.ts";
 
 describe("portable PLAYER and DM ownership", () => {
@@ -71,7 +71,7 @@ describe("portable PLAYER and DM ownership", () => {
 			}),
 			act: { actorId: "actor:browser" },
 		} as SpellkaveToolContext;
-		await expect(createMapTool(context).execute("browser-map", {})).resolves.toMatchObject({
+		await expect(bindPlayerTool("spellkave_map", context).execute("browser-map", {})).resolves.toMatchObject({
 			details: { has_layout: false },
 		});
 		await expect(createPlayerFacingToolMap(context).orient.execute("browser-orient", {})).resolves.toMatchObject({

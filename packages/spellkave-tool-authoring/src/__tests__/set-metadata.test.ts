@@ -439,7 +439,7 @@ bundle_id = "srd"
 	// sk-jay0.7.90: the parameter root is one flat object so OpenAI-backed hosts
 	// accept the tool, so these per-target shapes are call-time guards now. The
 	// updates[] rows keep their schema union, so a host that validates arguments
-	// rejects those earlier — the guard is the backstop for hosts (Pi) that do not.
+	// rejects those earlier — the guard is the backstop for hosts that do not.
 	it("names the expected shape when a singleton or batch update has the wrong value", async () => {
 		const space = workspace(
 			'#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n',

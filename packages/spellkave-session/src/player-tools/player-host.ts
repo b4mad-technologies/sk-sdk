@@ -1,3 +1,4 @@
+// Coven composes its PLAYER context through this connection-following host.
 import {
 	createActorClient,
 	ReducerPreDispatchError,

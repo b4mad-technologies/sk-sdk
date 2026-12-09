@@ -62,7 +62,7 @@ function parseImagesModeFlag(raw: string | undefined): TerminalImagesMode | unde
 
 [Source](../../../packages/spellkave-world-map/src/node/terminal-capabilities.ts)
 
-Resolve terminal image protocol for sk + Pi hosts.
+Resolve terminal image protocol for terminal hosts.
 
 Nested hosts (Herdr panes) often leave TERM=xterm-256color with empty
 TERM_PROGRAM even when the outer Ghostty window supports Kitty graphics.

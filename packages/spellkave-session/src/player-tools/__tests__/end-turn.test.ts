@@ -2,7 +2,7 @@ import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/sdk/testin
 import type { SnapshotDb } from "@spellkave/sdk";
 import { describe, expect, it, vi } from "vitest";
 
-import { createEndTurnTool, createSpellkaveTools } from "../tools";
+import { createSpellkaveTools, bindPlayerTool } from "../tools";
 
 const db: SnapshotDb = {};
 
@@ -18,7 +18,7 @@ describe("spellkave_end_turn", () => {
 	it("is constructible in the general registry with no model arguments", async () => {
 		const endTurn = vi.fn(async () => ({ status: "success" as const, sessionId: 7n }));
 		const context = { db, act: { actorId: "1", actorClient: { endTurn } } };
-		const tool = createEndTurnTool(context);
+		const tool = bindPlayerTool("spellkave_end_turn", context);
 
 		expect(tool.name).toBe("spellkave_end_turn");
 		expect(tool.parameters).toMatchObject({ type: "object", properties: {} });
@@ -69,7 +69,7 @@ describe("spellkave_end_turn", () => {
 				{ sessionId: 7n, actorId: "20", ordinal: 0, joinedAt: 0n },
 			],
 		});
-		const tool = createEndTurnTool({
+		const tool = bindPlayerTool("spellkave_end_turn", {
 			db: piggybackDb,
 			act: { actorId: "core/hero", actorClient: { endTurn } },
 		});
@@ -87,7 +87,7 @@ describe("spellkave_end_turn", () => {
 			sessionId: 7n,
 			reason: "not your turn",
 		}));
-		const tool = createEndTurnTool({ db, act: { actorId: "1", actorClient: { endTurn } } });
+		const tool = bindPlayerTool("spellkave_end_turn", { db, act: { actorId: "1", actorClient: { endTurn } } });
 		const result = await tool.execute("end", {});
 		expect((result.details as { session?: unknown }).session).toBeUndefined();
 	});
@@ -98,7 +98,7 @@ describe("spellkave_end_turn", () => {
 			sessionId: 7n,
 			reason: "not your turn",
 		}));
-		const tool = createEndTurnTool({ db, act: { actorId: "1", actorClient: { endTurn } } });
+		const tool = bindPlayerTool("spellkave_end_turn", { db, act: { actorId: "1", actorClient: { endTurn } } });
 
 		await expect(tool.execute("end", {})).resolves.toMatchObject({
 			details: {

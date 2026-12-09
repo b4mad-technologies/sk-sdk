@@ -1,7 +1,7 @@
 // The live `ApplysetPort` (ADR-0145) the two applyset tools
 // (`spellkave_applyset_diff` / `_apply`) bind against: it reads the applyset
 // memory over an SDK session and sends one `r_apply_bundle` call. Shared by
-// `sk` (one connection per invocation) and the Pi extension (the connected
+// `sk` (one connection per invocation) and in-process hosts (the connected
 // session).
 
 import {
@@ -115,7 +115,7 @@ export function createLiveApplysetPort(deps: {
 	enqueueAndWait?: typeof enqueueAndWaitManifestApply;
 	rootPathFor: (absoluteRootFile: string) => string;
 	/** `sk` sets this after passing the five `entity_definition_initial_*`
-	 * tables in `readerManifests`. Pi does not. */
+	 * tables in `readerManifests`. Other hosts may not. */
 	definitionTablesSubscribed?: boolean;
 	scopedSnapshot?: ScopedSnapshotPort;
 	/** Detached publisher HTTP SQL rows. Private tables are never subscribed. */

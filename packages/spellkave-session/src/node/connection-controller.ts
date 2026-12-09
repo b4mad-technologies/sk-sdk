@@ -1,3 +1,4 @@
+// In-process connection lifecycle consumed by the frozen Coven PLAYER runtime.
 import { localCredentialLeaseDeadline } from "./local-credential";
 import {
 	type ActorClient,
@@ -26,7 +27,7 @@ const CONNECT_ERROR = "Spellkave connection failed before activation.";
 /**
  * Recovery message returned when connection resolution cannot select a usable player profile.
  */
-export const NO_VALID_PROFILE_RECOVERY =
+const NO_VALID_PROFILE_RECOVERY =
 	"No valid player profile. Pass `profile` (or url, db, and actor) to spellkave_connect, or run `just play-stage <adventure>` so a seat is staged. Clear a stale last-used pointer with `spellkave profile forget-last-used`.";
 
 function deadActorRecovery(actor: string, db: string, profile?: string): string {
@@ -42,7 +43,7 @@ function isMissingActorError(error: unknown): boolean {
 	return message.includes("not found in live actor_spatial_location");
 }
 
-/** BSATN / bindings-vs-module mismatch often surfaces as uncaughtException and kills Pi (#1260 class). */
+/** BSATN / bindings-vs-module mismatch often surfaces as uncaughtException and kills the host (#1260 class). */
 function isSchemaMismatchError(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error);
 	const name = error instanceof Error ? error.name : "";
@@ -63,7 +64,7 @@ function schemaMismatchMessage(error: unknown): string {
 
 /**
  * Route connect-time SDK throws (async onmessage / uncaughtException) onto the
- * connect promise instead of killing the Pi process. Mirrors connectTestWorld's
+ * connect promise instead of killing the host process. Mirrors connectTestWorld's
  * #1260 failfast, plus uncaughtException (the live crash we hit on campaign connect).
  */
 async function withConnectFailfast<T>(run: () => Promise<T>): Promise<T> {
@@ -115,18 +116,13 @@ const CREDENTIAL_REFERENCE = Type.Union([
  * Schema for selecting a player profile or explicit world/body and a host-resolved credential
  * reference.
  */
-export const CONNECT_PARAMETERS = Type.Object({
+const CONNECT_PARAMETERS = Type.Object({
 	profile: Type.Optional(Type.String({ minLength: 1 })),
 	url: Type.Optional(Type.String({ minLength: 1 })),
 	db: Type.Optional(Type.String({ minLength: 1 })),
 	actor: Type.Optional(Type.String({ minLength: 1 })),
 	credential: Type.Optional(CREDENTIAL_REFERENCE),
 });
-
-/**
- * Empty argument schema for the disconnect tool.
- */
-export const DISCONNECT_PARAMETERS = Type.Object({});
 
 /**
  * Profile, world, body and credential-reference input accepted by the connection controller.

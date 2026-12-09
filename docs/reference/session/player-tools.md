@@ -68,36 +68,23 @@ Entry point: `packages/spellkave-session/src/player-tools/index.ts`
 - [`WorldEventFeed`](#export-worldeventfeed)
 - [`WorldEventFeedDeps`](#export-worldeventfeeddeps)
 - [`XpGainedEvent`](#export-xpgainedevent)
+- [`bindPlayerTool`](#export-bindplayertool)
 - [`buildActObservation`](#export-buildactobservation)
 - [`buildConversationResult`](#export-buildconversationresult)
 - [`buildObservation`](#export-buildobservation)
 - [`companionNodeCapabilities`](#export-companionnodecapabilities)
 - [`contentFingerprint`](#export-contentfingerprint)
 - [`contextActorId`](#export-contextactorid)
-- [`createCommunicateTool`](#export-createcommunicatetool)
 - [`createCompanionWorldDeltaSource`](#export-createcompanionworlddeltasource)
 - [`createDeltaTracker`](#export-createdeltatracker)
 - [`createDeltaTrackerFromSource`](#export-createdeltatrackerfromsource)
 - [`createDmExtensionTools`](#export-createdmextensiontools)
-- [`createEndTurnTool`](#export-createendturntool)
-- [`createInventoryTool`](#export-createinventorytool)
-- [`createItemDetailTool`](#export-createitemdetailtool)
-- [`createManipulateTool`](#export-createmanipulatetool)
-- [`createMapTool`](#export-createmaptool)
-- [`createMoveTool`](#export-createmovetool)
 - [`createPaceTimeTools`](#export-createpacetimetools)
 - [`createPlayerFacingToolMap`](#export-createplayerfacingtoolmap)
 - [`createPlayerFacingTools`](#export-createplayerfacingtools)
 - [`createPlayerHost`](#export-createplayerhost)
 - [`createPlayerToolState`](#export-createplayertoolstate)
 - [`createPortablePlayerFacingTools`](#export-createportableplayerfacingtools)
-- [`createSceneDetailTool`](#export-createscenedetailtool)
-- [`createSceneTool`](#export-createscenetool)
-- [`createSelfStatesTool`](#export-createselfstatestool)
-- [`createSelfSummaryTool`](#export-createselfsummarytool)
-- [`createSenseContextTool`](#export-createsensecontexttool)
-- [`createSenseTool`](#export-createsensetool)
-- [`createSessionStatusTool`](#export-createsessionstatustool)
 - [`createSpellkaveTools`](#export-createspellkavetools)
 - [`createWorldEventBuilder`](#export-createworldeventbuilder)
 - [`createWorldEventFeed`](#export-createworldeventfeed)
@@ -488,7 +475,7 @@ interface PaceTimePort {
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
 Minimal transport-neutral execution surface used by result decorators.
-It intentionally omits Pi-only and runtime-only descriptor fields so a
+It intentionally omits host-specific descriptor fields so a
 host may adapt a bound tool before applying the preserved decorations.
 
 ```ts
@@ -1109,7 +1096,7 @@ interface SpellkaveToolContext {
      * reply window ({@link awaitConversationReply}) AND the `consequences`
      * register every act tool takes from after a successful dispatch
      * ({@link takeConsequences}). `worldEvents` is the general name; every
-     * in-repo host (session daemon, pi extension) and test now wires this
+     * in-repo host (including the session daemon) and test now wires this
      * field directly — there is no `conversation` alias to keep working, all
      * references were in-repo at rename time.
      */
@@ -1164,7 +1151,7 @@ interface SpellkaveWorldEventsContext {
      */
     replyWindowMs?: number;
     /** The live session's tick estimator. A thunk supports hosts whose tools
-     * outlive individual connections (for example the pi extension). */
+     * outlive individual connections. */
     estimator?: SpellkaveSession["estimator"] | (() => SpellkaveSession["estimator"] | undefined);
     /** @deprecated Ignored: reply waiting is event-driven. Retained for source
      * compatibility; use onUpdate and replyClock to control delivery. */
@@ -1188,9 +1175,8 @@ interface SpellkaveWorldEventsContext {
      * stop waiting earlier than the tick-scaled default should pass one — the
      * session daemon does (`DAEMON_REPLY_WINDOW_CAP_MS`,
      * `packages/spellkave-session/src/node/daemon.ts`) because the hosted
-     * gateway fast-fails its invokes at 12 s. In-process hosts (the pi
-     * extension, the adventure story recorder) pass nothing and keep the
-     * full tick-scaled default, so a slow NPC reply still lands synchronously
+     * gateway fast-fails its invokes at 12 s. In-process hosts (such as the
+     * adventure story recorder) pass nothing and keep the full tick-scaled default, so a slow NPC reply still lands synchronously
      * in `conversation.response` there.
      */
     replyWindowCapMs?: number;
@@ -1203,7 +1189,7 @@ interface SpellkaveWorldEventsContext {
 
 [Source](../../../packages/spellkave-session/src/player/tool-registry.ts)
 
-Compatibility view for existing Pi-facing execution bodies: the runtime is
+Result-envelope view for PLAYER execution bodies: the runtime is
 generic over a complete result, while companion's historical `R` parameter
 represents the `details` field inside the historical host result envelope.
 
@@ -1373,11 +1359,11 @@ interface WorldEventFeed {
      */
     drainLines(): string[];
     /**
-     * the SAME forwarding builder `drainLines()` calls
-     * `diffAndAdvance()` on — exposed so `main.ts` can inject it into
+     * The same forwarding builder `drainLines()` calls
+     * `diffAndAdvance()` on — exposed so hosts can inject it into
      * `createPlayerFacingTools`'s `worldEvents.builder` option (the
      * `communicate` reply window, and the `consequences` register every act
-     * tool takes from). This is a stable process-lifetime shim, not a cursor:
+     * tool takes from). This is a stable process-lifetime forwarder, not a cursor:
      * it forwards each call to `deps.active()`'s CURRENT value, so every
      * caller of `worldEvents.builder` stays correct across a reconnect without
      * being rebound.
@@ -1400,7 +1386,7 @@ interface WorldEventFeedDeps {
     /**
      * The active connection's world-event cursor, or `undefined` while
      * disconnected. A THUNK, not a value — it must follow
-     * `controller.active()` the same way `estimator` does in `main.ts`, so a
+     * `controller.active()` the same way other host ports do, so a
      * reconnect resolves to the NEW connection's cursor instead of forwarding
      * to one from a connection that already ended.
      */
@@ -1423,6 +1409,19 @@ interface XpGainedEvent {
     new_value?: number;
     observed_at_tick: number;
 }
+```
+
+<a id="export-bindplayertool"></a>
+
+### `bindPlayerTool`
+
+[Source](../../../packages/spellkave-session/src/player/tools.ts)
+
+Bind one tool by its canonical registry name, with argument validation and act-refusal
+classification. Role factories additionally apply shared observation decorators.
+
+```ts
+function bindPlayerTool(name: SpellkaveToolDefinition["name"], context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool;
 ```
 
 <a id="export-buildactobservation"></a>
@@ -1490,7 +1489,7 @@ function buildObservation(accepted: boolean, resolved: string | null, gapReason:
 
 [Source](../../../packages/spellkave-session/src/player-tools/node-adapter.ts)
 
-Transitional Node/Pi composition boundary for legacy companion factories.
+Node capabilities supplied by the session's tool-binding factories.
 Portable definition bodies receive this only through runtime `bindTool`;
 browser hosts bind tool-runtime directly and intentionally omit it.
 
@@ -1527,16 +1526,6 @@ regardless of whether `context.act` is configured, and simply skips the
 
 ```ts
 function contextActorId(context: SpellkaveToolContext): EntityRef | undefined;
-```
-
-<a id="export-createcommunicatetool"></a>
-
-### `createCommunicateTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createCommunicateTool(context: SpellkaveToolContext): PlayerBoundTool<typeof COMMUNICATE_PARAMS, unknown>;
 ```
 
 <a id="export-createcompanionworlddeltasource"></a>
@@ -1588,103 +1577,6 @@ Binds the DM extension roster with the package’s explicit Node capabilities.
 
 ```ts
 function createDmExtensionTools(context: SpellkaveToolContext): import("@spellkave/session/player").SpellkaveCompanionTool[];
-```
-
-<a id="export-createendturntool"></a>
-
-### `createEndTurnTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createEndTurnTool(context: SpellkaveToolContext): PlayerBoundTool<typeof END_TURN_PARAMS, {
-    receipt: {
-        advance: AdvanceTurnResult;
-    };
-    observation: string | null;
-    observation_gap?: string;
-}>;
-```
-
-<a id="export-createinventorytool"></a>
-
-### `createInventoryTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createInventoryTool(context: SpellkaveToolContext): PlayerBoundTool<typeof INVENTORY_PARAMS, unknown>;
-```
-
-<a id="export-createitemdetailtool"></a>
-
-### `createItemDetailTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createItemDetailTool(context: SpellkaveToolContext): PlayerBoundTool<typeof ITEM_DETAIL_PARAMS, unknown>;
-```
-
-<a id="export-createmanipulatetool"></a>
-
-### `createManipulateTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-Bind the canonical direct PLAYER manipulation tool.
-
-```ts
-function createManipulateTool(context: SpellkaveToolContext): PlayerBoundTool<import("typebox").TObject<{
-    target_ref: import("typebox").TString;
-    action_id: import("typebox").TString;
-    args_json: import("typebox").TOptional<import("typebox").TString>;
-    participant_context: import("typebox").TOptional<import("typebox").TString>;
-    control_token: import("typebox").TOptional<import("typebox").TObject<{
-        world_instance_id: import("typebox").TString;
-        generation: import("typebox").TString;
-        actor_id: import("typebox").TString;
-        body_entity_id: import("typebox").TString;
-    }>>;
-    as_body_id: import("typebox").TOptional<import("typebox").TString>;
-}>, unknown>;
-```
-
-<a id="export-createmaptool"></a>
-
-### `createMapTool`
-
-[Source](../../../packages/spellkave-session/src/player-tools/tools.ts)
-
-Binds the player map tool with the package’s Node capabilities.
-
-```ts
-function createMapTool(context: SpellkaveToolContext): import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
-    graph: import("typebox").TOptional<import("typebox").TString>;
-    slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
-    compose_parent: import("typebox").TOptional<import("typebox").TBoolean>;
-    z: import("typebox").TOptional<import("typebox").TNumber>;
-    z_tolerance: import("typebox").TOptional<import("typebox").TNumber>;
-    output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
-    output_dir: import("typebox").TOptional<import("typebox").TString>;
-    output_name: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/session/player").ToolResult<unknown>>;
-```
-
-<a id="export-createmovetool"></a>
-
-### `createMoveTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-T7: the canonical PLAYER movement factory — bound to the unified
-`spellkave_move` tool (rev+handle scene-exit mode, or a raw edge_id
-compatibility mode; see `moveToolDef`'s doc comment). Formerly
-`createActSceneTool`; the deprecated raw `spellkave_move` wrapper this name
-used to bind is retired, absorbed as `moveToolDef`'s edge_id branch.
-
-```ts
-function createMoveTool(context: SpellkaveToolContext): PlayerBoundTool<typeof MOVE_PARAMS, unknown>;
 ```
 
 <a id="export-createpacetimetools"></a>
@@ -2074,130 +1966,6 @@ Bind the player-facing subset to one host context (see `createSpellkaveTools`).
 
 ```ts
 function createPlayerFacingTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool[];
-```
-
-<a id="export-createscenedetailtool"></a>
-
-### `createSceneDetailTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSceneDetailTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SCENE_DETAIL_PARAMS, unknown>;
-```
-
-<a id="export-createscenetool"></a>
-
-### `createSceneTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSceneTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SCENE_TARGETS_PARAMS, unknown>;
-```
-
-<a id="export-createselfstatestool"></a>
-
-### `createSelfStatesTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSelfStatesTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SELF_STATES_PARAMS, unknown>;
-```
-
-<a id="export-createselfsummarytool"></a>
-
-### `createSelfSummaryTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSelfSummaryTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SELF_SUMMARY_PARAMS, unknown>;
-```
-
-<a id="export-createsensecontexttool"></a>
-
-### `createSenseContextTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-Bind direct factual sensing discovery.
-
-```ts
-function createSenseContextTool(context: SpellkaveToolContext): PlayerBoundTool<import("typebox").TObject<{}>, {
-    sense_context: {
-        status: "unavailable";
-    } | {
-        status: "ready";
-        queries: import("@spellkave/sdk").SenseQueryDescriptor[];
-    };
-}>;
-```
-
-<a id="export-createsensetool"></a>
-
-### `createSenseTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-Bind the canonical direct PLAYER sensing attempt.
-
-```ts
-function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import("typebox").TObject<{
-    query_kind: import("typebox").TString;
-    visibility: import("typebox").TString;
-    control_token: import("typebox").TOptional<import("typebox").TObject<{
-        world_instance_id: import("typebox").TString;
-        generation: import("typebox").TString;
-        actor_id: import("typebox").TString;
-        body_entity_id: import("typebox").TString;
-    }>>;
-    as_body_id: import("typebox").TOptional<import("typebox").TString>;
-}>, {
-    status: "rejected";
-    refusal_code: string;
-    reason: string;
-    retryable: boolean;
-} | {
-    observation: string | null;
-    observation_gap?: string;
-    receipt: {
-        verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
-            failure_detail?: string;
-            player_message?: string;
-            failure_kind?: string;
-            tool_hint?: string;
-            provenance_id?: string;
-        };
-        status: "rejected";
-        outcome: "rejected";
-        host_code: string;
-    } | {
-        verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "snapshot" | "provenance" | "lagWarning" | "observedAtTick"> & {
-            failure_detail?: string;
-            player_message?: string;
-            failure_kind?: string;
-            tool_hint?: string;
-            provenance_id?: string;
-        };
-        status: "dispatched";
-        outcome: "rejected" | "unobserved" | "accepted" | "travelling";
-        host_code?: undefined;
-    };
-}>;
-```
-
-<a id="export-createsessionstatustool"></a>
-
-### `createSessionStatusTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSessionStatusTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SESSION_STATUS_PARAMS, unknown>;
 ```
 
 <a id="export-createspellkavetools"></a>
@@ -4250,9 +4018,7 @@ function worldEventsFor(session: SpellkaveSession): WorldEventFanout;
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
-Transitional result decoration for hosts that bind through the Pi-adaptation
-boundary. This preserves the historical PLAYER/DM
-delta, scene, and session-result envelopes without owning Pi conversion.
+Apply PLAYER/DM delta, scene and session-result envelopes to host-bound tools.
 
 ```ts
 function wrapRoleTools<T extends PlayerExecutionTool<TSchema, unknown>>(tools: T[], context: SpellkaveToolContext): T[];

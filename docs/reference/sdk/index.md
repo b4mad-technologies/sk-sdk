@@ -1447,8 +1447,7 @@ interface CliOverrides {
     url?: string;
     db?: string;
     /**
-     * Explicit profile override. For pi this comes from the optional argument
-     * to `/spellkave <profile-name>`; for the Rust CLI it is `--profile`.
+     * Explicit profile override; the CLI supplies `--profile`.
      */
     profile?: string;
 }

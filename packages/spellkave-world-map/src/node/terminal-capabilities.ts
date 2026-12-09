@@ -12,7 +12,7 @@ import {
 export type TerminalImagesMode = "auto" | "kitty" | "iterm2" | "off";
 
 /**
- * Resolve terminal image protocol for sk + Pi hosts.
+ * Resolve terminal image protocol for terminal hosts.
  *
  * Nested hosts (Herdr panes) often leave TERM=xterm-256color with empty
  * TERM_PROGRAM even when the outer Ghostty window supports Kitty graphics.
