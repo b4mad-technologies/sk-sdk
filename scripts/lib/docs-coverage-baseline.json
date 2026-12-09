@@ -6,8 +6,8 @@
   "@spellkave/session": 52,
   "@spellkave/test-lab": 150,
   "@spellkave/tool-authoring": 134,
-  "@spellkave/tool-contracts": 106,
+  "@spellkave/tool-contracts": 36,
   "@spellkave/world-author": 275,
-  "@spellkave/world-events": 16,
+  "@spellkave/world-events": 0,
   "@spellkave/world-map": 94
 }

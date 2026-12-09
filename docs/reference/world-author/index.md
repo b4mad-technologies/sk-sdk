@@ -1223,6 +1223,9 @@ interface IncludedManifestMetadata {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Instance read port accepting either synchronous owner composition or asynchronous scoped
+composition.
+
 ```ts
 type InstanceRead = OwnerInstanceRead | ScopedInstanceRead;
 ```
@@ -1664,6 +1667,9 @@ interface OutcomeTemplateRow {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Entity description with related slices, container-chain termination and belongings, or an
+explicit lookup/scope failure.
+
 ```ts
 type OwnerDescribeAnswer = {
     ok: true;
@@ -1710,6 +1716,8 @@ type OwnerDescribeAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Entity description request addressed by kind and key, with optional bundle and result limit.
+
 ```ts
 type OwnerDescribeInput = {
     kind: string;
@@ -1724,6 +1732,9 @@ type OwnerDescribeInput = {
 ### `OwnerGetAnswer`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Instance lookup result or explicit failure, optionally carrying caller-scoped source
+evidence and bounded-match counts.
 
 ```ts
 type OwnerGetAnswer = {
@@ -1751,6 +1762,9 @@ type OwnerGetAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
+Instance lookup/list request with optional bundle, pattern, field selection and result
+limit.
+
 ```ts
 type OwnerGetInput = {
     kind: string;
@@ -1767,6 +1781,8 @@ type OwnerGetInput = {
 ### `OwnerInstanceRead`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
+
+Synchronous instance lookup and description port.
 
 ```ts
 interface OwnerInstanceRead {
