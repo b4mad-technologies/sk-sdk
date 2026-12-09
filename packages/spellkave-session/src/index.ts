@@ -60,3 +60,5 @@ export { createWorldManifestApplyPort, observeWorldManifestApply, createWorldSee
 	type SeedSession, type WorldManifestApplyResult } from "./world-manifest";
 export { openWorldAuthorBinding, createWorldAuthorManifestPort, createWorldDisclosurePort } from "./world-author-ports";
 export { WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "./world-binding";
+
+export { emitShapeMismatchTelemetry } from "./shape-telemetry";

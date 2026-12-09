@@ -9,7 +9,7 @@
  * The package never knows whether rows came from a live DB view or a file.
  */
 
-import { resolveEffectiveSpatialEnvironmentStates } from "@spellkave/sdk/environment-state";
+import { resolveEffectiveSpatialEnvironmentStates } from "@spellkave/world-events";
 
 /** Adapt the file/SDK plain-row contract at this boundary, then share precedence. */
 function effectiveStateRows(input: readonly Record<string, unknown>[]): Record<string, unknown>[] {

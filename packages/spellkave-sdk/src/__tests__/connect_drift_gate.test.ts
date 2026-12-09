@@ -452,7 +452,7 @@ describe("connect() drift gate", () => {
 		expect(buildCalled).toBe(false);
 	});
 
-	it("reports a mismatch once per process, one event per item, and ships it over OTLP from connect()", async () => {
+	it("reports a mismatch once per process and delegates delivery to the supplied host emitter", async () => {
 		process.env.SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT = "https://telemetry.example/v1/logs";
 		const reordered = (s: SchemaSnapshot) => {
 			const actor = s.tables.actor;
@@ -473,9 +473,11 @@ describe("connect() drift gate", () => {
 			return { ok: true, status: 200, statusText: "OK", json: () => Promise.resolve(body) };
 		}) as unknown as typeof fetch;
 		const diagnostics: object[] = [];
+		const onShapeMismatch = vi.fn();
 		const args = {
 			...BASE_ARGS,
 			shapeCheck: "warn" as const,
+			onShapeMismatch,
 			onDiagnostic: (line: object) => diagnostics.push(line),
 		};
 		await connect(args, BASE_CALLBACKS);
@@ -486,9 +488,10 @@ describe("connect() drift gate", () => {
 		// Two shifted columns, one item, one event; the second connect reports nothing new.
 		expect(mismatches).toHaveLength(1);
 		expect((mismatches[0] as { shape_detail: string }).shape_detail).toContain("; ");
-		await vi.waitFor(() => expect(otlp).toHaveLength(1));
-		expect(otlp[0]).toContain("contract_shape_mismatch");
-		expect(otlp[0]).toContain("table actor");
+		expect(onShapeMismatch).toHaveBeenCalledOnce();
+		expect(onShapeMismatch).toHaveBeenCalledWith([expect.objectContaining({ shape_item: "table actor" })], BASE_ARGS.connectedActorId);
+		// Even with an endpoint set, the SDK never constructs a transport.
+		expect(otlp).toHaveLength(0);
 	});
 
 	it('an explicit shapeCheck: "strict" wins over SPELLKAVE_SHAPE_CHECK=warn', async () => {

@@ -1,3 +1,4 @@
+import { emitShapeMismatchTelemetry } from "./shape-telemetry";
 import { connect, snapshotDb, type ReaderManifest, type SpellkaveSession } from "@spellkave/sdk";
 import type { SnapshotDb } from "@spellkave/sdk/snapshot";
 import { canonicalizeBinding } from "./binding";
@@ -192,6 +193,7 @@ export async function openWorldBinding(target: WorldTarget, deps: WorldBindingDe
 			url: target.url.trim(), db: canonical.db, token, connectedActorId,
 			...(readerManifests === undefined ? {} : { readerManifests }),
 			...(deps.onDiagnostic === undefined ? {} : { onDiagnostic: deps.onDiagnostic }),
+			onShapeMismatch: emitShapeMismatchTelemetry,
 		}, {
 			onError: (error) => {
 				if (attempt === generation) { try { deps.onError?.(error); } finally { close(error, true); } }

@@ -10,7 +10,7 @@ import {
 	WORLD_ACTOR_CORRELATION_ATTRIBUTE_KEYS,
 } from "@spellkave/agent-observability";
 import { describe, expect, it } from "vitest";
-import { REDUCER_ATTEMPT_SAFE_TELEMETRY_ATTRIBUTES } from "../provenance";
+import { REDUCER_ATTEMPT_SAFE_TELEMETRY_ATTRIBUTES } from "@spellkave/sdk";
 
 describe("reducer-attempt telemetry allowlist (sk-jay0.6.31.8)", () => {
 	it("equals the exporter correlation list and is a subset of SAFE_TRACE_ATTRIBUTE_KEYS", () => {
