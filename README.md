@@ -85,7 +85,10 @@ with TypeScript.
 The terminal entry is checked with its optional TUI peer installed. For
 TypeScript consumers, use `moduleResolution: "Bundler"` and `skipLibCheck: true`
 with the current SpacetimeDB declarations. A release tag publishes the
-tested tarballs with provenance through npm Trusted Publishing.
+tested library tarballs with provenance through npm Trusted Publishing.
+`@spellkave/cli` is also packed and consumer-tested, but stays outside the
+publish set. See [pre-release CLI tarballs](docs/maintainers/packed-cli.md) for
+local sibling installs.
 CI installs both sk-grimoire Wasm packages from npm using the committed
 lockfile. [SDK npm workflow](.github/workflows/sdk-npm.yml)
 

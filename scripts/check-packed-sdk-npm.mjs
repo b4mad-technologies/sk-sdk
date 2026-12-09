@@ -1,17 +1,18 @@
-import { execFile, execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { startPackedSdkRegistry } from "./lib/packed-sdk-registry.mjs";
-import { sdkNpmPackages } from "./lib/sdk-npm-packages.mjs";
+import { sdkNpmPackPackages } from "./lib/sdk-npm-packages.mjs";
 
 const [artifactDirectory] = process.argv.slice(2);
 if (!artifactDirectory) throw new Error("Usage: node scripts/check-packed-sdk-npm.mjs ARTIFACT_DIRECTORY");
 const artifacts = resolve(artifactDirectory);
 const tarballs = readdirSync(artifacts).filter((name) => name.endsWith(".tgz"));
-const names = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
+const names = new Set(sdkNpmPackPackages.map((name) => `@spellkave/${name}`));
 const run = promisify(execFile);
 const npmInstall = (cwd, ...packages) =>
 	run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...packages], { cwd });
@@ -24,7 +25,7 @@ try {
 	registry = await startPackedSdkRegistry(tarballs.map((name) => join(artifacts, name)));
 	const { url, manifests } = registry;
 	if (manifests.length !== names.size || tarballs.length !== names.size || manifests.some(({ name }) => !names.has(name))) {
-		throw new Error("The tarballs do not match the SDK release package list");
+		throw new Error("The tarballs do not match the SDK pack package list");
 	}
 
 	const tooling = join(fixture, "types");
@@ -33,6 +34,9 @@ try {
 
 	for (const manifest of manifests) {
 		const name = manifest.name;
+		if (name === "@spellkave/cli" && manifest.private !== true) {
+			throw new Error("The CLI tarball must remain private");
+		}
 		const shortName = name.slice("@spellkave/".length);
 		const workspaceManifest = JSON.parse(readFileSync(
 			new URL(`../packages/spellkave-${shortName}/package.json`, import.meta.url), "utf8",
@@ -93,6 +97,7 @@ validateManifestToml(123);
 			"--noUncheckedSideEffectImports", "--noEmit", "consumer.mts"], { cwd: consumer, stdio: "inherit" });
 		console.log(`${name}: standalone install, runtime and TypeScript passed for ${entries.length} entry points`);
 	}
+	await checkOfflineCli(fixture, manifests, tarballs);
 } finally {
 	registry?.server.close();
 	rmSync(fixture, { recursive: true, force: true });
@@ -198,4 +203,88 @@ await assert.rejects(projectMapInWorker(input, stamp, abort.signal), /cancelled/
 		cwd: consumer, stdio: "inherit", timeout: 20000,
 	});
 	console.log("@spellkave/host: packed map worker projected offline rows without tsx");
+}
+
+// Standalone installs above warm npm's cache for public registry dependencies.
+// This second project installs the CLI closure from local tarballs with network
+// fetching disabled, as a sibling checkout can do before the first release.
+async function checkOfflineCli(fixture, manifests, tarballs) {
+	const closure = new Set();
+	function include(name) {
+		if (closure.has(name)) return;
+		closure.add(name);
+		const manifest = manifests.find((manifest) => manifest.name === name);
+		if (!manifest) throw new Error(`Missing packed runtime dependency ${name}`);
+		for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
+			if (names.has(dependency)) include(dependency);
+		}
+	}
+	include("@spellkave/cli");
+	const consumer = join(fixture, "offline-cli");
+	mkdirSync(consumer);
+	writeFileSync(join(consumer, "package.json"), '{"private":true,"type":"module"}\n');
+	await npmInstall(consumer, "--offline", ...tarballs.filter((file) =>
+		manifests.some(({ name, version }) => closure.has(name) && file === `${name.slice(1).replace("/", "-")}-${version}.tgz`),
+	).map((file) => join(artifacts, file)));
+	const bin = join(consumer, "node_modules/.bin/sk");
+	const options = { cwd: consumer, encoding: "utf8", timeout: 30000,
+		env: { ...process.env, SPELLKAVE_HOME: join(consumer, "home"),
+			SPELLKAVE_PLUGIN_MANIFEST: join(consumer, "package.json"),
+			SPELLKAVE_AUTHOR_LOCAL_TARGET: "", SPELLKAVE_AUTHOR_BUNDLE: "" } };
+	const help = await run(bin, ["--help"], options);
+	if (!(help.stdout + help.stderr).includes("sk [global options]")) throw new Error("Installed sk --help did not print CLI usage");
+	writeFileSync(join(consumer, "manifest.toml"), '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\nschema_version = "1.0.0"\n');
+	const result = JSON.parse(execFileSync(bin, ["--format", "jsonl", "validate", "manifest.toml"], options));
+	if (result.kind !== "validate_result" || result.valid !== true) {
+		throw new Error(`Installed sk validate failed: ${JSON.stringify(result)}`);
+	}
+	console.log("@spellkave/cli: offline tarball install, installed sk --help and offline validate passed");
+	checkSiblingPlugins(consumer, bin, options);
+	const incompleteBin = join(fixture, "sk-incomplete.mjs");
+	writeFileSync(incompleteBin, readFileSync(join(consumer, "node_modules/@spellkave/cli/bin/sk.js")));
+	const incomplete = spawnSync(process.execPath, [incompleteBin, "--help"], options);
+	assert.equal(incomplete.status, 1);
+	assert.match(incomplete.stderr, /sk: CLI installation is incomplete\. Reinstall the matching CLI distribution\./);
+	console.log("@spellkave/cli: incomplete install retains the actionable launcher diagnostic");
+}
+
+function checkSiblingPlugins(consumer, bin, options) {
+	const plugins = ["javascript", "typescript"].map((language) => ({
+		package: `./plugins/${language}`, group: `sibling-${language}`,
+	}));
+	const manifestPath = join(consumer, "package.json");
+	const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+	writeFileSync(manifestPath, JSON.stringify({ ...manifest, sk: { plugins } }));
+	for (const [index, entry] of plugins.entries()) {
+		const typed = index === 1;
+		const extension = typed ? "ts" : "js";
+		const directory = join(consumer, entry.package);
+		mkdirSync(directory, { recursive: true });
+		writeFileSync(join(directory, "package.json"), JSON.stringify({
+			name: `@example/${entry.group}`, type: "module", main: `./index.${extension}`,
+		}));
+		writeFileSync(join(directory, `message.${extension}`), `export const message${typed ? ": string" : ""} = "hello";\n`);
+		writeFileSync(join(directory, `index.${extension}`), `
+import { defineGroup, definePlugin, defineVerb } from "@spellkave/cli-plugin";
+${typed ? 'import type { SkContext, ExitCode } from "@spellkave/cli-plugin";' : ""}
+import { Type } from "typebox";
+import { message } from "./message${typed ? "" : ".js"}";
+export default definePlugin({
+  package: ${JSON.stringify(entry.package)},
+  root: defineGroup({ name: ${JSON.stringify(entry.group)}, description: "Sibling plugin",
+    children: [defineVerb({ name: "hello", description: "Greet from sibling sources",
+      parameters: Type.Object({ name: Type.String() }),
+      async run(params${typed ? ": { name: string }" : ""}, ctx${typed ? ": SkContext" : ""})${typed ? ": Promise<ExitCode>" : ""} {
+        ctx.out.record({ kind: "sibling_greeting", text: message + " " + params.name });
+        return 0;
+      },
+    })],
+  }),
+});
+`);
+		const result = spawnSync(bin, ["--format", "jsonl", entry.group, "hello", "--name", entry.group], options);
+		assert.equal(result.status, 0, `${entry.group}: ${result.stderr}\n${result.stdout}`);
+		assert.deepEqual(JSON.parse(result.stdout), { kind: "sibling_greeting", text: `hello ${entry.group}` });
+	}
+	console.log("@spellkave/cli: installed sk loaded sibling JavaScript and unbuilt TypeScript plugins outside node_modules");
 }

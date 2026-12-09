@@ -1,4 +1,4 @@
-export const sdkNpmPackages = [
+export const sdkNpmPublishPackages = [
 	"agent-observability",
 	"scenario-kit",
 	"cli-plugin",
@@ -12,3 +12,10 @@ export const sdkNpmPackages = [
 	"world-model",
 	"world-map",
 ];
+
+// The CLI is distributed locally before its first registry release.
+export const sdkNpmPackPackages = [...sdkNpmPublishPackages, "cli"];
+
+export function sdkNpmPublishTarballs(version) {
+	return sdkNpmPublishPackages.map((name) => `spellkave-${name}-${version}.tgz`);
+}
