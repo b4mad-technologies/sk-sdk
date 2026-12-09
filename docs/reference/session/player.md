@@ -11,7 +11,6 @@ Entry point: `packages/spellkave-session/src/player/index.ts`
 - [`ARRIVAL_NO_DESCRIPTION_GAP`](#export-arrival_no_description_gap)
 - [`AdvancementAvailableEvent`](#export-advancementavailableevent)
 - [`ApplyConsequenceSpawnEvent`](#export-applyconsequencespawnevent)
-- [`CompanionToolResult`](#export-companiontoolresult)
 - [`ConversationEnvelope`](#export-conversationenvelope)
 - [`ConversationReply`](#export-conversationreply)
 - [`DM_EXTENSION_TOOL_NAMES`](#export-dm_extension_tool_names)
@@ -71,50 +70,29 @@ Entry point: `packages/spellkave-session/src/player/index.ts`
 - [`buildObservation`](#export-buildobservation)
 - [`contentFingerprint`](#export-contentfingerprint)
 - [`contextActorId`](#export-contextactorid)
-- [`createActorPrincipalsTool`](#export-createactorprincipalstool)
 - [`createCommunicateTool`](#export-createcommunicatetool)
 - [`createCompanionWorldDeltaSource`](#export-createcompanionworlddeltasource)
 - [`createDeltaTracker`](#export-createdeltatracker)
 - [`createDeltaTrackerFromSource`](#export-createdeltatrackerfromsource)
 - [`createDmExtensionTools`](#export-createdmextensiontools)
 - [`createEndTurnTool`](#export-createendturntool)
-- [`createEntityBodyTool`](#export-createentitybodytool)
-- [`createEntityContainerTool`](#export-createentitycontainertool)
-- [`createEntityTool`](#export-createentitytool)
-- [`createEventsTool`](#export-createeventstool)
-- [`createInterventionWindowsTool`](#export-createinterventionwindowstool)
 - [`createInventoryTool`](#export-createinventorytool)
 - [`createItemDetailTool`](#export-createitemdetailtool)
 - [`createManipulateTool`](#export-createmanipulatetool)
 - [`createMapTool`](#export-createmaptool)
 - [`createMoveTool`](#export-createmovetool)
-- [`createObserverKnowledgeTool`](#export-createobserverknowledgetool)
-- [`createObserverPlaceKnowledgeTool`](#export-createobserverplaceknowledgetool)
-- [`createObserverTraceKnowledgeTool`](#export-createobservertraceknowledgetool)
-- [`createOrientTool`](#export-createorienttool)
 - [`createPaceTimeTools`](#export-createpacetimetools)
 - [`createPlayerFacingToolMap`](#export-createplayerfacingtoolmap)
 - [`createPlayerFacingTools`](#export-createplayerfacingtools)
 - [`createPlayerToolState`](#export-createplayertoolstate)
-- [`createReactOptionTool`](#export-createreactoptiontool)
-- [`createReactionOptionsTool`](#export-createreactionoptionstool)
-- [`createReleaseClaimTool`](#export-createreleaseclaimtool)
 - [`createSceneDetailTool`](#export-createscenedetailtool)
 - [`createSceneTool`](#export-createscenetool)
 - [`createSelfStatesTool`](#export-createselfstatestool)
 - [`createSelfSummaryTool`](#export-createselfsummarytool)
 - [`createSenseContextTool`](#export-createsensecontexttool)
 - [`createSenseTool`](#export-createsensetool)
-- [`createSessionCloseTool`](#export-createsessionclosetool)
-- [`createSessionMoveTool`](#export-createsessionmovetool)
-- [`createSessionOpenTool`](#export-createsessionopentool)
 - [`createSessionStatusTool`](#export-createsessionstatustool)
 - [`createSpellkaveTools`](#export-createspellkavetools)
-- [`createStatusTool`](#export-createstatustool)
-- [`createSuggestNextActionTool`](#export-createsuggestnextactiontool)
-- [`createTraceDetailTool`](#export-createtracedetailtool)
-- [`createTracesTool`](#export-createtracestool)
-- [`createWakeUpTool`](#export-createwakeuptool)
 - [`createWorldEventBuilder`](#export-createworldeventbuilder)
 - [`currentDb`](#export-currentdb)
 - [`decodeCursor`](#export-decodecursor)
@@ -211,18 +189,6 @@ interface ApplyConsequenceSpawnEvent {
     event_id: string;
     target_entity_id?: string;
 }
-```
-
-<a id="export-companiontoolresult"></a>
-
-### `CompanionToolResult`
-
-[Source](../../../packages/spellkave-session/src/player/tool-registry.ts)
-
-- `@deprecated` Compatibility name for legacy companion-facing consumers.
-
-```ts
-type CompanionToolResult<R> = ToolResult<R>;
 ```
 
 <a id="export-conversationenvelope"></a>
@@ -1468,18 +1434,6 @@ regardless of whether `context.act` is configured, and simply skips the
 function contextActorId(context: SpellkaveToolContext): EntityRef | undefined;
 ```
 
-<a id="export-createactorprincipalstool"></a>
-
-### `createActorPrincipalsTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createActorPrincipalsTool(context: SpellkaveToolContext): PlayerBoundTool<typeof ACTOR_PRINCIPALS_PARAMS, {
-    principals: ActorPrincipalRow[];
-}>;
-```
-
 <a id="export-createcommunicatetool"></a>
 
 ### `createCommunicateTool`
@@ -1557,64 +1511,6 @@ function createEndTurnTool(context: SpellkaveToolContext): PlayerBoundTool<typeo
 }>;
 ```
 
-<a id="export-createentitybodytool"></a>
-
-### `createEntityBodyTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createEntityBodyTool(context: SpellkaveToolContext): PlayerBoundTool<typeof ENTITY_BODY_PARAMS, {
-    body: ReturnType<typeof readEntityBody>;
-}>;
-```
-
-<a id="export-createentitycontainertool"></a>
-
-### `createEntityContainerTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createEntityContainerTool(context: SpellkaveToolContext): PlayerBoundTool<typeof ENTITY_CONTAINER_PARAMS, {
-    container: ReturnType<typeof readEntityContainer>;
-}>;
-```
-
-<a id="export-createentitytool"></a>
-
-### `createEntityTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createEntityTool(context: SpellkaveToolContext): PlayerBoundTool<typeof ENTITY_PARAMS, {
-    entity: ReturnType<typeof readEntity>;
-}>;
-```
-
-<a id="export-createeventstool"></a>
-
-### `createEventsTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createEventsTool(context: SpellkaveToolContext): PlayerBoundTool<typeof EVENTS_PARAMS, {
-    events: ReturnType<typeof readRecentEvents>;
-}>;
-```
-
-<a id="export-createinterventionwindowstool"></a>
-
-### `createInterventionWindowsTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createInterventionWindowsTool(context: SpellkaveToolContext): PlayerBoundTool<typeof INTERVENTION_WINDOWS_PARAMS, unknown>;
-```
-
 <a id="export-createinventorytool"></a>
 
 ### `createInventoryTool`
@@ -1683,52 +1579,6 @@ used to bind is retired, absorbed as `moveToolDef`'s edge_id branch.
 
 ```ts
 function createMoveTool(context: SpellkaveToolContext): PlayerBoundTool<typeof MOVE_PARAMS, unknown>;
-```
-
-<a id="export-createobserverknowledgetool"></a>
-
-### `createObserverKnowledgeTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createObserverKnowledgeTool(context: SpellkaveToolContext): PlayerBoundTool<typeof OBSERVER_KNOWLEDGE_PARAMS, {
-    knowledge: ReturnType<typeof readObserverKnowledge>;
-}>;
-```
-
-<a id="export-createobserverplaceknowledgetool"></a>
-
-### `createObserverPlaceKnowledgeTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createObserverPlaceKnowledgeTool(context: SpellkaveToolContext): PlayerBoundTool<typeof OBSERVER_PLACE_KNOWLEDGE_PARAMS, {
-    place_knowledge: ReturnType<typeof readObserverPlaceKnowledge>;
-}>;
-```
-
-<a id="export-createobservertraceknowledgetool"></a>
-
-### `createObserverTraceKnowledgeTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createObserverTraceKnowledgeTool(context: SpellkaveToolContext): PlayerBoundTool<typeof OBSERVER_TRACE_KNOWLEDGE_PARAMS, {
-    trace_knowledge: ReturnType<typeof readObserverTraceKnowledge>;
-}>;
-```
-
-<a id="export-createorienttool"></a>
-
-### `createOrientTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createOrientTool(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): PlayerBoundTool<typeof ORIENT_PARAMS, unknown>;
 ```
 
 <a id="export-createpacetimetools"></a>
@@ -2094,38 +1944,6 @@ function createPlayerToolState(context: SpellkaveToolContext): {
 };
 ```
 
-<a id="export-createreactoptiontool"></a>
-
-### `createReactOptionTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createReactOptionTool(context: SpellkaveToolContext): PlayerBoundTool<typeof REACT_OPTION_PARAMS, unknown>;
-```
-
-<a id="export-createreactionoptionstool"></a>
-
-### `createReactionOptionsTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createReactionOptionsTool(context: SpellkaveToolContext): PlayerBoundTool<typeof REACTION_OPTIONS_PARAMS, unknown>;
-```
-
-<a id="export-createreleaseclaimtool"></a>
-
-### `createReleaseClaimTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createReleaseClaimTool(context: SpellkaveToolContext): PlayerBoundTool<typeof RELEASE_CLAIM_PARAMS, {
-    release_claim: Awaited<ReturnType<ReturnType<typeof createActorClient>["releaseClaim"]>>;
-}>;
-```
-
 <a id="export-createscenedetailtool"></a>
 
 ### `createSceneDetailTool`
@@ -2240,42 +2058,6 @@ function createSenseTool(context: SpellkaveToolContext): PlayerBoundTool<import(
 }>;
 ```
 
-<a id="export-createsessionclosetool"></a>
-
-### `createSessionCloseTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSessionCloseTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SESSION_CLOSE_PARAMS, {
-    session: Awaited<ReturnType<ReturnType<typeof createActorClient>["sessionClose"]>>;
-}>;
-```
-
-<a id="export-createsessionmovetool"></a>
-
-### `createSessionMoveTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSessionMoveTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SESSION_MOVE_PARAMS, {
-    session: Awaited<ReturnType<ReturnType<typeof createActorClient>["sessionMove"]>>;
-}>;
-```
-
-<a id="export-createsessionopentool"></a>
-
-### `createSessionOpenTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSessionOpenTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SESSION_OPEN_PARAMS, {
-    session: Awaited<ReturnType<ReturnType<typeof createActorClient>["sessionOpen"]>>;
-}>;
-```
-
 <a id="export-createsessionstatustool"></a>
 
 ### `createSessionStatusTool`
@@ -2297,62 +2079,6 @@ adds world-delta, scene-suppression and session-termination result handling.
 
 ```ts
 function createSpellkaveTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool[];
-```
-
-<a id="export-createstatustool"></a>
-
-### `createStatusTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createStatusTool(context: SpellkaveToolContext): PlayerBoundTool<typeof STATUS_PARAMS, {
-    status: ReturnType<typeof readWorldStatus>;
-}>;
-```
-
-<a id="export-createsuggestnextactiontool"></a>
-
-### `createSuggestNextActionTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createSuggestNextActionTool(context: SpellkaveToolContext): PlayerBoundTool<typeof SUGGEST_NEXT_ACTION_PARAMS, {
-    suggestion: ReturnType<typeof suggestNextAction>;
-}>;
-```
-
-<a id="export-createtracedetailtool"></a>
-
-### `createTraceDetailTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createTraceDetailTool(context: SpellkaveToolContext): PlayerBoundTool<typeof TRACE_DETAIL_PARAMS, unknown>;
-```
-
-<a id="export-createtracestool"></a>
-
-### `createTracesTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createTracesTool(context: SpellkaveToolContext): PlayerBoundTool<typeof TRACE_ENTRIES_PARAMS, unknown>;
-```
-
-<a id="export-createwakeuptool"></a>
-
-### `createWakeUpTool`
-
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
-
-```ts
-function createWakeUpTool(context: SpellkaveToolContext): PlayerBoundTool<typeof WAKE_UP_PARAMS, {
-    wake_up: Awaited<ReturnType<ReturnType<typeof createActorClient>["wakeUp"]>>;
-}>;
 ```
 
 <a id="export-createworldeventbuilder"></a>
