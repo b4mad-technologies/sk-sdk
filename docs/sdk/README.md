@@ -3,6 +3,10 @@
 For developers building TypeScript clients, NPC hosts, or integrations that run
 against a Spellkave world.
 
+## Start
+
+- [Open a world and attempt a move](get-started.md)
+
 ## How-to guides
 
 - [Read a world with the TypeScript SDK](typescript-sdk.md)
@@ -31,5 +35,8 @@ against a Spellkave world.
 - [Contract schemas](../reference/contracts.md)
 
 ## Background
+
+- [Concepts](../concepts.md)
+- [World compatibility](versions.md)
 
 - [Roles and access](../guides/player-and-npc/persona-routes.md)
