@@ -62,6 +62,9 @@ delta.
   delegates execution to session. Its `/identity` subpath owns gateway
   identity, authentication, rate limiting, and the world catalog.
   Its source directory is `packages/spellkave-player-mcp`, matching the npm name.
+- `@spellkave/live-test-kit` owns optional live-test lanes, fixtures and
+  observation helpers. Production programs do not import it; package tests
+  may use it only in the live lanes admitted by the graph policy.
 
 The contracts package owns the role rosters. Both canonical execution
 surfaces order their definitions from those rosters.
