@@ -58,7 +58,7 @@ export const createPlayerProfile = defineOperation({
 			ctx.host.writeFile(paths.profile, serializePersonaProfile({
 				connection: { url: params.url, db: params.db },
 				identity: { role: "player", in_world_self: params.body, credential: { kind: "file", path: paths.credential } }, defaults: {},
-			}));
+			}), { exclusive: true });
 		} catch { throw new OperationError("filesystem", `Binding succeeded but profile creation failed. ${recovery}`); }
 		return { kind: "ok", value: { name: params.name, body: params.body, actor_id: lookup.actor, identity: minted.identity, ...paths } };
 	},

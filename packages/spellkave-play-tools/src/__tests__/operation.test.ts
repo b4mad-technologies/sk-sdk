@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { operationFromTool } from "@spellkave/tool-contracts/runtime";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import { spellkaveToolDefinitions, type SpellkaveToolContext } from "../tools.ts";
 
@@ -9,7 +10,7 @@ it("adapts the real status and events tools without changing their result envelo
 	const context: OperationContext<"session"> = {
 		world: { kind: "session", connection: { url: "offline", db: "fixture", profile: undefined }, client: toolContext },
 		signal: new AbortController().signal, config: {},
-		host: { cwd: "/memory", env: {}, now: () => 0, readFile: () => null, exists: () => false, writeFile() {}, run: async () => ({ status: 0, stdout: "", stderr: "" }) },
+		host: createMemoryOperationHost(),
 
 	};
 	// Tuple entries are the real execution definitions, not substitute test bodies.

@@ -165,7 +165,7 @@ interface OperationFinding {
 
 [Source](../../../packages/spellkave-tool-contracts/src/operation.ts)
 
-Portable side effects. Process execution must be asynchronous and cancellable.
+Portable side effects. Captured process execution is asynchronous and cancellable.
 
 ```ts
 interface OperationHost {
@@ -173,12 +173,48 @@ interface OperationHost {
     readonly env: Readonly<Record<string, string | undefined>>;
     readFile(path: string): string | null;
     exists(path: string): boolean;
-    writeFile(path: string, contents: string): void;
+    /** Mode is applied at creation; exclusive refuses an existing file without changing it. */
+    writeFile(path: string, contents: string, options?: {
+        readonly mode?: number;
+        readonly exclusive?: boolean;
+    }): void;
+    /** Atomic replacement on the same filesystem. */
+    rename(from: string, to: string): void;
+    /** Remove one file, returning false if absent; never recursive. */
+    remove(path: string): boolean;
+    /** Recursively create directories, applying mode only to new directories. */
+    mkdir(path: string, options?: {
+        readonly mode?: number;
+    }): void;
     now(): number;
     run(command: string, args: readonly string[], options: {
         readonly cwd?: string;
+        readonly env?: Readonly<Record<string, string | undefined>>;
         readonly signal: AbortSignal;
     }): Promise<OperationProcessResult>;
+    /** Own process group, append-only log files, unref; no cancellation or automatic cleanup. */
+    spawnDetached(command: string, args: readonly string[], options: {
+        readonly cwd?: string;
+        readonly env?: Readonly<Record<string, string | undefined>>;
+        readonly stdout: string;
+        readonly stderr: string;
+    }): Promise<{
+        readonly pid: number;
+    }>;
+    /** Exactly one positive pid. Zero signal probes existence; false means ESRCH. */
+    kill(pid: number, signal: "SIGTERM" | "SIGKILL" | 0): boolean;
+    sleep(ms: number, signal: AbortSignal): Promise<void>;
+    /** Returns all HTTP statuses; redirects are not followed. Timeout covers the body too. */
+    http(url: string, options: {
+        readonly method?: string;
+        readonly headers?: Readonly<Record<string, string>>;
+        readonly body?: string;
+        readonly timeoutMs: number;
+        readonly signal: AbortSignal;
+    }): Promise<{
+        readonly status: number;
+        readonly body: string;
+    }>;
 }
 ```
 

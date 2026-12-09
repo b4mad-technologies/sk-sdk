@@ -17,7 +17,7 @@ export const createAuthorProfile = defineOperation({
 		ctx.host.writeFile(path, serializePersonaProfile({
 			connection: { url: params.url, db: params.db },
 			identity: { role: "author", in_world_self: "0", credential: { kind: "file", path: credential } }, defaults: {},
-		}));
+		}), { exclusive: true });
 		return { kind: "ok", value: { name: params.name, profile: path, credential } };
 	},
 });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { invokeLiveReducer } from "@spellkave/world-client";
 import { catalogueRefusal, refusalError } from "@spellkave/world-client/testing";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { openWorldBinding } from "../../world-binding.ts";
 import { createWorldPublisherSqlReader } from "../../world-publisher.ts";
 import { createAuthorProfile } from "../author-profile.ts";
@@ -74,14 +75,14 @@ it("redacts malformed mint responses and cancels the setup connection", async ()
 });
 
 it.each([false, true])("author creation uses only the credential reference; collision=%s", async (collision) => {
- const readFile = vi.fn(() => { throw new Error("Operation must not read an operator bearer"); });
- const writeFile = vi.fn();
- const outcome = await createAuthorProfile.run({ name: "operator", url: "http://world.invalid", db: "world", credential_file: "/fixtures/operator.token", profile_file: "/fixtures/operator.toml" }, {
-  host: { cwd: "/", env: {}, now: () => 0, readFile, exists: (path) => path.endsWith(".token") || collision, writeFile, async run() { throw new Error("No process needed"); } },
-  config: {}, signal: new AbortController().signal,
- });
- expect(readFile).not.toHaveBeenCalled();
- expect(outcome.kind).toBe(collision ? "rejected" : "ok");
- if (collision) expect(writeFile).not.toHaveBeenCalled();
- else expect(writeFile).toHaveBeenCalledWith("/fixtures/operator.toml", expect.stringContaining("/fixtures/operator.token"));
+	const readFile = vi.fn(() => { throw new Error("Operation must not read an operator bearer"); });
+	const writeFile = vi.fn();
+	const outcome = await createAuthorProfile.run({ name: "operator", url: "http://world.invalid", db: "world", credential_file: "/fixtures/operator.token", profile_file: "/fixtures/operator.toml" }, {
+		host: { ...createMemoryOperationHost(), readFile, exists: (path) => path.endsWith(".token") || collision, writeFile },
+		config: {}, signal: new AbortController().signal,
+	});
+	expect(readFile).not.toHaveBeenCalled();
+	expect(outcome.kind).toBe(collision ? "rejected" : "ok");
+	if (collision) expect(writeFile).not.toHaveBeenCalled();
+	else expect(writeFile).toHaveBeenCalledWith("/fixtures/operator.toml", expect.stringContaining("/fixtures/operator.token"), { exclusive: true });
 });
