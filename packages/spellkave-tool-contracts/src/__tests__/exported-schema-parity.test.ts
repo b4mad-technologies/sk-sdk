@@ -7,14 +7,17 @@ import { TOOL_CONTRACTS } from "../metadata";
 
 const target_ref = "entity:9007199254740993";
 const action_id = "core/speak";
+const control_token = { world_instance_id: "world", generation: "1", actor_id: "2", body_entity_id: "3" };
 const ajv = new Ajv2020({ strictSchema: false });
 
 describe.each([
 	["spellkave_communicate", { target_ref, action_id, dispatch_text: "Hello" }, [
 		{ target_id: target_ref, speech_act_id: action_id, utterance: "Hello" },
 		{ target_ref, action_id, dispatch_text: 9 },
+		{ target_ref, action_id, utterance: "Hello" },
 	]],
-	["spellkave_manipulate", { target_ref, action_id }, [
+	["spellkave_manipulate", { target_ref, action_id, control_token }, [
+		{ target_ref, action_id, control_token: { ...control_token, extra: true } },
 		{ target_id: target_ref, action_id },
 		{ target_ref, action_id: null },
 	]],
@@ -65,4 +68,15 @@ describe.each(["spellkave_scene_detail", "spellkave_item_detail"])("%s addressin
 			expect(checkJsonSchema(input)).toBe(false);
 		}
 	});
+});
+
+it("pins the scene handle length mismatch until TypeBox counts code points, then remove the documented caveat", () => {
+	const name = "spellkave_scene_detail";
+	const contract = TOOL_CONTRACTS.find((tool) => tool.name === name)!;
+	const schema = JSON.parse(readFileSync(new URL(`../../schemas/${name}.json`, import.meta.url), "utf8"));
+	const input = { handle: "e\u0301", rev: "r" }; // One grapheme cluster, two code points.
+
+	expect(ajv.compile(schema)(input)).toBe(true);
+	// When a TypeBox upgrade accepts this handle, the mismatch is gone. Remove the README caveat.
+	expect(checkRuntimeSchema(contract.parameters, input)).toBe(false);
 });

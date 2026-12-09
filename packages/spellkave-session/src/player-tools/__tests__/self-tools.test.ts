@@ -625,11 +625,12 @@ describe("queryable self tools", () => {
 
 	it("does not accept or honor a remote actor for condition pages", async () => {
 		const tool = createSelfStatesTool(context);
-		const result = await tool.execute("conditions-remote-override", {
+		await expect(tool.execute("conditions-remote-override", {
 			kind: "condition",
 			actor_id: "2",
 			limit: 100,
-		} as never);
+		} as never)).rejects.toMatchObject({ name: "ToolArgumentValidationError", toolName: "spellkave_self_states" });
+		const result = await tool.execute("conditions-self", { kind: "condition", limit: 100 });
 		const items = (result.details as { items: Array<{ condition_definition_id: string }> }).items;
 		expect(items.map((item) => item.condition_definition_id)).toEqual(
 			Array.from({ length: 6 }, (_, index) => `condition/${index}`),

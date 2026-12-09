@@ -7,9 +7,9 @@
 | Tool or contract | What to change |
 | --- | --- |
 | `spellkave_set_metadata` | ADR-0130: adds optional on_demand boolean to the namespace target's value object (backward-compatible additive field). |
-| `spellkave_manipulate` | Rename `target_id` to `target_ref`. Call from `PLAYER`. Supply `target_ref` (now required). |
+| `spellkave_manipulate` | Rename `target_id` to `target_ref`. Call from `PLAYER`. Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Supply `target_ref` (now required). |
 | `spellkave_affordance_actions` | Stop calling this removed tool. |
-| `spellkave_communicate` | Rename `target_id` to `target_ref`. Rename `speech_act_id` to `action_id`. Rename `utterance` to `dispatch_text`. Call from `PLAYER`. Supply `target_ref`, `action_id` (now required). |
+| `spellkave_communicate` | Rename `target_id` to `target_ref`. Rename `speech_act_id` to `action_id`. Rename `utterance` to `dispatch_text`. Call from `PLAYER`. Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Supply `target_ref`, `action_id` (now required). |
 | `spellkave_affordances` | Stop calling this removed tool. |
 | `spellkave_affordance_verbs` | Stop calling this removed tool. |
 | `spellkave_affordance_targets` | Stop calling this removed tool. |
@@ -29,6 +29,25 @@
 | `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. |
 | `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. |
 | `spellkave_author_place` | World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead. |
+| `spellkave_orient` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_self_summary` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_self_states` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_scene` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_map` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_move` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_inventory` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_trace_detail` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_session_status` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_reaction_options` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_intervention_windows` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_react_option` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_manipulation_context` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_traces` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_sense_context` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_sense` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_end_turn` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_offer_control` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_withdraw_control` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 
 ## Import paths
 
@@ -1116,5 +1135,269 @@ Reject unknown detail parameter keys, including retired target_id, instead of si
 **After** `false`
 
 Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling.
+
+</details>
+
+<details>
+<summary><code>spellkave_orient</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_self_summary</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_self_states</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_scene</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_map</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_move</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_move</code> · <code>parameters.properties.control_token.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_inventory</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_trace_detail</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_session_status</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_reaction_options</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_intervention_windows</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_react_option</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_manipulation_context</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_traces</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_communicate</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_sense_context</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_sense</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_sense</code> · <code>parameters.properties.control_token.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_end_turn</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_manipulate</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_manipulate</code> · <code>parameters.properties.control_token.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_offer_control</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
+
+</details>
+
+<details>
+<summary><code>spellkave_withdraw_control</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied.
 
 </details>

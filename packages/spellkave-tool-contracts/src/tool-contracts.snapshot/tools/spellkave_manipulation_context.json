@@ -38,7 +38,8 @@
 				"maximum": 30000,
 				"description": "Optional. When prompts[] holds no open, unanswered prompt yet, wait up to this many milliseconds for one to open before returning (a prompt opens one to three ticks after the answer that leads to it). Returns as soon as one opens, or at the deadline with prompts[] as it is then; the host may cap the wait. Omit for an immediate read."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"roles": [

@@ -43,6 +43,7 @@
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		},
 		"target_ref": {
@@ -69,5 +70,6 @@
 			"x-source": "server:r_manipulate.args.participant_context"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

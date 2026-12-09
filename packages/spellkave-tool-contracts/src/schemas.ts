@@ -10,13 +10,13 @@ export const OFFER_CONTROL_PARAMS = Type.Object({
 		description:
 			"Login identity to consent to steering this primary body; authority is still required.",
 	}),
-});
+}, { additionalProperties: false });
 export const WITHDRAW_CONTROL_PARAMS = Type.Object({
 	identity: Type.String({
 		minLength: 1,
 		description: "Login identity whose steering consent is withdrawn.",
 	}),
-});
+}, { additionalProperties: false });
 const AS_BODY_PARAMS = {
 	as_body_id: Type.Optional(
 		Type.String({
@@ -32,7 +32,9 @@ export const CONTROL_TOKEN_PARAMS = Type.Object({
 	actor_id: Type.String({ pattern: "^[0-9]+$" }),
 	body_entity_id: Type.String({ pattern: "^[0-9]+$" }),
 });
-const ORIGINAL_CONTROL_TOKEN = { control_token: Type.Optional(CONTROL_TOKEN_PARAMS) };
+const ORIGINAL_CONTROL_TOKEN = {
+	control_token: Type.Optional(Type.Object(CONTROL_TOKEN_PARAMS.properties, { additionalProperties: false })),
+};
 export const TAKE_NPC_CONTROL_PARAMS = Type.Object({
 	actor_id: Type.String({ pattern: "^[0-9]+$" }),
 	presence_actor_id: Type.String({ pattern: "^[0-9]+$" }),
@@ -129,11 +131,11 @@ export const MANIPULATION_CONTEXT_PARAMS = Type.Object({
 				"Optional. When prompts[] holds no open, unanswered prompt yet, wait up to this many milliseconds for one to open before returning (a prompt opens one to three ticks after the answer that leads to it). Returns as soon as one opens, or at the deadline with prompts[] as it is then; the host may cap the wait. Omit for an immediate read.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
-export const SENSE_CONTEXT_PARAMS = Type.Object({});
+export const SENSE_CONTEXT_PARAMS = Type.Object({}, { additionalProperties: false });
 
-export const SELF_SUMMARY_PARAMS = Type.Object({});
+export const SELF_SUMMARY_PARAMS = Type.Object({}, { additionalProperties: false });
 
 export const SCENE_TARGETS_PARAMS = Type.Object({
 	kind: Type.Optional(
@@ -154,7 +156,7 @@ export const SCENE_TARGETS_PARAMS = Type.Object({
 				"Optional. While you are on a journey (a move that takes several ticks), wait up to this many milliseconds for it to end, then answer with the scene as it is then. Returns at once when you are not travelling; the host may cap the wait, and journey_wait says how it ended. Use this instead of re-reading the scene or the session status until you arrive.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const SCENE_DETAIL_PARAMS = Type.Object({
 	rev: Type.Optional(
@@ -284,7 +286,7 @@ export const MAP_PARAMS = Type.Object({
 				"when graph itself is also omitted.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const INVENTORY_PARAMS = Type.Object({
 	kind: Type.Optional(
@@ -310,7 +312,7 @@ export const INVENTORY_PARAMS = Type.Object({
 			description: "Opaque next_cursor from a prior paged response. Forces the flat paged list.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const ITEM_DETAIL_PARAMS = Type.Object({
 	rev: Type.Optional(
@@ -366,17 +368,17 @@ export const SESSION_STATUS_PARAMS = Type.Object({
 				"Read details for a previously observed session, including its terminal state. Requires participation; implies detail.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const REACTION_OPTIONS_PARAMS = Type.Object({
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
-});
+}, { additionalProperties: false });
 
 export const INTERVENTION_WINDOWS_PARAMS = Type.Object({
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
-});
+}, { additionalProperties: false });
 
 export const REACT_OPTION_PARAMS = Type.Object({
 	rev: Type.String({
@@ -400,7 +402,7 @@ export const REACT_OPTION_PARAMS = Type.Object({
 				"Intervention windows only: the index (into that window's `faces`) of the already-drawn face to replace. Omit to decline — the original result stands and nothing is spent. Providing an index accepts: it spends the window's fuel resource and replaces exactly that one face; the new roll must then be used. Ignored (and should be omitted) for a plain spellkave_reaction_options seat.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const TRACE_ENTRIES_PARAMS = Type.Object({
 	kind: Type.Optional(Type.String({ description: "Optional exact authored trace kind." })),
@@ -409,7 +411,7 @@ export const TRACE_ENTRIES_PARAMS = Type.Object({
 	visibility: Type.Optional(Type.String({ description: "Optional exact visibility class." })),
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
-});
+}, { additionalProperties: false });
 
 // bead sk-cdi Scope B: traces page by CURSOR, most-recent-first, small
 // default (see `ORIENT_TRACES_DEFAULT_LIMIT`/`ORIENT_TRACES_MAX_LIMIT` in
@@ -430,7 +432,7 @@ export const ORIENT_PARAMS = Type.Object({
 				"Traces per page (default 10, max 25). Going further back costs more calls, deliberately — recall should cost turns, not one unbounded dump.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const TRACE_DETAIL_PARAMS = Type.Object({
 	rev: Type.String({
@@ -442,7 +444,7 @@ export const TRACE_DETAIL_PARAMS = Type.Object({
 		minLength: 2,
 		description: "Stable trace handle, e.g. t:4 — copied from spellkave_traces.",
 	}),
-});
+}, { additionalProperties: false });
 
 export const SELF_STATES_PARAMS = Type.Object({
 	kind: Type.Optional(
@@ -475,7 +477,7 @@ export const SELF_STATES_PARAMS = Type.Object({
 	),
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
-});
+}, { additionalProperties: false });
 
 export const EVENTS_PARAMS = Type.Object({
 	limit: Type.Optional(
@@ -535,7 +537,7 @@ export const MOVE_PARAMS = Type.Object({
 				'Optional, scene-handle mode. A move longer than your reach becomes a journey of several ticks (outcome "travelling"). With this field the call waits up to that many milliseconds for the journey to end and then returns the arrival observation; journey says whether you arrived, were stopped elsewhere, or are still travelling (the host may cap the wait). Without it the call returns as soon as the journey starts.',
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const ENTITY_PARAMS = Type.Object({
 	entity_id: Type.String({
@@ -605,7 +607,7 @@ export const COMMUNICATE_PARAMS = Type.Object({
 				"Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. A prompt-bound answer (a action_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context, e.g. dm/dialog/choice/2) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the answer with prompt_context_required.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const SESSION_OPEN_PARAMS = Type.Object({
 	session_def_id: Type.String({
@@ -644,7 +646,7 @@ export const SESSION_MOVE_PARAMS = Type.Object({
 	}),
 });
 
-export const END_TURN_PARAMS = Type.Object({});
+export const END_TURN_PARAMS = Type.Object({}, { additionalProperties: false });
 
 export const MANIPULATE_PARAMS = Type.Object({
 	...AS_BODY_PARAMS,
@@ -673,7 +675,7 @@ export const MANIPULATE_PARAMS = Type.Object({
 			minLength: 1,
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 /** Direct sensing is a typed attempt. `spellkave_sense_context` supplies
  * factual query syntax; the server freshly selects and authorizes it. */
@@ -690,7 +692,7 @@ export const SENSE_PARAMS = Type.Object({
 		description: "Authored visibility class from spellkave_sense_context (for example 'Local').",
 		minLength: 1,
 	}),
-});
+}, { additionalProperties: false });
 
 export const RELEASE_CLAIM_PARAMS = Type.Object({
 	target_ref: Type.String({
