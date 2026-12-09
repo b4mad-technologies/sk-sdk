@@ -7,10 +7,10 @@ import { bindTool, type ToolDefinition, type ToolRuntimePorts } from "./runtime.
 /** Local player diagnostics plus existing rejected/unobserved action outcomes. */
 export type RosterOperationCode = HostCode | "rejected" | "unobserved";
 
-/** Roster-specific server provenance stays outside the base operation contract. */
+/** Lossless roster outcome: rejection retains the complete result and server provenance. */
 export type RosterOperationOutcome<V> =
 	| Extract<OperationOutcome<V>, { kind: "ok" }>
-	| { readonly kind: "rejected"; readonly code: RosterOperationCode; readonly message: string;
+	| { readonly kind: "rejected"; readonly result: V; readonly code: RosterOperationCode; readonly message: string;
 		readonly failure_kind?: string; readonly refusal_code?: string };
 
 /** An operation retaining canonical roster metadata and its projected result type. */
@@ -46,7 +46,11 @@ export function operationFromTool<TContext, P extends TSchema, R, Caps extends o
 				...definition,
 				requiredCapabilities: [...(definition.requiredCapabilities ?? []), ...(options.world === "none" ? [] : ["world" as const])],
 			}, { ...ports, capabilities: { ...ports.capabilities, ...(options.world === "none" ? {} : { world: ctx.world }) } });
-			return options.outcome(await bound.execute(options.toolCallId(ctx), params));
+			const outcome = options.outcome(await bound.execute(options.toolCallId(ctx), params));
+			if (outcome.kind === "rejected" && !Object.hasOwn(outcome, "result")) {
+				throw new TypeError("Roster rejection must retain its complete result.");
+			}
+			return outcome;
 		},
 	});
 	// defineOperation validates and projects context but returns the outcome unchanged.

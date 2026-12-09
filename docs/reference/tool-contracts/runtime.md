@@ -73,6 +73,8 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`defineTool`](#export-definetool)
 - [`isCausedByActor`](#export-iscausedbyactor)
 - [`operationFromTool`](#export-operationfromtool)
+- [`projectRosterResponse`](#export-projectrosterresponse)
+- [`projectRosterResult`](#export-projectrosterresult)
 - [`renderActResultLine`](#export-renderactresultline)
 - [`renderWorldEventLine`](#export-renderworldeventline)
 - [`shapeConsequences`](#export-shapeconsequences)
@@ -445,13 +447,14 @@ type RosterOperationCode = HostCode | "rejected" | "unobserved";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
 
-Roster-specific server provenance stays outside the base operation contract.
+Lossless roster outcome: rejection retains the complete result and server provenance.
 
 ```ts
 type RosterOperationOutcome<V> = Extract<OperationOutcome<V>, {
     kind: "ok";
 }> | {
     readonly kind: "rejected";
+    readonly result: V;
     readonly code: RosterOperationCode;
     readonly message: string;
     readonly failure_kind?: string;
@@ -1278,6 +1281,47 @@ function operationFromTool<TContext, P extends TSchema, R, Caps extends object, 
     toolCallId(ctx: OperationContext<W, Client>): string;
     outcome(result: R): RosterOperationOutcome<V>;
 }): RosterOperation<P, V, W, Client>;
+```
+
+<a id="export-projectrosterresponse"></a>
+
+### `projectRosterResponse`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/result-projection.ts)
+
+Project a daemon reply using the same roster classification as an in-process
+invocation. Error frames are usage/transport failures, never world rejections.
+Socket errors and arbitrary thrown failures remain the caller's thrown errors.
+
+```ts
+function projectRosterResponse<V>(response: {
+    readonly ok: true;
+    readonly result: V;
+} | {
+    readonly ok: false;
+    readonly error: {
+        readonly message: string;
+        readonly code?: string;
+    };
+}): RosterOperationOutcome<V>;
+```
+
+<a id="export-projectrosterresult"></a>
+
+### `projectRosterResult`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/result-projection.ts)
+
+Project a complete roster result without cloning or mutating it. Explicit rejected action
+receipts override an outer details.ok:true flag. An accepted action with
+an unsuccessful resolution remains a value; prose is never a discriminator.
+Unknown local host codes use unrecognized_host_code; arbitrary details.code
+values remain in the original result and do not widen the rejection vocabulary.
+
+```ts
+function projectRosterResult<V>(result: V, options?: {
+    readonly findings?: readonly OperationFinding[];
+}): RosterOperationOutcome<V>;
 ```
 
 <a id="export-renderactresultline"></a>

@@ -98,7 +98,9 @@ accepts only none; profile provisioning reuses the same invocation lifetime help
 
 operationFromTool in `@spellkave/tool-contracts/runtime` wraps existing roster
 bodies. Supply world need, ports, call ID and an explicit RosterOperationOutcome
-projector. That type alone carries player codes and server provenance. Its code
+projector. That type alone carries player codes and server provenance. Its
+rejected arm requires `result: V`, retaining the complete original tool result;
+its success arm keeps `value: V`. Its code
 list reuses the existing HOST_CODES value set plus rejected/unobserved; runtime
 validation checks that list while server provenance fields pass through. The adapter
 lowers world need into bindTool's existing requiredCapabilities gate and preserves
@@ -217,3 +219,61 @@ A successful value returned after cancellation is discarded. Pending `host.run`
 receives the invocation signal and waits for child close before rejecting, so a
 finally block can safely release an exclusive lock. Detached children retain their
 explicit detached lifetime; cancellation does not automatically signal them.
+
+## Lossless roster result projection
+
+`projectRosterResult(result, { findings? })` in
+`@spellkave/tool-contracts/runtime` projects a complete roster result, retaining
+its identity as `ok.value` or `rejected.result`. Content (including images),
+details, consequences, world deltas, added tools and termination metadata are
+never cloned, removed or mutated. An explicit projector remains required by
+`operationFromTool`; use `outcome: result => projectRosterResult(result)` for
+the shared policy. A JavaScript projector returning a rejection without its
+required result throws TypeError. Base OperationOutcome remains unchanged.
+
+`projectRosterResponse(response)` applies the same policy to a successful daemon
+reply. Protocol `ok: true` means the tool returned a result, not that the world
+accepted an action. Error frames throw OperationError: bad_request and unknown_tool
+are configuration failures; tool_error, unknown codes and missing codes are
+connection/infrastructure failures. Thrown socket or tool errors are never
+converted by inspecting their messages.
+
+| Structured input | Shared projection | CLI policy |
+| --- | --- | --- |
+| Ordinary result, including one with no details.ok | ok, original value | 0 |
+| details.ok false | rejected, generic rejected code, original result | 2 |
+| details.ok false with code usage | thrown configuration error | 1 |
+| Unknown details.code with explicit ok false | rejected; opaque code stays in original result | 2 |
+| Unknown details.code without an explicit refusal | ok | 0 |
+| Dispatched/rejected receipt with outcome rejected | rejected, even when outer details.ok is true | 2 |
+| Dispatched/rejected receipt with outcome unobserved | unobserved rejection, not a confirmed refusal | 2 |
+| Accepted receipt with failed resolution/roll or failure prose | ok; gameplay failure remains a value | 0 |
+| Accepted quiet receipt or travelling receipt | ok | 0 |
+| Typed pre-dispatch HostCode | rejected with that local code | 2 |
+| Explicit refusal with unknown nonempty host_code | unrecognized_host_code; raw value retained in original result | 2 |
+| Flat status rejected with refusal_code/failure_kind | generic rejected code with server provenance | 2 |
+| Success with supplied advisory findings | ok with findings | 0, or 3 when explicitly opted in |
+| MCP isError alone | No evidence of a roster refusal; delivery adapter owns this flag | Delivery-specific |
+
+Only explicit model fields determine rejection. Local host diagnostics stay
+separate from server failure_kind/refusal_code; an unknown local diagnostic does
+not become a server code. Server refusal provenance is forwarded verbatim, without
+fabricating a host_code. Unknown action outcomes remain values for a future
+renderer rather than being guessed from prose.
+
+The PLAYER CLI uses this projection now: rejected/unobserved action receipts and
+flat pre-dispatch refusals that previously exited 0 now exit 2, while an accepted
+failed dice roll stays 0. Final tool_result.ok reflects this classification, and
+original details and world events remain intact. Error-frame codes other than
+bad_request/unknown_tool now carry infra scope (exit remains 1).
+
+AUTHOR get/describe and applyset dispatch retain their existing specialized policies
+until their operation migrations. Inputs to preserve there include get/describe
+code usage (1), not_publisher/unknown_key/ambiguous_bundle/reader_unavailable/
+not_found_in_scope (2), and currently unknown codes (0); shared projection of an
+explicit ok false instead yields 2 for an unknown code. Applyset differences and
+dry-run differences are advisory (3 only by command policy); refused_by_extent
+is an explicit command refusal (2). Merely having differences is never rejection.
+The current baseline_unavailable error-code branch is also a later AUTHOR migration;
+this projector never infers it from an error-message prefix. MCP delivery, response
+envelopes, notices, hints and human/TOON/SVG rendering remain adapter responsibilities.

@@ -83,8 +83,9 @@ import {
 // dependency's stray `console.log` off the structured stdout stream.
 //
 // Exit codes (ADR-0002): 0 = ok, 1 = infra/usage, 2 = in-world rejection
-// (a tool that ran fine and reported `ok: false` — an invalid manifest, a
-// refused delta). A tool that THROWS is infra (1), not in-world.
+// (an invalid manifest, a refused delta, or an explicitly rejected/unobserved
+// PLAYER receipt). An accepted action with a failed roll stays 0; a tool that
+// THROWS is infra (1).
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -191,7 +192,8 @@ import {
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
-import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
+import { bindTool, ToolArgumentValidationError, projectRosterResponse } from "@spellkave/tool-contracts/runtime";
+import { OperationError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
 	readPublisherSnapshot,
@@ -2903,21 +2905,19 @@ async function runPlayerTool(
 /**
  * Same `tool_result` JSONL shape `runTool` emits for AUTHOR tools — the
  * output contract does not change with the dispatch path. A protocol-level
- * error (the daemon rejected the frame itself, before/instead of running a
- * tool) maps by the daemon's own error `code`
- * (`@spellkave/host/node`'s `daemon.ts`): `tool_error` is a tool body that
- * threw — infra, mirroring this file's own "a tool that throws is infra"
- * rule; `bad_request`/`unknown_tool` are usage (bad args, or a registry
- * skew between this `sk` and the daemon it attached to).
+ * error remains infrastructure/usage exit 1. The shared roster projector
+ * distinguishes explicit action refusals from accepted actions with failed
+ * resolutions, preserving the complete result and its world events.
  */
 function emitPlayerResponse(
 	io: RecordIo,
 	def: PlayerFacingToolDefinition,
 	response: SessionResponse,
 ): number {
-	if (isOkResponse(response)) {
-		const result = response.result as AgentToolResult<unknown>;
-		const rejected = isRejection(result.details);
+	try {
+		const outcome = projectRosterResponse(response as SessionResponse<AgentToolResult<unknown>>);
+		const result = outcome.kind === "ok" ? outcome.value : outcome.result;
+		const rejected = outcome.kind === "rejected";
 		io.record({
 			kind: "tool_result",
 			tool: def.name,
@@ -2936,11 +2936,13 @@ function emitPlayerResponse(
 			);
 		}
 		return rejected ? EXIT_IN_WORLD : EXIT_OK;
+	} catch (error) {
+		if (!(error instanceof OperationError)) throw error;
+		const scope = error.reason === "configuration" ? "usage" : "infra";
+		io.record({ kind: "error", scope, tool: def.name, message: error.message });
+		emitPushes(io, response.pushes);
+		return EXIT_USAGE;
 	}
-	const scope = response.error.code === "tool_error" ? "infra" : "usage";
-	io.record({ kind: "error", scope, tool: def.name, message: response.error.message });
-	emitPushes(io, response.pushes);
-	return EXIT_USAGE;
 }
 
 /** sk-0m4.22: each pending WorldEvent is its own JSONL line (`kind: "push"`),
@@ -3447,7 +3449,7 @@ Exit: 0 ok, 1 usage/infra, 2 in-world rejection.
 const CLI_EXIT_CODES = [
 	[EXIT_OK, "Success."],
 	[EXIT_USAGE, "Usage or infrastructure error, such as invalid arguments or an unreachable world."],
-	[EXIT_IN_WORLD, "A world operation or validation rejected the request."],
+	[EXIT_IN_WORLD, "A world operation or validation rejected the request, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true)."],
 	[EXIT_LINT, "Strict lint found findings, or applyset diff or dry-run found differences."],
 ] as const;
 
