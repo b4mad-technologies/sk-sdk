@@ -12,6 +12,10 @@ export const requiredTables: RequiredTables<
 > = ["entity", "manifest_authored_entity", "manifest_authored_entity_coverage"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Entity projection with decimal identifiers, definition, ownership and a nullable
+ * authored-key alias.
+ */
 export interface BundleEntityRow {
 	entity_id: string;
 	entity_key: string | null;
@@ -23,8 +27,15 @@ export interface BundleEntityRow {
 	owned_by_entity_id: string;
 }
 
+/**
+ * Entity projection narrowed to entities whose kind is exactly `item`.
+ */
 export type BundleItemRow = BundleEntityRow & { kind: "item" };
 
+/**
+ * Resolves an entity reference against the snapshot and returns its projected entity row, or
+ * null when unresolved or absent.
+ */
 export function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRow | null {
 	const entityId = resolveEntityId(db, entityKey);
 	const entityRows = rows<EntityRow>(db, "entity");
@@ -33,6 +44,10 @@ export function readEntity(db: SnapshotDb, entityKey: EntityRef): BundleEntityRo
 	return entity ? toEntityRow(db, entity, entityKey) : null;
 }
 
+/**
+ * Returns the resolved entity only when its kind is `item`; unresolved, absent and other-kind
+ * entities return null.
+ */
 export function readItem(db: SnapshotDb, itemKey: EntityRef): BundleItemRow | null {
 	const entity = readEntity(db, itemKey);
 	return entity?.kind === "item" ? (entity as BundleItemRow) : null;

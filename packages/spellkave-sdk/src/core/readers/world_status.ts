@@ -12,6 +12,10 @@ import { asNumber, optNumber, optString, rows } from "./_helpers";
 export const requiredTables: RequiredTables<["world_time", "config"]> = ["world_time", "config"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * World clock and available configuration header, including optional world-instance identity
+ * and live tick cadence.
+ */
 export interface WorldStatus {
 	tick: number;
 	worldName?: string;

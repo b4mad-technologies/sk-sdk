@@ -19,6 +19,10 @@ import { asNumber, asString, rows } from "./_helpers";
 export const requiredTables: RequiredTables<["session"]> = ["session"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Visible in-world session lifecycle, current-actor mirror and raw authored state, distinct
+ * from an SDK transport session.
+ */
 export interface SessionSnapshot {
 	sessionId: bigint;
 	sessionDefId: string;

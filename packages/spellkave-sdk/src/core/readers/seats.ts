@@ -11,6 +11,11 @@ import { asString, rows } from "./_helpers";
 export const requiredTables: RequiredTables<["seat"]> = ["seat"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Public seat projection separating steering-principal and body identifiers. claimed means a
+ * binding exists and does not reveal the occupant identity or establish that a connection is
+ * live.
+ */
 export interface SeatRow {
 	actor_id: ActorId;
 	entity_id: EntityId;
@@ -20,6 +25,9 @@ export interface SeatRow {
 	claimed: boolean;
 }
 
+/**
+ * Projects the snapshot’s public seat rows and orders them by numeric actor identifier.
+ */
 export function readSeats(db: SnapshotDb): SeatRow[] {
 	return rows<DbSeatRow>(db, "seat")
 		.map((row) => ({

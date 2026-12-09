@@ -15,6 +15,9 @@ export const requiredTables: RequiredTables<["observer_knowledge"]> = [
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An observer body’s visible learned-entity record and the tick of learning.
+ */
 export interface ObserverKnowledgeEntry {
 	// Post Phase 6 (Item 16 — 16-observer-knowledge-projection.md):
 	// observer_knowledge is entity-keyed; the field is now `observer_entity_id`.
