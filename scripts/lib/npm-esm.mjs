@@ -36,7 +36,7 @@ function walk(directory, packageName, declared) {
 		const path = join(directory, entry.name);
 		if (entry.isDirectory()) {
 			walk(path, packageName, declared);
-		} else if (path.endsWith(".js") || path.endsWith(".d.ts")) {
+		} else if (path.endsWith(".js") || path.endsWith(".mjs") || path.endsWith(".d.ts") || path.endsWith(".d.mts")) {
 			rewriteImports(path, packageName, declared);
 		}
 	}
@@ -48,7 +48,7 @@ function rewriteImports(path, packageName, declared) {
 	for (const { fileName, pos, end } of imports.reverse()) {
 		assertPublishableImport(packageName, fileName, path);
 		if (!/^\.\.?\//.test(fileName)) {
-			if (path.endsWith(".js") && !fileName.startsWith("#") && !isBuiltin(fileName)) {
+			if ((path.endsWith(".js") || path.endsWith(".mjs")) && !fileName.startsWith("#") && !isBuiltin(fileName)) {
 				const dependency = fileName.split("/").slice(0, fileName.startsWith("@") ? 2 : 1).join("/");
 				if (!declared.has(dependency)) {
 					throw new Error(`Undeclared runtime dependency ${dependency} imported from ${path}`);

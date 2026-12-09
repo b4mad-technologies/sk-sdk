@@ -3,7 +3,13 @@
  * entry with its last import; new or stale edges fail. External packages are
  * checked against manifests; bindings is also shown as the protected seam.
  * TEST includes tests/testing/test/behaviour/fixtures and build/config tooling.
- * Live support files without a test path remain PRODUCTION, deliberately.
+ * Tests may use their own package, production workspace dependencies (any entry
+ * point), sdk/testing, behaviour, vitest and Node. Non-workspace imports remain
+ * governed by manifest declarations; test-only workspace imports need exact
+ * file + specifier exceptions below.
+ * test-lab is allowed in live/ or *.live.test.ts / *.local-node.test.ts only.
+ * Existing exceptions below name the exact file and import, and expire when
+ * removed. Package-level test edges alone never grant an isolation exception.
  * No generated outputs, node_modules, or CLI runtime bundles are scanned.
  */
 export const production = [
@@ -24,7 +30,6 @@ export const production = [
   "@spellkave/sdk -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/agent-observability",
   "@spellkave/session -> @spellkave/sdk",
-  "@spellkave/session -> @spellkave/test-lab", // R2d (.63.34): live helpers currently sit in production paths.
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
@@ -57,7 +62,7 @@ export const test = [
   "@spellkave/player-mcp -> @spellkave/test-lab",
   "@spellkave/player-mcp -> @spellkave/tool-authoring",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
-  "@spellkave/player-mcp -> @spellkave/world-author", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
+  "@spellkave/player-mcp -> @spellkave/world-author",
   "@spellkave/player-mcp -> @spellkave/world-map",
   "@spellkave/sdk -> @spellkave/bindings",
   "@spellkave/sdk -> @spellkave/world-events",
@@ -71,22 +76,15 @@ export const test = [
   "@spellkave/session -> @spellkave/world-map",
   "@spellkave/test-lab -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/sdk",
-  "@spellkave/tool-authoring -> @spellkave/tool-contracts", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
-  "@spellkave/tool-authoring -> @spellkave/world-author", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
+  "@spellkave/tool-authoring -> @spellkave/tool-contracts",
+  "@spellkave/tool-authoring -> @spellkave/world-author",
   "@spellkave/world-author -> @spellkave/sdk",
-  "@spellkave/world-author -> @spellkave/test-lab", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
+  "@spellkave/world-author -> @spellkave/test-lab",
   "@spellkave/world-author -> @spellkave/tool-contracts",
   "@spellkave/world-map -> @spellkave/behaviour",
 ];
 
-// Exact grandfathered live helpers, all removed by sk-jay0.7.405.63.34.
-// These files are excluded from published session tarballs, not from this check.
-export const productionDevExceptions = {
-  'packages/spellkave-session/src/live/discovery-closure-walk.ts -> vitest': 'sk-jay0.7.405.63.34',
-  'packages/spellkave-session/src/live/kernel-convergence-support.ts -> @spellkave/test-lab': 'sk-jay0.7.405.63.34',
-  'packages/spellkave-session/src/live/seed.ts -> @spellkave/test-lab': 'sk-jay0.7.405.63.34',
-  'packages/spellkave-session/src/live/support.ts -> @spellkave/test-lab': 'sk-jay0.7.405.63.34',
-};
+export const productionDevExceptions = {};
 
 // Declarations used without a JS/TS import. Each is exact and must remain
 // unimported: adding an import or removing its declaration makes it stale.
@@ -113,6 +111,7 @@ export const manifestUsage = {
   "@spellkave/cli -> quickpickle": "@spellkave/behaviour peer provisioning.",
   "@spellkave/player-mcp -> @types/pbf": "Implicit types for src/__tests__/{tiles,map-source}.test.ts pbf imports.",
   "@spellkave/player-mcp -> allure-vitest": "@spellkave/behaviour/vitest reporter/setupFiles resolution.",
+  "@spellkave/session -> tsx": "map-project.ts passes --import tsx only to source-mode workers; packed workers use plain Node ESM.",
   "@spellkave/sdk -> tsx": "generate:kernel-contract scripts use the tsx CLI.",
   "@spellkave/tool-contracts -> tsx": "capture-contracts and check-compat scripts use the tsx CLI.",
   "@spellkave/world-author -> tsx": "check:doc-evidence uses the tsx CLI.",
@@ -134,3 +133,17 @@ export const forbiddenReach = [
     exceptFrom: ['@spellkave/sdk'], via: ['@spellkave/sdk'],
   },
 ];
+
+// Test-only workspace imports. Exact files/subpaths only; removed imports expire.
+export const testImportExceptions = {
+  "packages/spellkave-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/world-author/tooling": "renderSchemaManifest authors the target-parameterized live scene fixtures used to exercise MCP sessions.",
+  "packages/spellkave-session/vitest.live.config.ts -> @spellkave/test-lab/lanes": "liveLaneTest selects live files and configures their step counter, reporter and hang watchdog.",
+  "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the gated live documentation anchors in this mixed offline/live file.",
+  "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/test-lab": "The gated live documentation anchors stage manifests, bind actors and observe scene state; offline anchors stay in this file for the evidence ledger.",
+  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk": "READER_SCOPED_TABLES subscribes the hero observer before comparing publisher get/describe results against the hero's view.",
+  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk/readers": "readCurrentScene compares reader-visible containment and location with the publisher owner-reader results.",
+  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk/snapshot": "SnapshotDb types the hero's live view cache passed to readCurrentScene; this is a live observation, not an offline fixture.",
+  "packages/spellkave-world-author/src/test/live/seed.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the package's live database seed.",
+  "packages/spellkave-world-author/src/test/live/support.ts -> @spellkave/sdk": "connect opens caller-view sessions and createPublisherSqlReader refreshes detached publisher snapshots for owner-reader assertions; SpellkaveSession types the session helpers.",
+  "packages/spellkave-world-author/src/test/live/support.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken builds the authenticated live world reference used by the owner-reader helpers.",
+};

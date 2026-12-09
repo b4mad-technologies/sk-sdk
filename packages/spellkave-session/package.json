@@ -53,8 +53,7 @@
 		"@spellkave/world-author": "workspace:*",
 		"@spellkave/world-events": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
-		"typebox": "1.1.38",
-		"tsx": "^4.19.2"
+		"typebox": "1.1.38"
 	},
 	"peerDependencies": {
 		"typebox": "*"
@@ -63,6 +62,7 @@
 		"@spellkave/test-lab": "workspace:*",
 		"@types/node": "^24.12.4",
 		"esbuild": "0.28.1",
+		"tsx": "^4.19.2",
 		"typebox": "1.1.38",
 		"vitest": "^3.2.6"
 	},

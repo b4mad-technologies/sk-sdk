@@ -1,6 +1,5 @@
-import type { TestWorld } from "@spellkave/test-lab";
 import { describe, expect, it, vi } from "vitest";
-import { observeAfter } from "./live-observers";
+import { observeAfter, type ObserverWorld } from "./live-observers";
 
 function observer() {
 	let applied!: () => void;
@@ -18,7 +17,7 @@ function observer() {
 		},
 		subscribe: vi.fn(() => subscription),
 	};
-	const world = { conn: { subscriptionBuilder: () => builder } } as unknown as TestWorld;
+	const world = { conn: { subscriptionBuilder: () => builder } } as unknown as ObserverWorld;
 	return { world, builder, unsubscribe, applied: () => applied(), failed: () => failed() };
 }
 

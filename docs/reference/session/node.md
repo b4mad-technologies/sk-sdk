@@ -1769,7 +1769,7 @@ function probeSocket(path: string, timeoutMs?: number): Promise<boolean>;
 [Source](../../../packages/spellkave-session/src/node/map-project.ts)
 
 A short-lived worker per coalesced build. The core admits at most two builds process-wide.
-tsx is the same source-package runtime used by the session daemon.
+Packed workers use plain Node ESM; workspace sources need the development loader.
 
 ```ts
 const projectMapInWorker: MapProjectionPort;
