@@ -135,7 +135,7 @@ interface CliPathsEnv {
 
 [Source](../../../packages/spellkave-sdk/src/core/profile.ts)
 
-Profile world URL and database with an optional host environment selector.
+Profile world URL and database with an optional environment label.
 
 ```ts
 interface ConnectionConfig {
