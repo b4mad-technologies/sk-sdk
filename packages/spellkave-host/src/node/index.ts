@@ -116,4 +116,10 @@ export { LOCAL_CREDENTIAL_LEASE_MS, localCredentialLeaseDeadline, validateLocalC
 
 export { attachLocalSessionDaemon } from "./local-client.ts";
 
+export { createPlayerProfile, playerProfileParameters, playerProfileCollision, type PlayerLookup, type PlayerProfileParameters, type PlayerProvisioningClient } from "./player-profile.ts";
+export { openPlayerProvisioning, type PlayerProvisioningOptions, type PlayerProvisioning } from "./player-provisioning.ts";
+export { createAuthorProfile } from "./author-profile.ts";
+
 export { projectMapInWorker } from "./map-project.ts";
+
+export { playerProfileDestinations, authorProfileDestinations } from "./profile-paths.ts";

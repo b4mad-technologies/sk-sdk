@@ -15,7 +15,7 @@
 import type { Static, TSchema } from "typebox";
 import type { OperationConfigKey } from "@spellkave/tool-contracts/operation";
 
-export { operationVerb } from "./operation.ts";
+export { operationVerb, runOperationCli } from "./operation.ts";
 export { createNodeOperationHost } from "./node-operation-host.ts";
 
 export { createNodeHost } from "./node-host.ts";

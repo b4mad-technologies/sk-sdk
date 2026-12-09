@@ -1,0 +1,113 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync, unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, expect, it, vi } from "vitest";
+import { createNodeHost } from "@spellkave/cli-plugin";
+import { parsePersonaProfile } from "@spellkave/world-client";
+import type { PlayerLookup, PlayerProvisioningClient } from "@spellkave/host/node";
+import { runCli, resolveLiveConnection } from "../cli.ts";
+
+const roots: string[] = [];
+afterEach(() => { vi.unstubAllEnvs(); for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
+const secret = "synthetic-player-bearer";
+function setup() {
+	const root = mkdtempSync(join(tmpdir(), "sk-persona-")); roots.push(root);
+	vi.stubEnv("SPELLKAVE_HOME", root);
+	const tokenPath = join(root, "state/personas/ada/credential.token");
+	const profilePath = join(root, "config/profiles/ada.toml");
+	let storedPath = tokenPath;
+	const calls: string[] = [];
+	const lookup = vi.fn(async (): Promise<PlayerLookup> => { calls.push("lookup"); return { actor: "18446744073709551615" }; });
+	const mint = vi.fn(async () => {
+		calls.push("mint"); let discard = () => {};
+		return { identity: "a".repeat(64), persist(path: string) { calls.push("persist"); storedPath = path; mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, secret, { mode: 0o600, flag: "wx" }); discard = () => unlinkSync(path); }, discard() { calls.push("discard"); discard(); } };
+	});
+	const bind = vi.fn(async (): ReturnType<PlayerProvisioningClient["bind"]> => {
+		calls.push("bind"); expect(readFileSync(storedPath, "utf8")).toBe(secret);
+		expect(statSync(storedPath).mode & 0o777).toBe(0o600);
+		return "bound";
+	});
+	const close = vi.fn(() => { calls.push("close"); });
+	const open = vi.fn(async () => { calls.push("open"); return { client: { lookup, mint, bind }, close }; });
+	const host = createNodeHost({ SPELLKAVE_HOME: root }, root);
+	const git = vi.spyOn(host, "run");
+	const lines: string[] = [];
+	const invoke = (args: string[] = [], name = "ada") => runCli([
+		"--format", "jsonl", "config", "create-player", name, "--url", "http://world.invalid:3000", "--db", "named-world",
+		"--body", "fixture/hero", "--operator-credential-file", "operator.token", ...args,
+	], { out: (s) => lines.push(s), err: (s) => lines.push(s) }, undefined, undefined, { host, openPlayerProvisioning: open });
+	return { root, tokenPath, profilePath, calls, lookup, mint, bind, close, open, host, git, lines, invoke };
+}
+
+it("creates a persona in a directory without git, persists before binding, and closes", async () => {
+	const h = setup(); expect(await h.invoke()).toBe(0);
+	expect(h.calls).toEqual(["open", "lookup", "mint", "persist", "bind", "close"]);
+	expect(h.git).not.toHaveBeenCalled();
+	const profile = parsePersonaProfile(readFileSync(h.profilePath, "utf8"));
+	expect(profile.identity).toEqual({ role: "player", in_world_self: "fixture/hero", credential: { kind: "file", path: h.tokenPath } });
+	expect(profile.connection).toEqual({ url: "http://world.invalid:3000", db: "named-world" });
+	expect(h.lines.join("\n")).toContain('"actor_id":"18446744073709551615"');
+	expect(h.lines.join("\n")).not.toContain(secret);
+	expect(existsSync(join(h.root, "state/current_context"))).toBe(false);
+});
+
+it.each(["profile", "credential"])("refuses an existing %s before opening the world", async (kind) => {
+	const h = setup(); const path = kind === "profile" ? h.profilePath : h.tokenPath;
+	mkdirSync(join(path, ".."), { recursive: true }); writeFileSync(path, "existing");
+	expect(await h.invoke()).toBe(2); expect(h.open).not.toHaveBeenCalled();
+	expect(readFileSync(path, "utf8")).toBe("existing");
+});
+
+it.each(["../escape", "a..b"])("validates profile name %s before any world call", async (name) => {
+	const h = setup(); expect(await h.invoke([], name)).toBe(1); expect(h.open).not.toHaveBeenCalled();
+});
+
+it.each(["body_not_found", "not_actor_body", "ambiguous_body"] as const)("returns %s without minting", async (rejected) => {
+	const h = setup(); h.lookup.mockResolvedValue({ rejected });
+	expect(await h.invoke()).toBe(2); expect(h.mint).not.toHaveBeenCalled(); expect(h.close).toHaveBeenCalledOnce();
+	expect(h.lines.join("\n")).toContain(rejected); expect(h.lines.join("\n")).not.toContain(secret);
+});
+
+it("cleans up only the newly persisted credential after a known bind refusal", async () => {
+	const h = setup(); h.bind.mockResolvedValue("rejected");
+	expect(await h.invoke()).toBe(2); expect(existsSync(h.tokenPath)).toBe(false); expect(existsSync(h.profilePath)).toBe(false);
+	expect(h.calls.slice(-2)).toEqual(["discard", "close"]); expect(h.lines.join("\n")).not.toContain(secret);
+});
+
+it("retains the token and gives recovery instructions for an unknown bind outcome", async () => {
+	const h = setup(); h.bind.mockResolvedValue("unobserved");
+	expect(await h.invoke()).toBe(1); expect(readFileSync(h.tokenPath, "utf8")).toBe(secret); expect(existsSync(h.profilePath)).toBe(false);
+	expect(h.lines.join("\n")).toContain("Binding state is unknown"); expect(h.lines.join("\n")).toContain("Verify the binding");
+	expect(h.lines.join("\n")).not.toContain(secret); expect(h.close).toHaveBeenCalledOnce();
+	expect(await h.invoke()).toBe(2); expect(h.open).toHaveBeenCalledOnce();
+});
+
+it("retains credentials if the profile cannot be written after binding", async () => {
+	const h = setup(); h.bind.mockImplementation(async () => { mkdirSync(h.profilePath, { recursive: true }); return "bound"; });
+	expect(await h.invoke()).toBe(1); expect(readFileSync(h.tokenPath, "utf8")).toBe(secret);
+	expect(h.lines.join("\n")).toContain("Binding succeeded but profile creation failed"); expect(h.lines.join("\n")).not.toContain(secret);
+	expect(h.close).toHaveBeenCalledOnce();
+});
+
+it("creates an explicit author profile locally and resolves its file credential for live apply", async () => {
+	const h = setup(); const credential = join(h.root, "operator.token"); writeFileSync(credential, "synthetic-operator-bearer");
+	expect(await runCli(["--format", "jsonl", "config", "create-author", "operator", "--url", "http://world.invalid:3000", "--db", "named-world", "--credential-file", credential],
+		{ out: (s) => h.lines.push(s), err: (s) => h.lines.push(s) }, undefined, undefined, { host: h.host, openPlayerProvisioning: h.open })).toBe(0);
+	expect(h.open).not.toHaveBeenCalled(); expect(h.git).not.toHaveBeenCalled();
+	expect(resolveLiveConnection("operator")).toMatchObject({ url: "http://world.invalid:3000", db: "named-world", token: "synthetic-operator-bearer" });
+	expect(h.lines.join("\n")).not.toContain("synthetic-operator-bearer");
+});
+
+it("uses an explicit output file without a node-directory convention", async () => {
+ const h = setup(); const destination = join(h.root, "named-world/players/custom.token");
+ expect(await h.invoke(["--credential-file", destination])).toBe(0);
+ expect(readFileSync(destination, "utf8")).toBe(secret);
+ expect(parsePersonaProfile(readFileSync(h.profilePath, "utf8")).identity.credential).toEqual({ kind: "file", path: destination });
+ expect(existsSync(h.tokenPath)).toBe(false);
+});
+
+it("redacts a thrown bind error and closes the setup connection", async () => {
+ const h = setup(); h.bind.mockRejectedValue(new Error(secret));
+ expect(await h.invoke()).toBe(1); expect(h.close).toHaveBeenCalledOnce();
+ expect(h.lines.join("\n")).not.toContain(secret); expect(h.lines.join("\n")).toContain("Binding state is unknown");
+});

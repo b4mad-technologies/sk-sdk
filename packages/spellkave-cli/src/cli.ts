@@ -157,6 +157,8 @@ import {
 	renderWorldEventLine,
 } from "@spellkave/host/player-tools";
 import { localNodeIdentity } from "./local-node-identity.ts";
+import { PROFILE_CREATE_HELP, runProfileCreate } from "./profile-create.ts";
+import type { PlayerProvisioningOptions, PlayerProvisioning } from "@spellkave/host/node";
 import {
 	type ApplysetPort,
 	AUTHOR_OFFLINE_TOOL_NAMES,
@@ -1471,6 +1473,7 @@ function emitBuiltinHelp(
 		io.err("  sk config use-context <profile>");
 		io.err("  sk config current-context");
 		io.err("  sk config view");
+		io.err(PROFILE_CREATE_HELP);
 		io.err("");
 		io.err("Contexts are persona profiles (profiles/<name>.toml); the current context is");
 		io.err("remembered per git worktree. Author path (--live, diff, apply) precedence:");
@@ -3368,7 +3371,7 @@ async function runConfigCommand(
 		return EXIT_OK;
 	}
 	throw new UsageError(
-		`sk config: unknown subcommand ${JSON.stringify(subcommand ?? "")} — expected show, path, set, unset, get-contexts, use-context, current-context, or view.`,
+		`sk config: unknown subcommand ${JSON.stringify(subcommand ?? "")} — expected show, path, set, unset, get-contexts, use-context, current-context, view, create-player, or create-author.`,
 	);
 }
 
@@ -3571,6 +3574,8 @@ export interface CliExtras {
 	host?: HostDeps;
 	/** `sk seed`'s connector; tests pass a fake so no node is needed. */
 	connectSeed?: ConnectSeed;
+	/** Explicit operator provisioning; offline tests supply a narrow client. */
+	openPlayerProvisioning?: (options: PlayerProvisioningOptions) => Promise<PlayerProvisioning>;
 }
 
 export async function runCli(
@@ -3989,7 +3994,15 @@ async function runCliDispatch(
 			const verb = applysetVerbArgs(command, rest.slice(1));
 			if (verb !== undefined) return await runApplysetVerb(output, options, verb, connectLive);
 		}
-		if (command === "config") return await runConfigCommand(output, options, rest.slice(1));
+		if (command === "config") {
+			if (rest[1] === "create-player" || rest[1] === "create-author") {
+				return await runProfileCreate(rest[1], rest.slice(2), {
+					out: output, host: extras.host ?? createNodeHost(), config: configValues(options.config),
+					resolveConnection: () => resolveLiveConnection(options.profileName),
+				}, extras.openPlayerProvisioning);
+			}
+			return await runConfigCommand(output, options, rest.slice(1));
+		}
 		if (command === "session") return await runSessionCommand(output, options, rest.slice(1));
 		if (command === "events") {
 			return await runEventsCommand(output, options, rest.slice(1), ensureDaemonFn);

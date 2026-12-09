@@ -8,6 +8,7 @@ into shell workflows.
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md)
 - [Command overview and exploration](commands.md)
 - [Configure defaults, credentials and plugins](configure.md)
+- [Create personas for an explicit world](create-persona.md)
 - [Author content](author.md)
 - [Play through a session](play.md)
 - [Read output and exit codes](output.md)
