@@ -39,17 +39,9 @@
 			"types": "./src/world-events/builder.ts",
 			"default": "./src/world-events/builder.ts"
 		},
-		"./place-frame": {
-			"types": "./src/core/place_frame.ts",
-			"default": "./src/core/place_frame.ts"
-		},
 		"./place-frame-geo": {
 			"types": "./src/core/place_frame_geo.ts",
 			"default": "./src/core/place_frame_geo.ts"
-		},
-		"./environment-state": {
-			"types": "./src/core/effective_environment_state.ts",
-			"default": "./src/core/effective_environment_state.ts"
 		},
 		"./testing": {
 			"types": "./src/testing.ts",
@@ -70,7 +62,6 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/bindings": "3.0.0",
 		"@spellkave/world-events": "workspace:*",
 		"h3-js": "^4.5.0",

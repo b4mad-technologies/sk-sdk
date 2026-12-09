@@ -1,6 +1,8 @@
 # @spellkave/world-events
 
-Shared event types and text rendering for changes an actor observes in a world.
+Shared event types and text rendering for changes an actor observes in a world,
+plus pure place-frame geometry and effective spatial environment-state resolution.
+This package has no runtime dependencies.
 
 ```ts
 import { renderWorldEventLine, type WorldEvent } from "@spellkave/world-events";
