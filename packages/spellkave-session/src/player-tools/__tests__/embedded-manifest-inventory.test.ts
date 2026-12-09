@@ -19,7 +19,7 @@ const SCHEMA_OBJECT_MARKER = ["schema_version", ': "1.0.0"'].join("");
 const MEMORY_WORKSPACE_IMPORT =
 	/import\s*\{[^}]*\bmemoryWorkspace\b[^}]*\}\s*from\s*"@spellkave\/world-manifest"/s;
 const CREATE_AUTHOR_TOOLS_IMPORT =
-	/import\s*\{[^}]*\bcreateAuthorFacing(?:Bound)?Tools\b[^}]*\}\s*from\s*"[^"]*authoring(?:\.ts)?"/s;
+	/import\s*\{[^}]*\bcreateAuthorFacing(?:Bound)?Tools\b[^}]*\}\s*from\s*"(?:@spellkave\/author-tools|[^"]*authoring(?:\.ts)?)"/s;
 const FAKE_WORKSPACE_DECLARATION = /function\s+fakeWorkspace\s*\(/;
 
 interface SourceFile {
@@ -42,7 +42,7 @@ let sources: SourceFile[] | undefined;
 function sourceFiles(): SourceFile[] {
 	const roots: Array<[string, string]> = [
 		["session", PACKAGE_ROOT],
-		["tool-authoring", AUTHORING_PACKAGE_ROOT],
+		["author-tools", AUTHORING_PACKAGE_ROOT],
 	];
 	sources ??= roots.flatMap(([label, root]) =>
 		packageFiles(root)
