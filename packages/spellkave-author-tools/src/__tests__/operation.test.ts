@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { operationFromTool, type ToolDefinition, type NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import { DOCS_PARAMS } from "@spellkave/tool-contracts/schemas";
 import { authorFacingToolDefinitions, type AuthorToolContext, type AuthorToolResult, type DocsResult } from "../authoring.ts";
@@ -9,7 +10,7 @@ it("adapts author docs against a local target", async () => {
 	const definition = authorFacingToolDefinitions.find(tool => tool.name === "spellkave_docs") as ToolDefinition<AuthorToolContext, typeof DOCS_PARAMS, AuthorToolResult<DocsResult>, NodeToolCapabilities>;
 	const context: OperationContext<typeof world> = {
 		signal: new AbortController().signal, config: {},
-		host: { cwd: "/memory", env: {}, now: () => 0, readFile: () => null, exists: () => false, writeFile() {}, run: async () => ({ status: 0, stdout: "", stderr: "" }) },
+		host: createMemoryOperationHost(),
 
 	};
 	const operation = operationFromTool(definition, {

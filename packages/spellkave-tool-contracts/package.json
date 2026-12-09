@@ -41,6 +41,10 @@
 			"types": "./src/brain/index.ts",
 			"default": "./src/brain/index.ts"
 		},
+		"./operation/testing": {
+			"types": "./src/operation-testing.ts",
+			"default": "./src/operation-testing.ts"
+		},
 		"./operation": {
 			"types": "./src/operation.ts",
 			"default": "./src/operation.ts"

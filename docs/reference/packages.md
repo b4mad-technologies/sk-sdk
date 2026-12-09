@@ -98,7 +98,7 @@ flowchart BT
 | `@spellkave/play-tools` | `.` |
 | `@spellkave/player-mcp` | `.`, `./identity` |
 | `@spellkave/scenario-kit` | `./endpoint`, `./cli`, `./narrate`, `./steps`, `./setup`, `./vitest`, `./docs`, `./world`, `./git-env` |
-| `@spellkave/tool-contracts` | `.`, `./schemas`, `./roster`, `./metadata`, `./contract-guard`, `./snapshot-storage`, `./schemas/*.json`, `./runtime`, `./contracts/*.json`, `./brain`, `./operation` |
+| `@spellkave/tool-contracts` | `.`, `./schemas`, `./roster`, `./metadata`, `./contract-guard`, `./snapshot-storage`, `./schemas/*.json`, `./runtime`, `./contracts/*.json`, `./brain`, `./operation/testing`, `./operation` |
 | `@spellkave/world-client` | `.`, `./readers`, `./schema-surface`, `./snapshot`, `./actor-control`, `./profiles`, `./node`, `./world-events`, `./place-frame-geo`, `./testing` |
 | `@spellkave/world-manifest` | `./npc-dm-documents`, `./npc-dm-presentation`, `./npc-dm-srd`, `./npc-quests`, `./npc-kinds`, `./corpus`, `.`, `./browser`, `./tooling`, `./tooling-browser`, `./docs/*` |
 | `@spellkave/world-map` | `.`, `./tiles`, `./svg`, `./node`, `./node/terminal`, `./cli` |

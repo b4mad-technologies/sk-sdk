@@ -493,3 +493,16 @@ service is up and it then lives outside the call. Follow/watch work uses progres
 and ends on AbortSignal. There is no second operation kind. Supervised and
 self-restarting services remain an open gap. See
 [Writing operations and plugins](../packages/spellkave-cli-plugin/docs/operations.md).
+
+## Amendment — 2026-12-09 — Management operation host ports
+
+Following decision M13 (sk-meta), OperationHost adds detached process launch,
+single-pid signal/existence checks, cancellable sleep, bounded HTTP probes,
+atomic rename, single-file removal and recursive directory creation. Captured
+run accepts a replacement environment; writeFile supports creation mode and
+exclusive creation with fsync. Detached launches append logs, own a process
+group and outlive the operation; cleanup belongs to the operation. HTTP redirects
+are returned without following them. Operation bodies import no `node:` modules
+or `child_process`: all side effects use the injected host. Legacy HostDeps and
+SkContext.host remain unchanged. The portable operation/testing subpath supplies
+an in-memory files/clock fake with explicitly injected process and HTTP handlers.

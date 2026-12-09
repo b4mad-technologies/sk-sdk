@@ -1,3 +1,6 @@
+import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { spawn } from "node:child_process";
 import { OperationError, type OperationHost } from "@spellkave/tool-contracts/operation";
 import { createNodeHost } from "./node-host.ts";
@@ -10,18 +13,78 @@ export function createNodeOperationHost(
 	const host = createNodeHost(env, cwd);
 	return {
 		...host,
-		writeFile(filePath, contents) {
+		writeFile(filePath, contents, options) {
 			try {
-				host.writeFile(filePath, contents);
+				mkdirSync(dirname(filePath), { recursive: true, ...(options?.mode === undefined ? {} : { mode: 0o700 }) });
+				const fd = openSync(filePath, options?.exclusive ? "wx" : "w", options?.mode);
+				try { writeFileSync(fd, contents); fsyncSync(fd); } finally { closeSync(fd); }
 			} catch (cause) {
 				throw new OperationError("filesystem", `Cannot write ${filePath}.`, { cause });
 			}
+		},
+		rename(from, to) {
+			try { renameSync(from, to); }
+			catch (cause) { throw new OperationError("filesystem", "Cannot rename file.", { cause }); }
+		},
+		remove(filePath) {
+			try { unlinkSync(filePath); return true; }
+			catch (cause) {
+				if ((cause as NodeJS.ErrnoException).code === "ENOENT") return false;
+				throw new OperationError("filesystem", "Cannot remove file.", { cause });
+			}
+		},
+		mkdir(filePath, options) {
+			try { mkdirSync(filePath, { recursive: true, mode: options?.mode }); }
+			catch (cause) { throw new OperationError("filesystem", "Cannot create directory.", { cause }); }
+		},
+		kill(pid, signal) {
+			try {
+				if (!Number.isSafeInteger(pid) || pid <= 0) throw new RangeError("Expected a positive pid.");
+				process.kill(pid, signal); return true;
+			} catch (cause) {
+				if ((cause as NodeJS.ErrnoException).code === "ESRCH") return false;
+				throw new OperationError("process", "Cannot signal process.", { cause });
+			}
+		},
+		async sleep(ms, signal) {
+			try { await delay(ms, undefined, { signal }); }
+			catch (cause) { throw new OperationError("aborted", "Sleep aborted.", { cause }); }
+		},
+		async http(url, options) {
+			try {
+				const signal = AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs)]);
+				const response = await fetch(url, {
+					...(options.method === undefined ? {} : { method: options.method }),
+					...(options.headers === undefined ? {} : { headers: options.headers }),
+					...(options.body === undefined ? {} : { body: options.body }),
+					signal, redirect: "manual", credentials: "omit",
+				});
+				return { status: response.status, body: await response.text() };
+			} catch (cause) {
+				throw new OperationError(options.signal.aborted ? "aborted" : "connection", "HTTP request failed.", { cause });
+			}
+		},
+		async spawnDetached(command, args, options) {
+			const fds: number[] = [];
+			try {
+				fds.push(openSync(options.stdout, "a"));
+				fds.push(openSync(options.stderr, "a"));
+				return await new Promise((resolve, reject) => {
+					const child = spawn(command, [...args], { cwd: options.cwd ?? cwd,
+						env: (options.env ?? env) as NodeJS.ProcessEnv, detached: true,
+						stdio: ["ignore", fds[0]!, fds[1]!] });
+					child.once("error", reject);
+					child.once("spawn", () => { child.unref(); resolve({ pid: child.pid! }); });
+				});
+			} catch (cause) {
+				throw new OperationError("process", "Cannot launch detached process.", { cause });
+			} finally { for (const fd of fds) closeSync(fd); }
 		},
 		run(command, args, options) {
 			return new Promise((resolve, reject) => {
 				const child = spawn(command, [...args], {
 					cwd: options.cwd ?? cwd,
-					env: env as NodeJS.ProcessEnv,
+					env: (options.env ?? env) as NodeJS.ProcessEnv,
 					signal: options.signal,
 					stdio: ["ignore", "pipe", "pipe"],
 				});

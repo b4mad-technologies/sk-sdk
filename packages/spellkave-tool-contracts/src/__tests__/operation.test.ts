@@ -2,11 +2,12 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { Type } from "typebox";
 import { build } from "esbuild";
 import { defineOperation, OperationError, ToolArgumentValidationError, type OperationContext, type OperationOutcome } from "../operation.ts";
+import { createMemoryOperationHost } from "../operation-testing.ts";
 import { ToolArgumentValidationError as RuntimeValidationError } from "../runtime/index.ts";
 
 export const context: OperationContext = {
 	signal: new AbortController().signal, config: {},
-	host: { cwd: "/memory", env: {}, now: () => 0, readFile: () => null, exists: () => false, writeFile() {}, run: async () => ({ status: 0, stdout: "", stderr: "" }) },
+	host: createMemoryOperationHost(),
 
 };
 
@@ -41,9 +42,9 @@ describe("operation contract", () => {
 		expect(new OperationError("process", "failed")).toBeInstanceOf(Error);
 	});
 	it("bundles the operation subpath for browsers without world-model, the roster or runtime", async () => {
-		const result = await build({ entryPoints: [new URL("../operation.ts", import.meta.url).pathname], bundle: true, platform: "browser", write: false, metafile: true });
+		const result = await build({ entryPoints: ["../operation.ts", "../operation-testing.ts"].map(file => new URL(file, import.meta.url).pathname), outdir: "unused", bundle: true, platform: "browser", write: false, metafile: true });
 		const files = Object.keys(result.metafile!.inputs);
-		expect(files.some(file => /(?:world-model|roster|schema-registry|runtime\/)/.test(file))).toBe(false);
+		expect(files.some(file => /(?:node:|world-model|roster|schema-registry|runtime\/)/.test(file))).toBe(false);
 	});
 });
 
