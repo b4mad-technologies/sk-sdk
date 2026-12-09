@@ -20,6 +20,36 @@ Both modes use the existing parser, classifier and applyset safety checks.
 Scoped comparison coverage still limits prospective writes; `force` cannot
 supply unreadable state. A successful offline diff is not a server grant.
 
+## Preview a payload
+
+Supply a root manifest that includes `actors.toml`, together with that file's
+text. This function builds the diff invocation for the same logical paths:
+
+```ts
+import { APPLYSET_DIFF_TOOL } from "@spellkave/tool-contracts/schemas";
+
+export function previewScene(rootToml: string, actorsToml: string) {
+  return {
+    name: APPLYSET_DIFF_TOOL,
+    arguments: {
+      source: {
+        root_path: "scene/manifest.toml",
+        root_toml: rootToml,
+        fragments: [{ path: "scene/actors.toml", toml: actorsToml }],
+      },
+    },
+  };
+}
+```
+
+Before passing modifiers to `spellkave_define_condition`, define each
+non-empty `modifiers[].applies_to` target with
+`spellkave_define_modifier_target`. The target must belong to the condition's
+bundle or a bundle in its `depends_on` closure. Defining a condition does not
+create modifier targets.
+
+## Authority and discovery
+
 [Authority surface matrix](../../../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md) lists every registry verb,
 capability alternatives, required ports and hosted disposition. Discovery is a
 conservative hint; exact role, extent, arguments and fresh authority remain
