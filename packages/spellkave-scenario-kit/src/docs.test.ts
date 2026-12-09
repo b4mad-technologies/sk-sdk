@@ -213,26 +213,28 @@ it("preserves historical applyset, doors and sk-dev rendering without claiming a
 	// and sk-dev/docs/scenarios.md. Minimal answers are synthetic renderer inputs,
 	// not recovered raw receipts. Golden hashes were compared with the original
 	// renderer at 066659388d in an external harness; the test needs no Git oracle.
+	// Package rename refreshed hashes after verifying that normalizing only the
+	// generator attribution back to its former name reproduces every old hash.
 	const fixtures = [
 		{
 			name: "applyset",
 			transcript:
 				'$ sk --format jsonl apply world\n{"kind":"error","scope":"usage","message":"usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]..."}\n[exit 1]',
-			guide: "09eb59e2a95e1eb5a5d2d62b31eef3cd2dc544c3b09bfca05effa4e8f57bd528",
-			evidence: "2dc88be1e47dee35e6d58e3037eddd33cd7a6c797c86e85f0df3c3578da4cfe9",
+			guide: "5ba6cd1bfa065d93b1b87a9e895a26a6b813c72abb479f276b58a0c80116530f",
+			evidence: "55125feb6e09fd20dd38722677bd1ddca89f8a4737146cde62f86bde2ec9f1fb",
 		},
 		{
 			name: "doors",
 			transcript:
 				'$ SPELLKAVE_DEV_BACKEND=local sk --format jsonl --profile door-proof-ada scene\n{"kind":"tool_result","tool":"spellkave_scene","ok":true}\n[exit 0]',
-			guide: "6ade692d6c8b74daa316e6912b39a7fdbf8811ddb8049c509d08c4bbc87158a0",
-			evidence: "dd3e185e3b874a305ec0b734e9df04876fb0cf970043f262d4b07efa2f635ef7",
+			guide: "d49d19d7a61fc8bbaaedf1539c87d52dc1465f42601ead4bf7a4ea5eec8fb110",
+			evidence: "ad623d11be54884e9543312ac0abffac3432f839716bf7df9a31e07df204611a",
 		},
 		{
 			name: "sk-dev",
 			transcript: '$ sk dev drop bdd-a\n{"kind":"dev_drop","name":"bdd-a"}\n[exit 0]',
-			guide: "5c9fcc65dcfbbd2b3b5e786a852aec04cceaa11945f18d96239a48ffce1bf7b4",
-			evidence: "8c92da739b5ef40ec06b925031540a346b686de8d20891f97e8949880b64375e",
+			guide: "4c92faeffb12ae059f8a5f96b9aa6e3445b930776cd29656a0fa9e7037292518",
+			evidence: "af9e9042deb7d6bf87bad66977caca68af232b3f840c9ca1d8419df04438cd63",
 		},
 	];
 	withGuideFixture((render) => {
