@@ -249,6 +249,10 @@ export function layoutNodesByH3(
 	return r?.nodes ?? null;
 }
 
+/**
+ * Selects H3 composition for an unscoped view with at least two outdoor nodes and either a
+ * valid graph origin or sufficient valid node-cell coverage.
+ */
 export function shouldUseH3WorldLayout(
 	graphScoped: boolean,
 	nodes: readonly SpatialGraphNode[],

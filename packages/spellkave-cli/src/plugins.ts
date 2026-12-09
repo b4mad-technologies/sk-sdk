@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import { type SkGroup, type SkNode, type SkPlugin, validatePlugin } from "@spellkave/cli-plugin";
 
 import { UsageError } from "./args.ts";
+import { cliEnvironment } from "./program-config.ts";
 
 export interface PluginEntry {
 	readonly package: string;
@@ -44,7 +45,7 @@ export function readPluginEntries(packageJsonText: string): PluginEntry[] {
 const OWN_PACKAGE_JSON = new URL("../package.json", import.meta.url);
 
 export function defaultPluginSource(): PluginSource {
-	const manifest = process.env.SPELLKAVE_PLUGIN_MANIFEST;
+	const manifest = process.env[cliEnvironment.pluginManifest.name];
 	if (!manifest) {
 		return {
 			entries: readPluginEntries(readFileSync(OWN_PACKAGE_JSON, "utf8")),

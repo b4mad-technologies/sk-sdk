@@ -9,6 +9,10 @@ import {
 import { ACTING_CONTEXT_PARAMS, type LiveToolAuthority } from "@spellkave/tool-contracts";
 import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
 
+/**
+ * Subscriptions used to derive acting choices and advertised tool authority from
+ * caller-visible roles, grants, identity bindings and the current tick.
+ */
 export const AUTHORITY_TOOL_READER_MANIFEST = {
 	requiredTables: [
 		"role_definition",
@@ -24,6 +28,10 @@ export const AUTHORITY_TOOL_READER_MANIFEST = {
 	],
 } satisfies ReaderManifest;
 
+/**
+ * An eligible character or realised presence body and its active capability identifiers.
+ * Presence choices also identify their role binding.
+ */
 export interface ActingContextChoice {
 	kind: "character" | "presence";
 	bodyId: string;
@@ -97,6 +105,10 @@ export function callerActingContexts(
 	);
 }
 
+/**
+ * Projects tool authority from current eligible acting bodies and role definitions, respecting
+ * an optional bound character body. This projection does not advertise publisher authority.
+ */
 export function callerToolAuthority(
 	session: SpellkaveSession,
 	boundBodyId?: string,
@@ -124,6 +136,10 @@ export function callerToolAuthority(
 	};
 }
 
+/**
+ * Refuses an invalid, unavailable or ambiguous acting-context selection and carries the
+ * eligible choices for the caller.
+ */
 export class ActingContextError extends Error {
 	constructor(
 		readonly code: string,
@@ -221,6 +237,10 @@ export const actingContextToolDef = defineTool({
 		return { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
 	},
 });
+/**
+ * Binds the acting-context selection tool to a host-owned selector getter, allowing the host
+ * to follow connection changes.
+ */
 export function createActingContextTool(
 	selector: () => ReturnType<typeof createActingContextSelector>,
 ) {

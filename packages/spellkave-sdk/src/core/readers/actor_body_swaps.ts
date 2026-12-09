@@ -23,6 +23,10 @@ export const requiredTables: RequiredTables<
 > = ["event_actor_body_swapped", "world_event"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Visible body-swap consequence joined to its world-event header, with separate principal and
+ * old/new body identifiers. Missing headers project tick zero and an empty event kind.
+ */
 export interface ActorBodySwapEventRow {
 	event_id: string;
 	tick: number;

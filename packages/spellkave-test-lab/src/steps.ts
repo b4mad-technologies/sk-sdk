@@ -26,8 +26,14 @@ import { FINAL_PHASE_MARKER } from "./markers";
 
 export { FINAL_PHASE_MARKER } from "./markers";
 
+/**
+ * Maximum counted operations permitted by an active live-test step budget.
+ */
 export const MAX_STEPS = 10;
 
+/**
+ * Named operations accounted for by the live-test step budget.
+ */
 export type StepKind =
 	| "manualTick"
 	| "manualTicks"

@@ -21,6 +21,8 @@ Entry point: `packages/spellkave-behaviour/src/narrate.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
 
+Registers a Given step with Allure narration and data-table attachments.
+
 ```ts
 const Given: <W extends NarratedWorld, A extends unknown[]>(expression: string, body: Body<W, A>) => void;
 ```
@@ -30,6 +32,8 @@ const Given: <W extends NarratedWorld, A extends unknown[]>(expression: string, 
 ### `NarratedWorld`
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
+
+Feature/scenario tags and test context consumed by the Gherkin-to-Allure narration hooks.
 
 ```ts
 type NarratedWorld = {
@@ -56,6 +60,8 @@ type NarratedWorld = {
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
 
+Registers a Then step with Allure narration and data-table attachments.
+
 ```ts
 const Then: <W extends NarratedWorld, A extends unknown[]>(expression: string, body: Body<W, A>) => void;
 ```
@@ -65,6 +71,8 @@ const Then: <W extends NarratedWorld, A extends unknown[]>(expression: string, b
 ### `When`
 
 [Source](../../../packages/spellkave-behaviour/src/narrate.ts)
+
+Registers a When step with Allure narration and data-table attachments.
 
 ```ts
 const When: <W extends NarratedWorld, A extends unknown[]>(expression: string, body: Body<W, A>) => void;

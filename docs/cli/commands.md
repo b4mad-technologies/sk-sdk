@@ -55,7 +55,7 @@ Persona/access routing is `sk docs personas/access`; the PLAYER-owned loop is
 `sk docs player/workflows`. Hosted consumers use the offered `spellkave_docs`
 operation with those same IDs.
 
-The [historical installed-candidate evidence](../../maintainers/installed-cli-evidence.md)
+The [historical installed-candidate evidence](../maintainers/installed-cli-evidence.md)
 is retrievable as `sk docs evidence/auth-56-installed-cli --full`. It identifies
 the tested artifact; current release, hosted and live acceptance remain separate.
 Guidance and adapter updates require no persistent-world reset or credential
@@ -445,7 +445,7 @@ edit that fragment explicitly. It also refuses surviving rows that place another
 entity, assign ownership to it, or otherwise reference it. Remove its contents or
 revise those references first. A refusal leaves both files unchanged. Persistence
 failures attempt to restore the original bytes and report any restoration error.
-[Local adapter regression tests](../../../packages/spellkave-tool-authoring/src/node/__tests__/remove-entity.test.ts)
+[Local adapter regression tests](../../packages/spellkave-tool-authoring/src/node/__tests__/remove-entity.test.ts)
 cover both write-failure paths.
 
 This command requires a local target and sends nothing to the world. For a root
@@ -466,7 +466,7 @@ Exactly one of two mutually exclusive destinations:
   an include stays there. A changed row whose natural key belongs to an include is refused with its
   fragment path; edit that file and validate the bundle before applying.
   Refusal leaves both the root and fragments unchanged. The
-  [session regression tests](../../../packages/spellkave-session/src/player-tools/__tests__/author-target.test.ts)
+  [session regression tests](../../packages/spellkave-session/src/player-tools/__tests__/author-target.test.ts)
   prove this ownership rule across both files.
 - **`--live`** — a one-shot SDK connection, opened for this one `sk`
   invocation and closed once the tool's result is in hand. `sk` never holds
@@ -611,7 +611,7 @@ The three-way rules follow kubectl client-side apply:
   name every part holding a block (`MF-APPLYSET-SPLIT-SET`) so the author
   knows the template is not confined to one file.
 
-Scoped get/describe retains the eight kinds in [reading a world](../../../packages/spellkave-world-author/docs/reading-a-world.md).
+Scoped get/describe retains the eight kinds in [reading a world](../../packages/spellkave-world-author/docs/reading-a-world.md).
 Binding-only direct deltas retain their separate admission lane. Publisher
 comparison and server admission remain optimistic against later changes.
 
@@ -993,25 +993,9 @@ world went wrong.
 
 ## Environment variables reference
 
-| Variable | Used by | Meaning |
-|---|---|---|
-| `SPELLKAVE_URL` | `--live`, PLAYER | world connection URL — required unless `--profile` (or, for `--live`, the current context) supplies one; beats the current context with a stderr warning |
-| `SPELLKAVE_DB` | `--live`, PLAYER | database name (default `spellkave-dev`) |
-| `SPELLKAVE_ACTOR` | PLAYER | connected actor id, when not given via `--actor`/`--profile` |
-| `SPELLKAVE_CONNECT_TOKEN` | `--live`, PLAYER | explicit connection token override — highest-precedence token source on both connected paths |
-| `SPACETIME_CONFIG_PATH` | `--live`, PLAYER | path to a `spacetimedb_token`-carrying TOML file, consulted after the credential-file tier |
-| `SPELLKAVE_AUTHOR_WORKSPACE` | AUTHOR | see `--workspace` above |
-| `SPELLKAVE_AUTHOR_LOCAL_TARGET` | AUTHOR | see `--target` above |
-| `SPELLKAVE_AUTHOR_BUNDLE` | AUTHOR write verbs | see `--default-bundle` above |
-| `SPELLKAVE_LIVE_DELTA_JOURNAL` | `--live apply_manifest_delta` | `0` switches the delta journal off (default on: the applied TOML as `.local/live-deltas/NNN-<utc>.toml` plus a line in `journal.jsonl`, failures included) |
-| `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` | `--live apply_manifest_delta` | journal directory (default `.local/live-deltas` under the cwd) |
-| `SK_EXTERNAL_DIFF` | `sk diff -k` | program run on two directories of live and file row values instead of the built-in unified diff (like `KUBECTL_EXTERNAL_DIFF`) |
-| `SPELLKAVE_HOME` | profiles, session runtime state | overrides the whole XDG root (`$SPELLKAVE_HOME/{config,state,cache}`) instead of the platform default |
-| `SPELLKAVE_RUN_EVENTS` | PLAYER (session daemon) | `off\|jsonl\|otlp\|jsonl+otlp` — observability master switch, default `jsonl`; captured at daemon **spawn** time, so changing it needs `sk session stop` + the next call respawning |
-| `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT` | PLAYER (session daemon), OTLP export modes | OTLP logs endpoint for run-event export |
-| `SPELLKAVE_SESSION_IDLE_TIMEOUT_MS` | PLAYER (session daemon) | override the daemon's idle-shutdown timeout (default 10 minutes); read at daemon **spawn** time from whatever is exported when `sk` first spawns it |
-| `CAMPAIGN_ARTIFACTS_ROOT` | PLAYER (session daemon) | when set, JSONL run-events land under `<root>/experiments/sk-daemon/runs/<run-id>/agent-run-events.jsonl` instead of the daemon's own runtime dir |
-| `XDG_RUNTIME_DIR` | PLAYER (session daemon) | session-daemon socket/log runtime root (`$XDG_RUNTIME_DIR/spellkave/`); falls back to `~/.spellkave/run/` when unset |
+See the [generated CLI environment reference](../reference/cli/commands.md#environment)
+for variable names, defaults, precedence and daemon spawn timing, sourced from
+the executable environment inventory.
 
 ## Observability
 

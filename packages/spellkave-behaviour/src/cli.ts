@@ -8,9 +8,19 @@ import { homedir } from "node:os";
 
 import * as allure from "allure-js-commons";
 
+/**
+ * Command arguments and captured stdout, stderr and exit status for one black-box CLI
+ * invocation.
+ */
 export type Run = { argv: string[]; stdout: string; stderr: string; exit: number };
+/**
+ * String-valued environment overrides supplied to a behaviour command run.
+ */
 export type Env = Record<string, string>;
 
+/**
+ * Per-command environment, working directory and timeout overrides for the CLI runner.
+ */
 export interface RunOptions {
 	readonly env?: Env;
 	/** Working directory; the runner's default when absent. */
@@ -24,6 +34,10 @@ export interface RunOptions {
 	readonly timeout?: number;
 }
 
+/**
+ * Synchronous/asynchronous command runner with transcript rendering, path redaction and result
+ * attachment hooks.
+ */
 export interface CliRunner {
 	/** How a person types the tool: the transcript prefix and attachment name (`sk`, `skgate`). */
 	readonly name: string;
@@ -40,6 +54,10 @@ export interface CliRunner {
 	redact(text: string): string;
 }
 
+/**
+ * Executable identity, working directory, base environment and transcript path replacements
+ * used by a behaviour CLI runner.
+ */
 export interface CliRunnerOptions {
 	readonly name: string;
 	/** Absolute path of the executable, or of the script when `node` is set. */
@@ -56,6 +74,11 @@ export interface CliRunnerOptions {
 	readonly redactions?: readonly (readonly [string, string])[];
 }
 
+/**
+ * Creates a black-box executable runner with captured output and redacted transcripts.
+ * Synchronous runs have a default timeout; asynchronous runs use an explicit timeout when
+ * supplied.
+ */
 export function cliRunner(options: CliRunnerOptions): CliRunner {
 	const redactions = [...(options.redactions ?? []), [homedir(), "~"] as const];
 	const redact = (text: string) =>

@@ -56,6 +56,10 @@ registerReaderManifest({ requiredTables });
 // PascalCase, not the legacy "entity"/"item"/"world_object" wire form.
 const TARGET_KIND_ENTITY_TAG = "Entity" as const;
 
+/**
+ * Condition applied to an entity body with stack count, source, bundle and application/expiry
+ * ticks.
+ */
 export interface ActorConditionRow {
 	condition_definition_id: string;
 	applied_at_tick: number;
@@ -65,6 +69,10 @@ export interface ActorConditionRow {
 	source_id: string;
 }
 
+/**
+ * Located actor-body projection containing visible conditions, state pools, display name and
+ * faction. actor_id retains the supplied entity reference.
+ */
 export interface ActorSnapshot {
 	actor_id: EntityRef;
 	current_node_id?: string;

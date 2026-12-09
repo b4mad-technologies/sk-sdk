@@ -47,6 +47,9 @@ import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { SessionBinding } from "../binding.ts";
 import { runEventsPath } from "./paths.ts";
 
+/**
+ * Driver label attached to session-daemon run events.
+ */
 export const SESSION_RUN_DRIVER = "sk-daemon";
 const SESSION_RUN_EXPERIMENT_ID = "sk-daemon";
 /** Resource `service.name` on session-daemon world-actor metrics so a freshness
@@ -55,14 +58,23 @@ export const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
 
 /** Master switch env var (#2003 design decision 4). */
 export const RUN_EVENTS_ENV = "SPELLKAVE_RUN_EVENTS";
+/** Environment key selecting the shared campaign run-artifact root. */
+export const SESSION_ARTIFACTS_ROOT_ENV = "CAMPAIGN_ARTIFACTS_ROOT";
 /** OTLP logs projection endpoint — the convention `world-explorer/run-play.ts`
  * already established for `createOtlpHttpSink`; reused rather than invented. */
 export const RUN_EVENTS_OTLP_ENDPOINT_ENV = "SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT";
 
+/**
+ * Accepted run-event sink modes for session-daemon observability.
+ */
 export const RUN_EVENTS_MODES = ["off", "jsonl", "otlp", "jsonl+otlp"] as const;
+/**
+ * Selects disabled, JSONL, OTLP or combined run-event output.
+ */
 export type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
 
-const DEFAULT_RUN_EVENTS_MODE: RunEventsMode = "jsonl";
+/** Run-event mode used when its environment switch is unset or empty. */
+export const DEFAULT_RUN_EVENTS_MODE: RunEventsMode = "jsonl";
 
 /**
  * Parse `SPELLKAVE_RUN_EVENTS`. Unset/empty defaults to `"jsonl"` (cheap,
@@ -178,6 +190,10 @@ export interface SessionCausalTelemetry {
 	run<T>(context: WorldActorCausalContext | undefined, operation: () => Promise<T>): Promise<T>;
 }
 
+/**
+ * Wraps a tracer with asynchronous request scope, adding normalized causal attributes to
+ * spans. Explicit span attributes take precedence over request attributes.
+ */
 export function createSessionCausalTelemetry(tracer: WorldActorTracer): SessionCausalTelemetry {
 	const storage = new AsyncLocalStorage<WorldActorCausalContext>();
 	return {
@@ -209,7 +225,7 @@ export function sessionRunArtifactPath(options: {
 	runId: string;
 	env?: NodeJS.ProcessEnv;
 }): string {
-	const root = options.env?.CAMPAIGN_ARTIFACTS_ROOT;
+	const root = options.env?.[SESSION_ARTIFACTS_ROOT_ENV];
 	if (root !== undefined && root.length > 0) {
 		return join(
 			root,
@@ -227,6 +243,10 @@ function sessionRunId(now: Date): string {
 	return `run-${now.toISOString().replaceAll(":", "-").replaceAll(".", "-")}`;
 }
 
+/**
+ * Non-secret run-event output configuration and optional local artifact path; configured
+ * projections do not assert successful collector delivery.
+ */
 export interface SessionRunObserverStatus {
 	mode: RunEventsMode;
 	/** Present only when a JSONL sink is active (`jsonl`/`jsonl+otlp`). */
@@ -318,6 +338,10 @@ function buildDefaultSinks(options: {
 	return sinks;
 }
 
+/**
+ * Run-event mode, routing binding and optional sinks, clock, request telemetry and metrics for
+ * a daemon-lifetime observer.
+ */
 export interface CreateSessionRunObserverOptions {
 	mode: RunEventsMode;
 	binding: SessionBinding;

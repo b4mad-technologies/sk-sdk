@@ -1,6 +1,14 @@
 import type { WorldOsmInput } from "@spellkave/world-map";
 
+/**
+ * Module name and module-relative asset path, used as the input to asset normalization and
+ * admission.
+ */
 export interface MapAssetReference { module: string; path: string }
+/**
+ * A normalized asset reference admitted from a visible map layer, including the layer
+ * identifier that admitted it.
+ */
 export interface AdmittedMapAsset extends MapAssetReference { map_layer_id: string }
 
 /** One canonical spelling shared by admission and later HTTP file resolution. No URL decoding. */

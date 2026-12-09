@@ -2,16 +2,31 @@
 // Hosts configure transport; instrumented libraries depend only on the small
 // structural WorldActorTracer interface, not on an OpenTelemetry SDK.
 
+/**
+ * Default service.name resource label for world-actor traces.
+ */
 export const OTEL_TRACE_SERVICE_NAME = "spellkave-world-actors";
+/**
+ * World-actor trace stream label added to exported resource attributes.
+ */
 export const OTEL_TRACE_STREAM_NAME = "world_actor_traces";
 
+/**
+ * Declared span completion status vocabulary.
+ */
 export type WorldActorSpanStatus = "unset" | "ok" | "error";
 
+/**
+ * Structural span handle supporting named events and explicit completion.
+ */
 export interface WorldActorSpan {
 	addEvent(name: string, attributes?: Record<string, unknown>): void;
 	end(status?: WorldActorSpanStatus): void;
 }
 
+/**
+ * Host-owned structural port for starting spans and flushing queued/pending trace exports.
+ */
 export interface WorldActorTracer {
 	startSpan(name: string, attributes?: Record<string, unknown>): WorldActorSpan;
 	flush(): Promise<void>;
@@ -75,6 +90,9 @@ const SAFE_TRACE_ATTRIBUTE_EXTRAS = [
 	"spellkave.retry_count",
 ] as const;
 
+/**
+ * Attribute names retained by the shared trace projection filter.
+ */
 export const SAFE_TRACE_ATTRIBUTE_KEYS = new Set<string>([
 	...WORLD_ACTOR_CORRELATION_ATTRIBUTE_KEYS,
 	...SAFE_TRACE_ATTRIBUTE_EXTRAS,
@@ -94,6 +112,10 @@ const SAFE_RESOURCE_ATTRIBUTE_KEYS = new Set([
 	"spellkave.world_slug",
 ]);
 
+/**
+ * Trace destination, batching, request deadline, resource metadata and injectable
+ * transport/clock/error hooks.
+ */
 export interface OtlpHttpTracerOptions {
 	endpoint: string;
 	serviceName?: string;
@@ -147,6 +169,10 @@ function tracesUrl(endpoint: string): string {
 	return base.endsWith("/v1/traces") ? base : `${base}/v1/traces`;
 }
 
+/**
+ * Creates a batched OTLP HTTP tracer with allowlisted attributes, injectable transport and
+ * per-request abort deadlines.
+ */
 export function createOtlpHttpTracer(options: OtlpHttpTracerOptions): WorldActorTracer {
 	const now = options.now ?? Date.now;
 	const doFetch = options.fetchFn ?? globalThis.fetch.bind(globalThis);

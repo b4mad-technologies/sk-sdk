@@ -44,6 +44,9 @@ export type ActPlayerResult =
 	| { kind: "quiet"; outcome: "accepted"; gap: string }
 	| { kind: "undescribable"; outcome: "accepted" | "unobserved"; keys: string[] };
 
+/**
+ * Player-facing fallback for an action whose outcome was not confirmed.
+ */
 export const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 
 const PREDISPATCH = new Set([
@@ -107,6 +110,11 @@ function happenedFields(details: Record<string, unknown>, receipt: Record<string
 	};
 }
 
+/**
+ * Reads a tool result or its details envelope into the closed player-action vocabulary. Uses
+ * explicit receipt, observation and reply fields; unfamiliar results remain undescribable
+ * rather than being treated as quiet success.
+ */
 export function classifyActResult(input: unknown): ActPlayerResult {
 	const details = unwrapDetails(input);
 	if (!isRecord(details)) return { kind: "undescribable", outcome: "unobserved", keys: [] };
@@ -170,6 +178,10 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 	return { kind: "undescribable", outcome: "unobserved", keys: ownKeys(details) };
 }
 
+/**
+ * Renders one classified action result, preferring authored player messages, heard replies and
+ * observation prose while retaining unconfirmed and unrenderable outcomes.
+ */
 export function renderActResultLine(result: ActPlayerResult): string {
 	switch (result.kind) {
 		case "rejected":

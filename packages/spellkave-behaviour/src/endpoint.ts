@@ -3,6 +3,10 @@
 // starting the real listener. Logs remain available after readiness and failure.
 import { type SpawnOptionsWithoutStdio, spawn } from "node:child_process";
 
+/**
+ * Owned child endpoint with its reported bound port, accumulated output and idempotent
+ * asynchronous stop operation.
+ */
 export interface EndpointProcess {
 	readonly port: number;
 	readonly url: string;
@@ -10,6 +14,10 @@ export interface EndpointProcess {
 	stop(): Promise<void>;
 }
 
+/**
+ * Spawns a configured endpoint and waits for its readiness capture to report a valid bound
+ * port. Startup failure stops the owned child and retains stdout/stderr in the diagnostic.
+ */
 export async function startEndpointProcess(options: {
 	command: string;
 	args: string[];

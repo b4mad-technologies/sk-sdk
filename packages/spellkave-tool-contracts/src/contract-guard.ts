@@ -23,6 +23,10 @@ export const CONTRACT_SNAPSHOT_FORMAT = "spellkave-tool-contracts/contract-snaps
 /** Serialised parameter shape: a plain JSON-Schema object (TypeBox IS JSON Schema). */
 export type SerialisedSchema = Record<string, unknown>;
 
+/**
+ * Snapshot-friendly tool descriptor with a plain parameter schema and optional admission,
+ * authority, prompt and CLI metadata.
+ */
 export interface SerialisedContract {
 	admission?: object;
 	authority?: object;
@@ -37,6 +41,10 @@ export interface SerialisedContract {
 	roles: readonly ToolRole[];
 }
 
+/**
+ * Contract snapshot containing serialized descriptors and ordered rosters for each canonical
+ * role.
+ */
 export interface ContractSnapshotFile {
 	format: typeof CONTRACT_SNAPSHOT_FORMAT;
 	tools: readonly SerialisedContract[];
@@ -58,6 +66,10 @@ const KNOWN_CONTRACT_KEYS = new Set([
 	"admission",
 ]);
 
+/**
+ * Returns enumerable own fields outside the known descriptor keys, exposing untyped drift
+ * without discarding it.
+ */
 export function unknownContractFields(contract: object): string[] {
 	return Object.keys(contract).filter((key) => !KNOWN_CONTRACT_KEYS.has(key));
 }
@@ -95,6 +107,9 @@ export function serialiseContract(contract: {
 	};
 }
 
+/**
+ * Serializes descriptors and copies role rosters into the contract snapshot envelope.
+ */
 export function captureSnapshot(
 	contracts: readonly {
 		name: string;
@@ -120,6 +135,9 @@ export function captureSnapshot(
 	};
 }
 
+/**
+ * One compatibility finding with its tool, field path, explanation and before/after values.
+ */
 export interface BreakingChange {
 	tool: string;
 	field: string;
@@ -169,6 +187,10 @@ function constValues(node: Record<string, unknown>): unknown[] | null {
 	return null;
 }
 
+/**
+ * Appends compatibility findings for supported schema constraints to the supplied changes
+ * array. This targeted comparison is not a general JSON Schema equivalence proof.
+ */
 export function compareSchemaNode(
 	tool: string,
 	path: string,
@@ -337,6 +359,10 @@ export function computeBreakingChanges(
 	return changes;
 }
 
+/**
+ * Reasoned acknowledgement keyed by exact tool, field and before/after values, with an
+ * acknowledgement timestamp.
+ */
 export interface BreakingChangeAcknowledgement {
 	tool: string;
 	field: string;
@@ -346,9 +372,15 @@ export interface BreakingChangeAcknowledgement {
 	acknowledgedAt: string;
 }
 
+/**
+ * Format discriminator used by the breaking-change acknowledgement sidecar.
+ */
 export const ACKNOWLEDGEMENTS_FORMAT =
 	"spellkave-tool-contracts/breaking-change-acknowledgements/v1";
 
+/**
+ * Acknowledgement sidecar envelope containing exact before/after change entries.
+ */
 export interface AcknowledgementsFile {
 	format: typeof ACKNOWLEDGEMENTS_FORMAT;
 	entries: readonly BreakingChangeAcknowledgement[];
@@ -372,6 +404,10 @@ export function unacknowledgedBreakingChanges(
 	return changes.filter((change) => !acknowledged.has(acknowledgementKey(change)));
 }
 
+/**
+ * Formats a compatibility finding as one diagnostic line with tool, field and serialized
+ * before/after values.
+ */
 export function formatBreakingChange(change: BreakingChange): string {
 	return `${change.tool}: ${change.field} — ${change.description} (was ${JSON.stringify(change.from)}, now ${JSON.stringify(change.to)})`;
 }

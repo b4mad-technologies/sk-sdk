@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Markdown, type MarkdownTheme } from "@earendil-works/pi-tui";
 import type { OutputSink } from "@spellkave/cli-plugin";
 import { encode as encodeToonDocument } from "@toon-format/toon";
+import { cliEnvironment } from "./program-config.ts";
 
 export type OutputFormat = "auto" | "human" | "jsonl" | "json" | "toon";
 export function isOutputFormat(value: unknown): value is OutputFormat {
@@ -748,7 +749,7 @@ export function createRecordIo(
 			if (wroteHumanRecord) io.out("");
 			const lines = renderHumanRecord(value, {
 				width: io.stdoutColumns ?? 100,
-				color: io.stdoutIsTTY === true && process.env.NO_COLOR === undefined,
+				color: io.stdoutIsTTY === true && process.env[cliEnvironment.noColor.name] === undefined,
 			});
 			for (const line of lines) io.out(line);
 			wroteHumanRecord = true;

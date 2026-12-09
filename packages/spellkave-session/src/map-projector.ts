@@ -9,14 +9,30 @@ import {
 import type { WorldBinding, WorldTarget } from "./world-binding";
 import type { WorldBindingRegistry, WorldCredential } from "./world-registry";
 
+/**
+ * Distinguishes publisher-authorized full map input from the authenticated caller’s filtered
+ * subscription rows.
+ */
 export type MapScope = "publisher-full" | "caller-scoped";
+/**
+ * Public map document, backdrop and manifest fields returned by the host’s map projection
+ * port.
+ */
 export type MapProjection = Pick<ExportWorldResult, "doc" | "backdrops" | "manifest">;
 /** Must yield/offload expensive work, honor abort, and return only the public export fields.
  * Node hosts use projectMapInWorker from @spellkave/session/node. */
 export type MapProjectionPort = (
 	input: WorldOsmInput, stamp: { tick: number; timestamp: string }, signal: AbortSignal,
 ) => Promise<MapProjection>;
+/**
+ * Optional cache validators. An unchanged reply requires both generation and revision to match
+ * the current cached export.
+ */
 export interface MapExportRequest { if_generation?: string; if_revision?: number }
+/**
+ * Scope, handshake identity and cache validators accompanying a map export. lease_expiry is an
+ * absolute epoch-millisecond deadline.
+ */
 export interface MapExportHeader {
 	scope: MapScope;
 	authenticated_identity: string;
@@ -26,23 +42,42 @@ export interface MapExportHeader {
 	/** Policy only; does not reveal whether any archive is installed. */
 	satellite_allowed: boolean;
 }
+/**
+ * A complete map projection with admitted asset references, build time and `unchanged: false`.
+ */
 export interface BuiltMapExport extends MapExportHeader, MapProjection {
 	unchanged: false;
 	admitted_assets: AdmittedMapAsset[];
 	built_at: string;
 }
+/**
+ * Either a complete export or matching cache headers with `unchanged: true` and no projection
+ * payload.
+ */
 export type MapExportReply = BuiltMapExport | (MapExportHeader & { unchanged: true });
+/**
+ * Reports that a valid map export could not be produced. Resolved projector failures include
+ * the current scope while the world channel remains open.
+ */
 export class MapUnavailableError extends Error {
 	scope?: MapScope;
 	readonly code = "map_unavailable";
 	constructor() { super("Map export unavailable; retry shortly"); this.name = "MapUnavailableError"; }
 }
 class MapChurnError extends MapUnavailableError {}
+/**
+ * Reports exhausted shared build capacity or too many waiters for an export; callers may retry
+ * later.
+ */
 export class MapBusyError extends Error {
 	scope?: MapScope;
 	readonly code = "map_busy";
 	constructor() { super("Map export capacity is busy; retry shortly"); this.name = "MapBusyError"; }
 }
+/**
+ * Host-supplied yielding map projection, optional publisher SQL reader and clock used by
+ * registry-owned map exports.
+ */
 export interface MapProjectorOptions {
 	project: MapProjectionPort;
 	/** Contract-test port, also used to verify handshake-token propagation. No recordings. */
@@ -55,6 +90,10 @@ let activeBuilds = 0;
 const MAX_BUILDS = 2;
 const MAX_ROWS = 25_000;
 const MAX_BYTES = 8 * 1024 * 1024;
+/**
+ * Maximum age in milliseconds of a cached publisher export, also bounded by credential expiry.
+ * Caller-scoped caches invalidate on relevant subscription updates.
+ */
 export const PUBLISHER_MAP_TTL_MS = 30_000;
 const BUILD_TIMEOUT_MS = 30_000;
 function boundedJson<T>(value: T): T {

@@ -33,6 +33,8 @@ Entry point: `packages/spellkave-world-map/src/tiles/index.ts`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Shared geometry indexing, zoom, buffer and identifier settings passed to geojson-vt.
+
 ```ts
 const GEOJSON_VT_OPTIONS: {
     readonly maxZoom: 22;
@@ -52,6 +54,8 @@ const GEOJSON_VT_OPTIONS: {
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Ordered vector-layer names used by tile indexing, encoding and style metadata.
+
 ```ts
 const TILE_LAYER_NAMES: readonly ["spellkave_node", "spellkave_room", "spellkave_corridor", "spellkave_building", "spellkave_backdrop_frame"];
 ```
@@ -61,6 +65,9 @@ const TILE_LAYER_NAMES: readonly ["spellkave_node", "spellkave_room", "spellkave
 ### `TileLayerFields`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
+
+Vector-layer identifier, property type catalog and display description for TileJSON
+metadata.
 
 ```ts
 interface TileLayerFields {
@@ -76,6 +83,8 @@ interface TileLayerFields {
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+One canonical world-map vector-layer name.
+
 ```ts
 type TileLayerName = (typeof TILE_LAYER_NAMES)[number];
 ```
@@ -85,6 +94,9 @@ type TileLayerName = (typeof TILE_LAYER_NAMES)[number];
 ### `WorldTilesCache`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
+
+One export’s GeoJSON, split vector layers and indexes with bounds, levels, clock and
+tick-based validator. Hosts own acquisition and cache lifetime.
 
 ```ts
 interface WorldTilesCache {
@@ -112,6 +124,8 @@ interface WorldTilesCache {
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Returns the cached export’s backdrop array by reference.
+
 ```ts
 function backdropsOf(cache: WorldTilesCache): BackdropEntry[];
 ```
@@ -133,6 +147,9 @@ function buildMapLibreStyle(cache: WorldTilesCache, baseUrl: string): Record<str
 ### `buildTileJson`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/style.ts)
+
+Builds TileJSON metadata and tile URLs from a cache and base URL, including bounds, levels,
+layer fields and backdrop license attribution.
 
 ```ts
 function buildTileJson(cache: WorldTilesCache, baseUrl: string): Record<string, unknown>;
@@ -159,6 +176,9 @@ function buildWorldTilesCache(slug: string, input: WorldOsmInput, opts?: {
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Builds GeoJSON, vector-layer indexes and geographic metadata from an existing export without
+loading a world or reading a credential.
+
 ```ts
 function buildWorldTilesCacheFromExport(slug: string, result: {
     doc: OsmDocument;
@@ -173,6 +193,9 @@ function buildWorldTilesCacheFromExport(slug: string, result: {
 
 [Source](../../../packages/spellkave-world-map/src/tiles/encode.ts)
 
+Encodes nonempty indexed layers at the requested tile coordinate. Returns null when every
+layer has no features at that tile.
+
 ```ts
 function encodeMvtTile(cache: WorldTilesCache, z: number, x: number, y: number): Uint8Array | null;
 ```
@@ -183,6 +206,8 @@ function encodeMvtTile(cache: WorldTilesCache, z: number, x: number, y: number):
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
 
+Returns the cached export manifest by reference.
+
 ```ts
 function manifestOf(cache: WorldTilesCache): ExportManifest;
 ```
@@ -192,6 +217,8 @@ function manifestOf(cache: WorldTilesCache): ExportManifest;
 ### `resolveBackdropUrls`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/style.ts)
+
+Copies backdrop entries with asset URLs under the selected world’s map asset route.
 
 ```ts
 function resolveBackdropUrls(backdrops: readonly BackdropEntry[], baseUrl: string, slug: string): Array<BackdropEntry & {
@@ -228,6 +255,8 @@ function validateMapLibreStyle(style: unknown): string[];
 ### `vectorLayerFields`
 
 [Source](../../../packages/spellkave-world-map/src/tiles/layers.ts)
+
+Builds per-vector-layer field metadata from cached features.
 
 ```ts
 function vectorLayerFields(cache: WorldTilesCache): TileLayerFields[];

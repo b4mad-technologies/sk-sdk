@@ -4,6 +4,10 @@ export function gitBatchInput(specs: readonly string[]): string {
 	return specs.length === 0 ? "" : `${specs.join("\n")}\n`;
 }
 
+/**
+ * Parses responses in requested Git batch order using byte-counted blob lengths. Returns null
+ * for missing objects and rejects malformed, truncated or trailing output.
+ */
 export function parseGitBatch(
 	specs: readonly string[],
 	output: Uint8Array,

@@ -32,6 +32,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Trace row projected for a player query with parsed payload, optional response metadata and
+ * inscription/expiry details.
+ */
 export interface TraceQueryEntry {
 	trace_id: string;
 	kind: string;
@@ -47,12 +51,19 @@ export interface TraceQueryEntry {
 	bundle_id: string;
 }
 
+/**
+ * Resolved actor body and current place-node identifiers with the visible traces at that node.
+ */
 export interface CurrentTraceProjection {
 	actor_entity_id: string;
 	current_node_id: string;
 	entries: TraceQueryEntry[];
 }
 
+/**
+ * Exact kind, inscriber and visibility filters plus an optional kind prefix for current-node
+ * trace queries. Supplied filters are combined.
+ */
 export interface ReadCurrentTraceProjectionOptions {
 	kind?: string;
 	kindPrefix?: string;
@@ -60,6 +71,11 @@ export interface ReadCurrentTraceProjectionOptions {
 	visibility?: string;
 }
 
+/**
+ * Resolves the body’s current node and returns its visible place-node traces in inscription
+ * order. Unresolved bodies or missing location rows return null; entity-anchored traces are
+ * outside this projection.
+ */
 export function readCurrentTraceProjection(
 	db: SnapshotDb,
 	actorId: EntityRef,

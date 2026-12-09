@@ -22,15 +22,25 @@ export interface CanIVerdict {
 	disclosed: boolean;
 }
 
+/**
+ * Separates caller refusal from a manipulation admission verdict and its disclosed check
+ * results.
+ */
 export type CanIProbeAnswer =
 	| { kind: "refused_caller"; code?: string }
 	| { kind: "verdict"; verdict: CanIVerdict };
 
+/**
+ * Target kind and optional identifier supplied to the host’s manipulation probe.
+ */
 export interface CanITarget {
 	kind: "entity" | "place_node" | "place_edge" | "location" | "world";
 	id?: string;
 }
 
+/**
+ * Host ports for authored-entity resolution and manipulation admission probing.
+ */
 export interface CanIPort {
 	resolveAuthoredEntity(key: string): Promise<string | null>;
 	probe(input: {

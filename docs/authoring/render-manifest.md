@@ -2,7 +2,33 @@
 
 Typed world-manifest authoring surface: builds manifest rows → a single-file
 world manifest (TOML) for agent and code authors. The authoring counterpart to
-[`@spellkave/sdk`](../../../packages/spellkave-sdk)'s runtime actor surface.
+[`@spellkave/sdk`](../../packages/spellkave-sdk)'s runtime actor surface.
+
+## Render a bundle header
+
+Start with a bundle ID, then render its header to TOML. The caller supplies
+the bundle's content version; rendering does not load it into a world.
+
+```ts
+import { renderManifest } from "@spellkave/world-author";
+
+export function renderWorkshop(version: string) {
+  return renderManifest({
+    header: {
+      bundleId: "workshop",
+      displayName: "Workshop",
+      description: "A starting bundle for the workshop.",
+      author: "Example author",
+      version,
+      dependsOn: [],
+    },
+  });
+}
+```
+
+Add rows using the [authoring corpus](../../packages/spellkave-world-author/docs/index.md)
+and validate the rendered manifest before applying it. The
+[seed guide](../cli/seed.md) describes loading content into a world.
 
 ## Boundary (same as the SDK, sdk CLAUDE §1/§3)
 

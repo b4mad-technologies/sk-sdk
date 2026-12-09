@@ -31,7 +31,7 @@ export interface ToolResult<R> {
 /** @deprecated Compatibility name for legacy companion-facing consumers. */
 export type CompanionToolResult<R> = ToolResult<R>;
 
-/**
+/*
  * A tool's definition, decoupled from the host context it runs against. This is
  * the one place a new Spellkave companion tool is declared.
  */
@@ -47,6 +47,10 @@ export type ToolDefinition<
 	TCapabilities extends object = NodeToolCapabilities,
 > = RuntimeToolDefinition<TContext, P, ToolResult<R>, TCapabilities>;
 
+/**
+ * Unbound execution body parameterized by host context, schema and capabilities; its result
+ * carries details inside the player tool-result envelope.
+ */
 export type ToolExecutionDefinition<
 	TContext,
 	P extends TSchema,

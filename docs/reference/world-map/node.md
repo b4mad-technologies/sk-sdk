@@ -12,6 +12,8 @@ Entry point: `packages/spellkave-world-map/src/node/index.ts`
 - [`MapJpegOutputTarget`](#export-mapjpegoutputtarget)
 - [`RasterizeSvgResult`](#export-rasterizesvgresult)
 - [`SpatialToolResultLike`](#export-spatialtoolresultlike)
+- [`TERMINAL_IMAGES_ENV`](#export-terminal_images_env)
+- [`TIMG_BINARY_ENV`](#export-timg_binary_env)
 - [`TimgPixelation`](#export-timgpixelation)
 - [`WriteJpegResult`](#export-writejpegresult)
 - [`attachSpatialGraphImageToToolResult`](#export-attachspatialgraphimagetotoolresult)
@@ -42,6 +44,9 @@ Entry point: `packages/spellkave-world-map/src/node/index.ts`
 
 [Source](../../../packages/spellkave-world-map/src/load-bundle.ts)
 
+Spatial row input loaded from a resolved manifest path, with the include-file paths
+incorporated by the loader.
+
 ```ts
 interface LoadedBundle {
     rows: WorldOsmInput;
@@ -55,6 +60,9 @@ interface LoadedBundle {
 ### `MapJpegOutputTarget`
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
+
+Filesystem destination and base filename for a map JPEG, plus the directory string to echo
+in the tool result.
 
 ```ts
 interface MapJpegOutputTarget {
@@ -107,6 +115,30 @@ interface SpatialToolResultLike {
 }
 ```
 
+<a id="export-terminal_images_env"></a>
+
+### `TERMINAL_IMAGES_ENV`
+
+[Source](../../../packages/spellkave-world-map/src/node/timg-backend.ts)
+
+Environment key selecting terminal image presentation.
+
+```ts
+const TERMINAL_IMAGES_ENV = "SPELLKAVE_TERMINAL_IMAGES";
+```
+
+<a id="export-timg_binary_env"></a>
+
+### `TIMG_BINARY_ENV`
+
+[Source](../../../packages/spellkave-world-map/src/node/timg-backend.ts)
+
+Environment key selecting an explicit timg executable.
+
+```ts
+const TIMG_BINARY_ENV = "SPELLKAVE_TIMG";
+```
+
 <a id="export-timgpixelation"></a>
 
 ### `TimgPixelation`
@@ -125,6 +157,8 @@ type TimgPixelation = "half" | "quarter" | "sixel";
 ### `WriteJpegResult`
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
+
+JPEG destination path and whether this call wrote new image bytes.
 
 ```ts
 interface WriteJpegResult {
@@ -176,6 +210,9 @@ function backdropAssetDataHref(backdrop: SpatialGraphBackdrop): string | null;
 
 [Source](../../../packages/spellkave-world-map/src/node/timg-backend.ts)
 
+Returns the explicit SPELLKAVE_TIMG override directly; otherwise finds timg on PATH and
+probes its version, returning null when no usable binary is found.
+
 ```ts
 function findTimgBinary(env?: NodeJS.ProcessEnv): string | null;
 ```
@@ -220,6 +257,9 @@ function loadRowsSource(path: string): Promise<LoadedBundle>;
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
 
+Serializes layer rows with sorted top-level keys and sorted row order for use as rendering
+provenance input.
+
 ```ts
 function mapLayerFingerprint(layerRows: readonly Record<string, unknown>[]): string;
 ```
@@ -259,6 +299,9 @@ function preferTimgUnicodeBlocks(imagesMode: string | undefined, hasNativeGraphi
 
 [Source](../../../packages/spellkave-world-map/src/node/jpeg-write.ts)
 
+Hashes width, layer fingerprint and SVG after replacing host-dependent backdrop hrefs with a
+placeholder.
+
 ```ts
 function provenanceHash(svg: string, width: number, layerFingerprint?: string): string;
 ```
@@ -268,6 +311,9 @@ function provenanceHash(svg: string, width: number, layerFingerprint?: string): 
 ### `rasterizeSvgToPng`
 
 [Source](../../../packages/spellkave-world-map/src/node/rasterize.ts)
+
+Rasterizes SVG through the in-process renderer, optionally fitting to a width, and returns
+PNG bytes with their MIME type.
 
 ```ts
 function rasterizeSvgToPng(svg: string, options?: {
@@ -321,6 +367,8 @@ function renderPngWithTimg(png: Buffer, options: {
 
 [Source](../../../packages/spellkave-world-map/src/node/backdrop-resolve.ts)
 
+Resolves the configured FVTT data root or the Git-derived foundry-data candidate.
+
 ```ts
 function resolveFvttDataRoot(env?: NodeJS.ProcessEnv): string | null;
 ```
@@ -361,6 +409,9 @@ function resolveMapJpegOutput(outputDir: string | undefined, outputName: string 
 ### `resolveMapLayerAssetPath`
 
 [Source](../../../packages/spellkave-world-map/src/node/backdrop-resolve.ts)
+
+Returns the first existing local artwork path found by module/asset lookup, or null.
+Existing absolute asset paths are accepted.
 
 ```ts
 function resolveMapLayerAssetPath(row: Record<string, unknown>, env?: NodeJS.ProcessEnv): string | null;

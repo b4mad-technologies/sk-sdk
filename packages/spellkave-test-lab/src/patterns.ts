@@ -37,6 +37,9 @@ import { countedStep, MAX_STEPS, requireFinalPhase } from "./steps";
  */
 export type Verdict<T> = { ok: true; value: T } | { ok: false; error: Error; code: string; retryable: boolean };
 
+/**
+ * One scene entity’s before/after place-node location, with null for an absent location.
+ */
 export interface EntityChange {
 	entityId: bigint;
 	/** Place node before / after; `null` when the entity had no location. */
@@ -58,6 +61,10 @@ export interface SceneDiff {
 	readonly empty: boolean;
 }
 
+/**
+ * Compares scene snapshots for added, removed and moved entities. Object-state values are
+ * outside this diff.
+ */
 export function diffSnapshots(before: SceneSnapshot, after: SceneSnapshot): SceneDiff {
 	const added: bigint[] = [];
 	const removed: bigint[] = [];
@@ -115,6 +122,9 @@ async function syncAll(worlds: readonly TestWorld[]): Promise<void> {
 
 // --- probe ----------------------------------------------------------------
 
+/**
+ * Scene, single action callback and optional observer connections for a build/act/sync probe.
+ */
 export interface ProbeOptions<T> {
 	scene: Scene;
 	/** The one action under test. A rejected promise is a refusal verdict, not a test error. */
@@ -123,6 +133,9 @@ export interface ProbeOptions<T> {
 	observe?: readonly TestWorld[];
 }
 
+/**
+ * One action’s refusal-aware verdict and the resulting scene entity/location diff.
+ */
 export interface ProbeResult<T> {
 	verdict: Verdict<T>;
 	diff: SceneDiff;
@@ -264,6 +277,10 @@ export async function luckTolerant<T>(options: LuckTolerantOptions<T>): Promise<
 
 // --- timeStep -------------------------------------------------------------
 
+/**
+ * Clock/observer ports, bounded tick count and paused checkpoints for the final-phase
+ * time-step pattern.
+ */
 export interface TimeStepOptions {
 	scene: Scene;
 	/** Connection that holds the timekeeper authority (usually the scene owner). */
@@ -308,6 +325,10 @@ export async function timeStep(options: TimeStepOptions): Promise<SceneDiff> {
 
 // --- applyRoundTrip -------------------------------------------------------
 
+/**
+ * Scene-prefixed delta and apply settings with optional second application to check
+ * idempotence.
+ */
 export interface ApplyRoundTripOptions {
 	scene: Scene;
 	/** A manifest delta whose rows sit under the scene prefix. */
@@ -317,6 +338,9 @@ export interface ApplyRoundTripOptions {
 	applyOptions?: ApplyManifestOptions;
 }
 
+/**
+ * Scene diff from the first apply and optional second-apply diff.
+ */
 export interface ApplyRoundTripResult {
 	/** Scene change of the first apply. */
 	diff: SceneDiff;
@@ -357,6 +381,9 @@ export interface SteppableActor {
 	step(): Promise<void>;
 }
 
+/**
+ * Explicit actor-step count and connections synchronized after the final step.
+ */
 export interface AgentStepOptions {
 	/** Number of actor steps; each counts against the step budget. */
 	steps?: number;

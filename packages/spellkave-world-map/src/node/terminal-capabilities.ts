@@ -5,6 +5,10 @@ import {
 	type TerminalCapabilities,
 } from "@earendil-works/pi-tui";
 
+/**
+ * Terminal image selection: automatic detection, explicit Kitty/iTerm2 protocol or disabled
+ * images.
+ */
 export type TerminalImagesMode = "auto" | "kitty" | "iterm2" | "off";
 
 /**
@@ -52,6 +56,10 @@ export function ensureSpellkaveTerminalImageCapabilities(
 	return caps;
 }
 
+/**
+ * Checks stdout’s file descriptor with isatty, falling back to process.stdout.isTTY if the
+ * check throws.
+ */
 export function stdoutIsTerminal(): boolean {
 	try {
 		return isatty(1);
@@ -60,6 +68,10 @@ export function stdoutIsTerminal(): boolean {
 	}
 }
 
+/**
+ * Trims and normalizes a terminal image mode, returning undefined for absent or unrecognized
+ * values.
+ */
 export function parseImagesModeFlag(raw: string | undefined): TerminalImagesMode | undefined {
 	return normalizeImagesMode(raw);
 }

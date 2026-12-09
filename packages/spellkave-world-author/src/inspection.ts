@@ -1,11 +1,18 @@
 import { type RefTagFamily, resolveRefTagValue } from "./ref-tags";
 import { bundleScope, resolveTagPrefixFamily, visibleRefTagFamilies } from "./tag-prefix-families";
 
+/**
+ * Parsed manifest object together with its structural summary.
+ */
 export interface ManifestInspection {
 	manifest: Record<string, unknown>;
 	summary: ManifestSummary;
 }
 
+/**
+ * Bundle identifiers, array-row counts and reference-like string fields grouped by row kind.
+ * Reference discovery uses field-name heuristics.
+ */
 export interface ManifestSummary {
 	bundleIds: string[];
 	rowKinds: Record<string, number>;
@@ -44,7 +51,7 @@ export interface InboundRowRef {
 	field: string;
 }
 
-/**
+/*
  * Both ref directions for one authored row, `{kind, id}` — the #1968
  * definition-lookup gap's ref-traversal capability (`spellkave_query`'s
  * `refs` output). `outbound`: fields on THIS row pointing elsewhere, reusing
@@ -211,6 +218,10 @@ export function inspectRowRefs(
 	return { outbound, inbound };
 }
 
+/**
+ * Summarizes array-valued row families and reference-like fields in a manifest object,
+ * retaining the supplied object without validating world admission.
+ */
 export function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspection {
 	const rowKinds: Record<string, number> = {};
 	const rowRefs: Record<string, string[]> = {};

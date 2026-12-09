@@ -20,6 +20,11 @@
 
 import { parse as parseToml } from "smol-toml";
 
+/** Explicit host connection-token override environment key. */
+export const CONNECT_TOKEN_ENV = "SPELLKAVE_CONNECT_TOKEN";
+/** Environment key selecting a SpacetimeDB client TOML credential file. */
+export const SPACETIME_CONFIG_PATH_ENV = "SPACETIME_CONFIG_PATH";
+
 /**
  * Pure POSIX-style path join. The credential/token files this module addresses
  * live under `$HOME` with forward-slash segments; a segment join + slash
@@ -33,6 +38,10 @@ function joinPath(...segments: string[]): string {
 		.replace(/\/{2,}/g, "/");
 }
 
+/**
+ * Host credential source: an environment-variable name, file path or inline secret value.
+ * Resolving a reference does not authenticate the resulting bearer.
+ */
 export type CredentialRef =
 	| { kind: "env_var"; name: string }
 	| { kind: "file"; path: string }
@@ -47,6 +56,10 @@ export type CredentialValidation =
 	| { kind: "empty" }
 	| { kind: "missing_path"; path: string };
 
+/**
+ * Checks that the selected reference’s name, path or inline value is nonempty. It reads no
+ * environment or file and does not validate the secret.
+ */
 export function validateCredentialRef(ref: CredentialRef): CredentialValidation {
 	switch (ref.kind) {
 		case "env_var":
@@ -58,6 +71,10 @@ export function validateCredentialRef(ref: CredentialRef): CredentialValidation 
 	}
 }
 
+/**
+ * Environment and injected text/token readers used to resolve host credential references
+ * without importing filesystem operations into the core.
+ */
 export interface CredentialResolveEnv {
 	env?: NodeJS.ProcessEnv;
 	/** Override fs reader; tests inject. */
@@ -68,6 +85,10 @@ export interface CredentialResolveEnv {
 	home?: string;
 }
 
+/**
+ * Environment, home directory and injected text/binary readers for optional CLI and
+ * Rust-client credential lookup.
+ */
 export interface SpacetimeConfigTokenResolveEnv {
 	env?: NodeJS.ProcessEnv;
 	/** Override fs reader; tests inject. */
@@ -161,7 +182,7 @@ export function resolveSpacetimeConfigPathToken(
 	opts: SpacetimeConfigTokenResolveEnv = {},
 ): string | undefined {
 	const env = opts.env ?? process.env;
-	const configPath = env.SPACETIME_CONFIG_PATH;
+	const configPath = env[SPACETIME_CONFIG_PATH_ENV];
 	if (configPath === undefined || configPath.length === 0) return undefined;
 
 	const reader = opts.readFile;
@@ -179,6 +200,10 @@ export function resolveSpacetimeConfigPathToken(
 	}
 }
 
+/**
+ * Derives the Rust-client credential filename from URL and database, replacing characters
+ * outside ASCII letters, digits, underscore and hyphen with underscores.
+ */
 export function spacetimeClientCredentialKey(url: string, db: string): string {
 	let key = "spellkave-";
 	for (const ch of `${url}-${db}`) {
@@ -217,6 +242,10 @@ export function resolveSpacetimeClientCredentialToken(
 	}
 }
 
+/**
+ * Decodes the UTF-8 token after a four-byte little-endian length prefix. Returns undefined for
+ * a missing, nonpositive or truncated payload; it does not authenticate the token.
+ */
 export function decodeRustSdkCredentialToken(bytes: Uint8Array): string | undefined {
 	if (bytes.length < 4) return undefined;
 	// biome-ignore lint/style/noNonNullAssertion: pre-existing debt from #1368 biome onboarding, tracked in #1455

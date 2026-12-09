@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { rasterizeSvgToPng } from "../rasterize.ts";
 import {
 	findTimgBinary,
+	isTimgPixelation,
 	preferTimgUnicodeBlocks,
 	renderPngWithTimg,
 	timgBytesToLines,
@@ -14,6 +15,17 @@ import {
 const tinySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="10" fill="#148284"/></svg>`;
 
 describe("timg-backend", () => {
+	it.each(["half", "quarter", "sixel"])("isTimgPixelation accepts %s", (mode) => {
+		expect(isTimgPixelation(mode)).toBe(true);
+	});
+
+	it.each(["toString", "constructor", "__proto__", "hasOwnProperty", "off", "", "HALF"])(
+		"isTimgPixelation rejects %s",
+		(mode) => {
+			expect(isTimgPixelation(mode)).toBe(false);
+		},
+	);
+
 	// keep(K1): rule cases of the pure mode choice; no timg needed
 	it("preferTimgUnicodeBlocks honors forced quarter/half", () => {
 		expect(preferTimgUnicodeBlocks("quarter", true)).toBe("quarter");

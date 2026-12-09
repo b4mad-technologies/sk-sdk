@@ -28,6 +28,10 @@ export interface SpellIdentityRows {
 	outcome_templates: Record<string, unknown>[];
 }
 
+/**
+ * Spell identity/action/bundle input with display text, shared tags and an optional outcome
+ * identity override.
+ */
 export interface EmitSpellInput {
 	/** The single spell identity, `srd/spell/<slug>`. MUST equal the catalog entity_def_id. */
 	capabilityId: string;
@@ -42,6 +46,10 @@ export interface EmitSpellInput {
 	outcomeTemplateId?: string;
 }
 
+/**
+ * Optional catalog entity identifiers used to check a catalog spell capability’s identity
+ * binding during emission.
+ */
 export interface EmitSpellOptions {
 	/**
 	 * The catalog `entity_definition.entity_def_id` set. When provided, `emitSpell`

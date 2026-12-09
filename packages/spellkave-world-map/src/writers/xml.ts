@@ -10,6 +10,9 @@ import type { OsmDocument, OsmMeta } from "../model.ts";
 /** ADR-0123 D-4 namespace for spellkave:* root attributes. */
 export const SPELLKAVE_OSM_NS = "https://spellkave.com/osm";
 
+/**
+ * Escapes the five XML text/attribute metacharacters.
+ */
 export function escapeXml(s: string): string {
 	return s
 		.replace(/&/g, "&amp;")
@@ -38,6 +41,10 @@ function tagsXml(tags: Record<string, string>, indent: string): string {
 		.join("\n");
 }
 
+/**
+ * Serializes an OSM document as XML in node, way and relation order, retaining decimal string
+ * identifiers and export metadata.
+ */
 export function renderOsmXml(doc: OsmDocument): string {
 	const lines: string[] = [];
 	lines.push(`<?xml version="1.0" encoding="UTF-8"?>`);

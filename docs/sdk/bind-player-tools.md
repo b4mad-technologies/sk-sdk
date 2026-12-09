@@ -1,14 +1,21 @@
 # `@spellkave/session/player`
 
-Browser-safe canonical execution for the PLAYER tool roster and the DM extension. The package owns tool bodies and projections; hosts supply an SDK-backed context and optional capabilities through `@spellkave/tool-contracts/runtime`.
+Browser-safe canonical execution for the PLAYER tool roster and the DM extension.
+The package owns tool bodies and projections. Hosts open authenticated bindings
+and attach actors through `@spellkave/session`, then compose this context from
+the session-owned snapshot and guarded actor client. Use a lazy snapshot provider
+so each read checks the binding's lifetime. Additional world-backed port trees
+can use `guardWorldPort` to enforce the same lifetime and generation checks.
+Optional host capabilities come through `@spellkave/tool-contracts/runtime`.
+See [session onboarding](get-started.md) for opening and closing a binding.
 
-- [Player and DM tool reference](../../reference/player-tools.md) lists the tools by role and links their parameter schemas.
-- [`player-scoped-map-view.md`](../../maintainers/player-scoped-map-view.md) records the player-visible map contract.
+- [Player and DM tool reference](../reference/player-tools.md) lists the tools by role and links their parameter schemas.
+- [`player-scoped-map-view.md`](../maintainers/player-scoped-map-view.md) records the player-visible map contract.
 - Node hosts compose the same tools through `@spellkave/session/player-tools`.
 
 ## Portable product guidance
 
-The package owns [player-loop.md](player-loop.md), projected through the
+The package owns [player-loop.md](../guides/player-and-npc/player-loop.md), projected through the
 shared corpus as `player/workflows`. Retrieve it with `sk docs player/workflows`
 or `spellkave_docs` using that `doc` ID when the adapter offers public help.
 The guide describes established gameplay tools; role presence and privileged DM
@@ -73,11 +80,5 @@ This does not establish refusal or no effect and must not trigger an automatic
 retry. Confirmed successes, refusals and malformed requests retain their
 existing result contracts.
 
-Status values and field names stay compatible; this changes uncertain prose and
-omits optional completion metadata when completion is unknown. Rollout and
-rollback require only the consuming tool host, with no module publish or world
-state migration.
-
-Tool-player accesses worlds through the SDK. It declares SpacetimeDB directly
-so TypeScript can name types inherited through the SDK in the public tool
-definition declarations.
+The session implementation uses the SDK internally. The host owns the world
+binding lifetime and closes it when the host session ends.

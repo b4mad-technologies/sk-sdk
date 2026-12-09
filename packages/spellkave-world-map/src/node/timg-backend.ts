@@ -9,6 +9,11 @@ import { join } from "node:path";
  */
 export type TimgPixelation = "half" | "quarter" | "sixel";
 
+/** Environment key selecting an explicit timg executable. */
+export const TIMG_BINARY_ENV = "SPELLKAVE_TIMG";
+/** Environment key selecting terminal image presentation. */
+export const TERMINAL_IMAGES_ENV = "SPELLKAVE_TERMINAL_IMAGES";
+
 const PIXEL_FLAG: Record<TimgPixelation, string> = {
 	half: "h",
 	quarter: "q",
@@ -16,11 +21,15 @@ const PIXEL_FLAG: Record<TimgPixelation, string> = {
 };
 
 export function isTimgPixelation(mode: string): mode is TimgPixelation {
-	return mode in PIXEL_FLAG;
+	return Object.hasOwn(PIXEL_FLAG, mode);
 }
 
+/**
+ * Returns the explicit SPELLKAVE_TIMG override directly; otherwise finds timg on PATH and
+ * probes its version, returning null when no usable binary is found.
+ */
 export function findTimgBinary(env: NodeJS.ProcessEnv = process.env): string | null {
-	const override = env.SPELLKAVE_TIMG?.trim();
+	const override = env[TIMG_BINARY_ENV]?.trim();
 	if (override) return override;
 	const which = spawnSync("which", ["timg"], { encoding: "utf8" });
 	if (which.status === 0) {
@@ -123,7 +132,7 @@ export function preferTimgUnicodeBlocks(
 	env: NodeJS.ProcessEnv = process.env,
 ): TimgPixelation | null {
 	const mode =
-		(imagesMode ?? env.SPELLKAVE_TERMINAL_IMAGES ?? "auto").trim().toLowerCase() || "auto";
+		(imagesMode ?? env[TERMINAL_IMAGES_ENV] ?? "auto").trim().toLowerCase() || "auto";
 	if (mode === "half" || mode === "h") return "half";
 	if (mode === "quarter" || mode === "q" || mode === "timg") return "quarter";
 	if (mode === "sixel" || mode === "s") return "sixel";

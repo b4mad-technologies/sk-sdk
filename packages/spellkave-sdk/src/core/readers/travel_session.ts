@@ -3,6 +3,10 @@ import type { SnapshotDb } from "../../reader-manifest";
 import { rows } from "./_helpers";
 import { isLiveSessionLifecycle, readSessionParticipants } from "./session";
 
+/**
+ * Timing and originating-action projection for a live promoted-duration session containing the
+ * actor, with remaining ticks floored at zero.
+ */
 export interface TravelSession {
 	/** The session walking this actor. */
 	sessionId: bigint;
@@ -18,7 +22,7 @@ export interface TravelSession {
 	originatingAction: string;
 }
 
-/** The open long-running session `actorId` is currently being walked by, or
+/* The open long-running session `actorId` is currently being walked by, or
  * `null` when they are not in transit.
  *
  * A session qualifies only when `promotedDurationTicks > 0`: that field is the
@@ -40,6 +44,10 @@ function visibleWorldTick(db: SnapshotDb): bigint {
 	return 0n;
 }
 
+/**
+ * Returns the newest live promoted-duration session containing the actor, or null when none is
+ * visible. Remaining time uses the supplied tick or the snapshot’s world tick.
+ */
 export function travelSessionForActor(
 	db: SnapshotDb,
 	actorId: string,

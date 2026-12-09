@@ -3,10 +3,19 @@
 import { CYCLE_WAKE_OUTCOMES, type CycleWakeOutcome } from "./events.ts";
 import type { OtlpTransportSnapshot } from "./otel.ts";
 
+/**
+ * Default service.name resource label for world-actor metrics.
+ */
 export const OTEL_METRICS_SERVICE_NAME = "spellkave-world-actors";
 
+/**
+ * Request outcome classification recorded by world-actor metrics.
+ */
 export type WorldActorRequestStatus = "ok" | "error";
 
+/**
+ * Host process and optional cgroup memory measurements in bytes.
+ */
 export interface HostMemorySample {
 	processRssBytes: number;
 	heapUsedBytes: number;
@@ -18,6 +27,9 @@ export interface HostMemorySample {
 	cgroupLimitBytes?: number;
 }
 
+/**
+ * Worker-isolate memory sample associated with a seat’s entity key.
+ */
 export interface WorkerMemorySample {
 	actorEntityKey: string;
 	heapUsedBytes: number;
@@ -37,6 +49,10 @@ const HOST_MEMORY_METRICS = {
 	cgroupLimitBytes: "cgroup_limit_bytes",
 } as const;
 
+/**
+ * Host-owned measurement port for request, cycle, worker and host samples, with asynchronous
+ * export flushing.
+ */
 export interface WorldActorMetrics {
 	recordRequest(input: {
 		toolName: string;
@@ -92,6 +108,10 @@ export interface WorldActorMetrics {
 	flush(): Promise<void>;
 }
 
+/**
+ * OTLP metrics destination, transport, resource metadata, export limits, clock and error
+ * hooks.
+ */
 export interface OtlpHttpMetricsOptions {
 	/** Pull the local log transport state on flush, without logging recursively. */
 	logTransportSnapshot?: () => OtlpTransportSnapshot;
@@ -161,6 +181,9 @@ function failureClassDimension(value: string): string {
  * attribute would be unbounded cardinality. */
 const SEAT_RECOVERY_REASONS = new Set(["transport_down", "open_cycle", "stale", "other"]);
 
+/**
+ * Bounded classification of why a seat worker was respawned.
+ */
 export type SeatRecoveryReason = "transport_down" | "open_cycle" | "stale" | "other";
 
 function seatRecoveryReasonDimension(value: string): string {
@@ -266,6 +289,10 @@ function addHistogramSample(
 	}
 }
 
+/**
+ * Creates an OTLP HTTP metrics port that aggregates samples and exports on flush with bounded
+ * pending requests and an abort deadline.
+ */
 export function createOtlpHttpMetrics(options: OtlpHttpMetricsOptions): WorldActorMetrics {
 	const now = options.now ?? Date.now;
 	const doFetch = options.fetchFn ?? globalThis.fetch.bind(globalThis);

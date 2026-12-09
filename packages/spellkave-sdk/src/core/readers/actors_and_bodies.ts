@@ -48,6 +48,9 @@ function connectionIdHex(value: DbActorIdentityRow["connectionId"]): string | nu
 	return value?.toHexString() ?? null;
 }
 
+/**
+ * Steering principal and its current body, with separate branded actor and entity identifiers.
+ */
 export interface ActorPrincipalRow {
 	actor_id: ActorId;
 	name: string;
@@ -55,6 +58,10 @@ export interface ActorPrincipalRow {
 	created_at_tick: number;
 }
 
+/**
+ * Caller-visible identity binding to a steering principal, including role, provenance and an
+ * optional live connection identifier.
+ */
 export interface ActorIdentityBindingRow {
 	/** ADR-0146 storage key: `[actor_id, identity hex]`. */
 	key: string;
@@ -68,6 +75,10 @@ export interface ActorIdentityBindingRow {
 	connection_id: string | null;
 }
 
+/**
+ * Entity body projection with its definition, quantity, ownership and creation tick. This is
+ * distinct from a steering principal.
+ */
 export interface EntityBodyRow {
 	entity_id: EntityId;
 	entity_def_id: string;
@@ -78,6 +89,10 @@ export interface EntityBodyRow {
 	created_at_tick: number;
 }
 
+/**
+ * Display-oriented object state for an entity; value is formatted DSL text, with source,
+ * bundle and tick metadata.
+ */
 export interface EntityObjectStateRow {
 	/** ADR-0146 storage key: `[target_kind, target_id, state_id]`. */
 	key: string;
@@ -125,6 +140,10 @@ export function readActorIdentityBindings(db: SnapshotDb): ActorIdentityBindingR
 	}));
 }
 
+/**
+ * Resolves an entity reference and returns its body projection, or null when the reference
+ * cannot resolve or no entity row is present.
+ */
 export function readEntityBody(db: SnapshotDb, entityId: EntityRef): EntityBodyRow | null {
 	const id = resolveEntityId(db, entityId);
 	if (id === undefined) return null;
@@ -141,6 +160,10 @@ export function readEntityBody(db: SnapshotDb, entityId: EntityRef): EntityBodyR
 	};
 }
 
+/**
+ * Resolves an entity reference and returns its entity-targeted object states as display
+ * values. An unresolved reference returns an empty list.
+ */
 export function readObjectStatesForEntity(
 	db: SnapshotDb,
 	entityId: EntityRef,

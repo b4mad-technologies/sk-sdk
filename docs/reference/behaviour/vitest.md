@@ -21,6 +21,9 @@ Entry point: `packages/spellkave-behaviour/src/vitest.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/vitest.ts)
 
+Step modules, suite scope, result setup, timeouts, tags, environment and parallelism
+supplied to the shared behaviour configuration.
+
 ```ts
 interface BehaviourConfigOptions {
     /** Step modules, after the narration hooks (package-relative). */
@@ -47,6 +50,8 @@ interface BehaviourConfigOptions {
 
 [Source](../../../packages/spellkave-behaviour/src/vitest.ts)
 
+Default package-relative result directory for an unscoped behaviour suite.
+
 ```ts
 const RESULTS = "behaviour/.results";
 ```
@@ -56,6 +61,9 @@ const RESULTS = "behaviour/.results";
 ### `behaviourConfig`
 
 [Source](../../../packages/spellkave-behaviour/src/vitest.ts)
+
+Builds Vitest configuration with QuickPickle steps, narration hooks, Allure reporting and
+per-suite result setup. Feature parallelism is opt-in.
 
 ```ts
 function behaviourConfig(options: BehaviourConfigOptions): ViteUserConfig;

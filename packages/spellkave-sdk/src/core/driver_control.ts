@@ -1,4 +1,8 @@
 import type { DbConnection } from "@spellkave/bindings";
+/**
+ * Observed world-instance, steering-principal, body and control generation carried with a
+ * decision to fence later dispatch.
+ */
 export type DriverToken = NonNullable<
 	Parameters<DbConnection["reducers"]["rMove"]>[0]["driverToken"]
 >;
@@ -40,6 +44,10 @@ export function freezeDriverReducers<T extends object>(reducers: T, observed?: D
 	return result as T;
 }
 
+/**
+ * Host-injected consent, NPC control, release and selected action reducer methods used by
+ * player control tools.
+ */
 export type ControlReducerPort = Pick<
 	DbConnection["reducers"],
 	| "rOfferControl"

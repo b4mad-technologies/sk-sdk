@@ -102,6 +102,10 @@ const DEFAULT_OPEN_SESSION_TIMEOUT_MS = 4_000;
  */
 export const PLAY_CONNECT_PHASE_TIMEOUT_MS = 30_000;
 
+/**
+ * Credential, subscription and actor-client options for opening an actor session, with
+ * optional setup, lifecycle hooks and phase timeouts.
+ */
 export interface OpenSessionDeps {
 	/** Explicit caller bearer. Missing credentials fail before opening a connection. */
 	token?: string;

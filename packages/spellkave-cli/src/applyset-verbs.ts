@@ -10,9 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { UsageError } from "./args.ts";
 import type { RecordIo } from "./output.ts";
+import { cliEnvironment } from "./program-config.ts";
 
 /** `sk diff` exits 3 when it finds differences (kubectl diff exits 1). */
 export const EXIT_DIFFERENCES = 3;
+export const APPLYSET_DIFF_USAGE = "usage: sk diff -k <dir> [--dep <manifest>]...";
+export const APPLYSET_APPLY_USAGE =
+	"usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...";
 
 export interface ApplysetVerb {
 	verb: "diff" | "apply";
@@ -31,9 +35,7 @@ export function applysetVerbArgs(verb: "diff" | "apply", argv: string[]): Applys
 	const at = argv.indexOf("-k");
 	if (at < 0) {
 		if (verb === "diff") return undefined;
-		throw new UsageError(
-			"usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...",
-		);
+		throw new UsageError(APPLYSET_APPLY_USAGE);
 	}
 	const dir = argv[at + 1];
 	if (dir === undefined || dir.startsWith("-")) {
@@ -224,7 +226,7 @@ export function finishApplysetVerb(
 	const conflictKeys = new Set(conflicts.map((row) => JSON.stringify([row.kind, row.key])));
 	for (const row of d.not_checked ?? [])
 		io.rawHuman(`not checked: ${row.reason} (${row.kind} ${row.key})`);
-	const external = env.SK_EXTERNAL_DIFF;
+	const external = env[cliEnvironment.externalDiff.name];
 	if (values.length > 0) {
 		if (external !== undefined && external.trim().length > 0) {
 			runExternalDiff(external, values);

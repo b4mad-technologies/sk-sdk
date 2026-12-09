@@ -81,6 +81,9 @@ Entry point: `packages/spellkave-session/src/index.ts`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
 
+Subscriptions used to derive acting choices and advertised tool authority from
+caller-visible roles, grants, identity bindings and the current tick.
+
 ```ts
 const AUTHORITY_TOOL_READER_MANIFEST: {
     requiredTables: ("actor" | "capability" | "capability_definition" | "role_binding" | "extent_kind_definition" | "role_aggregation" | "role_definition" | "world_time" | "actor_identity" | "grant_inventory")[];
@@ -92,6 +95,9 @@ const AUTHORITY_TOOL_READER_MANIFEST: {
 ### `ActingContextChoice`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
+
+An eligible character or realised presence body and its active capability identifiers.
+Presence choices also identify their role binding.
 
 ```ts
 interface ActingContextChoice {
@@ -108,6 +114,9 @@ interface ActingContextChoice {
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
 
+Refuses an invalid, unavailable or ambiguous acting-context selection and carries the
+eligible choices for the caller.
+
 ```ts
 class ActingContextError extends Error {
     readonly code: string;
@@ -122,6 +131,9 @@ class ActingContextError extends Error {
 
 [Source](../../../packages/spellkave-session/src/seat-ports.ts)
 
+Caller-scoped seat snapshot, selection, held-seat listing and claim operations backed by a
+world registry, without constructing an ActorClient.
+
 ```ts
 type ActorlessSeatPorts = ReturnType<typeof createActorlessSeatPorts>;
 ```
@@ -131,6 +143,9 @@ type ActorlessSeatPorts = ReturnType<typeof createActorlessSeatPorts>;
 ### `AdmittedMapAsset`
 
 [Source](../../../packages/spellkave-session/src/map-assets.ts)
+
+A normalized asset reference admitted from a visible map layer, including the layer
+identifier that admitted it.
 
 ```ts
 interface AdmittedMapAsset extends MapAssetReference {
@@ -143,6 +158,9 @@ interface AdmittedMapAsset extends MapAssetReference {
 ### `AuthenticatedWorldKey`
 
 [Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+Canonical world address and database paired with the identity returned by the authenticated
+handshake.
 
 ```ts
 interface AuthenticatedWorldKey extends WorldTarget {
@@ -167,6 +185,8 @@ const BINDING_HASH_LENGTH = 12;
 ### `BuiltMapExport`
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+A complete map projection with admitted asset references, build time and `unchanged: false`.
 
 ```ts
 interface BuiltMapExport extends MapExportHeader, MapProjection {
@@ -193,6 +213,9 @@ type CanonicalBinding = Readonly<SessionBinding>;
 ### `HeldWorldSeat`
 
 [Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+A primary seat claim, its current body identifier and the tick at which the identity binding
+was established. An unembodied claim has bodyId `"0"`.
 
 ```ts
 interface HeldWorldSeat {
@@ -266,6 +289,9 @@ interface LiveSession {
 
 [Source](../../../packages/spellkave-session/src/map-rows.ts)
 
+Caller-visible geometry, layers, metadata and environment subscriptions required before the
+registry can export a map.
+
 ```ts
 const MAP_READER_MANIFEST: ReaderManifest;
 ```
@@ -275,6 +301,9 @@ const MAP_READER_MANIFEST: ReaderManifest;
 ### `MapAssetReference`
 
 [Source](../../../packages/spellkave-session/src/map-assets.ts)
+
+Module name and module-relative asset path, used as the input to asset normalization and
+admission.
 
 ```ts
 interface MapAssetReference {
@@ -289,6 +318,9 @@ interface MapAssetReference {
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
 
+Reports exhausted shared build capacity or too many waiters for an export; callers may retry
+later.
+
 ```ts
 class MapBusyError extends Error {
     scope?: MapScope;
@@ -302,6 +334,9 @@ class MapBusyError extends Error {
 ### `MapExportHeader`
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+Scope, handshake identity and cache validators accompanying a map export. lease_expiry is an
+absolute epoch-millisecond deadline.
 
 ```ts
 interface MapExportHeader {
@@ -321,6 +356,9 @@ interface MapExportHeader {
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
 
+Either a complete export or matching cache headers with `unchanged: true` and no projection
+payload.
+
 ```ts
 type MapExportReply = BuiltMapExport | (MapExportHeader & {
     unchanged: true;
@@ -332,6 +370,9 @@ type MapExportReply = BuiltMapExport | (MapExportHeader & {
 ### `MapExportRequest`
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+Optional cache validators. An unchanged reply requires both generation and revision to match
+the current cached export.
 
 ```ts
 interface MapExportRequest {
@@ -345,6 +386,9 @@ interface MapExportRequest {
 ### `MapProjection`
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+Public map document, backdrop and manifest fields returned by the host’s map projection
+port.
 
 ```ts
 type MapProjection = Pick<ExportWorldResult, "doc" | "backdrops" | "manifest">;
@@ -374,6 +418,9 @@ type MapProjectionPort = (input: WorldOsmInput, stamp: {
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
 
+Host-supplied yielding map projection, optional publisher SQL reader and clock used by
+registry-owned map exports.
+
 ```ts
 interface MapProjectorOptions {
     project: MapProjectionPort;
@@ -389,6 +436,9 @@ interface MapProjectorOptions {
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
 
+Distinguishes publisher-authorized full map input from the authenticated caller’s filtered
+subscription rows.
+
 ```ts
 type MapScope = "publisher-full" | "caller-scoped";
 ```
@@ -398,6 +448,9 @@ type MapScope = "publisher-full" | "caller-scoped";
 ### `MapUnavailableError`
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
+
+Reports that a valid map export could not be produced. Resolved projector failures include
+the current scope while the world channel remains open.
 
 ```ts
 class MapUnavailableError extends Error {
@@ -412,6 +465,9 @@ class MapUnavailableError extends Error {
 ### `OpenSessionDeps`
 
 [Source](../../../packages/spellkave-session/src/session.ts)
+
+Credential, subscription and actor-client options for opening an actor session, with
+optional setup, lifecycle hooks and phase timeouts.
 
 ```ts
 interface OpenSessionDeps {
@@ -541,6 +597,9 @@ const PLAY_CONNECT_PHASE_TIMEOUT_MS = 30000;
 
 [Source](../../../packages/spellkave-session/src/map-projector.ts)
 
+Maximum age in milliseconds of a cached publisher export, also bounded by credential expiry.
+Caller-scoped caches invalidate on relevant subscription updates.
+
 ```ts
 const PUBLISHER_MAP_TTL_MS = 30000;
 ```
@@ -551,6 +610,9 @@ const PUBLISHER_MAP_TTL_MS = 30000;
 
 [Source](../../../packages/spellkave-session/src/seat-ports.ts)
 
+Subscriptions needed for caller-scoped seat claims, actor identities and the world clock;
+capability navigation adds its own reader set.
+
 ```ts
 const SEAT_READER_MANIFEST: ReaderManifest;
 ```
@@ -560,6 +622,9 @@ const SEAT_READER_MANIFEST: ReaderManifest;
 ### `SeatReadOptions`
 
 [Source](../../../packages/spellkave-session/src/seat-ports.ts)
+
+Selects whether a seat snapshot also projects navigation capabilities from the caller’s held
+bodies.
 
 ```ts
 interface SeatReadOptions {
@@ -573,6 +638,9 @@ interface SeatReadOptions {
 ### `SessionAuthenticationError`
 
 [Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+Rejects a missing or invalid explicit credential, an invalid lease, or a missing or
+unexpected handshake identity. The error code is `authentication_required`.
 
 ```ts
 class SessionAuthenticationError extends Error {
@@ -605,6 +673,8 @@ interface SessionBinding {
 
 [Source](../../../packages/spellkave-session/src/session-errors.ts)
 
+Refuses work whose owning session, world channel or generation is no longer usable.
+
 ```ts
 class SessionClosedError extends Error {
     constructor(message?: string);
@@ -616,6 +686,8 @@ class SessionClosedError extends Error {
 ### `SessionPhase`
 
 [Source](../../../packages/spellkave-session/src/session-errors.ts)
+
+Lifecycle phase reported by actor-session progress callbacks and tagged startup errors.
 
 ```ts
 type SessionPhase = "ready" | "setup" | "resolve_actor" | "factual_context";
@@ -638,6 +710,9 @@ type Sha256Hex = (input: string) => string | Promise<string>;
 ### `WORLD_CREDENTIAL_EXPIRED_MESSAGE`
 
 [Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+Explains why work on an expired world binding was refused and asks the caller to inspect
+state before retrying.
 
 ```ts
 const WORLD_CREDENTIAL_EXPIRED_MESSAGE = "Credential lease expired; reconnect and inspect the world before retrying.";
@@ -677,6 +752,9 @@ interface WorldBinding {
 
 [Source](../../../packages/spellkave-session/src/world-binding.ts)
 
+Explicit credential, subscription requirements and connection hooks for opening one
+authenticated world. A host lease is required when the bearer has no exp.
+
 ```ts
 interface WorldBindingDeps {
     token?: string;
@@ -703,6 +781,9 @@ interface WorldBindingDeps {
 
 [Source](../../../packages/spellkave-session/src/world-registry.ts)
 
+Registry that acquires credential-scoped leases and closes all owned channels. Mutation
+ordering is shared by channels with the same authenticated identity and world.
+
 ```ts
 type WorldBindingRegistry = ReturnType<typeof createWorldBindingRegistry>;
 ```
@@ -712,6 +793,9 @@ type WorldBindingRegistry = ReturnType<typeof createWorldBindingRegistry>;
 ### `WorldCredential`
 
 [Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+Host-resolved bearer and optional absolute lease deadline. The same bearer and deadline
+identify a reusable credential channel.
 
 ```ts
 interface WorldCredential {
@@ -729,6 +813,9 @@ interface WorldCredential {
 ### `WorldLease`
 
 [Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+A releasable handle to an authenticated credential channel. Reads and mutations reject after
+release; dispatched writes may still have applied when acknowledgement fails.
 
 ```ts
 interface WorldLease {
@@ -757,6 +844,9 @@ interface WorldLease {
 
 [Source](../../../packages/spellkave-session/src/world-registry.ts)
 
+Reports that the authenticated identity/world has reached its limit of running and queued
+mutations.
+
 ```ts
 class WorldMutationCapacityError extends Error {
     readonly code = "world_busy";
@@ -770,6 +860,9 @@ class WorldMutationCapacityError extends Error {
 
 [Source](../../../packages/spellkave-session/src/world-registry.ts)
 
+Reports that the registry cannot open another credential channel because no idle, hydrated
+channel can be evicted.
+
 ```ts
 class WorldRegistryCapacityError extends Error {
     readonly code = "world_capacity";
@@ -782,6 +875,8 @@ class WorldRegistryCapacityError extends Error {
 ### `WorldRegistryOptions`
 
 [Source](../../../packages/spellkave-session/src/world-registry.ts)
+
+Limits, clock and opening/projection ports for the in-process authenticated world registry.
 
 ```ts
 interface WorldRegistryOptions {
@@ -807,6 +902,8 @@ interface WorldRegistryOptions {
 ### `WorldTarget`
 
 [Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+World transport address and database name, before authentication or actor selection.
 
 ```ts
 interface WorldTarget {
@@ -878,6 +975,9 @@ function callerActingContexts(session: SpellkaveSession, boundBodyId?: string): 
 ### `callerToolAuthority`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
+
+Projects tool authority from current eligible acting bodies and role definitions, respecting
+an optional bound character body. This projection does not advertise publisher authority.
 
 ```ts
 function callerToolAuthority(session: SpellkaveSession, boundBodyId?: string): LiveToolAuthority;
@@ -954,6 +1054,9 @@ function createActingContextSelector(session: SpellkaveSession, options?: {
 ### `createActingContextTool`
 
 [Source](../../../packages/spellkave-session/src/acting-context.ts)
+
+Binds the acting-context selection tool to a host-owned selector getter, allowing the host
+to follow connection changes.
 
 ```ts
 function createActingContextTool(selector: () => ReturnType<typeof createActingContextSelector>): import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
@@ -1108,6 +1211,10 @@ function createWorldPublisherSqlReader(world: WorldBinding, options: WorldTarget
 ### `credentialDeadline`
 
 [Source](../../../packages/spellkave-session/src/world-binding.ts)
+
+Returns the earlier of the bearer’s decoded exp and the host lease, in epoch milliseconds.
+Requires a finite future deadline and rejects any explicitly invalid host lease. Decoding
+exp does not authenticate the bearer.
 
 ```ts
 function credentialDeadline(token: string, leaseExpiresAt?: number, now?: number): number;

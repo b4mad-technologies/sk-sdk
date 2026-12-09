@@ -17,12 +17,18 @@ import type {
 
 export type * from "./applyset-diff-types";
 
+/**
+ * One root/include source path and its TOML text supplied to applyset identity building.
+ */
 export interface ApplysetPartSource {
 	/** Path relative to the root's directory; the root's own file name for the root. */
 	path: string;
 	toml: string;
 }
 
+/**
+ * Typed row identity and semantic hash within an applyset part, with optional export hash.
+ */
 export interface ApplysetPartEntry {
 	kind: string;
 	key: string;
@@ -31,6 +37,10 @@ export interface ApplysetPartEntry {
 	export_hash?: string;
 }
 
+/**
+ * Root/include entries and diagnostics for duplicates, untrackable rows and row sets split
+ * across parts.
+ */
 export interface ApplysetParts {
 	applyset: string;
 	root_path: string;
@@ -41,6 +51,10 @@ export interface ApplysetParts {
 	split_sets: Array<{ kind: string; key: string; parts: string[] }>;
 }
 
+/**
+ * Identified rows and semantic hashes with counts for row families lacking a registered
+ * identity key.
+ */
 export interface ManifestRowIdentities {
 	rows: ApplysetPartEntry[];
 	/** `[kind, count]` for kinds without a registered key. */

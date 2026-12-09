@@ -56,6 +56,10 @@ export interface EdgeAffordanceBinding {
 	mode_id: string;
 }
 
+/**
+ * Visible outgoing topology edge with destination, optional compass direction and authored
+ * edge-affordance bindings. These bindings describe gates rather than permission to traverse.
+ */
 export interface LocationOutgoingEdge {
 	edge_id: string;
 	to_node_id: string;
@@ -105,6 +109,10 @@ export interface LocationActorEntry {
 	faction: string | null;
 }
 
+/**
+ * Visible place-node description, outgoing edges and present actors, with authored display and
+ * elevation metadata.
+ */
 export interface LocationSnapshot {
 	node_id: string;
 	/**

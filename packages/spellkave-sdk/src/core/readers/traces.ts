@@ -28,6 +28,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Caller-visible trace with location, parsed and original payload, optional response metadata
+ * and inscription/expiry details.
+ */
 export interface TraceRow {
 	trace_id: string;
 	kind: string;
@@ -46,11 +50,18 @@ export interface TraceRow {
 	bundle_id: string;
 }
 
+/**
+ * Optional exact kind and inscriber filters for location-scoped trace reads.
+ */
 export interface ReadTracesAtOpts {
 	kind?: string;
 	inscribedBy?: string;
 }
 
+/**
+ * Returns visible traces at an exact location, optionally filtered by kind and inscriber,
+ * ordered by inscription tick then numeric-aware trace identifier.
+ */
 export function readTracesAt(
 	db: SnapshotDb,
 	locationKind: string,

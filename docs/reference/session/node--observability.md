@@ -10,6 +10,7 @@ Entry point: `packages/spellkave-session/src/node/observability.ts`
 
 - [`CreateSessionRunObserverOptions`](#export-createsessionrunobserveroptions)
 - [`DEFAULT_RUN_EVENTS_MAX_BYTES`](#export-default_run_events_max_bytes)
+- [`DEFAULT_RUN_EVENTS_MODE`](#export-default_run_events_mode)
 - [`DEFAULT_RUN_EVENTS_ROOT_MAX_BYTES`](#export-default_run_events_root_max_bytes)
 - [`OFF_SESSION_RUN_OBSERVER`](#export-off_session_run_observer)
 - [`RUN_EVENTS_ENV`](#export-run_events_env)
@@ -18,6 +19,7 @@ Entry point: `packages/spellkave-session/src/node/observability.ts`
 - [`RUN_EVENTS_OTLP_ENDPOINT_ENV`](#export-run_events_otlp_endpoint_env)
 - [`RUN_EVENTS_ROOT_MAX_BYTES_ENV`](#export-run_events_root_max_bytes_env)
 - [`RunEventsMode`](#export-runeventsmode)
+- [`SESSION_ARTIFACTS_ROOT_ENV`](#export-session_artifacts_root_env)
 - [`SESSION_METRICS_SERVICE_NAME`](#export-session_metrics_service_name)
 - [`SESSION_RUN_DRIVER`](#export-session_run_driver)
 - [`SessionCausalTelemetry`](#export-sessioncausaltelemetry)
@@ -40,6 +42,9 @@ Entry point: `packages/spellkave-session/src/node/observability.ts`
 ### `CreateSessionRunObserverOptions`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Run-event mode, routing binding and optional sinks, clock, request telemetry and metrics for
+a daemon-lifetime observer.
 
 ```ts
 interface CreateSessionRunObserverOptions {
@@ -67,6 +72,18 @@ A 32 MiB live file and one rotated generation bound each appender.
 
 ```ts
 const DEFAULT_RUN_EVENTS_MAX_BYTES: number;
+```
+
+<a id="export-default_run_events_mode"></a>
+
+### `DEFAULT_RUN_EVENTS_MODE`
+
+[Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Run-event mode used when its environment switch is unset or empty.
+
+```ts
+const DEFAULT_RUN_EVENTS_MODE: RunEventsMode;
 ```
 
 <a id="export-default_run_events_root_max_bytes"></a>
@@ -124,6 +141,8 @@ const RUN_EVENTS_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Accepted run-event sink modes for session-daemon observability.
+
 ```ts
 const RUN_EVENTS_MODES: readonly ["off", "jsonl", "otlp", "jsonl+otlp"];
 ```
@@ -160,8 +179,22 @@ const RUN_EVENTS_ROOT_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_ROOT_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Selects disabled, JSONL, OTLP or combined run-event output.
+
 ```ts
 type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
+```
+
+<a id="export-session_artifacts_root_env"></a>
+
+### `SESSION_ARTIFACTS_ROOT_ENV`
+
+[Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Environment key selecting the shared campaign run-artifact root.
+
+```ts
+const SESSION_ARTIFACTS_ROOT_ENV = "CAMPAIGN_ARTIFACTS_ROOT";
 ```
 
 <a id="export-session_metrics_service_name"></a>
@@ -182,6 +215,8 @@ const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
 ### `SESSION_RUN_DRIVER`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Driver label attached to session-daemon run events.
 
 ```ts
 const SESSION_RUN_DRIVER = "sk-daemon";
@@ -236,6 +271,9 @@ interface SessionRunObserver {
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Non-secret run-event output configuration and optional local artifact path; configured
+projections do not assert successful collector delivery.
+
 ```ts
 interface SessionRunObserverStatus {
     mode: RunEventsMode;
@@ -255,6 +293,9 @@ interface SessionRunObserverStatus {
 ### `createSessionCausalTelemetry`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Wraps a tracer with asynchronous request scope, adding normalized causal attributes to
+spans. Explicit span attributes take precedence over request attributes.
 
 ```ts
 function createSessionCausalTelemetry(tracer: WorldActorTracer): SessionCausalTelemetry;

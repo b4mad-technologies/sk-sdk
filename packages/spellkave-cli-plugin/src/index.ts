@@ -18,12 +18,24 @@ export { createNodeHost } from "./node-host.ts";
 
 // --- Exit codes: one ladder for the core and every plugin. ---
 
+/**
+ * Shared successful-command exit status returned by plugin verbs.
+ */
 export const EXIT_OK = 0;
+/**
+ * Shared exit status for usage or configuration failures.
+ */
 export const EXIT_USAGE = 1;
+/**
+ * Shared exit status for a command that fails in the selected world.
+ */
 export const EXIT_IN_WORLD = 2;
 /** Advisory findings only (e.g. `sk lint --strict`); opt-in by contract. */
 export const EXIT_LINT = 3;
 
+/**
+ * Shared command exit-status union used by the CLI and plugin verb return values.
+ */
 export type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD | typeof EXIT_LINT;
 
 // --- What a verb receives. ---
@@ -64,6 +76,9 @@ export interface HostDeps {
 	now(): number;
 }
 
+/**
+ * Captured child-command status and text written to stdout and stderr.
+ */
 export interface RunResult {
 	readonly status: number;
 	readonly stdout: string;
@@ -85,6 +100,10 @@ export interface ConfigValue {
 	readonly source: string;
 }
 
+/**
+ * Output, host I/O, effective configuration and connection resolution explicitly supplied to a
+ * plugin verb.
+ */
 export interface SkContext {
 	readonly out: OutputSink;
 	readonly host: HostDeps;
@@ -96,6 +115,10 @@ export interface SkContext {
 
 // --- The tree. ---
 
+/**
+ * Schema-typed asynchronous command leaf with optional positional argument order and a shared
+ * CLI exit status.
+ */
 export interface SkVerb<P extends TSchema = TSchema> {
 	readonly kind: "verb";
 	readonly name: string;
@@ -106,6 +129,9 @@ export interface SkVerb<P extends TSchema = TSchema> {
 	run(params: Static<P>, ctx: SkContext): Promise<ExitCode>;
 }
 
+/**
+ * Named command group containing child groups/verbs and an optional default child verb.
+ */
 export interface SkGroup {
 	readonly kind: "group";
 	readonly name: string;
@@ -119,9 +145,15 @@ export interface SkGroup {
 	readonly default?: string;
 }
 
+/**
+ * Group or schema-parameterized verb in a plugin’s command tree.
+ */
 // biome-ignore lint/suspicious/noExplicitAny: a node list holds verbs of many parameter schemas
 export type SkNode = SkGroup | SkVerb<any>;
 
+/**
+ * Package-identified command tree mounted beneath the root group’s name.
+ */
 export interface SkPlugin {
 	/** The package that exports this plugin; echoed in `sk plugin list` and errors. */
 	readonly package: string;
@@ -134,16 +166,27 @@ export function defineVerb<P extends TSchema>(verb: Omit<SkVerb<P>, "kind">): Sk
 	return { kind: "verb", ...verb };
 }
 
+/**
+ * Constructs a typed group node from its name, description, children and optional default
+ * verb.
+ */
 export function defineGroup(group: Omit<SkGroup, "kind">): SkGroup {
 	return { kind: "group", ...group };
 }
 
+/**
+ * Typed identity helper for exporting a plugin definition.
+ */
 export function definePlugin(plugin: SkPlugin): SkPlugin {
 	return plugin;
 }
 
 // --- Validation of an imported plugin module. ---
 
+/**
+ * Reports an invalid imported plugin contract with the package name included in the
+ * diagnostic.
+ */
 export class PluginContractError extends Error {
 	constructor(packageName: string, detail: string) {
 		super(`sk plugin ${packageName}: ${detail}`);

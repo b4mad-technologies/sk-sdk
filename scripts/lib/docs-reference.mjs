@@ -1,7 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
+import { contractDescription } from "./docs-contract-descriptions.mjs";
 import { githubSlug } from "./docs-links.mjs";
+import { binaryReference, programDetails } from "./docs-program-reference.mjs";
 import { sdkNpmPackages } from "./sdk-npm-packages.mjs";
 
 // Every generated page names the sources it is rendered from. The comment is
@@ -22,7 +24,7 @@ function workspaceManifests(root) {
 }
 
 // Public reference pages carry the API documentation without internal work IDs.
-function publicComment(text) {
+export function publicComment(text) {
   const bead = /sk-[a-z0-9]+(?:\.\d+)+/.source;
   return text.replace(new RegExp(` ?\\((?:bead )?${bead}\\)`, "g"), "")
     .replace(new RegExp(`\\b(?:bead )?${bead}: `, "g"), "")
@@ -31,15 +33,21 @@ function publicComment(text) {
 
 // The prose of a TSDoc comment. Inline {@link} tags become code, and block
 // tags such as @deprecated or @param follow as a list.
-function documentation(symbol, checker) {
-  const inline = (parts) => ts.displayPartsToString(parts)
+function inlineComment(parts) {
+  return publicComment(ts.displayPartsToString(parts)
     .replace(/\{@link(?:code|plain)?\s+([^}|\s]+)(?:\s*\|\s*|\s+)?([^}]*)\}/g, (_tag, target, label) => "`" + (label.trim() || target) + "`")
-    .trim();
+    .trim());
+}
+
+function description(symbol, checker) {
+  return inlineComment(symbol.getDocumentationComment(checker));
+}
+
+function documentation(symbol, checker, text) {
   const lines = [];
-  const text = publicComment(inline(symbol.getDocumentationComment(checker)));
   if (text) lines.push(text, "");
   const tags = symbol.getJsDocTags(checker).map(({ name, text: parts }) => {
-    const body = publicComment(inline(parts ?? [])).replace(/\s*\n\s*/g, " ");
+    const body = inlineComment(parts ?? []).replace(/\s*\n\s*/g, " ");
     return `- \`@${name}\`${body ? " " + body : ""}`;
   });
   if (tags.length) lines.push(...tags, "");
@@ -91,6 +99,20 @@ function exportDeclarations(program) {
   });
 }
 
+function entryExports(root, program, entry) {
+  const checker = program.getTypeChecker();
+  const source = program.getSourceFile(entry.file);
+  const module = source && checker.getSymbolAtLocation(source);
+  if (!module) throw new Error(`Cannot resolve ${entry.label} from ${relative(root, entry.file)}`);
+  return checker.getExportsOfModule(module)
+    .sort((a, b) => a.name < b.name ? -1 : Number(a.name > b.name))
+    .map((alias) => {
+      const symbol = alias.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(alias) : alias;
+      if (!symbol.declarations?.length) throw new Error(`Cannot resolve ${entry.specifier} export ${alias.name}`);
+      return { alias, symbol };
+    });
+}
+
 function renderEntry(root, manifest, entryPoint, back, program, declarationText) {
   const checker = program.getTypeChecker();
   const sections = [];
@@ -98,14 +120,8 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
   const ids = new Set();
 
   for (const entry of entryPoint.variants) {
-    const source = program.getSourceFile(entry.file);
-    const module = source && checker.getSymbolAtLocation(source);
-    if (!module) throw new Error(`Cannot resolve ${entry.label} from ${relative(root, entry.file)}`);
-    const exported = checker.getExportsOfModule(module).sort((a, b) => a.name < b.name ? -1 : Number(a.name > b.name));
     sections.push(`## \`${entry.label}\``, "", `Entry point: \`${relative(root, entry.file)}\``, "");
-    for (const alias of exported) {
-      const symbol = alias.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(alias) : alias;
-      if (!symbol.declarations?.length) throw new Error(`Cannot resolve ${entry.specifier} export ${alias.name}`);
+    for (const { alias, symbol } of entryExports(root, program, entry)) {
       if (!symbols.has(symbol)) {
         const base = `export-${githubSlug(alias.name)}`;
         let id = base;
@@ -119,6 +135,7 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
   }
 
   const details = [];
+  let includesContractDescriptions = false;
   for (const [symbol, { id, name, source }] of symbols) {
     const path = relative(root, source.fileName);
     const declarations = [...new Set(declarationText(symbol))];
@@ -126,7 +143,10 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
     if (path.startsWith("packages/") && !path.includes("/node_modules/")) {
       details.push(`[Source](../../../${path})`, "");
     }
-    details.push(...documentation(symbol, checker));
+    const comment = description(symbol, checker);
+    const inherited = comment ? "" : publicComment(contractDescription(symbol, checker));
+    includesContractDescriptions ||= Boolean(inherited);
+    details.push(...documentation(symbol, checker, comment || inherited));
     // A name passed through from a dependency has no declaration of its own
     // here: name the package that owns it.
     const external = path.match(/.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//)?.[1];
@@ -141,13 +161,13 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
       }
       throw new Error(`No declaration emitted for ${manifest.name} export ${name} in ${path}`);
     }
-    details.push("\`\`\`ts", ...declarations.map((text) => text.replace(/\/\*\*[\s\S]*?\*\//g, publicComment)), "\`\`\`", "");
+    details.push("\`\`\`ts", ...declarations.map((text) => text.replace(/\/\*\*[\s\S]*?\*\//g, publicComment).replace(/[ \t]+$/gm, "")), "\`\`\`", "");
   }
 
   const asset = entryPoint.variants.length === 0;
   return [
     `# ${entryPoint.specifier}`, "",
-    generated(`the export map in ${manifest.directory}/package.json${asset ? "" : " and the TSDoc comments and TypeScript declarations of its exports"}`), "",
+    generated(`the export map in ${manifest.directory}/package.json${asset ? "" : " and the TSDoc comments and TypeScript declarations of its exports"}${includesContractDescriptions ? ", with parameter descriptions from the canonical tool contracts" : ""}`), "",
     `[Package reference](../${back})`, "",
     ...(asset
       ? [`Asset export targeting \`${entryPoint.target}\` in the package.`, ""]
@@ -184,17 +204,42 @@ export function workspaceAnalysis(root) {
   return result;
 }
 
+export function exportCoverage(root) {
+  const { manifests, entries, program } = workspaceAnalysis(root);
+  const checker = program.getTypeChecker();
+  const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
+  return new Map(manifests
+    .filter(({ name }) => published.has(name))
+    .map(({ name, directory }) => {
+      const symbols = new Set();
+      for (const { variants } of entries.get(name)) {
+        for (const entry of variants) {
+          for (const { symbol } of entryExports(root, program, entry)) {
+            if (symbol.declarations.some((node) => {
+              const file = relative(root, node.getSourceFile().fileName);
+              return file.startsWith(directory + "/src/");
+            })) symbols.add(symbol);
+          }
+        }
+      }
+      const documented = [...symbols].filter((symbol) => description(symbol, checker) || contractDescription(symbol, checker)).length;
+      return [name, { documented, total: symbols.size }];
+    }));
+}
+
 export function referencePages(root) {
   const { manifests, program, entries: allEntries } = workspaceAnalysis(root);
   const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
   const declarations = exportDeclarations(program);
   const pages = new Map();
   const packages = [];
-  for (const manifest of manifests.filter(({ name }) => published.has(name))) {
+  const programs = [];
+  for (const manifest of manifests.filter(({ name }) => published.has(name) || Object.hasOwn(programDetails, name))) {
+    const details = programDetails[manifest.name];
     const name = manifest.name.split("/").at(-1);
     const file = `${name}.md`;
     const links = [];
-    for (const entry of allEntries.get(manifest.name)) {
+    for (const entry of details ? [] : allEntries.get(manifest.name)) {
       // Preserve subpath segments without allowing a nested export key to
       // change the relative links in its generated page.
       const slug = entry.key === "." ? "index" :
@@ -206,17 +251,26 @@ export function referencePages(root) {
       links.push(`- [\`${entry.specifier}\`](${entryFile})`);
     }
     pages.set(`docs/reference/${file}`, [
-      `# ${manifest.name} API reference`, "",
-      generated(`the export map in ${manifest.directory}/package.json`), "",
+      `# ${manifest.name} ${details ? "program" : "API"} reference`, "",
+      generated(details
+        ? `${manifest.directory}/package.json and its bin launchers${details.sources}`
+        : `the export map in ${manifest.directory}/package.json`), "",
       "[Reference index](index.md)", "",
-      "## Entry points", "", ...links, "",
+      ...(details ? [
+        "## Binaries", "",
+        "| Command | Launcher | Purpose |", "| --- | --- | --- |",
+        ...binaryReference(root, manifest), "",
+        ...details.lines,
+      ] : []),
+      ...(!details ? ["## Entry points", "", ...links, ""] : []),
     ].join("\n"));
-    packages.push(`- [\`${manifest.name}\`](${file})`);
+    (details ? programs : packages).push(`- [\`${manifest.name}\`](${file})`);
   }
 
   pages.set("docs/reference/index.md", [
     "# SDK reference", "",
     generated("scripts/lib/sdk-npm-packages.mjs, the package export maps, and the reference page list in scripts/lib/docs-reference.mjs"), "",
+    "## Programs", "", ...programs, "",
     "## Packages on npm", "", ...packages, "",
     "## Contracts and compatibility", "",
     "- [Schemas](contracts.md)",
@@ -327,7 +381,7 @@ export function packagesPage(root, pages) {
   const table = manifests.map((manifest) => {
     const { name, directory } = manifest;
     const readme = pages.has(`${directory}/README.md`) ? `[\`${name}\`](../../${directory}/README.md)` : `\`${name}\``;
-    const reference = published.has(name) ? `[yes](${short(name)}.md)` : "no";
+    const reference = pages.has(`docs/reference/${short(name)}.md`) ? `[yes](${short(name)}.md)` : "no";
     const reach = direct.has(name) ? `direct \`${manifest.dependencies[bindings]}\`` : via(name) ? "indirect" : "—";
     const commands = Object.keys(typeof manifest.bin === "string" ? { [short(name)]: 1 } : manifest.bin ?? {});
     const guides = [...pages].filter((file) => file.startsWith(directory + "/") && file !== `${directory}/README.md`).length;
@@ -345,7 +399,7 @@ export function packagesPage(root, pages) {
     ...graph, "",
     "## Workspace packages", "",
     "`Bindings` says whether a change to `@spellkave/bindings` reaches the package through its own dependency (`direct`) or through a workspace package it needs (`indirect`). `Guides` counts the Markdown pages of the package besides its README.", "",
-    "| Package | On npm, API reference | Bindings | Needs | Needed by | Needs for tests | Commands | Guides |",
+    "| Package | Reference | Bindings | Needs | Needed by | Needs for tests | Commands | Guides |",
     "| --- | --- | --- | --- | --- | --- | --- | ---: |",
     ...table, "",
     "## Export keys", "",

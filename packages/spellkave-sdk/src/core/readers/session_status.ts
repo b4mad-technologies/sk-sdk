@@ -13,6 +13,10 @@ export const requiredTables: RequiredTables<
 > = ["manifest_authored_entity", "manifest_authored_entity_coverage"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Compact active-session state for a participant body, including turn ownership and an ordered
+ * roster whose names may be unknown.
+ */
 export interface ParticipantSessionStatus {
 	/** Explicitly distinguishes an active session from the `null` no-session result.
 	 * PLAYER orientation consumes this field directly, rather than inferring it

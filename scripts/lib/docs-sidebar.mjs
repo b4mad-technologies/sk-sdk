@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { localLink } from "./docs-links.mjs";
 
 /** Index link order is the reading order, including generated package entry points. */
@@ -21,12 +21,34 @@ export function documentationSidebars(root, pages, route) {
     });
   }
 
+  function sections(file) {
+    return [...readFileSync(join(root, file), "utf8").matchAll(/^## (.+)$/gm)]
+      .map(([, text]) => ({
+        text,
+        collapsed: true,
+        items: entries(file, text).map(({ item }) => item),
+      }));
+  }
+
+  const indexed = {};
+  function productIndex(page, item) {
+    const directory = posix.dirname(page) + "/";
+    const linked = new Set(entries(page).map(({ page }) => page));
+    const missing = [...pages].filter((file) => file !== page && file.startsWith(directory) && !linked.has(file));
+    if (missing.length) throw new Error(missing.map((file) => `${page}: no sidebar link for ${file}`).join("\n"));
+    indexed["/" + directory] = [item, ...sections(page)];
+  }
+
   const packages = entries("docs/reference/index.md", "Packages on npm").map(({ page, item }) => ({
     ...item,
     collapsed: true,
     items: entries(page, "Entry points").map(({ item }) => item),
   }));
   if (!packages.length) throw new Error("docs/reference/index.md: reference sidebar package list is empty");
+  const programs = entries("docs/reference/index.md", "Programs").map(({ page, item }) => {
+    const commands = entries(page, "Commands").map(({ item }) => item);
+    return commands.length ? { ...item, collapsed: true, items: commands } : item;
+  });
   const groups = [];
   const start = "docs/README.md";
   for (const section of readFileSync(join(root, start), "utf8").matchAll(/^## (.+)$/gm)) {
@@ -34,9 +56,11 @@ export function documentationSidebars(root, pages, route) {
     groups.push({
       text,
       collapsed: true,
-      items: entries(start, text).map(({ page, item }) => page === "docs/reference/index.md"
-        ? { ...item, collapsed: true, items: packages }
-        : item),
+      items: entries(start, text).map(({ page, item }) => {
+        if (page === "docs/reference/index.md") return { ...item, collapsed: true, items: [...programs, ...packages] };
+        if (/^docs\/[^/]+\/README\.md$/.test(page)) productIndex(page, item);
+        return item;
+      }),
     });
   }
   // Reference pages have their own reading order; an unknown guide must never
@@ -60,5 +84,13 @@ export function documentationSidebars(root, pages, route) {
       return count === 1 ? [] : [`${file}: reference sidebar has ${count} entries; expected exactly one`];
     });
   if (problems.length) throw new Error(problems.join("\n"));
-  return { "/docs/reference/": [reference], "/": groups };
+  // Installed corpus guides retain their source paths and use their product's
+  // navigation. Keep the generated reference tree independent of these guides.
+  for (const [legacy, product] of [
+    ["player-and-npc", "sdk"], ["run-and-test", "cli"], ["build-tools", "authoring"],
+  ]) {
+    const sidebar = indexed[`/docs/${product}/`];
+    if (sidebar) indexed[`/docs/guides/${legacy}/`] = sidebar;
+  }
+  return { ...indexed, "/docs/reference/": [reference], "/": groups };
 }

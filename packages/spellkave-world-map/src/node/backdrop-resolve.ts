@@ -37,6 +37,9 @@ function isPlainModuleName(module: string): boolean {
 	return module !== "" && module !== "." && module !== ".." && !/[\\/]/.test(module);
 }
 
+/**
+ * Resolves the configured FVTT data root or the Git-derived foundry-data candidate.
+ */
 export function resolveFvttDataRoot(env: NodeJS.ProcessEnv = process.env): string | null {
 	if (env.FVTT_DATA_ROOT?.trim()) return env.FVTT_DATA_ROOT.trim();
 	return gitSibling("foundry-data");
@@ -56,6 +59,10 @@ export function readPngSize(path: string): { width: number; height: number } | n
 	}
 }
 
+/**
+ * Returns the first existing local artwork path found by module/asset lookup, or null.
+ * Existing absolute asset paths are accepted.
+ */
 export function resolveMapLayerAssetPath(
 	row: Record<string, unknown>,
 	env: NodeJS.ProcessEnv = process.env,

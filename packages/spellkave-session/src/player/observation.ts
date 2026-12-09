@@ -140,7 +140,7 @@ function crossesGraphBoundary(fromNodeId: string, toNodeId: string): boolean {
 export const ARRIVAL_NO_DESCRIPTION_GAP =
 	"This place has no description of its own, and you did not leave the region you were already in.";
 
-/**
+/*
  * #1921: authored, place-scoped arrival prose — the strongest-grounded
  * observation source available without a server change. `node_description`/
  * `graph_description` are graph-static authored content (not per-caller

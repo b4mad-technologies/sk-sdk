@@ -104,6 +104,8 @@ interface DiagnosticSpan {
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Argument name and declared shape in the validator’s DSL reference.
+
 ```ts
 interface DslArgReference {
     name: string;
@@ -116,6 +118,9 @@ interface DslArgReference {
 ### `DslOperatorReference`
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
+
+Operator reference with expression/result families, argument shapes, notes, examples and
+expression-versus-frame-write authoring classification.
 
 ```ts
 interface DslOperatorReference {
@@ -135,6 +140,8 @@ interface DslOperatorReference {
 ### `DslReference`
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
+
+Installed validator’s declared DSL operator reference.
 
 ```ts
 interface DslReference {
@@ -186,6 +193,9 @@ interface GrantRow {
 
 [Source](../../../packages/spellkave-world-author/src/lint.ts)
 
+Non-fatal authoring warning with rule, subject identifier, message and optional authored
+bundle ownership.
+
 ```ts
 interface LintFinding {
     rule: LintRule;
@@ -204,6 +214,8 @@ interface LintFinding {
 
 [Source](../../../packages/spellkave-world-author/src/lint.ts)
 
+Author-time lint rule identifier for structural, vocabulary and duplication findings.
+
 ```ts
 type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-capability" | "spell-delimiter-drift" | "tag-repetition" | "dead-target-capability" | "dangling-ref-tag" | "ambiguous-ref-tag" | "duplicate-exit-label";
 ```
@@ -213,6 +225,8 @@ type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-c
 ### `ManifestInspection`
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
+
+Parsed manifest object together with its structural summary.
 
 ```ts
 interface ManifestInspection {
@@ -227,6 +241,8 @@ interface ManifestInspection {
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Plain object returned by the installed validator’s manifest schema reference.
+
 ```ts
 type ManifestSchema = Record<string, unknown>;
 ```
@@ -236,6 +252,9 @@ type ManifestSchema = Record<string, unknown>;
 ### `ManifestSummary`
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
+
+Bundle identifiers, array-row counts and reference-like string fields grouped by row kind.
+Reference discovery uses field-name heuristics.
 
 ```ts
 interface ManifestSummary {

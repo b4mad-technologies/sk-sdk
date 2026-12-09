@@ -65,6 +65,10 @@ import type { ActorClient, ActorClientOptions } from "./types";
  * module can reuse the SAME default a fresh `ActorClient` would compute,
  * instead of hand-rolling a second hard-coded latency. */
 export const DEFAULT_OBSERVATION_TIMEOUT_MS = 2_000;
+/**
+ * Default polling interval in milliseconds for bounded action observation when using
+ * snapshot-host polling.
+ */
 export const DEFAULT_OBSERVATION_POLL_MS = 40;
 const TIMEOUT_MULTIPLIER = 2;
 const TIMEOUT_MIN_MS = 200;
@@ -119,6 +123,11 @@ function authoredTickIntervalMs(db: SnapshotDb): number | undefined {
 	return secs * 1000;
 }
 
+/**
+ * Builds actor queries and action methods over an existing session, connection or snapshot. It
+ * opens no transport; live provenance comes from a session source, and supplied driver tokens
+ * are captured for dispatch.
+ */
 export function createActorClient(
 	source: ActorClientSource,
 	actorId: string,

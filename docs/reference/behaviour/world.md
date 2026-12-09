@@ -25,6 +25,8 @@ Entry point: `packages/spellkave-behaviour/src/world-pooled.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
 
+Pool lease metadata with routing credential, baseline, generation and expiry.
+
 ```ts
 interface Lease {
     leaseId: string;
@@ -44,6 +46,9 @@ interface Lease {
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
 
+Reports that no database with the requested baseline became available within the lease wait,
+retaining the last pool message.
+
 ```ts
 class PoolExhaustedError extends Error {
     readonly baseline: WorldBaseline;
@@ -58,6 +63,9 @@ class PoolExhaustedError extends Error {
 ### `PoolNotReadyError`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
+
+Reports that a leased database did not pass SQL readiness within the deadline, retaining its
+last status.
 
 ```ts
 class PoolNotReadyError extends Error {
@@ -74,6 +82,8 @@ class PoolNotReadyError extends Error {
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
 
+Resettable leased test world with explicit release and caller-identity minting operations.
+
 ```ts
 interface PooledWorldSource extends WorldSource {
     release(): Promise<void>;
@@ -89,6 +99,9 @@ interface PooledWorldSource extends WorldSource {
 ### `PooledWorldSourceOptions`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
+
+Pool front door, lease/readiness deadlines, holder label, transport and optional
+wiped-module upload source.
 
 ```ts
 interface PooledWorldSourceOptions {
@@ -133,6 +146,9 @@ type WorldBaseline = "wiped" | "seeded";
 
 [Source](../../../packages/spellkave-behaviour/src/world.ts)
 
+Test-world target, credential and explicit baseline reset port. Consumers reread target
+fields after each reset.
+
 ```ts
 interface WorldSource {
     readonly url: string;
@@ -147,6 +163,9 @@ interface WorldSource {
 ### `createPooledWorldSource`
 
 [Source](../../../packages/spellkave-behaviour/src/world-pooled.ts)
+
+Creates the pool adapter. Await reset before reading routing fields; reset releases the
+previous lease and acquires a ready replacement.
 
 ```ts
 function createPooledWorldSource(options?: PooledWorldSourceOptions): PooledWorldSource;

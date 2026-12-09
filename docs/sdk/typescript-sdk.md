@@ -8,6 +8,13 @@ The SDK gets its SpacetimeDB client through `@spellkave/bindings`. The SDK
 also declares SpacetimeDB directly so TypeScript can name the types used in its
 public reader declarations, including `readControlTransitions`.
 
+## Host connection boundary
+
+Hosts open worlds through `@spellkave/session`, with an explicit bearer and a
+credential expiry or lease deadline. Session-owned bindings and actor contexts
+provide live reads and actions. Start with [session onboarding](get-started.md);
+use this SDK's pure readers and snapshot helpers for projections and offline work.
+
 ## PLAYER projection flow
 
 The SDK readers under `src/core/readers/` provide deterministic projections for
@@ -51,7 +58,8 @@ control, capabilities, or gameplay predicates.
 `@spellkave/sdk/readers` and `@spellkave/sdk/schema-surface` are the names and
 HTTP schema helpers used at process start. They do not import `connection.ts`
 or the generated world bindings. Live `connect()` stays on the package
-root (`src/index.ts`).
+root (`src/index.ts`). The session package owns use of that live factory in
+host applications.
 
 `@spellkave/sdk/snapshot` provides the host-neutral snapshot core: `SnapshotDb`,
 `SnapshotFixtureTables`, `snapshotDbFromFixture`, `readRecentEvents`, and
@@ -67,15 +75,16 @@ that used them need their own recording design; this SDK supplies no replacement
 journal. Plain fixture snapshots retain their values and lazy iterables without
 JSON conversion.
 
-## Live tests live in `@spellkave/test-lab`
+## Offline tests and optional live helpers
 
-The live-node TypeScript test harness (test worlds, private scenes, forced
-RNG seed, manual scheduler control; ADR-0088 D-2) is its own package,
-[`packages/spellkave-test-lab`](../run-and-test/test-lab.md)
-(`@spellkave/test-lab`). It depends on this SDK; the SDK does not depend on
-it and does not re-export it, so test-lab semantics stay out of the
-production surface (`connection.ts`, `readers.ts`, `snapshot.ts`,
-`provenance.ts`).
+Use `@spellkave/sdk/testing` for typed snapshot fixtures and refusal helpers.
+The [test helpers guide](test-lab.md) covers injected transports and file fixtures,
+plus optional live setup owned by the consumer. Live and local-node tests remain
+disabled by default. A live consumer supplies its disposable world, credentials,
+authority manifest and any provider test barrier it requires.
+
+`@spellkave/test-lab` depends on the SDK; the SDK production surface does not
+re-export the test-lab API.
 
 ## Actor action observation
 
@@ -85,7 +94,7 @@ observation deadline remains a failure bound. Snapshot hosts without removable
 cache listeners retain the configured polling fallback. Listeners and the
 pending timer are removed when an attempt ends, including rejection or a
 caller predicate error. The injected-delivery contract is covered by
-[reducer_observation_delivery.test.ts](../../../packages/spellkave-sdk/src/__tests__/reducer_observation_delivery.test.ts).
+[reducer_observation_delivery.test.ts](../../packages/spellkave-sdk/src/__tests__/reducer_observation_delivery.test.ts).
 The creation measurement (internal record, not in this repository)
 records local before/after and counterfactual timings with their limits.
 
@@ -111,7 +120,7 @@ A deferred reaction admission may return only a Predicate receipt. Ending that
 observation promptly lets the caller answer the pending reaction; waiting for
 a terminal Affordance here can prevent that continuation from being answered.
 The portable consumer regression is
-[AUTH-48-01](../../../packages/spellkave-session/src/player/__tests__/seal-break.local-node.test.ts).
+[AUTH-48-01](../../packages/spellkave-session/src/player/__tests__/seal-break.local-node.test.ts).
 
 This tightens observation only: argument/reducer signatures and result variants
 stay compatible, server authority and persistent state are preserved, and no
@@ -123,7 +132,7 @@ or the scoped controller's conservative guard during rollback.
 ## World-event stream
 
 `createWorldEventBuilder` (`@spellkave/sdk/world-events`,
-[builder.ts](../../../packages/spellkave-sdk/src/world-events/builder.ts)) derives the closed `WorldEvent`
+[builder.ts](../../packages/spellkave-sdk/src/world-events/builder.ts)) derives the closed `WorldEvent`
 stream that Play, the player MCP gateway, the Pi extension and `sk` deliver.
 Its contract and every dated change live in the design note
 `unified-world-event-stream.md`, which is not in this repository.
@@ -135,17 +144,17 @@ Since the compatibility decision of 2026-11-12:
   is last. The trace kinds (`speech_heard`, `trace_addressed`,
   `trace_departure`) keep reader order, newest-first. The readers' own sort is
   unchanged. Pinned by
-  [world_events_builder_order.test.ts](../../../packages/spellkave-sdk/src/__tests__/world_events_builder_order.test.ts).
+  [world_events_builder_order.test.ts](../../packages/spellkave-sdk/src/__tests__/world_events_builder_order.test.ts).
 - `self_resource_spent` is not emitted when the delta's `source_entity_ref`
   is non-empty and not the actor. The rule keys on that field, which is the
   frame's `Actor` binding: a `ForEachActorInRadius` body rebinds it to each
   target, so a radius-applied delta reads as self-caused, stays a spend, and
   an area `self_hit` carries no `attacker_name`. Pinned by
-  [world_events_builder_spend_source.test.ts](../../../packages/spellkave-sdk/src/__tests__/world_events_builder_spend_source.test.ts).
+  [world_events_builder_spend_source.test.ts](../../packages/spellkave-sdk/src/__tests__/world_events_builder_spend_source.test.ts).
 - `self_hit` may carry the optional `attacker_name`, resolved at emit time from
   the same source as `dealt_hit.target_name`. The key is absent when no name
   resolves or the attacker is the actor. Pinned by
-  [world_events_builder_attacker_name.test.ts](../../../packages/spellkave-sdk/src/__tests__/world_events_builder_attacker_name.test.ts).
+  [world_events_builder_attacker_name.test.ts](../../packages/spellkave-sdk/src/__tests__/world_events_builder_attacker_name.test.ts).
 
 This changes delivery only: no kind was added or removed, no existing field
 changed type, server authority and persistent state are preserved, and no
@@ -170,5 +179,5 @@ when the server supplies a failure row. Throwing wrappers use
 for text-only consumers. A generic `MF-APPLY-029` row still cannot explain a
 server-side cause that was not persisted; use its correlation with node logs.
 
-See the [test-lab live probe verification](../run-and-test/test-lab.md) for
-the owned-node proof, repeatability boundary, and counterfactual.
+See the [test helpers guide](test-lab.md) for offline defaults and optional
+consumer-supplied live setup.

@@ -12,6 +12,10 @@ import {
 } from "../../reader-manifest";
 import { asNumber, asString, rows } from "./_helpers";
 
+/**
+ * Caller-scoped view name used to retrieve manifest export results when the served module
+ * advertises it.
+ */
 export const MANIFEST_EXPORT_VIEW = "manifest_export_result";
 
 // Declares the view. `buildSubscribeSet` drops it; `subscribeSetForSurface`
@@ -19,6 +23,10 @@ export const MANIFEST_EXPORT_VIEW = "manifest_export_result";
 export const requiredTables: RequiredTables<[typeof MANIFEST_EXPORT_VIEW]> = [MANIFEST_EXPORT_VIEW];
 registerReaderManifest({ requiredTables });
 
+/**
+ * One bundle’s export result, including request tick, manifest JSON, status, row count and
+ * diagnostics text.
+ */
 export interface ManifestExportRow {
 	bundleId: string;
 	requestedAtTick: number;
@@ -28,6 +36,9 @@ export interface ManifestExportRow {
 	diagnostics: string;
 }
 
+/**
+ * Refuses manifest export when the served module does not advertise the caller export view.
+ */
 export class ManifestExportUnavailableError extends Error {
 	constructor() {
 		super("manifest export is not available");

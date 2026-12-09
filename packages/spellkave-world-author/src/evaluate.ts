@@ -1,18 +1,30 @@
 import { evaluate_dsl_expression_json } from "@spellkave/validate-wasm";
 
+/**
+ * Expression family selected for isolated predicate, integer or text evaluation.
+ */
 export type DslExpressionKind = "predicate" | "int" | "text";
 
+/**
+ * Tagged boolean, integer or text result decoded from the evaluator’s JSON response.
+ */
 export type EvaluationValue =
 	| { type: "Bool"; value: boolean }
 	| { type: "Int"; value: number }
 	| { type: "Text"; value: string };
 
+/**
+ * Evaluator draw evidence identifying its source, draw index and sampled value.
+ */
 export interface StochasticDraw {
 	source_id: string;
 	draw_index: number;
 	value: number;
 }
 
+/**
+ * Subject and slot bound in one evaluation trace scope.
+ */
 export interface TraceScopeEntry {
 	subject: SubjectRef;
 	slot: string;
@@ -30,11 +42,18 @@ export type SubjectRef =
 	| { Event: "Kind" | { Detail: { field_id: string } } }
 	| { ActorEquippedItem: { slot_id: string } };
 
+/**
+ * Roll-table trace entry with its identifier and whether the evaluator kept it.
+ */
 export interface RollTableSelection {
 	entry_id: string;
 	kept: boolean;
 }
 
+/**
+ * Evaluation node trace with operator/depth/span, scope bindings, optional value/error and
+ * roll-table selections.
+ */
 export interface TraceEntry {
 	node_id: number;
 	operator: string | null;
@@ -46,6 +65,10 @@ export interface TraceEntry {
 	table_entries: RollTableSelection[] | null;
 }
 
+/**
+ * Structured evaluator refusal with optional subject, field, draw, budget and parse-diagnostic
+ * evidence.
+ */
 export interface EvaluationRejection {
 	kind: string;
 	message: string;
@@ -65,6 +88,10 @@ export interface EvaluationRejection {
 	}>;
 }
 
+/**
+ * Decoded evaluator report with optional result value, draws, trace, error and structured
+ * rejection.
+ */
 export interface EvaluationResult {
 	ok: boolean;
 	value?: EvaluationValue;
@@ -74,6 +101,10 @@ export interface EvaluationResult {
 	rejection?: EvaluationRejection;
 }
 
+/**
+ * Expression family/text with optional facts, supplied dice and manifest context. Facts and
+ * dice may already be serialized JSON.
+ */
 export interface EvaluateDslExpressionOptions {
 	expression: string;
 	kind: DslExpressionKind;
@@ -84,6 +115,10 @@ export interface EvaluateDslExpressionOptions {
 
 export { evaluate_dsl_expression_json };
 
+/**
+ * Serializes supplied facts/dice when necessary, invokes the installed validator’s expression
+ * evaluator and decodes its result. It opens no world connection.
+ */
 export function evaluateDslExpression(options: EvaluateDslExpressionOptions): EvaluationResult {
 	const factsJson =
 		typeof options.facts === "string" ? options.facts : JSON.stringify(options.facts ?? {});

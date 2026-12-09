@@ -189,6 +189,8 @@ const ARRIVAL_NO_DESCRIPTION_GAP = "This place has no description of its own, an
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed availability of an advancement action with its authored display name.
+
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -303,6 +305,9 @@ const DM_EXTENSION_TOOL_NAMES: readonly string[];
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed application or removal of a condition on a named target, retaining the source
+entity when known.
+
 ```ts
 interface DealtConditionEvent {
     kind: "dealt_condition";
@@ -319,6 +324,8 @@ interface DealtConditionEvent {
 ### `DealtHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Observed damage attributed to an attacker against a named target.
 
 ```ts
 interface DealtHitEvent {
@@ -358,6 +365,9 @@ type DeltaDomain = "scene" | "affordance" | "inventory" | "trace";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Advancing cursor over host-projected world state, returning attributable changes or null
+while still advancing the sampled baseline.
+
 ```ts
 interface DeltaTracker {
     diffAndAdvance(options?: DiffAndAdvanceOptions): WorldDeltas | null;
@@ -369,6 +379,9 @@ interface DeltaTracker {
 ### `DiffAndAdvanceOptions`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Controls whether a sampled change is attributable to the carrying receipt and whether a
+successful move suppresses old-scene removal noise.
 
 ```ts
 interface DiffAndAdvanceOptions {
@@ -388,6 +401,8 @@ interface DiffAndAdvanceOptions {
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+One execution definition from the canonical DM extension roster.
+
 ```ts
 type DmExtensionToolDefinition = (typeof dmExtensionToolDefinitions)[number];
 ```
@@ -397,6 +412,8 @@ type DmExtensionToolDefinition = (typeof dmExtensionToolDefinitions)[number];
 ### `DomainDeltaNote`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Bounded added/removed display names with the number of additional changes left out.
 
 ```ts
 interface DomainDeltaNote {
@@ -513,6 +530,8 @@ interface PlayerExecutionTool<P extends TSchema, R> {
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+One execution definition from the canonical player-facing tool roster.
+
 ```ts
 type PlayerFacingToolDefinition = (typeof playerFacingToolDefinitions)[number];
 ```
@@ -522,6 +541,8 @@ type PlayerFacingToolDefinition = (typeof playerFacingToolDefinitions)[number];
 ### `PlayerFacingToolMap`
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
+
+Named, typed player-tool bindings returned by createPlayerFacingToolMap.
 
 ```ts
 type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
@@ -614,6 +635,8 @@ type PlayerOrientationView = {
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+Shared world-delta cursor and session-termination state for a bound player tool map.
+
 ```ts
 type PlayerToolState = ReturnType<typeof createPlayerToolState>;
 ```
@@ -624,6 +647,8 @@ type PlayerToolState = ReturnType<typeof createPlayerToolState>;
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
 
+Listing domain used to namespace revisions, cursors and handles in player query responses.
+
 ```ts
 type QueryDomain = "self" | "scene" | "inventory" | "trace" | "reaction" | "intervention" | "session";
 ```
@@ -633,6 +658,9 @@ type QueryDomain = "self" | "scene" | "inventory" | "trace" | "reaction" | "inte
 ### `QueryEnvelope`
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+
+Paginated listing result with revision, total and shown counts, returned items and an
+optional next cursor.
 
 ```ts
 interface QueryEnvelope<T> {
@@ -652,6 +680,8 @@ interface QueryEnvelope<T> {
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
 
+Refuses a malformed or stale cursor, a handle from another domain, or an unknown handle.
+
 ```ts
 class QueryProtocolError extends Error {
     readonly code: "invalid_cursor" | "stale_cursor" | "cross_domain" | "unknown_handle";
@@ -664,6 +694,9 @@ class QueryProtocolError extends Error {
 ### `ReactionWindowEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Observed opening or closing of a reaction/intervention window, identifying the pending
+resolution and originating action/actor.
 
 ```ts
 interface ReactionWindowEvent {
@@ -726,6 +759,8 @@ interface SeatOrientation {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed application or removal of a condition on this body, with an optional source entity.
+
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -741,6 +776,9 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Observed damage to this body’s resource, with optional resulting value and perceived
+attacker name.
 
 ```ts
 interface SelfHitEvent {
@@ -788,6 +826,9 @@ interface SelfResourceSpentEvent {
 ### `SelfStateDelta`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Changed self-state display value with its previous value, or null when the state was not
+previously present.
 
 ```ts
 interface SelfStateDelta {
@@ -887,6 +928,9 @@ interface SpawnedCreatureRef {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Perceived textual trace with inscription and observation times, speaker identity/name when
+available and optional addressee and response metadata.
+
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
@@ -957,6 +1001,9 @@ type SpellkaveActorClient = Partial<Pick<ActorClient, "withDriverToken" | "manip
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+Acting body selection and optional ActorClient methods or reducer callbacks. A configured
+client method takes precedence over its corresponding low-level callback.
+
 ```ts
 interface SpellkaveActorContext {
     actorId: string | (() => string);
@@ -1014,6 +1061,9 @@ type SpellkaveCompanionTool = PlayerBoundTool<SpellkaveToolDefinition["parameter
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+Body identifier, move reducer and optional shared in-flight state for the low-level movement
+path.
+
 ```ts
 interface SpellkaveMoveContext {
     actorId: string | (() => string);
@@ -1028,6 +1078,9 @@ interface SpellkaveMoveContext {
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+Mutable in-flight flag used to prevent overlapping moves through the low-level movement
+context.
+
 ```ts
 interface SpellkaveMoveState {
     inFlight: boolean;
@@ -1039,6 +1092,9 @@ interface SpellkaveMoveState {
 ### `SpellkaveToolContext`
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
+
+Host-supplied snapshot and optional action, movement, control and world-event ports used to
+bind player tools. A snapshot getter can follow the active connection.
 
 ```ts
 interface SpellkaveToolContext {
@@ -1168,6 +1224,9 @@ type ToolDefinition<TContext, P extends TSchema, R, TCapabilities extends object
 
 [Source](../../../packages/spellkave-session/src/player/tool-registry.ts)
 
+Unbound execution body parameterized by host context, schema and capabilities; its result
+carries details inside the player tool-result envelope.
+
 ```ts
 type ToolExecutionDefinition<TContext, P extends TSchema, R, TCapabilities extends object = NodeToolCapabilities> = RuntimeToolExecutionDefinition<TContext, P, ToolResult<R>, TCapabilities>;
 ```
@@ -1202,6 +1261,9 @@ interface ToolResult<R> {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed session turn change from an optional previous actor to the current actor, stamped
+with the observation tick.
+
 ```ts
 interface TurnTransitionEvent {
     kind: "turn_transition";
@@ -1232,6 +1294,9 @@ interface WorldDeltaSource {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Optional changed scene, affordance, inventory, trace and self-state domains attached to an
+attributable tool result.
+
 ```ts
 interface WorldDeltas {
     scene?: DomainDeltaNote;
@@ -1248,6 +1313,9 @@ interface WorldDeltas {
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Closed portable union of already-admitted world observations. Producers own perception and
+row admission; the vocabulary itself grants no access to world state.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -1298,6 +1366,8 @@ interface WorldEventBuilderOptions {
 ### `XpGainedEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Observed experience gain with an optional resulting pool value.
 
 ```ts
 interface XpGainedEvent {
@@ -1704,6 +1774,9 @@ function createPaceTimeTools(port?: PaceTimePort): import("@spellkave/tool-contr
 ### `createPlayerFacingToolMap`
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
+
+Binds named player tools with one shared delta tracker and session-termination state. Supply
+the same state when rebinding tools that should preserve those observation cursors.
 
 ```ts
 function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean, state?: PlayerToolState): {
@@ -2219,6 +2292,9 @@ function createSessionStatusTool(context: SpellkaveToolContext): PlayerBoundTool
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+Binds the complete execution registry to a host context, validates arguments by default and
+adds world-delta, scene-suppression and session-termination result handling.
+
 ```ts
 function createSpellkaveTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool[];
 ```
@@ -2303,6 +2379,8 @@ function createWorldEventBuilder(db: () => SnapshotDb, actorId: () => string | u
 
 [Source](../../../packages/spellkave-session/src/player/tools.ts)
 
+Returns the context snapshot, invoking its getter when one is supplied.
+
 ```ts
 function currentDb(context: SpellkaveToolContext): SnapshotDb;
 ```
@@ -2312,6 +2390,9 @@ function currentDb(context: SpellkaveToolContext): SnapshotDb;
 ### `decodeCursor`
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+
+Decodes the next offset and rejects malformed encoding, another domain, a stale revision or
+an invalid offset.
 
 ```ts
 function decodeCursor(cursor: string, domain: QueryDomain, revision: string): number;
@@ -2892,6 +2973,9 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
 
+Encodes a listing domain, revision and nonnegative safe-integer offset as base64url JSON.
+The cursor is an address, not an authorization token.
+
 ```ts
 function encodeCursor(domain: QueryDomain, revision: string, offset: number): string;
 ```
@@ -3144,6 +3228,9 @@ const paceTimeToolDefinitions: readonly [import("@spellkave/tool-contracts/runti
 ### `parseQueryHandle`
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+
+Resolves a positional handle to an index in the current listing, rejecting another domain or
+an out-of-range index.
 
 ```ts
 function parseQueryHandle(handle: string, domain: QueryDomain, size: number): number;
@@ -3623,6 +3710,9 @@ const presenceActRequiredTables: readonly ["config", "world_time", "actor", "act
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
 
+Builds a domain-prefixed positional handle from a nonnegative safe-integer index. Use
+against the same ordered listing.
+
 ```ts
 function queryHandle(domain: QueryDomain, index: number): string;
 ```
@@ -3632,6 +3722,9 @@ function queryHandle(domain: QueryDomain, index: number): string;
 ### `queryPage`
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+
+Slices an ordered listing using a domain/revision-bound cursor. Defaults to twenty items and
+a maximum of one hundred, with an optional caller-supplied revision.
 
 ```ts
 function queryPage<T>(options: {
@@ -4229,6 +4322,9 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
 
 [Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
 
+Prefixes a nonempty identity with its domain. The identity is preserved verbatim so sibling
+listing changes do not change this handle.
+
 ```ts
 function stableHandle(domain: QueryDomain, id: string): string;
 ```
@@ -4238,6 +4334,9 @@ function stableHandle(domain: QueryDomain, id: string): string;
 ### `truncateSceneNodePathPrefix`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Removes a destination node’s first path segment only when it matches the current node’s
+first segment; otherwise preserves the destination.
 
 ```ts
 function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): string;

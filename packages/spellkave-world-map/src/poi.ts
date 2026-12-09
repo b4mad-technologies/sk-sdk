@@ -24,12 +24,22 @@ export interface PoiMetadataPayload {
 	image?: string;
 }
 
+/**
+ * Base metadata namespace recognized for point-of-interest styling.
+ */
 export const POI_NAMESPACE = "maps.poi";
 
+/**
+ * Accepts the base maps.poi namespace and namespaces ending with the same dotted suffix.
+ */
 export function isPoiNamespace(namespace: string): boolean {
 	return namespace === POI_NAMESPACE || namespace.endsWith(`.${POI_NAMESPACE}`);
 }
 
+/**
+ * Parses a JSON object and keeps trimmed nonempty string POI fields. Invalid JSON, non-object
+ * input and objects with no recognized values return null.
+ */
 export function parsePoiMetadata(payloadJson: string): PoiMetadataPayload | null {
 	if (!payloadJson || typeof payloadJson !== "string") return null;
 	try {
