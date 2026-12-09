@@ -1471,7 +1471,7 @@ row with no `tag` field, an unrecognized prefix, an empty/omitted
 
 `refTagFamilies` is never seeded by this package (`./ref-tags.ts`'s
 header) — defaults to empty, so a caller that doesn't opt in (today,
-`@spellkave/tool-authoring`'s `spellkave_query` composite-key detail
+`@spellkave/author-tools`'s `spellkave_query` composite-key detail
 path, pending a manifest-level tag-vocabulary declaration surface
 proposed via OpenSpec) gets no ref-tag resolution, not a crash.
 

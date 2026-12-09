@@ -55,14 +55,15 @@ Where a former entry point covered several responsibilities, choose the current 
 
 | Former import | Current import |
 | --- | --- |
+| `@spellkave/tool-authoring` | `@spellkave/author-tools` |
 | `@spellkave/world-author` | `@spellkave/world-manifest` |
 | `@spellkave/sdk` | `@spellkave/world-client` |
 | `@spellkave/world-events` | `@spellkave/world-model` |
 | `@spellkave/behaviour` | `@spellkave/scenario-kit` |
 | `@spellkave/test-lab` | `@spellkave/live-test-kit` |
 | `@spellkave/session/player` | `@spellkave/play-tools` |
-| `@spellkave/companion-agent` | `@spellkave/session/player-tools`, `@spellkave/tool-contracts/schemas`, `@spellkave/tool-authoring`, `@spellkave/tool-authoring/node`, `@spellkave/world-model`, `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
-| `@spellkave/companion-agent/tools` | `@spellkave/play-tools`, `@spellkave/session/player-tools`, `@spellkave/tool-authoring` |
+| `@spellkave/companion-agent` | `@spellkave/session/player-tools`, `@spellkave/tool-contracts/schemas`, `@spellkave/author-tools`, `@spellkave/author-tools/node`, `@spellkave/world-model`, `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
+| `@spellkave/companion-agent/tools` | `@spellkave/play-tools`, `@spellkave/session/player-tools`, `@spellkave/author-tools` |
 | `@spellkave/companion-agent/tool-schemas` | `@spellkave/tool-contracts/schemas` |
 | `@spellkave/companion-agent/tool-registry` | `@spellkave/session/player-tools`, `@spellkave/play-tools`, `@spellkave/tool-contracts` |
 | `@spellkave/companion-agent/query-protocol` | `@spellkave/play-tools` |
@@ -75,8 +76,8 @@ Where a former entry point covered several responsibilities, choose the current 
 | `@spellkave/companion-agent/test-helpers/presence` | No direct public replacement |
 | `@spellkave/tool-runtime` | `@spellkave/tool-contracts/runtime` |
 | `@spellkave/tool-player` | `@spellkave/play-tools` |
-| `@spellkave/tool-node` | `@spellkave/tool-authoring/node` |
-| `@spellkave/tool-node/authoring` | `@spellkave/tool-authoring/node/authoring` |
+| `@spellkave/tool-node` | `@spellkave/author-tools/node` |
+| `@spellkave/tool-node/authoring` | `@spellkave/author-tools/node/authoring` |
 | `@spellkave/gateway-identity` | `@spellkave/player-mcp/identity` |
 | `@spellkave/tool-agent-adapter` | No direct public replacement |
 | `@spellkave/sdk/place-frame` | `@spellkave/world-model` |
@@ -88,6 +89,7 @@ These moves change repository paths; npm import paths change only where listed a
 
 | Former directory | Current directory |
 | --- | --- |
+| `packages/spellkave-tool-authoring` | `packages/spellkave-author-tools` |
 | `packages/spellkave-world-author` | `packages/spellkave-world-manifest` |
 | `packages/spellkave-sdk` | `packages/spellkave-world-client` |
 | `packages/spellkave-world-events` | `packages/spellkave-world-model` |
