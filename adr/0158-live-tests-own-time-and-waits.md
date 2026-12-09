@@ -138,7 +138,7 @@ mode of the `sk-test-triage` skill checks it.
   every dice test into the serial phase. A test-only forced-next-draw reducer
   is deferred until triage shows a claim that is neither luck-tolerant nor
   offline-provable.
-- **Gherkin-only steps through `@spellkave/behaviour`.** Not now: the
+- **Gherkin-only steps through `@spellkave/scenario-kit`.** Not now: the
   patterns are the layer such steps can call later.
 
 ## References

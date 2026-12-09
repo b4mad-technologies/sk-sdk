@@ -7,7 +7,7 @@
 // Scenarios share nothing, so feature files run in
 // parallel. The default `vitest run` does not pick it up; `test:behaviour`
 // runs it.
-import { behaviourConfig } from "@spellkave/behaviour/vitest";
+import { behaviourConfig } from "@spellkave/scenario-kit/vitest";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig(

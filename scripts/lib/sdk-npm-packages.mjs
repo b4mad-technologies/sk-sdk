@@ -1,6 +1,6 @@
 export const sdkNpmPackages = [
 	"agent-observability",
-	"behaviour",
+	"scenario-kit",
 	"cli-plugin",
 	"play-tools",
 	"sdk",

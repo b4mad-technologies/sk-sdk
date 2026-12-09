@@ -42,7 +42,7 @@ try {
 			.filter(([, value]) => typeof value !== "string" || value.startsWith("./src/"))
 			.map(([entry]) => name + entry.slice(1));
 		const consumer = join(fixture, shortName);
-		if (name === "@spellkave/behaviour") {
+		if (name === "@spellkave/scenario-kit") {
 			// Behaviour runs record Git provenance. Use the current revision without checking out sources.
 			execFileSync("git", ["clone", "--quiet", "--shared", "--no-checkout", repo, consumer]);
 		} else {
@@ -56,8 +56,8 @@ try {
 		if (name === "@spellkave/session") checkMapWorker(consumer);
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
-		const vitestEntries = name === "@spellkave/behaviour"
-			? ["@spellkave/behaviour/narrate", "@spellkave/behaviour/steps", "@spellkave/behaviour/vitest"]
+		const vitestEntries = name === "@spellkave/scenario-kit"
+			? ["@spellkave/scenario-kit/narrate", "@spellkave/scenario-kit/steps", "@spellkave/scenario-kit/vitest"]
 			: [];
 		checkRuntime(consumer, entries.filter((entry) => entry !== terminalEntry && !vitestEntries.includes(entry)), name);
 		if (vitestEntries.length > 0) {
@@ -128,13 +128,13 @@ function checkBehaviour(consumer) {
     Given the installed steps loaded
 `);
 	writeFileSync(join(consumer, "steps.mjs"), `
-import { Given } from "@spellkave/behaviour/narrate";
-import { contractSteps } from "@spellkave/behaviour/steps";
+import { Given } from "@spellkave/scenario-kit/narrate";
+import { contractSteps } from "@spellkave/scenario-kit/steps";
 import assert from "node:assert/strict";
 Given("the installed steps loaded", () => assert.equal(typeof contractSteps, "function"));
 `);
 	writeFileSync(join(consumer, "vitest.config.mjs"), `
-import { behaviourConfig } from "@spellkave/behaviour/vitest";
+import { behaviourConfig } from "@spellkave/scenario-kit/vitest";
 export default behaviourConfig({ steps: ["steps.mjs"] });
 `);
 	execFileSync(join(consumer, "node_modules", ".bin", "vitest"), ["run"], { cwd: consumer, stdio: "inherit" });

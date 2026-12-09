@@ -7,7 +7,7 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Repository README](../../README.md) shows how to build and test the SDK.
 - [Decision records](../../adr/README.md) explain past design choices.
 - [Repository provenance](../../PROVENANCE.md) records where the code came from.
-- [Behaviour test tooling](../../packages/spellkave-behaviour/README.md)
+- [Behaviour test tooling](../../packages/spellkave-scenario-kit/README.md)
 - [Door behaviour guide](../../packages/spellkave-cli/docs/doors-guide.md)
 - [Door behaviour report](../../packages/spellkave-cli/docs/doors-scenarios.md)
 - [Gateway behaviour guide](../../packages/spellkave-player-mcp/docs/guide.md)

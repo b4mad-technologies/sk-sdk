@@ -8,9 +8,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { argvOf, cliRunner, type Run } from "@spellkave/behaviour/cli";
-import { Given, type NarratedWorld, Then, When } from "@spellkave/behaviour/narrate";
-import { contractSteps } from "@spellkave/behaviour/steps";
+import { argvOf, cliRunner, type Run } from "@spellkave/scenario-kit/cli";
+import { Given, type NarratedWorld, Then, When } from "@spellkave/scenario-kit/narrate";
+import { contractSteps } from "@spellkave/scenario-kit/steps";
 import { gridDisk, latLngToCell } from "h3-js";
 import { After, type DataTable } from "quickpickle";
 import { expect } from "vitest";

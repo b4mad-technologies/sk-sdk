@@ -57,7 +57,7 @@
 		"js-tiktoken": "1.0.21",
 		"vitest": "^3.2.6",
 		"esbuild": "0.28.1",
-		"@spellkave/behaviour": "workspace:*",
+		"@spellkave/scenario-kit": "workspace:*",
 		"@vitest/runner": "3.2.7",
 		"allure-js-commons": "3.13.0",
 		"allure-vitest": "3.13.0",

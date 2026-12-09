@@ -1,5 +1,5 @@
 // What the PLAYER MCP gateway's behaviour suite tells the document generators
-// of @spellkave/behaviour. The gateway is an HTTP service, not a CLI: its
+// of @spellkave/scenario-kit. The gateway is an HTTP service, not a CLI: its
 // "commands" are its two programs and the routes a client calls. There is no
 // route registry in src/ to read them from (gateway.ts dispatches on paths
 // inline), so the list below is written here, and the scenarios that drive
@@ -8,7 +8,7 @@
 // "tools/list"`) becomes the request it sends; `verbOf` files a usage line and
 // a recorded run (`curl … $MCP/<path>`, as steps.ts attaches it) under one
 // route, so the command table counts the scenarios that called each route.
-import { defineDocs } from "@spellkave/behaviour/docs";
+import { defineDocs } from "@spellkave/scenario-kit/docs";
 
 /** The route a path belongs to: `/transcripts/<slug>` and `/w/<slug>/…` are one route each. */
 function routeOf(path: string): string {
@@ -96,5 +96,5 @@ export default defineDocs({
 		"behaviour/support/gateway.ts",
 		"behaviour/support/fake-issuer.ts",
 	],
-	watched: ["packages/spellkave-player-mcp", "packages/spellkave-behaviour"],
+	watched: ["packages/spellkave-player-mcp", "packages/spellkave-scenario-kit"],
 });

@@ -14,8 +14,8 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { cliRunner, type Run } from "@spellkave/behaviour/cli";
-import { Given, type NarratedWorld, Then, When } from "@spellkave/behaviour/narrate";
+import { cliRunner, type Run } from "@spellkave/scenario-kit/cli";
+import { Given, type NarratedWorld, Then, When } from "@spellkave/scenario-kit/narrate";
 import { DOCS_TOOL, PLAYER_TOOL_CONTRACTS, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import * as allure from "allure-js-commons";
 import { After, type DataTable } from "quickpickle";

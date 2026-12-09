@@ -28,7 +28,7 @@ against a Spellkave world.
 - [Test helpers API](../reference/live-test-kit.md)
 - [Test helpers package README](../../packages/spellkave-live-test-kit/README.md)
 - [Behaviour test API](../reference/behaviour.md)
-- [Behaviour test package README](../../packages/spellkave-behaviour/README.md)
+- [Behaviour test package README](../../packages/spellkave-scenario-kit/README.md)
 - [Agent observability API](../reference/agent-observability.md)
 - [Agent observability package README](../../packages/spellkave-agent-observability/README.md)
 - [Player and DM tools](../reference/player-tools.md)
