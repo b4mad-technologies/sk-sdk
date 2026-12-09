@@ -68,12 +68,12 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/world-author':
-        specifier: workspace:*
-        version: link:../spellkave-world-author
       '@spellkave/world-client':
         specifier: workspace:*
         version: link:../spellkave-world-client
+      '@spellkave/world-manifest':
+        specifier: workspace:*
+        version: link:../spellkave-world-manifest
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -244,9 +244,9 @@ importers:
       '@spellkave/validate-wasm':
         specifier: 3.0.0
         version: 3.0.0
-      '@spellkave/world-author':
+      '@spellkave/world-manifest':
         specifier: workspace:*
-        version: link:../spellkave-world-author
+        version: link:../spellkave-world-manifest
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -314,12 +314,12 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/world-author':
-        specifier: workspace:*
-        version: link:../spellkave-world-author
       '@spellkave/world-client':
         specifier: workspace:*
         version: link:../spellkave-world-client
+      '@spellkave/world-manifest':
+        specifier: workspace:*
+        version: link:../spellkave-world-manifest
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -354,9 +354,9 @@ importers:
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
-      '@spellkave/world-author':
+      '@spellkave/world-manifest':
         specifier: workspace:*
-        version: link:../spellkave-world-author
+        version: link:../spellkave-world-manifest
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -405,7 +405,35 @@ importers:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/spellkave-world-author:
+  packages/spellkave-world-client:
+    dependencies:
+      '@spellkave/bindings':
+        specifier: 3.0.0
+        version: 3.0.0(vue@3.5.46(typescript@5.9.3))
+      '@spellkave/world-model':
+        specifier: workspace:*
+        version: link:../spellkave-world-model
+      h3-js:
+        specifier: ^4.5.0
+        version: 4.5.0
+      smol-toml:
+        specifier: ^1.9.1
+        version: 1.9.1
+      spacetimedb:
+        specifier: 2.16.3
+        version: 2.16.3(vue@3.5.46(typescript@5.9.3))
+    devDependencies:
+      '@spellkave/validate-wasm':
+        specifier: 3.0.0
+        version: 3.0.0
+      '@types/node':
+        specifier: ^24.12.4
+        version: 24.19.2
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
+
+  packages/spellkave-world-manifest:
     dependencies:
       '@spellkave/authoring-wasm':
         specifier: 3.0.0
@@ -438,34 +466,6 @@ importers:
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-world-client:
-    dependencies:
-      '@spellkave/bindings':
-        specifier: 3.0.0
-        version: 3.0.0(vue@3.5.46(typescript@5.9.3))
-      '@spellkave/world-model':
-        specifier: workspace:*
-        version: link:../spellkave-world-model
-      h3-js:
-        specifier: ^4.5.0
-        version: 4.5.0
-      smol-toml:
-        specifier: ^1.9.1
-        version: 1.9.1
-      spacetimedb:
-        specifier: 2.16.3
-        version: 2.16.3(vue@3.5.46(typescript@5.9.3))
-    devDependencies:
-      '@spellkave/validate-wasm':
-        specifier: 3.0.0
-        version: 3.0.0
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      tsx:
-        specifier: ^4.19.2
-        version: 4.23.15
 
   packages/spellkave-world-map:
     dependencies:

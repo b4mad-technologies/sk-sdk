@@ -18,8 +18,8 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
 | [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
-| [`@spellkave/world-author`](../../packages/spellkave-world-author/package.json) | — |
 | [`@spellkave/world-client`](../../packages/spellkave-world-client/package.json) | `3.0.0` (`dependencies`) |
+| [`@spellkave/world-manifest`](../../packages/spellkave-world-manifest/package.json) | — |
 | [`@spellkave/world-map`](../../packages/spellkave-world-map/package.json) | — |
 | [`@spellkave/world-model`](../../packages/spellkave-world-model/package.json) | — |
 
