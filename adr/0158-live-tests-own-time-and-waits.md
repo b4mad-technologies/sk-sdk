@@ -44,7 +44,7 @@ A live test makes at most ten world-advancing steps: `manualTick`,
 `agentStep`, and each pattern action that calls none of these (the helpers a
 pattern action calls count one by one, so a loop inside it is bounded too). It reaches the state it asserts on by
 constructing it (scene fixture, manifest delta, setup reducer) instead of
-playing the world forward; the step budget below bounds how far it can. The `@spellkave/test-lab` helpers count the steps
+playing the world forward; the step budget below bounds how far it can. The `@spellkave/live-test-kit` helpers count the steps
 per test and throw before dispatch at step eleven. A playthrough (a fight to
 the end, a full quest) is marked `// live-lane: smoke` and runs in a
 `test:smoke` cadence with the counter off.
@@ -106,7 +106,7 @@ proves the same wiring as a forced roll without a DB-wide write, so dice
 tests can run in the parallel phase.
 
 The rules have these proof anchors: the runtime step counter in
-`@spellkave/test-lab` (D-1, for steps that go through its helpers), the
+`@spellkave/live-test-kit` (D-1, for steps that go through its helpers), the
 `live-test-pattern-api` gate (D-2, and the RNG-seed calls of D-3), and the
 extended `live-test-shared-db` gate (D-4). Both gates bind opted-in packages
 only. A retry-until-branch loop (D-3) has no mechanical anchor; the review

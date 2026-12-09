@@ -1,4 +1,4 @@
-import { liveLaneTest } from "@spellkave/test-lab/lanes";
+import { liveLaneTest } from "@spellkave/live-test-kit/lanes";
 import { defineConfig } from "vitest/config";
 
 // `pnpm test:live`: the live lane counts steps per test, refuses clock and

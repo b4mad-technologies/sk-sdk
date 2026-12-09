@@ -30,7 +30,7 @@ import {
 	manipulateAction as rawManipulateAction,
 	type TestWorld,
 	waitForEvent,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { buildApplysetParts } from "@spellkave/world-author/tooling";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createProductionCliRunner } from "./production-cli-runner.ts";

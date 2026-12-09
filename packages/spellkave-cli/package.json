@@ -52,7 +52,7 @@
 	},
 	"devDependencies": {
 		"@earendil-works/pi-agent-core": "1.5.2",
-		"@spellkave/test-lab": "workspace:*",
+		"@spellkave/live-test-kit": "workspace:*",
 		"@types/node": "^24.12.4",
 		"js-tiktoken": "1.0.21",
 		"vitest": "^3.2.6",

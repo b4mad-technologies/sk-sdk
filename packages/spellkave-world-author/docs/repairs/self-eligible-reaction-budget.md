@@ -22,7 +22,7 @@ has no ModifyResource budget resource
 reaction candidate even when no seated peer shares its place. The authored
 trigger, eligibility predicate and budget still decide whether its window
 opens. Do not add a peer merely to activate a self reaction: the production proof in
-`packages/spellkave-test-lab/src/live.solo-self-reaction.local-node.test.ts`
+`packages/spellkave-live-test-kit/src/live.solo-self-reaction.local-node.test.ts`
 covers the solo case, the non-self negative control and peer deduplication.
 It also pins the existing seatless-self bypass after a previously admitted
 stochastic act loses its seat; the interim seatless-policy replacement is

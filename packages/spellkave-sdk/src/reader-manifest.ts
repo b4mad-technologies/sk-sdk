@@ -214,7 +214,7 @@ export const REPLAY_PANEL_TABLES = [
 	"event_create_entity",
 	"mod_bundle",
 	// manifest_apply_digest / manifest_apply_outcome: drain-wait bookkeeping
-	// (`connectTestWorld`'s `MANIFEST_SETUP_READER_MANIFEST` in `test-lab/live.ts`
+	// (`connectTestWorld`'s `MANIFEST_SETUP_READER_MANIFEST` in `live-test-kit/live.ts`
 	// plus CLI/live-delta apply waiters, sk-0m4.45). Not a domain reader's
 	// dependency — kept here rather than READER_SCOPED_TABLES.
 	"manifest_apply_digest",

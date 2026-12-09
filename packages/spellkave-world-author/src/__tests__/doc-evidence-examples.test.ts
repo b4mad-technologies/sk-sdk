@@ -2,7 +2,7 @@
 // Doc-evidence declarations for the 8 packaged authoring examples that had
 // no behaviour anchor before this change (authoring-doc-evidence task 4,
 // sk-e0u.4; design D7). `definition-seed-statblock` is the pre-existing
-// live-preseeded precedent (`packages/spellkave-test-lab/src/__tests__/sdk/doc_example_behaviour.test.ts`);
+// live-preseeded precedent (`packages/spellkave-live-test-kit/src/__tests__/sdk/doc_example_behaviour.test.ts`);
 // this file records the per-example decision for the remaining 8 as a
 // docEvidence/docGap declaration so the generated `ledger/claims.md` carries
 // them, and formalizes `aoe-damage-spell`'s existing native citation
@@ -19,17 +19,17 @@
 //   SHAPE the example authors, cited against the Rust unit test that proves
 //   the underlying kernel mechanism actually applies it.
 //
-//   LIVE — SPELLKAVE_LOCAL_NODE=1-gated, using `@spellkave/test-lab`
+//   LIVE — SPELLKAVE_LOCAL_NODE=1-gated, using `@spellkave/live-test-kit`
 //   (the public cross-package live-test surface, ADR-0088 D-2; not
-//   test-lab's internal `src/__tests__/sdk/helpers/scenario.ts`, which is not
+//   live-test-kit's internal `src/__tests__/sdk/helpers/scenario.ts`, which is not
 //   exported). Reports "not run" in the normal offline lane (the whole
 //   `describe` is `.skip`'d, propagating to every declared test) and
 //   "proven"/"failed"/"reproduced" only when the lead runs
 //   `SPELLKAVE_LOCAL_NODE=1 pnpm --filter @spellkave/world-author run test:doc-evidence`
 //   against this worktree's `sk dev` node using its publisher credential. The SAME four claims also
 //   get a full anchor in
-//   `packages/spellkave-test-lab/src/__tests__/sdk/doc_example_behaviour.test.ts`
-//   (task 4.2, the `Scenario` pattern) — this file reuses `test-lab` instead
+//   `packages/spellkave-live-test-kit/src/__tests__/sdk/doc_example_behaviour.test.ts`
+//   (task 4.2, the `Scenario` pattern) — this file reuses `live-test-kit` instead
 //   of duplicating `Scenario` plumbing, so the ledger reports a REAL verdict
 //   here too, not an inert marker.
 //
@@ -55,7 +55,7 @@ import {
 	readFixtureSource,
 	type TestWorld,
 	waitFor,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { describe, expect } from "vitest";
 import { inspectManifest } from "../inspect";
 import { lintManifest } from "../lint";
@@ -498,7 +498,7 @@ describeLocal("doc-evidence: packaged example behaviour anchors (live)", () => {
 					>;
 					// Dual accessor name (camelCase generated binding, snake_case
 					// fallback) — matches every other raw table read in this file
-					// (test-lab's own `table()` helper does the same).
+					// (live-test-kit's own `table()` helper does the same).
 					const nodes = () => db.placeNode ?? db.place_node;
 					const edges = () => db.placeEdge ?? db.place_edge;
 					await waitFor(

@@ -60,4 +60,4 @@ valid credential and inspect the world again before continuing.
   including discovery, typed targets, handles and cursors.
 - [SDK guide](typescript-sdk.md) for typed readers and snapshot helpers.
 - [World compatibility](versions.md) for bindings and operator prerequisites.
-- [Test helpers](test-lab.md) for offline fixtures and optional consumer-owned live tests.
+- [Test helpers](live-test-kit.md) for offline fixtures and optional consumer-owned live tests.

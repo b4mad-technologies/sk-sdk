@@ -30,7 +30,7 @@ import {
 } from "@spellkave/sdk";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
 // Side-effect import: loads EVERY core reader module so each one registers its
-// ReaderManifest before any test-lab connect computes the default subscribe
+// ReaderManifest before any live-test-kit connect computes the default subscribe
 // set below. Tables that live only in reader registrations (e.g.
 // `entity_location` via co_location, `session_participant`/turn tables
 // via session) are otherwise silently absent — exactly the narrowing that made
@@ -45,7 +45,7 @@ const DEFAULT_DB = "spellkave-dev";
 // override this through ConnectTestWorldOptions.
 const DEFAULT_CONNECTED_ACTOR_ID = "test-lab";
 // Default bundle id for `sharedBundleWorldSpecs` callers that don't supply
-// their own. This is the generic test-lab harness, so it does not export a
+// their own. This is the generic live-test-kit harness, so it does not export a
 // bundle-namespaced constant (that lives in `@spellkave/srd`'s
 // `src/test/live-preseeded/srd-harness-extras.ts` as `SRD_TEST_LAB_BUNDLE_ID`, same
 // value, since #1968 slice 5 absorbed the old `@spellkave/srd-runner` shim) —
@@ -650,7 +650,7 @@ export async function castAction(
 	});
 }
 
-/** One step: one manual world tick (a test-lab turn is a tick). Final phase only in an opted-in lane. */
+/** One step: one manual world tick (a live-test-kit turn is a tick). Final phase only in an opted-in lane. */
 export async function advanceTurn(world: TestWorld): Promise<void> {
 	requireFinalPhase("advanceTurn");
 	await countedStep("advanceTurn", 1, () => manualTick(world));
@@ -706,7 +706,7 @@ export async function advanceSessionTurn(
 	);
 }
 
-/** Snapshot the current observations for an immediate test-lab decision.
+/** Snapshot the current observations for an immediate live-test-kit decision.
  * Carry these values through dispatch; a caller with an earlier decision must
  * keep its earlier tokens instead of calling this helper again. */
 export function captureTestDriverToken(world: TestWorld, body: string | bigint) {
@@ -2138,7 +2138,7 @@ export interface ApplyManifestOptions {
 }
 
 /// Re-export of the production predicate. Kept on this module so existing
-/// test-lab imports (`live.manifest-apply.test.ts`) stay stable.
+/// live-test-kit imports (`live.manifest-apply.test.ts`) stay stable.
 export { isManifestAlreadyApplied } from "@spellkave/sdk";
 
 /// Test-only process-wide lane. Not moved into `manifest-apply.ts` (ADR-0103
@@ -2365,7 +2365,7 @@ function subscribeTableSnapshot(
 	onApplied: () => void,
 	onError: (error: Error) => void,
 ): LiveSubscription {
-	// ci-allow(raw-sql): canonical test-lab derivation for reader top-ups and apply-bookkeeping snapshots
+	// ci-allow(raw-sql): canonical live-test-kit derivation for reader top-ups and apply-bookkeeping snapshots
 	return subscribeLiveQueries(
 		conn,
 		tables.map((table) => `SELECT * FROM ${table}`),

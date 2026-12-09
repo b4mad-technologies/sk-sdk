@@ -14,7 +14,7 @@ import {
 	scene,
 	syncConnection,
 	type TestWorld,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/tool-authoring";
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
 import { nodeToolCapability } from "@spellkave/tool-authoring/node";

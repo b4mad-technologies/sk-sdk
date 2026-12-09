@@ -28,7 +28,7 @@ import {
 	readFixtureSource,
 	type TestWorld,
 	waitForEvent,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { DOCS_TOOL, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPlayerMcpHttpService, type PlayerMcpHttpService } from "../http";

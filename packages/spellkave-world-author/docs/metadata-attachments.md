@@ -600,7 +600,7 @@ private NPC configuration. A reader that must see such a namespace is bound as
 a service (see [actor identity bindings](repairs/actor-identity-bindings.md));
 a misspelt tag is an ordinary unknown tag and protects nothing. Proof: the
 live test `k2_person_on_marked_body_reads_no_document`
-(`packages/spellkave-test-lab/src/scene-live/private-read-guard.local-node.test.ts`).
+(`packages/spellkave-live-test-kit/src/scene-live/private-read-guard.local-node.test.ts`).
 
 ## Delivery (`on_demand`)
 

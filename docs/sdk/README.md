@@ -12,7 +12,7 @@ against a Spellkave world.
 - [Read a world with the TypeScript SDK](typescript-sdk.md)
 - [Bind player tools to a host](bind-player-tools.md)
 - [Follow the player loop](../guides/player-and-npc/player-loop.md)
-- [Use the test helpers](test-lab.md)
+- [Use the test helpers](live-test-kit.md)
 - [Diagnose memory in an NPC host](npc-memory.md)
 
 ## Reference
@@ -25,8 +25,8 @@ against a Spellkave world.
 - [World events package README](../../packages/spellkave-world-events/README.md)
 - [Tool contracts API](../reference/tool-contracts.md)
 - [Tool contracts package README](../../packages/spellkave-tool-contracts/README.md)
-- [Test helpers API](../reference/test-lab.md)
-- [Test helpers package README](../../packages/spellkave-test-lab/README.md)
+- [Test helpers API](../reference/live-test-kit.md)
+- [Test helpers package README](../../packages/spellkave-live-test-kit/README.md)
 - [Behaviour test API](../reference/behaviour.md)
 - [Behaviour test package README](../../packages/spellkave-behaviour/README.md)
 - [Agent observability API](../reference/agent-observability.md)

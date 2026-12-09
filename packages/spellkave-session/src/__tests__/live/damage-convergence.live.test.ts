@@ -16,7 +16,7 @@
  *  - read visibility: the caster holds its own roll provenance, the observer holds none of it.
  */
 import { READER_SCOPED_TABLES } from "@spellkave/sdk";
-import { manipulateAction, probe, type Scene, scene, syncConnection } from "@spellkave/test-lab";
+import { manipulateAction, probe, type Scene, scene, syncConnection } from "@spellkave/live-test-kit";
 import { afterAll, describe, expect, it } from "vitest";
 import {
 	attachCapabilityNiche,

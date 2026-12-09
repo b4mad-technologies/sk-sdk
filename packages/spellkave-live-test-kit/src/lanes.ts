@@ -10,7 +10,7 @@
  * Usage in a package `vitest.config.ts`:
  *
  * ```ts
- * import { liveLaneTest } from "@spellkave/test-lab/lanes";
+ * import { liveLaneTest } from "@spellkave/live-test-kit/lanes";
  * export default defineConfig({ test: liveLaneTest({ root: import.meta.dirname, include: ["src/live/**\/*.test.ts"] }) });
  * ```
  *

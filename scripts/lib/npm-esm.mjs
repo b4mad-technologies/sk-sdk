@@ -3,8 +3,8 @@ import { isBuiltin } from "node:module";
 import { dirname, join } from "node:path";
 import ts from "typescript";
 
-const testToolPackages = new Set(["@spellkave/test-lab", "@spellkave/behaviour"]);
-const testDependencies = /^(?:node:test|@spellkave\/(?:test-lab|behaviour)|vitest|@vitest\/[^/]+|quickpickle|allure-vitest|allure-js-commons)(?:\/|$)/;
+const testToolPackages = new Set(["@spellkave/live-test-kit", "@spellkave/behaviour"]);
+const testDependencies = /^(?:node:test|@spellkave\/(?:live-test-kit|behaviour)|vitest|@vitest\/[^/]+|quickpickle|allure-vitest|allure-js-commons)(?:\/|$)/;
 
 function assertPublishableImport(packageName, specifier, origin) {
 	if (!testToolPackages.has(packageName) && testDependencies.test(specifier)) {

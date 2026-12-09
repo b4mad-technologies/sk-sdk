@@ -1,5 +1,5 @@
 {
-	"name": "@spellkave/test-lab",
+	"name": "@spellkave/live-test-kit",
 	"version": "0.0.0",
 	"private": true,
 	"description": "Live-node test library for Spellkave: test worlds, private scenes, step helpers and the sync barrier. The only import path for live TypeScript tests; not production code.",

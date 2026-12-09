@@ -13,7 +13,7 @@ import {
 	type SceneWorldRef,
 	serializeApplyPerDb,
 	type TestWorld,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 
 export const localNode = process.env.SPELLKAVE_LOCAL_NODE === "1";
 

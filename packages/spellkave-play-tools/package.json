@@ -33,7 +33,7 @@
 		"typebox": "*"
 	},
 	"devDependencies": {
-		"@spellkave/test-lab": "workspace:*",
+		"@spellkave/live-test-kit": "workspace:*",
 		"@types/node": "^24.12.4",
 		"esbuild": "0.28.1",
 		"vitest": "^3.2.6"

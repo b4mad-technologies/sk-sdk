@@ -53,7 +53,7 @@
 	},
 	"devDependencies": {
 		"@spellkave/sdk": "workspace:*",
-		"@spellkave/test-lab": "workspace:*",
+		"@spellkave/live-test-kit": "workspace:*",
 		"@types/node": "^24.12.4",
 		"tsx": "^4.19.2",
 		"vitest": "^3.2.6",

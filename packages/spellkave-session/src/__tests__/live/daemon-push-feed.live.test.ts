@@ -6,7 +6,7 @@
  * is a hero of this test's own scene, so no `SPELLKAVE_ACTOR` is needed and a second run on the
  * same database passes. The two `drain_pushes` calls are the probe's one action.
  */
-import { probe, type Scene, scene } from "@spellkave/test-lab";
+import { probe, type Scene, scene } from "@spellkave/live-test-kit";
 import { afterAll, describe, expect, it } from "vitest";
 import { startDaemon } from "../../node/daemon";
 import { closeExtrasOwner, liveWorldRef, localNode } from "./support";

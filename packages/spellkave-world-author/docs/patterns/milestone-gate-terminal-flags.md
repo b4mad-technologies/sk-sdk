@@ -41,7 +41,7 @@ node — not the Rung III fights before it — and executes the real actions:
 ## Proof
 
 - `packages/spellkave-adventure-runtime/tests/live/quest-giver.live.test.ts`
-  and `packages/spellkave-test-lab/src/scene-live/seal-gate.local-node.test.ts`
+  and `packages/spellkave-live-test-kit/src/scene-live/seal-gate.local-node.test.ts`
   (private scenes; accept Q9, open the tomb with the key, the stair opens).
 - `packages/spellkave-adventure-kavemouth/tests/offline/quest-progression.test.ts`.
 

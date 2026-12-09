@@ -1,6 +1,6 @@
 // keep-file(K1): inventory drift and local classification policy rules.
-// Policy for manifest text intentionally generated inside SDK and test-lab
-// TypeScript (`@spellkave/test-lab` was split out of the SDK; both roots are
+// Policy for manifest text intentionally generated inside SDK and live-test-kit
+// TypeScript (`@spellkave/live-test-kit` was split out of the SDK; both roots are
 // scanned). Static reusable harness worlds belong to @spellkave/mechanics; only
 // parameterized renderers whose output is the direct test subject stay inline.
 
@@ -16,7 +16,7 @@ const REPO_ROOT = resolve(PACKAGE_ROOT, "../..");
 const { checkEmbeddedManifestClassifications } = await import(
 	resolve(REPO_ROOT, "scripts/lib/embedded-manifest-classifications.ts")
 );
-const TEST_LAB_ROOT = resolve(REPO_ROOT, "packages/spellkave-test-lab");
+const TEST_LAB_ROOT = resolve(REPO_ROOT, "packages/spellkave-live-test-kit");
 const TOML_SCHEMA_VERSION = /schema_version\s*=\s*["']1\.0\.0["']/;
 const INLINE_RULES = [
 	{

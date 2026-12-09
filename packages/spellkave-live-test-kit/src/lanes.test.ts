@@ -10,7 +10,7 @@ import {
 } from "./lanes";
 
 const FILES: Record<string, string> = {
-	"src/live/probe.live.test.ts": "import { probe } from '@spellkave/test-lab';\n",
+	"src/live/probe.live.test.ts": "import { probe } from '@spellkave/live-test-kit';\n",
 	"src/live/final.live.test.ts": "// live-phase: final\n",
 	"src/live/fight.live.test.ts": "// live-lane: smoke\n// a full fight\n",
 	"src/live/mention.live.test.ts": "const doc = 'not a marker: // live-lane: smoke-ish';\n",

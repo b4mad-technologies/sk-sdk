@@ -152,7 +152,7 @@ test('filesystem scan catches relative cross-package imports and preserves src/r
   assert.deepEqual(checkGraph(scan, policy(['a -> b'], ['a -> b'])), []);
 });
 
-const workspace = new Set(['own', '@spellkave/sdk', '@spellkave/behaviour', '@spellkave/test-lab', 'dependency', 'test-only']);
+const workspace = new Set(['own', '@spellkave/sdk', '@spellkave/behaviour', '@spellkave/live-test-kit', 'dependency', 'test-only']);
 const isolated = (site, production = []) => isolatedTestImport(site, workspace, production);
 
 test('test isolation allows own package, sdk/testing, behaviour, vitest and Node', () => {
@@ -165,16 +165,16 @@ test('test isolation allows own package, sdk/testing, behaviour, vitest and Node
   }
 });
 
-test('test-lab needs an exact live lane path, including support files', () => {
+test('live-test-kit needs an exact live lane path, including support files', () => {
   for (const file of ['src/test/live/support.ts', 'src/a.live.test.ts', 'src/a.local-node.test.ts']) {
     assert.ok(liveFile(file));
-    assert.ok(isolated({ to: '@spellkave/test-lab', file }));
+    assert.ok(isolated({ to: '@spellkave/live-test-kit', file }));
   }
   for (const file of ['src/live-support.ts', 'src/live.test.ts', 'src/a.test.ts', 'vitest.live.config.ts']) {
     assert.equal(liveFile(file), false);
-    assert.equal(isolated({ to: '@spellkave/test-lab', file }), false);
-    assert.equal(isolated({ from: 'own', to: '@spellkave/test-lab', file },
-      ['own -> @spellkave/test-lab']), false, 'production edges cannot bypass the live-lane rule');
+    assert.equal(isolated({ to: '@spellkave/live-test-kit', file }), false);
+    assert.equal(isolated({ from: 'own', to: '@spellkave/live-test-kit', file },
+      ['own -> @spellkave/live-test-kit']), false, 'production edges cannot bypass the live-lane rule');
   }
 });
 
