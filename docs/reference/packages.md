@@ -65,7 +65,7 @@ flowchart BT
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/README.md) | [yes](agent-observability.md) | — | — | `player-mcp`, `sdk`, `session`, `tool-authoring` | — | — | 0 |
 | [`@spellkave/behaviour`](../../packages/spellkave-behaviour/README.md) | [yes](behaviour.md) | — | — | — | — | `behaviour-docs` | 0 |
-| [`@spellkave/cli`](../../packages/spellkave-cli/README.md) | no | indirect | `cli-plugin`, `sdk`, `session`, `tool-authoring`, `tool-contracts`, `world-author`, `world-map` | — | `behaviour`, `test-lab` | `sk` | 3 |
+| [`@spellkave/cli`](../../packages/spellkave-cli/README.md) | [yes](cli.md) | indirect | `cli-plugin`, `sdk`, `session`, `tool-authoring`, `tool-contracts`, `world-author`, `world-map` | — | `behaviour`, `test-lab` | `sk` | 3 |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/README.md) | [yes](cli-plugin.md) | — | — | `cli` | — | — | 0 |
 | [`@spellkave/player-mcp`](../../packages/spellkave-mcp/README.md) | no | indirect | `agent-observability`, `sdk`, `session`, `tool-authoring`, `tool-contracts`, `world-map` | — | `behaviour`, `test-lab`, `world-author` | `spellkave-player-mcp`, `spellkave-player-mcp-health`, `spellkave-player-mcp-local` | 7 |
 | [`@spellkave/sdk`](../../packages/spellkave-sdk/README.md) | [yes](sdk.md) | direct `3.0.0` | `agent-observability`, `world-events` | `cli`, `player-mcp`, `session`, `test-lab`, `world-map` | — | — | 1 |

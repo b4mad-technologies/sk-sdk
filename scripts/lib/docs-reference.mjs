@@ -23,7 +23,7 @@ function workspaceManifests(root) {
 }
 
 // Public reference pages carry the API documentation without internal work IDs.
-function publicComment(text) {
+export function publicComment(text) {
   const bead = /sk-[a-z0-9]+(?:\.\d+)+/.source;
   return text.replace(new RegExp(` ?\\((?:bead )?${bead}\\)`, "g"), "")
     .replace(new RegExp(`\\b(?:bead )?${bead}: `, "g"), "")
@@ -226,7 +226,7 @@ export function exportCoverage(root) {
     }));
 }
 
-export function referencePages(root) {
+export function referencePages(root, programs = []) {
   const { manifests, program, entries: allEntries } = workspaceAnalysis(root);
   const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
   const declarations = exportDeclarations(program);
@@ -259,6 +259,7 @@ export function referencePages(root) {
   pages.set("docs/reference/index.md", [
     "# SDK reference", "",
     generated("scripts/lib/sdk-npm-packages.mjs, the package export maps, and the reference page list in scripts/lib/docs-reference.mjs"), "",
+    ...(programs.length ? ["## Programs", "", ...programs.map(([name, file]) => `- [\`${name}\`](${file})`), ""] : []),
     "## Packages on npm", "", ...packages, "",
     "## Contracts and compatibility", "",
     "- [Schemas](contracts.md)",
@@ -369,7 +370,7 @@ export function packagesPage(root, pages) {
   const table = manifests.map((manifest) => {
     const { name, directory } = manifest;
     const readme = pages.has(`${directory}/README.md`) ? `[\`${name}\`](../../${directory}/README.md)` : `\`${name}\``;
-    const reference = published.has(name) ? `[yes](${short(name)}.md)` : "no";
+    const reference = pages.has(`docs/reference/${short(name)}.md`) ? `[yes](${short(name)}.md)` : "no";
     const reach = direct.has(name) ? `direct \`${manifest.dependencies[bindings]}\`` : via(name) ? "indirect" : "—";
     const commands = Object.keys(typeof manifest.bin === "string" ? { [short(name)]: 1 } : manifest.bin ?? {});
     const guides = [...pages].filter((file) => file.startsWith(directory + "/") && file !== `${directory}/README.md`).length;
