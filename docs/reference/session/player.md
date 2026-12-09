@@ -189,6 +189,8 @@ const ARRIVAL_NO_DESCRIPTION_GAP = "This place has no description of its own, an
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed availability of an advancement action with its authored display name.
+
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -303,6 +305,9 @@ const DM_EXTENSION_TOOL_NAMES: readonly string[];
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed application or removal of a condition on a named target, retaining the source
+entity when known.
+
 ```ts
 interface DealtConditionEvent {
     kind: "dealt_condition";
@@ -319,6 +324,8 @@ interface DealtConditionEvent {
 ### `DealtHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Observed damage attributed to an attacker against a named target.
 
 ```ts
 interface DealtHitEvent {
@@ -358,6 +365,9 @@ type DeltaDomain = "scene" | "affordance" | "inventory" | "trace";
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Advancing cursor over host-projected world state, returning attributable changes or null
+while still advancing the sampled baseline.
+
 ```ts
 interface DeltaTracker {
     diffAndAdvance(options?: DiffAndAdvanceOptions): WorldDeltas | null;
@@ -369,6 +379,9 @@ interface DeltaTracker {
 ### `DiffAndAdvanceOptions`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Controls whether a sampled change is attributable to the carrying receipt and whether a
+successful move suppresses old-scene removal noise.
 
 ```ts
 interface DiffAndAdvanceOptions {
@@ -397,6 +410,8 @@ type DmExtensionToolDefinition = (typeof dmExtensionToolDefinitions)[number];
 ### `DomainDeltaNote`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Bounded added/removed display names with the number of additional changes left out.
 
 ```ts
 interface DomainDeltaNote {
@@ -665,6 +680,9 @@ class QueryProtocolError extends Error {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed opening or closing of a reaction/intervention window, identifying the pending
+resolution and originating action/actor.
+
 ```ts
 interface ReactionWindowEvent {
     kind: "reaction_window";
@@ -726,6 +744,8 @@ interface SeatOrientation {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed application or removal of a condition on this body, with an optional source entity.
+
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -741,6 +761,9 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Observed damage to this body’s resource, with optional resulting value and perceived
+attacker name.
 
 ```ts
 interface SelfHitEvent {
@@ -788,6 +811,9 @@ interface SelfResourceSpentEvent {
 ### `SelfStateDelta`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Changed self-state display value with its previous value, or null when the state was not
+previously present.
 
 ```ts
 interface SelfStateDelta {
@@ -886,6 +912,9 @@ interface SpawnedCreatureRef {
 ### `SpeechHeardEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Perceived textual trace with inscription and observation times, speaker identity/name when
+available and optional addressee and response metadata.
 
 ```ts
 interface SpeechHeardEvent {
@@ -1202,6 +1231,9 @@ interface ToolResult<R> {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
+Observed session turn change from an optional previous actor to the current actor, stamped
+with the observation tick.
+
 ```ts
 interface TurnTransitionEvent {
     kind: "turn_transition";
@@ -1232,6 +1264,9 @@ interface WorldDeltaSource {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
 
+Optional changed scene, affordance, inventory, trace and self-state domains attached to an
+attributable tool result.
+
 ```ts
 interface WorldDeltas {
     scene?: DomainDeltaNote;
@@ -1248,6 +1283,9 @@ interface WorldDeltas {
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Closed portable union of already-admitted world observations. Producers own perception and
+row admission; the vocabulary itself grants no access to world state.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -1298,6 +1336,8 @@ interface WorldEventBuilderOptions {
 ### `XpGainedEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
+
+Observed experience gain with an optional resulting pool value.
 
 ```ts
 interface XpGainedEvent {
@@ -4238,6 +4278,9 @@ function stableHandle(domain: QueryDomain, id: string): string;
 ### `truncateSceneNodePathPrefix`
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/world-deltas.ts)
+
+Removes a destination node’s first path segment only when it matches the current node’s
+first segment; otherwise preserves the destination.
 
 ```ts
 function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): string;
