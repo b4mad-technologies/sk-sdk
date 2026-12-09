@@ -263,21 +263,18 @@ projection retains its original recovery metadata. Regression coverage is in
 in `behaviour/exploration/visibility.feature` (also run by the existing kernel
 scoped-read CI row).
 
-For adventures and rules in separate packages, configure the local manifest and
-each dependency once. From the checkout root, for Kavemouth:
+For adventures and rules in separate packages, use the public content
+repository's README to choose current manifest entry points. Configure the
+local manifest and each dependency once:
 
 ```bash
-sk config set --project author.target packages/spellkave-adventure-kavemouth/fixtures/adventure.manifest.toml
+sk config set --project author.target <adventure-manifest.toml>
+sk config set --project author.dependencies.<bundle-id> <dependency-manifest.toml>
 sk explore search --kind place_graphs --limit 20
 sk map-inspect --images off
 ```
 
-This checkout tracks `.spellkave/defaults.toml`, which maps the `srd` and `dm`
-bundles, so the adventure's dependencies resolve with no extra flags. Defaults are
-the lowest layer (flag, then project, then global config, then defaults) and may
-only set `author.dependencies`, with repository-relative paths; set a project
-mapping with `sk config set --project author.dependencies.<bundle-id> <manifest>`
-to override one. Project paths resolve from the project root, including from subdirectories.
+Project paths resolve from the project root, including from subdirectories.
 Dependency mappings apply to local registry reads (`explore`, `query`, `map_graph`)
 and follow transitive `depends_on` links. Unmapped IDs retain the conventional
 `<fixtures-root>/<bundle-id>/manifest.toml` lookup. An explicit `--fixtures-root`
@@ -380,14 +377,19 @@ sk lint <manifest.toml> [--bundle [--dep <dep>]...] --strict
 
 `sk lint`'s findings are the author-time mirror of dangling references and
 duplication patterns the validator doesn't flag (twin actions, dangling
-capability bindings, tag repetition, dead-predicate branches). By default
+capability bindings, tag repetition, dead-predicate branches, and movement
+outcome/edge-attachment requirements). Movement checks inspect templates referenced
+by `place_edge_affordance` rows or movement defaults in the supplied closure; they
+warn on `actor.status(...)` reads because movement currently reads capabilities
+rather than actor conditions. An edge-attachment warning checks presence for the
+niche, not coverage of every traversable edge. By default
 findings alone exit `0`; pass `--strict` in any flow that gates on `$?` so
 findings on the root and its includes exit `3`. Dependency findings remain in
 the report with their `bundleId`, but do not fail the root check. A finding
 without bundle provenance still fails strict mode. The complete,
 current rule-id list — regenerated from the lint engine's own rule table,
 never hand-copied — is:
-<!-- GENERATED:lint-rule-ids:start -->`twin-action`, `dangling-required-capability`, `orphan-spell-capability`, `spell-delimiter-drift`, `tag-repetition`, `dead-target-capability`, `dangling-ref-tag`, `ambiguous-ref-tag`, `duplicate-exit-label`<!-- GENERATED:lint-rule-ids:end -->.
+<!-- GENERATED:lint-rule-ids:start -->`twin-action`, `dangling-required-capability`, `orphan-spell-capability`, `spell-delimiter-drift`, `tag-repetition`, `dead-target-capability`, `dangling-ref-tag`, `ambiguous-ref-tag`, `duplicate-exit-label`, `movement-outcome-descriptor`, `movement-edge-attachment`, `movement-actor-status`<!-- GENERATED:lint-rule-ids:end -->.
 
 6. **Audit before shipping.** `validate` + `lint` are the floor — by
    construction they miss the silent-at-seed and semantic failure classes

@@ -16,8 +16,8 @@ whole-manifest apply.
 ## Example: a ruleset and an adventure
 
 The public [sk-content](https://github.com/b4mad-technologies/sk-content)
-repository holds an SRD ruleset, a shared DM bundle and the Kavemouth
-adventure. Its README lists each bundle's entry point and dependencies. With a
+repository lists the available rulesets and adventures in its README, with
+current entry points and dependencies. Choose roots from that list. With a
 world module running locally and that repository checked out beside you:
 
 ```sh
@@ -27,14 +27,14 @@ export SPELLKAVE_DB=my-world
 # Check what would be sent. Connects to nothing.
 sk seed --dry-run \
   sk-content/packages/spellkave-srd-cc/fixtures \
-  sk-content/packages/spellkave-srd-cc/fixtures/dm \
-  sk-content/packages/spellkave-adventure-kavemouth/fixtures/adventure.manifest.toml
+  <shared-content-root> \
+  <adventure-root>
 
 # Send it.
 sk seed \
   sk-content/packages/spellkave-srd-cc/fixtures \
-  sk-content/packages/spellkave-srd-cc/fixtures/dm \
-  sk-content/packages/spellkave-adventure-kavemouth/fixtures/adventure.manifest.toml
+  <shared-content-root> \
+  <adventure-root>
 ```
 
 Roots are applied **in the order given**. Name dependencies first: the
@@ -112,27 +112,11 @@ bundle offline, run `sk validate <root> --bundle --dep <dependency>...`.
   compares the root with the world, applies the difference and remembers what
   the applyset owns, so a later apply can prune removed rows.
 
-## Known gap: world API epoch
+## World API epoch
 
-This SDK is built against `@spellkave/bindings` 2.1.0, which describes world
-API **epoch 2**. `sk seed` is built and tested against that epoch. It has
-**not** been run against a world module of a newer epoch.
-
-What is known about a newer module (epoch 3):
-
-- The pieces `sk seed` uses still exist there under the same names: the
-  whole-manifest apply reducer, which takes the manifest text as its one
-  argument, and the two result tables it waits on.
-- Before the SDK opens the websocket it compares the served module with its
-  own epoch 2 contract. A missing table or reducer that the SDK relies on, or
-  a changed row or argument shape, stops the connection with a binding drift
-  or binding shape error. Nothing is sent in that case.
-- The shape check is strict by default. `SPELLKAVE_SHAPE_CHECK=warn` turns a
-  shape mismatch into a diagnostic and connects anyway. Use it for a seed
-  only when the reported mismatches do not touch the apply reducer or the
-  manifest apply tables.
-
-The gap closes when bindings for the newer epoch are published and this SDK
-moves to them. The apply call sits behind one seam for that reason:
-`SeedTarget.applyWorldManifest` in `src/seed.ts`, implemented by
-`createWorldSeedPort`. The session port owns the apply call.
+This SDK uses `@spellkave/bindings` **3.0.0**, describing world API **epoch 3**.
+Before opening the websocket, the SDK checks the served module against its
+binding contract. A missing required table or reducer, or a changed row or
+argument shape, stops the connection with a binding drift or shape error before
+anything is sent. Matching the epoch alone does not prove a content bundle's
+runtime behaviour.
