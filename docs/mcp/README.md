@@ -5,6 +5,7 @@ Protocol gateway.
 
 ## Reference
 
+- [Player MCP program reference](../reference/player-mcp.md)
 - [Player MCP package README](../../packages/spellkave-mcp/README.md)
 - [Player and DM tools](../reference/player-tools.md)
 
