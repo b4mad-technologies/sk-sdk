@@ -24,9 +24,15 @@
 			"description": "Optional words to say. On acceptance they are delivered to the world as dispatch_text, echoed in the receipt, and may open the bounded reply window.",
 			"x-source": "server:r_manipulate.args.dispatch_text"
 		},
+		"occurrence_id": {
+			"type": "string",
+			"description": "Open prompt occurrence_id from spellkave_manipulation_context.prompts (or orient). The action_id must be listed in its response_action_ids. The tool resolves the source_ref and builds semantic context; the world validates the answer at dispatch.",
+			"pattern": "^[0-9]+$",
+			"x-source": "server:r_manipulate.args.semantic_context.occurrence_id"
+		},
 		"args_json": {
 			"type": "string",
-			"description": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. A prompt-bound answer (a action_id listed in a prompts[] row's responseActionIds in spellkave_manipulation_context, e.g. dm/dialog/choice/2) must carry that prompts[] row here as {\"semantic_context\": <row>}; without it the world rejects the answer with prompt_context_required.",
+			"description": "Optional JSON argument blob, passed 1:1 to the world. Defaults to '{}'. For an authored session opener, participant_entity_ids is a nonempty list of up to 64 distinct runtime body ids; the session definition and grid remain authored, and older modules refuse this argument before dispatch. For an action that creates an entity, definition_ref names an allowed definition; the world checks the choice against the action's authored limits. For a prompt-bound answer, supply occurrence_id from the prompt row; the tool builds semantic context. Do not send semantic_context or semanticContext in args_json.",
 			"x-source": "derived"
 		}
 	},

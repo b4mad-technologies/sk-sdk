@@ -53,8 +53,8 @@ describe("describeRefusal", () => {
 		const hint = describeRefusalToolHint("prompt_context_required");
 		expect(hint).toContain("spellkave_manipulation_context");
 		expect(hint).toContain("prompts[]");
-		expect(hint).toContain("spellkave_manipulate, send its occurrence_id");
-		expect(hint).toContain('spellkave_communicate, send the row in args_json as {"semantic_context": <row>}');
+		expect(hint).toContain("Send its occurrence_id");
+		expect(hint).toContain("spellkave_manipulate or spellkave_communicate");
 		expect(describeRefusalToolHint("action_budget_exhausted")).toBeUndefined();
 		expect(describeRefusalToolHint("brand_new_engine_code")).toBeUndefined();
 	});

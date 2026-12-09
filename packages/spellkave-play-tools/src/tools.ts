@@ -2576,7 +2576,7 @@ function resolveReplyWindowMs(
  * left of the reply window, never longer. The answered occurrence is
  * excluded: its row reads `consumed` only after the next snapshot, and a
  * stale copy must not be returned as "next". Plain speech (no
- * `semantic_context` in args_json) is untouched: no wait, no field.
+ * `occurrence_id`) is untouched: no wait, no field.
  */
 async function awaitNextPrompt(
 	context: SpellkaveToolContext,
@@ -2702,19 +2702,29 @@ function utteranceRequiredHint(actionId: string, keys: readonly string[]): strin
 	);
 }
 
-/** The occurrence a prompt-bound answer names, or `undefined` for plain speech. */
-function answeredPromptOccurrence(argsJson: string | undefined): string | undefined {
-	if (argsJson === undefined || argsJson.trim().length === 0) return undefined;
-	try {
-		const parsed: unknown = JSON.parse(argsJson);
-		if (typeof parsed !== "object" || parsed === null) return undefined;
-		const semantic = (parsed as Record<string, unknown>).semantic_context;
-		if (typeof semantic !== "object" || semantic === null) return undefined;
-		const occurrence = (semantic as Record<string, unknown>).occurrence_id;
-		return occurrence === undefined || occurrence === null ? "" : String(occurrence);
-	} catch {
-		return undefined;
+/** Resolve prompt addressing from disclosed facts for both speech and manipulation.
+ * The server still validates the occurrence against fresh state at dispatch. */
+function promptAnswerArgs(
+	context: ReturnType<typeof readManipulationContext>,
+	params: { args_json?: string; occurrence_id?: string; action_id: string },
+): { status: "ok"; args_json: string; ignored_keys: string[] } | { status: "malformed"; reason: string } {
+	const audit = auditArgsJson(params.args_json);
+	if (audit.status === "malformed") return audit;
+	const args = JSON.parse(params.args_json?.trim() || "{}") as Record<string, unknown>;
+	if ("semantic_context" in args || "semanticContext" in args) {
+		return { status: "malformed", reason: "Use occurrence_id instead of args_json semantic_context or semanticContext." };
 	}
+	if (params.occurrence_id !== undefined) {
+		const prompt = context.status === "ready"
+			? context.prompts?.find((row) => row.occurrence_id === params.occurrence_id &&
+				!row.consumed && row.response_action_ids.includes(params.action_id))
+			: undefined;
+		if (prompt === undefined) {
+			return { status: "malformed", reason: "occurrence_id must name an open disclosed prompt for this action_id." };
+		}
+		args.semantic_context = { source_ref: prompt.source_ref, occurrence_id: prompt.occurrence_id };
+	}
+	return { ...audit, args_json: JSON.stringify(args) };
 }
 
 async function awaitConversationReply(
@@ -3115,7 +3125,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 		const utterance = params.dispatch_text?.trim() || undefined;
 		// sk-jay0.1.46: a malformed blob used to fall through as `{}` and come
 		// back from the server as an unclassified rejection with no detail.
-		const argsAudit = auditArgsJson(params.args_json);
+		const argsAudit = promptAnswerArgs(readManipulationContext(currentDb(context), actorId), params);
 		if (argsAudit.status === "malformed") {
 			return toolResult({
 				receipt: {
@@ -3157,7 +3167,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 		const communicateResult = await manipulate(
 			params.target_ref,
 			params.action_id,
-			withDispatchText(params.args_json, utterance),
+			withDispatchText(argsAudit.args_json, utterance),
 			() => false,
 			() => null,
 		);
@@ -3166,7 +3176,7 @@ const communicateToolDef = defineTool<SpellkaveToolContext, typeof COMMUNICATE_P
 			? shapeConsequences({}, worldEventCoordinator(context, actorId))
 			: {};
 		const targetEntityId = resolveEntityId(currentDb(context), asEntityRef(params.target_ref));
-		const answeredOccurrence = answeredPromptOccurrence(params.args_json);
+		const answeredOccurrence = params.occurrence_id;
 		const replyClock = context.worldEvents?.replyClock ?? realReplyWindowClock;
 		const replyStartedAt = replyClock.now();
 		const reply =
@@ -3404,39 +3414,17 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		// dispatchable as an explicit trial-and-error attempt: direct tools
 		// intentionally preserve reducer-authoritative experimentation.
 		const manipulationContext = readManipulationContext(currentDb(context), actorId);
-		// Prompt addressing is a tool input; semantic context is built from
-		// disclosed facts, never accepted as a second caller-controlled form.
-		let promptArgs = params.args_json;
-		try {
-			const parsed: unknown = JSON.parse(promptArgs?.trim() || "{}");
-			if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-				throw new Error("args_json must be a JSON object");
-			}
-			if ("semantic_context" in parsed || "semanticContext" in parsed) {
-				throw new Error("Use occurrence_id instead of args_json semantic_context or semanticContext.");
-			}
-			if (params.occurrence_id !== undefined) {
-				const prompt = manipulationContext.status === "ready"
-					? manipulationContext.prompts?.find((row) =>
-						row.occurrence_id === params.occurrence_id && !row.consumed &&
-						row.response_action_ids.includes(params.action_id))
-					: undefined;
-				if (prompt === undefined) throw new Error("occurrence_id must name an open disclosed prompt for this action_id.");
-				promptArgs = JSON.stringify({ ...parsed, semantic_context: {
-					source_ref: prompt.source_ref, occurrence_id: prompt.occurrence_id,
-				} });
-			}
-		} catch (error) {
+		const promptArgs = promptAnswerArgs(manipulationContext, params);
+		if (promptArgs.status === "malformed") {
 			return toolResult({ receipt: {
 				status: "rejected" as const, outcome: "rejected" as const,
-				host_code: "malformed_args",
-				reason: error instanceof Error ? error.message : "Malformed prompt arguments.",
+				host_code: "malformed_args", reason: promptArgs.reason,
 			} });
 		}
 		const factored = composeFactoredManipulationAttempt(manipulationContext, {
 			action_id: params.action_id,
 			target_ref: params.target_ref,
-			args_json: promptArgs,
+			args_json: promptArgs.args_json,
 			...(params.participant_context === undefined
 				? {}
 				: { participant_context: params.participant_context }),
@@ -3463,7 +3451,7 @@ const manipulateToolDef = defineTool<SpellkaveToolContext, typeof MANIPULATE_PAR
 		const targetId = factored.status === "not_assessed" ? factored.target_ref : params.target_ref;
 		const actionId = factored.status === "not_assessed" ? factored.action_id : params.action_id;
 		const argsJson =
-			factored.status === "not_assessed" ? factored.args_json : (promptArgs ?? "{}");
+			factored.status === "not_assessed" ? factored.args_json : promptArgs.args_json;
 		const actionLabel =
 			factored.status === "not_assessed" && manipulationContext.status === "ready"
 				? manipulationContext.actions.find((action) => action.action_id === actionId)?.display_name

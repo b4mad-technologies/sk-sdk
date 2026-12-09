@@ -444,6 +444,7 @@
 | `target_ref` | `server:r_manipulate.target_ref` |
 | `action_id` | `server:r_manipulate.action_id` |
 | `dispatch_text` | `server:r_manipulate.args.dispatch_text` |
+| `occurrence_id` | `server:r_manipulate.args.semantic_context.occurrence_id` |
 | `args_json` | `derived` |
 
 ### spellkave_sense

@@ -1773,6 +1773,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
         target_ref: import("typebox").TString;
         action_id: import("typebox").TString;
         dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+        occurrence_id: import("typebox").TOptional<import("typebox").TString>;
         args_json: import("typebox").TOptional<import("typebox").TString>;
     }>, unknown>;
     readonly sense: PlayerBoundTool<import("typebox").TObject<{
@@ -2289,6 +2290,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     query_kind: import("typebox").TString;
@@ -3005,6 +3007,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     query_kind: import("typebox").TString;
@@ -3662,6 +3665,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     sense_context: {

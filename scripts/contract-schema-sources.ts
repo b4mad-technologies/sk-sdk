@@ -92,6 +92,7 @@ export const toolParameterSources: Record<string, FieldSources> = {
 	},
 	spellkave_communicate: {
 		...manipulate,
+		occurrence_id: "r_manipulate.args.semantic_context.occurrence_id",
 		dispatch_text: "r_manipulate.args.dispatch_text",
 	},
 	spellkave_release_claim: { target_ref: "r_release_claim.target_id" },

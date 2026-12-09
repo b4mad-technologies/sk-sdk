@@ -68,7 +68,7 @@ export function describeRefusal(reason: string): string {
 // `player_message`, a tool caller reads `tool_hint`.
 const REFUSAL_TOOL_HINT: Record<string, string> = {
 	prompt_context_required:
-		'Read the matching open prompts[] row from spellkave_manipulation_context. For spellkave_manipulate, send its occurrence_id with a listed response_action_ids entry as action_id. For spellkave_communicate, send the row in args_json as {"semantic_context": <row>}.',
+		'Read the matching open prompts[] row from spellkave_manipulation_context. Send its occurrence_id with a listed response_action_ids entry as action_id to spellkave_manipulate or spellkave_communicate.',
 };
 
 /** Tool-surface repair hint for a refusal code, or undefined when the remedy is a world fact. */
