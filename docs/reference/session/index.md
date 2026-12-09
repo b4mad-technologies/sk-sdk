@@ -86,7 +86,7 @@ caller-visible roles, grants, identity bindings and the current tick.
 
 ```ts
 const AUTHORITY_TOOL_READER_MANIFEST: {
-    requiredTables: ("actor" | "capability" | "capability_definition" | "role_binding" | "extent_kind_definition" | "role_aggregation" | "role_definition" | "world_time" | "actor_identity" | "grant_inventory")[];
+    requiredTables: ("capability_definition" | "actor" | "capability" | "role_binding" | "extent_kind_definition" | "role_aggregation" | "role_definition" | "world_time" | "actor_identity" | "grant_inventory")[];
 };
 ```
 
