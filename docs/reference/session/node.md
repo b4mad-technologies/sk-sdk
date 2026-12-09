@@ -1467,7 +1467,7 @@ Connect the ONE identity every live-delta caller submits deltas as —
 `liveNodeToken()`, the persisted local dev credential `just seed`'s own
 genesis apply used (`src/__tests__/helpers/multiplayer-twin.ts`).
 `connectedActorId` is provenance-buffer bookkeeping only
-(`packages/spellkave-sdk/src/connection.ts`) — it need not resolve to a
+(`packages/spellkave-world-client/src/connection.ts`) — it need not resolve to a
 live actor at connect time, since a caller submits manifest deltas, it
 does not act as anyone. Additively subscribes `manifest_apply_digest`
 (#1968) so `waitForManifestSeal` can read the local cache instead of
@@ -1618,7 +1618,7 @@ function isErrResponse(value: unknown): value is ErrResponse;
 
 ### `isManifestAlreadyApplied`
 
-[Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+[Source](../../../packages/spellkave-world-client/src/manifest-apply.ts)
 
 ```ts
 function isManifestAlreadyApplied(error: unknown): boolean;

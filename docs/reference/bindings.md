@@ -15,11 +15,11 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/play-tools`](../../packages/spellkave-play-tools/package.json) | — |
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/package.json) | — |
 | [`@spellkave/scenario-kit`](../../packages/spellkave-scenario-kit/package.json) | — |
-| [`@spellkave/sdk`](../../packages/spellkave-sdk/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
 | [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
 | [`@spellkave/world-author`](../../packages/spellkave-world-author/package.json) | — |
+| [`@spellkave/world-client`](../../packages/spellkave-world-client/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/world-map`](../../packages/spellkave-world-map/package.json) | — |
 | [`@spellkave/world-model`](../../packages/spellkave-world-model/package.json) | — |
 
@@ -47,7 +47,23 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 | `generation` | 1 |
 | `worldInstanceId` | 1 |
 
-### `@spellkave/sdk`
+### `@spellkave/session`
+
+| Bindings name | Files |
+| --- | ---: |
+| `bindingId` | 1 |
+| `bundleId` | 1 |
+| `description` | 1 |
+| `expiresAtTick` | 1 |
+| `extentKindRef` | 1 |
+| `extentRef` | 1 |
+| `handoverNote` | 1 |
+| `incarnation` | 1 |
+| `revision` | 1 |
+| `roleId` | 1 |
+| `subject` | 1 |
+
+### `@spellkave/world-client`
 
 | Bindings name | Files |
 | --- | ---: |
@@ -67,19 +83,3 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 | `side` | 2 |
 | `sourceId` | 1 |
 | `value` | 1 |
-
-### `@spellkave/session`
-
-| Bindings name | Files |
-| --- | ---: |
-| `bindingId` | 1 |
-| `bundleId` | 1 |
-| `description` | 1 |
-| `expiresAtTick` | 1 |
-| `extentKindRef` | 1 |
-| `extentRef` | 1 |
-| `handoverNote` | 1 |
-| `incarnation` | 1 |
-| `revision` | 1 |
-| `roleId` | 1 |
-| `subject` | 1 |

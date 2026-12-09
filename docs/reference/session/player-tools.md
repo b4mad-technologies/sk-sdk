@@ -856,7 +856,7 @@ projections, not a gameplay or authoring vocabulary: event producers remain
 responsible for perception and row admission, while this package owns one
 exhaustive portable result/renderer shape.
 
-Zero runtime dependencies so both `@spellkave/sdk` and
+Zero runtime dependencies so both `@spellkave/world-client` and
 `@spellkave/tool-contracts/runtime` can import it without inverting their graph.
 
 ```ts
@@ -1004,7 +1004,7 @@ interface SpellkaveActorContext {
      * snapshot-sourced ActorClient reports `unobserved_no_provenance` even on
      * success. (manipulate is also state-observed, but delegating
      * still sharpens rejected/unobserved classification.) ActorClient construction
-     * + provenance observation stay in `@spellkave/sdk` + the host; companion stays
+     * + provenance observation stay in `@spellkave/world-client` + the host; companion stays
      * host-neutral and just calls the client the host already wired (tracker #504,
      * L1 wiring task).
      */
@@ -1322,7 +1322,7 @@ interface WorldEventBuilder extends WorldEventDeltaSource {
 
 ### `WorldEventBuilderOptions`
 
-[Source](../../../packages/spellkave-sdk/src/world-events/builder.ts)
+[Source](../../../packages/spellkave-world-client/src/world-events/builder.ts)
 
 ```ts
 interface WorldEventBuilderOptions {
@@ -1746,7 +1746,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         session?: import("@spellkave/play-tools").SessionTurnState | undefined;
         receipt: {
             reason?: string | undefined;
-            advance: import("@spellkave/sdk").AdvanceTurnResult;
+            advance: import("@spellkave/world-client").AdvanceTurnResult;
             host_code?: string | undefined;
             status: "rejected" | "dispatched";
             outcome: "rejected" | "unobserved" | "accepted" | "travelling";
@@ -1769,10 +1769,10 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             status: "ready";
             schema_version: number;
             revision: number;
-            actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-            targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-            participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-            prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+            actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+            targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+            participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+            prompts?: import("@spellkave/world-client").ManipulationPrompt[];
         } | {
             status: "ready";
             detail: "summary";
@@ -1783,13 +1783,13 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             more_action_ids: string[];
             unknown_action_ids?: string[];
             more: string;
-            targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+            targets: Extract<import("@spellkave/world-client").ManipulationContext, {
                 status: "ready";
             }>["targets"];
-            participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+            participants: Extract<import("@spellkave/world-client").ManipulationContext, {
                 status: "ready";
             }>["participants"];
-            prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+            prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
                 status: "ready";
             }>["prompts"]>;
         } | {
@@ -1810,10 +1810,10 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             status: "ready";
             schema_version: number;
             revision: number;
-            actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-            targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-            participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-            prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+            actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+            targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+            participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+            prompts?: import("@spellkave/world-client").ManipulationPrompt[];
         } | {
             control_token: {
                 world_instance_id: string;
@@ -1830,13 +1830,13 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             more_action_ids: string[];
             unknown_action_ids?: string[];
             more: string;
-            targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+            targets: Extract<import("@spellkave/world-client").ManipulationContext, {
                 status: "ready";
             }>["targets"];
-            participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+            participants: Extract<import("@spellkave/world-client").ManipulationContext, {
                 status: "ready";
             }>["participants"];
-            prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+            prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
                 status: "ready";
             }>["prompts"]>;
         };
@@ -1846,7 +1846,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             status: "unavailable";
         } | {
             status: "ready";
-            queries: import("@spellkave/sdk").SenseQueryDescriptor[];
+            queries: import("@spellkave/world-client").SenseQueryDescriptor[];
         };
     }>>;
     readonly manipulate: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
@@ -1888,7 +1888,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         observation_gap?: string;
         receipt: {
             verb_class: string;
-            sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+            sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
                 failure_kind?: string;
@@ -1900,7 +1900,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             host_code: string;
         } | {
             verb_class: string;
-            sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+            sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
                 failure_detail?: string;
                 player_message?: string;
                 failure_kind?: string;
@@ -1985,7 +1985,7 @@ function createSpellkaveTools(context: SpellkaveToolContext): import("@spellkave
 
 ### `createWorldEventBuilder`
 
-[Source](../../../packages/spellkave-sdk/src/world-events/builder.ts)
+[Source](../../../packages/spellkave-world-client/src/world-events/builder.ts)
 
 Call-time diff builder over a companion tool context's live subscription
 cache — the D-2 event-builder sibling of `createDeltaTracker`
@@ -2224,11 +2224,11 @@ Carries zero AUTHOR tools: those live in the entirely separate
 
 ```ts
 const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
-    status: import("@spellkave/sdk").WorldStatus | null;
+    status: import("@spellkave/world-client").WorldStatus | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     limit: import("typebox").TOptional<import("typebox").TNumber>;
 }>, {
-    events: import("@spellkave/sdk").WorldEventRow[];
+    events: import("@spellkave/world-client").WorldEventRow[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
     state_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -2288,7 +2288,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_ref: import("typebox").TString;
 }>, {
-    suggestion: import("@spellkave/sdk").SuggestedNextAction | null;
+    suggestion: import("@spellkave/world-client").SuggestedNextAction | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     detail: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"full">]>>;
     action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -2306,10 +2306,10 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         status: "ready";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-        targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-        participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-        prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+        actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+        targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+        participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+        prompts?: import("@spellkave/world-client").ManipulationPrompt[];
     } | {
         status: "ready";
         detail: "summary";
@@ -2320,13 +2320,13 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         more_action_ids: string[];
         unknown_action_ids?: string[];
         more: string;
-        targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+        targets: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["targets"];
-        participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+        participants: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["participants"];
-        prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+        prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["prompts"]>;
     } | {
@@ -2347,10 +2347,10 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         status: "ready";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-        targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-        participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-        prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+        actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+        targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+        participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+        prompts?: import("@spellkave/world-client").ManipulationPrompt[];
     } | {
         control_token: {
             world_instance_id: string;
@@ -2367,13 +2367,13 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         more_action_ids: string[];
         unknown_action_ids?: string[];
         more: string;
-        targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+        targets: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["targets"];
-        participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+        participants: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["participants"];
-        prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+        prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["prompts"]>;
     };
@@ -2382,28 +2382,28 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         status: "unavailable";
     } | {
         status: "ready";
-        queries: import("@spellkave/sdk").SenseQueryDescriptor[];
+        queries: import("@spellkave/world-client").SenseQueryDescriptor[];
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    entity: import("@spellkave/sdk").BundleEntityRow | null;
+    entity: import("@spellkave/world-client").BundleEntityRow | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    container: import("@spellkave/sdk").EntityContainmentRow | null;
+    container: import("@spellkave/world-client").EntityContainmentRow | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    knowledge: import("@spellkave/sdk").ObserverKnowledgeEntry[];
+    knowledge: import("@spellkave/world-client").ObserverKnowledgeEntry[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    place_knowledge: import("@spellkave/sdk").ObserverPlaceKnowledgeEntry[];
+    place_knowledge: import("@spellkave/world-client").ObserverPlaceKnowledgeEntry[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    trace_knowledge: import("@spellkave/sdk").ObserverTraceKnowledgeEntry[];
+    trace_knowledge: import("@spellkave/world-client").ObserverTraceKnowledgeEntry[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     kind: import("typebox").TOptional<import("typebox").TString>;
     kind_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -2414,7 +2414,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    body: import("@spellkave/sdk").EntityBodyRow | null;
+    body: import("@spellkave/world-client").EntityBodyRow | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     principals: ActorPrincipalRow[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -2442,7 +2442,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -2454,7 +2454,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -2469,7 +2469,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     session_def_id: import("typebox").TString;
     participants_csv: import("typebox").TOptional<import("typebox").TString>;
 }>, {
-    session: import("@spellkave/sdk").SessionOpenResult;
+    session: import("@spellkave/world-client").SessionOpenResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     control_tokens: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         world_instance_id: import("typebox").TString;
@@ -2480,12 +2480,12 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     session_id: import("typebox").TString;
     outcome: import("typebox").TString;
 }>, {
-    session: import("@spellkave/sdk").SessionCloseResult;
+    session: import("@spellkave/world-client").SessionCloseResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     session_id: import("typebox").TString;
     move_template_id: import("typebox").TString;
 }>, {
-    session: import("@spellkave/sdk").SessionMoveResult;
+    session: import("@spellkave/world-client").SessionMoveResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     observation: string | null;
     observation_gap?: string;
@@ -2512,9 +2512,9 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     target_ref: import("typebox").TString;
 }>, {
-    release_claim: import("@spellkave/sdk").ActorReleaseClaimResult;
+    release_claim: import("@spellkave/world-client").ActorReleaseClaimResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
-    wake_up: import("@spellkave/sdk").ActorWakeUpResult;
+    wake_up: import("@spellkave/world-client").ActorWakeUpResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     graph: import("typebox").TOptional<import("typebox").TString>;
     slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
@@ -2685,7 +2685,7 @@ function invoke(tool: {
 
 ### `isCausedByActor`
 
-[Source](../../../packages/spellkave-sdk/src/world-events/builder.ts)
+[Source](../../../packages/spellkave-world-client/src/world-events/builder.ts)
 
 the CONSEQUENCE predicate — a `WorldEvent` this actor's OWN act
 deterministically caused, in the SAME reducer transaction as that act, as
@@ -2939,11 +2939,11 @@ order hosts present to the model.
 
 ```ts
 const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
-    status: import("@spellkave/sdk").WorldStatus | null;
+    status: import("@spellkave/world-client").WorldStatus | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     limit: import("typebox").TOptional<import("typebox").TNumber>;
 }>, {
-    events: import("@spellkave/sdk").WorldEventRow[];
+    events: import("@spellkave/world-client").WorldEventRow[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
     state_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -3003,7 +3003,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_ref: import("typebox").TString;
 }>, {
-    suggestion: import("@spellkave/sdk").SuggestedNextAction | null;
+    suggestion: import("@spellkave/world-client").SuggestedNextAction | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     detail: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"full">]>>;
     action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3021,10 +3021,10 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         status: "ready";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-        targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-        participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-        prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+        actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+        targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+        participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+        prompts?: import("@spellkave/world-client").ManipulationPrompt[];
     } | {
         status: "ready";
         detail: "summary";
@@ -3035,13 +3035,13 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         more_action_ids: string[];
         unknown_action_ids?: string[];
         more: string;
-        targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+        targets: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["targets"];
-        participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+        participants: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["participants"];
-        prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+        prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["prompts"]>;
     } | {
@@ -3062,10 +3062,10 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         status: "ready";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-        targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-        participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-        prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+        actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+        targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+        participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+        prompts?: import("@spellkave/world-client").ManipulationPrompt[];
     } | {
         control_token: {
             world_instance_id: string;
@@ -3082,13 +3082,13 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         more_action_ids: string[];
         unknown_action_ids?: string[];
         more: string;
-        targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+        targets: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["targets"];
-        participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+        participants: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["participants"];
-        prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+        prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["prompts"]>;
     };
@@ -3097,28 +3097,28 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         status: "unavailable";
     } | {
         status: "ready";
-        queries: import("@spellkave/sdk").SenseQueryDescriptor[];
+        queries: import("@spellkave/world-client").SenseQueryDescriptor[];
     };
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    entity: import("@spellkave/sdk").BundleEntityRow | null;
+    entity: import("@spellkave/world-client").BundleEntityRow | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    container: import("@spellkave/sdk").EntityContainmentRow | null;
+    container: import("@spellkave/world-client").EntityContainmentRow | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    knowledge: import("@spellkave/sdk").ObserverKnowledgeEntry[];
+    knowledge: import("@spellkave/world-client").ObserverKnowledgeEntry[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    place_knowledge: import("@spellkave/sdk").ObserverPlaceKnowledgeEntry[];
+    place_knowledge: import("@spellkave/world-client").ObserverPlaceKnowledgeEntry[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    trace_knowledge: import("@spellkave/sdk").ObserverTraceKnowledgeEntry[];
+    trace_knowledge: import("@spellkave/world-client").ObserverTraceKnowledgeEntry[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     kind: import("typebox").TOptional<import("typebox").TString>;
     kind_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -3129,7 +3129,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    body: import("@spellkave/sdk").EntityBodyRow | null;
+    body: import("@spellkave/world-client").EntityBodyRow | null;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     principals: ActorPrincipalRow[];
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -3157,7 +3157,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3169,7 +3169,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3184,7 +3184,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     session_def_id: import("typebox").TString;
     participants_csv: import("typebox").TOptional<import("typebox").TString>;
 }>, {
-    session: import("@spellkave/sdk").SessionOpenResult;
+    session: import("@spellkave/world-client").SessionOpenResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     control_tokens: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         world_instance_id: import("typebox").TString;
@@ -3195,12 +3195,12 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     session_id: import("typebox").TString;
     outcome: import("typebox").TString;
 }>, {
-    session: import("@spellkave/sdk").SessionCloseResult;
+    session: import("@spellkave/world-client").SessionCloseResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     session_id: import("typebox").TString;
     move_template_id: import("typebox").TString;
 }>, {
-    session: import("@spellkave/sdk").SessionMoveResult;
+    session: import("@spellkave/world-client").SessionMoveResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     observation: string | null;
     observation_gap?: string;
@@ -3227,9 +3227,9 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     target_ref: import("typebox").TString;
 }>, {
-    release_claim: import("@spellkave/sdk").ActorReleaseClaimResult;
+    release_claim: import("@spellkave/world-client").ActorReleaseClaimResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
-    wake_up: import("@spellkave/sdk").ActorWakeUpResult;
+    wake_up: import("@spellkave/world-client").ActorWakeUpResult;
 }, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     graph: import("typebox").TOptional<import("typebox").TString>;
     slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
@@ -3608,11 +3608,11 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     cursor: import("typebox").TOptional<import("typebox").TString>;
     limit: import("typebox").TOptional<import("typebox").TNumber>;
 }>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
-    status: import("@spellkave/sdk").WorldStatus | null;
+    status: import("@spellkave/world-client").WorldStatus | null;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     limit: import("typebox").TOptional<import("typebox").TNumber>;
 }>, {
-    events: import("@spellkave/sdk").WorldEventRow[];
+    events: import("@spellkave/world-client").WorldEventRow[];
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
     state_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -3681,7 +3681,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
 }>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_ref: import("typebox").TString;
 }>, {
-    suggestion: import("@spellkave/sdk").SuggestedNextAction | null;
+    suggestion: import("@spellkave/world-client").SuggestedNextAction | null;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     detail: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"full">]>>;
     action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3699,10 +3699,10 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         status: "ready";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-        targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-        participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-        prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+        actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+        targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+        participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+        prompts?: import("@spellkave/world-client").ManipulationPrompt[];
     } | {
         status: "ready";
         detail: "summary";
@@ -3713,13 +3713,13 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         more_action_ids: string[];
         unknown_action_ids?: string[];
         more: string;
-        targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+        targets: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["targets"];
-        participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+        participants: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["participants"];
-        prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+        prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["prompts"]>;
     } | {
@@ -3740,10 +3740,10 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         status: "ready";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/sdk").ManipulationActionDescriptor[];
-        targets: import("@spellkave/sdk").ManipulationObservedTarget[];
-        participants: import("@spellkave/sdk").ManipulationParticipantContext[];
-        prompts?: import("@spellkave/sdk").ManipulationPrompt[];
+        actions: import("@spellkave/world-client").ManipulationActionDescriptor[];
+        targets: import("@spellkave/world-client").ManipulationObservedTarget[];
+        participants: import("@spellkave/world-client").ManipulationParticipantContext[];
+        prompts?: import("@spellkave/world-client").ManipulationPrompt[];
     } | {
         control_token: {
             world_instance_id: string;
@@ -3760,36 +3760,36 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         more_action_ids: string[];
         unknown_action_ids?: string[];
         more: string;
-        targets: Extract<import("@spellkave/sdk").ManipulationContext, {
+        targets: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["targets"];
-        participants: Extract<import("@spellkave/sdk").ManipulationContext, {
+        participants: Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["participants"];
-        prompts: NonNullable<Extract<import("@spellkave/sdk").ManipulationContext, {
+        prompts: NonNullable<Extract<import("@spellkave/world-client").ManipulationContext, {
             status: "ready";
         }>["prompts"]>;
     };
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    entity: import("@spellkave/sdk").BundleEntityRow | null;
+    entity: import("@spellkave/world-client").BundleEntityRow | null;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    container: import("@spellkave/sdk").EntityContainmentRow | null;
+    container: import("@spellkave/world-client").EntityContainmentRow | null;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    knowledge: import("@spellkave/sdk").ObserverKnowledgeEntry[];
+    knowledge: import("@spellkave/world-client").ObserverKnowledgeEntry[];
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    place_knowledge: import("@spellkave/sdk").ObserverPlaceKnowledgeEntry[];
+    place_knowledge: import("@spellkave/world-client").ObserverPlaceKnowledgeEntry[];
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     observer_id: import("typebox").TString;
 }>, {
-    trace_knowledge: import("@spellkave/sdk").ObserverTraceKnowledgeEntry[];
+    trace_knowledge: import("@spellkave/world-client").ObserverTraceKnowledgeEntry[];
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     kind: import("typebox").TOptional<import("typebox").TString>;
     kind_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -3800,7 +3800,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
 }>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     entity_id: import("typebox").TString;
 }>, {
-    body: import("@spellkave/sdk").EntityBodyRow | null;
+    body: import("@spellkave/world-client").EntityBodyRow | null;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     principals: ActorPrincipalRow[];
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -3813,7 +3813,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         status: "unavailable";
     } | {
         status: "ready";
-        queries: import("@spellkave/sdk").SenseQueryDescriptor[];
+        queries: import("@spellkave/world-client").SenseQueryDescriptor[];
     };
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     query_kind: import("typebox").TString;
@@ -3835,7 +3835,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     observation_gap?: string;
     receipt: {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3847,7 +3847,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         host_code: string;
     } | {
         verb_class: string;
-        sense: Omit<import("@spellkave/sdk").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
+        sense: Omit<import("@spellkave/world-client").ActorSenseResult, "provenance" | "snapshot" | "lagWarning" | "observedAtTick"> & {
             failure_detail?: string;
             player_message?: string;
             failure_kind?: string;
@@ -3862,7 +3862,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     session_def_id: import("typebox").TString;
     participants_csv: import("typebox").TOptional<import("typebox").TString>;
 }>, {
-    session: import("@spellkave/sdk").SessionOpenResult;
+    session: import("@spellkave/world-client").SessionOpenResult;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     control_tokens: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         world_instance_id: import("typebox").TString;
@@ -3873,12 +3873,12 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     session_id: import("typebox").TString;
     outcome: import("typebox").TString;
 }>, {
-    session: import("@spellkave/sdk").SessionCloseResult;
+    session: import("@spellkave/world-client").SessionCloseResult;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     session_id: import("typebox").TString;
     move_template_id: import("typebox").TString;
 }>, {
-    session: import("@spellkave/sdk").SessionMoveResult;
+    session: import("@spellkave/world-client").SessionMoveResult;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     observation: string | null;
     observation_gap?: string;
@@ -3905,9 +3905,9 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
 }>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     target_ref: import("typebox").TString;
 }>, {
-    release_claim: import("@spellkave/sdk").ActorReleaseClaimResult;
+    release_claim: import("@spellkave/world-client").ActorReleaseClaimResult;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
-    wake_up: import("@spellkave/sdk").ActorWakeUpResult;
+    wake_up: import("@spellkave/world-client").ActorWakeUpResult;
 }, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     identity: import("typebox").TString;
 }>, {

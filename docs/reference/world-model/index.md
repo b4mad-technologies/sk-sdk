@@ -264,7 +264,7 @@ interface FrameNode {
 [Source](../../../packages/spellkave-world-model/src/place_frame.ts)
 
 Displacement (east, north) between two positions on different geographic
-datums. Pass `geographicDisplacement` from `@spellkave/sdk/place-frame-geo`
+datums. Pass `geographicDisplacement` from `@spellkave/world-client/place-frame-geo`
 or a host resolver; without it such pairs get no label. This package stays
 free of H3. The location snapshot reader uses the H3 resolver by default.
 
@@ -433,7 +433,7 @@ projections, not a gameplay or authoring vocabulary: event producers remain
 responsible for perception and row admission, while this package owns one
 exhaustive portable result/renderer shape.
 
-Zero runtime dependencies so both `@spellkave/sdk` and
+Zero runtime dependencies so both `@spellkave/world-client` and
 `@spellkave/tool-contracts/runtime` can import it without inverting their graph.
 
 ```ts

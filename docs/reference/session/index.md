@@ -1152,16 +1152,16 @@ function createActorlessSeatPorts(registry: WorldBindingRegistry): {
         generation: number;
         revision: number;
         expiresAt: number;
-        seats: import("@spellkave/sdk").SeatRow[];
+        seats: import("@spellkave/world-client").SeatRow[];
         claims: {
             seatActorId: string;
-            bodyId: string | import("@spellkave/sdk").EntityId;
+            bodyId: string | import("@spellkave/world-client").EntityId;
             role: string;
             boundAtTick: number;
         }[];
         heldSeats: {
             seatActorId: string;
-            bodyId: string | import("@spellkave/sdk").EntityId;
+            bodyId: string | import("@spellkave/world-client").EntityId;
             boundAtTick: number;
         }[];
         currentTick: number | undefined;
@@ -1175,7 +1175,7 @@ function createActorlessSeatPorts(registry: WorldBindingRegistry): {
     }>;
     findSeat(target: WorldTarget, credential: WorldCredential, actorId?: string, options?: SeatReadOptions): Promise<{
         currentTick?: number | undefined;
-        actorId: string | import("@spellkave/sdk").EntityId;
+        actorId: string | import("@spellkave/world-client").EntityId;
         boundAtTick: number;
         role: string;
         selfCapabilities?: {
@@ -1290,7 +1290,7 @@ Whole-manifest apply over an actorless owner's guarded cache and update stream.
 
 ```ts
 function createWorldSeedPort(world: WorldBinding): Promise<{
-    applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/sdk").ManifestApplyResult>;
+    applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/world-client").ManifestApplyResult>;
     close: () => void;
 }>;
 ```
