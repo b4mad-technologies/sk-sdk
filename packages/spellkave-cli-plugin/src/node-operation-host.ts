@@ -92,12 +92,17 @@ export function createNodeOperationHost(
 				let stderr = "";
 				child.stdout.setEncoding("utf8").on("data", (chunk) => { stdout += chunk; });
 				child.stderr.setEncoding("utf8").on("data", (chunk) => { stderr += chunk; });
-				child.on("error", (cause) => reject(new OperationError(
-					options.signal.aborted ? "aborted" : "process",
-					`Cannot run ${command}.`, { cause },
-				)));
+				// An abort emits error before close. Keep the invocation alive until
+				// the child has actually closed so operation cleanup can release locks.
+				let failure: OperationError | undefined;
+				child.on("error", (cause) => {
+					failure = new OperationError(options.signal.aborted ? "aborted" : "process",
+						`Cannot run ${command}.`, { cause });
+				});
 				child.on("close", (status, signal) => {
-					if (signal) {
+					if (failure) {
+						reject(failure);
+					} else if (signal || options.signal.aborted) {
 						reject(new OperationError(
 							options.signal.aborted ? "aborted" : "process",
 							`Process terminated: ${signal}.`,

@@ -84,16 +84,17 @@ Success is exit 0 even with advisory findings. Set the adapter's failOnFindings
 option to opt into exit 3. Default rendering produces an operation_result record
 containing the operation name and outcome; a render option customizes presentation
 through OutputSink. OperationProgress is a separate transient event; it is never
-a result finding.
+a result finding. The CLI forwards each progress message immediately through
+OutputSink.err in human, jsonl and toon formats; stdout contains only final records.
+An injected context progress callback also receives each event.
 
 OperationContext supplies host, signal and configuration. Process execution is
 asynchronous and cancellable. Direct callers supply their own AbortSignal;
-the CLI adapter's default signal does not yet receive Ctrl-C. World none grants
+the CLI adapter owns an AbortController wired to SIGINT. World none grants
 no connection access. Per-call and session operations receive already-open
 host-owned grants; metadata includes only url, db and profile, without credentials.
 Operations never connect themselves. The current CLI adapter
-accepts only none; connected CLI open/close lifecycles and process cancellation
-wiring belong to step d.
+accepts only none; profile provisioning reuses the same invocation lifetime helper.
 
 operationFromTool in `@spellkave/tool-contracts/runtime` wraps existing roster
 bodies. Supply world need, ports, call ID and an explicit RosterOperationOutcome
@@ -189,3 +190,26 @@ as opaque keys and advances virtual time on sleep. Inject `effects` handlers for
 run, spawnDetached, kill and http; unprovided handlers throw configuration errors.
 The fake does not model directories, permissions, process execution or network
 transport. Verify those through adapter tests using temporary files and processes.
+
+## Invocation lifetime
+
+`withOperationInvocation({ open, close, signal?, interrupts? }, run)` owns one
+resource. `open(signal)` acquires it, `run(resource, signal)` uses it, and
+`close(resource)` releases it exactly once, including after cancellation or a
+failed run. Both acquisition and asynchronous close are awaited. Failed acquisition
+must release its own partial resources. Pre-aborted calls skip acquisition; a
+resource returned after cancellation is closed without running the body.
+
+The default interrupt source subscribes to process SIGINT. An injected
+`OperationInterruptSource.subscribe(callback)` returns an unsubscribe function;
+tests and embedded callers can supply their own event source. The listener is
+removed in finally after settlement and cleanup, including on failure.
+
+The first interrupt requests cooperative cancellation. Repeated interrupts during
+this lifetime repeat that request; there is no forced exit or timeout. An operation
+that ignores cancellation can keep the invocation pending. The CLI reports a settled
+cancellation as an infrastructure error with exit 1, preserving its 0/1/2/3 contract.
+A successful value returned after cancellation is discarded. Pending `host.run`
+receives the invocation signal and waits for child close before rejecting, so a
+finally block can safely release an exclusive lock. Detached children retain their
+explicit detached lifetime; cancellation does not automatically signal them.
