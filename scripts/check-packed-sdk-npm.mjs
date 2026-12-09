@@ -53,6 +53,7 @@ try {
 		await npmInstall(consumer, `${name}@${manifest.version}`);
 
 		if (name === "@spellkave/world-author") checkAuthoringDocs(consumer, tarballs, artifacts);
+		if (name === "@spellkave/session") checkMapWorker(consumer);
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
 		const vitestEntries = name === "@spellkave/behaviour"
@@ -158,4 +159,43 @@ assert.ok(existsSync(lane.reporters[1]));
 ` : "";
 	execFileSync(process.execPath, ["--no-experimental-strip-types", "--input-type=module",
 		"--eval", importStatements(entries) + validatorSmoke + testLabSmoke], { cwd: consumer, stdio: "inherit" });
+}
+
+// Exercise the installed worker under plain Node, outside workspace source resolution.
+function checkMapWorker(consumer) {
+	writeFileSync(join(consumer, "map-worker.mjs"), `
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { projectMapInWorker } from "@spellkave/session/node";
+import { readPlaceTopology, readMapLayers } from "@spellkave/sdk";
+import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+const requireSession = createRequire(import.meta.resolve("@spellkave/session/node"));
+assert.throws(() => requireSession.resolve("tsx"), { code: "MODULE_NOT_FOUND" });
+const db = snapshotDbFromRows({
+  place_graph_definition: [{ placeGraphId: "packed-graph", originCellRes10: 622215095455449087n,
+    substrateId: "outdoor", metresPerUnit: 1 }],
+  place_node: [{ nodeId: "packed-node", placeGraphId: "packed-graph", substrateId: "outdoor",
+    displayName: "Packed place", posPresent: true, posX: 0, posY: 0 }],
+  map_layer: [{ mapLayerId: "packed-art", placeGraphId: "packed-graph", assetModule: "module",
+    assetPath: "maps/packed.webp", imageWidthPx: 256, imageHeightPx: 256, gridSizePx: 64,
+    gridDistanceM: 1, localWidthCells: 4, localHeightCells: 4 }],
+});
+const input = { ...readPlaceTopology(db), map_layers: readMapLayers(db) };
+const stamp = { tick: 42, timestamp: "2026-01-01T00:00:00Z" };
+const result = await projectMapInWorker(input, stamp, AbortSignal.timeout(10000));
+assert.equal(result.doc.nodes.length, 1);
+assert.equal(typeof result.doc.nodes[0].id, "string");
+assert.equal(result.doc.nodes[0].tags.name, "Packed place");
+assert.equal(result.manifest.tick, stamp.tick);
+assert.equal(result.manifest.timestamp, stamp.timestamp);
+assert.equal(result.backdrops.length, 1);
+assert.deepEqual(result.backdrops[0].asset, { module: "module", path: "maps/packed.webp" });
+const abort = new AbortController();
+abort.abort();
+await assert.rejects(projectMapInWorker(input, stamp, abort.signal), /cancelled/);
+`);
+	execFileSync(process.execPath, ["--no-experimental-strip-types", "map-worker.mjs"], {
+		cwd: consumer, stdio: "inherit", timeout: 20000,
+	});
+	console.log("@spellkave/session: packed map worker projected offline rows without tsx");
 }
