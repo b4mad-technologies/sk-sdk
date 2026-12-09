@@ -20,7 +20,6 @@ export const production = [
   "@spellkave/player-mcp -> @spellkave/session",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-map",
-  "@spellkave/sdk -> @spellkave/agent-observability", // R2a (.63.31): move OTLP sink ownership.
   "@spellkave/sdk -> @spellkave/bindings",
   "@spellkave/sdk -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/agent-observability",
@@ -39,7 +38,7 @@ export const production = [
   "@spellkave/tool-authoring -> @spellkave/world-map",
   "@spellkave/tool-contracts -> @spellkave/world-events",
   "@spellkave/world-author -> @spellkave/world-events",
-  "@spellkave/world-map -> @spellkave/sdk", // R2a (.63.31): move pure geometry out of the SDK.
+  "@spellkave/world-map -> @spellkave/world-events", // Pure geometry lives in the dependency-free leaf.
 ];
 
 export const test = [
@@ -62,7 +61,6 @@ export const test = [
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-author", // R2d (.63.34): isolate package tests through own surface / sdk/testing.
   "@spellkave/player-mcp -> @spellkave/world-map",
-  "@spellkave/sdk -> @spellkave/agent-observability",
   "@spellkave/sdk -> @spellkave/bindings",
   "@spellkave/sdk -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/agent-observability",
@@ -130,10 +128,9 @@ export const manifestUsage = {
 };
 
 export const forbiddenReach = [
+  { from: "@spellkave/world-map", to: "@spellkave/sdk", kind: "all" },
   {
     from: '@spellkave/tool-authoring', to: '@spellkave/sdk', kind: 'production',
-    // R2a (.63.31): the only current route, through world-map geometry.
-    exceptEdges: ['production: @spellkave/world-map -> @spellkave/sdk'],
   },
   {
     from: '*', to: '@spellkave/bindings', kind: 'all',

@@ -102,9 +102,6 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -191,6 +188,9 @@ importers:
       '@spellkave/session':
         specifier: workspace:*
         version: link:../spellkave-session
+      '@spellkave/tool-authoring':
+        specifier: workspace:*
+        version: link:../spellkave-tool-authoring
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
@@ -216,9 +216,6 @@ importers:
       '@spellkave/test-lab':
         specifier: workspace:*
         version: link:../spellkave-test-lab
-      '@spellkave/tool-authoring':
-        specifier: workspace:*
-        version: link:../spellkave-tool-authoring
       '@spellkave/validate-wasm':
         specifier: 3.0.0
         version: 3.0.0
@@ -252,9 +249,6 @@ importers:
 
   packages/spellkave-sdk:
     dependencies:
-      '@spellkave/agent-observability':
-        specifier: workspace:*
-        version: link:../spellkave-agent-observability
       '@spellkave/bindings':
         specifier: 3.0.0
         version: 3.0.0(vue@3.5.46(typescript@5.9.3))
@@ -354,9 +348,6 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -407,12 +398,12 @@ importers:
       '@spellkave/authoring-wasm':
         specifier: 3.0.0
         version: 3.0.0
+      '@spellkave/tool-contracts':
+        specifier: workspace:*
+        version: link:../spellkave-tool-contracts
       '@spellkave/validate-wasm':
         specifier: 3.0.0
         version: 3.0.0
-      '@spellkave/world-events':
-        specifier: workspace:*
-        version: link:../spellkave-world-events
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -423,9 +414,6 @@ importers:
       '@spellkave/test-lab':
         specifier: workspace:*
         version: link:../spellkave-test-lab
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -453,9 +441,9 @@ importers:
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
-      '@spellkave/sdk':
+      '@spellkave/world-events':
         specifier: workspace:*
-        version: link:../spellkave-sdk
+        version: link:../spellkave-world-events
       '@types/geojson-vt':
         specifier: 3.2.5
         version: 3.2.5

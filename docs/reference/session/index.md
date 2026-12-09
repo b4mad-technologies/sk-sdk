@@ -65,6 +65,7 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`createWorldManifestApplyPort`](#export-createworldmanifestapplyport)
 - [`createWorldPublisherSqlReader`](#export-createworldpublishersqlreader)
 - [`credentialDeadline`](#export-credentialdeadline)
+- [`emitShapeMismatchTelemetry`](#export-emitshapemismatchtelemetry)
 - [`guardWorldPort`](#export-guardworldport)
 - [`hashBinding`](#export-hashbinding)
 - [`normalizeMapAsset`](#export-normalizemapasset)
@@ -86,7 +87,7 @@ caller-visible roles, grants, identity bindings and the current tick.
 
 ```ts
 const AUTHORITY_TOOL_READER_MANIFEST: {
-    requiredTables: ("capability_definition" | "actor" | "capability" | "role_binding" | "extent_kind_definition" | "role_aggregation" | "role_definition" | "world_time" | "actor_identity" | "grant_inventory")[];
+    requiredTables: ("actor" | "capability" | "capability_definition" | "role_binding" | "extent_kind_definition" | "role_aggregation" | "role_definition" | "world_time" | "actor_identity" | "grant_inventory")[];
 };
 ```
 
@@ -1218,6 +1219,18 @@ exp does not authenticate the bearer.
 
 ```ts
 function credentialDeadline(token: string, leaseExpiresAt?: number, now?: number): number;
+```
+
+<a id="export-emitshapemismatchtelemetry"></a>
+
+### `emitShapeMismatchTelemetry`
+
+[Source](../../../packages/spellkave-session/src/shape-telemetry.ts)
+
+Default session adapter, also available to hosts that open the SDK directly.
+
+```ts
+const emitShapeMismatchTelemetry: ShapeMismatchEmitter;
 ```
 
 <a id="export-guardworldport"></a>

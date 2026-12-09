@@ -59,7 +59,7 @@ export function projectPlaceTopology(
 		parent_graph_id: asString(g.parentGraphId),
 		anchor_node_id: asString(g.anchorNodeId),
 		// World epoch 3 placement: metre offset, explicit placement node and
-		// authored side bearings (see `@spellkave/sdk/place-frame`).
+		// authored side bearings (see `@spellkave/world-events`).
 		origin_east_m: g.originEastM,
 		origin_north_m: g.originNorthM,
 		placement_node_id: asString(g.placementNodeId),
