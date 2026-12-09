@@ -1,6 +1,6 @@
 // Contract-derived rows and injected transport; no server or recorded world state.
 import type { connect, ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows, refusalError, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, refusalError, catalogueRefusal, type FixtureRow } from "@spellkave/sdk/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openWorldBinding } from "../world-binding";
 import { createWorldBindingRegistry, WorldRegistryCapacityError } from "../world-registry";
@@ -361,6 +361,19 @@ describe("actorless seat ports", () => {
 		} finally { gate.resolve(); h.registry.close(); }
 	});
 
+	it("classifies a refusal during claim binding acquisition and preserves transport failures", async () => {
+		const h = harness();
+		const ports = createActorlessSeatPorts(h.registry);
+		try {
+			const refusal = new Error(JSON.stringify(catalogueRefusal("SEAT-PIN-001")));
+			h.connectFn.mockRejectedValueOnce(refusal);
+			await expect(ports.claim(target, credential(), "1")).rejects.toMatchObject({ refusalCode: "SEAT-PIN-001", cause: refusal });
+			const transport = new Error("connection lost");
+			h.connectFn.mockRejectedValueOnce(transport);
+			await expect(ports.claim(target, credential(), "1")).rejects.toBe(transport);
+		} finally { h.registry.close(); }
+	});
+
 	it("preserves a server seat-pin refusal and leaves the mutation lane usable", async () => {
 		const h = harness();
 		const ports = createActorlessSeatPorts(h.registry);
@@ -370,7 +383,7 @@ describe("actorless seat ports", () => {
 			// Server identity_seats/model/seat_pin.rs uses SEAT-PIN-001.
 			const refusal = refusalError("SEAT-PIN-001");
 			h.channels[0]!.claim.mockRejectedValueOnce(refusal);
-			await expect(ports.claim(target, auth, "2")).rejects.toBe(refusal);
+			await expect(ports.claim(target, auth, "2")).rejects.toMatchObject({ refusalCode: "SEAT-PIN-001", cause: refusal, message: refusal.message });
 			expect(h.channels[0]!.claim).toHaveBeenCalledOnce();
 			await ports.claim(target, auth, "1");
 			expect(h.channels[0]!.claim).toHaveBeenCalledTimes(2);

@@ -8,11 +8,11 @@
  */
 export const production = [
   "@spellkave/cli -> @spellkave/cli-plugin",
-  "@spellkave/cli -> @spellkave/sdk", // R2c (.63.33): route world access through session.
+  "@spellkave/cli -> @spellkave/sdk", // Profile/credential/path imports only; schema:check enforces the symbol allow-list.
   "@spellkave/cli -> @spellkave/session",
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
-  "@spellkave/cli -> @spellkave/world-author", // R2c (.63.33): manifest apply belongs behind session.
+  "@spellkave/cli -> @spellkave/world-author", // Offline content and instance projections; live operations are session ports.
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/sdk",
