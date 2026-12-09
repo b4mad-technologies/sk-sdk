@@ -14,6 +14,9 @@ import { dirname, join } from "node:path";
 
 import { canonicalBindingJson, type SessionBinding } from "../binding.ts";
 
+/** Environment key selecting the session socket and log runtime root. */
+export const SESSION_RUNTIME_DIR_ENV = "XDG_RUNTIME_DIR";
+
 const RUN_SUBDIR = "spellkave";
 
 /** Synchronous sha256 hex digest via `node:crypto` — the Node-bound `Sha256Hex`. */
@@ -34,7 +37,7 @@ export function bindingHash12(binding: SessionBinding): string {
 
 /** `$XDG_RUNTIME_DIR/spellkave`, or `~/.spellkave/run` when unset/empty. */
 export function runtimeDir(env: NodeJS.ProcessEnv = process.env): string {
-	const xdg = env.XDG_RUNTIME_DIR;
+	const xdg = env[SESSION_RUNTIME_DIR_ENV];
 	if (xdg !== undefined && xdg.length > 0) return join(xdg, RUN_SUBDIR);
 	return join(homedir(), ".spellkave", "run");
 }

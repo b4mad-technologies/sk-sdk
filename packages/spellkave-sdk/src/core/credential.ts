@@ -20,6 +20,11 @@
 
 import { parse as parseToml } from "smol-toml";
 
+/** Explicit host connection-token override environment key. */
+export const CONNECT_TOKEN_ENV = "SPELLKAVE_CONNECT_TOKEN";
+/** Environment key selecting a SpacetimeDB client TOML credential file. */
+export const SPACETIME_CONFIG_PATH_ENV = "SPACETIME_CONFIG_PATH";
+
 /**
  * Pure POSIX-style path join. The credential/token files this module addresses
  * live under `$HOME` with forward-slash segments; a segment join + slash
@@ -177,7 +182,7 @@ export function resolveSpacetimeConfigPathToken(
 	opts: SpacetimeConfigTokenResolveEnv = {},
 ): string | undefined {
 	const env = opts.env ?? process.env;
-	const configPath = env.SPACETIME_CONFIG_PATH;
+	const configPath = env[SPACETIME_CONFIG_PATH_ENV];
 	if (configPath === undefined || configPath.length === 0) return undefined;
 
 	const reader = opts.readFile;

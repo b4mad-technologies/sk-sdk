@@ -10,6 +10,7 @@ Entry point: `packages/spellkave-sdk/src/core/profiles.ts`
 
 - [`APP_CONFIG_FILENAME`](#export-app_config_filename)
 - [`AppConfig`](#export-appconfig)
+- [`CONNECT_TOKEN_ENV`](#export-connect_token_env)
 - [`CURRENT_CONTEXT_DIR`](#export-current_context_dir)
 - [`CliPaths`](#export-clipaths)
 - [`CliPathsEnv`](#export-clipathsenv)
@@ -24,6 +25,7 @@ Entry point: `packages/spellkave-sdk/src/core/profiles.ts`
 - [`PersonaDefaults`](#export-personadefaults)
 - [`PersonaProfile`](#export-personaprofile)
 - [`ProfileIo`](#export-profileio)
+- [`SPACETIME_CONFIG_PATH_ENV`](#export-spacetime_config_path_env)
 - [`SpacetimeConfigTokenResolveEnv`](#export-spacetimeconfigtokenresolveenv)
 - [`appConfigFile`](#export-appconfigfile)
 - [`checkedPersonaStateDir`](#export-checkedpersonastatedir)
@@ -79,6 +81,18 @@ Application configuration containing an optional default persona-profile name.
 interface AppConfig {
     default_profile?: string;
 }
+```
+
+<a id="export-connect_token_env"></a>
+
+### `CONNECT_TOKEN_ENV`
+
+[Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Explicit host connection-token override environment key.
+
+```ts
+const CONNECT_TOKEN_ENV = "SPELLKAVE_CONNECT_TOKEN";
 ```
 
 <a id="export-current_context_dir"></a>
@@ -302,6 +316,18 @@ available through the SDK’s node entry point.
 interface ProfileIo {
     readFileSync?: (path: string) => string;
 }
+```
+
+<a id="export-spacetime_config_path_env"></a>
+
+### `SPACETIME_CONFIG_PATH_ENV`
+
+[Source](../../../packages/spellkave-sdk/src/core/credential.ts)
+
+Environment key selecting a SpacetimeDB client TOML credential file.
+
+```ts
+const SPACETIME_CONFIG_PATH_ENV = "SPACETIME_CONFIG_PATH";
 ```
 
 <a id="export-spacetimeconfigtokenresolveenv"></a>

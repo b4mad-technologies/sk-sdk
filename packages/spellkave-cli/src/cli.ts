@@ -268,6 +268,7 @@ import {
 	type TerminalImagesMode,
 } from "./spatial-graph-terminal.ts";
 import { createFileAuthorWorkspace, SK_SCRATCH_DIR } from "./workspace.ts";
+import { CLI_DEFAULT_DATABASE, cliEnvironment } from "./program-config.ts";
 
 export { EXIT_IN_WORLD, EXIT_LINT, EXIT_OK, EXIT_USAGE };
 
@@ -655,10 +656,10 @@ export type ConnectLive = (resolved: {
  * per-worktree `SPACETIME_CONFIG_PATH` token. Missing credentials fail closed.
  */
 function resolveLiveToken(url: string, db: string): string | undefined {
-	const explicit = process.env.SPELLKAVE_CONNECT_TOKEN;
+	const explicit = process.env[cliEnvironment.connectToken.name];
 	if (explicit !== undefined && explicit.length > 0) return explicit;
 	return (
-		resolveSpacetimeClientCredentialToken(url, db, { env: process.env, home: process.env.HOME }) ??
+		resolveSpacetimeClientCredentialToken(url, db, { env: process.env, home: process.env[cliEnvironment.processHome.name] }) ??
 		resolveSpacetimeConfigPathToken({ env: process.env })
 	);
 }
@@ -701,9 +702,9 @@ function connectionProfileToken(name: string, profile: PersonaProfile): string |
 		profile.identity.credential === undefined &&
 		isLocalNodeProfile(name, profile.connection.url)
 	) {
-		const explicit = process.env.SPELLKAVE_CONNECT_TOKEN;
+		const explicit = process.env[cliEnvironment.connectToken.name];
 		if (explicit !== undefined && explicit.length > 0) return explicit;
-		if (process.env.SPACETIME_CONFIG_PATH) {
+		if (process.env[cliEnvironment.spacetimeConfig.name]) {
 			return resolveSpacetimeConfigPathToken({ env: process.env });
 		}
 		const node = localNodeIdentity(createNodeHost());
@@ -715,7 +716,7 @@ function connectionProfileToken(name: string, profile: PersonaProfile): string |
 			existsSync(node.configPath)
 		) {
 			const token = resolveSpacetimeConfigPathToken({
-				env: { ...process.env, SPACETIME_CONFIG_PATH: node.configPath },
+				env: { ...process.env, [cliEnvironment.spacetimeConfig.name]: node.configPath },
 			});
 			if (token !== undefined) return token;
 			throw new UsageError(
@@ -772,9 +773,9 @@ export function resolveLiveConnection(profileName: string | undefined): Resolved
 		}
 	}
 
-	const envUrl = process.env.SPELLKAVE_URL;
+	const envUrl = process.env[cliEnvironment.worldUrl.name];
 	if (envUrl !== undefined && envUrl.length > 0) {
-		const db = process.env.SPELLKAVE_DB ?? "spellkave-dev";
+		const db = process.env[cliEnvironment.database.name] ?? CLI_DEFAULT_DATABASE;
 		const resolved: ResolvedLiveConnection = {
 			url: envUrl,
 			db,
@@ -1158,13 +1159,13 @@ interface ProfileChainResult {
  */
 function resolveConnectionViaProfileChain(options: GlobalOptions): ProfileChainResult {
 	const explicitActor = options.actorId;
-	const envUrl = process.env.SPELLKAVE_URL;
-	const envDb = process.env.SPELLKAVE_DB;
-	const envActor = process.env.SPELLKAVE_ACTOR;
+	const envUrl = process.env[cliEnvironment.worldUrl.name];
+	const envDb = process.env[cliEnvironment.database.name];
+	const envActor = process.env[cliEnvironment.actor.name];
 
 	const legacy = (): ProfileChainResult => ({
 		url: envUrl ?? "",
-		db: envDb ?? "spellkave-dev",
+		db: envDb ?? CLI_DEFAULT_DATABASE,
 		actorId: explicitActor ?? envActor,
 		profileName: undefined,
 		profileSource: undefined,
@@ -1188,7 +1189,7 @@ function resolveConnectionViaProfileChain(options: GlobalOptions): ProfileChainR
 			{
 				paths,
 				built_in_url: envUrl ?? "",
-				built_in_db: envDb ?? "spellkave-dev",
+				built_in_db: envDb ?? CLI_DEFAULT_DATABASE,
 				last_used_profile: lastUsed,
 			},
 		);

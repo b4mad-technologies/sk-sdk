@@ -36,6 +36,7 @@ import {
 	compareServedShape,
 	fetchServerSchema,
 } from "./core/binding_drift";
+import { CONNECT_TOKEN_ENV } from "./core/credential.ts";
 import { asEntityId, type EntityId } from "./core/ids";
 import { KERNEL_CONTRACT, KERNEL_CONTRACT_EPOCH } from "./core/kernel_contract.generated";
 import type { LiveMovementReader } from "./core/movement";
@@ -632,7 +633,7 @@ function isPublisherIdentity(live: DbConnection, authenticated: unknown): boolea
 
 function resolveConnectTokenFromEnv(): string | undefined {
 	if (typeof process === "undefined") return undefined;
-	const token = process.env.SPELLKAVE_CONNECT_TOKEN;
+	const token = process.env[CONNECT_TOKEN_ENV];
 	return token !== undefined && token.length > 0 ? token : undefined;
 }
 

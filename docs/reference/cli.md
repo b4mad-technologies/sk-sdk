@@ -12,4 +12,4 @@
 
 ## Commands
 
-- [Command and flag reference](cli/commands.md)
+- [Command, flag and environment reference](cli/commands.md)
