@@ -225,13 +225,13 @@ import { defineTool, type ToolDefinition, type ToolResult } from "./tool-registr
 
 /**
  * The canonical transport-neutral bound PLAYER execution shape. Session
- * hosting and Pi adaptation deliberately live outside this package.
+ * hosting and transport adaptation live outside this module.
  */
 type PlayerBoundTool<P extends TSchema, R> = BoundTool<P, ToolResult<R>>;
 
 /**
  * Minimal transport-neutral execution surface used by result decorators.
- * It intentionally omits Pi-only and runtime-only descriptor fields so a
+ * It intentionally omits host-specific descriptor fields so a
  * host may adapt a bound tool before applying the preserved decorations.
  */
 export interface PlayerExecutionTool<P extends TSchema, R> {
@@ -271,7 +271,7 @@ export interface SpellkaveToolContext {
 	 * reply window ({@link awaitConversationReply}) AND the `consequences`
 	 * register every act tool takes from after a successful dispatch
 	 * ({@link takeConsequences}). `worldEvents` is the general name; every
-	 * in-repo host (session daemon, pi extension) and test now wires this
+	 * in-repo host (including the session daemon) and test now wires this
 	 * field directly — there is no `conversation` alias to keep working, all
 	 * references were in-repo at rename time.
 	 */
@@ -319,7 +319,7 @@ export interface SpellkaveWorldEventsContext {
 	 */
 	replyWindowMs?: number;
 	/** The live session's tick estimator. A thunk supports hosts whose tools
-	 * outlive individual connections (for example the pi extension). */
+	 * outlive individual connections. */
 	estimator?: SpellkaveSession["estimator"] | (() => SpellkaveSession["estimator"] | undefined);
 	/** @deprecated Ignored: reply waiting is event-driven. Retained for source
 	 * compatibility; use onUpdate and replyClock to control delivery. */
@@ -343,9 +343,8 @@ export interface SpellkaveWorldEventsContext {
 	 * stop waiting earlier than the tick-scaled default should pass one — the
 	 * session daemon does (`DAEMON_REPLY_WINDOW_CAP_MS`,
 	 * `packages/spellkave-session/src/node/daemon.ts`) because the hosted
-	 * gateway fast-fails its invokes at 12 s. In-process hosts (the pi
-	 * extension, the adventure story recorder) pass nothing and keep the
-	 * full tick-scaled default, so a slow NPC reply still lands synchronously
+	 * gateway fast-fails its invokes at 12 s. In-process hosts (such as the
+	 * adventure story recorder) pass nothing and keep the full tick-scaled default, so a slow NPC reply still lands synchronously
 	 * in `conversation.response` there.
 	 */
 	replyWindowCapMs?: number;
@@ -3670,10 +3669,9 @@ const mapToolDef = defineTool<
 			notable_anchor_nodes: topology.place_nodes,
 		};
 		// Same default as the author twin (spellkave_map_graph), deliberately:
-		// the output surface must not differ by role. A PLAYER agent runs in the
-		// same Pi TUI an author does — the `playtest` skill hosts one — and that
-		// host paints its inline picture from `details.svg`, so defaulting the
-		// player map to text would leave a player staring at ascii where an
+		// the output surface must not differ by role. PLAYER and AUTHOR tools
+		// share the result shape, and the host paints its picture from `details.svg`.
+		// Defaulting the player map to text would leave a player staring at ascii where an
 		// author sees a map. Cheaper reads stay one explicit output_type away.
 		const outputType = params.output_type ?? "svg";
 		const { renderOnly, terminal } = spatialRenderPlanForOutputType(outputType);
@@ -4843,8 +4841,8 @@ const classifiedActTools = new Set<string>([
 	SPELLKAVE_END_TURN_TOOL,
 ]);
 
-/** Bind a canonical definition for the session daemon without a Pi adapter. */
-function bindPlayerTool<TContext, P extends TSchema, R>(
+/** Bind a canonical definition with argument validation and act-refusal classification. */
+function bindPlayerDefinition<TContext, P extends TSchema, R>(
 	definition: ToolDefinition<TContext, P, R>,
 	context: TContext,
 	capabilities: NodeToolCapabilities = {},
@@ -4889,8 +4887,7 @@ function bindPlayerTool<TContext, P extends TSchema, R>(
 // One `DeltaTracker` per tool-context (session) — created here, at the SAME
 // point a host binds its context to the registry, so its baseline is primed
 // (D-5) exactly once per session, never mid-session. Every tool this
-// registry hands out gets wrapped; hosts that bind individual factories
-// directly (`createSceneTool(context)` etc., below) do NOT get this — only
+// registry hands out gets wrapped; direct named bindings do NOT — only
 // the three registry entry points do, per the ADR-0083 postscript's
 // tool-layer-decorator scope (no driver-contract surface touched).
 /**
@@ -4950,10 +4947,9 @@ function isSuccessfulOwnManipulate(details: unknown): boolean {
 // context-keyed map, so a cursor recreated mid-session is structurally
 // impossible here (there is no map to accidentally re-key) — the tradeoff is
 // that `withSceneGraphSuppression`, like `withWorldDeltas`, only reaches
-// tools handed out through the registry; the individual-factory path
-// (`createSceneTool(context)` used directly by scene-tools.test.ts and
-// CLI/test callers) intentionally stays unwrapped, same boundary the
-// `DeltaTracker` comment above already draws — a bare factory call has no
+// tools handed out through the registry; direct named bindings in
+// scene-tools.test.ts intentionally stay unwrapped, same boundary the
+// `DeltaTracker` comment above already draws — a bare binding has no
 // registry-entry-point construction site to prime a cursor at, and baking
 // this into `currentScene()` itself would leak cursor state across every
 // caller sharing one fixture/context object (exactly the scene-tools.test.ts
@@ -5221,9 +5217,7 @@ function wrapToolsWithWorldDeltas<T extends PlayerExecutionTool<TSchema, unknown
 }
 
 /**
- * Transitional result decoration for hosts that bind through the Pi-adaptation
- * boundary. This preserves the historical PLAYER/DM
- * delta, scene, and session-result envelopes without owning Pi conversion.
+ * Apply PLAYER/DM delta, scene and session-result envelopes to host-bound tools.
  */
 export function wrapRoleTools<T extends PlayerExecutionTool<TSchema, unknown>>(
 	tools: T[],
@@ -5247,9 +5241,9 @@ export function createSpellkaveTools(
 	// call, so it cannot follow that per-element precision across a heterogeneous
 	// tuple; widen to the common `TSchema`/`unknown` shape here (matching
 	// `SpellkaveCompanionTool`'s own looser `PlayerBoundTool<..., unknown>` shape) and
-	// let `bindPlayerTool` do the real per-element work at runtime.
+	// let `bindPlayerDefinition` do the real per-element work at runtime.
 	const tools = spellkaveToolDefinitions.map((def) =>
-		bindPlayerTool(
+		bindPlayerDefinition(
 			def as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
 			context,
 			capabilities,
@@ -5294,7 +5288,7 @@ export function createPlayerFacingTools(
 ): SpellkaveCompanionTool[] {
 	// Same heterogeneous-tuple widening as `createSpellkaveTools` above.
 	const tools = playerFacingToolDefinitions.map((def) =>
-		bindPlayerTool(
+		bindPlayerDefinition(
 			def as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
 			context,
 			capabilities,
@@ -5341,7 +5335,7 @@ export function createDmExtensionTools(
 ): SpellkaveCompanionTool[] {
 	// Same heterogeneous-tuple widening as `createSpellkaveTools` above.
 	const tools = dmExtensionToolDefinitions.map((def) =>
-		bindPlayerTool(
+		bindPlayerDefinition(
 			def as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
 			context,
 			capabilities,
@@ -5399,7 +5393,7 @@ export function createPlayerFacingToolMap(
 			context,
 		);
 	const bind = <P extends TSchema, R>(definition: ToolDefinition<SpellkaveToolContext, P, R>) =>
-		bindPlayerTool(definition, context, capabilities, validateArguments);
+		bindPlayerDefinition(definition, context, capabilities, validateArguments);
 	return {
 		offerControl: wrap(bind(offerControlToolDef)),
 		withdrawControl: wrap(bind(withdrawControlToolDef)),
@@ -5435,102 +5429,22 @@ export function createPlayerFacingToolMap(
  */
 export type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
 
-// --- Individual factories. Kept as named exports — beyond `createSpellkaveTools`,
-// hosts (e.g. `world-explorer`'s wanderer) wire a curated subset of tools
-// directly by factory rather than the full registry. Each is a thin bind of its
-// `ToolDefinition` above via `bindPlayerTool`. ---
-
-export function createSelfSummaryTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof SELF_SUMMARY_PARAMS, unknown> {
-	return bindPlayerTool(selfSummaryToolDef, context);
-}
-
-export function createSelfStatesTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof SELF_STATES_PARAMS, unknown> {
-	return bindPlayerTool(selfStatesToolDef, context);
-}
-
-export function createSceneTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof SCENE_TARGETS_PARAMS, unknown> {
-	return bindPlayerTool(sceneToolDef, context);
-}
-
-export function createSceneDetailTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof SCENE_DETAIL_PARAMS, unknown> {
-	return bindPlayerTool(sceneDetailToolDef, context);
-}
-
-export function createMapTool(
+/**
+ * Bind one tool by its canonical registry name, with argument validation and act-refusal
+ * classification. Role factories additionally apply shared observation decorators.
+ */
+export function bindPlayerTool(
+	name: SpellkaveToolDefinition["name"],
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
 	validateArguments = true,
-): PlayerBoundTool<typeof MAP_PARAMS, unknown> {
-	return bindPlayerTool(mapToolDef, context, capabilities, validateArguments);
-}
-
-export function createInventoryTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof INVENTORY_PARAMS, unknown> {
-	return bindPlayerTool(inventoryToolDef, context);
-}
-
-export function createItemDetailTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof ITEM_DETAIL_PARAMS, unknown> {
-	return bindPlayerTool(itemDetailToolDef, context);
-}
-
-export function createSessionStatusTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof SESSION_STATUS_PARAMS, unknown> {
-	return bindPlayerTool(sessionStatusToolDef, context);
-}
-
-/**
- * T7: the canonical PLAYER movement factory — bound to the unified
- * `spellkave_move` tool (rev+handle scene-exit mode, or a raw edge_id
- * compatibility mode; see `moveToolDef`'s doc comment). Formerly
- * `createActSceneTool`; the deprecated raw `spellkave_move` wrapper this name
- * used to bind is retired, absorbed as `moveToolDef`'s edge_id branch.
- */
-export function createMoveTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof MOVE_PARAMS, unknown> {
-	return bindPlayerTool(moveToolDef, context);
-}
-
-export function createCommunicateTool(
-	context: SpellkaveToolContext,
-): PlayerBoundTool<typeof COMMUNICATE_PARAMS, unknown> {
-	return bindPlayerTool(communicateToolDef, context);
-}
-
-export function createEndTurnTool(context: SpellkaveToolContext): PlayerBoundTool<
-	typeof END_TURN_PARAMS,
-	{
-		receipt: { advance: AdvanceTurnResult };
-		observation: string | null;
-		observation_gap?: string;
-	}
-> {
-	return bindPlayerTool(endTurnToolDef, context);
-}
-
-/** Bind the canonical direct PLAYER manipulation tool. */
-export function createManipulateTool(context: SpellkaveToolContext) {
-	return bindPlayerTool(manipulateToolDef, context);
-}
-
-/** Bind direct factual sensing discovery. */
-export function createSenseContextTool(context: SpellkaveToolContext) {
-	return bindPlayerTool(senseContextToolDef, context);
-}
-
-/** Bind the canonical direct PLAYER sensing attempt. */
-export function createSenseTool(context: SpellkaveToolContext) {
-	return bindPlayerTool(senseToolDef, context);
+): SpellkaveCompanionTool {
+	const definition = spellkaveToolDefinitions.find((candidate) => candidate.name === name);
+	if (definition === undefined) throw new Error(`Unknown PLAYER/DM tool '${name}'.`);
+	return bindPlayerDefinition(
+		definition as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
+		context,
+		capabilities,
+		validateArguments,
+	) as SpellkaveCompanionTool;
 }

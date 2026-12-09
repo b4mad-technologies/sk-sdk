@@ -659,8 +659,7 @@ interface AuthorToolContext {
      * `db`/`applyDelta` above are UNCHANGED (still the legacy live-only seam a
      * host may wire directly); `target` supersedes them for hosts that wire it.
      * A value OR a thunk (mirrors `db` above) — a host whose active target
-     * changes over the context's lifetime (e.g. Pi's connect/disconnect
-     * toggling live vs. a configured local folder) wires a thunk.
+     * changes over the context's lifetime (e.g. toggling a live connection vs. a configured local folder) wires a thunk.
      */
     target?: AuthorTargetRef;
     /** Same-session identity projection for binding explanations; absent means redacted. */
@@ -700,7 +699,7 @@ interface AuthorToolContext {
      * workspace/connection-level default `bundle` every write verb's own
      * `bundle` param falls back to when the CALLER omits it. A value or a
      * thunk (mirrors `db`/`target` above) — a host authoring a single-bundle
-     * session (e.g. the core-fixture generator, a Pi workspace scoped to one
+     * session (e.g. the core-fixture generator, a workspace scoped to one
      * mod) wires this once instead of repeating `bundle: "<id>"` on every
      * call; a host juggling multiple bundles in one session simply omits it
      * and every verb call keeps passing `bundle` explicitly (fully backward
@@ -2381,8 +2380,8 @@ interface VerbResult {
     diagnostics?: MappedDiagnostic[];
     /**
      * #1968 verb-UX round 3: present only when the HOST's `AuthorWorkspace.writeToml`
-     * rejected an otherwise-VALID render via its own scratch-shape guard (e.g. the Pi
-     * extension's `assertScratchTomlShape` — "never poison the core profile", see
+     * rejected an otherwise-VALID render via its own scratch-shape guard (e.g.
+     * "never poison the core profile", see
      * `AuthorWorkspace.writeToml`'s own doc comment). Mirrors the retired
      * `spellkave_write_manifest_toml`/`patch_manifest` tools' identical `{ ok: false,
      * guard }` shape (#1968 item 7 retired them as agent tools, but never ported this

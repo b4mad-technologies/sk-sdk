@@ -133,7 +133,7 @@ or the scoped controller's conservative guard during rollback.
 
 `createWorldEventBuilder` (`@spellkave/sdk/world-events`,
 [builder.ts](../../packages/spellkave-sdk/src/world-events/builder.ts)) derives the closed `WorldEvent`
-stream that Play, the player MCP gateway, the Pi extension and `sk` deliver.
+stream that Play, the player MCP gateway and `sk` deliver.
 Its contract and every dated change live in the design note
 `unified-world-event-stream.md`, which is not in this repository.
 

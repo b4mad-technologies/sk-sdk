@@ -2,7 +2,7 @@
 //
 // The whole point of this CLI is that NO tool is named here. Every flag,
 // every help line, and every validation message is derived at runtime from a
-// tool's own typebox `parameters` schema — the same object the Pi extension
+// tool's own typebox `parameters` schema — the same object a tool host
 // hands the model. Adding a tool to `authorFacingToolDefinitions` therefore
 // makes it callable here with zero edits in this package.
 //

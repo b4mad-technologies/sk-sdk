@@ -17,9 +17,7 @@ import {
 // `sk` — the registry-driven Spellkave CLI (#1983).
 //
 // Tool schemas, flags and help are derived at runtime from
-// `@spellkave/tool-authoring`'s `authorFacingToolDefinitions` — the same
-// registry the Pi extension binds in-process
-// (`.pi/extensions/spellkave/src/extension/main.ts`). Adding a tool there
+// `@spellkave/tool-authoring`'s `authorFacingToolDefinitions`. Adding a tool there
 // makes it callable through the generic tool dispatch; dedicated aliases and connection requirements are explicit here. That registry
 // property is what `__tests__/registry-parity.test.ts` pins.
 //
@@ -58,7 +56,7 @@ import {
 //     the plain env chain (`SPELLKAVE_URL`/`SPELLKAVE_DB`/`SPELLKAVE_ACTOR`).
 //     `--profile` resolves through `@spellkave/sdk`'s
 //     `loadProfileFromDisk`/`resolveConnection`/`CredentialRef` chain — the
-//     SAME seam Pi's `createSdkConnectionController` uses since #1997 and the
+//     same seam the session connection controller uses and the
 //     installed Rust `spellkave` CLI's own `profile.rs`/`resolve.rs` mirror
 //     (shared FILE contract, not shared code — `openspec/specs/spellkave-cli`).
 //     A bare invocation with neither `--profile` nor a resolvable env chain
@@ -1122,8 +1120,7 @@ function publisherAnswerFields(
  * state under the XDG config/state roots, pinned by
  * `openspec/specs/spellkave-cli`) — reusing `@spellkave/sdk`'s
  * `loadProfileFromDisk`/`resolveConnection`/`CredentialRef` chain, the SAME
- * seam Pi's `createSdkConnectionController` uses since #1997
- * (`.pi/extensions/spellkave/src/extension/connection-controller.ts`). The
+ * seam the session connection controller uses. The
  * Rust `spellkave` CLI has its own implementation of the same contract
  * (`client/src/profile.rs`/`resolve.rs`) — the shared artifact is the file
  * format, never code.
@@ -1220,9 +1217,7 @@ function resolveConnectionViaProfileChain(options: GlobalOptions): ProfileChainR
 }
 
 /**
- * Mirrors Pi's own `rememberProfile` exactly
- * (`.pi/extensions/spellkave/src/extension/connection-controller.ts`): write
- * `last_used_profile` under the resolved state root. Convenience state, never
+ * Write `last_used_profile` under the resolved state root. Convenience state, never
  * connection authority — a write failure here must never fail the tool call
  * that triggered it (#2002 decision 4).
  */
@@ -1315,8 +1310,7 @@ function sessionDaemonCommand(): DaemonCommand {
 
 /*
  * `--target`'s local `AuthorTarget` construction is `resolveLocalAuthorTarget`
- * (`@spellkave/tool-authoring/node/authoring`, #2004) — the seam shared with Pi's own
- * `SPELLKAVE_AUTHOR_LOCAL_TARGET` wiring (`.pi/extensions/spellkave/src/extension/main.ts`).
+ * (`@spellkave/tool-authoring/node/authoring`, #2004).
  * It resolves `--target`/`--fixtures-root` to absolute paths (this used to
  * happen here directly) and rejects a blank directory loudly — an explicit
  * `--target ""` used to silently resolve to the current working directory;
@@ -2962,8 +2956,7 @@ async function runPlayerTool(
 		command: sessionDaemonCommand(),
 	});
 	// Successful use of an EXPLICITLY named `--profile` becomes the new
-	// `last_used_profile` (#2002 decision 4) — mirrors Pi's own
-	// `rememberProfile` call site, right after the connection is established.
+	// `last_used_profile` (#2002 decision 4), after the connection is established.
 	if (profile !== undefined && profile.source === "flag") {
 		rememberProfile(profile.name);
 	}
