@@ -31,6 +31,7 @@ Entry point: `packages/spellkave-play-tools/src/index.ts`
 - [`PlayerFacingToolDefinition`](#export-playerfacingtooldefinition)
 - [`PlayerFacingToolMap`](#export-playerfacingtoolmap)
 - [`PlayerManipulationContextSummary`](#export-playermanipulationcontextsummary)
+- [`PlayerOperationOptions`](#export-playeroperationoptions)
 - [`PlayerOrientationView`](#export-playerorientationview)
 - [`PlayerToolState`](#export-playertoolstate)
 - [`QueryDomain`](#export-querydomain)
@@ -74,8 +75,11 @@ Entry point: `packages/spellkave-play-tools/src/index.ts`
 - [`createCompanionWorldDeltaSource`](#export-createcompanionworlddeltasource)
 - [`createDeltaTracker`](#export-createdeltatracker)
 - [`createDeltaTrackerFromSource`](#export-createdeltatrackerfromsource)
+- [`createDmExtensionOperations`](#export-createdmextensionoperations)
 - [`createDmExtensionTools`](#export-createdmextensiontools)
+- [`createPaceTimeOperations`](#export-createpacetimeoperations)
 - [`createPaceTimeTools`](#export-createpacetimetools)
+- [`createPlayerFacingOperations`](#export-createplayerfacingoperations)
 - [`createPlayerFacingToolMap`](#export-createplayerfacingtoolmap)
 - [`createPlayerFacingTools`](#export-createplayerfacingtools)
 - [`createPlayerToolState`](#export-createplayertoolstate)
@@ -551,6 +555,23 @@ type PlayerManipulationContextSummary = {
         status: "ready";
     }>["prompts"]>;
 };
+```
+
+<a id="export-playeroperationoptions"></a>
+
+### `PlayerOperationOptions`
+
+[Source](../../../packages/spellkave-play-tools/src/operations.ts)
+
+Explicit ports and observation state belonging to one held PLAYER/DM context.
+
+```ts
+interface PlayerOperationOptions {
+    /** Create once with createPlayerToolState(context); share across PLAYER and DM factories. */
+    readonly state: PlayerToolState;
+    readonly capabilities?: NodeToolCapabilities;
+    readonly toolCallId: (ctx: OperationContext<"session", SpellkaveToolContext>) => string;
+}
 ```
 
 <a id="export-playerorientationview"></a>
@@ -1473,6 +1494,20 @@ host lifecycle error (ADR-0083 D-5).
 function createWorldDeltaTracker(source: WorldDeltaSource): DeltaTracker;
 ```
 
+<a id="export-createdmextensionoperations"></a>
+
+### `createDmExtensionOperations`
+
+[Source](../../../packages/spellkave-play-tools/src/operations.ts)
+
+Derive all 17 DM extension operations over a held world subscription. Encounter
+session open/close are game operations, not acquisition/disposal of that world
+subscription. Share the same PlayerToolState with related PLAYER operations.
+
+```ts
+function createDmExtensionOperations(context: SpellkaveToolContext, options: PlayerOperationOptions): RosterOperation<TSchema, ToolResult<unknown>, "session", SpellkaveToolContext>[];
+```
+
 <a id="export-createdmextensiontools"></a>
 
 ### `createDmExtensionTools`
@@ -1482,7 +1517,50 @@ function createWorldDeltaTracker(source: WorldDeltaSource): DeltaTracker;
 Bind the DM-role extension subset to one host context (see `createSpellkaveTools`).
 
 ```ts
-function createDmExtensionTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool[];
+function createDmExtensionTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean,
+/** Reuse observation cursors when related role bindings share one held context. */
+state?: PlayerToolState): SpellkaveCompanionTool[];
+```
+
+<a id="export-createpacetimeoperations"></a>
+
+### `createPaceTimeOperations`
+
+[Source](../../../packages/spellkave-play-tools/src/pace-time.ts)
+
+Authority-selected pacing operation over a held caller connection, outside all
+static role menus. The unchanged body rechecks the live grant on every run.
+
+```ts
+function createPaceTimeOperations(port: PaceTimePort | undefined, options: {
+    readonly toolCallId: (ctx: OperationContext<"session", PaceTimePort>) => string;
+}): import("@spellkave/tool-contracts/runtime").RosterOperation<import("typebox").TObject<{
+    op: import("typebox").TUnion<[import("typebox").TLiteral<"pause">, import("typebox").TLiteral<"resume">, import("typebox").TLiteral<"step">, import("typebox").TLiteral<"interval">]>;
+    ticks: import("typebox").TOptional<import("typebox").TInteger>;
+    seconds: import("typebox").TOptional<import("typebox").TInteger>;
+}>, {
+    content: {
+        type: "text";
+        text: string;
+    }[];
+    details: {
+        status: "rejected";
+        refusal_code: string;
+        reason: string;
+        retryable: boolean;
+    };
+} | {
+    content: {
+        type: "text";
+        text: string;
+    }[];
+    details: {
+        event_id: string;
+        tick: string;
+        paused: boolean;
+        tick_interval_secs: string;
+    };
+}, "session", PaceTimePort>[];
 ```
 
 <a id="export-createpacetimetools"></a>
@@ -1521,6 +1599,21 @@ function createPaceTimeTools(port?: PaceTimePort): import("@spellkave/tool-contr
         tick_interval_secs: string;
     };
 }>[];
+```
+
+<a id="export-createplayerfacingoperations"></a>
+
+### `createPlayerFacingOperations`
+
+[Source](../../../packages/spellkave-play-tools/src/operations.ts)
+
+Derive all 23 PLAYER operations, preserving offered schemas and the existing
+act-refusal/delta/scene/session pipeline. Construct once per held context and
+run with that same context as the session world's client. Native schema errors
+remain typed usage errors; agent delivery owns malformed_args translation.
+
+```ts
+function createPlayerFacingOperations(context: SpellkaveToolContext, options: PlayerOperationOptions): RosterOperation<TSchema, ToolResult<unknown>, "session", SpellkaveToolContext>[];
 ```
 
 <a id="export-createplayerfacingtoolmap"></a>
@@ -1832,7 +1925,9 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
 Bind the player-facing subset to one host context (see `createSpellkaveTools`).
 
 ```ts
-function createPlayerFacingTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool[];
+function createPlayerFacingTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean,
+/** Reuse observation cursors when related role bindings share one held context. */
+state?: PlayerToolState): SpellkaveCompanionTool[];
 ```
 
 <a id="export-createplayertoolstate"></a>
@@ -1860,7 +1955,9 @@ Binds the complete execution registry to a host context, validates arguments by 
 adds world-delta, scene-suppression and session-termination result handling.
 
 ```ts
-function createSpellkaveTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool[];
+function createSpellkaveTools(context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean,
+/** Reuse observation cursors when related role bindings share one held context. */
+state?: PlayerToolState): SpellkaveCompanionTool[];
 ```
 
 <a id="export-createworldeventbuilder"></a>

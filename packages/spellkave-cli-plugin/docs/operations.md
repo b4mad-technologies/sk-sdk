@@ -311,3 +311,59 @@ migrates to native operations in the CLI dispatch slice. Both delivery and nativ
 operations derive from one definition list; parity tests pin names, schemas,
 metadata and order so the paths cannot drift during that migration. No existing
 factory signature or tool delivery envelope changes in this slice.
+
+## PLAYER, DM and authority-selected operations
+
+`createPlayerFacingOperations` and `createDmExtensionOperations` in
+`@spellkave/play-tools` derive the 23 PLAYER and 17 DM descriptors from their
+canonical definition lists. Both require `world: "session"`: even DM encounter
+open/close commands act through a held world subscription. An encounter session
+is game state, separate from the operation's host-owned connection lifetime.
+
+Create one PlayerToolState for the held SpellkaveToolContext, share it between
+PLAYER and DM factories, and reuse those operation arrays across invocations.
+The run context must carry that exact held context as world.client, along with
+explicit host/config/signal. Dynamic db/actor-client getters can follow the held
+session without replacing its observation state. The factory prepares existing
+bindings once; the per-invocation operation wrapper creates no tracker or scene
+cursor. Each body, refusal classifier and delta/scene/session decorator executes
+once. Outcome projection happens after the complete existing result pipeline.
+
+```ts
+import {
+  createPlayerFacingOperations, createDmExtensionOperations, createPlayerToolState,
+  type SpellkaveToolContext,
+} from "@spellkave/play-tools";
+
+export function gameplayOperations(context: SpellkaveToolContext, nextCallId: () => string) {
+  const state = createPlayerToolState(context);
+  const options = { state, toolCallId: nextCallId };
+  return {
+    player: createPlayerFacingOperations(context, options),
+    dm: createDmExtensionOperations(context, options),
+  };
+}
+```
+
+Offered steering parameters follow the same caller capability projection as bound
+tools. ReducerPreDispatchError still becomes a structured local host-code refusal.
+Native operation schema errors remain thrown ToolArgumentValidationError (CLI exit
+1), before dispatch. Agent delivery owns translating that error to a malformed_args
+receipt for self-correction: legacy classified act tools retain this behavior now;
+MCP/agent adapters must retain it when they migrate onto operations.
+
+`createPaceTimeOperations` in play-tools and `createActingContextOperations` in
+`@spellkave/host` expose the two authority-selected descriptors separately. They
+are absent from the static 93-tool role union; together all 95 canonical contracts
+are accounted for. Pacing uses a caller-owned PaceTimePort; acting selection uses
+an ActingContextPort containing selector and current-authority getters. Both take
+an explicit toolCallId callback and require the same held port as the session
+world.client. They filter initial exposure and recheck current authority before
+each run. Publisher pacing is refused; losing a grant cannot leave a cached
+operation authorized. These tools keep their existing body/selector checks too.
+
+Existing tool factories, named bindings and createPlayerFacingToolMap retain their
+public delivery shapes. Shared role preparation now optionally accepts an existing
+PlayerToolState; existing calls keep their defaults. As with AUTHOR delivery, hosts
+move those delivery APIs onto native operations when their dispatch migrates.
+Neither an implicit OperationHost nor a compatibility shim is created here.

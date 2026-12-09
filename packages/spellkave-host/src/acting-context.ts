@@ -6,8 +6,9 @@ import {
 	readLiveRows,
 	type SpellkaveSession,
 } from "@spellkave/world-client";
-import { ACTING_CONTEXT_PARAMS, type LiveToolAuthority } from "@spellkave/tool-contracts";
-import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
+import { ACTING_CONTEXT_PARAMS, admitsTool, type LiveToolAuthority } from "@spellkave/tool-contracts";
+import { OperationError, ToolCapabilityUnavailableError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { bindTool, defineTool, operationFromTool, projectRosterResult } from "@spellkave/tool-contracts/runtime";
 
 /**
  * Subscriptions used to derive acting choices and advertised tool authority from
@@ -245,4 +246,31 @@ export function createActingContextTool(
 	selector: () => ReturnType<typeof createActingContextSelector>,
 ) {
 	return bindTool(actingContextToolDef, { context: { selector }, capabilities: {} });
+}
+
+/** Host-owned acting selector for one held caller session; getters may follow reconnects. */
+export interface ActingContextPort {
+	/** Current caller authority, rechecked before every selection. */
+	authority(): LiveToolAuthority;
+	selector(): ReturnType<typeof createActingContextSelector>;
+}
+
+/**
+ * Authority-selected acting operation, outside static PLAYER/DM/AUTHOR menus.
+ * Selection rechecks current eligible choices through the existing selector.
+ */
+export function createActingContextOperations(port: ActingContextPort, options: {
+	readonly toolCallId: (ctx: OperationContext<"session", ActingContextPort>) => string;
+}) {
+	if (!admitsTool(actingContextToolDef.admission, port.authority(), ["actingContext"])) return [];
+	return [operationFromTool(actingContextToolDef, {
+		world: "session",
+		ports(ctx) {
+			if (ctx.world.client !== port) throw new OperationError("configuration", "Operation requires its held acting selector.");
+			if (!admitsTool(actingContextToolDef.admission, port.authority(), ["actingContext"])) throw new ToolCapabilityUnavailableError(actingContextToolDef.name, "actingContext");
+			return { context: port, capabilities: {} };
+		},
+		toolCallId: options.toolCallId,
+		outcome: result => projectRosterResult(result),
+	})];
 }

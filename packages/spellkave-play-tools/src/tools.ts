@@ -5218,14 +5218,9 @@ function withSessionTermination<T extends PlayerExecutionTool<TSchema, unknown>>
 function wrapToolsWithWorldDeltas<T extends PlayerExecutionTool<TSchema, unknown>>(
 	tools: T[],
 	context: SpellkaveToolContext,
+	state: PlayerToolState = createPlayerToolState(context),
 ): T[] {
-	const tracker = createWorldDeltaTracker(
-		createCompanionWorldDeltaSource(
-			() => currentDb(context),
-			() => contextActorId(context),
-		),
-	);
-	const sessionTermination = createSessionTerminationState();
+	const { tracker, sessionTermination } = state;
 	return tools.map((tool) =>
 		withSessionTermination(
 			withWorldDeltas(withSceneGraphSuppression(tool), tracker),
@@ -5253,6 +5248,8 @@ export function createSpellkaveTools(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
 	validateArguments = true,
+	/** Reuse observation cursors when related role bindings share one held context. */
+	state?: PlayerToolState,
 ): SpellkaveCompanionTool[] {
 	// `spellkaveToolDefinitions` is a tuple of distinct `ToolDefinition<SpellkaveToolContext,
 	// P_n, R_n>` types (one per tool) so the union derivation above stays precise.
@@ -5269,7 +5266,7 @@ export function createSpellkaveTools(
 			validateArguments,
 		),
 	) as SpellkaveCompanionTool[];
-	return wrapToolsWithWorldDeltas(tools, context);
+	return wrapToolsWithWorldDeltas(tools, context, state);
 }
 
 // --- Role-scoped subsets (ADR-0074, #1857 S1). Tool MEMBERSHIP is exported by
@@ -5304,6 +5301,8 @@ export function createPlayerFacingTools(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
 	validateArguments = true,
+	/** Reuse observation cursors when related role bindings share one held context. */
+	state?: PlayerToolState,
 ): SpellkaveCompanionTool[] {
 	// Same heterogeneous-tuple widening as `createSpellkaveTools` above.
 	const tools = playerFacingToolDefinitions.map((def) =>
@@ -5314,7 +5313,7 @@ export function createPlayerFacingTools(
 			validateArguments,
 		),
 	) as SpellkaveCompanionTool[];
-	return wrapToolsWithWorldDeltas(tools, context);
+	return wrapToolsWithWorldDeltas(tools, context, state);
 }
 
 /**
@@ -5351,6 +5350,8 @@ export function createDmExtensionTools(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
 	validateArguments = true,
+	/** Reuse observation cursors when related role bindings share one held context. */
+	state?: PlayerToolState,
 ): SpellkaveCompanionTool[] {
 	// Same heterogeneous-tuple widening as `createSpellkaveTools` above.
 	const tools = dmExtensionToolDefinitions.map((def) =>
@@ -5361,7 +5362,7 @@ export function createDmExtensionTools(
 			validateArguments,
 		),
 	) as SpellkaveCompanionTool[];
-	return wrapToolsWithWorldDeltas(tools, context);
+	return wrapToolsWithWorldDeltas(tools, context, state);
 }
 
 /*
