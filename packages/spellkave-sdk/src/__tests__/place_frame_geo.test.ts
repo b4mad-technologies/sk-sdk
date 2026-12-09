@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exitDirection, type MapPosition } from "../core/place_frame";
+import { exitDirection, type MapPosition } from "@spellkave/world-events";
 import { geographicDisplacement } from "../core/place_frame_geo";
 import { readLocationSnapshot } from "../core/readers/location_snapshot";
 import { snapshotDbFromRows } from "../testing";

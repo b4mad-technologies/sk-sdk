@@ -47,6 +47,24 @@ describe("authenticated world lifecycle without an actor", () => {
 		expect(h.connectFn).not.toHaveBeenCalled();
 	});
 
+	it("supplies host-owned shape telemetry to SDK connections", async () => {
+		vi.stubEnv("SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT", "https://telemetry.example/v1/logs");
+		const fetchFn = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+		vi.stubGlobal("fetch", fetchFn);
+		const h = transport();
+		const world = await openWorldBinding(target, {
+			token: "test", leaseExpiresAt: Date.now() + 1000, connectFn: h.connectFn,
+		});
+		try {
+			await h.connectFn.mock.calls[0]![0].onShapeMismatch!([{
+				shape_mode: "warn", shape_database: "world", shape_item: "table actor",
+				shape_detail: "column changed", client_epoch: 1,
+			}], "42");
+			expect(fetchFn).toHaveBeenCalledOnce();
+			expect(String(fetchFn.mock.calls[0]![1].body)).toContain("contract_shape_mismatch");
+		} finally { world.close(); vi.unstubAllGlobals(); }
+	});
+
 	it("keys worlds from the handshake identity and exposes an actorless snapshot/revision", async () => {
 		const h = transport([alice, bob]);
 		const first = await openWorldBinding(target, { token: token(Date.now()/1000 + 300), connectFn: h.connectFn });

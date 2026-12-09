@@ -17,7 +17,9 @@
     ["@spellkave/tool-node", ["@spellkave/tool-authoring/node"]],
     ["@spellkave/tool-node/authoring", ["@spellkave/tool-authoring/node/authoring"]],
     ["@spellkave/gateway-identity", ["@spellkave/player-mcp/identity"]],
-    ["@spellkave/tool-agent-adapter", []]
+    ["@spellkave/tool-agent-adapter", []],
+    ["@spellkave/sdk/place-frame", ["@spellkave/world-events"]],
+    ["@spellkave/sdk/environment-state", ["@spellkave/world-events"]]
   ],
   "parameterRenames": [
     ["spellkave_communicate", "target_id", "target_ref"],

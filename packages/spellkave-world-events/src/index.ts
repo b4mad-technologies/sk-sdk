@@ -32,3 +32,22 @@ export {
 	type WorldEventSource,
 	type XpGainedEvent,
 } from "./world-events.ts";
+export {
+	type CompassLabel,
+	compassLabel,
+	createPlaceFrames,
+	exitDirection,
+	type FrameEdge,
+	type FrameGraph,
+	type FrameNode,
+	type GeographicDisplacement,
+	type MapPosition,
+	type PlaceFrames,
+	projectSheetPosition,
+	rotateOffset,
+	type WorldOffset,
+} from "./place_frame.ts";
+export {
+	type EnvironmentStateCandidate,
+	resolveEffectiveSpatialEnvironmentStates,
+} from "./effective_environment_state.ts";
