@@ -193,7 +193,7 @@ transport. Verify those through adapter tests using temporary files and processe
 
 ## Invocation lifetime
 
-`withOperationInvocation({ open, close, signal?, interrupts? }, run)` owns one
+`withOperationInvocation({ open, close, signal?, interrupts?, stderr?, exit? }, run)` owns one
 resource. `open(signal)` acquires it, `run(resource, signal)` uses it, and
 `close(resource)` releases it exactly once, including after cancellation or a
 failed run. Both acquisition and asynchronous close are awaited. Failed acquisition
@@ -205,10 +205,14 @@ The default interrupt source subscribes to process SIGINT. An injected
 tests and embedded callers can supply their own event source. The listener is
 removed in finally after settlement and cleanup, including on failure.
 
-The first interrupt requests cooperative cancellation. Repeated interrupts during
-this lifetime repeat that request; there is no forced exit or timeout. An operation
-that ignores cancellation can keep the invocation pending. The CLI reports a settled
+The first interrupt requests cooperative cancellation. The CLI reports a settled
 cancellation as an infrastructure error with exit 1, preserving its 0/1/2/3 contract.
+A second interrupt within the same invocation writes a warning to stderr that cleanup
+may be incomplete, then forces process exit 130. This escape hatch also applies while
+acquisition or cleanup is pending, so a non-cooperative operation can be stopped.
+`stderr(line)` and `exit(130)` are injectable; their defaults write to process stderr
+and call process.exit. The CLI adapter routes the warning through OutputSink.err.
+Forced exit bypasses awaited cleanup; it does not change the normal ExitCode union.
 A successful value returned after cancellation is discarded. Pending `host.run`
 receives the invocation signal and waits for child close before rejecting, so a
 finally block can safely release an exclusive lock. Detached children retain their

@@ -21,6 +21,8 @@ export function operationVerb<P extends TSchema, V, Code extends string = never>
 		readonly context?: (ctx: SkContext) => OperationContext;
 		/** Override process SIGINT subscription, for embedded callers and tests. */
 		readonly interrupts?: OperationInterruptSource;
+		/** Override forced exit 130 on a second interrupt. */
+		readonly exit?: (status: 130) => void;
 		/** Render through the CLI sink; operations never print. */
 		readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
 	} = {},
@@ -34,6 +36,8 @@ export function operationVerb<P extends TSchema, V, Code extends string = never>
 				return withOperationInvocation({
 					...(supplied ? { signal: supplied.signal } : {}),
 					...(options.interrupts ? { interrupts: options.interrupts } : {}),
+					...(options.exit ? { exit: options.exit } : {}),
+					stderr: line => ctx.out.err(line),
 					open: () => supplied ?? {
 						host: createNodeOperationHost(ctx.host.env, ctx.host.cwd), config: ctx.config,
 					},

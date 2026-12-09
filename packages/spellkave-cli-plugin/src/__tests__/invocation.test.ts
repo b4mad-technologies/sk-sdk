@@ -34,7 +34,7 @@ it("interrupts a pending host run and releases an exclusive lock only after sett
 	});
 	const rejected = expect(running).rejects.toMatchObject({ reason: "aborted" });
 	await started.promise;
-	events.interrupt(); events.interrupt();
+	events.interrupt();
 	expect(host.files.has("lock")).toBe(true); expect(close).not.toHaveBeenCalled();
 	settled.resolve(); await closeStarted.promise;
 	expect(host.files.has("lock")).toBe(false); expect(events.listeners.size).toBe(1);
@@ -125,4 +125,39 @@ it("keeps cancellation active while asynchronous close is pending", async () => 
 	const rejected = expect(running).rejects.toMatchObject({ reason: "aborted" });
 	await closing.promise; events.interrupt(); finish.resolve(); await rejected;
 	expect(close).toHaveBeenCalledOnce(); expect(events.listeners.size).toBe(0);
+});
+
+
+it("first interrupt cancels cooperatively; second warns and forces exit 130 during cleanup", async () => {
+	const events = interrupts(), closing = deferred<void>(), finish = deferred<void>();
+	const stderr = vi.fn(), exit = vi.fn();
+	const close = vi.fn(async () => { closing.resolve(); await finish.promise; });
+	const running = withOperationInvocation({ interrupts: events.source, open: () => 42, close, stderr, exit }, async value => value);
+	const rejected = expect(running).rejects.toMatchObject({ reason: "aborted" });
+	await closing.promise;
+	events.interrupt(); expect(stderr).not.toHaveBeenCalled(); expect(exit).not.toHaveBeenCalled();
+	events.interrupt();
+	expect(stderr).toHaveBeenCalledExactlyOnceWith("Interrupted again; forcing exit. Cleanup may be incomplete.");
+	expect(exit).toHaveBeenCalledExactlyOnceWith(130);
+	expect(stderr.mock.invocationCallOrder[0]).toBeLessThan(exit.mock.invocationCallOrder[0]!);
+	events.interrupt(); expect(exit).toHaveBeenCalledOnce();
+	finish.resolve(); await rejected;
+	expect(close).toHaveBeenCalledOnce(); expect(events.listeners.size).toBe(0);
+});
+
+it.each(["human", "jsonl", "toon"] as const)("second interrupt warns on CLI stderr and invokes exit 130 in %s", async format => {
+	const events = interrupts(), started = deferred<void>(), finish = deferred<void>();
+	const err = vi.fn(), record = vi.fn(), exit = vi.fn(), host = createMemoryOperationHost();
+	const ctx: SkContext = { out: { format, err, record, hint() {} }, config: {},
+		host: { ...host, run() { throw new Error("sync run"); } }, resolveConnection() { throw new Error("connection"); } };
+	const operation = defineOperation({ name: "cancel", description: "Cancel", world: "none", parameters: Type.Object({}),
+		async run(_, { signal }) { started.resolve(); await finish.promise; expect(signal.aborted).toBe(true); return { kind: "ok", value: true }; } });
+	const running = operationVerb(operation, { interrupts: events.source, exit }).run({}, ctx);
+	await started.promise;
+	events.interrupt(); expect(exit).not.toHaveBeenCalled(); expect(err).not.toHaveBeenCalled();
+	events.interrupt(); expect(exit).toHaveBeenCalledExactlyOnceWith(130);
+	expect(err).toHaveBeenCalledExactlyOnceWith("Interrupted again; forcing exit. Cleanup may be incomplete.");
+	expect(record).not.toHaveBeenCalled();
+	// The injected exit returns, allowing this test to settle and inspect cleanup.
+	finish.resolve(); expect(await running).toBe(1); expect(events.listeners.size).toBe(0);
 });

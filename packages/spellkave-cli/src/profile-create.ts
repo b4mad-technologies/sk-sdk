@@ -26,7 +26,7 @@ async function runConnectedOperation<P extends TSchema, V, Client, Code extends 
 	operation: Operation<P, V, "per-call", Client, Code>, params: Static<P>, ctx: SkContext,
 	open: (signal: AbortSignal) => Promise<{ world: OperationWorld<"per-call", Client>; close(): void | Promise<void> }>,
 ) {
-	return withOperationInvocation({ open, close: opened => opened.close() }, (opened, signal) =>
+	return withOperationInvocation({ open, close: opened => opened.close(), stderr: line => ctx.out.err(line) }, (opened, signal) =>
 		operation.run(params, {
 			host: createNodeOperationHost(ctx.host.env, ctx.host.cwd), config: ctx.config,
 			signal, world: opened.world, progress: event => ctx.out.err(event.message),

@@ -413,6 +413,8 @@ function operationVerb<P extends TSchema, V, Code extends string = never>(operat
     readonly context?: (ctx: SkContext) => OperationContext;
     /** Override process SIGINT subscription, for embedded callers and tests. */
     readonly interrupts?: OperationInterruptSource;
+    /** Override forced exit 130 on a second interrupt. */
+    readonly exit?: (status: 130) => void;
     /** Render through the CLI sink; operations never print. */
     readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
 }): SkVerb<P>;
@@ -468,6 +470,7 @@ function verbPaths(node: SkNode, prefix?: readonly string[]): string[][];
 
 Own one acquisition/run/close lifetime. Interrupts request cooperative cancellation;
 settlement and asynchronous close are awaited before removing the listener.
+A second interrupt warns on stderr and forces exit 130, bypassing cleanup.
 Acquisition must clean up partial resources when it throws. A resource returned
 after cancellation is still closed, without running the invocation body.
 
@@ -475,6 +478,10 @@ after cancellation is still closed, without running the invocation body.
 function withOperationInvocation<Resource, Value>(options: {
     readonly signal?: AbortSignal;
     readonly interrupts?: OperationInterruptSource;
+    /** Forced-exit diagnostic sink; defaults to process stderr. */
+    readonly stderr?: (line: string) => void;
+    /** Second-interrupt escape hatch; defaults to process.exit(130). */
+    readonly exit?: (status: 130) => void;
     readonly open: (signal: AbortSignal) => Resource | Promise<Resource>;
     readonly close: (resource: Resource) => void | Promise<void>;
 }, run: (resource: Resource, signal: AbortSignal) => Promise<Value>): Promise<Value>;
