@@ -22,5 +22,7 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
+	"description": "Read one scene target. The runtime requires exactly one addressing mode: target_ref alone, or handle plus rev. Empty, incomplete and mixed modes return invalid_detail_params. Unknown keys, including legacy target_id, are rejected.",
 	"x-source": "derived"
 }
