@@ -18,6 +18,9 @@ export interface ToolContract extends Omit<ToolContractData, "parameters"> {
 	parameters: TSchema;
 }
 
+/**
+ * Canonical descriptor list joined to each tool’s actual TypeBox parameter schema.
+ */
 export const TOOL_CONTRACTS: readonly ToolContract[] = RAW_TOOL_CONTRACT_DATA.tools.map(
 	(contract) => ({ ...contract, parameters: getToolParameters(contract.name) }),
 );
@@ -27,12 +30,20 @@ export const TOOL_ROLE_ROSTERS = RAW_TOOL_CONTRACT_DATA.rosters;
 
 const contractsByName = new Map(TOOL_CONTRACTS.map((contract) => [contract.name, contract]));
 
+/**
+ * Returns the canonical descriptor for an exact tool name, throwing when no contract is
+ * registered.
+ */
 export function getToolContract(name: string): ToolContract {
 	const contract = contractsByName.get(name);
 	if (contract === undefined) throw new Error(`Unknown Spellkave tool contract '${name}'.`);
 	return contract;
 }
 
+/**
+ * Resolves an offline role roster to canonical descriptors in the roster’s presentation order.
+ * Live hosts additionally filter by current authority.
+ */
 export function toolContractsForRole(role: ToolRole): readonly ToolContract[] {
 	return TOOL_ROLE_ROSTERS[role].map(getToolContract);
 }
