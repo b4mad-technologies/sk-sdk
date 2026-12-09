@@ -141,6 +141,7 @@ Entry point: `packages/spellkave-author-tools/src/index.ts`
 - [`WorldRowsOnEntity`](#export-worldrowsonentity)
 - [`WriteRowsExtra`](#export-writerowsextra)
 - [`annotatePlaceToolDef`](#export-annotateplacetooldef)
+- [`assertLiveScaffoldPrerequisites`](#export-assertlivescaffoldprerequisites)
 - [`assertModifierTargetAdmission`](#export-assertmodifiertargetadmission)
 - [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
 - [`authorFacingToolDefinitions`](#export-authorfacingtooldefinitions)
@@ -2505,6 +2506,18 @@ const annotatePlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
     namespace: import("typebox").TOptional<import("typebox").TString>;
     h3_origin_res10: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
+```
+
+<a id="export-assertlivescaffoldprerequisites"></a>
+
+### `assertLiveScaffoldPrerequisites`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+Refuse core-dependent defaults before staging or dispatch in a live world.
+
+```ts
+function assertLiveScaffoldPrerequisites(manifest: Record<string, unknown>, target: AuthorTarget | undefined): void;
 ```
 
 <a id="export-assertmodifiertargetadmission"></a>
