@@ -4,7 +4,7 @@ import ts from "typescript";
 import { contractDescription } from "./docs-contract-descriptions.mjs";
 import { githubSlug } from "./docs-links.mjs";
 import { binaryReference, programDetails } from "./docs-program-reference.mjs";
-import { sdkNpmPackages } from "./sdk-npm-packages.mjs";
+import { sdkNpmPublishPackages } from "./sdk-npm-packages.mjs";
 
 // Every generated page names the sources it is rendered from. The comment is
 // the machine-readable banner; the viewer prints it as a visible note.
@@ -207,7 +207,7 @@ export function workspaceAnalysis(root) {
 export function exportCoverage(root) {
   const { manifests, entries, program } = workspaceAnalysis(root);
   const checker = program.getTypeChecker();
-  const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
+  const published = new Set(sdkNpmPublishPackages.map((name) => `@spellkave/${name}`));
   return new Map(manifests
     .filter(({ name }) => published.has(name))
     .map(({ name, directory }) => {
@@ -229,7 +229,7 @@ export function exportCoverage(root) {
 
 export function referencePages(root) {
   const { manifests, program, entries: allEntries } = workspaceAnalysis(root);
-  const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
+  const published = new Set(sdkNpmPublishPackages.map((name) => `@spellkave/${name}`));
   const declarations = exportDeclarations(program);
   const pages = new Map();
   const packages = [];
@@ -350,7 +350,7 @@ export function bindingsPage(root) {
 export function packagesPage(root, pages) {
   const manifests = workspaceManifests(root);
   const names = new Set(manifests.map(({ name }) => name));
-  const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
+  const published = new Set(sdkNpmPublishPackages.map((name) => `@spellkave/${name}`));
   const short = (name) => name.replace("@spellkave/", "");
   const needs = (manifest, field) => Object.keys(manifest[field] ?? {}).filter((name) => names.has(name)).sort();
   const runtime = new Map(manifests.map((manifest) => [manifest.name, needs(manifest, "dependencies")]));

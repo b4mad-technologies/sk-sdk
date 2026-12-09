@@ -87,7 +87,8 @@ it("records a migration for every removed package from the npm package list", as
 	for (const revision of revisions.filter(Boolean)) {
 		const manifestList = git("show", `${revision}:${list}`);
 		const module = await import(`data:text/javascript;base64,${Buffer.from(manifestList).toString("base64")}`);
-		for (const name of module.sdkNpmPackages) {
+		// Read the publication set under the name used by each historical revision.
+		for (const name of module.sdkNpmPublishPackages ?? module.sdkNpmPackages) {
 			if (!existsSync(new URL(`packages/spellkave-${name}/package.json`, root))) {
 				formerPackages.add(`@spellkave/${name}`);
 			}

@@ -6,11 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { sdkNpmPackages } from "./lib/sdk-npm-packages.mjs";
+import { sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const registry = "https://registry.npmjs.org/";
-const packages = sdkNpmPackages.map((name) => `@spellkave/${name}`);
+const packages = sdkNpmPublishPackages.map((name) => `@spellkave/${name}`);
 
 function run(command, args, options = {}) {
 	const result = spawnSync(command, args, { stdio: "inherit", encoding: "utf8", ...options });
@@ -47,7 +47,7 @@ function bootstrap() {
 		delete buildOptions.env.NPM_TOKEN;
 		if (run("pnpm", ["build"], buildOptions).status !== 0) throw new Error("SDK build failed");
 
-		const packed = run(process.execPath, ["scripts/pack-sdk-npm.mjs", "0.0.0-bootstrap", staging], {
+		const packed = run(process.execPath, ["scripts/pack-sdk-npm.mjs", "0.0.0-bootstrap", staging, "--publish-only"], {
 			...buildOptions,
 			stdio: ["ignore", "pipe", "inherit"],
 		});
