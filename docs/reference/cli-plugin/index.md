@@ -15,6 +15,7 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`EXIT_USAGE`](#export-exit_usage)
 - [`ExitCode`](#export-exitcode)
 - [`HostDeps`](#export-hostdeps)
+- [`OperationInterruptSource`](#export-operationinterruptsource)
 - [`OutputRecord`](#export-outputrecord)
 - [`OutputSink`](#export-outputsink)
 - [`PluginContractError`](#export-plugincontracterror)
@@ -34,6 +35,7 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`runOperationCli`](#export-runoperationcli)
 - [`validatePlugin`](#export-validateplugin)
 - [`verbPaths`](#export-verbpaths)
+- [`withOperationInvocation`](#export-withoperationinvocation)
 
 ## Export declarations
 
@@ -138,6 +140,20 @@ interface HostDeps {
     }): RunResult;
     /** Milliseconds since the epoch. */
     now(): number;
+}
+```
+
+<a id="export-operationinterruptsource"></a>
+
+### `OperationInterruptSource`
+
+[Source](../../../packages/spellkave-cli-plugin/src/invocation.ts)
+
+Subscribe for interrupts and return a function that removes this subscription.
+
+```ts
+interface OperationInterruptSource {
+    subscribe(interrupt: () => void): () => void;
 }
 ```
 
@@ -395,6 +411,10 @@ function operationVerb<P extends TSchema, V, Code extends string = never>(operat
     readonly failOnFindings?: boolean;
     /** Inject file/process ports and cancellation, without granting world access. */
     readonly context?: (ctx: SkContext) => OperationContext;
+    /** Override process SIGINT subscription, for embedded callers and tests. */
+    readonly interrupts?: OperationInterruptSource;
+    /** Override forced exit 130 on a second interrupt. */
+    readonly exit?: (status: 130) => void;
     /** Render through the CLI sink; operations never print. */
     readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
 }): SkVerb<P>;
@@ -440,4 +460,29 @@ Every verb under `node`, with its path from the mount point.
 
 ```ts
 function verbPaths(node: SkNode, prefix?: readonly string[]): string[][];
+```
+
+<a id="export-withoperationinvocation"></a>
+
+### `withOperationInvocation`
+
+[Source](../../../packages/spellkave-cli-plugin/src/invocation.ts)
+
+Own one acquisition/run/close lifetime. Interrupts request cooperative cancellation;
+settlement and asynchronous close are awaited before removing the listener.
+A second interrupt warns on stderr and forces exit 130, bypassing cleanup.
+Acquisition must clean up partial resources when it throws. A resource returned
+after cancellation is still closed, without running the invocation body.
+
+```ts
+function withOperationInvocation<Resource, Value>(options: {
+    readonly signal?: AbortSignal;
+    readonly interrupts?: OperationInterruptSource;
+    /** Forced-exit diagnostic sink; defaults to process stderr. */
+    readonly stderr?: (line: string) => void;
+    /** Second-interrupt escape hatch; defaults to process.exit(130). */
+    readonly exit?: (status: 130) => void;
+    readonly open: (signal: AbortSignal) => Resource | Promise<Resource>;
+    readonly close: (resource: Resource) => void | Promise<void>;
+}, run: (resource: Resource, signal: AbortSignal) => Promise<Value>): Promise<Value>;
 ```

@@ -40,7 +40,8 @@ function setup() {
 }
 
 it("creates a persona in a directory without git, persists before binding, and closes", async () => {
-	const h = setup(); expect(await h.invoke()).toBe(0);
+	const h = setup(); const listeners = process.listenerCount("SIGINT"); expect(await h.invoke()).toBe(0);
+	expect(process.listenerCount("SIGINT")).toBe(listeners);
 	expect(h.calls).toEqual(["open", "lookup", "mint", "persist", "bind", "close"]);
 	expect(h.git).not.toHaveBeenCalled();
 	const profile = parsePersonaProfile(readFileSync(h.profilePath, "utf8"));

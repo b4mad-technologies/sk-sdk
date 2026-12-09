@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
-it("loads an operation plugin outside the workspace relative to its manifest", async () => {
+it.each(["human", "jsonl", "toon"] as const)("loads an external operation plugin and streams progress to stderr in %s", async format => {
 	const dir = mkdtempSync(join(tmpdir(), "sk-operation-plugin-"));
 	const prior = process.env.SPELLKAVE_PLUGIN_MANIFEST;
 	try {
@@ -23,14 +23,25 @@ it("loads an operation plugin outside the workspace relative to its manifest", a
 		writeFileSync(join(pluginDir, "index.mjs"), `
 			import { definePlugin, defineGroup, operationVerb } from '@spellkave/cli-plugin';
 			import { defineOperation } from '@spellkave/tool-contracts/operation';
-			const operation = defineOperation({ world: "none", name: 'hello', description: 'Greet', parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] }, async run({ name }) { return { kind: 'ok', value: { greeting: 'Hello ' + name } }; } });
+			const operation = defineOperation({ world: "none", name: 'hello', description: 'Greet', parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] }, async run({ name }, context) { context.progress?.({ message: "Working before completion" }); return { kind: 'ok', value: { greeting: 'Hello ' + name } }; } });
 			export default definePlugin({ package: 'example-operation-plugin', root: defineGroup({ name: 'example', description: 'Example', children: [operationVerb(operation, {})] }) });
 		`);
 		process.env.SPELLKAVE_PLUGIN_MANIFEST = manifest;
 		const io = collect();
-		const code = await runCli(["--format", "jsonl", "example", "hello", "--name", "Ada"], io.io);
+		let progressSeen = false;
+		const code = await runCli(["--format", format, "example", "hello", "--name", "Ada"], {
+			...io.io, err(line) {
+				if (line.includes("Working before completion")) {
+					progressSeen = true;
+					expect(io.out).toEqual([]);
+				}
+				io.io.err(line);
+			},
+		});
 		expect(code, JSON.stringify(io)).toBe(0);
-		expect(io.out.map(line => JSON.parse(line))).toEqual([{ kind: "operation_result", operation: "hello", outcome: { kind: "ok", value: { greeting: "Hello Ada" } } }]);
+		expect(progressSeen).toBe(true);
+		expect(io.out.join("\n")).not.toContain("Working before completion");
+		if (format === "jsonl") expect(io.out.map(line => JSON.parse(line))).toEqual([{ kind: "operation_result", operation: "hello", outcome: { kind: "ok", value: { greeting: "Hello Ada" } } }]);
 	} finally {
 		if (prior === undefined) delete process.env.SPELLKAVE_PLUGIN_MANIFEST;
 		else process.env.SPELLKAVE_PLUGIN_MANIFEST = prior;

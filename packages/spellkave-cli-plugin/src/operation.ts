@@ -8,6 +8,7 @@ import {
 	type SkContext, type SkVerb, type ExitCode,
 } from "./index.ts";
 import { createNodeOperationHost } from "./node-operation-host.ts";
+import { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
 
 /** CLI adapter for file/process operations; connected adapters await host lifecycle support. */
 export function operationVerb<P extends TSchema, V, Code extends string = never>(
@@ -18,6 +19,10 @@ export function operationVerb<P extends TSchema, V, Code extends string = never>
 		readonly failOnFindings?: boolean;
 		/** Inject file/process ports and cancellation, without granting world access. */
 		readonly context?: (ctx: SkContext) => OperationContext;
+		/** Override process SIGINT subscription, for embedded callers and tests. */
+		readonly interrupts?: OperationInterruptSource;
+		/** Override forced exit 130 on a second interrupt. */
+		readonly exit?: (status: 130) => void;
 		/** Render through the CLI sink; operations never print. */
 		readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
 	} = {},
@@ -27,11 +32,23 @@ export function operationVerb<P extends TSchema, V, Code extends string = never>
 		...(options.positionals === undefined ? {} : { positionals: options.positionals }),
 		async run(params, ctx) {
 			return runOperationCli(operation, ctx, async () => {
-				const context = options.context?.(ctx) ?? {
-					host: createNodeOperationHost(ctx.host.env, ctx.host.cwd),
-					config: ctx.config, signal: new AbortController().signal,
-				};
-				return operation.run(params, context);
+				const supplied = options.context?.(ctx);
+				return withOperationInvocation({
+					...(supplied ? { signal: supplied.signal } : {}),
+					...(options.interrupts ? { interrupts: options.interrupts } : {}),
+					...(options.exit ? { exit: options.exit } : {}),
+					stderr: line => ctx.out.err(line),
+					open: () => supplied ?? {
+						host: createNodeOperationHost(ctx.host.env, ctx.host.cwd), config: ctx.config,
+					},
+					close() {},
+				}, (context, signal) => operation.run(params, {
+					...context, signal,
+					progress(event) {
+						ctx.out.err(event.message);
+						supplied?.progress?.(event);
+					},
+				}));
 			}, options);
 		},
 	});

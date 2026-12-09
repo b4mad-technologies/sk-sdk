@@ -42,7 +42,7 @@ describe("operation CLI adapter", () => {
 	it("passes injected cancellation/progress and keeps rendering in the adapter", async () => {
 		const progress = vi.fn(); const render = vi.fn(); const signal = new AbortController().signal;
 		const operation = defineOperation({ world: "none", name: "probe", description: "Probe", parameters, async run(_, context) {
-			expect(context.signal).toBe(signal); context.progress?.({ message: "Working" });
+			expect(context.signal.aborted).toBe(false); context.progress?.({ message: "Working" });
 			return { kind: "ok" as const, value: context.host.now() };
 		} });
 		const verb = operationVerb(operation, { context: () => ({ host, signal, progress, config: {} }), render });

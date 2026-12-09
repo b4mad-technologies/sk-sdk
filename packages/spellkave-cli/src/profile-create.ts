@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { Type } from "typebox";
 import { Check } from "typebox/value";
-import { createNodeOperationHost, operationVerb, runOperationCli, type SkContext } from "@spellkave/cli-plugin";
+import { createNodeOperationHost, operationVerb, runOperationCli, withOperationInvocation, type SkContext } from "@spellkave/cli-plugin";
 import { OperationError, type Operation, type OperationWorld } from "@spellkave/tool-contracts/operation";
 import type { Static, TSchema } from "typebox";
 import {
@@ -24,19 +24,13 @@ export const PROFILE_CREATE_HELP = [
 /** Step-d extraction point: core owns open/close; operationVerb remains file-only. */
 async function runConnectedOperation<P extends TSchema, V, Client, Code extends string>(
 	operation: Operation<P, V, "per-call", Client, Code>, params: Static<P>, ctx: SkContext,
-	open: (signal: AbortSignal) => Promise<{ world: OperationWorld<"per-call", Client>; close(): void }>,
+	open: (signal: AbortSignal) => Promise<{ world: OperationWorld<"per-call", Client>; close(): void | Promise<void> }>,
 ) {
-	const abort = new AbortController();
-	const interrupt = () => abort.abort();
-	process.once("SIGINT", interrupt);
-	let opened: Awaited<ReturnType<typeof open>> | undefined;
-	try {
-		opened = await open(abort.signal);
-		return await operation.run(params, { host: createNodeOperationHost(ctx.host.env, ctx.host.cwd), config: ctx.config, signal: abort.signal, world: opened.world });
-	} finally {
-		process.removeListener("SIGINT", interrupt);
-		opened?.close();
-	}
+	return withOperationInvocation({ open, close: opened => opened.close(), stderr: line => ctx.out.err(line) }, (opened, signal) =>
+		operation.run(params, {
+			host: createNodeOperationHost(ctx.host.env, ctx.host.cwd), config: ctx.config,
+			signal, world: opened.world, progress: event => ctx.out.err(event.message),
+		}));
 }
 
 export async function runProfileCreate(
