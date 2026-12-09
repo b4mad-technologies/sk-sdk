@@ -47,6 +47,8 @@ sk config path
 `set` requires a project or global scope and preserves unrelated settings.
 Local target settings select files; they do not supply world credentials.
 
+For a new explicit persona, see [Create personas for an explicit world](create-persona.md).
+
 ## Select an authenticated world
 
 Connected operations reach the world through `@spellkave/host` with an

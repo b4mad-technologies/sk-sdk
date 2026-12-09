@@ -31,6 +31,7 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`definePlugin`](#export-defineplugin)
 - [`defineVerb`](#export-defineverb)
 - [`operationVerb`](#export-operationverb)
+- [`runOperationCli`](#export-runoperationcli)
 - [`validatePlugin`](#export-validateplugin)
 - [`verbPaths`](#export-verbpaths)
 
@@ -397,6 +398,23 @@ function operationVerb<P extends TSchema, V, Code extends string = never>(operat
     /** Render through the CLI sink; operations never print. */
     readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
 }): SkVerb<P>;
+```
+
+<a id="export-runoperationcli"></a>
+
+### `runOperationCli`
+
+[Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
+
+Shared rendering and exit mapping for adapters that own their operation lifetime.
+
+```ts
+function runOperationCli<V, Code extends string>(operation: {
+    readonly name: string;
+}, ctx: SkContext, run: () => Promise<OperationOutcome<V, Code>>, options?: {
+    readonly failOnFindings?: boolean;
+    readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
+}): Promise<ExitCode>;
 ```
 
 <a id="export-validateplugin"></a>

@@ -41,6 +41,11 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`OkResponse`](#export-okresponse)
 - [`OpenedConnection`](#export-openedconnection)
 - [`PROTOCOL_VERSION`](#export-protocol_version)
+- [`PlayerLookup`](#export-playerlookup)
+- [`PlayerProfileParameters`](#export-playerprofileparameters)
+- [`PlayerProvisioning`](#export-playerprovisioning)
+- [`PlayerProvisioningClient`](#export-playerprovisioningclient)
+- [`PlayerProvisioningOptions`](#export-playerprovisioningoptions)
 - [`PlayerRunObserver`](#export-playerrunobserver)
 - [`PlayerRunObserverOptions`](#export-playerrunobserveroptions)
 - [`RUN_EVENTS_ENV`](#export-run_events_env)
@@ -79,9 +84,12 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`applyLiveDelta`](#export-applylivedelta)
 - [`attachLocalSessionDaemon`](#export-attachlocalsessiondaemon)
 - [`attachSessionDaemon`](#export-attachsessiondaemon)
+- [`authorProfileDestinations`](#export-authorprofiledestinations)
 - [`bindingHash12`](#export-bindinghash12)
 - [`connectSetupSession`](#export-connectsetupsession)
+- [`createAuthorProfile`](#export-createauthorprofile)
 - [`createConnectionController`](#export-createconnectioncontroller)
+- [`createPlayerProfile`](#export-createplayerprofile)
 - [`createPlayerRunObserver`](#export-createplayerrunobserver)
 - [`createSdkConnectionController`](#export-createsdkconnectioncontroller)
 - [`createSessionCausalTelemetry`](#export-createsessioncausaltelemetry)
@@ -97,10 +105,14 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`isResponse`](#export-isresponse)
 - [`localCredentialLeaseDeadline`](#export-localcredentialleasedeadline)
 - [`logPath`](#export-logpath)
+- [`openPlayerProvisioning`](#export-openplayerprovisioning)
 - [`otlpLogsHeadersFromEnv`](#export-otlplogsheadersfromenv)
 - [`parseRunEventsMaxBytes`](#export-parseruneventsmaxbytes)
 - [`parseRunEventsMode`](#export-parseruneventsmode)
 - [`parseRunEventsRootMaxBytes`](#export-parseruneventsrootmaxbytes)
+- [`playerProfileCollision`](#export-playerprofilecollision)
+- [`playerProfileDestinations`](#export-playerprofiledestinations)
+- [`playerProfileParameters`](#export-playerprofileparameters-2)
 - [`probeSocket`](#export-probesocket)
 - [`projectMapInWorker`](#export-projectmapinworker)
 - [`requestId`](#export-requestid)
@@ -734,6 +746,86 @@ Protocol number returned by the daemon hello operation.
 
 ```ts
 const PROTOCOL_VERSION = 1;
+```
+
+<a id="export-playerlookup"></a>
+
+### `PlayerLookup`
+
+[Source](../../../packages/spellkave-host/src/node/player-profile.ts)
+
+Exact actor resolution or a closed authored-body lookup refusal.
+
+```ts
+type PlayerLookup = {
+    readonly actor: string;
+} | {
+    readonly rejected: "body_not_found" | "not_actor_body" | "ambiguous_body";
+};
+```
+
+<a id="export-playerprofileparameters"></a>
+
+### `PlayerProfileParameters`
+
+[Source](../../../packages/spellkave-host/src/node/player-profile.ts)
+
+Validated parameters shared by direct callers and the core CLI adapter.
+
+```ts
+type PlayerProfileParameters = Static<typeof playerProfileParameters>;
+```
+
+<a id="export-playerprovisioning"></a>
+
+### `PlayerProvisioning`
+
+[Source](../../../packages/spellkave-host/src/node/player-provisioning.ts)
+
+Narrow provisioning client and its host-owned connection lifetime.
+
+```ts
+interface PlayerProvisioning {
+    readonly client: PlayerProvisioningClient;
+    close(): void;
+}
+```
+
+<a id="export-playerprovisioningclient"></a>
+
+### `PlayerProvisioningClient`
+
+[Source](../../../packages/spellkave-host/src/node/player-profile.ts)
+
+Host-owned authority and minting. No bearer crosses the operation boundary.
+
+```ts
+interface PlayerProvisioningClient {
+    lookup(body: string): Promise<PlayerLookup>;
+    mint(): Promise<{
+        readonly identity: string;
+        persist(path: string): void;
+        discard(): void;
+    }>;
+    bind(actor: string, identity: string): Promise<"bound" | "rejected" | "unobserved">;
+}
+```
+
+<a id="export-playerprovisioningoptions"></a>
+
+### `PlayerProvisioningOptions`
+
+[Source](../../../packages/spellkave-host/src/node/player-provisioning.ts)
+
+Explicit target, operator bearer-file reference and setup cancellation.
+
+```ts
+interface PlayerProvisioningOptions {
+    readonly url: string;
+    readonly db: string;
+    readonly operatorCredentialFile: string;
+    readonly signal: AbortSignal;
+}
 ```
 
 <a id="export-playerrunobserver"></a>
@@ -1441,6 +1533,26 @@ Attach or spawn by binding; callers can issue `hello()` when they need the bindi
 function attachSessionDaemon(binding: SessionBinding, options?: AttachSessionDaemonOptions): Promise<SessionDaemonClient>;
 ```
 
+<a id="export-authorprofiledestinations"></a>
+
+### `authorProfileDestinations`
+
+[Source](../../../packages/spellkave-host/src/node/profile-paths.ts)
+
+Validate the profile target and resolve its profile and input-credential paths.
+
+```ts
+function authorProfileDestinations(params: {
+    name: string;
+    url: string;
+    db: string;
+    credential_file: string;
+}, env: NodeJS.ProcessEnv, cwd: string): {
+    profile: string;
+    credential: string;
+};
+```
+
 <a id="export-bindinghash12"></a>
 
 ### `bindingHash12`
@@ -1477,6 +1589,28 @@ shelling out to `spacetime sql` on every poll.
 function connectSetupSession(connectedActorId: string): Promise<SpellkaveSession>;
 ```
 
+<a id="export-createauthorprofile"></a>
+
+### `createAuthorProfile`
+
+[Source](../../../packages/spellkave-host/src/node/author-profile.ts)
+
+Local file creation only; a role label grants no world authority.
+
+```ts
+const createAuthorProfile: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+    name: Type.TString;
+    url: Type.TString;
+    db: Type.TString;
+    credential_file: Type.TString;
+    profile_file: Type.TString;
+}>, {
+    name: string;
+    profile: string;
+    credential: string;
+}, "none", unknown, "destination_exists">;
+```
+
 <a id="export-createconnectioncontroller"></a>
 
 ### `createConnectionController`
@@ -1488,6 +1622,32 @@ retires superseded attempts and exposes only the active connection.
 
 ```ts
 function createConnectionController(deps: ConnectionControllerDeps): ConnectionController;
+```
+
+<a id="export-createplayerprofile"></a>
+
+### `createPlayerProfile`
+
+[Source](../../../packages/spellkave-host/src/node/player-profile.ts)
+
+Create a player persona through a host-owned per-call provisioning grant.
+
+```ts
+const createPlayerProfile: import("@spellkave/tool-contracts/operation").Operation<Type.TObject<{
+    name: Type.TString;
+    url: Type.TString;
+    db: Type.TString;
+    body: Type.TString;
+    credential_file: Type.TString;
+    profile_file: Type.TString;
+}>, {
+    profile: string;
+    credential: string;
+    name: string;
+    body: string;
+    actor_id: string;
+    identity: string;
+}, "per-call", PlayerProvisioningClient, "body_not_found" | "not_actor_body" | "ambiguous_body" | "destination_exists" | "binding_rejected">;
 ```
 
 <a id="export-createplayerrunobserver"></a>
@@ -1686,6 +1846,18 @@ Where `spawn.ts` redirects a spawned daemon's stdio (herdr's `*-server.log` conv
 function logPath(binding: SessionBinding, env?: NodeJS.ProcessEnv): string;
 ```
 
+<a id="export-openplayerprovisioning"></a>
+
+### `openPlayerProvisioning`
+
+[Source](../../../packages/spellkave-host/src/node/player-provisioning.ts)
+
+Host-only setup connection; credentials remain captured in private closures.
+
+```ts
+function openPlayerProvisioning(options: PlayerProvisioningOptions): Promise<PlayerProvisioning>;
+```
+
 <a id="export-otlplogsheadersfromenv"></a>
 
 ### `otlpLogsHeadersFromEnv`
@@ -1748,6 +1920,63 @@ refuses to start rather than silently running unbounded.
 
 ```ts
 function parseRunEventsRootMaxBytes(env?: NodeJS.ProcessEnv): number | undefined;
+```
+
+<a id="export-playerprofilecollision"></a>
+
+### `playerProfileCollision`
+
+[Source](../../../packages/spellkave-host/src/node/player-profile.ts)
+
+Local preflight is repeated for callers that import the operation directly.
+
+```ts
+function playerProfileCollision(paths: {
+    profile: string;
+    credential: string;
+}, host: {
+    exists(path: string): boolean;
+}): boolean;
+```
+
+<a id="export-playerprofiledestinations"></a>
+
+### `playerProfileDestinations`
+
+[Source](../../../packages/spellkave-host/src/node/profile-paths.ts)
+
+Host preflight: resolve explicit paths without inspecting git or a node layout.
+
+```ts
+function playerProfileDestinations(params: {
+    name: string;
+    url: string;
+    db: string;
+    body: string;
+    credential_file?: string;
+}, env: NodeJS.ProcessEnv, cwd: string): {
+    profile: string;
+    credential: string;
+};
+```
+
+<a id="export-playerprofileparameters-2"></a>
+
+### `playerProfileParameters`
+
+[Source](../../../packages/spellkave-host/src/node/player-profile.ts)
+
+Resolved file destinations and explicit world/body inputs for player creation.
+
+```ts
+const playerProfileParameters: Type.TObject<{
+    name: Type.TString;
+    url: Type.TString;
+    db: Type.TString;
+    body: Type.TString;
+    credential_file: Type.TString;
+    profile_file: Type.TString;
+}>;
 ```
 
 <a id="export-probesocket"></a>

@@ -120,6 +120,9 @@ Usage:
   sk config use-context <profile>
   sk config current-context
   sk config view
+sk config create-player <name> --url <url> --db <db> --body <bundle/key> --operator-credential-file <path> [--credential-file <path>]
+sk config create-author <name> --url <url> --db <db> --credential-file <path>
+Creates a persona profile without selecting a context. Existing destinations are refused.
 
 Contexts are persona profiles (profiles/<name>.toml); the current context is
 remembered per git worktree. Author path (--live, diff, apply) precedence:
