@@ -15,12 +15,16 @@ export const packageName = specifier => specifier.startsWith('@')
 export const testFile = file => /(?:^|\/)(?:__tests__|tests|testing|test|behaviour|fixtures|scripts)(?:\/|$)|\.(?:test|spec|config)\./.test(file);
 export const liveFile = file => /(?:^|\/)live\/|\.(?:live|local-node)\.test\.ts$/.test(file);
 
-// Package isolation applies to workspace imports and third-party libraries alike.
-// Node builtins and same-package imports need no cross-package permission.
-export function isolatedTestImport(edge) {
-  return edge.from === edge.to || builtin(edge.to) || edge.specifier?.startsWith('node:') ||
+// Tests may exercise their package's production dependencies through any entry
+// point. Test-only workspace edges need an exact exception; third-party imports
+// are governed by the separate manifest declaration check.
+export function isolatedTestImport(edge, workspace, production) {
+  if (edge.from === edge.to) return true;
+  // This restriction takes precedence over production edges and external names.
+  if (edge.to === '@spellkave/test-lab') return liveFile(edge.file);
+  return builtin(edge.to) || edge.specifier?.startsWith('node:') ||
     edge.specifier === '@spellkave/sdk/testing' || edge.to === '@spellkave/behaviour' ||
-    edge.to === 'vitest' || (edge.to === '@spellkave/test-lab' && liveFile(edge.file));
+    edge.to === 'vitest' || !workspace.has(edge.to) || production.includes(edgeKey(edge));
 }
 
 function filesIn(dir) {
@@ -162,7 +166,7 @@ export function checkGraph(scan, allowed) {
     return true;
   }
   for (const edge of imports) {
-    if (edge.kind === 'test' && !isolatedTestImport(edge) &&
+    if (edge.kind === 'test' && !isolatedTestImport(edge, names, allowed.production) &&
         !exempt('testImportExceptions', `${edge.file} -> ${edge.specifier ?? edge.to}`)) {
       errors.push(`test isolation: ${edge.file}:${edge.line} -> ${edge.specifier ?? edge.to}`);
     }

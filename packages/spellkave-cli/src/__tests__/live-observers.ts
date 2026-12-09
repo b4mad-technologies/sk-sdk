@@ -1,5 +1,7 @@
 import { subscribeWorldTime } from "@spellkave/sdk";
-import type { TestWorld } from "@spellkave/test-lab";
+
+/** Only the connection used by the observer fence is required. */
+export type ObserverWorld = { conn: Parameters<typeof subscribeWorldTime>[0] };
 
 /**
  * Await the write first, then fence each cache that the test will read.
@@ -7,7 +9,7 @@ import type { TestWorld } from "@spellkave/test-lab";
  * including on production modules that have no debug_sync_marker reducer.
  * This covers committed writes only; scheduled work still needs a fact wait.
  */
-export async function settleObserver(world: TestWorld) {
+export async function settleObserver(world: ObserverWorld) {
 	await new Promise<void>((resolve, reject) => {
 		const subscription = subscribeWorldTime(world.conn, {
 			onApplied: () => {
@@ -22,7 +24,7 @@ export async function settleObserver(world: TestWorld) {
 /** Settle observer caches on admission and refusal, preserving the call's result. */
 export async function observeAfter<T>(
 	call: () => Promise<T>,
-	observers: readonly TestWorld[],
+	observers: readonly ObserverWorld[],
 ): Promise<T> {
 	try {
 		return await call();
