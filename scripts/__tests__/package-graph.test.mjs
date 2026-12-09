@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { checkGraph, importSpecifiers, scanWorkspace, testFile } from '../check-package-graph.mjs';
+
+const pkg = (name, dependencies = {}, devDependencies = {}) => ({ name, dependencies, devDependencies });
+const edge = (from, to, kind = 'production', file = 'src/index.ts') => ({ from, to, kind, file, line: 1 });
+const policy = (production = [], test = [], extra = {}) => ({ production, test, ...extra });
+const check = (packages, imports, allowed) => checkGraph({ packages, imports, errors: [] }, allowed);
+
+test('AST covers imports, exports, import types, dynamic imports, require and mocks, ignoring prose', () => {
+  const imports = importSpecifiers('example.ts', `
+    import type { A } from '@a/one/types';
+    export { B } from '@b/two';
+    export * from '@c/three';
+    const d = import('@d/four');
+    const e = require('@e/five');
+    type F = import('@f/six').F;
+    vi /* whitespace is not an escape */ . mock('@g/seven', () => ({}));
+    vi.doMock('@h/eight');
+    import i = require('@i/nine');
+    require.resolve('@j/ten');
+    import.meta.resolve('@k/eleven');
+    const documentation = "import('@ignored/prose')";
+    // import '@ignored/comment';
+  `);
+  assert.deepEqual(imports.map(entry => entry.specifier), [
+    '@a/one/types', '@b/two', '@c/three', '@d/four', '@e/five', '@f/six',
+    '@g/seven', '@h/eight', '@i/nine', '@j/ten', '@k/eleven',
+  ]);
+  assert.ok(imports.every(entry => entry.line > 1));
+});
+
+test('finite template resolve and tsImport are counted (CLI WASM build and session worker)', () => {
+  assert.deepEqual(importSpecifiers('build.mjs', `
+    for (const name of ['authoring', 'validate']) {
+      import.meta.resolve(\`@spellkave/\${name}-wasm/node\`);
+    }
+    tsImport('@spellkave/world-map', import.meta.url);
+  `).map(entry => entry.specifier), [
+    '@spellkave/authoring-wasm/node', '@spellkave/validate-wasm/node', '@spellkave/world-map',
+  ]);
+});
+
+test('classifies test/support/tooling paths without hiding production live support', () => {
+  for (const file of ['src/__tests__/a.ts', 'testing/a.ts', 'src/test/a.ts',
+    'behaviour/a.ts', 'fixtures/a.ts', 'src/a.test.ts', 'src/a.spec.ts', 'vitest.config.ts', 'scripts/build.mjs']) {
+    assert.equal(testFile(file), true, file);
+  }
+  assert.equal(testFile('src/live/support.ts'), false);
+  assert.equal(testFile('src/contest/main.ts'), false);
+});
+
+test('rejects new and stale edges in both lists', () => {
+  const packages = [pkg('a', { b: '*' }), pkg('b')];
+  assert.match(check(packages, [edge('a', 'b')], policy())[0], /unlisted production edge/);
+  assert.ok(check(packages, [], policy(['a -> b'])).some(error => /stale production edge/.test(error)));
+  assert.ok(check(packages, [edge('a', 'b', 'test')], policy(['a -> b']))
+    .some(error => /unlisted test edge/.test(error)));
+  assert.ok(check(packages, [], policy([], ['a -> b'])).some(error => /stale test edge/.test(error)));
+});
+
+test('rejects dev-only production imports, unused declarations and undeclared imports', () => {
+  assert.ok(check([pkg('a', {}, { b: '*' }), pkg('b')], [edge('a', 'b')], policy(['a -> b']))
+    .some(error => /production imports devDependency/.test(error)));
+  assert.deepEqual(check([pkg('a', {}, { b: '*' }), pkg('b')], [edge('a', 'b', 'test')], policy([], ['a -> b'])), []);
+  assert.ok(check([pkg('a', { b: '*' }), pkg('b')], [], policy())
+    .some(error => /declared dependency never imported/.test(error)));
+  assert.ok(check([pkg('a'), pkg('b')], [edge('a', 'b')], policy(['a -> b']))
+    .some(error => /undeclared dependency/.test(error)));
+});
+
+test('grandfathered production imports match exact file + edge and expire', () => {
+  const packages = [pkg('a', {}, { b: '*' }), pkg('b')];
+  const allowed = policy(['a -> b'], [], { productionDevExceptions: { 'src/live.ts -> b': 'cleanup bead' } });
+  assert.deepEqual(check(packages, [edge('a', 'b', 'production', 'src/live.ts')], allowed), []);
+  const moved = check(packages, [edge('a', 'b', 'production', 'src/new.ts')], allowed);
+  assert.ok(moved.some(error => /production imports devDependency/.test(error)));
+  assert.ok(moved.some(error => /stale productionDevExceptions/.test(error)));
+  assert.ok(check([pkg('a')], [], policy([], [], { manifestUsage: { 'a -> b': 'binary' } }))
+    .some(error => /stale manifestUsage/.test(error)));
+});
+
+test('detects production and combined cycles even when every edge is allowed', () => {
+  const packages = [pkg('a', { b: '*' }), pkg('b', {}, { a: '*' })];
+  const errors = check(packages, [edge('a', 'b'), edge('b', 'a', 'test')], policy(['a -> b'], ['b -> a']));
+  assert.ok(errors.some(error => /production\+test cycle/.test(error)));
+  assert.ok(!errors.some(error => /^production cycle/.test(error)));
+  const production = check([pkg('a', { b: '*' }), pkg('b', { a: '*' })],
+    [edge('a', 'b'), edge('b', 'a')], policy(['a -> b', 'b -> a']));
+  assert.ok(production.some(error => /^production cycle/.test(error)));
+});
+
+test('forbidden reach checks full paths and only exempts named routes', () => {
+  const packages = [pkg('author', { map: '*' }), pkg('map', { sdk: '*' }), pkg('sdk')];
+  const imports = [edge('author', 'map'), edge('map', 'sdk')];
+  const allowed = policy(['author -> map', 'map -> sdk'], [], {
+    forbiddenReach: [{ from: 'author', to: 'sdk', kind: 'production' }],
+  });
+  assert.ok(check(packages, imports, allowed).some(error => /forbidden reach: author -> map -> sdk/.test(error)));
+  allowed.forbiddenReach[0].exceptEdges = ['production: map -> sdk'];
+  assert.deepEqual(check(packages, imports, allowed), []);
+  packages[0].dependencies.sdk = '*';
+  imports.push(edge('author', 'sdk'));
+  allowed.production.push('author -> sdk');
+  assert.ok(check(packages, imports, allowed).some(error => /forbidden reach/.test(error)));
+});
+
+test('bindings may be reached through SDK, but a transitive bypass fails', () => {
+  const bindings = '@spellkave/bindings';
+  const packages = [pkg('host', { sdk: '*', helper: '*' }), pkg('sdk', { [bindings]: '*' }), pkg('helper')];
+  const imports = [edge('host', 'sdk'), edge('sdk', bindings)];
+  const allowed = policy(['host -> sdk', `sdk -> ${bindings}`], [], {
+    forbiddenReach: [{ from: '*', to: bindings, kind: 'all', via: ['sdk'], exceptFrom: ['sdk'] }],
+  });
+  assert.ok(!check(packages, imports, allowed).some(error => /forbidden reach/.test(error)));
+  packages[2].dependencies[bindings] = '*';
+  imports.push(edge('host', 'helper', 'test'), edge('helper', bindings, 'test'));
+  assert.ok(check(packages, imports, allowed).some(error => /forbidden reach: host -> helper -> @spellkave\/bindings/.test(error)));
+});
+
+test('filesystem scan catches relative cross-package imports and preserves src/runtime', t => {
+  const base = mkdtempSync(join(tmpdir(), 'sk-package-graph-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  function write(path, text) {
+    const file = join(base, path);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, text);
+  }
+  write('package.json', '{}');
+  write('packages/a/package.json', JSON.stringify(pkg('a', { b: '*' })));
+  write('packages/b/package.json', JSON.stringify(pkg('b')));
+  write('packages/a/src/runtime/index.ts', "export * from '../../../b/src/index';");
+  write('packages/a/src/__tests__/a.test.ts', "vi.mock('b/subpath');");
+  write('packages/a/dist/leak.js', "import 'ignored';");
+  write('packages/b/src/index.ts', 'export const value = 1;');
+  write('packages/a/tsconfig.json', JSON.stringify({ compilerOptions: {
+    baseUrl: '.', paths: { '#hidden': ['../b/src/index.ts'] },
+  } }));
+  write('packages/a/src/alias.ts', "import '#hidden';");
+  const scan = scanWorkspace(base);
+  assert.deepEqual(scan.imports.map(({ from, to, kind }) => ({ from, to, kind })), [
+    { from: 'a', to: 'b', kind: 'test' }, { from: 'a', to: 'b', kind: 'production' },
+    { from: 'a', to: 'b', kind: 'production' },
+  ]);
+  assert.deepEqual(checkGraph(scan, policy(['a -> b'], ['a -> b'])), []);
+});

@@ -67,6 +67,8 @@ surfaces order their definitions from those rosters.
 
 ### D-2: Dependencies form a directed acyclic graph
 
+The executable source of truth is [the allowed production and test edges](../scripts/package-graph.allowed.mjs), enforced transitively by `pnpm graph:check` in `docs:check` and CI.
+
 The arrows show the allowed workspace edges for the tool and host surfaces.
 The browser and Node exports of a package have different reachability.
 
