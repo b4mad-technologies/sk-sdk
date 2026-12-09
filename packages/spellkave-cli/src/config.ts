@@ -9,6 +9,11 @@ import { UsageError } from "./args.ts";
 import { SK_SCRATCH_DIR } from "./workspace.ts";
 import { cliEnvironment } from "./program-config.ts";
 
+const AUTHOR_WORKSPACE_ENV = cliEnvironment.authorWorkspace.name;
+const AUTHOR_TARGET_ENV = cliEnvironment.authorTarget.name;
+const AUTHOR_BUNDLE_ENV = cliEnvironment.authorBundle.name;
+const DEV_SEED_ENV = cliEnvironment.devSeed.name;
+
 export type ConfigSource = "built-in" | "defaults" | "global" | "project" | "environment" | "flag";
 export type ConfigKey =
 	| "author.workspace"
@@ -313,32 +318,32 @@ export function loadSkConfig(env = process.env, cwd = process.cwd()): ResolvedSk
 		}
 	}
 
-	if (env[cliEnvironment.authorWorkspace.name]) {
+	if (env[AUTHOR_WORKSPACE_ENV]) {
 		workspace = {
-			value: env[cliEnvironment.authorWorkspace.name],
-			display: env[cliEnvironment.authorWorkspace.name],
+			value: env[AUTHOR_WORKSPACE_ENV],
+			display: env[AUTHOR_WORKSPACE_ENV],
 			source: "environment",
 		};
 	}
-	if (env[cliEnvironment.authorTarget.name]) {
+	if (env[AUTHOR_TARGET_ENV]) {
 		target = {
-			value: env[cliEnvironment.authorTarget.name],
-			display: env[cliEnvironment.authorTarget.name],
+			value: env[AUTHOR_TARGET_ENV],
+			display: env[AUTHOR_TARGET_ENV],
 			source: "environment",
 		};
 	}
-	if (env[cliEnvironment.authorBundle.name]) {
+	if (env[AUTHOR_BUNDLE_ENV]) {
 		defaultBundle = {
-			value: env[cliEnvironment.authorBundle.name],
-			display: env[cliEnvironment.authorBundle.name],
+			value: env[AUTHOR_BUNDLE_ENV],
+			display: env[AUTHOR_BUNDLE_ENV],
 			source: "environment",
 		};
 	}
 
-	if (env[cliEnvironment.devSeed.name]) {
+	if (env[DEV_SEED_ENV]) {
 		devSeed = {
-			value: env[cliEnvironment.devSeed.name],
-			display: env[cliEnvironment.devSeed.name],
+			value: env[DEV_SEED_ENV],
+			display: env[DEV_SEED_ENV],
 			source: "environment",
 		};
 	}
