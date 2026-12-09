@@ -1853,6 +1853,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         target_ref: import("typebox").TString;
         action_id: import("typebox").TString;
         args_json: import("typebox").TOptional<import("typebox").TString>;
+        occurrence_id: import("typebox").TOptional<import("typebox").TString>;
         participant_context: import("typebox").TOptional<import("typebox").TString>;
         control_token: import("typebox").TOptional<import("typebox").TObject<{
             world_instance_id: import("typebox").TString;
@@ -1866,6 +1867,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         target_ref: import("typebox").TString;
         action_id: import("typebox").TString;
         dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+        occurrence_id: import("typebox").TOptional<import("typebox").TString>;
         args_json: import("typebox").TOptional<import("typebox").TString>;
     }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly sense: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
@@ -2421,6 +2423,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     query_kind: import("typebox").TString;
@@ -2501,6 +2504,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     args_json: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     participant_context: import("typebox").TOptional<import("typebox").TString>;
     control_token: import("typebox").TOptional<import("typebox").TObject<{
         world_instance_id: import("typebox").TString;
@@ -3136,6 +3140,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
     query_kind: import("typebox").TString;
@@ -3216,6 +3221,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     args_json: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     participant_context: import("typebox").TOptional<import("typebox").TString>;
     control_token: import("typebox").TOptional<import("typebox").TObject<{
         world_instance_id: import("typebox").TString;
@@ -3807,6 +3813,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     args_json: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities>, ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{}>, {
     sense_context: {
@@ -3894,6 +3901,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     target_ref: import("typebox").TString;
     action_id: import("typebox").TString;
     args_json: import("typebox").TOptional<import("typebox").TString>;
+    occurrence_id: import("typebox").TOptional<import("typebox").TString>;
     participant_context: import("typebox").TOptional<import("typebox").TString>;
     control_token: import("typebox").TOptional<import("typebox").TObject<{
         world_instance_id: import("typebox").TString;

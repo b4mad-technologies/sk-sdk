@@ -609,13 +609,14 @@ const CAN_I_TOOL = "spellkave_can_i";
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
-Attempt one authored speech act against one typed target. Use an observed participant or world target and an authored action_id; the world authoritatively validates fresh state. An accepted utterance is echoed, may observe one bounded reply, and leaves later speech delivery in pushes. A prompt-bound answer (args_json.semantic_context), or an utterance on an action that carries an authored input form (a name or text field), also returns the next open prompt row as receipt.next_prompt, waited for inside the same reply window plus a short grace after the reply, so the next answer needs no manipulation_context read; next_prompt.status says whether a row opened, was already open, or timed out. An action's input.fields[].channel (from spellkave_manipulation_context) says how a field travels: "utterance" fields are read from what you say (plain text for one field, a JSON object keyed by field name for several); sending them in args_json is refused as utterance_required before dispatch.
+Attempt one authored speech act against one typed target. Use an observed participant or world target and an authored action_id; the world authoritatively validates fresh state. An accepted utterance is echoed, may observe one bounded reply, and leaves later speech delivery in pushes. A prompt-bound answer (occurrence_id), or an utterance on an action that carries an authored input form (a name or text field), also returns the next open prompt row as receipt.next_prompt, waited for inside the same reply window plus a short grace after the reply, so the next answer needs no manipulation_context read; next_prompt.status says whether a row opened, was already open, or timed out. An action's input.fields[].channel (from spellkave_manipulation_context) says how a field travels: "utterance" fields are read from what you say (plain text for one field, a JSON object keyed by field name for several); sending them in args_json is refused as utterance_required before dispatch.
 
 ```ts
 const COMMUNICATE_PARAMS: Type.TObject<{
     target_ref: Type.TString;
     action_id: Type.TString;
     dispatch_text: Type.TOptional<Type.TString>;
+    occurrence_id: Type.TOptional<Type.TString>;
     args_json: Type.TOptional<Type.TString>;
 }>;
 ```
@@ -2080,6 +2081,7 @@ const MANIPULATE_PARAMS: Type.TObject<{
     target_ref: Type.TString;
     action_id: Type.TString;
     args_json: Type.TOptional<Type.TString>;
+    occurrence_id: Type.TOptional<Type.TString>;
     participant_context: Type.TOptional<Type.TString>;
     control_token: Type.TOptional<Type.TObject<{
         world_instance_id: Type.TString;
@@ -3068,7 +3070,7 @@ const SPELLKAVE_ACTOR_PRINCIPALS_TOOL = "spellkave_actor_principals";
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
-Attempt one authored speech act against one typed target. Use an observed participant or world target and an authored action_id; the world authoritatively validates fresh state. An accepted utterance is echoed, may observe one bounded reply, and leaves later speech delivery in pushes. A prompt-bound answer (args_json.semantic_context), or an utterance on an action that carries an authored input form (a name or text field), also returns the next open prompt row as receipt.next_prompt, waited for inside the same reply window plus a short grace after the reply, so the next answer needs no manipulation_context read; next_prompt.status says whether a row opened, was already open, or timed out. An action's input.fields[].channel (from spellkave_manipulation_context) says how a field travels: "utterance" fields are read from what you say (plain text for one field, a JSON object keyed by field name for several); sending them in args_json is refused as utterance_required before dispatch.
+Attempt one authored speech act against one typed target. Use an observed participant or world target and an authored action_id; the world authoritatively validates fresh state. An accepted utterance is echoed, may observe one bounded reply, and leaves later speech delivery in pushes. A prompt-bound answer (occurrence_id), or an utterance on an action that carries an authored input form (a name or text field), also returns the next open prompt row as receipt.next_prompt, waited for inside the same reply window plus a short grace after the reply, so the next answer needs no manipulation_context read; next_prompt.status says whether a row opened, was already open, or timed out. An action's input.fields[].channel (from spellkave_manipulation_context) says how a field travels: "utterance" fields are read from what you say (plain text for one field, a JSON object keyed by field name for several); sending them in args_json is refused as utterance_required before dispatch.
 
 ```ts
 const SPELLKAVE_COMMUNICATE_TOOL = "spellkave_communicate";
@@ -3809,6 +3811,7 @@ const TOOL_SCHEMAS: {
         target_ref: Type.TString;
         action_id: Type.TString;
         dispatch_text: Type.TOptional<Type.TString>;
+        occurrence_id: Type.TOptional<Type.TString>;
         args_json: Type.TOptional<Type.TString>;
     }>;
     readonly spellkave_sense: Type.TObject<{
@@ -3845,6 +3848,7 @@ const TOOL_SCHEMAS: {
         target_ref: Type.TString;
         action_id: Type.TString;
         args_json: Type.TOptional<Type.TString>;
+        occurrence_id: Type.TOptional<Type.TString>;
         participant_context: Type.TOptional<Type.TString>;
         control_token: Type.TOptional<Type.TObject<{
             world_instance_id: Type.TString;

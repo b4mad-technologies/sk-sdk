@@ -4381,6 +4381,7 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             target_ref: import("typebox").TString;
             action_id: import("typebox").TString;
             dispatch_text: import("typebox").TOptional<import("typebox").TString>;
+            occurrence_id: import("typebox").TOptional<import("typebox").TString>;
             args_json: import("typebox").TOptional<import("typebox").TString>;
         }> | import("typebox").TObject<{
             session_def_id: import("typebox").TString;
@@ -4401,6 +4402,7 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             target_ref: import("typebox").TString;
             action_id: import("typebox").TString;
             args_json: import("typebox").TOptional<import("typebox").TString>;
+            occurrence_id: import("typebox").TOptional<import("typebox").TString>;
             participant_context: import("typebox").TOptional<import("typebox").TString>;
             control_token: import("typebox").TOptional<import("typebox").TObject<{
                 world_instance_id: import("typebox").TString;

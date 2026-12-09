@@ -138,6 +138,7 @@ function harness(options: { prompts?: FixtureRow<"manipulation_prompt">[] } = {}
 	};
 	return {
 		map,
+		manipulate,
 		listeners,
 		timers,
 		advance(ms: number) {
@@ -166,7 +167,6 @@ async function settle(): Promise<void> {
 }
 
 const ANSWER_ARGS = JSON.stringify({
-	semantic_context: { source_ref: "entity:3", occurrence_id: "101" },
 	dispatch_text: "Brannoc",
 });
 
@@ -191,11 +191,17 @@ describe("spellkave_communicate next_prompt", () => {
 			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
+			occurrence_id: "101",
 		});
 		await settle();
 		h.advance(1000);
 		h.deliverReply();
 		await settle();
+		expect(h.manipulate).toHaveBeenCalledWith(
+			"entity:3", "dm/creation/input/name",
+			JSON.stringify({ dispatch_text: "Brannoc", semantic_context: { source_ref: "entity:3", occurrence_id: "101" } }),
+			expect.any(Function), expect.any(Function),
+		);
 		// The answered row is still unconsumed in this stale snapshot: it must
 		// not be returned as "next".
 		expect(h.listeners.size).toBe(1);
@@ -226,6 +232,7 @@ describe("spellkave_communicate next_prompt", () => {
 			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
+			occurrence_id: "101",
 		});
 		await settle();
 		h.deliverPrompts([ANSWERED, NEXT]);
@@ -250,6 +257,7 @@ describe("spellkave_communicate next_prompt", () => {
 			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
+			occurrence_id: "101",
 		});
 		await settle();
 		h.advance(5000);
@@ -279,6 +287,7 @@ describe("spellkave_communicate next_prompt", () => {
 			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
+			occurrence_id: "101",
 		});
 		await settle();
 		h.advance(4000);
@@ -327,6 +336,7 @@ describe("spellkave_communicate next_prompt", () => {
 			target_ref: "entity:3",
 			action_id: "dm/creation/input/name",
 			args_json: ANSWER_ARGS,
+			occurrence_id: "101",
 		});
 		await settle();
 		h.advance(2000);
