@@ -129,6 +129,9 @@ Entry point: `packages/spellkave-session/src/node/index.ts`
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
 
+Activated player session with its resolved body, world target and optional profile and
+credential deadline.
+
 ```ts
 interface ActiveConnection {
     expiresAt?: number;
@@ -171,6 +174,9 @@ interface ApplyLiveDeltaOptions {
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Daemon discovery/startup settings and the default request timeout for the attached client,
+with an injectable attachment port.
+
 ```ts
 interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
     /** Injectable attach/spawn seam for tests and hosts with their own process supervisor. */
@@ -184,6 +190,9 @@ interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
 ### `CONNECT_PARAMETERS`
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
+
+Schema for selecting a player profile or explicit world/body and a host-resolved credential
+reference.
 
 ```ts
 const CONNECT_PARAMETERS: Type.TObject<{
@@ -209,6 +218,8 @@ const CONNECT_PARAMETERS: Type.TObject<{
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
 
+Profile, world, body and credential-reference input accepted by the connection controller.
+
 ```ts
 type ConnectToolInput = Static<typeof CONNECT_PARAMETERS>;
 ```
@@ -218,6 +229,9 @@ type ConnectToolInput = Static<typeof CONNECT_PARAMETERS>;
 ### `ConnectionController`
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
+
+Owns player connection selection and teardown, with asynchronous activation recovery and
+disconnect subscriptions.
 
 ```ts
 interface ConnectionController {
@@ -235,6 +249,9 @@ interface ConnectionController {
 ### `ConnectionControllerDeps`
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
+
+Host ports for profile and credential resolution, authenticated session opening and
+remembering the selected profile.
 
 ```ts
 interface ConnectionControllerDeps {
@@ -278,6 +295,9 @@ interface ConnectionControllerDeps {
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
 
+Either the activated world/body identifiers or a connection failure message suitable for the
+caller.
+
 ```ts
 type ConnectionResult = {
     ok: true;
@@ -296,6 +316,9 @@ type ConnectionResult = {
 ### `CreateSessionRunObserverOptions`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Run-event mode, routing binding and optional sinks, clock, request telemetry and metrics for
+a daemon-lifetime observer.
 
 ```ts
 interface CreateSessionRunObserverOptions {
@@ -386,6 +409,8 @@ const DEFAULT_RUN_EVENTS_ROOT_MAX_BYTES: undefined;
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Default socket request deadline in milliseconds for daemon clients.
+
 ```ts
 const DEFAULT_SESSION_REQUEST_TIMEOUT_MS = 15000;
 ```
@@ -396,6 +421,8 @@ const DEFAULT_SESSION_REQUEST_TIMEOUT_MS = 15000;
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
 
+Empty argument schema for the disconnect tool.
+
 ```ts
 const DISCONNECT_PARAMETERS: Type.TObject<{}>;
 ```
@@ -405,6 +432,8 @@ const DISCONNECT_PARAMETERS: Type.TObject<{}>;
 ### `DaemonAttachment`
 
 [Source](../../../packages/spellkave-session/src/node/spawn.ts)
+
+Socket path returned by daemon discovery and whether that call spawned a process.
 
 ```ts
 interface DaemonAttachment {
@@ -420,6 +449,9 @@ interface DaemonAttachment {
 
 [Source](../../../packages/spellkave-session/src/node/spawn.ts)
 
+Executable and argument vector to launch when no daemon is listening for the requested
+binding.
+
 ```ts
 interface DaemonCommand {
     command: string;
@@ -432,6 +464,8 @@ interface DaemonCommand {
 ### `DaemonHandle`
 
 [Source](../../../packages/spellkave-session/src/node/daemon.ts)
+
+A listening daemon socket and its dispatcher, with idempotent asynchronous teardown.
 
 ```ts
 interface DaemonHandle {
@@ -451,6 +485,9 @@ interface DaemonHandle {
 ### `DispatcherOptions`
 
 [Source](../../../packages/spellkave-session/src/node/daemon.ts)
+
+Routing binding, current tool roster and lifecycle/event hooks for transport-independent
+daemon request dispatch.
 
 ```ts
 interface DispatcherOptions {
@@ -483,6 +520,8 @@ interface DispatcherOptions {
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+Drains pending world events into the response without invoking a tool.
+
 ```ts
 interface DrainPushesRequest {
     id: number;
@@ -496,6 +535,9 @@ interface DrainPushesRequest {
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Host attachment port that finds or starts a daemon for a routing binding and returns its
+socket path.
+
 ```ts
 type EnsureDaemon = (binding: SessionBinding, options?: EnsureDaemonOptions) => Promise<DaemonAttachment>;
 ```
@@ -505,6 +547,9 @@ type EnsureDaemon = (binding: SessionBinding, options?: EnsureDaemonOptions) => 
 ### `EnsureDaemonOptions`
 
 [Source](../../../packages/spellkave-session/src/node/spawn.ts)
+
+Daemon startup credential, lease, process and socket settings. Existing listening sockets
+are attached without spawning another process.
 
 ```ts
 interface EnsureDaemonOptions {
@@ -533,6 +578,9 @@ interface EnsureDaemonOptions {
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+Failed response retaining the request identifier and any attached world events or lifecycle
+notices.
+
 ```ts
 interface ErrResponse {
     id: number;
@@ -552,6 +600,8 @@ interface ErrResponse {
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+Application error message and optional machine-readable code sent in a daemon error frame.
+
 ```ts
 interface ErrorDetail {
     message: string;
@@ -564,6 +614,8 @@ interface ErrorDetail {
 ### `HelloRequest`
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
+
+Requests the daemon protocol number and routing binding.
 
 ```ts
 interface HelloRequest {
@@ -599,6 +651,9 @@ interface InvokableTool {
 ### `InvokeRequest`
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
+
+A named tool invocation and its arguments, with optional causal metadata outside the tool
+arguments.
 
 ```ts
 interface InvokeRequest {
@@ -648,6 +703,8 @@ const LOCAL_CREDENTIAL_LEASE_MS: number;
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
 
+Recovery message returned when connection resolution cannot select a usable player profile.
+
 ```ts
 const NO_VALID_PROFILE_RECOVERY = "No valid player profile. Pass `profile` (or url, db, and actor) to spellkave_connect, or run `just play-stage <adventure>` so a seat is staged. Clear a stale last-used pointer with `spellkave profile forget-last-used`.";
 ```
@@ -670,6 +727,9 @@ const OFF_SESSION_RUN_OBSERVER: SessionRunObserver;
 ### `OkResponse`
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
+
+Successful response carrying a result and optional pending world events or lifecycle
+notices.
 
 ```ts
 interface OkResponse<R = unknown> {
@@ -713,6 +773,8 @@ interface OpenedConnection {
 
 [Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
 
+Default driver label used by the player run observer.
+
 ```ts
 const PI_AGENT_DRIVER = "pi-dev";
 ```
@@ -722,6 +784,8 @@ const PI_AGENT_DRIVER = "pi-dev";
 ### `PI_AGENT_EXPERIMENT_ID`
 
 [Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
+
+Default experiment directory name used for player run artifacts.
 
 ```ts
 const PI_AGENT_EXPERIMENT_ID = "pi-agent";
@@ -733,6 +797,8 @@ const PI_AGENT_EXPERIMENT_ID = "pi-agent";
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+Protocol number returned by the daemon hello operation.
+
 ```ts
 const PROTOCOL_VERSION = 1;
 ```
@@ -742,6 +808,8 @@ const PROTOCOL_VERSION = 1;
 ### `PlayerRunObserver`
 
 [Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
+
+Player-run identifiers and hooks that record tool calls and close the run once.
 
 ```ts
 interface PlayerRunObserver {
@@ -757,6 +825,8 @@ interface PlayerRunObserver {
 ### `PlayerRunObserverOptions`
 
 [Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
+
+Player body, world and artifact settings plus optional clock, sink and run-label overrides.
 
 ```ts
 interface PlayerRunObserverOptions {
@@ -803,6 +873,8 @@ const RUN_EVENTS_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Accepted run-event sink modes for session-daemon observability.
+
 ```ts
 const RUN_EVENTS_MODES: readonly ["off", "jsonl", "otlp", "jsonl+otlp"];
 ```
@@ -839,6 +911,9 @@ const RUN_EVENTS_ROOT_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_ROOT_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+Supported daemon control and tool-invocation frames, correlated by numeric request
+identifier.
+
 ```ts
 type Request = ListToolsRequest | InvokeRequest | HelloRequest | StatusRequest | ShutdownRequest | DrainPushesRequest;
 ```
@@ -849,6 +924,8 @@ type Request = ListToolsRequest | InvokeRequest | HelloRequest | StatusRequest |
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+A successful result or application error frame for one daemon request.
+
 ```ts
 type Response<R = unknown> = OkResponse<R> | ErrResponse;
 ```
@@ -858,6 +935,8 @@ type Response<R = unknown> = OkResponse<R> | ErrResponse;
 ### `RunEventsMode`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Selects disabled, JSONL, OTLP or combined run-event output.
 
 ```ts
 type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
@@ -882,6 +961,8 @@ const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Driver label attached to session-daemon run events.
+
 ```ts
 const SESSION_RUN_DRIVER = "sk-daemon";
 ```
@@ -891,6 +972,8 @@ const SESSION_RUN_DRIVER = "sk-daemon";
 ### `SendSessionRequestOptions`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Overrides the response timeout for one daemon socket request.
 
 ```ts
 interface SendSessionRequestOptions {
@@ -903,6 +986,9 @@ interface SendSessionRequestOptions {
 ### `ServeDaemonOptions`
 
 [Source](../../../packages/spellkave-session/src/node/daemon.ts)
+
+Socket, tool roster, idle and metrics timers, and teardown hooks for serving an
+already-built daemon dispatcher.
 
 ```ts
 interface ServeDaemonOptions {
@@ -975,6 +1061,8 @@ class SessionDaemonClient {
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Protocol version and routing binding echoed by a daemon hello response.
+
 ```ts
 interface SessionDaemonHello {
     protocol: number;
@@ -988,6 +1076,9 @@ interface SessionDaemonHello {
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
 
+Reports a malformed daemon response or a response identifier that does not match the
+request.
+
 ```ts
 class SessionDaemonProtocolError extends Error {
     constructor(message: string);
@@ -999,6 +1090,9 @@ class SessionDaemonProtocolError extends Error {
 ### `SessionDaemonResponseError`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Wraps a daemon error response while preserving its request identifier, message and optional
+application code.
 
 ```ts
 class SessionDaemonResponseError extends Error {
@@ -1013,6 +1107,9 @@ class SessionDaemonResponseError extends Error {
 ### `SessionDaemonStatus`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Daemon binding, uptime, subscription status and run-event output configuration. Projection
+configuration does not establish collector delivery.
 
 ```ts
 interface SessionDaemonStatus {
@@ -1034,6 +1131,9 @@ interface SessionDaemonStatus {
 ### `SessionDaemonTransportError`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Reports socket failure, malformed JSON, timeout or premature connection end, retaining the
+socket path and an available cause code.
 
 ```ts
 class SessionDaemonTransportError extends Error {
@@ -1134,6 +1234,9 @@ interface SessionNotice {
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
 
+Connection lifetime and readiness required by a player host, with optional live estimator
+and world-event cursor.
+
 ```ts
 interface SessionPort {
     conn: unknown;
@@ -1178,6 +1281,9 @@ interface SessionRunObserver {
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Non-secret run-event output configuration and optional local artifact path; configured
+projections do not assert successful collector delivery.
+
 ```ts
 interface SessionRunObserverStatus {
     mode: RunEventsMode;
@@ -1197,6 +1303,9 @@ interface SessionRunObserverStatus {
 ### `SessionWorldEventFeed`
 
 [Source](../../../packages/spellkave-session/src/node/world-events.ts)
+
+Daemon-lifetime event feed exposing the shared builder and drains that suppress
+already-delivered event identifiers.
 
 ```ts
 interface SessionWorldEventFeed {
@@ -1224,6 +1333,9 @@ interface SessionWorldEventFeed {
 
 [Source](../../../packages/spellkave-session/src/node/world-events.ts)
 
+Live snapshot, connected body and optional shared builder/telemetry used by the daemon’s
+world-event delivery feed.
+
 ```ts
 interface SessionWorldEventFeedDeps {
     /** Live snapshot of the daemon's open session. */
@@ -1245,6 +1357,8 @@ interface SessionWorldEventFeedDeps {
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+Requests daemon shutdown after its acknowledgement is sent.
+
 ```ts
 interface ShutdownRequest {
     id: number;
@@ -1257,6 +1371,9 @@ interface ShutdownRequest {
 ### `SpawnDaemonFn`
 
 [Source](../../../packages/spellkave-session/src/node/spawn.ts)
+
+Injectable detached-process launch port. Standard output and error share the daemon log
+descriptor.
 
 ```ts
 type SpawnDaemonFn = (command: string, args: string[], options: {
@@ -1286,6 +1403,9 @@ interface SpawnedProcessLike {
 
 [Source](../../../packages/spellkave-session/src/node/daemon.ts)
 
+Explicit world credential and routing binding plus lifecycle and environment settings for
+opening and serving an actor-session daemon.
+
 ```ts
 interface StartDaemonOptions {
     binding: SessionBinding;
@@ -1312,6 +1432,8 @@ interface StartDaemonOptions {
 ### `StatusRequest`
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
+
+Requests daemon uptime, subscription state and observability configuration.
 
 ```ts
 interface StatusRequest {
@@ -1404,6 +1526,9 @@ function connectSetupSession(connectedActorId: string): Promise<SpellkaveSession
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
 
+Builds a host-injected player connection lifecycle. Resolves credentials before opening,
+retires superseded attempts and exposes only the active connection.
+
 ```ts
 function createConnectionController(deps: ConnectionControllerDeps): ConnectionController;
 ```
@@ -1414,6 +1539,9 @@ function createConnectionController(deps: ConnectionControllerDeps): ConnectionC
 
 [Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
 
+Starts a player run, records tool-call duration and success/failure, and emits one run end
+on close. Uses a JSONL file sink unless sinks are supplied.
+
 ```ts
 function createPlayerRunObserver(options: PlayerRunObserverOptions): PlayerRunObserver;
 ```
@@ -1423,6 +1551,10 @@ function createPlayerRunObserver(options: PlayerRunObserverOptions): PlayerRunOb
 ### `createSdkConnectionController`
 
 [Source](../../../packages/spellkave-session/src/node/connection-controller.ts)
+
+Resolves local profiles and credentials through the SDK’s Node helpers, then opens
+authenticated sessions through openSession. Supplies a local lease when the credential lacks
+exp.
 
 ```ts
 function createSdkConnectionController(options?: {
@@ -1435,6 +1567,9 @@ function createSdkConnectionController(options?: {
 ### `createSessionCausalTelemetry`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Wraps a tracer with asynchronous request scope, adding normalized causal attributes to
+spans. Explicit span attributes take precedence over request attributes.
 
 ```ts
 function createSessionCausalTelemetry(tracer: WorldActorTracer): SessionCausalTelemetry;
@@ -1515,6 +1650,9 @@ function ensureParentDir(path: string): void;
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
 
+Checks the failure envelope and error message. Optional codes, notices and pushes are not
+validated by this guard.
+
 ```ts
 function isErrResponse(value: unknown): value is ErrResponse;
 ```
@@ -1534,6 +1672,9 @@ function isManifestAlreadyApplied(error: unknown): boolean;
 ### `isOkResponse`
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
+
+Checks the success envelope: an object with a finite numeric id, `ok: true` and a result
+property. Does not validate the result payload.
 
 ```ts
 function isOkResponse(value: unknown): value is OkResponse;
@@ -1556,6 +1697,9 @@ function isRequest(value: unknown): value is Request;
 ### `isResponse`
 
 [Source](../../../packages/spellkave-session/src/node/protocol.ts)
+
+Accepts either the success or failure response envelope; payload validation remains the
+caller’s responsibility.
 
 ```ts
 function isResponse(value: unknown): value is Response;
@@ -1655,6 +1799,9 @@ function parseRunEventsRootMaxBytes(env?: NodeJS.ProcessEnv): number | undefined
 
 [Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
 
+Resolves the player event file beneath the explicit artifact root, environment root or
+worktree-local campaign-runs fallback.
+
 ```ts
 function piAgentArtifactPath(options: {
     cwd: string;
@@ -1670,6 +1817,8 @@ function piAgentArtifactPath(options: {
 ### `piAgentRunId`
 
 [Source](../../../packages/spellkave-session/src/node/player-run-observer.ts)
+
+Builds a run identifier from an ISO timestamp, replacing colons and periods with hyphens.
 
 ```ts
 function piAgentRunId(now: Date): string;
@@ -1717,6 +1866,9 @@ function requestId(value: unknown): number | undefined;
 ### `requireSessionResult`
 
 [Source](../../../packages/spellkave-session/src/node/client.ts)
+
+Returns a successful daemon response’s result or throws SessionDaemonResponseError for an
+error frame. The generic result type is not runtime-validated here.
 
 ```ts
 function requireSessionResult<R>(response: Response<R>): R;
