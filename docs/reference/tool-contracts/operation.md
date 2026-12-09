@@ -19,6 +19,7 @@ Entry point: `packages/spellkave-tool-contracts/src/operation.ts`
 - [`OperationHost`](#export-operationhost)
 - [`OperationOutcome`](#export-operationoutcome)
 - [`OperationProcessResult`](#export-operationprocessresult)
+- [`OperationProgress`](#export-operationprogress)
 - [`OperationWorld`](#export-operationworld)
 - [`OperationWorldNeed`](#export-operationworldneed)
 - [`ToolArgumentValidationError`](#export-toolargumentvalidationerror)
@@ -36,14 +37,12 @@ Entry point: `packages/spellkave-tool-contracts/src/operation.ts`
 Schema-typed library function shared by CLI, agent and direct-import adapters.
 
 ```ts
-interface Operation<P extends TSchema, V, W extends OperationWorldNeed = "none", Client = unknown> {
+interface Operation<P extends TSchema, V, W extends OperationWorldNeed = "none", Client = unknown, Code extends string = never> {
     readonly name: string;
     readonly description: string;
     readonly parameters: P;
     readonly world: W;
-    /** Derived from world: none requires no world capability, other lifetimes require world. */
-    readonly requiredCapabilities: readonly "world"[];
-    run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<OperationOutcome<V>>;
+    run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<OperationOutcome<V, Code>>;
 }
 ```
 
@@ -124,7 +123,7 @@ interface OperationContextBase {
     readonly host: OperationHost;
     readonly signal: AbortSignal;
     readonly config: Readonly<Record<string, OperationConfigValue>>;
-    readonly progress?: (finding: OperationFinding) => void;
+    readonly progress?: (event: OperationProgress) => void;
 }
 ```
 
@@ -191,16 +190,14 @@ interface OperationHost {
 A successful value may carry advisory findings; findings are not rejection.
 
 ```ts
-type OperationOutcome<V> = {
+type OperationOutcome<V, Code extends string = never> = {
     readonly kind: "ok";
     readonly value: V;
     readonly findings?: readonly OperationFinding[];
 } | {
     readonly kind: "rejected";
-    readonly code: HostCode | "rejected" | "unobserved";
+    readonly code: Code;
     readonly message: string;
-    readonly failure_kind?: string;
-    readonly refusal_code?: string;
 };
 ```
 
@@ -217,6 +214,20 @@ interface OperationProcessResult {
     readonly status: number;
     readonly stdout: string;
     readonly stderr: string;
+}
+```
+
+<a id="export-operationprogress"></a>
+
+### `OperationProgress`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation.ts)
+
+A transient progress update, independent of advisory result findings.
+
+```ts
+interface OperationProgress {
+    readonly message: string;
 }
 ```
 
@@ -292,5 +303,5 @@ class ToolCapabilityUnavailableError extends Error {
 Infer parameters and validate arguments, cancellation and the declared world capability.
 
 ```ts
-function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown>(operation: Omit<Operation<P, V, W, Client>, "requiredCapabilities">): Operation<P, V, W, Client>;
+function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, Code extends string = never>(operation: Operation<P, V, W, Client, NoInfer<Code>>): Operation<P, V, W, Client, Code>;
 ```

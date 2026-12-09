@@ -1,7 +1,24 @@
 import type { ToolContract } from "@spellkave/tool-contracts";
-import type { TSchema } from "typebox";
+import type { HostCode } from "@spellkave/world-model";
+import type { Static, TSchema } from "typebox";
 import { defineOperation, OperationError, type Operation, type OperationContext, type OperationOutcome, type OperationWorldNeed } from "../operation.ts";
 import { bindTool, type ToolDefinition, type ToolRuntimePorts } from "./runtime.ts";
+
+/** Local player diagnostics plus existing rejected/unobserved action outcomes. */
+export type RosterOperationCode = HostCode | "rejected" | "unobserved";
+
+/** Roster-specific server provenance stays outside the base operation contract. */
+export type RosterOperationOutcome<V> =
+	| Extract<OperationOutcome<V>, { kind: "ok" }>
+	| { readonly kind: "rejected"; readonly code: RosterOperationCode; readonly message: string;
+		readonly failure_kind?: string; readonly refusal_code?: string };
+
+/** An operation retaining canonical roster metadata and its projected result type. */
+export interface RosterOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown>
+	extends Operation<P, V, W, Client, RosterOperationCode> {
+	readonly roster: ToolContract;
+	run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<RosterOperationOutcome<V>>;
+}
 
 /** Wrap an unchanged roster body with explicit world lifetime and result projection. */
 export function operationFromTool<TContext, P extends TSchema, R, Caps extends object, V, W extends OperationWorldNeed, Client = unknown>(
@@ -11,14 +28,14 @@ export function operationFromTool<TContext, P extends TSchema, R, Caps extends o
 		world: W;
 		ports(ctx: OperationContext<W, Client>): ToolRuntimePorts<TContext, Caps, R>;
 		toolCallId(ctx: OperationContext<W, Client>): string;
-		outcome(result: R): OperationOutcome<V>;
+		outcome(result: R): RosterOperationOutcome<V>;
 	},
-): Operation<P, V, W, Client> & { readonly roster: ToolContract } {
+): RosterOperation<P, V, W, Client> {
 	if ((definition.roles.includes("PLAYER") && options.world !== "session") ||
 		(definition.roles.includes("AUTHOR") && options.world === "session")) {
 		throw new OperationError("configuration", `Invalid world lifetime for ${definition.name}.`);
 	}
-	const operation = defineOperation<P, V, W, Client>({
+	const operation = defineOperation<P, V, W, Client, RosterOperationCode>({
 		name: definition.name, description: definition.description, parameters: definition.parameters, world: options.world,
 		async run(params, ctx) {
 			const ports = options.ports(ctx);
@@ -30,5 +47,6 @@ export function operationFromTool<TContext, P extends TSchema, R, Caps extends o
 			return options.outcome(await bound.execute(options.toolCallId(ctx), params));
 		},
 	});
-	return { ...operation, roster: definition };
+	// defineOperation validates and projects context but returns the outcome unchanged.
+	return { ...operation, roster: definition } as RosterOperation<P, V, W, Client>;
 }

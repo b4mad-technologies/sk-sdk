@@ -24,6 +24,9 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`NodeToolCapability`](#export-nodetoolcapability)
 - [`RasterOutputPort`](#export-rasteroutputport)
 - [`ReactionWindowEvent`](#export-reactionwindowevent)
+- [`RosterOperation`](#export-rosteroperation)
+- [`RosterOperationCode`](#export-rosteroperationcode)
+- [`RosterOperationOutcome`](#export-rosteroperationoutcome)
 - [`SelfConditionChangedEvent`](#export-selfconditionchangedevent)
 - [`SelfHitEvent`](#export-selfhitevent)
 - [`SelfResourceSpentEvent`](#export-selfresourcespentevent)
@@ -407,6 +410,53 @@ interface ReactionWindowEvent {
     originating_actor: string;
     observed_at_tick: number;
 }
+```
+
+<a id="export-rosteroperation"></a>
+
+### `RosterOperation`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+An operation retaining canonical roster metadata and its projected result type.
+
+```ts
+interface RosterOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown> extends Operation<P, V, W, Client, RosterOperationCode> {
+    readonly roster: ToolContract;
+    run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<RosterOperationOutcome<V>>;
+}
+```
+
+<a id="export-rosteroperationcode"></a>
+
+### `RosterOperationCode`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+Local player diagnostics plus existing rejected/unobserved action outcomes.
+
+```ts
+type RosterOperationCode = HostCode | "rejected" | "unobserved";
+```
+
+<a id="export-rosteroperationoutcome"></a>
+
+### `RosterOperationOutcome`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation.ts)
+
+Roster-specific server provenance stays outside the base operation contract.
+
+```ts
+type RosterOperationOutcome<V> = Extract<OperationOutcome<V>, {
+    kind: "ok";
+}> | {
+    readonly kind: "rejected";
+    readonly code: RosterOperationCode;
+    readonly message: string;
+    readonly failure_kind?: string;
+    readonly refusal_code?: string;
+};
 ```
 
 <a id="export-selfconditionchangedevent"></a>
@@ -1226,10 +1276,8 @@ function operationFromTool<TContext, P extends TSchema, R, Caps extends object, 
     world: W;
     ports(ctx: OperationContext<W, Client>): ToolRuntimePorts<TContext, Caps, R>;
     toolCallId(ctx: OperationContext<W, Client>): string;
-    outcome(result: R): OperationOutcome<V>;
-}): Operation<P, V, W, Client> & {
-    readonly roster: ToolContract;
-};
+    outcome(result: R): RosterOperationOutcome<V>;
+}): RosterOperation<P, V, W, Client>;
 ```
 
 <a id="export-renderactresultline"></a>

@@ -30,7 +30,7 @@ it("loads an operation plugin outside the workspace relative to its manifest", a
 		const io = collect();
 		const code = await runCli(["--format", "jsonl", "example", "hello", "--name", "Ada"], io.io);
 		expect(code, JSON.stringify(io)).toBe(0);
-		expect(io.out.map(line => JSON.parse(line))).toEqual([{ kind: "ok", value: { greeting: "Hello Ada" } }]);
+		expect(io.out.map(line => JSON.parse(line))).toEqual([{ kind: "operation_result", operation: "hello", outcome: { kind: "ok", value: { greeting: "Hello Ada" } } }]);
 	} finally {
 		if (prior === undefined) delete process.env.SPELLKAVE_PLUGIN_MANIFEST;
 		else process.env.SPELLKAVE_PLUGIN_MANIFEST = prior;

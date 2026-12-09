@@ -22,7 +22,7 @@ describe("operation contract", () => {
 		const outcome = await operation.run({ text: "abc" }, context);
 		expectTypeOf(outcome).toEqualTypeOf<OperationOutcome<number>>();
 		if (outcome.kind === "ok") { expectTypeOf(outcome.value).toEqualTypeOf<number>(); expect(outcome.value).toBe(3); }
-		else { expectTypeOf(outcome.code).toExtend<string>();
+		else { expectTypeOf(outcome.code).toEqualTypeOf<never>();
 			// @ts-expect-error rejected has no value
 			outcome.value; }
 		if (false) {
@@ -40,10 +40,10 @@ describe("operation contract", () => {
 		await expect(operation.run({}, { ...context, signal: AbortSignal.abort() })).rejects.toMatchObject({ reason: "aborted" });
 		expect(new OperationError("process", "failed")).toBeInstanceOf(Error);
 	});
-	it("bundles the operation subpath for browsers without the roster or runtime", async () => {
+	it("bundles the operation subpath for browsers without world-model, the roster or runtime", async () => {
 		const result = await build({ entryPoints: [new URL("../operation.ts", import.meta.url).pathname], bundle: true, platform: "browser", write: false, metafile: true });
 		const files = Object.keys(result.metafile!.inputs);
-		expect(files.some(file => /(?:roster|schema-registry|runtime\/)/.test(file))).toBe(false);
+		expect(files.some(file => /(?:world-model|roster|schema-registry|runtime\/)/.test(file))).toBe(false);
 	});
 });
 
@@ -57,7 +57,7 @@ it("grants none without leaking a supplied connection", async () => {
 		}
 		return { kind: "ok" as const, value: true };
 	} });
-	expect(operation.requiredCapabilities).toEqual([]);
+	expect("requiredCapabilities" in operation).toBe(false);
 	await operation.run({}, { ...context, world: { kind: "per-call", connection, client: {} } } as never);
 });
 it.each(["per-call", "session"] as const)("grants only the declared %s lifetime through the capability gate", async world => {
@@ -65,7 +65,7 @@ it.each(["per-call", "session"] as const)("grants only the declared %s lifetime 
 		expect(ctx.world.kind).toBe(world);
 		return { kind: "ok" as const, value: ctx.world.connection.db };
 	} });
-	expect(operation.requiredCapabilities).toEqual(["world"]);
+	expect("requiredCapabilities" in operation).toBe(false);
 	const grant = world === "per-call"
 		? { ...context, world: { kind: "per-call" as const, connection, client: {} } }
 		: { ...context, world: { kind: "session" as const, connection, client: {} } };
@@ -73,4 +73,22 @@ it.each(["per-call", "session"] as const)("grants only the declared %s lifetime 
 	await expect(operation.run({}, context as never)).rejects.toMatchObject({ name: "ToolCapabilityUnavailableError", capability: "world" });
 	const wrong = world === "session" ? "per-call" : "session";
 	await expect(operation.run({}, { ...context, world: { kind: wrong, connection, client: {} } } as never)).rejects.toMatchObject({ capability: "world" });
+});
+
+it("requires an explicitly declared closed rejection vocabulary", async () => {
+ const parameters = Type.Object({});
+ const operation = defineOperation<typeof parameters, number, "none", unknown, "world_exists">({
+  world: "none", name: "start", description: "Start a world", parameters,
+  async run() { return { kind: "rejected", code: "world_exists", message: "Already exists" }; },
+ });
+ expect(await operation.run({}, context)).toEqual({ kind: "rejected", code: "world_exists", message: "Already exists" });
+ const outcome: OperationOutcome<number, "world_exists"> = await operation.run({}, context);
+ if (outcome.kind === "rejected") expectTypeOf(outcome.code).toEqualTypeOf<"world_exists">();
+ if (false) {
+  // @ts-expect-error no rejection vocabulary declared: the default is never
+  defineOperation({ world: "none", name: "bad", description: "Bad", parameters, async run() { return { kind: "rejected", code: "invented", message: "no" }; } });
+  // @ts-expect-error codes outside the declared union cannot be returned
+  const invalid: OperationOutcome<number, "world_exists"> = { kind: "rejected", code: "other", message: "no" };
+  void invalid;
+ }
 });

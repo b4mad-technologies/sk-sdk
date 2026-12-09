@@ -1,4 +1,3 @@
-import type { HostCode } from "@spellkave/world-model";
 import type { Static, TSchema } from "typebox";
 import { Check, Errors } from "typebox/value";
 import { OperationError, ToolArgumentValidationError } from "./operation-errors.ts";
@@ -8,12 +7,15 @@ import { ToolCapabilityUnavailableError } from "./capability-error.ts";
 export { ToolCapabilityUnavailableError } from "./capability-error.ts";
 
 /** A successful value may carry advisory findings; findings are not rejection. */
-export type OperationOutcome<V> =
+export type OperationOutcome<V, Code extends string = never> =
 	| { readonly kind: "ok"; readonly value: V; readonly findings?: readonly OperationFinding[] }
-	| { readonly kind: "rejected"; readonly code: HostCode | "rejected" | "unobserved"; readonly message: string; readonly failure_kind?: string; readonly refusal_code?: string };
+	| { readonly kind: "rejected"; readonly code: Code; readonly message: string };
 
 /** An advisory diagnostic. The owning operation defines its machine-readable code. */
 export interface OperationFinding { readonly code: string; readonly message: string }
+
+/** A transient progress update, independent of advisory result findings. */
+export interface OperationProgress { readonly message: string }
 
 /** Captured process output, never a command's operation outcome. */
 export interface OperationProcessResult {
@@ -49,7 +51,7 @@ export interface OperationContextBase {
 	readonly host: OperationHost;
 	readonly signal: AbortSignal;
 	readonly config: Readonly<Record<string, OperationConfigValue>>;
-	readonly progress?: (finding: OperationFinding) => void;
+	readonly progress?: (event: OperationProgress) => void;
 
 }
 
@@ -76,24 +78,21 @@ export interface OperationConfigKey<P extends TSchema = TSchema> {
 }
 
 /** Schema-typed library function shared by CLI, agent and direct-import adapters. */
-export interface Operation<P extends TSchema, V, W extends OperationWorldNeed = "none", Client = unknown> {
+export interface Operation<P extends TSchema, V, W extends OperationWorldNeed = "none", Client = unknown, Code extends string = never> {
 	readonly name: string;
 	readonly description: string;
 	readonly parameters: P;
 	readonly world: W;
-	/** Derived from world: none requires no world capability, other lifetimes require world. */
-	readonly requiredCapabilities: readonly "world"[];
-	run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<OperationOutcome<V>>;
+	run(params: Static<P>, ctx: OperationContext<W, Client>): Promise<OperationOutcome<V, Code>>;
 }
 
 /** Infer parameters and validate arguments, cancellation and the declared world capability. */
-export function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown>(
-	operation: Omit<Operation<P, V, W, Client>, "requiredCapabilities">,
-): Operation<P, V, W, Client> {
-	const requiredCapabilities = operation.world === "none" ? [] : ["world" as const];
-	return { ...operation, requiredCapabilities, async run(params, ctx) {
+export function defineOperation<P extends TSchema, V, W extends OperationWorldNeed, Client = unknown, Code extends string = never>(
+	operation: Operation<P, V, W, Client, NoInfer<Code>>,
+): Operation<P, V, W, Client, Code> {
+	return { ...operation, async run(params, ctx) {
 		if (ctx.signal.aborted) throw new OperationError("aborted", "Operation aborted.", { cause: ctx.signal.reason });
-		if (requiredCapabilities.length && ctx.world?.kind !== operation.world) {
+		if (operation.world !== "none" && ctx.world?.kind !== operation.world) {
 			throw new ToolCapabilityUnavailableError(operation.name, "world");
 		}
 		if (!Check(operation.parameters, params)) {

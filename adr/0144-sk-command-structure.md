@@ -427,54 +427,65 @@ exported by `@spellkave/author-tools/node` and
 
 ## Amendment — 2026-12-09 — One operation contract
 
-Following decision M13 (sk-meta), this amendment reverses the exit-code half of D-3 and refines D-8.
-The reusable function is an operation: name, description, TypeBox parameters,
-and asynchronous `run(params, ctx)` returning a typed outcome. It prints nothing
-and returns no exit code. CLI, agent tools and direct imports adapt this same
-function. A roster tool adds roster metadata; management operations never join
-the canonical roster.
+Following decision M13 (sk-meta), this amendment reverses the exit-code half of
+D-3 and refines D-8. The reusable function is an operation: name, description,
+TypeBox parameters and asynchronous `run(params, ctx)` returning a typed outcome.
+It prints nothing and returns no exit code. CLI, agent tools and direct imports
+adapt this function. Roster tools add canonical roster metadata; management
+operations never join the roster.
 
-The roster-free `@spellkave/tool-contracts/operation` subpath owns this contract.
-Success returns `kind: "ok"` with a value and optional advisory findings.
-World rejection returns `kind: "rejected"` with a closed code and a message;
-local codes reuse HostCode, and server rejection/unconfirmed results reuse
-`rejected`/`unobserved`, retaining optional server failure_kind/refusal_code.
+The roster-free `@spellkave/tool-contracts/operation` subpath owns the base
+contract, importing only TypeBox. An operation declares its closed rejection-code
+type; the default is never, so an operation with no declared rejection vocabulary
+cannot return a rejection. Success returns `kind: "ok"` with a value and optional
+advisory findings. Rejection returns `kind: "rejected"` with the declared code
+and a message. The roster adapter alone owns HostCode, rejected/unobserved and
+optional server failure_kind/refusal_code. Management operations can declare
+their own codes without borrowing player vocabulary.
+
 Usage and infrastructure failures are thrown typed errors. Existing argument
 and capability errors retain their identity and public runtime exports.
+operationVerb preserves the CLI exit ladder: every thrown typed error is 1;
+only a returned rejection is 2. Success is 0, including findings by default;
+failOnFindings explicitly opts into 3. Error records retain kind/scope/command/
+message, argument issues and infrastructure reason; scope is usage or infra.
+Default result records use kind operation_result, the operation name and outcome.
+All rendering goes through OutputSink.
 
-Context provides optional progress, cancellation, effective configuration,
-connection resolution, filesystem/environment/clock seams and asynchronous
-process execution. Progress is advisory and never replaces the result.
-Legacy HostDeps.run is synchronous: that defect remains in legacy verbs until
-the migration. Plugins may declare named, described TypeBox configuration keys;
-the generic CLI owns no plugin-specific keys. Applying those declarations to
-CLI configuration is part of the later migration.
-
-This additive step introduces operationVerb, mapping outcomes through OutputSink
-to the existing 0/1/2/3 ladder, and operationFromTool, binding unchanged tool
-bodies and requiring an explicit result projection. No production caller is
-switched. The new cli-plugin → tool-contracts edge uses the operation subpath.
-
-Step d will wrap the existing tool bodies, migrate core and plugin verbs to
-operations, remove SkVerb's exit-code return, supply operation contexts from
-the CLI host, and validate plugin configuration declarations. SkGroup, SkPlugin,
-positionals and default-child selection remain CLI adapter metadata. New
-functionality belongs in plugins; the generic command program stays stable.
-See [Writing operations and plugins](../packages/spellkave-cli-plugin/docs/operations.md).
+Context provides cancellation, effective configuration, filesystem/environment/
+clock seams and asynchronous process execution. A separate progress event reports
+transient updates; findings are advisory diagnostics carried by the returned
+success. Progress may be ignored and never replaces the result. Legacy
+HostDeps.run remains synchronous until migration. Plugins may declare named,
+described TypeBox configuration keys; the generic CLI owns no plugin-specific keys.
 
 Operations declare exactly one world need: none (files/processes), per-call
 (a host-owned connection for this call), or session (a held seat and its
 subscriptions). The host supplies the matching typed world grant and owns
 opening/closing it; an operation never connects itself. A none context has
-no world port. This declaration lowers to requiredCapabilities: none requires
-no world capability; per-call/session require world with the matching lifetime.
-It uses the existing ToolCapabilityUnavailableError gate, not a second admission
-system. Other roster capabilities keep their existing checks. PLAYER adapters
-require session; AUTHOR adapters select none for local targets and per-call
-for live targets. A daemon client and an in-process session can implement the
-same injected client interface without changing the operation.
+no world port, and defineOperation checks that connected grants match the
+requested lifetime. The public Operation has no requiredCapabilities field:
+operationFromTool internally lowers the world declaration into bindTool's existing
+requiredCapabilities gate, retaining other roster capability checks. PLAYER tools
+require session; AUTHOR tools select none locally and per-call for live targets.
+Daemon and in-process hosts can implement the same injected client interface.
+
+This additive step wraps unchanged tool bodies with operationFromTool, requiring
+an explicit result projector and retaining metadata and result coordination.
+operationVerb only accepts world none operations; connected CLI adaptation must
+wait for host lifecycle support. createNodeOperationHost is exported for direct
+callers. No production caller is switched. The new cli-plugin → tool-contracts
+edge uses the operation subpath.
+
+Step d will wrap the existing tool bodies, migrate core and plugin verbs, remove
+SkVerb's exit-code return, supply connected contexts with host-owned open/close
+lifecycles, validate plugin configuration and wire process cancellation to the
+operation signal. The default step-a signal does not yet receive Ctrl-C.
+SkGroup, SkPlugin, positionals and default-child selection stay CLI metadata.
+New functionality belongs in plugins; the generic command program stays stable.
 
 Long-running services use start/status/stop operations: start returns once the
-service is up and it then lives outside the call. Follow/watch work uses the
-optional progress callback and ends on AbortSignal. There is no second operation
-kind. Supervised and self-restarting services remain an open gap.
+service is up and it then lives outside the call. Follow/watch work uses progress
+and ends on AbortSignal. There is no second operation kind. Supervised and
+self-restarting services remain an open gap. See
+[Writing operations and plugins](../packages/spellkave-cli-plugin/docs/operations.md).

@@ -16,6 +16,7 @@ import type { Static, TSchema } from "typebox";
 import type { OperationConfigKey } from "@spellkave/tool-contracts/operation";
 
 export { operationVerb } from "./operation.ts";
+export { createNodeOperationHost } from "./node-operation-host.ts";
 
 export { createNodeHost } from "./node-host.ts";
 
@@ -26,11 +27,11 @@ export { createNodeHost } from "./node-host.ts";
  */
 export const EXIT_OK = 0;
 /**
- * Shared exit status for usage or configuration failures.
+ * Shared exit status for usage, configuration or infrastructure failures.
  */
 export const EXIT_USAGE = 1;
 /**
- * Shared exit status for a command that fails in the selected world.
+ * Shared exit status for a returned rejection in the selected world.
  */
 export const EXIT_IN_WORLD = 2;
 /** Advisory findings only (e.g. `sk lint --strict`); opt-in by contract. */
