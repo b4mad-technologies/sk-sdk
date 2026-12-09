@@ -1,6 +1,7 @@
 /** Whole-workspace AST import graph. No server, resolution of installed source,
  * or execution of scanned modules. Policy lives in package-graph.allowed.mjs. */
 import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { builtinModules } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,7 +10,6 @@ import * as policy from './package-graph.allowed.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const extensions = /\.(?:[cm]?[jt]sx?)$/;
-const excluded = new Set(['node_modules', 'dist', '.git', '.local', 'allure-results', 'allure-report']);
 export const packageName = specifier => specifier.startsWith('@')
   ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
 export const testFile = file => /(?:^|\/)(?:__tests__|tests|testing|test|behaviour|fixtures|scripts)(?:\/|$)|\.(?:test|spec|config)\./.test(file);
@@ -27,12 +27,13 @@ export function isolatedTestImport(edge, workspace, production) {
     edge.to === 'vitest' || !workspace.has(edge.to) || production.includes(edgeKey(edge));
 }
 
-function filesIn(dir) {
-  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return excluded.has(entry.name) || path.endsWith('/spellkave-cli/runtime') ? [] : filesIn(path);
-    return extensions.test(entry.name) ? [path] : [];
-  });
+function filesIn(base) {
+  // Include new source before it is staged, but never scan ignored build output.
+  // Tracked files remain checked even if an ignore rule happens to match them.
+  return [...new Set(execFileSync('git', [
+    'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'packages/',
+  ], { cwd: base, encoding: 'utf8' }).split('\0').filter(file => extensions.test(file)))]
+    .sort().map(file => resolve(base, file)).filter(file => ts.sys.fileExists(file));
 }
 
 /** Recognize syntax, never arbitrary strings in assertions or docs. */
@@ -95,13 +96,14 @@ export function scanWorkspace(base = root) {
     });
   const imports = [];
   const errors = [];
+  const files = filesIn(base);
   for (const pkg of packages) {
     const configPath = join(pkg.dir, 'tsconfig.json');
     const options = ts.sys.fileExists(configPath)
       ? ts.parseJsonConfigFileContent(ts.readConfigFile(configPath, ts.sys.readFile).config, ts.sys, pkg.dir).options
       : {};
     const cache = ts.createModuleResolutionCache(pkg.dir, path => path, options);
-    for (const file of filesIn(pkg.dir)) {
+    for (const file of files.filter(file => file.startsWith(`${pkg.dir}/`))) {
       const local = relative(pkg.dir, file);
       for (const entry of importSpecifiers(file, readFileSync(file, 'utf8'))) {
         const { specifier } = entry;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -128,12 +129,14 @@ test('bindings may be reached through SDK, but a transitive bypass fails', () =>
 test('filesystem scan catches relative cross-package imports and preserves src/runtime', t => {
   const base = mkdtempSync(join(tmpdir(), 'sk-package-graph-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
+  execFileSync('git', ['init', '--quiet'], { cwd: base });
   function write(path, text) {
     const file = join(base, path);
     mkdirSync(join(file, '..'), { recursive: true });
     writeFileSync(file, text);
   }
   write('package.json', '{}');
+  write('.gitignore', 'dist/\n');
   write('packages/a/package.json', JSON.stringify(pkg('a', { b: '*' })));
   write('packages/b/package.json', JSON.stringify(pkg('b')));
   write('packages/a/src/runtime/index.ts', "export * from '../../../b/src/index';");
@@ -150,6 +153,38 @@ test('filesystem scan catches relative cross-package imports and preserves src/r
     { from: 'a', to: 'b', kind: 'production' },
   ]);
   assert.deepEqual(checkGraph(scan, policy(['a -> b'], ['a -> b'])), []);
+});
+
+test('ignored behaviour bundles do not invalidate runtime manifest exemptions', t => {
+  const base = mkdtempSync(join(tmpdir(), 'sk-package-graph-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  execFileSync('git', ['init', '--quiet'], { cwd: base });
+  function write(path, text) {
+    const file = join(base, path);
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, text);
+  }
+  write('package.json', '{}');
+  write('packages/player/package.json', JSON.stringify(pkg('player', {}, { wasm: '*' })));
+  write('packages/player/.gitignore', 'behaviour/.bin/\ngenerated/\n!generated/kept.ts\n');
+  write('packages/player/src/tracked.ts', "import 'fs';");
+  execFileSync('git', ['add', '.'], { cwd: base });
+  // Git continues to own tracked source even when a later ignore rule matches.
+  write('packages/player/.gitignore', 'behaviour/.bin/\ngenerated/*\n!generated/kept.ts\nsrc/tracked.ts\n');
+  write('packages/player/generated/kept.ts', "import 'path';");
+  const allowed = policy([], [], { manifestUsage: { 'player -> wasm': 'bundler external' } });
+  const before = scanWorkspace(base);
+  assert.deepEqual(before.imports.map(site => site.specifier), ['path', 'fs']);
+  assert.deepEqual(checkGraph(before, allowed), []);
+  write('packages/player/behaviour/.bin/gateway.mjs', "import 'wasm/node';");
+  write('packages/player/generated/ignored.ts', "import 'undeclared';");
+  const after = scanWorkspace(base);
+  assert.deepEqual(checkGraph(after, allowed), []);
+  assert.deepEqual(after, before);
+  write('packages/player/src/new.ts', "import 'undeclared';");
+  assert.ok(checkGraph(scanWorkspace(base), allowed).some(error => /undeclared dependency/.test(error)));
+  rmSync(join(base, 'packages/player/src/tracked.ts'));
+  assert.doesNotThrow(() => scanWorkspace(base), 'deleted tracked files are skipped');
 });
 
 const workspace = new Set(['own', '@spellkave/world-client', '@spellkave/scenario-kit', '@spellkave/live-test-kit', 'dependency', 'test-only']);
