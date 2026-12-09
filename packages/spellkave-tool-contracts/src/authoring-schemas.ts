@@ -1747,7 +1747,7 @@ export const EFFECT_PARAMS = Type.Object({
 	// ModifyResource, present: the AoE-over-actors shape (a ForEachActorInRadius body
 	// selecting every actor in `shape`). ModifyResource, OMITTED (#1968 verb-UX round 2):
 	// the single-target shape — one bare ModifyResource(TargetActor) write, no area-shape
-	// geometry, no actor-radius selection; reuses @spellkave/world-author's `clusterRows`
+	// geometry, no actor-radius selection; reuses @spellkave/world-manifest's `clusterRows`
 	// "single-target" shape (the SAME builder `author-spell-behavior.ts`/`author-monster-
 	// actions.ts` drive directly) — the majority of committed srd spells/monster actions
 	// use exactly this bare shape. MUST be omitted for 'Spawn'/'Inscribe' (#1968 US9 —
@@ -3211,7 +3211,7 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 			"The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or " +
 			"'roll_table_entries'. The generic escape hatch for any row kind the other verbs " +
 			"(author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against " +
-			"@spellkave/world-author's live schema surface (describeManifestSchema()), never a fixed list here; an " +
+			"@spellkave/world-manifest's live schema surface (describeManifestSchema()), never a fixed list here; an " +
 			"unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for " +
 			"the full row/field reference.",
 	}),

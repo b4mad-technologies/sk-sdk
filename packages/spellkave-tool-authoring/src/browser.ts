@@ -1,7 +1,7 @@
 /** Browser host policy for canonical AUTHOR tools and wasm initialization. */
 
 import { getToolContract } from "@spellkave/tool-contracts";
-import { loadBrowserAuthorTooling } from "@spellkave/world-author/tooling-browser";
+import { loadBrowserAuthorTooling } from "@spellkave/world-manifest/tooling-browser";
 
 import {
 	type AuthorFacingBoundTool,

@@ -4,7 +4,7 @@ How to add a spell to a Spellkave world without hand-wiring a dozen rows or
 drifting into the duplication the author-time lint flags. This is the prose
 companion to the worked example
 [spell-identity-minimal](./examples/spell-identity-minimal.md) and the `emitSpell`
-primitive in `@spellkave/world-author`.
+primitive in `@spellkave/world-manifest`.
 
 The guiding maxim: **one spell is one identity, declared once, rendered by a
 primitive.** Everything below follows from that.
@@ -28,7 +28,7 @@ and lets the author-time lint catch it earlier still.
 ## 2. Let the primitive emit the rows — don't hand-wire them
 
 Use `emitSpell({ capabilityId, actionId, bundleId, displayName, tags })` from
-`@spellkave/world-author` (or, in the SRD sweep, a `behavior-cluster.ts` shape). It
+`@spellkave/world-manifest` (or, in the SRD sweep, a `behavior-cluster.ts` shape). It
 builds the capability, the cast action, the outcome template, and their tags from
 **one declaration**, all bound to the same identity, so the three-row agreement
 above is structural rather than something you keep consistent by hand. Pass
@@ -100,8 +100,8 @@ default omission is tracked under #836-A; `emitSpell` already emits the lean for
 ## Where this lives
 
 - Primitive: `emitSpell` / `assertSpellCatalogBinding` in
-  `packages/spellkave-world-author/src/spell.ts`.
-- Lint: `lintManifest` in `packages/spellkave-world-author/src/lint.ts`; CLI
+  `packages/spellkave-world-manifest/src/spell.ts`.
+- Lint: `lintManifest` in `packages/spellkave-world-manifest/src/lint.ts`; CLI
   `sk lint`.
 - Worked example: [spell-identity-minimal](./examples/spell-identity-minimal.md).
 - Identity unification rationale: issue #835; render-discipline + lint: issue #836.

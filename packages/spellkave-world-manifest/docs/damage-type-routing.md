@@ -7,7 +7,7 @@ DSL-valued `delta_source` that reads target defense tags.
 Use the canonical helper when authoring from TypeScript:
 
 ```ts
-import { routeDamage } from "@spellkave/world-author";
+import { routeDamage } from "@spellkave/world-manifest";
 
 const deltaSource = routeDamage("8d6", "fire");
 ```
@@ -29,7 +29,7 @@ environmental effect.
 a positive magnitude:
 
 ```ts
-import { routeDamageMagnitude } from "@spellkave/world-author";
+import { routeDamageMagnitude } from "@spellkave/world-manifest";
 
 const magnitude = routeDamageMagnitude("1d8 + 3", "piercing");
 // let dmg = 1d8 + 3; cond(target.has_tag('damage_immune:piercing'), 0, …)

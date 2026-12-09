@@ -9,7 +9,7 @@
 // module synchronously at `require` time, so a top-level `const` here is
 // safe exactly the same way `render_manifest_json_to_toml` already is).
 // Browser callers receive the same Rust-owned maps through the conditional
-// `@spellkave/world-author/tooling` export. `tooling.browser.ts` initializes
+// `@spellkave/world-manifest/tooling` export. `tooling.browser.ts` initializes
 // the web WASM and these maps in `loadBrowserAuthorTooling`; scoped instance
 // projection imports that port so browser builds never load this Node shim.
 //

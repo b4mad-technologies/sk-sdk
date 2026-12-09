@@ -110,7 +110,7 @@ describe("PLAYER documentation flow", () => {
 			section(path.join(root, "docs/sdk/bind-player-tools.md"), "## PLAYER workflow"),
 			section(path.join(root, "docs/sdk/typescript-sdk.md"), "## PLAYER projection flow"),
 			section(
-				path.join(root, "packages/spellkave-world-author/docs/running-an-authored-act.md"),
+				path.join(root, "packages/spellkave-world-manifest/docs/running-an-authored-act.md"),
 				"## Player-facing proof flow",
 			),
 		];

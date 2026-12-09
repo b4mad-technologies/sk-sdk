@@ -44,7 +44,7 @@ The example uses this fixed order:
 Resistance halves the positive damage magnitude before negation. Integer
 division rounds down, so raw `7` becomes HP delta `-3`.
 
-The helper exported by `@spellkave/world-author` emits this same string:
+The helper exported by `@spellkave/world-manifest` emits this same string:
 
 ```ts
 routeDamage("8d6", "fire")

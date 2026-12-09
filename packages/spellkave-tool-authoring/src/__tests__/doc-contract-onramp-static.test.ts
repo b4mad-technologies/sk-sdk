@@ -7,7 +7,7 @@
 // joins the SAME gate without touching another agent's).
 //
 // OFFLINE ONLY — every promise here is proven by a STATIC mechanism
-// (`lintManifest` or `validateManifestToml`, both `@spellkave/world-author`
+// (`lintManifest` or `validateManifestToml`, both `@spellkave/world-manifest`
 // exports, no fs, no live node, no model). These 4 gotchas were triaged OUT
 // of the live sweep specifically BECAUSE they already have a deterministic
 // offline oracle:
@@ -29,7 +29,7 @@
 // explanation; the `doc-promises` gate is the other half of this
 // honesty contract.
 // ci-allow(embedded-manifest-schema): authoring on-ramp counterexamples - deliberately incorrect TOML
-import { inspectManifest, lintManifest, validateManifestToml } from "@spellkave/world-author";
+import { inspectManifest, lintManifest, validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 const SCHEMA = "#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json";

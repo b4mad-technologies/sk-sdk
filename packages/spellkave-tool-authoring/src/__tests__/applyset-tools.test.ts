@@ -4,7 +4,7 @@ import { record } from "./helpers/records";
 import { catalogueRefusal, snapshotDbFromRows } from "@spellkave/world-client/testing";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
-import { classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-author/tooling";
+import { classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import { type ApplyBundleCall, applysetApplyToolDef, applysetDiffToolDef } from "../applyset-tools";
 import type { WorldRowsOnEntity } from "../applyset-world-rows.ts";

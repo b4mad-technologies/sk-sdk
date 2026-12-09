@@ -1,10 +1,10 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
-// ADR-0047 G-1 — behaviour anchor for a packages/spellkave-world-author/docs worked example.
+// ADR-0047 G-1 — behaviour anchor for a packages/spellkave-world-manifest/docs worked example.
 //
 // The index guards (corpus byte-equality, coverage) prove the example is
 // *shaped* right; this proves it *behaves* right — the one drift edge no string
 // guard can reach (a server change that silently falsifies a documented claim).
-// It seeds the ACTUAL `packages/spellkave-world-author/docs/examples/<id>.toml` bytes against a live node
+// It seeds the ACTUAL `packages/spellkave-world-manifest/docs/examples/<id>.toml` bytes against a live node
 // and asserts the claimed effect, so the doc, the corpus, and the server cannot
 // drift apart without this going red.
 //
@@ -51,11 +51,11 @@ const describeLocal = process.env.SPELLKAVE_LOCAL_NODE === "1" ? describe : desc
 
 function docExampleToml(id: string): string {
 	const candidates = [
-		path.resolve(process.cwd(), `packages/spellkave-world-author/docs/examples/${id}.toml`),
+		path.resolve(process.cwd(), `packages/spellkave-world-manifest/docs/examples/${id}.toml`),
 		path.resolve(
 			process.cwd(),
 			"../..",
-			`packages/spellkave-world-author/docs/examples/${id}.toml`,
+			`packages/spellkave-world-manifest/docs/examples/${id}.toml`,
 		),
 	];
 	for (const candidate of candidates) {
@@ -112,7 +112,7 @@ describeLocal("packaged authoring-doc example behaviour anchor (live)", () => {
 // ADR-0047 G-1 — the remaining packaged authoring-doc examples without a
 // behaviour anchor (authoring-doc-evidence task 4.2, sk-e0u.4). Per-example
 // decision (design D7), recorded alongside the docEvidence declarations in
-// packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts:
+// packages/spellkave-world-manifest/src/__tests__/doc-evidence-examples.test.ts:
 //   - aoe-damage-spell, damage-type-routing: anchored NATIVELY (offline) —
 //     both casters are unbound NPCs (no `[[actor_identities]] identity =
 //     "$sender"` row), so no connecting session can drive `r_manipulate` as
@@ -137,7 +137,7 @@ describeLocal.skip("packaged authoring-doc example behaviour anchor (live) — d
 		});
 		await applyManifestFixture(
 			operatorWorld,
-			"packages/spellkave-world-author/docs/examples/dm-oversight.toml",
+			"packages/spellkave-world-manifest/docs/examples/dm-oversight.toml",
 			{ tolerateAlreadyApplied: true },
 		);
 		dmEntityId = entityIdByManifestKey(operatorWorld.db(), "dm_oversight:dm_oversight/dm");
@@ -203,7 +203,7 @@ describeLocal.skip(
 			});
 			await applyManifestFixture(
 				operatorWorld,
-				"packages/spellkave-world-author/docs/examples/authored-dark-cave.toml",
+				"packages/spellkave-world-manifest/docs/examples/authored-dark-cave.toml",
 				{ tolerateAlreadyApplied: true },
 			);
 			scoutId = entityIdByManifestKey(
@@ -284,7 +284,7 @@ describeLocal(
 		it("communicate-with-actor: seeding the committed example on top of core succeeds and the Village Herald becomes resolvable", async () => {
 			await applyManifestFixture(
 				world,
-				"packages/spellkave-world-author/docs/examples/communicate-with-actor.toml",
+				"packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml",
 				{ tolerateAlreadyApplied: true },
 			);
 			const heraldId = entityIdByManifestKey(
@@ -309,7 +309,7 @@ describeLocal.skip(
 			});
 			await applyManifestFixture(
 				world,
-				"packages/spellkave-world-author/docs/examples/spatial-minimal-cell.toml",
+				"packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell.toml",
 				{ tolerateAlreadyApplied: true },
 			);
 		}, 60_000);

@@ -1,4 +1,4 @@
-// Generates `packages/spellkave-world-author/docs/tool-reference.md` from the
+// Generates `packages/spellkave-world-manifest/docs/tool-reference.md` from the
 // ACTUAL AUTHOR tool registry (#1968 "docs as testable promises",
 // layer 3a) — `authorFacingToolDefinitions` in
 // `@spellkave/tool-authoring`. Same pattern as
@@ -72,7 +72,7 @@ import { nodeToolCapability as canonicalNodeToolCapability } from "../packages/s
 import { assertNoFatalFindings } from "./lib/authoring-example-findings.ts";
 import { tidy, tocEntry, toolSection, type ToolExampleRender } from "./tool-reference-render";
 
-const OUTPUT_PATH = "packages/spellkave-world-author/docs/tool-reference.md";
+const OUTPUT_PATH = "packages/spellkave-world-manifest/docs/tool-reference.md";
 
 /** A bespoke in-memory scratch workspace — no fs, no live node, no fast-lane seed. */
 function offlineWorkspace(): AuthorWorkspace {

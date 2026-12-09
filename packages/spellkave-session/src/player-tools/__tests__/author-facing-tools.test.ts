@@ -26,7 +26,7 @@ import {
 	QUERY_TOOL,
 } from "@spellkave/tool-authoring";
 import { nodeToolCapability } from "@spellkave/tool-authoring/node";
-import { getAuthoringExample } from "@spellkave/world-author";
+import { getAuthoringExample } from "@spellkave/world-manifest";
 import { describe, expect, it, vi } from "vitest";
 
 type AuthorTestTool = Omit<

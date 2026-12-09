@@ -36,14 +36,14 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 //      `resources` seeds and `spellkave_define_behavior`'s `effect.write.
 //      resource`/`cost.pool` both need to already exist against).
 //   ③ `spellkave_define_behavior` no longer hand-mirrors `compose.ts`'s "aoe"
-//      row recipe — `clusterRows` (`@spellkave/world-author`) gained a bundle-
+//      row recipe — `clusterRows` (`@spellkave/world-manifest`) gained a bundle-
 //      namespace override (`BehaviorConfig.idNamespace`) plus overridable AoE
 //      shape/write-target fields (`ActorBehavior.areaShapeId`/
 //      `areaShapeParamsJson`/`aoeResource`), so this verb now DRIVES the same
 //      builder the SRD content drivers use instead of reinventing its wiring.
 //
 // Row-generation REUSE note: `spellkave_author_place` wraps the EXISTING
-// `@spellkave/world-author` `patchManifest` ops (`add-place-graph`/
+// `@spellkave/world-manifest` `patchManifest` ops (`add-place-graph`/
 // `add-place-node`/`add-place-edge`/`add-entity`/`add-actor`) — those already
 // carry the upsert-by-key discipline this PoC wants, so there was nothing to
 // reinvent. `spellkave_define_behavior` drives `compose.ts`'s `clusterRows`
@@ -199,7 +199,7 @@ import {
 	renderSchemaManifest,
 	shape_params_json,
 	validateManifestToml,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 import type { Static } from "typebox";
 import { Check, Errors } from "typebox/value";
 import type { AuthorSnapshotDb } from "./author-target";
@@ -1515,7 +1515,7 @@ function mergeExtraRows(
 	return merged;
 }
 
-/** `QUERY_TOOL`'s composite-id string encoding for a `ROW_KIND_COMPOSITE_KEY` kind (e.g. `resource_definition_tag`'s `{resource_definition_id, tag}`) — a TOOL-facing UX choice (how one opaque string names a two-field row), not a manifest fact, so it lives here rather than in `@spellkave/world-author` (whose `findRowByCompositeKey` takes the already-split field VALUES). Neither field observed across any authored fixture contains this delimiter (parent ids are `/`-slugs, tag values are bare words or `field=value` pairs) — joining is therefore lossless in practice; `parseCompositeQueryId` still fails loudly rather than silently mis-splitting if a future value ever did contain it. */
+/** `QUERY_TOOL`'s composite-id string encoding for a `ROW_KIND_COMPOSITE_KEY` kind (e.g. `resource_definition_tag`'s `{resource_definition_id, tag}`) — a TOOL-facing UX choice (how one opaque string names a two-field row), not a manifest fact, so it lives here rather than in `@spellkave/world-manifest` (whose `findRowByCompositeKey` takes the already-split field VALUES). Neither field observed across any authored fixture contains this delimiter (parent ids are `/`-slugs, tag values are bare words or `field=value` pairs) — joining is therefore lossless in practice; `parseCompositeQueryId` still fails loudly rather than silently mis-splitting if a future value ever did contain it. */
 const QUERY_COMPOSITE_ID_DELIM = "::";
 
 /** The joined composite-id string for one row, or `undefined` if any composite-key field is missing/non-string on it (defensive — every authored `*_tag` row carries both fields, per `ROW_KIND_COMPOSITE_KEY`'s own doc comment). */

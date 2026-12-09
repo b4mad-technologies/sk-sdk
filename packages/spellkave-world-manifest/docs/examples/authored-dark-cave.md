@@ -11,7 +11,7 @@ a local author target while keeping only the example's own rows in the output.
 For file validation, supply the dependency explicitly:
 
 ```bash
-sk validate packages/spellkave-world-author/docs/examples/authored-dark-cave.toml \
+sk validate packages/spellkave-world-manifest/docs/examples/authored-dark-cave.toml \
   --dep packages/spellkave-mechanics/fixtures/core/manifest.toml
 ```
 

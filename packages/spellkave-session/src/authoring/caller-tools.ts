@@ -15,7 +15,7 @@ import {
 	createSpellkaveTools,
 	type SpellkaveToolContext,
 } from "@spellkave/play-tools";
-import { createScopedInstanceRead } from "@spellkave/world-author";
+import { createScopedInstanceRead } from "@spellkave/world-manifest";
 import {
 	callerToolAuthority,
 	createActingContextSelector,

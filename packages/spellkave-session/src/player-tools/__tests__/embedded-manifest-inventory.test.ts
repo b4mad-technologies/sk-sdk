@@ -17,7 +17,7 @@ const { checkEmbeddedManifestClassifications } = await import(
 const TOML_SCHEMA_MARKER = ["schema_version", " = ", '"1.0.0"'].join("");
 const SCHEMA_OBJECT_MARKER = ["schema_version", ': "1.0.0"'].join("");
 const MEMORY_WORKSPACE_IMPORT =
-	/import\s*\{[^}]*\bmemoryWorkspace\b[^}]*\}\s*from\s*"@spellkave\/world-author"/s;
+	/import\s*\{[^}]*\bmemoryWorkspace\b[^}]*\}\s*from\s*"@spellkave\/world-manifest"/s;
 const CREATE_AUTHOR_TOOLS_IMPORT =
 	/import\s*\{[^}]*\bcreateAuthorFacing(?:Bound)?Tools\b[^}]*\}\s*from\s*"[^"]*authoring(?:\.ts)?"/s;
 const FAKE_WORKSPACE_DECLARATION = /function\s+fakeWorkspace\s*\(/;

@@ -16,13 +16,13 @@ I need fire/cold/etc. damage that respects immunity, resistance, and vulnerabili
 
 ## Solution
 
-Use `routeDamage` / `routeDamageMagnitude` from `@spellkave/world-author` (re-exported by shared tool runtime).
+Use `routeDamage` / `routeDamageMagnitude` from `@spellkave/world-manifest` (re-exported by shared tool runtime).
 Tag defenses as `damage_immune:<type>`, `damage_resist:<type>`, `damage_vulnerable:<type>`.
 Guide: [`damage-type-routing.md`](../damage-type-routing.md).
 
 ## TOML example
 
-Copied from `packages/spellkave-world-author/docs/examples/damage-type-routing.toml`
+Copied from `packages/spellkave-world-manifest/docs/examples/damage-type-routing.toml`
 (the shape `routeDamage` emits in srd-cc `src/chapters/spells/spell-behaviors.ts`):
 
 ```toml
@@ -39,8 +39,8 @@ resource = "damage_routing/hp"
 ## Proof
 
 - The worked example above: `docs/examples/damage-type-routing.toml`, validated by
-  `packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts`.
-- The helpers: `packages/spellkave-world-author/src/__tests__/damage.test.ts`.
+  `packages/spellkave-world-manifest/src/__tests__/doc-evidence-examples.test.ts`.
+- The helpers: `packages/spellkave-world-manifest/src/__tests__/damage.test.ts`.
 - srd-cc offline: `src/test/offline/spells-coverage.test.ts` (BL-57),
   `thrown-consumables.test.ts`, `area-hazards.test.ts`.
 

@@ -2,7 +2,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inspectManifest, renderSchemaManifest } from "@spellkave/world-author";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { createLocalAuthorTarget } from "../authoring/local-target.ts";
 import { planEntityRemoval } from "../authoring/remove-entity.ts";

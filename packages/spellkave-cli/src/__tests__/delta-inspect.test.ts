@@ -1,5 +1,5 @@
 // keep-file(K1): enumerate preservation and unkeyed regression rules over pure row analysis.
-import { identityFieldsOf } from "@spellkave/world-author";
+import { identityFieldsOf } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { analyzeDeltaRows } from "../delta-inspect.ts";
 

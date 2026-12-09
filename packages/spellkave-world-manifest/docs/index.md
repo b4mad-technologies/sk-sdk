@@ -105,8 +105,8 @@ part of this corpus — see
 
 | Doc | Summary |
 |---|---|
-| [`evidence/auth-56-hosted-mcp`](./../../../packages/spellkave-world-author/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
-| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-author/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived AUTH-56 integration run. |
+| [`evidence/auth-56-hosted-mcp`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp.md) | Versioned native real-caller public guidance capture, independent postconditions and whole-journey cost; no deployed-service claim. |
+| [`evidence/auth-56-hosted-mcp-transcript`](./../../../packages/spellkave-world-manifest/docs/evidence/auth-56-hosted-mcp-transcript.md) | Identity, assertions and cost for the archived AUTH-56 integration run. |
 | [`evidence/auth-56-installed-cli`](./../../../docs/maintainers/installed-cli-evidence.md) | Historical partial installed-candidate capture; exact artifact, assertions, sanitized transcript and pinned text cost. |
 | [`hosted-authoring-guidance`](./hosted-authoring-guidance.md) | Reference verified local scene setup and the remaining atomic DM hand-over story, with explicit hosted deployment limits. |
 

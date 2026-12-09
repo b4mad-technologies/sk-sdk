@@ -5,7 +5,7 @@ import {
 	inspectManifest,
 	renderSchemaManifest,
 	validateManifestToml,
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorTarget } from "../index";
 
@@ -59,7 +59,7 @@ describe("explicit modifier targets", () => {
 		"validates the documented %s example with explicit targets",
 		(name) => {
 			const doc = readFileSync(
-				new URL(`../../../spellkave-world-author/docs/patterns/${name}.md`, import.meta.url),
+				new URL(`../../../spellkave-world-manifest/docs/patterns/${name}.md`, import.meta.url),
 				"utf8",
 			);
 			const toml = doc.match(/```toml\n([\s\S]*?)```/)?.[1];

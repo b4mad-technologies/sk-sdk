@@ -4,7 +4,7 @@
 // as `sk tool spellkave_can_i`, refusals that name what is wrong without
 // leaking a verdict, and arguments converted to the probe's shape. A fake
 // probe stands in for the world; no node.
-// Guide: packages/spellkave-world-author/docs/can-i.md.
+// Guide: packages/spellkave-world-manifest/docs/can-i.md.
 import type { CanIPort, CanIProbeAnswer } from "@spellkave/tool-authoring";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLiveCanIPort, mapProcedureResult } from "../can-i-port";

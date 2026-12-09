@@ -15,7 +15,7 @@ const bundle = result.outputFiles.map((file) => file.text).join("\n");
 const forbiddenModuleReferences = [
 	/['"]node:/,
 	/['"]@spellkave\/world-client['"/]/,
-	/['"]@spellkave\/world-author['"/]/,
+	/['"]@spellkave\/world-manifest['"/]/,
 	/['"]spacetimedb['"/]/,
 	/['"]@earendil-works\/pi/,
 	/['"]@modelcontextprotocol\//,

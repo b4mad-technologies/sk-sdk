@@ -63,7 +63,7 @@ the default.
 
 ## Authoring pipeline — the ONLY legal way to write
 
-- Author through the **`@spellkave/world-author` render path**
+- Author through the **`@spellkave/world-manifest` render path**
   (`patchManifest` / `renderSchemaManifestJson` + `validateManifestToml`) or
   the AUTHOR verbs that write through it (`sk define_*`, `sk write_rows`, …).
   **NEVER hand-edit TOML past the validator.** A validator rejection is a

@@ -4,7 +4,7 @@ import {
 	parseSchemaManifestToml,
 	renderSchemaManifest,
 	validateManifestToml,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 
 /**
  * Data-only scene package naming a blueprint, dependency bundles and figure definitions with

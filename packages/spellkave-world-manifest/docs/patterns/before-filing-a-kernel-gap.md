@@ -17,7 +17,7 @@ In order; stop at the first hit.
 
 1. **Catalog by problem** — [`index.md`](./index.md). Search the Problem
    column, not the mechanism names.
-2. **Grep `packages/spellkave-world-author/docs/repairs/`** for the
+2. **Grep `packages/spellkave-world-manifest/docs/repairs/`** for the
    verb/effect name. Involuntary / un-gated primitives often already live
    there (RelocateEntity lesson — forced move without a place_edge is a
    repair, not a missing r_move flag).

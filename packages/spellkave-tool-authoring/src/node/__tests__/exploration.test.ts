@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { explore } from "@spellkave/tool-authoring";
-import { renderSchemaManifest } from "@spellkave/world-author";
+import { renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { createFileExplorationPort } from "../authoring/exploration";
 

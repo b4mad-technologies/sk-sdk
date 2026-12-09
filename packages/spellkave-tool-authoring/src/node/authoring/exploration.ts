@@ -8,7 +8,7 @@ import {
 	ExplorationSourceError,
 	projectExplorationManifest,
 } from "@spellkave/tool-authoring";
-import { inspectManifest, ManifestRootMissingError } from "@spellkave/world-author";
+import { inspectManifest, ManifestRootMissingError } from "@spellkave/world-manifest";
 import { nodeFilesystem } from "../filesystem";
 import { createLocalAuthorTarget, LocalAuthorDependencyError } from "./local-target";
 

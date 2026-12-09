@@ -98,7 +98,7 @@ export const DISCOVERY_CLOSURE_REF_EXCEPTIONS: DiscoveryRefException[] = [
 	{
 		name: "unset optional *_id field (empty-string schema-default sentinel)",
 		grounding:
-			"packages/spellkave-world-author/docs/tool-reference.md documents this convention verbatim " +
+			"packages/spellkave-world-manifest/docs/tool-reference.md documents this convention verbatim " +
 			"for multiple *_id-shaped optional fields (e.g. action_definitions.session_def_id/on_failure/ " +
 			"resolution_predicate_source: 'Omit for none (schema default: empty string)') — an unauthored optional " +
 			"*_id column round-trips as the empty string, never as a real row's natural key (every " +

@@ -32,7 +32,7 @@ tests. Play and ui-lab are browser integration targets, not migrations of
 existing companion-agent imports.
 
 `@spellkave/world-client` remains the browser-and-Node SpacetimeDB world client.
-`@spellkave/world-author` remains the authoring-domain owner. The
+`@spellkave/world-manifest` remains the authoring-domain owner. The
 hosted-player-identity capability remains the source of the existing OAuth
 resource-server and public-MCP semantics; it does not own this package-cut
 delta.
@@ -73,6 +73,9 @@ delta.
 - `@spellkave/world-client` owns the browser/Node world client, snapshots,
   read models and bindings seam. Its `/testing` subpath provides offline
   snapshot/refusal fixtures for package tests.
+- `@spellkave/world-manifest` owns typed manifest construction, validation,
+  file-oriented tooling, the authoring corpus and offline NPC/DM document
+  compilers that derive manifest metadata/read-authority fragments.
 
 The contracts package owns the role rosters. Both canonical execution
 surfaces order their definitions from those rosters.
@@ -87,29 +90,29 @@ The browser and Node exports of a package have different reachability.
 ```text
 @spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-model
 @spellkave/world-client                           -> @spellkave/world-model
-@spellkave/world-author                  -> @spellkave/world-model
+@spellkave/world-manifest                  -> @spellkave/world-model
 @spellkave/world-map                     -> @spellkave/world-model
-@spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-author, @spellkave/world-map/svg
-@spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-author, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-manifest, @spellkave/world-map/svg
+@spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-manifest, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/world-client, @spellkave/world-map/svg, @spellkave/world-model
-@spellkave/session                       -> @spellkave/play-tools, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/session                       -> @spellkave/play-tools, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-manifest, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
 @spellkave/player-mcp/identity           -> @spellkave/world-client
 @spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-map
+@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-manifest, @spellkave/world-map
 ```
 
 `world-model` remains a shared leaf. `@spellkave/world-client` remains independent of
 tool packages and owns the bindings dependency. Contracts and runtime stay
-free of SDK, world-author, SpacetimeDB, Node, Pi, MCP, and host adapter imports.
+free of SDK, world-manifest, SpacetimeDB, Node, Pi, MCP, and host adapter imports.
 The authoring browser surfaces exclude their Node adapters, including
 relative imports. Portable PLAYER/DM execution excludes session lifecycle
 and host modules. The play-tools package must not depend on session,
-tool-authoring or world-author; its offline tests use SDK testing fixtures.
+tool-authoring or world-manifest; its offline tests use SDK testing fixtures.
 
 The Node authoring adapters bind map raster and observability primitives to
 runtime ports. Map geometry and rendering remain with `world-map`.
-`world-author` continues to own validation and authoring application.
+`world-manifest` continues to own validation and authoring application.
 Browser resolution gates and forbidden-import tests cover the subpaths.
 Session's registry parity test keeps its daemon dispatch registry-driven.
 
@@ -138,7 +141,7 @@ Pi hosts use the Node surfaces.
 
 The package cut relocated no fixture identifier, SRD/5e term, closed
 gameplay vocabulary, reducer, DSL primitive, or authoring policy. Authoring
-continues to use `@spellkave/world-author`'s canonical manifest validation
+continues to use `@spellkave/world-manifest`'s canonical manifest validation
 and apply path; browser authoring uses its browser seam. Tool packages do
 not introduce a second validator, direct-table authoring, or product-specific
 SRD presentation mapping.

@@ -39,7 +39,7 @@
 		"@spellkave/session": "workspace:*",
 		"@spellkave/tool-authoring": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
-		"@spellkave/world-author": "workspace:*",
+		"@spellkave/world-manifest": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
 		"@toon-format/toon": "4.1.1",
 		"smol-toml": "^1.9.1",

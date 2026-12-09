@@ -1,5 +1,5 @@
 import { AUTHOR_PLACE_PARAMS } from "@spellkave/tool-contracts/schemas";
-import { inspectManifest } from "@spellkave/world-author";
+import { inspectManifest } from "@spellkave/world-manifest";
 import { Value } from "typebox/value";
 import { describe, expect, it } from "vitest";
 import type { AuthorWorkspace } from "../authoring";

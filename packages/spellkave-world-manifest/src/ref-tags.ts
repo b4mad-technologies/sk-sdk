@@ -42,7 +42,7 @@
 // used to export a shared `REF_TAG_FAMILIES` const seeding 5e-shaped keys
 // (`ability=`, `spellcasting=`) directly into this game-agnostic engine —
 // wrong on two counts: (1) it baked content vocabulary into
-// `@spellkave/world-author`, which every OTHER content bundle also depends
+// `@spellkave/world-manifest`, which every OTHER content bundle also depends
 // on, even though only `@spellkave/srd-cc` ever populated a resolvable
 // family; (2) the `key=value` string-tag grammar it validated is itself a
 // documented anti-pattern (`docs/data-model-concepts/tagging.md`'s "A tag is

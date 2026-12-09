@@ -10,7 +10,7 @@ import {
 	type OwnerGetAnswer,
 	type OwnerInstanceRead,
 } from "@spellkave/world-model/instance-read";
-import { ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY } from "@spellkave/world-author/tooling";
+import { ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY } from "@spellkave/world-manifest/tooling";
 import { INSTANCE_ROW_KINDS, type InstanceRowKind } from "./filter-manifest-core";
 
 export type OwnerSnapshotHandle = { iter(): Iterable<Record<string, unknown>> };

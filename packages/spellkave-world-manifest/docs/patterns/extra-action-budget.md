@@ -25,7 +25,7 @@ Do **not** open a substrate verdict for Action Surge until this pattern is tried
 
 ## TOML example
 
-Copied from `packages/spellkave-world-author/docs/action-economy.md (canonical shape; wire into srd/fighter/action-surge via packages/spellkave-srd-cc/src/chapters/classes/index.ts `buildActionSurgeFragment`)`:
+Copied from `packages/spellkave-world-manifest/docs/action-economy.md (canonical shape; wire into srd/fighter/action-surge via packages/spellkave-srd-cc/src/chapters/classes/index.ts `buildActionSurgeFragment`)`:
 
 ```toml
 [[consequence_frame_writes]]

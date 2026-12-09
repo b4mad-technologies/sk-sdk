@@ -19,7 +19,7 @@ import {
 	type TestWorld,
 	waitForEvent,
 } from "@spellkave/live-test-kit";
-import { inspectManifest } from "@spellkave/world-author";
+import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { runCli } from "../cli";
 import { collect } from "./helpers";

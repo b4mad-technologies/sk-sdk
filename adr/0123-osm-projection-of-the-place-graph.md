@@ -407,7 +407,7 @@ descriptor anyway.
 - [ADR-0017](https://github.com/b4mad-technologies/sk-server/blob/main/adr/0017-spatial-world-model-as-first-d1-consumer.md) — `cell_res10` is a real H3 cell (WGS84).
 - [ADR-0018](https://github.com/b4mad-technologies/sk-server/blob/main/adr/0018-no-closed-string-enum-columns.md) — open vocabularies; `spellkave:*` values are raw strings.
 - [ADR-0120](https://github.com/b4mad-technologies/sk-server/blob/main/adr/0120-wire-level-visibility-scoping.md) — `visible_*` views; operator = full catalog.
-- `packages/spellkave-world-author/docs/osm-mapping.md` — the authorable side of this contract.
+- `packages/spellkave-world-manifest/docs/osm-mapping.md` — the authorable side of this contract.
 - `packages/spellkave-companion-agent/src/spatial-graph/{projection,h3-layout}.ts` — the outdoor math to port (indoor nodes are omitted there by design).
 - `server/src/spatial/vocabulary.rs` — `substrate_definition.coordinate_kind_id`, the indoor/outdoor-class discriminator.
 - Simple Indoor Tagging: https://wiki.openstreetmap.org/wiki/Simple_Indoor_Tagging

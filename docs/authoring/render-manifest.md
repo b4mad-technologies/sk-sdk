@@ -1,4 +1,4 @@
-# @spellkave/world-author
+# @spellkave/world-manifest
 
 Typed world-manifest authoring surface: builds manifest rows → a single-file
 world manifest (TOML) for agent and code authors. The authoring counterpart to
@@ -10,7 +10,7 @@ Start with a bundle ID, then render its header to TOML. The caller supplies
 the bundle's content version; rendering does not load it into a world.
 
 ```ts
-import { renderManifest } from "@spellkave/world-author";
+import { renderManifest } from "@spellkave/world-manifest";
 
 export function renderWorkshop(version: string) {
   return renderManifest({
@@ -26,7 +26,7 @@ export function renderWorkshop(version: string) {
 }
 ```
 
-Add rows using the [authoring corpus](../../packages/spellkave-world-author/docs/index.md)
+Add rows using the [authoring corpus](../../packages/spellkave-world-manifest/docs/index.md)
 and validate the rendered manifest before applying it. The
 [seed guide](../cli/seed.md) describes loading content into a world.
 
@@ -83,6 +83,6 @@ present.
 ## Commands
 
 ```bash
-npm run typecheck -w @spellkave/world-author
-npm run test -w @spellkave/world-author
+npm run typecheck -w @spellkave/world-manifest
+npm run test -w @spellkave/world-manifest
 ```

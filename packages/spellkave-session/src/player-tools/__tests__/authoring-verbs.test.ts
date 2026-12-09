@@ -81,7 +81,7 @@ import {
 	refTagOutboundRefs,
 	renderSchemaManifest,
 	writeOutputs,
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLiveAuthorTarget } from "../../authoring";
 
@@ -1449,7 +1449,7 @@ describe("spellkave_query — composite-key satellite kinds (finding #9, the `*_
 		expect(details.inbound_refs).toBeUndefined();
 	});
 
-	// `@spellkave/world-author` no longer seeds ANY ref-tag family vocabulary
+	// `@spellkave/world-manifest` no longer seeds ANY ref-tag family vocabulary
 	// (2026-07-27 rename, `ref-tags.ts`'s header) — the family list is CALLER-
 	// SUPPLIED, and `resolveQueryDetail`'s composite-key detail path (this
 	// file's own `authoring-verbs.ts`) now derives it from the resolved

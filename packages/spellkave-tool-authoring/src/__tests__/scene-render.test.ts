@@ -3,7 +3,7 @@ import {
 	parseSchemaManifestToml,
 	renderSchemaManifest,
 	validateManifestToml,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 import { describe, expect, it } from "vitest";
 import { renderScene, type ScenePackage } from "../scene-render";
 

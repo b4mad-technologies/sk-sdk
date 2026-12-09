@@ -39,7 +39,7 @@
 // than hand-edited into a file the generator will silently overwrite on its
 // next run.
 // ci-allow(embedded-manifest-schema): DSL documentation counterexamples - the TOML here is what the docs tell authors NOT to write
-import { validateManifestToml } from "@spellkave/world-author";
+import { validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 const SCHEMA = "#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json";

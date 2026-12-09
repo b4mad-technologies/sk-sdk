@@ -1,5 +1,5 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed neutral dependencies prove receipt orchestration and do not replace live server admission evidence."}
-import { renderSchemaManifest } from "@spellkave/world-author/tooling";
+import { renderSchemaManifest } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorToolContext } from "../authoring";
 import { type ScenePackage, sceneTextDigest } from "../scene-render";

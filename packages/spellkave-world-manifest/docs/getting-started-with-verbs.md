@@ -17,7 +17,7 @@ head, getting `bundle_id`/`depends_on`/id-namespacing right by hand, and only
 discovering a mistake when the validator rejects a wall of text with a line
 number. Each staging verb instead:
 
-- wraps the SAME `@spellkave/world-author` row-generation machinery a
+- wraps the SAME `@spellkave/world-manifest` row-generation machinery a
   hand-authored bundle ultimately produces, so nothing is reinvented and the
   output validates identically;
 - validates its own inputs BEFORE writing anything, and an unsupported shape

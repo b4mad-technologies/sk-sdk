@@ -3145,7 +3145,7 @@ Result:
 
 **Define Behavior (verb PoC)** — execution mode `sequential`.
 
-PoC : author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Drives @spellkave/world-author's `clusterRows` — the SAME behavior-cluster builder the SRD content drivers use (FIX③, de-fork) — bundle-namespaced via `BehaviorConfig.idNamespace`. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+PoC : author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Drives @spellkave/world-manifest's `clusterRows` — the SAME behavior-cluster builder the SRD content drivers use (FIX③, de-fork) — bundle-namespaced via `BehaviorConfig.idNamespace`. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -4514,7 +4514,7 @@ The generic long-tail authoring verb : write one or more rows of ANY Manifest ro
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | bundle_id stamped on the scaffolded `[[bundles]]` header (self-scaffolds if new) and defaulted onto every row that doesn't already set its own `bundle_id` (only when the target kind's schema has that column). Omit to fall back to `context.defaultBundle` (smart default) — an error names `bundle` when neither is set. |
-| `kind` | yes | string |  | The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against @spellkave/world-author's live schema surface (describeManifestSchema), never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference. |
+| `kind` | yes | string |  | The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or 'roll_table_entries'. The generic escape hatch for any row kind the other verbs (author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against @spellkave/world-manifest's live schema surface (describeManifestSchema), never a fixed list here; an unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for the full row/field reference. |
 | `rows` | yes | array<object> |  | One or more row objects in this kind's own field shape (see the manifest-format reference doc). Each row is merged as-is into the scratch bundle and re-validated with everything else already authored — nothing is persisted unless the WHOLE merged manifest is clean. |
 
 ### Example
@@ -4685,8 +4685,8 @@ Call:
 
 ```json
 {
-  "left": "packages/spellkave-world-author/docs/examples/weighted-int-roll-table.toml",
-  "right": "packages/spellkave-world-author/docs/examples/spatial-minimal-cell.toml",
+  "left": "packages/spellkave-world-manifest/docs/examples/weighted-int-roll-table.toml",
+  "right": "packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell.toml",
   "only": "changed"
 }
 ```
@@ -4697,8 +4697,8 @@ Result:
 {
   "ok": true,
   "kind": "manifest_diff",
-  "left": "packages/spellkave-world-author/docs/examples/weighted-int-roll-table.toml",
-  "right": "packages/spellkave-world-author/docs/examples/spatial-minimal-cell.toml",
+  "left": "packages/spellkave-world-manifest/docs/examples/weighted-int-roll-table.toml",
+  "right": "packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell.toml",
   "only_left": 0,
   "only_right": 0,
   "changed": 0,

@@ -1,5 +1,5 @@
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
-import { grantDelta } from "@spellkave/world-author/tooling";
+import { grantDelta } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
 import { type AuthorToolContext, } from "../authoring";
 

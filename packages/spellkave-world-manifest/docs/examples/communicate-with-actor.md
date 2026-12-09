@@ -15,7 +15,7 @@ keeping only the example's own rows in the output. For file validation,
 supply the dependency explicitly:
 
 ```bash
-sk validate packages/spellkave-world-author/docs/examples/communicate-with-actor.toml \
+sk validate packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml \
   --dep packages/spellkave-mechanics/fixtures/core/manifest.toml
 ```
 
@@ -94,7 +94,7 @@ just sql "SELECT target_entity_id, action_id, interaction_descriptor FROM afford
 ```bash
 just spacetime-start && just wipe
 just seed packages/spellkave-mechanics/fixtures/core
-just seed packages/spellkave-world-author/docs/examples/communicate-with-actor.toml
+just seed packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml
 
 # resolve ids (herald is the npc this example authors at communicate_with_actor/green)
 just sql "SELECT entity_id, name, kind FROM entity WHERE name = 'Village Herald'"   # → e.g. 12, npc

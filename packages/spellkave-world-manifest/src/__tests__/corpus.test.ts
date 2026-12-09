@@ -15,7 +15,7 @@ import {
 	validateManifestToml,
 } from "../index";
 
-// Package root from this file: __tests__ → src → spellkave-world-author.
+// Package root from this file: __tests__ → src → spellkave-world-manifest.
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EXAMPLES_DIR = join(PACKAGE_ROOT, "docs/examples");
 const MODDING_DIR = join(PACKAGE_ROOT, "docs");

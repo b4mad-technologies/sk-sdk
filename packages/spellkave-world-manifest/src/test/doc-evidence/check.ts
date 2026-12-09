@@ -81,7 +81,7 @@ export function checkGeneratedReports(): number {
 			console.error("Generated doc-evidence reports differ:");
 			for (const difference of differences) console.error(`- ${difference}`);
 			console.error(
-				"Run `pnpm --filter @spellkave/world-author run test:doc-evidence` to update them.",
+				"Run `pnpm --filter @spellkave/world-manifest run test:doc-evidence` to update them.",
 			);
 			return 1;
 		}

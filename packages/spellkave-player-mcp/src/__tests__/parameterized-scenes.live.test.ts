@@ -24,7 +24,7 @@ import {
 	readFixtureSource,
 } from "@spellkave/live-test-kit";
 import type { ScenePackage } from "@spellkave/tool-authoring";
-import { renderSchemaManifest } from "@spellkave/world-author/tooling";
+import { renderSchemaManifest } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it } from "vitest";
 import { createPlayerMcpHttpService } from "../http";
 import { withRemoteMcpAccessToken, withRemoteMcpRequestSubject } from "../observability";

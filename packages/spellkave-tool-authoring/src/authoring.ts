@@ -81,7 +81,7 @@ import {
 	splitIncludedManifestMetadata,
 	stripManifestHeaders,
 	validateManifestToml,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 import type { Static, TSchema } from "typebox";
 import { type ApplysetPort, applysetApplyToolDef, applysetDiffToolDef } from "./applyset-tools";
 import { type AuthorTargetRef, resolveAuthorTarget } from "./author-target";
@@ -209,7 +209,7 @@ export {
 export type { SetMetadataParams, SetMetadataUpdate } from "@spellkave/tool-contracts/schemas";
 
 // Minimal pass-throughs (`@spellkave/srd-cc` finding #1, ledger/findings.md):
-// a package bound to "no direct @spellkave/world-author
+// a package bound to "no direct @spellkave/world-manifest
 // dependency, only companion-agent's re-exports" needs (1) the SAME header-
 // stripping helper `packages/spellkave-srd/src/author/verb-fixture.ts` already
 // uses to turn a verb-driven workspace's rendered TOML into an `[[include]]`
@@ -219,7 +219,7 @@ export type { SetMetadataParams, SetMetadataUpdate } from "@spellkave/tool-contr
 // concatenated) clean in one pass, not just each individual verb call in
 // isolation. Both symbols were already one hop away (world-author) with no
 // existing companion-agent re-export; this adds nothing new to
-// `@spellkave/world-author` itself, just widens this package's own public
+// `@spellkave/world-manifest` itself, just widens this package's own public
 // surface by two names.
 export {
 	type Diagnostic,
@@ -240,11 +240,11 @@ export function renderManifestIncludeRoot(includePaths: readonly string[]): stri
 }
 
 // Ref-tag mechanism pass-throughs (`@spellkave/srd-cc` executable finding
-// #2's 2026-07-27 rename): `@spellkave/world-author` no longer seeds a
+// #2's 2026-07-27 rename): `@spellkave/world-manifest` no longer seeds a
 // shared `RefTagFamily` vocabulary — a content package declaring its own
 // families (e.g. `@spellkave/srd-cc`'s `src/ref-tag-families.ts`) needs the
 // TYPE plus the two functions that consume it, through this package's own
-// re-exports only (no direct `@spellkave/world-author` dependency per this
+// re-exports only (no direct `@spellkave/world-manifest` dependency per this
 // package's "one authoring engine" invariant). `resolveRefTagValue` /
 // `refTagOutboundRefs` are also usable directly (bypassing `spellkave_query`)
 // wherever a caller wants ref-tag resolution today, since the tool layer
@@ -254,10 +254,10 @@ export { type RefTagFamily, refTagOutboundRefs, resolveRefTagValue };
 
 // Damage-routing pass-through (operator ruling 2026-08-13): a content package authoring a weapon-
 // like item's own `entity_definition_item_dsl_source` slot needs the bare
-// positive damage-magnitude ladder (`@spellkave/world-author`'s
+// positive damage-magnitude ladder (`@spellkave/world-manifest`'s
 // `damage-type-routing.md` pattern, un-negated sibling of `routeDamage`)
 // through this package's own re-export surface only — same "no direct
-// @spellkave/world-author dependency" posture as the
+// @spellkave/world-manifest dependency" posture as the
 // `stripManifestHeaders`/`validateManifestToml` pass-throughs above.
 // `routeDamage` (negated, write-site) is the spell/trap form — re-exported
 // for BL-57 spell adoption (srd-cc spell-behaviors).
@@ -283,7 +283,7 @@ export function repoRoot(_filesystem: FilesystemPort): string {
 
 /**
  * Discover the Author's packaged reference set as stable corpus ids, sorted for
- * determinism. The corpus lives in `@spellkave/world-author`; this package keeps
+ * determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
  * the tool names stable while avoiding filesystem globbing.
  */
 export function discoverDocs(_root?: string): string[] {
@@ -311,7 +311,7 @@ export function loadAuthoringDocs(_root?: string): string {
 // simple, offline, deterministic keyword/heading ranking over the DISCOVERED set —
 // no LLM, no embeddings (OQ-1). The firewall is structural: every candidate comes
 // from `discoverDocs`, so a result can NEVER originate outside the packaged
-// `@spellkave/world-author` corpus.
+// `@spellkave/world-manifest` corpus.
 
 /** One row of the bounded doc index: a discovered path and its title. */
 export interface DocIndexEntry {
@@ -847,7 +847,7 @@ const docsToolDef = defineTool({
  * `spellkave_docs` tool: dual-shape doc orientation. No `query` => the bounded
  * doc index; `query` => ranked summary+excerpt hits; `doc` => section/outline/full.
  * Progressive exposure keeps token use bounded (design D1/D2/D6 + token gate).
- * Reads ONLY the packaged `@spellkave/world-author` corpus.
+ * Reads ONLY the packaged `@spellkave/world-manifest` corpus.
  */
 export function createDocsTool(
 	root = "",
@@ -861,7 +861,7 @@ export function createDocsTool(
 // shape: one `AuthorToolContext` every tool in the subset binds against, a superset
 // `authorFacingToolDefinitions` tuple, a derived `AUTHOR_FACING_TOOL_NAMES` list, and
 // `createAuthorFacingTools(context)`. "One package for all author operations" (D4)
-// applies to the OPS — `@spellkave/world-author` (Rust-backed wasm sugar) — this
+// applies to the OPS — `@spellkave/world-manifest` (Rust-backed wasm sugar) — this
 // module stays thin `defineTool` wrappers over those ops, exactly like the two
 // doc-pull tools above.
 
@@ -963,7 +963,7 @@ export interface AuthorToolContext {
 	 */
 	target?: AuthorTargetRef;
 	/** Same-session identity projection for binding explanations; absent means redacted. */
-	explainDisclosure?: import("@spellkave/world-author/tooling").ExplainDisclosure;
+	explainDisclosure?: import("@spellkave/world-manifest/tooling").ExplainDisclosure;
 	/**
 	 * Live `r_export_manifest` port (sk-0m4.43, ADR-0149). Absent =
 	 * `spellkave_export` refuses as not-connected. The reducer answers the
@@ -1289,8 +1289,8 @@ const diffManifestToolDef = defineTool<
 	schema: DIFF_MANIFEST_PARAMS,
 	requiredCapabilities: ["node"],
 	exampleParams: {
-		left: "packages/spellkave-world-author/docs/examples/weighted-int-roll-table.toml",
-		right: "packages/spellkave-world-author/docs/examples/spatial-minimal-cell.toml",
+		left: "packages/spellkave-world-manifest/docs/examples/weighted-int-roll-table.toml",
+		right: "packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell.toml",
 		only: "changed",
 	},
 	run: async (

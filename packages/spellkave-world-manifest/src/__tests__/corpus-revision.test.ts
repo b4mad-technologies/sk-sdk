@@ -24,8 +24,8 @@ function createFixture(): string {
 		"scripts/generate-authoring-corpus.ts",
 		"docs/guides",
 		"docs/maintainers",
-		"packages/spellkave-world-author/docs",
-		"packages/spellkave-world-author/src/corpus.ts",
+		"packages/spellkave-world-manifest/docs",
+		"packages/spellkave-world-manifest/src/corpus.ts",
 		"packages/spellkave-tool-contracts/src/docs-metadata.ts",
 	]) {
 		mkdirSync(dirname(join(fixture, path)), { recursive: true });
@@ -59,13 +59,13 @@ it("corpus revision changes when only curated metadata changes", () => {
 			);
 			expect(result.status, result.stderr).toBe(0);
 			const generated = readFileSync(
-				join(fixture, "packages/spellkave-world-author/src/corpus.generated.ts"),
+				join(fixture, "packages/spellkave-world-manifest/src/corpus.generated.ts"),
 				"utf8",
 			);
 			return /GENERATED_CORPUS_REVISION = "([^"]+)"/.exec(generated)?.[1];
 		};
 		const before = generate();
-		const sourcePath = join(fixture, "packages/spellkave-world-author/src/corpus.ts");
+		const sourcePath = join(fixture, "packages/spellkave-world-manifest/src/corpus.ts");
 		const source = readFileSync(sourcePath, "utf8");
 		const changed = source.replace(
 			"Authoring docs — corpus index",
@@ -84,7 +84,7 @@ it("corpus revision changes when only curated metadata changes", () => {
 
 it("prepares an absent corpus and rejects missing or stale output without repairing it in check mode", () => {
 	const fixture = createFixture();
-	const output = join(fixture, "packages/spellkave-world-author/src/corpus.generated.ts");
+	const output = join(fixture, "packages/spellkave-world-manifest/src/corpus.generated.ts");
 	const invoke = (...flags: string[]) =>
 		spawnSync(process.execPath, ["scripts/generate-authoring-corpus.ts", ...flags], {
 			cwd: fixture,
@@ -95,7 +95,7 @@ it("prepares an absent corpus and rejects missing or stale output without repair
 		const prepared = spawnSync(
 			process.execPath,
 			["../../scripts/generate-authoring-corpus.ts", "--prepare"],
-			{ cwd: join(fixture, "packages/spellkave-world-author"), encoding: "utf8" },
+			{ cwd: join(fixture, "packages/spellkave-world-manifest"), encoding: "utf8" },
 		);
 		expect(prepared.status, prepared.stderr).toBe(0);
 		expect(prepared.stdout).toBe("");
@@ -116,7 +116,7 @@ it("prepares an absent corpus and rejects missing or stale output without repair
 
 it("preserves reviewed diagnostics until an explicit update and never updates in check mode", () => {
 	const fixture = createFixture();
-	const output = join(fixture, "packages/spellkave-world-author/src/corpus.generated.ts");
+	const output = join(fixture, "packages/spellkave-world-manifest/src/corpus.generated.ts");
 	const invoke = (...flags: string[]) =>
 		spawnSync(process.execPath, ["scripts/generate-authoring-corpus.ts", ...flags], {
 			cwd: fixture,
@@ -127,7 +127,7 @@ it("preserves reviewed diagnostics until an explicit update and never updates in
 		const expected = readFileSync(output, "utf8");
 		const golden = join(
 			fixture,
-			"packages/spellkave-world-author/docs/examples/authored-dark-cave.diagnostics.json",
+			"packages/spellkave-world-manifest/docs/examples/authored-dark-cave.diagnostics.json",
 		);
 		const reviewed = readFileSync(golden, "utf8");
 		writeFileSync(golden, "[]\n");

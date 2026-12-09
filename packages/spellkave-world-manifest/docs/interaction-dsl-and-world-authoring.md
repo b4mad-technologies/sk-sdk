@@ -1383,12 +1383,12 @@ is reserved for scenery and mechanical jobs, not actor preference or planning.
 ## Tagging DSL in TypeScript generators
 
 Authors write DSL as TypeScript string literals, not as TOML. Mark those
-literals with the `dsl` tagged template from `@spellkave/world-author` so
+literals with the `dsl` tagged template from `@spellkave/world-manifest` so
 the text is greppable and can be validated without changing what generators
 emit:
 
 ```ts
-import { dsl } from "@spellkave/world-author";
+import { dsl } from "@spellkave/world-manifest";
 
 gate_predicate_source: dsl`1 == 1`,
 ```

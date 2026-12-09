@@ -12,7 +12,7 @@ import {
 	inspectManifest,
 	liveManifestRowIdentities,
 	manifestRowIdentities,
-} from "@spellkave/world-author/tooling";
+} from "@spellkave/world-manifest/tooling";
 import { INSTANCE_ROW_KINDS } from "./filter-manifest-core";
 import { createInstanceProjector, type OwnerSnapshot } from "./owner-instance-read";
 

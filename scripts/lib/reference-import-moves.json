@@ -1,5 +1,6 @@
 {
   "directories": [
+    ["packages/spellkave-world-author", "packages/spellkave-world-manifest"],
     ["packages/spellkave-sdk", "packages/spellkave-world-client"],
     ["packages/spellkave-world-events", "packages/spellkave-world-model"],
     ["packages/spellkave-behaviour", "packages/spellkave-scenario-kit"],
@@ -7,6 +8,7 @@
     ["packages/spellkave-mcp", "packages/spellkave-player-mcp"]
   ],
   "imports": [
+    ["@spellkave/world-author", ["@spellkave/world-manifest"]],
     ["@spellkave/sdk", ["@spellkave/world-client"]],
     ["@spellkave/world-events", ["@spellkave/world-model"]],
     ["@spellkave/behaviour", ["@spellkave/scenario-kit"]],

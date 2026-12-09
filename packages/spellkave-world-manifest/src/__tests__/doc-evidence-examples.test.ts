@@ -25,7 +25,7 @@
 //   exported). Reports "not run" in the normal offline lane (the whole
 //   `describe` is `.skip`'d, propagating to every declared test) and
 //   "proven"/"failed"/"reproduced" only when the lead runs
-//   `SPELLKAVE_LOCAL_NODE=1 pnpm --filter @spellkave/world-author run test:doc-evidence`
+//   `SPELLKAVE_LOCAL_NODE=1 pnpm --filter @spellkave/world-manifest run test:doc-evidence`
 //   against this worktree's `sk dev` node using its publisher credential. The SAME four claims also
 //   get a full anchor in
 //   `packages/spellkave-live-test-kit/src/__tests__/sdk/doc_example_behaviour.test.ts`
@@ -273,7 +273,7 @@ describeLocal("doc-evidence: packaged example behaviour anchors (live)", () => {
 					);
 					await applyManifestFixture(
 						operatorWorld,
-						"packages/spellkave-world-author/docs/examples/dm-oversight.toml",
+						"packages/spellkave-world-manifest/docs/examples/dm-oversight.toml",
 						{ tolerateAlreadyApplied: true },
 					);
 					const dmEntityId = entityIdByManifestKey(
@@ -351,7 +351,7 @@ describeLocal("doc-evidence: packaged example behaviour anchors (live)", () => {
 					);
 					await applyManifestFixture(
 						operatorWorld,
-						"packages/spellkave-world-author/docs/examples/authored-dark-cave.toml",
+						"packages/spellkave-world-manifest/docs/examples/authored-dark-cave.toml",
 						{ tolerateAlreadyApplied: true },
 					);
 					const scoutId = entityIdByManifestKey(
@@ -442,7 +442,7 @@ describeLocal("doc-evidence: packaged example behaviour anchors (live)", () => {
 					);
 					await applyManifestFixture(
 						world,
-						"packages/spellkave-world-author/docs/examples/communicate-with-actor.toml",
+						"packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml",
 						{ tolerateAlreadyApplied: true },
 					);
 					const heraldId = entityIdByManifestKey(
@@ -488,7 +488,7 @@ describeLocal("doc-evidence: packaged example behaviour anchors (live)", () => {
 					);
 					await applyManifestFixture(
 						world,
-						"packages/spellkave-world-author/docs/examples/spatial-minimal-cell.toml",
+						"packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell.toml",
 						{ tolerateAlreadyApplied: true },
 					);
 					const NODE_ID = "example_spatial_cell/cell_a";

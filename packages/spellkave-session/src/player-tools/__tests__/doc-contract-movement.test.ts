@@ -38,7 +38,7 @@ import { fileURLToPath } from "node:url";
 import type { AuthorToolContext } from "@spellkave/tool-authoring";
 import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
 import { createLocalAuthorTarget } from "@spellkave/tool-authoring/node/authoring";
-import { memoryWorkspace, validateManifestToml } from "@spellkave/world-author";
+import { memoryWorkspace, validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 const BUNDLE = "doc_promise_movement";

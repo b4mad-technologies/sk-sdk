@@ -17,7 +17,7 @@ import {
 } from "@spellkave/tool-authoring";
 import { type ExplorationSource } from "@spellkave/tool-contracts";
 import { AUTHORED_ENTITIES_ONLY } from "@spellkave/world-model/instance-read";
-import { createInstanceProjector, type OwnerSnapshot } from "@spellkave/world-author";
+import { createInstanceProjector, type OwnerSnapshot } from "@spellkave/world-manifest";
 import { LIVE_TABLE_ACCESSORS } from "./live-author-target";
 import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
 

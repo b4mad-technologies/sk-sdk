@@ -1,5 +1,5 @@
 // The authoring corpus is a curated INDEX over the package-local docs in
-// `packages/spellkave-world-author/docs/**` (physically moved off
+// `packages/spellkave-world-manifest/docs/**` (physically moved off
 // `docs/modding/**`, #1968/R1) — full prose, self-contained, no repo checkout
 // needed. Two halves:
 //
@@ -20,7 +20,7 @@
 // from the Rust crate (`scripts/generate-authoring-reference-docs.ts`); the same
 // crate truth is also exposed structurally here via `reference.ts`.
 //
-// Consts stay inline (no runtime fs): `@spellkave/world-author` ships only
+// Consts stay inline (no runtime fs): `@spellkave/world-manifest` ships only
 // `src/`, so `docs/**` is absent from the published tarball — the corpus must
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
@@ -92,7 +92,7 @@ export interface CorpusQueryResult<T> {
 }
 
 // Hand-authored id/title/kind/tags for the guide/reference prose under
-// `packages/spellkave-world-author/docs/`. Example-kind docs are NOT listed
+// `packages/spellkave-world-manifest/docs/`. Example-kind docs are NOT listed
 // here — they are generated (see header). No `body` here: it always comes
 // from `GENERATED_PROSE_BODIES` (full ingested prose, R1), looked up below.
 type ProseDocMeta = Omit<AuthoringDoc, "body">;
@@ -884,7 +884,7 @@ function proseBody(id: string): string {
 	if (body === undefined) {
 		throw new Error(
 			`corpus.ts: PROSE_DOCS entry "${id}" has no ingested prose — add ` +
-				`packages/spellkave-world-author/docs/${authoringDocSourcePath(id)} (or fix the id) and regenerate ` +
+				`packages/spellkave-world-manifest/docs/${authoringDocSourcePath(id)} (or fix the id) and regenerate ` +
 				`(scripts/generate-authoring-corpus.ts)`,
 		);
 	}
@@ -1005,7 +1005,7 @@ export function authoringDocMetadata(id: string, deliveredBody?: string): DocsMe
 	if (!doc) return undefined;
 	const docSource = (entry: AuthoringDoc) =>
 		entry.source_path ??
-		`packages/spellkave-world-author/docs/${entry.kind === "example" ? `examples/${entry.id}.md` : authoringDocSourcePath(entry.id)}`;
+		`packages/spellkave-world-manifest/docs/${entry.kind === "example" ? `examples/${entry.id}.md` : authoringDocSourcePath(entry.id)}`;
 	const source = docSource(doc);
 	const directory = source.split("/").slice(0, -1);
 	const links: NonNullable<DocsMetadata["links"]> = [];

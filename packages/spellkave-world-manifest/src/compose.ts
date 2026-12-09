@@ -10,7 +10,7 @@
 // at call time, never at import); the browser entry does not re-export it.
 //
 // #835 — the capability+action+tags+outcome IDENTITY core of a spell now also has a
-// standalone, fs-free primitive in the package: `emitSpell` (@spellkave/world-author),
+// standalone, fs-free primitive in the package: `emitSpell` (@spellkave/world-manifest),
 // which a general author uses to declare ONE spell identity. This cluster predates it and
 // carries the full effect-chain machine. The cast_x/affordance ACTION twin is GONE
 // (#836-B, below: one canonical action_definition; the materialiser resolves via
@@ -23,7 +23,7 @@
 // #836 Parts C/D (shipped): `just srd-lint-bundle` (= `manifest lint --bundle`) reports the
 // author-time duplication / binding smells across the merged bundle — twin-action,
 // tag-repetition, spell-delimiter-drift, orphan/dangling capability. Best-practice rationale:
-// packages/spellkave-world-author/docs/spell-authoring-best-practices.md + the spell-identity-minimal worked example.
+// packages/spellkave-world-manifest/docs/spell-authoring-best-practices.md + the spell-identity-minimal worked example.
 //
 // One actor BEHAVIOR = a cast/attack effect chain (capability → outcome →
 // affordance → action → consequence → frame_write) plus the live-wiring rows that

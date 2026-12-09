@@ -1,6 +1,6 @@
 # Behavior composition — the `ActorBehavior` layer
 
-The composition layer in `@spellkave/world-author` turns **one declarative
+The composition layer in `@spellkave/world-manifest` turns **one declarative
 `ActorBehavior` object into the full behavior chain** — `capability_definitions`,
 `outcome_templates`, `affordance_templates`, `action_definitions`,
 `consequence_templates`, `consequence_frame_writes`, plus the live-wiring rows
@@ -34,7 +34,7 @@ import {
   renderFragmentFromRows, // rows -> header-stripped [[include]] fragment TOML
   renderCompleteManifest, // rows -> standalone manifest TOML (headers kept)
   INSTANCE_ROW_TABLES,    // the definitions-vs-instances partition set
-} from "@spellkave/world-author";
+} from "@spellkave/world-manifest";
 ```
 
 Most drivers call only `authorBehaviorFragment({ behaviors, cfg, out })`. The
@@ -44,7 +44,7 @@ to generic kernel primitives (`ForEachActorInRadius`, `ModifyResource`,
 `ApplyStatus`, `Inscribe`, `Spawn`, outcome graphs); the kernel never learns
 "spell" vs "monster attack". The authoritative field-by-field reference is the
 doc comments on the `ActorBehavior` interface in
-`packages/spellkave-world-author/src/compose.ts`.
+`packages/spellkave-world-manifest/src/compose.ts`.
 
 ## Minimal example
 

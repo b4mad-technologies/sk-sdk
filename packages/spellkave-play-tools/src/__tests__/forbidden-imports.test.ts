@@ -9,7 +9,7 @@ const forbidden = [
 	"node:",
 	"@spellkave/session",
 	"@spellkave/tool-authoring",
-	"@spellkave/world-author",
+	"@spellkave/world-manifest",
 	"@spellkave/companion-agent",
 	"@spellkave/mcp",
 	"@spellkave/player-mcp",

@@ -49,7 +49,7 @@ function toolByName(context: AuthorToolContext, name: string) {
 }
 
 async function inspectManifestOf(workspace: ReturnType<typeof fakeWorkspace>) {
-	const { inspectManifest } = await import("@spellkave/world-author");
+	const { inspectManifest } = await import("@spellkave/world-manifest");
 	const toml = workspace.current();
 	if (toml === null) throw new Error("expected a persisted manifest");
 	return inspectManifest(toml).manifest as Record<string, unknown>;

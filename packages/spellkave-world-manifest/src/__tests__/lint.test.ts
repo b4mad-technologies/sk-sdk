@@ -10,7 +10,7 @@ function rulesFired(manifest: Record<string, unknown>, options?: LintManifestOpt
 }
 
 // A hand-declared family, standing in for a content bundle's own
-// `RefTagFamily[]` (`@spellkave/world-author` seeds none of its own —
+// `RefTagFamily[]` (`@spellkave/world-manifest` seeds none of its own —
 // `ref-tags.ts`'s header). Mirrors `@spellkave/srd-cc`'s real
 // `SRD_REF_TAG_FAMILIES` shape/prefix convention without depending on that
 // package.
@@ -318,7 +318,7 @@ describe("lintManifest — author-time duplication / binding smells (#836 Part C
 		);
 	});
 
-	it("R9 dangling-ref-tag: with no refTagFamilies supplied (the default), the rule fires on nothing — the mechanism is caller-supplied, `@spellkave/world-author` seeds no vocabulary of its own", () => {
+	it("R9 dangling-ref-tag: with no refTagFamilies supplied (the default), the rule fires on nothing — the mechanism is caller-supplied, `@spellkave/world-manifest` seeds no vocabulary of its own", () => {
 		const manifest = {
 			resource_definitions: [{ resource_definition_id: "srd/wis" }],
 			capability_definition_tag: [

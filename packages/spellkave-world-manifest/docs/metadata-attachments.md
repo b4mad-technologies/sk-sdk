@@ -75,7 +75,7 @@ is not a shortcut around a missing subject row.
 
 ADR-0165's quest-giver port uses this client/driver rung. The source is an
 adventure-owned TOML document, compiled through
-`@spellkave/world-author/npc-quests` and the shared Rust validator into ordinary
+`@spellkave/world-manifest/npc-quests` and the shared Rust validator into ordinary
 metadata attachments, read capabilities and sealed NPC job references. Existing
 authored actions still enforce acceptance and progress changes. The server does
 not interpret the driver payload as a predicate or consequence.
@@ -91,7 +91,7 @@ targets refuse except the explicitly reviewed missing-flag set tied to
 shrink. This is the initial quest-giver protocol, not an arbitrary scripting surface.
 The canonical authored example is the repository source file
 `packages/spellkave-adventure-kavemouth/author/quests.toml`.
-The repository test `packages/spellkave-world-author/src/__tests__/npc-quests.test.ts`
+The repository test `packages/spellkave-world-manifest/src/__tests__/npc-quests.test.ts`
 pins compilation, dependency closure, canonical hashing and tamper refusal.
 
 A board's private lines and own quest references attach to its actor's metadata
@@ -108,7 +108,7 @@ This variant stays unwired from hosted adventure bundles until stage 3.
 
 ### Generated DM runtime table input
 
-`@spellkave/world-author/npc-dm-srd` compiles the platform's existing SRD runtime
+`@spellkave/world-manifest/npc-dm-srd` compiles the platform's existing SRD runtime
 tables into `{schema_version: 1, tables, content_hash}`. `compileDmSrdData(tables)`
 uses the shared Rust/WASM schema; `parseDmSrdData(json)` validates again and
 checks the canonical content hash. The schema preserves source strings, array
@@ -133,7 +133,7 @@ This stage adds no ruleset rows and does not activate a hosted DM engine.
 
 ### DM presentation component
 
-`@spellkave/world-author/npc-dm-presentation` exposes
+`@spellkave/world-manifest/npc-dm-presentation` exposes
 `compileDmPresentationJson(value)` and `validateDmPresentationJson(json)`.
 Both use `spellkave-validate` through WASM. Raw JSON validation retains duplicate
 field checks before JavaScript parsing. The schema contains voice, creation and
@@ -182,7 +182,7 @@ remain owed by `sk-jay0.3.33.7.7` and its integration owners.
 
 ### Opt-in DM carrier compiler
 
-`@spellkave/world-author/npc-dm-documents` exports
+`@spellkave/world-manifest/npc-dm-documents` exports
 `compileNpcDmSource(sourceJson, canonicalWorlds)` and
 `parseNpcDmArtifact(artifactJson, canonicalWorlds)`, both returning
 `Promise<NpcDmArtifact>`. The strict JSON source contains original principal

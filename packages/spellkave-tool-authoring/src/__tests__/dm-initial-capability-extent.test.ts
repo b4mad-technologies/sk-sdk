@@ -1,5 +1,5 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed capability and party vocabulary directly proves the entity blueprint verb preserves an authored initial extent."}
-import { inspectManifest, renderSchemaManifest } from "@spellkave/world-author";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { expect, it } from "vitest";
 import { createAuthorFacingBoundTools } from "../index.ts";
 

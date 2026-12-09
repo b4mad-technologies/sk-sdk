@@ -4,7 +4,7 @@ import { checkedAuthorTool } from "../../__tests__/helpers/authoring";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inspectManifest, renderSchemaManifest } from "@spellkave/world-author";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 
 import { createLocalAuthorTarget } from "../authoring/local-target";

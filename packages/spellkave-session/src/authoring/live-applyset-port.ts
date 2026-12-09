@@ -19,7 +19,7 @@ import {
 	resolveAuthoredEntityId,
 	type SnapshotLike,
 } from "@spellkave/tool-authoring";
-import type { ScopedSnapshotPort } from "@spellkave/world-author";
+import type { ScopedSnapshotPort } from "@spellkave/world-manifest";
 
 /** The baseline tables share one required, coherent subscription. */
 // ci-allow(raw-sql): indexed publisher views and caller-filtered authority views required by the authoring port
