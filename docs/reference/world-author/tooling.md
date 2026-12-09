@@ -372,6 +372,8 @@ const AUTHORED_ENTITIES_ONLY = "authored_entities_only";
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Simplified action input with required capability, success link and display name.
+
 ```ts
 interface ActionDefinitionRow {
     actionId: string;
@@ -456,6 +458,8 @@ interface ActorBehavior {
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Authored body-key/capability grant with source and optional extent addressing.
+
 ```ts
 interface ActorCapabilityGrant {
     /**
@@ -477,6 +481,8 @@ interface ActorCapabilityGrant {
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Simplified actor input associating a display name with an authored entity key.
+
 ```ts
 interface ActorRow {
     entityKey: string;
@@ -489,6 +495,8 @@ interface ActorRow {
 ### `ActorSpatialLocationRow`
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
+
+Simplified body-placement input naming an entity key, place node and selection path.
 
 ```ts
 interface ActorSpatialLocationRow {
@@ -503,6 +511,8 @@ interface ActorSpatialLocationRow {
 ### `AffordanceTemplateRow`
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
+
+Simplified affordance input linking niche, capability and outcome with an optional range.
 
 ```ts
 interface AffordanceTemplateRow {
@@ -802,6 +812,8 @@ interface ApplysetMemory {
 
 [Source](../../../packages/spellkave-world-author/src/applyset.ts)
 
+Typed row identity and semantic hash within an applyset part, with optional export hash.
+
 ```ts
 interface ApplysetPartEntry {
     kind: string;
@@ -818,6 +830,8 @@ interface ApplysetPartEntry {
 
 [Source](../../../packages/spellkave-world-author/src/applyset.ts)
 
+One root/include source path and its TOML text supplied to applyset identity building.
+
 ```ts
 interface ApplysetPartSource {
     /** Path relative to the root's directory; the root's own file name for the root. */
@@ -831,6 +845,9 @@ interface ApplysetPartSource {
 ### `ApplysetParts`
 
 [Source](../../../packages/spellkave-world-author/src/applyset.ts)
+
+Root/include entries and diagnostics for duplicates, untrackable rows and row sets split
+across parts.
 
 ```ts
 interface ApplysetParts {
@@ -1010,6 +1027,9 @@ interface BehaviorConfig {
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Caller-supplied bundle identity, display attribution, version label and dependencies for the
+simplified manifest renderer.
+
 ```ts
 interface BundleHeader {
     bundleId: string;
@@ -1081,6 +1101,8 @@ const COMBAT_WINNER_PREDICATE = "participant_tag_group_count(\"faction:\", \"cor
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Simplified capability definition input for the single-bundle renderer.
+
 ```ts
 interface CapabilityDefinitionRow {
     capabilityId: string;
@@ -1123,6 +1145,8 @@ interface ClockThreshold {
 ### `ConsequenceRow`
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
+
+Consequence template composed from the simplified renderer’s boolean entity-flag writes.
 
 ```ts
 interface ConsequenceRow {
@@ -1283,6 +1307,8 @@ type DiffOnlyFilter = "gaps" | "snapshot" | "changed";
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Argument name and declared shape in the validator’s DSL reference.
+
 ```ts
 interface DslArgReference {
     name: string;
@@ -1296,6 +1322,8 @@ interface DslArgReference {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Expression family selected for isolated predicate, integer or text evaluation.
+
 ```ts
 type DslExpressionKind = "predicate" | "int" | "text";
 ```
@@ -1305,6 +1333,9 @@ type DslExpressionKind = "predicate" | "int" | "text";
 ### `DslOperatorReference`
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
+
+Operator reference with expression/result families, argument shapes, notes, examples and
+expression-versus-frame-write authoring classification.
 
 ```ts
 interface DslOperatorReference {
@@ -1324,6 +1355,8 @@ interface DslOperatorReference {
 ### `DslReference`
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
+
+Installed validator’s declared DSL operator reference.
 
 ```ts
 interface DslReference {
@@ -1347,6 +1380,9 @@ const EXPLAIN_ROW_KINDS: readonly ["role_definitions", "role_aggregations", "rol
 
 [Source](../../../packages/spellkave-world-author/src/spell.ts)
 
+Spell identity/action/bundle input with display text, shared tags and an optional outcome
+identity override.
+
 ```ts
 interface EmitSpellInput {
     /** The single spell identity, `srd/spell/<slug>`. MUST equal the catalog entity_def_id. */
@@ -1369,6 +1405,9 @@ interface EmitSpellInput {
 
 [Source](../../../packages/spellkave-world-author/src/spell.ts)
 
+Optional catalog entity identifiers used to check a catalog spell capability’s identity
+binding during emission.
+
 ```ts
 interface EmitSpellOptions {
     /**
@@ -1387,6 +1426,8 @@ interface EmitSpellOptions {
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Simplified authored entity input with its key, display identity and placement node.
+
 ```ts
 interface EntityRow {
     entityKey: string;
@@ -1401,6 +1442,9 @@ interface EntityRow {
 ### `EvaluateDslExpressionOptions`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Expression family/text with optional facts, supplied dice and manifest context. Facts and
+dice may already be serialized JSON.
 
 ```ts
 interface EvaluateDslExpressionOptions {
@@ -1417,6 +1461,9 @@ interface EvaluateDslExpressionOptions {
 ### `EvaluationRejection`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Structured evaluator refusal with optional subject, field, draw, budget and parse-diagnostic
+evidence.
 
 ```ts
 interface EvaluationRejection {
@@ -1445,6 +1492,9 @@ interface EvaluationRejection {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Decoded evaluator report with optional result value, draws, trace, error and structured
+rejection.
+
 ```ts
 interface EvaluationResult {
     ok: boolean;
@@ -1461,6 +1511,8 @@ interface EvaluationResult {
 ### `EvaluationValue`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Tagged boolean, integer or text result decoded from the evaluator’s JSON response.
 
 ```ts
 type EvaluationValue = {
@@ -1540,6 +1592,8 @@ type ExplainKind = "role" | "binding" | "capability" | "extent-kind" | "place";
 ### `ExtentKindDefinitionRow`
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
+
+Extent-kind definition input selecting PlaceGraph or Party resolution.
 
 ```ts
 interface ExtentKindDefinitionRow {
@@ -1774,6 +1828,9 @@ const LINT_RULES: LintRule[];
 
 [Source](../../../packages/spellkave-world-author/src/lint.ts)
 
+Non-fatal authoring warning with rule, subject identifier, message and optional authored
+bundle ownership.
+
 ```ts
 interface LintFinding {
     rule: LintRule;
@@ -1791,6 +1848,8 @@ interface LintFinding {
 ### `LintManifestOptions`
 
 [Source](../../../packages/spellkave-world-author/src/lint.ts)
+
+Optional caller-declared reference-tag vocabulary supplied to manifest linting.
 
 ```ts
 interface LintManifestOptions {
@@ -1815,6 +1874,8 @@ interface LintManifestOptions {
 ### `LintRule`
 
 [Source](../../../packages/spellkave-world-author/src/lint.ts)
+
+Author-time lint rule identifier for structural, vocabulary and duplication findings.
 
 ```ts
 type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-capability" | "spell-delimiter-drift" | "tag-repetition" | "dead-target-capability" | "dangling-ref-tag" | "ambiguous-ref-tag" | "duplicate-exit-label";
@@ -1875,6 +1936,8 @@ type ManifestDiff = {
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
 
+Parsed manifest object together with its structural summary.
+
 ```ts
 interface ManifestInspection {
     manifest: Record<string, unknown>;
@@ -1905,6 +1968,9 @@ class ManifestRootMissingError extends Error {
 
 [Source](../../../packages/spellkave-world-author/src/applyset.ts)
 
+Identified rows and semantic hashes with counts for row families lacking a registered
+identity key.
+
 ```ts
 interface ManifestRowIdentities {
     rows: ApplysetPartEntry[];
@@ -1919,6 +1985,8 @@ interface ManifestRowIdentities {
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Plain object returned by the installed validator’s manifest schema reference.
+
 ```ts
 type ManifestSchema = Record<string, unknown>;
 ```
@@ -1928,6 +1996,9 @@ type ManifestSchema = Record<string, unknown>;
 ### `ManifestSummary`
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
+
+Bundle identifiers, array-row counts and reference-like string fields grouped by row kind.
+Reference discovery uses field-name heuristics.
 
 ```ts
 interface ManifestSummary {
@@ -1942,6 +2013,8 @@ interface ManifestSummary {
 ### `MetadataAttachmentRow`
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
+
+Authored target/namespace attachment with a structured payload and optional source label.
 
 ```ts
 interface MetadataAttachmentRow {
@@ -1959,6 +2032,8 @@ interface MetadataAttachmentRow {
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
 
+Metadata namespace identifier used by attachment rows.
+
 ```ts
 type MetadataNamespace = string;
 ```
@@ -1968,6 +2043,8 @@ type MetadataNamespace = string;
 ### `MetadataNamespaceRow`
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
+
+Authored namespace audience and optional description/on-demand delivery metadata.
 
 ```ts
 interface MetadataNamespaceRow {
@@ -2000,6 +2077,8 @@ interface MultiAttack {
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Minimal niche definition input used by the simplified single-bundle renderer.
+
 ```ts
 interface NicheDefinitionRow {
     nicheId: string;
@@ -2012,6 +2091,9 @@ interface NicheDefinitionRow {
 ### `ObjectStateDefinitionRow`
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
+
+Object-state vocabulary input with target kind, display name and optional visibility
+default.
 
 ```ts
 interface ObjectStateDefinitionRow {
@@ -2075,6 +2157,8 @@ interface OutcomeBranch {
 ### `OutcomeTemplateRow`
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
+
+Simplified outcome input linking an action identity and optional committed consequence.
 
 ```ts
 interface OutcomeTemplateRow {
@@ -2369,6 +2453,8 @@ interface RenderManifestIncludeOptions {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Roll-table trace entry with its identifier and whether the evaluator kept it.
+
 ```ts
 interface RollTableSelection {
     entry_id: string;
@@ -2381,6 +2467,9 @@ interface RollTableSelection {
 ### `RouteDamageOptions`
 
 [Source](../../../packages/spellkave-world-author/src/damage.ts)
+
+Raw-damage binding name, actor/target tag subject and defense-tag prefix used when emitting
+damage-routing expressions.
 
 ```ts
 interface RouteDamageOptions {
@@ -2503,6 +2592,8 @@ interface SchemaManifest {
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
 
+Bundle-scoped snake_case metadata row with a serialized JSON payload.
+
 ```ts
 interface SchemaMetadataAttachmentRow {
     target_kind: string;
@@ -2519,6 +2610,8 @@ interface SchemaMetadataAttachmentRow {
 ### `SchemaMetadataNamespaceRow`
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
+
+Bundle-scoped snake_case namespace declaration and optional on-demand delivery flag.
 
 ```ts
 interface SchemaMetadataNamespaceRow {
@@ -2621,6 +2714,8 @@ interface SpellIdentityRows {
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Evaluator draw evidence identifying its source, draw index and sampled value.
+
 ```ts
 interface StochasticDraw {
     source_id: string;
@@ -2661,6 +2756,9 @@ type SubjectRef = "Actor" | "ActorWieldedItem" | "Target" | "Location" | "Sessio
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
 
+Evaluation node trace with operator/depth/span, scope bindings, optional value/error and
+roll-table selections.
+
 ```ts
 interface TraceEntry {
     node_id: number;
@@ -2682,6 +2780,8 @@ interface TraceEntry {
 ### `TraceScopeEntry`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Subject and slot bound in one evaluation trace scope.
 
 ```ts
 interface TraceScopeEntry {
@@ -3039,6 +3139,8 @@ function defaultDiffIgnoreFields(kind: string): readonly string[];
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
 
+Decodes the DSL operator reference supplied by the installed validator WASM package.
+
 ```ts
 function describeDsl(): DslReference;
 ```
@@ -3048,6 +3150,8 @@ function describeDsl(): DslReference;
 ### `describeManifestSchema`
 
 [Source](../../../packages/spellkave-world-author/src/reference.ts)
+
+Decodes the manifest schema reference supplied by the installed validator WASM package.
 
 ```ts
 function describeManifestSchema(): ManifestSchema;
@@ -3130,6 +3234,9 @@ function emitSpell(input: EmitSpellInput, opts?: EmitSpellOptions): SpellIdentit
 ### `evaluateDslExpression`
 
 [Source](../../../packages/spellkave-world-author/src/evaluate.ts)
+
+Serializes supplied facts/dice when necessary, invokes the installed validator’s expression
+evaluator and decodes its result. It opens no world connection.
 
 ```ts
 function evaluateDslExpression(options: EvaluateDslExpressionOptions): EvaluationResult;
@@ -3339,6 +3446,9 @@ function identityOf(kind: string, row: Record<string, unknown>): RowIdentity;
 
 [Source](../../../packages/spellkave-world-author/src/inspect.ts)
 
+Parses TOML through the installed validator and returns the parsed manifest with its
+structural summary.
+
 ```ts
 function inspectManifest(toml: string): ManifestInspection;
 ```
@@ -3364,6 +3474,9 @@ function inspectRowReferences(manifest: Record<string, unknown>, kind: string, i
 ### `inspectSchemaManifest`
 
 [Source](../../../packages/spellkave-world-author/src/inspection.ts)
+
+Summarizes array-valued row families and reference-like fields in a manifest object,
+retaining the supplied object without validating world admission.
 
 ```ts
 function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspection;
@@ -4063,6 +4176,9 @@ function stripManifestHeaders(rendered: string): string;
 
 [Source](../../../packages/spellkave-world-author/src/manifest.ts)
 
+Converts the simplified camelCase authoring model into bundle-scoped schema row collections
+using the renderer’s defaults. World admission remains a separate validation/apply step.
+
 ```ts
 function toSchemaManifest(manifest: WorldManifest): SchemaManifest;
 ```
@@ -4072,6 +4188,9 @@ function toSchemaManifest(manifest: WorldManifest): SchemaManifest;
 ### `toSchemaMetadataNamespaceRows`
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
+
+Converts namespace declarations to bundle-scoped schema rows; absent or empty input returns
+undefined.
 
 ```ts
 function toSchemaMetadataNamespaceRows(bundleId: string, rows: MetadataNamespaceRow[] | undefined): SchemaMetadataNamespaceRow[] | undefined;
@@ -4083,6 +4202,9 @@ function toSchemaMetadataNamespaceRows(bundleId: string, rows: MetadataNamespace
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
 
+Converts attachments to bundle-scoped schema rows and JSON-encodes payloads; absent or empty
+input returns undefined.
+
 ```ts
 function toSchemaMetadataRows(bundleId: string, rows: MetadataAttachmentRow[] | undefined): SchemaMetadataAttachmentRow[] | undefined;
 ```
@@ -4092,6 +4214,9 @@ function toSchemaMetadataRows(bundleId: string, rows: MetadataAttachmentRow[] | 
 ### `validateActorCapabilityRows`
 
 [Source](../../../packages/spellkave-world-author/src/validate.ts)
+
+Warns when multiple actor-capability rows share the same body key and capability identifier,
+which makes the later upsert replace the earlier row.
 
 ```ts
 function validateActorCapabilityRows(rows: SchemaActorCapabilityRow[] | undefined, pathPrefix?: string): Diagnostic[];
@@ -4153,6 +4278,9 @@ function validateManifestToml(toml: string, containmentContextJson?: string): Di
 ### `validateMetadataRows`
 
 [Source](../../../packages/spellkave-world-author/src/metadata.ts)
+
+Returns diagnostics for duplicate namespace names, unregistered attachment namespaces and
+payloads that fail to decode as JSON objects.
 
 ```ts
 function validateMetadataRows(rows: SchemaMetadataAttachmentRow[] | undefined, namespaces: SchemaMetadataNamespaceRow[] | undefined, pathPrefix?: string): Diagnostic[];

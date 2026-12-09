@@ -62,6 +62,9 @@ interface CommandColumn {
 
 [Source](../../../packages/spellkave-behaviour/src/docs/config.ts)
 
+Package/suite configuration for source-driven README and run-backed behaviour-guide
+generation.
+
 ```ts
 interface DocsConfig {
     /**
@@ -142,6 +145,9 @@ interface DocsConfig {
 
 [Source](../../../packages/spellkave-behaviour/src/docs/sources.ts)
 
+Feature-file headings, rule/scenario names and code/spec tags used by generated
+documentation.
+
 ```ts
 interface FeatureOutline {
     readonly file: string;
@@ -159,6 +165,9 @@ interface FeatureOutline {
 ### `GuideCommand`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/config.ts)
+
+Usage sentence and explanatory text supplied by a package’s command source for generated
+documentation.
 
 ```ts
 interface GuideCommand {
@@ -191,6 +200,8 @@ interface GuideScenario {
 
 [Source](../../../packages/spellkave-behaviour/src/docs/readme.ts)
 
+Explanations of the declared reasons for retaining unit tests alongside behaviour scenarios.
+
 ```ts
 const K_RULES: Record<string, string>;
 ```
@@ -200,6 +211,9 @@ const K_RULES: Record<string, string>;
 ### `UnitTest`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/sources.ts)
+
+Unit-test inventory entry with its retention/replacement reason and the scope of the
+annotation that supplied it.
 
 ```ts
 interface UnitTest {
@@ -218,6 +232,9 @@ interface UnitTest {
 ### `anchor`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/readme.ts)
+
+Builds the ASCII heading-anchor spelling used by behaviour documents, lowercasing and
+dropping unsupported punctuation.
 
 ```ts
 const anchor: (text: string) => string;
@@ -242,6 +259,8 @@ function danglingCodeTags(pkg: string, config?: DocsConfig): string[];
 ### `defineDocs`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/config.ts)
+
+Typed identity helper for a package’s behaviour documentation configuration.
 
 ```ts
 function defineDocs(config: DocsConfig): DocsConfig;
@@ -284,6 +303,9 @@ function featureFiles(pkg: string, scope?: string): string[];
 
 [Source](../../../packages/spellkave-behaviour/src/docs/sources.ts)
 
+Reads feature headings, tags, rules and scenario names in configured order followed by path
+order.
+
 ```ts
 function featureOutlines(pkg: string, order?: readonly string[], scope?: string): FeatureOutline[];
 ```
@@ -318,6 +340,9 @@ function featuresHash(pkg: string, scope?: string): string;
 ### `generateGuide`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/guide.ts)
+
+Writes configured guide/evidence Markdown from existing results, feature text and declared
+source metadata, returning the generated line counts.
 
 ```ts
 function generateGuide(pkg: string, config: DocsConfig, resultsDir?: string, docsDir?: string): {
@@ -413,6 +438,9 @@ function readmeDrift(pkg: string, config: DocsConfig): string[];
 ### `renderReadme`
 
 [Source](../../../packages/spellkave-behaviour/src/docs/readme.ts)
+
+Renders a package README from its command configuration, source comments, feature outlines
+and unit-test inventory without writing it.
 
 ```ts
 function renderReadme(pkg: string, config: DocsConfig): string;

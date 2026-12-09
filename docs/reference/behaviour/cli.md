@@ -25,6 +25,9 @@ Entry point: `packages/spellkave-behaviour/src/cli.ts`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
 
+Synchronous/asynchronous command runner with transcript rendering, path redaction and result
+attachment hooks.
+
 ```ts
 interface CliRunner {
     /** How a person types the tool: the transcript prefix and attachment name (`sk`, `skgate`). */
@@ -48,6 +51,9 @@ interface CliRunner {
 ### `CliRunnerOptions`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Executable identity, working directory, base environment and transcript path replacements
+used by a behaviour CLI runner.
 
 ```ts
 interface CliRunnerOptions {
@@ -73,6 +79,8 @@ interface CliRunnerOptions {
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
 
+String-valued environment overrides supplied to a behaviour command run.
+
 ```ts
 type Env = Record<string, string>;
 ```
@@ -82,6 +90,9 @@ type Env = Record<string, string>;
 ### `Run`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Command arguments and captured stdout, stderr and exit status for one black-box CLI
+invocation.
 
 ```ts
 type Run = {
@@ -97,6 +108,8 @@ type Run = {
 ### `RunOptions`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Per-command environment, working directory and timeout overrides for the CLI runner.
 
 ```ts
 interface RunOptions {
@@ -130,6 +143,10 @@ function argvOf(command: string, name: string): string[];
 ### `cliRunner`
 
 [Source](../../../packages/spellkave-behaviour/src/cli.ts)
+
+Creates a black-box executable runner with captured output and redacted transcripts.
+Synchronous runs have a default timeout; asynchronous runs use an explicit timeout when
+supplied.
 
 ```ts
 function cliRunner(options: CliRunnerOptions): CliRunner;

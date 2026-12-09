@@ -22,6 +22,9 @@ Entry point: `packages/spellkave-world-map/src/node/terminal.ts`
 
 [Source](../../../packages/spellkave-world-map/src/node/terminal-capabilities.ts)
 
+Terminal image selection: automatic detection, explicit Kitty/iTerm2 protocol or disabled
+images.
+
 ```ts
 type TerminalImagesMode = "auto" | "kitty" | "iterm2" | "off";
 ```
@@ -45,6 +48,9 @@ function ensureSpellkaveTerminalImageCapabilities(imagesMode?: TerminalImagesMod
 ### `parseImagesModeFlag`
 
 [Source](../../../packages/spellkave-world-map/src/node/terminal-capabilities.ts)
+
+Trims and normalizes a terminal image mode, returning undefined for absent or unrecognized
+values.
 
 ```ts
 function parseImagesModeFlag(raw: string | undefined): TerminalImagesMode | undefined;
@@ -70,6 +76,9 @@ function resolveTerminalImageCapabilities(imagesMode?: TerminalImagesMode, expli
 ### `stdoutIsTerminal`
 
 [Source](../../../packages/spellkave-world-map/src/node/terminal-capabilities.ts)
+
+Checks stdout’s file descriptor with isatty, falling back to process.stdout.isTTY if the
+check throws.
 
 ```ts
 function stdoutIsTerminal(): boolean;
