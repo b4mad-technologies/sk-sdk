@@ -28,6 +28,7 @@ export const programDetails = {
   "@spellkave/player-mcp": {
     sources: ", packages/spellkave-player-mcp/src/program-config.ts, packages/spellkave-player-mcp/src/program-routes.ts, packages/spellkave-player-mcp/src/tools.ts and packages/spellkave-host/src/node/observability.ts",
     lines: [
+      "Every binary accepts `--help` without configuration, a listener or a world connection.", "",
       "## Served tools", "",
       "The HTTP gateway and local stdio server project the session's tool roster. See the [player and DM tools](player-tools.md) for gameplay contracts. The roster follows the session's admitted authority.", "",
       "Both transports also register these supplemental tools:", "",

@@ -6,13 +6,13 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { startPackedSdkRegistry } from "./lib/packed-sdk-registry.mjs";
-import { sdkNpmPackPackages } from "./lib/sdk-npm-packages.mjs";
+import { sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
 
 const [artifactDirectory] = process.argv.slice(2);
 if (!artifactDirectory) throw new Error("Usage: node scripts/check-packed-sdk-npm.mjs ARTIFACT_DIRECTORY");
 const artifacts = resolve(artifactDirectory);
 const tarballs = readdirSync(artifacts).filter((name) => name.endsWith(".tgz"));
-const names = new Set(sdkNpmPackPackages.map((name) => `@spellkave/${name}`));
+const names = new Set(sdkNpmPublishPackages.map((name) => `@spellkave/${name}`));
 const run = promisify(execFile);
 const npmInstall = (cwd, ...packages) =>
 	run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...packages], { cwd });
@@ -34,8 +34,10 @@ try {
 
 	for (const manifest of manifests) {
 		const name = manifest.name;
-		if (name === "@spellkave/cli" && manifest.private !== true) {
-			throw new Error("The CLI tarball must remain private");
+		assert.notEqual(manifest.private, true, `${name} must be public`);
+		assert.deepEqual(manifest.publishConfig, { access: "public", registry: "https://registry.npmjs.org/" });
+		for (const range of Object.values({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
+			assert.ok(!/^(workspace:|file:)/.test(range), `${name} has a local dependency: ${range}`);
 		}
 		const shortName = name.slice("@spellkave/".length);
 		const workspaceManifest = JSON.parse(readFileSync(
@@ -97,7 +99,7 @@ validateManifestToml(123);
 			"--noUncheckedSideEffectImports", "--noEmit", "consumer.mts"], { cwd: consumer, stdio: "inherit" });
 		console.log(`${name}: standalone install, runtime and TypeScript passed for ${entries.length} entry points`);
 	}
-	await checkOfflineCli(fixture, manifests, tarballs);
+	await checkOfflinePrograms(fixture, tarballs);
 } finally {
 	registry?.server.close();
 	rmSync(fixture, { recursive: true, force: true });
@@ -152,6 +154,13 @@ import { validateManifestToml } from "@spellkave/world-manifest";
 const manifest = '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\\nschema_version = "1.0.0"\\n';
 assert.deepEqual(validateManifestToml(manifest), []);
 ` : "";
+	const playerAssetsSmoke = name === "@spellkave/player-mcp" ? `
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { defaultFontsRoot, defaultMapsDemoPath } from "@spellkave/player-mcp";
+assert.ok(existsSync(defaultFontsRoot()));
+assert.ok(existsSync(defaultMapsDemoPath()));
+` : "";
 	const testLabSmoke = name === "@spellkave/live-test-kit" ? `
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
@@ -163,7 +172,7 @@ assert.ok(existsSync(lane.setupFiles[0]));
 assert.ok(existsSync(lane.reporters[1]));
 ` : "";
 	execFileSync(process.execPath, ["--no-experimental-strip-types", "--input-type=module",
-		"--eval", importStatements(entries) + validatorSmoke + testLabSmoke], { cwd: consumer, stdio: "inherit" });
+		"--eval", importStatements(entries) + validatorSmoke + playerAssetsSmoke + testLabSmoke], { cwd: consumer, stdio: "inherit" });
 }
 
 // Exercise the installed worker under plain Node, outside workspace source resolution.
@@ -206,26 +215,12 @@ await assert.rejects(projectMapInWorker(input, stamp, abort.signal), /cancelled/
 }
 
 // Standalone installs above warm npm's cache for public registry dependencies.
-// This second project installs the CLI closure from local tarballs with network
-// fetching disabled, as a sibling checkout can do before the first release.
-async function checkOfflineCli(fixture, manifests, tarballs) {
-	const closure = new Set();
-	function include(name) {
-		if (closure.has(name)) return;
-		closure.add(name);
-		const manifest = manifests.find((manifest) => manifest.name === name);
-		if (!manifest) throw new Error(`Missing packed runtime dependency ${name}`);
-		for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies, ...manifest.peerDependencies })) {
-			if (names.has(dependency)) include(dependency);
-		}
-	}
-	include("@spellkave/cli");
-	const consumer = join(fixture, "offline-cli");
+// A clean project installs ALL tarballs with network fetching disabled.
+async function checkOfflinePrograms(fixture, tarballs) {
+	const consumer = join(fixture, "offline-programs");
 	mkdirSync(consumer);
 	writeFileSync(join(consumer, "package.json"), '{"private":true,"type":"module"}\n');
-	await npmInstall(consumer, "--offline", ...tarballs.filter((file) =>
-		manifests.some(({ name, version }) => closure.has(name) && file === `${name.slice(1).replace("/", "-")}-${version}.tgz`),
-	).map((file) => join(artifacts, file)));
+	await npmInstall(consumer, "--offline", ...tarballs.map((file) => join(artifacts, file)));
 	const bin = join(consumer, "node_modules/.bin/sk");
 	const options = { cwd: consumer, encoding: "utf8", timeout: 30000,
 		env: { ...process.env, SPELLKAVE_HOME: join(consumer, "home"),
@@ -239,6 +234,11 @@ async function checkOfflineCli(fixture, manifests, tarballs) {
 		throw new Error(`Installed sk validate failed: ${JSON.stringify(result)}`);
 	}
 	console.log("@spellkave/cli: offline tarball install, installed sk --help and offline validate passed");
+	for (const command of ["spellkave-player-mcp", "spellkave-player-mcp-local", "spellkave-player-mcp-health"]) {
+		const help = await run(join(consumer, "node_modules/.bin", command), ["--help"], options);
+		assert.match(help.stdout, new RegExp(`Usage: ${command}(?:\\s|$)`));
+	}
+	console.log("@spellkave/player-mcp: all installed bins loaded and printed help offline without a world");
 	checkSiblingPlugins(consumer, bin, options);
 	const incompleteBin = join(fixture, "sk-incomplete.mjs");
 	writeFileSync(incompleteBin, readFileSync(join(consumer, "node_modules/@spellkave/cli/bin/sk.js")));

@@ -30,6 +30,10 @@ function parseArgs(argv: readonly string[]): { profileName?: string } {
 }
 
 async function main(): Promise<void> {
+	if (process.argv.includes("--help")) {
+		console.log("Usage: spellkave-player-mcp-local [--profile <name>]\nStart the stdio MCP transport for a local persona.");
+		return;
+	}
 	const args = parseArgs(process.argv.slice(2));
 	const { server, resolved, feedbackPath } = await createLocalPlayerMcp(args);
 	process.stderr.write(

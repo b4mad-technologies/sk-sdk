@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
+import { sdkNpmPublishPackages, sdkNpmPublishTarballs } from "./lib/sdk-npm-packages.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const registry = "https://registry.npmjs.org/";
@@ -47,12 +47,15 @@ function bootstrap() {
 		delete buildOptions.env.NPM_TOKEN;
 		if (run("pnpm", ["build"], buildOptions).status !== 0) throw new Error("SDK build failed");
 
-		const packed = run(process.execPath, ["scripts/pack-sdk-npm.mjs", "0.0.0-bootstrap", staging, "--publish-only"], {
+		const packed = run(process.execPath, ["scripts/pack-sdk-npm.mjs", "0.0.0-bootstrap", staging], {
 			...buildOptions,
 			stdio: ["ignore", "pipe", "inherit"],
 		});
 		if (packed.status !== 0) throw new Error("SDK packing failed");
 		const tarballs = JSON.parse(packed.stdout);
+		if (JSON.stringify(tarballs) !== JSON.stringify(sdkNpmPublishTarballs("0.0.0-bootstrap"))) {
+			throw new Error("Packed tarballs do not match the ordered publish list");
+		}
 		for (const [index, name] of packages.entries()) {
 			if (!missing.has(name)) continue;
 			const publish = run("npm", ["publish", join(staging, tarballs[index]), "--ignore-scripts",

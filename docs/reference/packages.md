@@ -61,7 +61,7 @@ flowchart BT
   world_manifest --> world_model
   world_map --> world_model
   classDef published stroke-width:3px
-  class agent_observability,author_tools,cli_plugin,host,live_test_kit,play_tools,scenario_kit,tool_contracts,world_client,world_manifest,world_map,world_model published
+  class agent_observability,author_tools,cli,cli_plugin,host,live_test_kit,play_tools,player_mcp,scenario_kit,tool_contracts,world_client,world_manifest,world_map,world_model published
 ```
 
 ## Workspace packages

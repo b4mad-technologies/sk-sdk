@@ -13,15 +13,14 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertPublishableDependencies, prepareEsmDirectory } from "./lib/npm-esm.mjs";
-import { sdkNpmPackPackages, sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
+import { sdkNpmPublishPackages } from "./lib/sdk-npm-packages.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const [version, destination, selection] = process.argv.slice(2);
-if (selection && selection !== "--publish-only") throw new Error(`Unknown pack option ${selection}`);
-const packages = selection === "--publish-only" ? sdkNpmPublishPackages : sdkNpmPackPackages;
+const [version, destination, ...extra] = process.argv.slice(2);
+const packages = sdkNpmPublishPackages;
 const stableVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-if (!version || (!stableVersion.test(version) && !["0.0.0-ci", "0.0.0-bootstrap"].includes(version)) || !destination) {
-	throw new Error("Usage: node scripts/pack-sdk-npm.mjs VERSION OUTPUT_DIRECTORY [--publish-only]");
+if (!version || (!stableVersion.test(version) && !["0.0.0-ci", "0.0.0-bootstrap"].includes(version)) || !destination || extra.length) {
+	throw new Error("Usage: node scripts/pack-sdk-npm.mjs VERSION OUTPUT_DIRECTORY");
 }
 if (!existsSync(join(root, "packages/spellkave-world-manifest/src/corpus.generated.ts"))) {
 	throw new Error("Run pnpm build to prepare the authoring corpus before packing");
@@ -42,8 +41,7 @@ try {
 
 		assertPublishableDependencies(manifest);
 		manifest.version = version;
-		// Keep pack-only programs private as a second barrier against publication.
-		if (sdkNpmPublishPackages.includes(name)) delete manifest.private;
+		delete manifest.private;
 		delete manifest.devDependencies;
 		delete manifest.scripts;
 		manifest.repository = {
@@ -51,9 +49,7 @@ try {
 			url: "git+https://github.com/b4mad-technologies/sk-sdk.git",
 			directory,
 		};
-		if (sdkNpmPublishPackages.includes(name)) {
-			manifest.publishConfig = { access: "public", registry: "https://registry.npmjs.org/" };
-		}
+		manifest.publishConfig = { access: "public", registry: "https://registry.npmjs.org/" };
 
 		for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
 			for (const [dependency, range] of Object.entries(manifest[field] ?? {})) {

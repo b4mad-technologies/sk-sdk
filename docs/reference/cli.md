@@ -4,6 +4,8 @@
 
 [Reference index](index.md)
 
+Public npm release package: `@spellkave/cli`. Included in the SDK release workflow.
+
 ## Binaries
 
 | Command | Launcher | Purpose |

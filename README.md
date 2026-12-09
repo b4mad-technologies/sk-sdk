@@ -74,6 +74,7 @@ also ships its Markdown authoring docs, readable through the
 | Published surface | Packages |
 | --- | --- |
 | SDK and authoring | `@spellkave/agent-observability`, `@spellkave/world-client`, `@spellkave/host`, `@spellkave/author-tools`, `@spellkave/tool-contracts`, `@spellkave/world-manifest`, `@spellkave/world-model`, `@spellkave/world-map` |
+| Programs | `@spellkave/cli`, `@spellkave/player-mcp` |
 | CLI plugins | `@spellkave/cli-plugin` |
 | Test tooling | `@spellkave/scenario-kit`, `@spellkave/live-test-kit` |
 
@@ -85,10 +86,10 @@ with TypeScript.
 The terminal entry is checked with its optional TUI peer installed. For
 TypeScript consumers, use `moduleResolution: "Bundler"` and `skipLibCheck: true`
 with the current SpacetimeDB declarations. A release tag publishes the
-tested library tarballs with provenance through npm Trusted Publishing.
-`@spellkave/cli` is also packed and consumer-tested, but stays outside the
-publish set. See [pre-release CLI tarballs](docs/maintainers/packed-cli.md) for
-local sibling installs.
+tested tarballs with provenance through npm Trusted Publishing.
+Both programs are in the same public release set as the libraries. The packed
+check also installs all tarballs offline and runs their bins without a world.
+See [packed program installs](docs/maintainers/packed-cli.md) for local installs.
 CI installs both sk-grimoire Wasm packages from npm using the committed
 lockfile. [SDK npm workflow](.github/workflows/sdk-npm.yml)
 
@@ -98,7 +99,9 @@ Install the workspace dependencies with `pnpm install --frozen-lockfile`.
 Supply `NPM_TOKEN` with publish access to the `@spellkave` scope and run
 `scripts/npm-setup bootstrap`.
 The script builds and publishes `0.0.0-bootstrap` with the `bootstrap` tag
-for packages that are missing on npm. It uses a temporary npm user config.
+for packages that are missing on npm, including `@spellkave/cli` and
+`@spellkave/player-mcp`. Package and tarball order come from the same publish
+list. It uses a temporary npm user config.
 
 An npm package maintainer then runs `npm login` and `scripts/npm-setup trust`
 from an interactive terminal. Use a CLI that supports `npm trust`, such as
