@@ -6,7 +6,6 @@ import { decodeCursor, encodeCursor } from "../query-protocol.ts";
 import {
 	contextActorId,
 	createMapTool,
-	createOrientTool,
 	createPlayerFacingToolMap,
 	DM_EXTENSION_TOOL_NAMES,
 	dmExtensionToolDefinitions,
@@ -75,7 +74,7 @@ describe("portable PLAYER and DM ownership", () => {
 		await expect(createMapTool(context).execute("browser-map", {})).resolves.toMatchObject({
 			details: { has_layout: false },
 		});
-		await expect(createOrientTool(context).execute("browser-orient", {})).resolves.toMatchObject({
+		await expect(createPlayerFacingToolMap(context).orient.execute("browser-orient", {})).resolves.toMatchObject({
 			details: { actorId: "actor:browser" },
 		});
 		await expect(
