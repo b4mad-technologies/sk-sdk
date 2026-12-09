@@ -2,6 +2,7 @@
   "@spellkave/agent-observability": 0,
   "@spellkave/behaviour": 0,
   "@spellkave/cli-plugin": 0,
+  "@spellkave/live-test-kit": 81,
   "@spellkave/play-tools": 14,
   "@spellkave/sdk": 267,
   "@spellkave/session": 6,
