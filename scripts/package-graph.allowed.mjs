@@ -7,7 +7,7 @@
  * point), sdk/testing, behaviour, vitest and Node. Non-workspace imports remain
  * governed by manifest declarations; test-only workspace imports need exact
  * file + specifier exceptions below.
- * test-lab is allowed in live/ or *.live.test.ts / *.local-node.test.ts only.
+ * live-test-kit is allowed in live/ or *.live.test.ts / *.local-node.test.ts only.
  * Existing exceptions below name the exact file and import, and expire when
  * removed. Package-level test edges alone never grant an isolation exception.
  * No generated outputs, node_modules, or CLI runtime bundles are scanned.
@@ -41,7 +41,7 @@ export const production = [
   "@spellkave/session -> @spellkave/world-author",
   "@spellkave/session -> @spellkave/world-events",
   "@spellkave/session -> @spellkave/world-map",
-  "@spellkave/test-lab -> @spellkave/sdk",
+  "@spellkave/live-test-kit -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/agent-observability",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
@@ -54,7 +54,7 @@ export const production = [
 
 export const test = [
   "@spellkave/play-tools -> @spellkave/sdk",
-  "@spellkave/play-tools -> @spellkave/test-lab",
+  "@spellkave/play-tools -> @spellkave/live-test-kit",
   "@spellkave/play-tools -> @spellkave/tool-contracts",
   "@spellkave/play-tools -> @spellkave/world-events",
 
@@ -62,7 +62,7 @@ export const test = [
   "@spellkave/cli -> @spellkave/cli-plugin",
   "@spellkave/cli -> @spellkave/sdk",
   "@spellkave/cli -> @spellkave/session",
-  "@spellkave/cli -> @spellkave/test-lab",
+  "@spellkave/cli -> @spellkave/live-test-kit",
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
   "@spellkave/cli -> @spellkave/world-author",
@@ -72,7 +72,7 @@ export const test = [
   "@spellkave/player-mcp -> @spellkave/behaviour",
   "@spellkave/player-mcp -> @spellkave/sdk",
   "@spellkave/player-mcp -> @spellkave/session",
-  "@spellkave/player-mcp -> @spellkave/test-lab",
+  "@spellkave/player-mcp -> @spellkave/live-test-kit",
   "@spellkave/player-mcp -> @spellkave/tool-authoring",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-author",
@@ -82,18 +82,18 @@ export const test = [
   "@spellkave/session -> @spellkave/agent-observability",
   "@spellkave/session -> @spellkave/play-tools",
   "@spellkave/session -> @spellkave/sdk",
-  "@spellkave/session -> @spellkave/test-lab",
+  "@spellkave/session -> @spellkave/live-test-kit",
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
   "@spellkave/session -> @spellkave/world-map",
-  "@spellkave/test-lab -> @spellkave/sdk",
+  "@spellkave/live-test-kit -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/sdk",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
   "@spellkave/tool-contracts -> @spellkave/world-events",
   "@spellkave/world-author -> @spellkave/sdk",
-  "@spellkave/world-author -> @spellkave/test-lab",
+  "@spellkave/world-author -> @spellkave/live-test-kit",
   "@spellkave/world-author -> @spellkave/tool-contracts",
   "@spellkave/world-author -> @spellkave/world-events",
   "@spellkave/world-map -> @spellkave/behaviour",
@@ -114,7 +114,7 @@ export const manifestUsage = {
   '@spellkave/player-mcp -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/sdk -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/session -> @types/node': 'Implicit Node ambient types for tsc.',
-  '@spellkave/test-lab -> @types/node': 'Implicit Node ambient types for tsc.',
+  '@spellkave/live-test-kit -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/tool-authoring -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/world-author -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/world-map -> @types/node': 'Implicit Node ambient types for tsc.',
@@ -159,9 +159,9 @@ export const testImportExceptions = {
   "packages/spellkave-player-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/tool-authoring": "ScenePackage types the target-parameterized authoring fixture in this disabled live MCP test; retain compile-time contract checking without duplicating its shape.",
   "packages/spellkave-world-author/src/__tests__/portable-task-sources.test.ts -> @spellkave/tool-contracts": "PLAYER_TOOL_NAMES checks packaged public-help examples against the canonical PLAYER roster; copying the names would defeat this drift assertion.",
   "packages/spellkave-player-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/world-author/tooling": "renderSchemaManifest authors the target-parameterized live scene fixtures used to exercise MCP sessions.",
-  "packages/spellkave-session/vitest.live.config.ts -> @spellkave/test-lab/lanes": "liveLaneTest selects live files and configures their step counter, reporter and hang watchdog.",
+  "packages/spellkave-session/vitest.live.config.ts -> @spellkave/live-test-kit/lanes": "liveLaneTest selects live files and configures their step counter, reporter and hang watchdog.",
   "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the gated live documentation anchors in this mixed offline/live file.",
-  "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/test-lab": "The gated live documentation anchors stage manifests, bind actors and observe scene state; offline anchors stay in this file for the evidence ledger.",
+  "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/live-test-kit": "The gated live documentation anchors stage manifests, bind actors and observe scene state; offline anchors stay in this file for the evidence ledger.",
   "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk": "READER_SCOPED_TABLES subscribes the hero observer before comparing publisher get/describe results against the hero's view.",
   "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk/readers": "readCurrentScene compares reader-visible containment and location with the publisher owner-reader results.",
   "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk/snapshot": "SnapshotDb types the hero's live view cache passed to readCurrentScene; this is a live observation, not an offline fixture.",

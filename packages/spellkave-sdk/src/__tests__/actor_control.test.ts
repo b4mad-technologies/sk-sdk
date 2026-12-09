@@ -8,7 +8,7 @@ import { Identity } from "spacetimedb";
 // "manipulate" cases: cover the new generic manipulation verb.
 //
 // Happy-path move() and live-rejection cases live in
-// packages/spellkave-test-lab/src/__tests__/sdk/local_node.test.ts.
+// packages/spellkave-live-test-kit/src/__tests__/sdk/local_node.test.ts.
 import { DisconnectedError, SenderError, UnknownCallResultError } from "spacetimedb";
 import { describe, expect, it, vi } from "vitest";
 import type { SnapshotDb } from "../connection";

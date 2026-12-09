@@ -22,7 +22,7 @@ import {
 	connectTestWorld,
 	ensureWorldAuthority,
 	readFixtureSource,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import type { ScenePackage } from "@spellkave/tool-authoring";
 import { renderSchemaManifest } from "@spellkave/world-author/tooling";
 import { describe, expect, it } from "vitest";

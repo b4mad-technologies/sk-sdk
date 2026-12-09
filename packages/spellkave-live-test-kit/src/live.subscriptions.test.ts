@@ -10,7 +10,7 @@ import {
 // passing a custom `readerManifests` array to `connectTestWorld` used to
 // REPLACE the default set outright, silently dropping `manifest_apply_digest`
 // — a production apply-wait table (`MANIFEST_APPLY_WAIT_TABLES`) that
-// test-lab's throwing wrappers (`applyManifestSource`/`applyManifestDelta`)
+// live-test-kit's throwing wrappers (`applyManifestSource`/`applyManifestDelta`)
 // still need subscribed. A caller that narrowed manifests for its own test
 // (with no idea that table mattered) got every later manifest-apply drain-wait
 // hanging forever. This is the pure seam that decision lives in — no live

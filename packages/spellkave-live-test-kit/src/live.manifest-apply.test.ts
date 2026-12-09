@@ -64,7 +64,7 @@ function applyWorld(enqueue: () => Promise<void>, synchronize: () => void = () =
 	return { world, db, unsubscribe };
 }
 
-describe("test-lab manifest observation", () => {
+describe("live-test-kit manifest observation", () => {
 	afterEach(() => vi.useRealTimers());
 	it("preserves a snapshot failure without enqueueing or unsubscribing an ended handle", async () => {
 		vi.useFakeTimers();

@@ -147,11 +147,11 @@ import { validateManifestToml } from "@spellkave/world-author";
 const manifest = '#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json\\nschema_version = "1.0.0"\\n';
 assert.deepEqual(validateManifestToml(manifest), []);
 ` : "";
-	const testLabSmoke = name === "@spellkave/test-lab" ? `
+	const testLabSmoke = name === "@spellkave/live-test-kit" ? `
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { liveLaneTest } from "@spellkave/test-lab/lanes";
-import { publisherSqlReader } from "@spellkave/test-lab/sql-snapshot";
+import { liveLaneTest } from "@spellkave/live-test-kit/lanes";
+import { publisherSqlReader } from "@spellkave/live-test-kit/sql-snapshot";
 assert.equal(typeof publisherSqlReader, "function");
 const lane = liveLaneTest({ root: process.cwd(), include: [], lane: "live" });
 assert.ok(existsSync(lane.setupFiles[0]));

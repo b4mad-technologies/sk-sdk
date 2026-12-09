@@ -25,8 +25,8 @@
 //
 // The LIVE half (granting `core/walk` unlocks a real `r_move`, and withholding
 // it rejects the SAME edge even with a generous `movement_reach_resource`
-// binding) is kernel behaviour and lives in `@spellkave/test-lab`:
-// `packages/spellkave-test-lab/src/scene-live/doc-contract-movement.local-node.test.ts`
+// binding) is kernel behaviour and lives in `@spellkave/live-test-kit`:
+// `packages/spellkave-live-test-kit/src/scene-live/doc-contract-movement.local-node.test.ts`
 // (sk-jay0.7.123.20.46).
 //
 // Each `it` carries a `DOC-PROMISE: running-an-authored-act#<heading-slug>`

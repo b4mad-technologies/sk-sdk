@@ -1,5 +1,5 @@
 // Production manifest-apply primitive (sk-0m4.45, ADR-0103 D-2).
-// CLI / elevated seats / test-lab all resolve on the same two
+// CLI / elevated seats / live-test-kit all resolve on the same two
 // subscribed signals: a new `manifest_apply_digest` seal (ok) or a new
 // `manifest_apply_outcome` verdict row (repeat seal or real MF-APPLY failure).
 //
@@ -10,10 +10,10 @@
 // callers are unchanged. Serialization is per caller-owned lane from
 // `createManifestApplyLane()` — never a module-global singleton.
 //
-// test-lab (`applyManifestDelta` / `applyManifestSource` / `runManifestApply`)
+// live-test-kit (`applyManifestDelta` / `applyManifestSource` / `runManifestApply`)
 // is a consumer of this primitive: throwing wrappers that keep `world.db()` /
 // `table()` conveniences and a test-only process-wide lane. Do not import
-// test-lab from production hosts.
+// live-test-kit from production hosts.
 //
 // Happy path has no 60s/120s/240s timeout — a long watchdog fires only when
 // neither signal arrives (scheduler dead or a mid-commit wedge).
@@ -106,7 +106,7 @@ export interface EnqueueAndWaitManifestApplyArgs {
 	/** Cache observation; when supplied, no polling timer is used. */
 	onUpdate?: ManifestApplyUpdateSource;
 	/// Bounded retry on MF-APPLY-013 (in-flight collision). Off when omitted
-	/// (one attempt). `attempts` is the total try count, matching test-lab's
+	/// (one attempt). `attempts` is the total try count, matching live-test-kit's
 	/// historical 30× loop. The digest/outcome snapshot is retaken on EVERY
 	/// attempt so an unrelated apply sealing between tries is never misread
 	/// as this call's success (ADR-0103 D-2).

@@ -43,7 +43,7 @@ describe("findSessionId", () => {
 	});
 });
 
-// Moved from the live local_node.test.ts (now in @spellkave/test-lab): the
+// Moved from the live local_node.test.ts (now in @spellkave/live-test-kit): the
 // typed wrapper module exists and exports the dispatch function. Offline,
 // because an import check needs no node.
 describe("rSessionOpenWrapper", () => {

@@ -11,7 +11,7 @@ import {
 	readWorldStatus,
 } from "@spellkave/sdk";
 import type { SnapshotDb } from "@spellkave/sdk/snapshot";
-import type { Scene, TestWorld } from "@spellkave/test-lab";
+import type { Scene, TestWorld } from "@spellkave/live-test-kit";
 import { applySceneExtras } from "./support";
 
 export const KC_BUNDLE = "mech_kernel_convergence";

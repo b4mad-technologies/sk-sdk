@@ -16,7 +16,7 @@ import {
 	connectTestWorld,
 	operatorScopeManifest,
 	type TestWorld,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { describe, expect, it } from "vitest";
 
 const tables = [

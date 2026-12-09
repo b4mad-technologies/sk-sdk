@@ -24,7 +24,7 @@ import { emitShapeMismatchTelemetry } from "../shape-telemetry";
 // hosts use for live `spellkave_apply_manifest_delta` calls —
 // `applyBatch` dispatches through `r_apply_manifest_delta`. After enqueue it
 // waits via `@spellkave/sdk`'s `waitForManifestApplyVerdict` (sk-0m4.45) —
-// the same waiter CLI / test-lab use — until a new digest seals
+// the same waiter CLI / live-test-kit use — until a new digest seals
 // or a `manifest_apply_outcome` failure row appears. Digest + outcome are
 // not in CONNECTION_BASELINE; this session additively subscribes them.
 //
@@ -39,7 +39,7 @@ import { emitShapeMismatchTelemetry } from "../shape-telemetry";
 // not bounding real work. This session now additively subscribes
 // `manifest_apply_digest` once at connect time (mirroring
 // `client/src/cli/manifest.rs`'s own subscribed-cache read and
-// `@spellkave/test-lab`'s `src/live.ts`'s `waitForManifestDrain`) so
+// `@spellkave/live-test-kit`'s `src/live.ts`'s `waitForManifestDrain`) so
 // the wait loop reads the LOCAL cache — no subprocess, no network round trip
 // per poll — at a tight adaptive-backoff interval instead. The TOCTOU note
 // below (ANY new digest, not necessarily this call's own) is unchanged by
@@ -140,7 +140,7 @@ function localManifestOutcomes(session: SpellkaveSession) {
 }
 
 /** Opt-in per-phase timing (#1968 seal-poll-floor measurement), gated the
- * same way `@spellkave/test-lab`'s `src/live.ts`'s own
+ * same way `@spellkave/live-test-kit`'s `src/live.ts`'s own
  * `SPELLKAVE_SRD_RUNNER_TIMINGS` is — silent by default, `console.error` (not
  * `.log`, so it never lands in a caller's stdout-parsed output) when enabled. */
 function liveDeltaTiming(label: string, started: number): number {

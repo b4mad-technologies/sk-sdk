@@ -22,10 +22,10 @@ import {
 	readFixtureSource,
 	type TestWorld,
 	waitForEvent,
-} from "@spellkave/test-lab";
-import { rows } from "@spellkave/test-lab/environment-ownership-fixture";
-import { startSealBreakEvidence } from "@spellkave/test-lab/seal-break-evidence";
-import { header, sealBreakFixture, sealBreakProbe } from "@spellkave/test-lab/seal-break-fixture";
+} from "@spellkave/live-test-kit";
+import { rows } from "@spellkave/live-test-kit/environment-ownership-fixture";
+import { startSealBreakEvidence } from "@spellkave/live-test-kit/seal-break-evidence";
+import { header, sealBreakFixture, sealBreakProbe } from "@spellkave/live-test-kit/seal-break-fixture";
 import { expect, it } from "vitest";
 import { bindPlayerTool } from "../tools";
 

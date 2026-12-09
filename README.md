@@ -21,7 +21,7 @@ pnpm --filter @spellkave/cli exec node bin/sk.js help
 The default test command uses local fixtures and mocked transports. Live
 integration suites require an explicitly configured world and, for some
 cases, provider-supplied fixtures and test facilities. See the
-[test-lab package](docs/sdk/test-lab.md) for the helper
+[live-test-kit package](docs/sdk/live-test-kit.md) for the helper
 interfaces and the [CLI guide](docs/cli/commands.md) for plugin
 configuration.
 
@@ -75,7 +75,7 @@ also ships its Markdown authoring docs, readable through the
 | --- | --- |
 | SDK and authoring | `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-events`, `@spellkave/world-map` |
 | CLI plugins | `@spellkave/cli-plugin` |
-| Test tooling | `@spellkave/behaviour`, `@spellkave/test-lab` |
+| Test tooling | `@spellkave/behaviour`, `@spellkave/live-test-kit` |
 
 The SDK npm workflow builds and tests the workspace on pull requests and
 pushes. It installs each package separately in an empty project, using a

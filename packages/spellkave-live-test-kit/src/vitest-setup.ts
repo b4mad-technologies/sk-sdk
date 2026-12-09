@@ -2,7 +2,7 @@
  * Vitest setup file for opted-in live lanes (wired by `liveTestConfig`).
  *
  * Starts the per-test step budget (`steps.ts`) before each test and stops it
- * after. The step counts land in `task.meta.testLabSteps`, where the test-lab
+ * after. The step counts land in `task.meta.testLabSteps`, where the live-test-kit
  * reporter (`reporter.ts`) reads them.
  */
 import { afterEach, beforeEach } from "vitest";

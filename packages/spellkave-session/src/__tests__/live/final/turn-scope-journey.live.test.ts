@@ -29,7 +29,7 @@ import {
 	sceneEntityKey,
 	syncConnection,
 	timeStep,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import {
 	SPELLKAVE_MANIPULATE_TOOL,
 	SPELLKAVE_SESSION_CLOSE_TOOL,

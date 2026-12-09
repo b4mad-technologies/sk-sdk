@@ -18,7 +18,7 @@ import {
 	operatorScopeManifest,
 	type TestWorld,
 	waitForEvent,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { inspectManifest } from "@spellkave/world-author";
 import { describe, expect, it } from "vitest";
 import { runCli } from "../cli";

@@ -12,7 +12,7 @@
  * before dispatch: the call that would make step eleven throws and never
  * reaches the server.
  *
- * The counter is off until the test-lab Vitest setup file
+ * The counter is off until the live-test-kit Vitest setup file
  * (`vitest-setup.ts`, wired by `liveLaneTest`) starts a test
  * with {@link beginStepBudget}. Packages that have not migrated keep running
  * their long loops unchanged; the smoke lane runs with the counter off.
@@ -77,7 +77,7 @@ export class StepBudgetError extends Error {
 	}
 }
 
-/** Start counting for one test case. Called by the test-lab Vitest setup file. */
+/** Start counting for one test case. Called by the live-test-kit Vitest setup file. */
 export function beginStepBudget(test: string, file?: string): void {
 	current = { test, file, counts: new Map(), total: 0 };
 }

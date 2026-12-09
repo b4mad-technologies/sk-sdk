@@ -21,7 +21,7 @@ import {
 	syncConnection,
 	type TestWorld,
 	timeStep,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { afterAll, describe, expect, it } from "vitest";
 import { type LiveSession, openSession } from "../../../session";
 import { applySceneExtras, closeExtrasOwner, liveWorldRef, localNode } from "../support";

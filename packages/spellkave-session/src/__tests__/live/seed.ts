@@ -14,7 +14,7 @@ import {
 	connectTestWorld,
 	ensureApplyManifestAuthority,
 	readFixtureSource,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 
 const token = resolveSpacetimeConfigPathToken();
 if (!token) throw new Error("publisher credential required (SPACETIME_CONFIG_PATH)");

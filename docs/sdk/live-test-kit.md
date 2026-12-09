@@ -1,15 +1,15 @@
-# @spellkave/test-lab
+# @spellkave/live-test-kit
 
 Test helpers for TypeScript clients that exercise the Spellkave world API.
 Use `connectTestWorld` for test connections, `scene` for prefixed test data,
 and the helpers in `patterns.ts` to record before-and-after state.
 
 ```ts
-import { connectTestWorld, scene, syncConnection } from "@spellkave/test-lab";
+import { connectTestWorld, scene, syncConnection } from "@spellkave/live-test-kit";
 ```
 
-Run the offline tests with `pnpm --filter @spellkave/test-lab test`. They
-use injected transports and file fixtures. The test-lab package depends on
+Run the offline tests with `pnpm --filter @spellkave/live-test-kit test`. They
+use injected transports and file fixtures. The live-test-kit package depends on
 the SDK and the world bindings.
 
 A live consumer supplies a disposable world, its credentials, and its own

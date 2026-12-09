@@ -5,7 +5,7 @@
  * Synthetic graphs get unique bundleIds; core-baseline's actor is shared.
  * Live files serialize and must reset shared actor state before assertions.
  * PLAYER authorization/visibility proofs use a dedicated claimed connection
- * from test-lab instead, never this operator session.
+ * from live-test-kit instead, never this operator session.
  *
  * Usage:
  *   const s = await Scenario.create("my-feature");

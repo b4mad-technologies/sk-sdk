@@ -8,7 +8,7 @@
  *   so the test asserts on the subscribed cache without any further wait;
  * - it reports the change as a diff over the scene's own rows only.
  *
- * `act` is a callback: a test-lab reducer helper or a PLAYER-facing tool call.
+ * `act` is a callback: a live-test-kit reducer helper or a PLAYER-facing tool call.
  * An `act` that advances the clock or a turn (`manualTick`, `advanceTurn`,
  * `castAction`, `advanceSessionTurn`) makes the test a final-phase test; the
  * step helpers refuse to run in a lane file without `// live-phase: final`.

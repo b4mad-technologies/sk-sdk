@@ -17,7 +17,7 @@ import {
 	syncConnection,
 	type TestWorld,
 	waitForEvent,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPaceTimeTools } from "../pace-time";
 

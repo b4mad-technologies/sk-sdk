@@ -14,7 +14,7 @@ import {
 	scene,
 	serializeApplyPerDb,
 	type TestWorld,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { createOwnerInstanceRead, readPublisherSnapshot } from "../../owner-instance-read";
 
 export const localNode = process.env.SPELLKAVE_LOCAL_NODE === "1";

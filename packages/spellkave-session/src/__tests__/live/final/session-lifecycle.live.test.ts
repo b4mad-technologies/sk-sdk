@@ -23,7 +23,7 @@ import {
 	scene,
 	sceneEntityKey,
 	syncConnection,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import {
 	SPELLKAVE_MANIPULATE_TOOL,
 	SPELLKAVE_SELF_SUMMARY_TOOL,

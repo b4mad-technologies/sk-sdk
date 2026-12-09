@@ -12,11 +12,11 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/behaviour`](../../packages/spellkave-behaviour/package.json) | — |
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
+| [`@spellkave/live-test-kit`](../../packages/spellkave-live-test-kit/package.json) | — |
 | [`@spellkave/play-tools`](../../packages/spellkave-play-tools/package.json) | — |
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/package.json) | — |
 | [`@spellkave/sdk`](../../packages/spellkave-sdk/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
-| [`@spellkave/test-lab`](../../packages/spellkave-test-lab/package.json) | — |
 | [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
 | [`@spellkave/world-author`](../../packages/spellkave-world-author/package.json) | — |
@@ -30,6 +30,13 @@ Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `3.0.0`.
 ## Bindings names in use
 
 Types, reducers, tables and other names declared in `@spellkave/bindings` that the source of each package refers to, with the number of files that do so. The list covers the source that the package entry points reach, so tests are not counted. A bindings release that removes or changes a name reaches the files counted here.
+
+### `@spellkave/live-test-kit`
+
+| Bindings name | Files |
+| --- | ---: |
+| `DbConnection` | 1 |
+| `bodyEntityId` | 1 |
 
 ### `@spellkave/play-tools`
 
@@ -76,10 +83,3 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 | `revision` | 1 |
 | `roleId` | 1 |
 | `subject` | 1 |
-
-### `@spellkave/test-lab`
-
-| Bindings name | Files |
-| --- | ---: |
-| `DbConnection` | 1 |
-| `bodyEntityId` | 1 |

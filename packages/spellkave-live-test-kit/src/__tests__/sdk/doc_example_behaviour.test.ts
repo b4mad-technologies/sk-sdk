@@ -321,7 +321,7 @@ describeLocal.skip(
 		it("spatial-minimal-cell: the authored place node lands and is observable, with zero outgoing edges", async () => {
 			const NODE_ID = "example_spatial_cell/cell_a";
 			// Dual accessor name (camelCase generated binding, snake_case
-			// fallback) — matches test-lab's own `table()` helper convention.
+			// fallback) — matches live-test-kit's own `table()` helper convention.
 			const db = world.db() as unknown as Record<
 				string,
 				{ iter(): Iterable<Record<string, unknown>> } | undefined

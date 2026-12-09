@@ -19,7 +19,7 @@ import {
 	queryTestWorldRows as rows,
 	type TestWorld,
 	waitForEvent,
-} from "@spellkave/test-lab";
+} from "@spellkave/live-test-kit";
 import { afterAll, describe, expect, it } from "vitest";
 import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 

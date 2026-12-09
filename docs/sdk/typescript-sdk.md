@@ -78,13 +78,13 @@ JSON conversion.
 ## Offline tests and optional live helpers
 
 Use `@spellkave/sdk/testing` for typed snapshot fixtures and refusal helpers.
-The [test helpers guide](test-lab.md) covers injected transports and file fixtures,
+The [test helpers guide](live-test-kit.md) covers injected transports and file fixtures,
 plus optional live setup owned by the consumer. Live and local-node tests remain
 disabled by default. A live consumer supplies its disposable world, credentials,
 authority manifest and any provider test barrier it requires.
 
-`@spellkave/test-lab` depends on the SDK; the SDK production surface does not
-re-export the test-lab API.
+`@spellkave/live-test-kit` depends on the SDK; the SDK production surface does not
+re-export the live-test-kit API.
 
 ## Actor action observation
 
@@ -165,7 +165,7 @@ spends sourced by another entity and the earlier sentence, with no data migratio
 
 ## Manifest apply observation
 
-Manifest applies through the shared lane (test-lab uses it too) submit once and observe the subscribed digest/outcome
+Manifest applies through the shared lane (live-test-kit uses it too) submit once and observe the subscribed digest/outcome
 insert callbacks. An external `MF-APPLY-013` collision fails immediately. The
 15-minute dead-scheduler watchdog remains a failure bound; it is not a delay on
 the successful path. Production callers supplying `onUpdate` likewise use
@@ -179,5 +179,5 @@ when the server supplies a failure row. Throwing wrappers use
 for text-only consumers. A generic `MF-APPLY-029` row still cannot explain a
 server-side cause that was not persisted; use its correlation with node logs.
 
-See the [test helpers guide](test-lab.md) for offline defaults and optional
+See the [test helpers guide](live-test-kit.md) for offline defaults and optional
 consumer-supplied live setup.

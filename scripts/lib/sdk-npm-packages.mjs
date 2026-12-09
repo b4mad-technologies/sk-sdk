@@ -5,7 +5,7 @@ export const sdkNpmPackages = [
 	"play-tools",
 	"sdk",
 	"session",
-	"test-lab",
+	"live-test-kit",
 	"tool-authoring",
 	"tool-contracts",
 	"world-author",
