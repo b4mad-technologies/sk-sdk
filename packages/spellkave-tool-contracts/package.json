@@ -36,7 +36,11 @@
 			"types": "./src/runtime/index.ts",
 			"default": "./src/runtime/index.ts"
 		},
-		"./contracts/*.json": "./contracts/*.json"
+		"./contracts/*.json": "./contracts/*.json",
+		"./brain": {
+			"types": "./src/brain/index.ts",
+			"default": "./src/brain/index.ts"
+		}
 	},
 	"files": [
 		"src",
