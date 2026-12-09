@@ -20,7 +20,7 @@ Never retry an uncertain write automatically.
 ## The session daemon
 
 PLAYER calls dispatch through a binding-keyed background daemon owned by
-`@spellkave/session`. It reuses its authenticated world session across CLI
+`@spellkave/host`. It reuses its authenticated world session across CLI
 invocations and drains pending world pushes with tool answers. The binding's
 identity field is a token fingerprint used for routing; the world handshake
 authenticates the bearer. Closing or credential expiry invalidates the session.

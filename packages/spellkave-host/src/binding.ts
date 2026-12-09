@@ -93,7 +93,7 @@ export const BINDING_HASH_LENGTH = 12;
  * Same binding (after canonicalization) → same hash, from any host, any hash
  * implementation — the hasher is injected so this stays isomorphic; the
  * default uses WebCrypto (`globalThis.crypto.subtle`), which every modern
- * Node and browser runtime provides. `@spellkave/session/node` additionally
+ * Node and browser runtime provides. `@spellkave/host/node` additionally
  * exposes a synchronous `node:crypto`-backed hasher for callers (like socket
  * path derivation) that cannot await.
  */
@@ -111,7 +111,7 @@ export async function webCryptoSha256Hex(input: string): Promise<string> {
 	if (subtle === undefined) {
 		throw new Error(
 			"webCryptoSha256Hex requires globalThis.crypto.subtle (WebCrypto); pass a Sha256Hex " +
-				"override on hosts without it, e.g. @spellkave/session/node's node:crypto-backed hasher",
+				"override on hosts without it, e.g. @spellkave/host/node's node:crypto-backed hasher",
 		);
 	}
 	const bytes = new TextEncoder().encode(input);

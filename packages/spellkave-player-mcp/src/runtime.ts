@@ -26,14 +26,14 @@ import {
 	type WorldCatalog,
 	type WorldRoute,
 } from "@spellkave/player-mcp/identity";
-import { createWorldBindingRegistry, createActorlessMapPorts, type ActorlessSeatPorts, type SessionBinding } from "@spellkave/session";
+import { createWorldBindingRegistry, createActorlessMapPorts, type ActorlessSeatPorts, type SessionBinding } from "@spellkave/host";
 import {
 	attachSessionDaemon,
 	type SessionDaemonStatus,
 	SessionDaemonTransportError,
 	type SessionNotice,
 	type Response as SessionResponse,
-} from "@spellkave/session/node";
+} from "@spellkave/host/node";
 import type { PlayerSessionClient, PlayerToolResult } from "./daemon-handler.ts";
 import { createAttachedPlayerMcpGateway, type PlayerMcpGatewayService } from "./gateway.ts";
 import { createPlayerMcpNodeHandler } from "./http.ts";
@@ -42,7 +42,7 @@ import {
 	currentRemoteMcpRequestSubject,
 	type RemoteMcpLifecycleEmit,
 } from "./observability.ts";
-import { projectMapInWorker } from "@spellkave/session/node";
+import { projectMapInWorker } from "@spellkave/host/node";
 import { createSeatProbes, GATEWAY_WORLD_BINDING_IDLE_MS } from "./seat-probes.ts";
 import { isInvokeTimeout, unknownErrorClass } from "./session-errors.ts";
 import {
@@ -442,7 +442,7 @@ export const WORLD_RESET_NOTICE: SessionNotice = {
  * raced the reply wait and mis-fired on slow NPC turns (sk-0m4.94). Still
  * strictly below the HTTP request bound (15s). The daemon's DEFAULT reply
  * window is in turn capped below this bound (`DAEMON_REPLY_WINDOW_CAP_MS`,
- * 8 s, `packages/spellkave-session/src/node/daemon.ts`, sk-0m4.121) and no
+ * 8 s, `packages/spellkave-host/src/node/daemon.ts`, sk-0m4.121) and no
  * longer holds the daemon's invoke lock while it waits.
  */
 export const SESSION_INVOKE_FAST_FAIL_MS = 12_000;

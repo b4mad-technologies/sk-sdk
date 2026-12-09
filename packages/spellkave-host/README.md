@@ -1,4 +1,4 @@
-# @spellkave/session
+# @spellkave/host
 
 Hosts open worlds through this package with an explicit authenticated bearer.
 A credential needs a future JWT `exp` or an explicit `leaseExpiresAt` deadline
@@ -13,7 +13,7 @@ ports can inspect the caller's seats before choosing an actor:
 import {
   createActorlessSeatPorts, createWorldBindingRegistry,
   type WorldCredential, type WorldTarget,
-} from "@spellkave/session";
+} from "@spellkave/host";
 
 export async function inspectHeldSeats(target: WorldTarget, credential: WorldCredential) {
   const registry = createWorldBindingRegistry();
@@ -25,4 +25,4 @@ export async function inspectHeldSeats(target: WorldTarget, credential: WorldCre
 }
 ```
 
-[Generated reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/session.md) · [Player tools guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/sdk/bind-player-tools.md)
+[Generated reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/host.md) · [Player tools guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/sdk/bind-player-tools.md)

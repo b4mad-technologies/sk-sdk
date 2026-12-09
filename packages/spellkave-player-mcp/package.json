@@ -43,7 +43,7 @@
 		"@modelcontextprotocol/server": "2.3.0",
 		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/world-client": "workspace:*",
-		"@spellkave/session": "workspace:*",
+		"@spellkave/host": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
 		"tsx": "^4.19.2",
 		"typebox": "1.1.38",

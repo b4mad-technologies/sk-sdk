@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mapWorkerRuntimeOptions } from "../node/map-project";
 
 const source = "file:///workspace/session/src/node/map-project.ts";
-const packed = "file:///consumer/node_modules/@spellkave/session/dist/node/map-project.js";
+const packed = "file:///consumer/node_modules/@spellkave/host/dist/node/map-project.js";
 
 describe("map worker runtime options", () => {
 	it("adds the source loader without changing host flags or the input array", () => {

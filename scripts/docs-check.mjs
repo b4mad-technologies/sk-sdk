@@ -45,7 +45,7 @@ const retired = new Set([
   "docs/bindings.md",
   "docs/packages.md",
   "packages/spellkave-world-model/docs/contract-fields.md",
-  "packages/spellkave-session/docs/player/tool-reference.md",
+  "packages/spellkave-host/docs/player/tool-reference.md",
 ]);
 const problems = [...checkAdjacentDocBlocks(root), ...checkExportCoverage(root, update)];
 for (const [file, content] of expected) {

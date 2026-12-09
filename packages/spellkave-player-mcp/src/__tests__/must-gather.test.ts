@@ -5,7 +5,7 @@
 // keep-file(K1): bundle builders and redaction rule space over pure functions
 
 import type { AgentRunEvent } from "@spellkave/agent-observability";
-import type { SessionDaemonStatus } from "@spellkave/session/node";
+import type { SessionDaemonStatus } from "@spellkave/host/node";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {

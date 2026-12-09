@@ -1,7 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { WorldActorCausalContext } from "@spellkave/agent-observability";
-import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/session/node";
-import { refusalResult, renderWorldEventLine, type WorldEvent } from "@spellkave/session/player-tools";
+import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/host/node";
+import { refusalResult, renderWorldEventLine, type WorldEvent } from "@spellkave/host/player-tools";
 import { TOOL_CONTRACTS } from "@spellkave/tool-contracts";
 import { type FeedbackToolOptions, handleSpellkaveFeedback } from "./feedback.ts";
 import { SPELLKAVE_FEEDBACK_TOOL } from "./feedback-constants.ts";

@@ -1,6 +1,6 @@
 // Isomorphic core: no `node:*` imports anywhere in this barrel's closure.
 // Node-only lifecycle (sockets, spawn, credential/fs resolution) lives behind
-// the `@spellkave/session/node` subpath — see `./node/index.ts`.
+// the `@spellkave/host/node` subpath — see `./node/index.ts`.
 
 export * from "./acting-context";
 export {

@@ -1,6 +1,6 @@
 // Node-only lifecycle: sockets, spawn, and the daemon process. Subpath
-// export `@spellkave/session/node` — the isomorphic core lives at the
-// package root (`@spellkave/session`, `../index.ts`).
+// export `@spellkave/host/node` — the isomorphic core lives at the
+// package root (`@spellkave/host`, `../index.ts`).
 
 export {
 	type AttachSessionDaemonOptions,

@@ -6,8 +6,8 @@
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { SessionBinding } from "@spellkave/session";
-import { serveDaemon, socketPath } from "@spellkave/session/node";
+import type { SessionBinding } from "@spellkave/host";
+import { serveDaemon, socketPath } from "@spellkave/host/node";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";

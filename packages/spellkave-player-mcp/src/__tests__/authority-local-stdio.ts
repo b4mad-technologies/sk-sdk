@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SessionDaemonClient, socketPath } from "@spellkave/session/node";
+import { SessionDaemonClient, socketPath } from "@spellkave/host/node";
 import { resolveLocalPlayerBinding } from "../local";
 
 interface Reply {

@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { playerFacingToolDefinitions } from "@spellkave/session/player-tools";
+import { playerFacingToolDefinitions } from "@spellkave/host/player-tools";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
 	AUTHOR_FACING_TOOL_NAMES,
@@ -148,7 +148,7 @@ describe("registry parity", () => {
 	it("hard-codes no PLAYER-facing tool name in executable code", () => {
 		// PLAYER dispatch (#1990 slice 3, `runPlayerTool`/`playerDefinitionFor` in
 		// `cli.ts`) routes on `playerFacingToolDefinitions` membership alone —
-		// mirrors `@spellkave/session`'s own `__tests__/registry-parity.test.ts`
+		// mirrors `@spellkave/host`'s own `__tests__/registry-parity.test.ts`
 		// for the daemon side of the same invariant.
 		expect(PLAYER_FACING_TOOL_NAMES.length).toBeGreaterThan(0);
 		for (const relative of SOURCE_FILES) {

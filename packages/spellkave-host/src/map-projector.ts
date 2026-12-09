@@ -20,7 +20,7 @@ export type MapScope = "publisher-full" | "caller-scoped";
  */
 export type MapProjection = Pick<ExportWorldResult, "doc" | "backdrops" | "manifest">;
 /** Must yield/offload expensive work, honor abort, and return only the public export fields.
- * Node hosts use projectMapInWorker from @spellkave/session/node. */
+ * Node hosts use projectMapInWorker from @spellkave/host/node. */
 export type MapProjectionPort = (
 	input: WorldOsmInput, stamp: { tick: number; timestamp: string }, signal: AbortSignal,
 ) => Promise<MapProjection>;

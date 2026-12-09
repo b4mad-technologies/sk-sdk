@@ -1,5 +1,5 @@
 import { SeatClaimProbeError } from "./seat-claim.ts";
-import type { ActorlessSeatPorts } from "@spellkave/session";
+import type { ActorlessSeatPorts } from "@spellkave/host";
 import { type CatalogWorld, type WorldCatalog, worldsToProbeForSeat } from "./world-catalog.ts";
 
 export const NO_SEAT_HINT =

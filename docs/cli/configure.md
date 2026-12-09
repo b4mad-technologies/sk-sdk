@@ -49,7 +49,7 @@ Local target settings select files; they do not supply world credentials.
 
 ## Select an authenticated world
 
-Connected operations reach the world through `@spellkave/session` with an
+Connected operations reach the world through `@spellkave/host` with an
 explicit bearer. Missing credentials fail closed. Local CLI adapters supply
 a bounded host lease for credentials without JWT expiry; expiring credentials
 retain their own deadline. A profile's role label is not a world grant.

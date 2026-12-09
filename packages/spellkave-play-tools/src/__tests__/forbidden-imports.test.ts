@@ -7,7 +7,7 @@ const packageRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const sourceRoot = packageRoot;
 const forbidden = [
 	"node:",
-	"@spellkave/session",
+	"@spellkave/host",
 	"@spellkave/author-tools",
 	"@spellkave/world-manifest",
 	"@spellkave/companion-agent",

@@ -19,8 +19,8 @@ against a Spellkave world.
 
 - [TypeScript SDK API](../reference/world-client.md)
 - [TypeScript SDK package README](../../packages/spellkave-world-client/README.md)
-- [Sessions API](../reference/session.md)
-- [Sessions package README](../../packages/spellkave-session/README.md)
+- [Sessions API](../reference/host.md)
+- [Sessions package README](../../packages/spellkave-host/README.md)
 - [World events API](../reference/world-model.md)
 - [World events package README](../../packages/spellkave-world-model/README.md)
 - [Tool contracts API](../reference/tool-contracts.md)

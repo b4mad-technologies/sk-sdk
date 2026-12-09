@@ -17,5 +17,5 @@ The H3 adapter remains at `@spellkave/world-client/place-frame-geo`.
 
 For direct SDK connections, supply `connect({ onShapeMismatch })` to forward
 warn-mode contract mismatches to telemetry. The SDK always emits its diagnostic
-lines and does not create an OTLP sink. `@spellkave/session` supplies the host
+lines and does not create an OTLP sink. `@spellkave/host` supplies the host
 adapter automatically; direct hosts can pass its exported `emitShapeMismatchTelemetry`.

@@ -20,7 +20,7 @@ import {
 	type WorldTilesCache,
 } from "@spellkave/world-map/tiles";
 
-import { normalizeMapAsset, type MapAssetReference } from "@spellkave/session";
+import { normalizeMapAsset, type MapAssetReference } from "@spellkave/host";
 import type { TilesModelStore } from "./osm-model.ts";
 import { tilesResource, worldTilesPathPattern } from "./program-routes.ts";
 import { gatewayEnvironment } from "./program-config.ts";

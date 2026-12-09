@@ -2,7 +2,7 @@
 
 Browser-safe canonical execution for the PLAYER tool roster and the DM extension.
 The package owns tool bodies and projections. Hosts open authenticated bindings
-and attach actors through `@spellkave/session`, then compose this context from
+and attach actors through `@spellkave/host`, then compose this context from
 the session-owned snapshot and guarded actor client. Use a lazy snapshot provider
 so each read checks the binding's lifetime. Additional world-backed port trees
 can use `guardWorldPort` to enforce the same lifetime and generation checks.
@@ -11,7 +11,7 @@ See [session onboarding](get-started.md) for opening and closing a binding.
 
 - [Player and DM tool reference](../reference/player-tools.md) lists the tools by role and links their parameter schemas.
 - [`player-scoped-map-view.md`](../maintainers/player-scoped-map-view.md) records the player-visible map contract.
-- Node hosts compose the same tools through `@spellkave/session/player-tools`.
+- Node hosts compose the same tools through `@spellkave/host/player-tools`.
 
 ## Binding tools
 
@@ -31,7 +31,7 @@ export function bindScene(context: SpellkaveToolContext) {
 `bindPlayerTool` resolves a canonical registry name, validates arguments and classifies act refusals. It does not
 apply the role registry's observation decorators. Node hosts can pass explicit
 capabilities as the third argument, including `companionNodeCapabilities` from
-`@spellkave/session/player-tools`.
+`@spellkave/host/player-tools`.
 
 ## Portable product guidance
 

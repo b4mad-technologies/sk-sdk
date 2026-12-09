@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readLastUsedProfile, resolveCliPaths, writeLastUsedProfile } from "@spellkave/world-client/node";
-import { type InvokableTool, serveDaemon } from "@spellkave/session/node";
+import { type InvokableTool, serveDaemon } from "@spellkave/host/node";
 import { PLAYER_TOOL_NAMES as PLAYER_FACING_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { Type } from "typebox";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

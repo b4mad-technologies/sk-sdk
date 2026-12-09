@@ -8,7 +8,7 @@ import {
 	RUN_EVENTS_OTLP_ENDPOINT_ENV,
 	SESSION_ARTIFACTS_ROOT_ENV,
 	SESSION_RUNTIME_DIR_ENV,
-} from "@spellkave/session/node";
+} from "@spellkave/host/node";
 import { TERMINAL_IMAGES_ENV, TIMG_BINARY_ENV } from "@spellkave/world-map/node";
 
 import {

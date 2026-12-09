@@ -13,8 +13,8 @@ import { resolve } from "node:path";
 import { execFileSyncGit } from "@spellkave/scenario-kit/git-env";
 import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
-import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/session";
-import { SessionDaemonClient, startDaemon } from "@spellkave/session/node";
+import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/host";
+import { SessionDaemonClient, startDaemon } from "@spellkave/host/node";
 import {
 	applyManifestDelta,
 	applyManifestSource,

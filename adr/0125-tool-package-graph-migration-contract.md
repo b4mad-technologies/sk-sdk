@@ -39,7 +39,7 @@ delta.
 
 ## Decision
 
-### D-1: Contracts, execution, and host adapters have distinct entry points
+### D-1: Fourteen packages have distinct responsibilities
 
 - `@spellkave/tool-contracts` owns role-neutral tool names, descriptions,
   TypeBox parameter schemas, stable result-contract metadata, execution and
@@ -54,12 +54,12 @@ delta.
   browser-safe AUTHOR execution and orchestration. The `/node` and
   `/node/authoring` subpaths provide filesystem, temporary-file, raster,
   local-authoring persistence, and host-telemetry adapters.
-- `@spellkave/session` owns connection lifecycle and serialized execution.
-  `@spellkave/session/player-tools` composes PLAYER and DM execution with
-  Node capabilities. `@spellkave/session/authoring` composes the live SDK
+- `@spellkave/host` owns connection lifecycle and serialized execution.
+  `@spellkave/host/player-tools` composes PLAYER and DM execution with
+  Node capabilities. `@spellkave/host/authoring` composes the live SDK
   snapshot and manifest-delta ports.
 - `@spellkave/player-mcp` owns MCP descriptors and transport relay and
-  delegates execution to session. Its `/identity` subpath owns gateway
+  delegates execution to `@spellkave/host`. Its `/identity` subpath owns gateway
   identity, authentication, rate limiting, and the world catalog.
   Its source directory is `packages/spellkave-player-mcp`, matching the npm name.
 - `@spellkave/live-test-kit` owns optional live-test lanes, fixtures and
@@ -77,6 +77,16 @@ delta.
   file-oriented tooling, the authoring corpus and offline NPC/DM document
   compilers that derive manifest metadata/read-authority fragments.
 
+- `@spellkave/world-map` owns spatial geometry, projections and map rendering.
+- `@spellkave/agent-observability` owns agent telemetry envelopes and OTLP sinks.
+- `@spellkave/cli-plugin` owns CLI plugin contracts and registration helpers.
+- `@spellkave/cli` is the command-line program; `@spellkave/player-mcp` is
+  the MCP program. Programs compose the host and domain packages above.
+
+These are the final fourteen workspace packages. Every directory is
+`packages/spellkave-<name>`, matching its npm package name. Package roles
+remain PLAYER, DM and AUTHOR roster labels; they do not name packages.
+
 The contracts package owns the role rosters. Both canonical execution
 surfaces order their definitions from those rosters.
 
@@ -84,37 +94,43 @@ surfaces order their definitions from those rosters.
 
 The executable source of truth is [the allowed production and test edges](../scripts/package-graph.allowed.mjs), enforced transitively by `pnpm graph:check` in `docs:check` and CI.
 
-The arrows show the allowed workspace edges for the tool and host surfaces.
-The browser and Node exports of a package have different reachability.
+The table lists direct production workspace dependencies across all fourteen
+packages. Browser and Node exports have different transitive reachability.
 
-```text
-@spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-model
-@spellkave/world-client                           -> @spellkave/world-model
-@spellkave/world-manifest                  -> @spellkave/world-model
-@spellkave/world-map                     -> @spellkave/world-model
-@spellkave/author-tools                -> @spellkave/tool-contracts, @spellkave/world-manifest, @spellkave/world-map/svg
-@spellkave/author-tools/node           -> @spellkave/author-tools, @spellkave/tool-contracts/runtime, @spellkave/world-manifest, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/world-client, @spellkave/world-map/svg, @spellkave/world-model
-@spellkave/session                       -> @spellkave/play-tools, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/author-tools, @spellkave/world-manifest, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/author-tools/node, @spellkave/tool-contracts/runtime
-@spellkave/player-mcp/identity           -> @spellkave/world-client
-@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/author-tools, @spellkave/world-manifest, @spellkave/world-map
-```
+| Package | Direct workspace dependencies |
+| --- | --- |
+| `@spellkave/agent-observability` | — |
+| `@spellkave/author-tools` | `@spellkave/agent-observability`, `@spellkave/tool-contracts`, `@spellkave/world-manifest`, `@spellkave/world-map`, `@spellkave/world-model` |
+| `@spellkave/cli` | `@spellkave/author-tools`, `@spellkave/cli-plugin`, `@spellkave/host`, `@spellkave/tool-contracts`, `@spellkave/world-client`, `@spellkave/world-manifest`, `@spellkave/world-map`, `@spellkave/world-model` |
+| `@spellkave/cli-plugin` | — |
+| `@spellkave/host` | `@spellkave/agent-observability`, `@spellkave/author-tools`, `@spellkave/play-tools`, `@spellkave/tool-contracts`, `@spellkave/world-client`, `@spellkave/world-manifest`, `@spellkave/world-map`, `@spellkave/world-model` |
+| `@spellkave/live-test-kit` | `@spellkave/world-client` |
+| `@spellkave/play-tools` | `@spellkave/tool-contracts`, `@spellkave/world-client`, `@spellkave/world-map`, `@spellkave/world-model` |
+| `@spellkave/player-mcp` | `@spellkave/agent-observability`, `@spellkave/host`, `@spellkave/tool-contracts`, `@spellkave/world-client`, `@spellkave/world-map` |
+| `@spellkave/scenario-kit` | — |
+| `@spellkave/tool-contracts` | `@spellkave/world-model` |
+| `@spellkave/world-client` | `@spellkave/world-model` |
+| `@spellkave/world-manifest` | `@spellkave/world-model` |
+| `@spellkave/world-map` | `@spellkave/world-model` |
+| `@spellkave/world-model` | — |
+
+Only `@spellkave/world-client` imports the external `@spellkave/bindings` package.
+Rows without workspace edges may still declare third-party dependencies; the table
+covers workspace edges only.
 
 `world-model` remains a shared leaf. `@spellkave/world-client` remains independent of
 tool packages and owns the bindings dependency. Contracts and runtime stay
 free of SDK, world-manifest, SpacetimeDB, Node, Pi, MCP, and host adapter imports.
 The authoring browser surfaces exclude their Node adapters, including
 relative imports. Portable PLAYER/DM execution excludes session lifecycle
-and host modules. The play-tools package must not depend on session,
+and host modules. The play-tools package must not depend on host,
 author-tools or world-manifest; its offline tests use SDK testing fixtures.
 
 The Node authoring adapters bind map raster and observability primitives to
 runtime ports. Map geometry and rendering remain with `world-map`.
 `world-manifest` continues to own validation and authoring application.
 Browser resolution gates and forbidden-import tests cover the subpaths.
-Session's registry parity test keeps its daemon dispatch registry-driven.
+The host registry parity test keeps its daemon dispatch registry-driven.
 
 ### D-3: Runtime is browser-safe through injected ports
 
@@ -131,8 +147,8 @@ Runtime ports call public authoring and world-client seams.
 | `@spellkave/tool-contracts`, `@spellkave/tool-contracts/runtime` | yes | yes |
 | `@spellkave/author-tools`, `@spellkave/author-tools/browser` | yes | yes |
 | `@spellkave/author-tools/node`, `@spellkave/author-tools/node/authoring` | no | yes |
-| `@spellkave/session`, `@spellkave/play-tools` | yes | yes |
-| `@spellkave/session/node`, `@spellkave/session/player-tools` | no | yes |
+| `@spellkave/host`, `@spellkave/play-tools` | yes | yes |
+| `@spellkave/host/node`, `@spellkave/host/player-tools` | no | yes |
 | `@spellkave/world-client` | yes | yes |
 
 Pi hosts use the Node surfaces.

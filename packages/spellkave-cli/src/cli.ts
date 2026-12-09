@@ -1,7 +1,7 @@
 import {
 	openWorldAuthorBinding, guardWorldPort, createWorldPublisherSqlReader, createWorldManifestApplyPort,
 	observeWorldManifestApply, createWorldAuthorManifestPort, createWorldDisclosurePort,
-} from "@spellkave/session";
+} from "@spellkave/host";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
 	type GrantArtifact,
@@ -45,7 +45,7 @@ import {
 //     with no ambient profile needed; the profile's identity/actor is
 //     irrelevant for an AUTHOR flush either way.
 //   - PLAYER, always connected: every `playerFacingToolDefinitions` tool
-//     dispatches through a binding-keyed `@spellkave/session` daemon (slice
+//     dispatches through a binding-keyed `@spellkave/host` daemon (slice
 //     3) — `ensureDaemon` attaches to (or spawns) the ONE background daemon
 //     for `(url, db, identity, actor)`, `sk` sends one `invoke` frame over
 //     its unix socket, and disconnects; the daemon itself persists (idle
@@ -127,7 +127,7 @@ import {
 	writeCurrentContext,
 	writeLastUsedProfile,
 } from "@spellkave/world-client/node";
-import type { SessionBinding } from "@spellkave/session";
+import type { SessionBinding } from "@spellkave/host";
 import {
 	createLiveApplysetPort,
 	createLiveAuthorTarget,
@@ -135,7 +135,7 @@ import {
 	createLiveGrantsPort,
 	createLiveScenesPort,
 	createLiveScopedSnapshotPort,
-} from "@spellkave/session/authoring";
+} from "@spellkave/host/authoring";
 import {
 	attachSessionDaemon,
 	localCredentialLeaseDeadline,
@@ -150,12 +150,12 @@ import {
 	type Response as SessionResponse,
 	sendSessionRequest,
 	sha256HexNode,
-} from "@spellkave/session/node";
+} from "@spellkave/host/node";
 import {
 	type PlayerFacingToolDefinition,
 	playerFacingToolDefinitions,
 	renderWorldEventLine,
-} from "@spellkave/session/player-tools";
+} from "@spellkave/host/player-tools";
 import { localNodeIdentity } from "./local-node-identity.ts";
 import {
 	type ApplysetPort,
@@ -843,7 +843,7 @@ function announceAuthorConnection(
 }
 
 /**
- * `--live`'s production connector: one actorless `@spellkave/session` binding per `sk`
+ * `--live`'s production connector: one actorless `@spellkave/host` binding per `sk`
  * invocation, closed by the caller once the tool settles (see `runTool`).
  * `resolved` is ALREADY the outcome of `resolveLiveConnection` — see the
  * `ConnectLive` type doc for why resolution lives outside this function.
@@ -1031,7 +1031,7 @@ function publisherAnswerFields(
 
 // ---------------------------------------------------------------------------
 // PLAYER tools: binding-keyed session daemon (#1990 slice 3). Every PLAYER
-// tool dispatches through `@spellkave/session`'s `ensureDaemon` + a one-shot
+// tool dispatches through `@spellkave/host`'s `ensureDaemon` + a one-shot
 // JSONL `invoke` frame over its unix socket — `sk` itself never holds the
 // live SpacetimeDB connection; the daemon does, persisting across `sk`
 // invocations (idle-timeout, `sk session list`/`stop` below manage it).
@@ -1156,7 +1156,7 @@ function rememberProfile(name: string): void {
  * Resolve the `(url, db, identity, actor)` binding a PLAYER invocation keys
  * its daemon on. `identity` is a SHA-256 of the resolved token (never the raw
  * token) — `SessionDispatcher` echoes the binding verbatim in `hello`/`status`
- * responses (`@spellkave/session/node`'s `daemon.ts`), so the binding itself
+ * responses (`@spellkave/host/node`'s `daemon.ts`), so the binding itself
  * must stay a safe thing to hand back over the socket. `context` names who
  * needed the binding, for the loud "missing SPELLKAVE_URL"/"missing --actor"
  * errors below — never a silent guess. `profile` (when set) tells the caller
@@ -1201,14 +1201,14 @@ function resolveBinding(
 	};
 }
 
-/** Backwards-compatible CLI test seam; the implementation now belongs to `@spellkave/session/node`. */
+/** Backwards-compatible CLI test seam; the implementation now belongs to `@spellkave/host/node`. */
 export type EnsureDaemon = SessionEnsureDaemon;
 
 /**
  * `ensureDaemon`'s default spawn target relies on `bin/spellkave-session-daemon.js`'s
  * OWN `#!/usr/bin/env tsx` shebang resolving on the spawned child's `PATH` —
  * true under `pnpm`/`just`, not guaranteed for an arbitrary parent process
- * (flagged on `DEFAULT_DAEMON_BIN`, `@spellkave/session/node`'s `spawn.ts`).
+ * (flagged on `DEFAULT_DAEMON_BIN`, `@spellkave/host/node`'s `spawn.ts`).
  * `sk` passes this explicit override instead: `node <tsx's own CLI entry>
  * <the same daemon bin>` — both paths resolved once via Node's own module
  * resolution (`require.resolve`, honoring each package's `exports` map),
@@ -1224,7 +1224,7 @@ function sessionDaemonCommand(): DaemonCommand {
 		// `sk` is run for real or exercised by `__tests__/player.test.ts`.
 		const require = createRequire(import.meta.url);
 		const tsxCli = require.resolve("tsx/cli");
-		const sessionNodeEntryDir = dirname(require.resolve("@spellkave/session/node"));
+		const sessionNodeEntryDir = dirname(require.resolve("@spellkave/host/node"));
 		const daemonBin = join(sessionNodeEntryDir, "..", "..", "bin", "spellkave-session-daemon.js");
 		cachedDaemonCommand = { command: process.execPath, args: [tsxCli, daemonBin] };
 	}
@@ -2892,7 +2892,7 @@ async function runPlayerTool(
  * output contract does not change with the dispatch path. A protocol-level
  * error (the daemon rejected the frame itself, before/instead of running a
  * tool) maps by the daemon's own error `code`
- * (`@spellkave/session/node`'s `daemon.ts`): `tool_error` is a tool body that
+ * (`@spellkave/host/node`'s `daemon.ts`): `tool_error` is a tool body that
  * threw — infra, mirroring this file's own "a tool that throws is infra"
  * rule; `bad_request`/`unknown_tool` are usage (bad args, or a registry
  * skew between this `sk` and the daemon it attached to).
@@ -3084,7 +3084,7 @@ async function sessionStop(io: RecordIo, options: GlobalOptions, args: string[])
 	return result;
 }
 
-/** A socket with nobody listening is nothing to stop, not a failure — mirrors `ensureDaemon`'s own stale-socket tolerance (`@spellkave/session/node`'s `spawn.ts`). */
+/** A socket with nobody listening is nothing to stop, not a failure — mirrors `ensureDaemon`'s own stale-socket tolerance (`@spellkave/host/node`'s `spawn.ts`). */
 async function stopOneSession(io: RecordIo, path: string): Promise<number> {
 	try {
 		const response = await sendSessionRequest(path, { id: 1, op: "shutdown" });
@@ -3420,7 +3420,7 @@ Configuration precedence:
   flags > environment > project .spellkave/config.toml (optional) > XDG config.toml > built-in defaults
   Run \`sk help config\` for writable keys and examples.
 
-PLAYER tools (the perceive/act registry subset — see @spellkave/session/player-tools's
+PLAYER tools (the perceive/act registry subset — see @spellkave/host/player-tools's
 playerFacingToolDefinitions; \`sk help <tool>\` renders one's flags) always dispatch through a
 per-binding session daemon: need url/db/actor/token resolvable via --actor/--profile/the plain
 env chain ($SPELLKAVE_URL/$SPELLKAVE_DB/$SPELLKAVE_ACTOR) or a remembered last-used profile;

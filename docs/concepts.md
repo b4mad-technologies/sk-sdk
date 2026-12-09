@@ -1,13 +1,13 @@
 # Concepts
 
-- [World target](reference/session/index.md#export-worldtarget) — the URL and
+- [World target](reference/host/index.md#export-worldtarget) — the URL and
   database name a host connects to through the session package.
-- [Credential](reference/session/index.md#export-worldcredential) — the host's
+- [Credential](reference/host/index.md#export-worldcredential) — the host's
   explicit bearer and any host lease deadline. The world handshake determines
   the authenticated identity; a routing hint does not authenticate a caller.
-- [Seat](reference/session/index.md#export-heldworldseat) — a playable position
+- [Seat](reference/host/index.md#export-heldworldseat) — a playable position
   held by an identity. Seat actor IDs and body IDs have different meanings.
-- [Body](reference/session/index.md#export-livesession) — the entity a character
+- [Body](reference/host/index.md#export-livesession) — the entity a character
   controls in the world. Actor attachment needs a body the caller may direct.
 - [Scene](reference/world-client/readers.md#export-currentsceneprojection) — the place,
   targets, exits and traces visible from a body, within the caller's scope.

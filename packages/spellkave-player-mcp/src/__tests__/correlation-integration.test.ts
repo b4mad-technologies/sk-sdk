@@ -10,13 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createMemorySink } from "@spellkave/agent-observability";
-import type { SessionBinding } from "@spellkave/session";
+import type { SessionBinding } from "@spellkave/host";
 import {
 	createSessionCausalTelemetry,
 	createSessionRunObserver,
 	SessionDaemonClient,
 	serveDaemon,
-} from "@spellkave/session/node";
+} from "@spellkave/host/node";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
 

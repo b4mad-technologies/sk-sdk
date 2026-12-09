@@ -7,7 +7,7 @@ may direct. A credential needs a future JWT `exp` or an explicit
 both are supplied. Resolve the credential before calling the session package.
 
 If you do not have a body yet, follow the operator's creation or claim workflow.
-The [session package example](../../packages/spellkave-session/README.md) shows
+The [session package example](../../packages/spellkave-host/README.md) shows
 an actorless held-seat read. Pick a nonzero `bodyId` from a held seat; its
 `seatActorId` identifies the seat, not the body to attach. Opening a world does
 not require an actor attachment.
@@ -23,7 +23,7 @@ chosen `edge_id` on a later call to attempt movement.
 import {
   openWorldBinding, attachActorContext,
   type WorldCredential, type WorldTarget,
-} from "@spellkave/session";
+} from "@spellkave/host";
 
 export async function inspectAndTryMove(
   target: WorldTarget,

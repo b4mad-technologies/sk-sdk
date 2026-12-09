@@ -55,7 +55,7 @@ export function logPath(binding: SessionBinding, env?: NodeJS.ProcessEnv): strin
 /**
  * Fallback `agent-run-events.jsonl` location for the daemon's own run
  * (#2003): next to the daemon's log, in the same runtime dir this module
- * already owns. `@spellkave/session/node`'s `observability.ts` only reaches
+ * already owns. `@spellkave/host/node`'s `observability.ts` only reaches
  * for this when `CAMPAIGN_ARTIFACTS_ROOT` is unset — the local artifact default.
  */
 export function runEventsPath(binding: SessionBinding, env?: NodeJS.ProcessEnv): string {

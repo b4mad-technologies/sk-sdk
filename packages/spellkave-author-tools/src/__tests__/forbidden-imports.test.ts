@@ -7,7 +7,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const forbidden = [
 	"node:",
 	"@spellkave/world-client",
-	"@spellkave/session",
+	"@spellkave/host",
 	"@spellkave/author-tools/node",
 	"@spellkave/companion-agent",
 	"@earendil-works/pi",

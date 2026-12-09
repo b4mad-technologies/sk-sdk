@@ -1,6 +1,6 @@
 import { isManifestAlreadyApplied as sdkClassifier } from "@spellkave/world-client";
 import { refusalError } from "@spellkave/world-client/testing";
-import { isManifestAlreadyApplied } from "@spellkave/session/node";
+import { isManifestAlreadyApplied } from "@spellkave/host/node";
 import { describe, expect, it } from "vitest";
 
 describe("isManifestAlreadyApplied", () => {

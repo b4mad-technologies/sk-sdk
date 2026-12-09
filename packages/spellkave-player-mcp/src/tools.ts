@@ -4,7 +4,7 @@ import {
 	type JsonSchemaType,
 	McpServer,
 } from "@modelcontextprotocol/server";
-import { readPublicDocs } from "@spellkave/session/public-docs";
+import { readPublicDocs } from "@spellkave/host/public-docs";
 import {
 	AUTHOR_TOOL_CONTRACTS,
 	DOCS_TOOL,

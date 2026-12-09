@@ -10,7 +10,7 @@
  * every write of that connection to the pinned actor (seat_pin.rs).
  */
 
-import { type ActorlessSeatPorts, SeatClaimRefusedError } from "@spellkave/session";
+import { type ActorlessSeatPorts, SeatClaimRefusedError } from "@spellkave/host";
 import { decodeJwtUnverified } from "./jwt.ts";
 import {
 	type CatalogWorld,

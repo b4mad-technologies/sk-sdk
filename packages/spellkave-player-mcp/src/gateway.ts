@@ -28,8 +28,8 @@ import {
 	resourceServerFetch,
 	SubjectConcurrencyQueue,
 } from "@spellkave/player-mcp/identity";
-import type { SessionBinding } from "@spellkave/session";
-import { attachSessionDaemon } from "@spellkave/session/node";
+import type { SessionBinding } from "@spellkave/host";
+import { attachSessionDaemon } from "@spellkave/host/node";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import {
 	type MapDeepLinkOptions,

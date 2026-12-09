@@ -1,5 +1,5 @@
 import { parseSeatClaim } from "@spellkave/player-mcp/identity";
-import { createActorlessSeatPorts, type WorldBindingRegistry } from "@spellkave/session";
+import { createActorlessSeatPorts, type WorldBindingRegistry } from "@spellkave/host";
 
 /** Gateway-owned idle policy, shared by actorless seat and future map operations. */
 export const GATEWAY_WORLD_BINDING_IDLE_MS = 5 * 60_000;
