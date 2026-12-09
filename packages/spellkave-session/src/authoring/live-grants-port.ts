@@ -12,6 +12,11 @@ function identity(value: unknown): string {
 		return (value as { toHexString(): string }).toHexString();
 	return String(value ?? "");
 }
+/**
+ * Reads grant and handover projections on the selected caller’s session, waiting for
+ * subscription hydration. Applies use the supplied caller-owned execution port; no owner-token
+ * fallback is created.
+ */
 export function createLiveGrantsPort(deps: {
 	session(): SpellkaveSession;
 	endpoint(): string;

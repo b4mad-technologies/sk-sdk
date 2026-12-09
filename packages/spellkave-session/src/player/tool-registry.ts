@@ -47,6 +47,10 @@ export type ToolDefinition<
 	TCapabilities extends object = NodeToolCapabilities,
 > = RuntimeToolDefinition<TContext, P, ToolResult<R>, TCapabilities>;
 
+/**
+ * Unbound execution body parameterized by host context, schema and capabilities; its result
+ * carries details inside the player tool-result envelope.
+ */
 export type ToolExecutionDefinition<
 	TContext,
 	P extends TSchema,

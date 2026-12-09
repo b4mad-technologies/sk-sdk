@@ -19,28 +19,49 @@ import {
 } from "./protocol.ts";
 import { type DaemonAttachment, type EnsureDaemonOptions, ensureDaemon } from "./spawn.ts";
 
+/**
+ * Default socket request deadline in milliseconds for daemon clients.
+ */
 export const DEFAULT_SESSION_REQUEST_TIMEOUT_MS = 15_000;
 
+/**
+ * Host attachment port that finds or starts a daemon for a routing binding and returns its
+ * socket path.
+ */
 export type EnsureDaemon = (
 	binding: SessionBinding,
 	options?: EnsureDaemonOptions,
 ) => Promise<DaemonAttachment>;
 
+/**
+ * Overrides the response timeout for one daemon socket request.
+ */
 export interface SendSessionRequestOptions {
 	timeoutMs?: number;
 }
 
+/**
+ * Daemon discovery/startup settings and the default request timeout for the attached client,
+ * with an injectable attachment port.
+ */
 export interface AttachSessionDaemonOptions extends EnsureDaemonOptions {
 	/** Injectable attach/spawn seam for tests and hosts with their own process supervisor. */
 	ensureDaemonFn?: EnsureDaemon;
 	requestTimeoutMs?: number;
 }
 
+/**
+ * Protocol version and routing binding echoed by a daemon hello response.
+ */
 export interface SessionDaemonHello {
 	protocol: number;
 	binding: SessionBinding;
 }
 
+/**
+ * Daemon binding, uptime, subscription status and run-event output configuration. Projection
+ * configuration does not establish collector delivery.
+ */
 export interface SessionDaemonStatus {
 	binding: SessionBinding;
 	uptimeMs: number;
@@ -54,6 +75,10 @@ export interface SessionDaemonStatus {
 	};
 }
 
+/**
+ * Wraps a daemon error response while preserving its request identifier, message and optional
+ * application code.
+ */
 export class SessionDaemonResponseError extends Error {
 	readonly code: string | undefined;
 	readonly requestId: number;
@@ -66,6 +91,10 @@ export class SessionDaemonResponseError extends Error {
 	}
 }
 
+/**
+ * Reports a malformed daemon response or a response identifier that does not match the
+ * request.
+ */
 export class SessionDaemonProtocolError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -73,6 +102,10 @@ export class SessionDaemonProtocolError extends Error {
 	}
 }
 
+/**
+ * Reports socket failure, malformed JSON, timeout or premature connection end, retaining the
+ * socket path and an available cause code.
+ */
 export class SessionDaemonTransportError extends Error {
 	readonly socketPath: string;
 	readonly transportCode: string | undefined;
@@ -151,6 +184,10 @@ export function sendSessionRequest<R = unknown>(
 	});
 }
 
+/**
+ * Returns a successful daemon response’s result or throws SessionDaemonResponseError for an
+ * error frame. The generic result type is not runtime-validated here.
+ */
 export function requireSessionResult<R>(response: Response<R>): R {
 	if (isOkResponse(response)) return response.result as R;
 	throw new SessionDaemonResponseError(response);

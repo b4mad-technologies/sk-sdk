@@ -6,9 +6,18 @@ import {
 	createJsonlFileSink,
 } from "@spellkave/agent-observability/node";
 
+/**
+ * Default driver label used by the player run observer.
+ */
 export const PI_AGENT_DRIVER = "pi-dev";
+/**
+ * Default experiment directory name used for player run artifacts.
+ */
 export const PI_AGENT_EXPERIMENT_ID = "pi-agent";
 
+/**
+ * Player body, world and artifact settings plus optional clock, sink and run-label overrides.
+ */
 export interface PlayerRunObserverOptions {
 	actorId: string;
 	url: string;
@@ -22,6 +31,9 @@ export interface PlayerRunObserverOptions {
 	artifactsRoot?: string;
 }
 
+/**
+ * Player-run identifiers and hooks that record tool calls and close the run once.
+ */
 export interface PlayerRunObserver {
 	readonly runId: string;
 	readonly artifactPath: string;
@@ -29,10 +41,17 @@ export interface PlayerRunObserver {
 	end(terminal?: string): Promise<void>;
 }
 
+/**
+ * Builds a run identifier from an ISO timestamp, replacing colons and periods with hyphens.
+ */
 export function piAgentRunId(now: Date): string {
 	return `run-${now.toISOString().replaceAll(":", "-").replaceAll(".", "-")}`;
 }
 
+/**
+ * Resolves the player event file beneath the explicit artifact root, environment root or
+ * worktree-local campaign-runs fallback.
+ */
 export function piAgentArtifactPath(options: {
 	cwd: string;
 	runId: string;
@@ -54,6 +73,10 @@ export function piAgentArtifactPath(options: {
 	);
 }
 
+/**
+ * Starts a player run, records tool-call duration and success/failure, and emits one run end
+ * on close. Uses a JSONL file sink unless sinks are supplied.
+ */
 export function createPlayerRunObserver(options: PlayerRunObserverOptions): PlayerRunObserver {
 	const now = options.now ?? (() => new Date());
 	const startedAt = now();

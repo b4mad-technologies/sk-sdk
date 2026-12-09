@@ -6,6 +6,11 @@ import {
 	subscribeSceneSource,
 } from "@spellkave/sdk";
 import type { SceneSourceSnapshot, ScenesPort } from "@spellkave/tool-authoring";
+/**
+ * Captures a caller-authenticated scene source after its subscription applies and delegates
+ * changes to the supplied apply port. Rejects snapshots if the selected session or endpoint
+ * changes.
+ */
 export function createLiveScenesPort(deps: {
 	session(): SpellkaveSession;
 	endpoint(): string;

@@ -10,6 +10,10 @@ import { createActingContextSelector } from "../acting-context.ts";
 import type { ActiveConnection, ConnectionController } from "../node/connection-controller.ts";
 import { createWorldEventFeed, type WorldEventFeed } from "./world-events.ts";
 
+/**
+ * Connection-following player tool context, acting-context selector and world-event feed.
+ * dispose removes the disconnect listener and aborts pending reply waits.
+ */
 export interface PlayerHost {
 	context: SpellkaveToolContext;
 	actingContext(): ReturnType<typeof createActingContextSelector>;

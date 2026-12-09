@@ -28,8 +28,15 @@ import {
 	type WorldActorCausalContext,
 } from "@spellkave/agent-observability";
 
+/**
+ * Protocol number returned by the daemon hello operation.
+ */
 export const PROTOCOL_VERSION = 1;
 
+/**
+ * A named tool invocation and its arguments, with optional causal metadata outside the tool
+ * arguments.
+ */
 export interface InvokeRequest {
 	id: number;
 	op: "invoke";
@@ -39,31 +46,50 @@ export interface InvokeRequest {
 	causal_context?: WorldActorCausalContext;
 }
 
+/**
+ * Requests the daemon protocol number and routing binding.
+ */
 export interface HelloRequest {
 	id: number;
 	op: "hello";
 }
 
+/**
+ * Requests daemon uptime, subscription state and observability configuration.
+ */
 export interface StatusRequest {
 	id: number;
 	op: "status";
 }
 
+/**
+ * Requests daemon shutdown after its acknowledgement is sent.
+ */
 export interface ShutdownRequest {
 	id: number;
 	op: "shutdown";
 }
 
+/**
+ * Drains pending world events into the response without invoking a tool.
+ */
 export interface DrainPushesRequest {
 	id: number;
 	op: "drain_pushes";
 }
 
+/**
+ * Requests names of the tools currently offered by the daemon.
+ */
 export interface ListToolsRequest {
 	id: number;
 	op: "list_tools";
 }
 
+/**
+ * Supported daemon control and tool-invocation frames, correlated by numeric request
+ * identifier.
+ */
 export type Request =
 	| ListToolsRequest
 	| InvokeRequest
@@ -85,6 +111,10 @@ export interface SessionNotice {
 	text: string;
 }
 
+/**
+ * Successful response carrying a result and optional pending world events or lifecycle
+ * notices.
+ */
 export interface OkResponse<R = unknown> {
 	id: number;
 	ok: true;
@@ -97,11 +127,18 @@ export interface OkResponse<R = unknown> {
 	notices?: readonly SessionNotice[];
 }
 
+/**
+ * Application error message and optional machine-readable code sent in a daemon error frame.
+ */
 export interface ErrorDetail {
 	message: string;
 	code?: string;
 }
 
+/**
+ * Failed response retaining the request identifier and any attached world events or lifecycle
+ * notices.
+ */
 export interface ErrResponse {
 	id: number;
 	ok: false;
@@ -113,6 +150,9 @@ export interface ErrResponse {
 	notices?: readonly SessionNotice[];
 }
 
+/**
+ * A successful result or application error frame for one daemon request.
+ */
 export type Response<R = unknown> = OkResponse<R> | ErrResponse;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -156,16 +196,28 @@ export function requestId(value: unknown): number | undefined {
 	return undefined;
 }
 
+/**
+ * Checks the success envelope: an object with a finite numeric id, `ok: true` and a result
+ * property. Does not validate the result payload.
+ */
 export function isOkResponse(value: unknown): value is OkResponse {
 	return isPlainObject(value) && hasNumericId(value) && value.ok === true && "result" in value;
 }
 
+/**
+ * Checks the failure envelope and error message. Optional codes, notices and pushes are not
+ * validated by this guard.
+ */
 export function isErrResponse(value: unknown): value is ErrResponse {
 	if (!isPlainObject(value) || !hasNumericId(value) || value.ok !== false) return false;
 	const error = value.error;
 	return isPlainObject(error) && typeof error.message === "string";
 }
 
+/**
+ * Accepts either the success or failure response envelope; payload validation remains the
+ * caller’s responsibility.
+ */
 export function isResponse(value: unknown): value is Response {
 	return isOkResponse(value) || isErrResponse(value);
 }
