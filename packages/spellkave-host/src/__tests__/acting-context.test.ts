@@ -1,9 +1,12 @@
 import { readLiveRows, type SpellkaveSession } from "@spellkave/world-client";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { describe, expect, it } from "vitest";
 import {
 	callerActingContexts,
 	callerToolAuthority,
 	createActingContextSelector,
+	createActingContextOperations,
+	actingContextToolDef,
 } from "../acting-context";
 
 function fixture() {
@@ -106,4 +109,22 @@ describe("caller-owned acting context", () => {
 		expect(() => selector.resolve("frontier.edit_weather")).toThrow("acting_context_unavailable");
 		expect(callerToolAuthority(session).character).toBe(false);
 	});
+});
+
+
+it("keeps native acting selection caller-owned and rechecks current authority and choices", async () => {
+	const f = fixture(), selector = createActingContextSelector(f.session);
+	const port = { selector: () => selector, authority: () => callerToolAuthority(f.session) };
+	const operations = createActingContextOperations(port, { toolCallId: () => "native-selection" });
+	expect(operations.map(operation => operation.name)).toEqual([actingContextToolDef.name]);
+	const operation = operations[0]!;
+	const context = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal,
+		world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client: port } };
+	expect(await operation.run({ binding_id: "b2" }, context)).toMatchObject({ kind: "ok", value: { details: { selected: { kind: "presence", bindingId: "b2" } } } });
+	expect(await operation.run({}, context)).toMatchObject({ kind: "ok", value: { details: { selected: { bindingId: "b2" } } } });
+	f.bindings.splice(0, 1);
+	await expect(operation.run({}, context)).rejects.toMatchObject({ code: "acting_context_unavailable" });
+	f.bindings.splice(0); f.grants.splice(0);
+	await expect(operation.run({}, context)).rejects.toMatchObject({ capability: "actingContext" });
+	expect(createActingContextOperations(port, { toolCallId: () => "native-selection" })).toEqual([]);
 });

@@ -11,6 +11,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`AUTHORITY_TOOL_READER_MANIFEST`](#export-authority_tool_reader_manifest)
 - [`ActingContextChoice`](#export-actingcontextchoice)
 - [`ActingContextError`](#export-actingcontexterror)
+- [`ActingContextPort`](#export-actingcontextport)
 - [`ActorlessSeatPorts`](#export-actorlessseatports)
 - [`AdmittedMapAsset`](#export-admittedmapasset)
 - [`AuthenticatedWorldKey`](#export-authenticatedworldkey)
@@ -59,6 +60,7 @@ Entry point: `packages/spellkave-host/src/index.ts`
 - [`callerToolAuthority`](#export-callertoolauthority)
 - [`canonicalBindingJson`](#export-canonicalbindingjson)
 - [`canonicalizeBinding`](#export-canonicalizebinding)
+- [`createActingContextOperations`](#export-createactingcontextoperations)
 - [`createActingContextSelector`](#export-createactingcontextselector)
 - [`createActingContextTool`](#export-createactingcontexttool)
 - [`createActorlessMapPorts`](#export-createactorlessmapports)
@@ -130,6 +132,22 @@ class ActingContextError extends Error {
     readonly code: string;
     readonly choices: readonly ActingContextChoice[];
     constructor(code: string, choices: readonly ActingContextChoice[]);
+}
+```
+
+<a id="export-actingcontextport"></a>
+
+### `ActingContextPort`
+
+[Source](../../../packages/spellkave-host/src/acting-context.ts)
+
+Host-owned acting selector for one held caller session; getters may follow reconnects.
+
+```ts
+interface ActingContextPort {
+    /** Current caller authority, rechecked before every selection. */
+    authority(): LiveToolAuthority;
+    selector(): ReturnType<typeof createActingContextSelector>;
 }
 ```
 
@@ -1050,6 +1068,38 @@ Canonicalize a binding's fields for stable hashing:
 
 ```ts
 function canonicalizeBinding(binding: SessionBinding): CanonicalBinding;
+```
+
+<a id="export-createactingcontextoperations"></a>
+
+### `createActingContextOperations`
+
+[Source](../../../packages/spellkave-host/src/acting-context.ts)
+
+Authority-selected acting operation, outside static PLAYER/DM/AUTHOR menus.
+Selection rechecks current eligible choices through the existing selector.
+
+```ts
+function createActingContextOperations(port: ActingContextPort, options: {
+    readonly toolCallId: (ctx: OperationContext<"session", ActingContextPort>) => string;
+}): import("@spellkave/tool-contracts/runtime").RosterOperation<import("typebox").TObject<{
+    binding_id: import("typebox").TOptional<import("typebox").TString>;
+    character: import("typebox").TOptional<import("typebox").TBoolean>;
+}>, {
+    content: {
+        type: "text";
+        text: string;
+    }[];
+    details: {
+        choices: ActingContextChoice[];
+        selected: {
+            kind: "character";
+        } | {
+            kind: "presence";
+            bindingId: string;
+        } | undefined;
+    };
+}, "session", ActingContextPort>[];
 ```
 
 <a id="export-createactingcontextselector"></a>

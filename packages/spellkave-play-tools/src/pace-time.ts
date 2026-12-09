@@ -6,7 +6,8 @@ import {
 	type SpellkaveSession,
 } from "@spellkave/world-client";
 import { PACE_TIME_PARAMS, SPELLKAVE_PACE_TIME_TOOL } from "@spellkave/tool-contracts/schemas";
-import { bindTool, defineTool } from "@spellkave/tool-contracts/runtime";
+import { OperationError, ToolCapabilityUnavailableError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { bindTool, defineTool, operationFromTool, projectRosterResult } from "@spellkave/tool-contracts/runtime";
 import type { Static } from "typebox";
 import { refusalResult } from "./refusal-result";
 
@@ -104,4 +105,24 @@ export function createPaceTimeTools(port?: PaceTimePort) {
 	return paceTimeToolDefinitions.map((definition) =>
 		bindTool(definition, { context: port, capabilities: {} }),
 	);
+}
+
+/**
+ * Authority-selected pacing operation over a held caller connection, outside all
+ * static role menus. The unchanged body rechecks the live grant on every run.
+ */
+export function createPaceTimeOperations(port: PaceTimePort | undefined, options: {
+	readonly toolCallId: (ctx: OperationContext<"session", PaceTimePort>) => string;
+}) {
+	if (!port || !hasPaceTimeAuthority(port)) return [];
+	return paceTimeToolDefinitions.map(definition => operationFromTool(definition, {
+		world: "session",
+		ports(ctx) {
+			if (ctx.world.client !== port) throw new OperationError("configuration", "Operation requires its held pacing connection.");
+			if (!hasPaceTimeAuthority(port)) throw new ToolCapabilityUnavailableError(definition.name, "paceTime");
+			return { context: port, capabilities: {} };
+		},
+		toolCallId: options.toolCallId,
+		outcome: result => projectRosterResult(result),
+	}));
 }

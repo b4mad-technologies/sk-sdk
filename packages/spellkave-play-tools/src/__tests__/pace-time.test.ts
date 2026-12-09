@@ -1,8 +1,10 @@
 import { refusalError } from "@spellkave/world-client/testing";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
 import {
 	createPaceTimeTools,
+	createPaceTimeOperations,
 	hasPaceTimeAuthority,
 	type PaceTimePort,
 	paceTimeToolDefinition,
@@ -87,4 +89,23 @@ describe("capability-owned time factory", () => {
 		expect(result.details.paused).toBe(true);
 		expect(p.paceTime.mock.calls[0]?.[0].requestId).toMatch(/^[0-9a-f]{32}$/);
 	});
+});
+
+
+it("exposes pacing as an authority-selected session operation and rechecks revocation", async () => {
+	const p = port(), options = { toolCallId: () => "native-pacing" };
+	expect(createPaceTimeOperations(undefined, options)).toEqual([]);
+	expect(createPaceTimeOperations(port(true).port, options)).toEqual([]);
+	const operations = createPaceTimeOperations(p.port, options);
+	expect(operations.map(operation => operation.name)).toEqual(paceTimeToolDefinitions.map(definition => definition.name));
+	const operation = operations[0]!;
+	const context = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal,
+		world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client: p.port } };
+	expect(await operation.run({ op: "pause" }, context)).toMatchObject({ kind: "ok", value: { details: { event_id: "77" } } });
+	p.paceTime.mockRejectedValueOnce(refusalError("PACE-CODE"));
+	expect(await operation.run({ op: "pause" }, context)).toMatchObject({ kind: "rejected", refusal_code: "PACE-CODE", result: { details: { status: "rejected" } } });
+	p.capabilities.splice(0);
+	await expect(operation.run({ op: "resume" }, context)).rejects.toMatchObject({ capability: "paceTime" });
+	expect(p.paceTime).toHaveBeenCalledTimes(2);
+	expect(createPaceTimeOperations(p.port, options)).toEqual([]);
 });

@@ -534,3 +534,17 @@ and public tool delivery signatures stay unchanged; no implicit host is created.
 Existing bound-tool delivery moves onto operations when its host migrates in the
 CLI dispatch slice. One canonical definition list and metadata/order/schema parity
 tests keep both paths aligned until then.
+
+### Step d: held PLAYER/DM and authority-selected descriptors
+
+The 23 PLAYER and 17 DM native operations run around the existing prepared act,
+world-delta, scene-suppression and session-termination pipeline. One explicitly
+shared PlayerToolState belongs to a held SpellkaveToolContext; operation invocations
+reuse it and require that context as their session world client. DM encounter
+lifecycle tools still need a held world subscription. Native schema errors remain
+usage errors; agent delivery translates them into malformed_args receipts.
+
+Pacing and acting-context selection remain authority-selected operations outside
+static role menus, with current grants rechecked at execution. The static union
+remains 93 and the full contract set 95. Existing delivery signatures stay usable;
+hosts migrate delivery onto operations with their dispatch, without invented hosts.
