@@ -199,7 +199,7 @@ sk dev publish --help
 
 The installed CLI process scenarios in `configured-world.feature` prove the
 native aliases, grant subcommands and post-verb help with an unreachable world
-configured. Help stays on stderr and leaves stdout empty.
+configured. Explicit help is plain text on stdout; diagnostics stay on stderr.
 
 Text relevance comes first: an exact mechanism name beats an entity-name prefix.
 Within an equal text relevance tier, broad definition searches show entity
@@ -489,14 +489,14 @@ author target. On both paths an explicit `--profile` beats the ambient env, so
 the same flag never means opposite things. Check the target before a write
 with `sk --format jsonl config view`.
 
-A connected author answer (`sk get`, `sk describe`, `sk can-i`, `sk diff -k`,
-`sk apply -k`, and `sk tool <name> --live`) includes `reads_as_publisher` and
-`connected_identity`. `reads_as_publisher` is true only after the publisher
-subscription has applied. False means `sk get` / `sk describe` return no rows
-(`ok: false`, exit 2) — they do not fall back to `visible_*` or export. Other
-tools keep their reader-cache result and add a note naming `connected_identity`.
-It does not claim the identity is not the publisher. Remedy: `sk config view`.
-As a last resort, set `SPELLKAVE_CONNECT_TOKEN` from the node's `cli.toml`.
+`sk get` and `sk describe` answers include `reads_as_publisher` and
+`connected_identity` from their authenticated session. A true publisher flag selects publisher
+inspection through detached HTTP SQL raw-table reads; the tables are read
+separately, without subscriptions or an atomic cross-table snapshot. A false
+flag uses admitted caller-scoped instance projections for `sk get` and
+`sk describe`. Coverage, grants and baseline availability still govern what
+can be read or changed. Inspect the resolved world with `sk config view`;
+the publisher flag is not an authorization grant for a later operation.
 
 Instance facts (containment, place, capabilities, equipment, object state) are
 `sk get` / `sk describe`, not operator-only SQL or observability commands.
