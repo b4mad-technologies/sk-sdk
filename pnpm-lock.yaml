@@ -99,9 +99,9 @@ importers:
       '@spellkave/cli-plugin':
         specifier: workspace:*
         version: link:../spellkave-cli-plugin
-      '@spellkave/session':
+      '@spellkave/host':
         specifier: workspace:*
-        version: link:../spellkave-session
+        version: link:../spellkave-host
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
@@ -183,6 +183,52 @@ importers:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
+  packages/spellkave-host:
+    dependencies:
+      '@spellkave/agent-observability':
+        specifier: workspace:*
+        version: link:../spellkave-agent-observability
+      '@spellkave/author-tools':
+        specifier: workspace:*
+        version: link:../spellkave-author-tools
+      '@spellkave/play-tools':
+        specifier: workspace:*
+        version: link:../spellkave-play-tools
+      '@spellkave/tool-contracts':
+        specifier: workspace:*
+        version: link:../spellkave-tool-contracts
+      '@spellkave/world-client':
+        specifier: workspace:*
+        version: link:../spellkave-world-client
+      '@spellkave/world-manifest':
+        specifier: workspace:*
+        version: link:../spellkave-world-manifest
+      '@spellkave/world-map':
+        specifier: workspace:*
+        version: link:../spellkave-world-map
+      '@spellkave/world-model':
+        specifier: workspace:*
+        version: link:../spellkave-world-model
+      typebox:
+        specifier: 1.1.38
+        version: 1.1.38
+    devDependencies:
+      '@spellkave/live-test-kit':
+        specifier: workspace:*
+        version: link:../spellkave-live-test-kit
+      '@types/node':
+        specifier: ^24.12.4
+        version: 24.19.2
+      esbuild:
+        specifier: 0.28.1
+        version: 0.28.1
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
+      vitest:
+        specifier: ^3.2.6
+        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
   packages/spellkave-live-test-kit:
     dependencies:
       '@spellkave/world-client':
@@ -244,9 +290,9 @@ importers:
       '@spellkave/agent-observability':
         specifier: workspace:*
         version: link:../spellkave-agent-observability
-      '@spellkave/session':
+      '@spellkave/host':
         specifier: workspace:*
-        version: link:../spellkave-session
+        version: link:../spellkave-host
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
@@ -333,52 +379,6 @@ importers:
       quickpickle:
         specifier: 1.11.2
         version: 1.11.2(vitest@3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
-      vitest:
-        specifier: ^3.2.6
-        version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-
-  packages/spellkave-session:
-    dependencies:
-      '@spellkave/agent-observability':
-        specifier: workspace:*
-        version: link:../spellkave-agent-observability
-      '@spellkave/author-tools':
-        specifier: workspace:*
-        version: link:../spellkave-author-tools
-      '@spellkave/play-tools':
-        specifier: workspace:*
-        version: link:../spellkave-play-tools
-      '@spellkave/tool-contracts':
-        specifier: workspace:*
-        version: link:../spellkave-tool-contracts
-      '@spellkave/world-client':
-        specifier: workspace:*
-        version: link:../spellkave-world-client
-      '@spellkave/world-manifest':
-        specifier: workspace:*
-        version: link:../spellkave-world-manifest
-      '@spellkave/world-map':
-        specifier: workspace:*
-        version: link:../spellkave-world-map
-      '@spellkave/world-model':
-        specifier: workspace:*
-        version: link:../spellkave-world-model
-      typebox:
-        specifier: 1.1.38
-        version: 1.1.38
-    devDependencies:
-      '@spellkave/live-test-kit':
-        specifier: workspace:*
-        version: link:../spellkave-live-test-kit
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      esbuild:
-        specifier: 0.28.1
-        version: 0.28.1
-      tsx:
-        specifier: ^4.19.2
-        version: 4.23.15
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
