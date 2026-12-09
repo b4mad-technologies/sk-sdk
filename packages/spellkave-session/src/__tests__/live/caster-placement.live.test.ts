@@ -18,7 +18,7 @@ import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
 import { driveManifestScene, nodeToolCapability } from "@spellkave/tool-authoring/node";
 import { inspectManifest } from "@spellkave/world-author";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createLiveAuthorTarget } from "../authoring";
+import { createLiveAuthorTarget } from "../../authoring";
 import { liveWorldRef, localNode } from "./support";
 
 describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () => {

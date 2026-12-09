@@ -1,4 +1,5 @@
-import { refusalError } from "@spellkave/sdk/testing";
+import { SeatClaimRefusedError } from "@spellkave/session";
+import { catalogueRefusal } from "@spellkave/sdk/testing";
 // A Claude/Codex connection carries the hero the person picked on the WorkOS
 // consent screen (ADR-0161 D-5). The gateway plays exactly that hero: it reads
 // the claim from the verified token, finds or claims the seat, and refuses
@@ -105,7 +106,7 @@ describe("resolveClaimedSeatRoute", () => {
 				},
 				claimSeat: async (_world: unknown, _token: string, actorId: string) => {
 					calls.push(`claim:${actorId}`);
-					if (options.claimFails) throw refusalError("SEAT-CAP-001");
+					if (options.claimFails) throw new SeatClaimRefusedError("SEAT-CAP-001", new Error(JSON.stringify(catalogueRefusal("SEAT-CAP-001"))));
 					holds.add(actorId);
 					free.delete(actorId);
 				},

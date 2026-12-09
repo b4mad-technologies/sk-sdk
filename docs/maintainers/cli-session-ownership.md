@@ -28,6 +28,18 @@ it does not leave a 15-minute polling wait behind. An operation is never retried
 because its lease expired. The seed adapter over an already-owned connection
 remains available; its production connector always supplies the session lifetime.
 
+The CLI delegates delta apply, whole-manifest seed apply, manifest observation/export
+and actor identity disclosure to session ports. Its SDK imports are limited to an
+explicit profile, credential and path symbol list, enforced for both CLI and MCP
+production sources by `schema:check`. Tests may still use SDK fixtures. MCP seat
+claims receive `SeatClaimRefusedError` with the server refusal code from session;
+transport failures stay uncertain and the gateway still re-probes before refusing.
+
+The seed adapter is now exported by `@spellkave/session` rather than the private
+CLI package. Session owns the reducer call and observed verdict as well as the
+production connector's lifetime. CLI help, output messages and exit codes retain
+their existing contract.
+
 ## Behaviour change
 
 JWT credentials stop the command at their expiry. Native credentials without

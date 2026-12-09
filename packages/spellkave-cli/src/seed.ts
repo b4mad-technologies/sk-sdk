@@ -5,24 +5,14 @@
 // and sent as ONE whole-manifest apply over the websocket connection. The HTTP
 // call route is not used: its body limit refuses a large ruleset manifest.
 //
-// THE SEAM. `SeedTarget.applyWorldManifest` is the only place that knows which
-// reducer applies a whole manifest. `seedTargetFromSession` holds the one
-// binding call. A bindings release that changes the apply call changes that
-// function and nothing else in this file.
+// Session owns reducer dispatch and verdict observation; the CLI flattens files
+// and supplies the resolved connection and credential.
 
 import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import {
-	applyWorldManifestReducer,
-	enqueueAndWaitManifestApply,
-	manifestApplyHandles,
-	type ManifestApplyResult,
-	subscribeLiveManifestApplyWait,
-} from "@spellkave/sdk";
-
-import { openWorldBinding, guardWorldPort, createWorldManifestApplyPort } from "@spellkave/session";
+import { openWorldBinding, createWorldSeedPort, type WorldManifestApplyResult } from "@spellkave/session";
 import { validateLocalCredential, localCredentialLeaseDeadline } from "@spellkave/session/node";
 
 import { UsageError } from "./args.ts";
@@ -30,7 +20,7 @@ import { readBundleBodies } from "./bundle.ts";
 
 /** The apply seam: one whole manifest in, the server's verdict out. */
 export interface SeedTarget {
-	applyWorldManifest(toml: string, options: SeedApplyOptions): Promise<ManifestApplyResult>;
+	applyWorldManifest(toml: string, options: SeedApplyOptions): Promise<WorldManifestApplyResult>;
 	close(): void | Promise<void>;
 }
 
@@ -110,35 +100,6 @@ export async function flattenSeedRoot(root: string): Promise<FlattenedSeedRoot> 
 	};
 }
 
-/** The slice of a connected session that seeding uses. */
-export interface SeedSession {
-	conn: {
-		reducers: { rApplyWorldManifest(args: { toml: string }): Promise<unknown> };
-		db: unknown;
-	};
-	disconnect(): void;
-}
-
-/**
- * Build the seed target over a connected session whose cache already follows
- * the apply digest and outcome tables. The reducer only enqueues the apply;
- * the verdict is the new digest row (sealed) or the new outcome row (refused).
- */
-export function seedTargetFromSession(session: SeedSession, apply = enqueueAndWaitManifestApply): SeedTarget {
-	return {
-		applyWorldManifest: (toml, options) =>
-			apply({
-				...manifestApplyHandles(session.conn),
-				enqueue: async () => {
-					await applyWorldManifestReducer(session.conn, { toml });
-				},
-				label: options.label,
-				tolerateAlreadyApplied: options.tolerateAlreadyApplied,
-			}),
-		close: () => session.disconnect(),
-	};
-}
-
 /** Production connector: one actorless session owner for the whole seed run. */
 export const connectSeedTarget: ConnectSeed = async (resolved) => {
 	const token = validateLocalCredential(resolved.token);
@@ -148,10 +109,7 @@ export const connectSeedTarget: ConnectSeed = async (resolved) => {
 		readerManifests: [{ requiredTables: ["mod_bundle"] }],
 	});
 	try {
-		await world.run(() => subscribeLiveManifestApplyWait(world.session.conn));
-		return guardWorldPort(world, seedTargetFromSession({
-			conn: world.session.conn, disconnect: () => world.close(),
-		}, createWorldManifestApplyPort(world)));
+		return await createWorldSeedPort(world);
 	} catch (error) { world.close(); throw error; }
 };
 
