@@ -2,10 +2,13 @@ import { Worker } from "node:worker_threads";
 import type { MapProjectionPort, MapProjection } from "../map-projector";
 
 /** A short-lived worker per coalesced build. The core admits at most two builds process-wide.
- * tsx is the same source-package runtime used by the session daemon. */
+ * Packed workers use plain Node ESM; workspace sources need the development loader. */
 export const projectMapInWorker: MapProjectionPort = (input, stamp, signal) => new Promise((resolve, reject) => {
 	if (signal.aborted) { reject(new Error("Map projection cancelled")); return; }
-	const worker = new Worker(new URL("./map-worker.mjs", import.meta.url), { workerData: { input, stamp } });
+	const worker = new Worker(new URL("./map-worker.mjs", import.meta.url), {
+		workerData: { input, stamp },
+		...(import.meta.url.endsWith(".ts") ? { execArgv: ["--import", "tsx"] } : {}),
+	});
 	let settled = false;
 	function finish(error?: Error, result?: MapProjection) {
 		if (settled) return;

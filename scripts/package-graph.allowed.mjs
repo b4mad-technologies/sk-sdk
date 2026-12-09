@@ -115,6 +115,7 @@ export const manifestUsage = {
   "@spellkave/cli -> quickpickle": "@spellkave/behaviour peer provisioning.",
   "@spellkave/player-mcp -> @types/pbf": "Implicit types for src/__tests__/{tiles,map-source}.test.ts pbf imports.",
   "@spellkave/player-mcp -> allure-vitest": "@spellkave/behaviour/vitest reporter/setupFiles resolution.",
+  "@spellkave/session -> tsx": "map-project.ts passes --import tsx only to source-mode workers; packed workers use plain Node ESM.",
   "@spellkave/sdk -> tsx": "generate:kernel-contract scripts use the tsx CLI.",
   "@spellkave/tool-contracts -> tsx": "capture-contracts and check-compat scripts use the tsx CLI.",
   "@spellkave/world-author -> tsx": "check:doc-evidence uses the tsx CLI.",
