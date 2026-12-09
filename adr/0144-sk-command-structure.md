@@ -523,3 +523,14 @@ a failed roll remains a successful value (exit 0). Explicit local HostCode and
 server refusal provenance remain separate; no refusal is inferred from prose.
 The complete classification and migration table is in the
 [operation guide](../packages/spellkave-cli-plugin/docs/operations.md#lossless-roster-result-projection).
+
+### Step d: native AUTHOR descriptors
+
+createAuthorFacingOperations in @spellkave/author-tools derives all 53 AUTHOR
+operations from authorFacingToolDefinitions. Hosts explicitly choose local none
+or connected per-call, supply AuthorToolContext/capability/call-ID ports, and pass
+OperationContext host/config/signal and any world grant at run. Operation bodies
+and public tool delivery signatures stay unchanged; no implicit host is created.
+Existing bound-tool delivery moves onto operations when its host migrates in the
+CLI dispatch slice. One canonical definition list and metadata/order/schema parity
+tests keep both paths aligned until then.

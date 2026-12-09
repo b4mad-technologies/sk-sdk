@@ -1540,7 +1540,11 @@ export const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[] = authorFacingToolDefi
  */
 export type AuthorFacingBoundTool = BoundTool<AuthorFacingToolDefinition["parameters"], unknown>;
 
-/** Bind the AUTHOR-facing subset without selecting a delivery adapter. */
+/**
+ * Bind the AUTHOR-facing subset without selecting a delivery adapter.
+ * Shares canonical definitions with createAuthorFacingOperations; bound-tool
+ * delivery moves onto operations when its host adopts OperationContext.
+ */
 export function createAuthorFacingBoundTools(
 	context: AuthorToolContext,
 	capabilities: NodeToolCapabilities = {},
