@@ -14,7 +14,6 @@ Entry point: `packages/spellkave-agent-observability/src/index.ts`
 - [`AgentRunEventType`](#export-agentruneventtype)
 - [`AgentRunSink`](#export-agentrunsink)
 - [`BrainDecisionData`](#export-braindecisiondata)
-- [`BudgetTickData`](#export-budgettickdata)
 - [`CYCLE_WAKE_OUTCOMES`](#export-cycle_wake_outcomes)
 - [`ControllerKind`](#export-controllerkind)
 - [`CycleErrorData`](#export-cycleerrordata)
@@ -205,25 +204,6 @@ interface BrainDecisionData {
     cause_kind?: string;
     cause_id?: string;
     reasoning?: unknown;
-}
-```
-
-<a id="export-budgettickdata"></a>
-
-### `BudgetTickData`
-
-[Source](../../../packages/spellkave-agent-observability/src/events.ts)
-
-Optional tool/token usage and dry-streak budget counters carried by budget-tick events.
-
-```ts
-interface BudgetTickData {
-    tool_calls_used?: number;
-    max_tool_calls?: number;
-    dry_streak?: number;
-    max_dry_streak?: number;
-    tokens_used?: number;
-    token_budget?: number;
 }
 ```
 

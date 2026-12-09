@@ -18,7 +18,6 @@ Entry point: `packages/spellkave-sdk/src/core/actor_control.ts`
 - [`ActorManipulateSuccess`](#export-actormanipulatesuccess)
 - [`ActorManipulateUnobservedNoProvenance`](#export-actormanipulateunobservednoprovenance)
 - [`ActorManipulateUnobservedTimeout`](#export-actormanipulateunobservedtimeout)
-- [`ActorMoveCall`](#export-actormovecall)
 - [`ActorMoveRejected`](#export-actormoverejected)
 - [`ActorMoveResult`](#export-actormoveresult)
 - [`ActorMoveSuccess`](#export-actormovesuccess)
@@ -353,21 +352,6 @@ interface ActorManipulateUnobservedTimeout<T> {
     provenance?: ProvenanceRow;
     lagWarning: boolean;
     observedAtTick: bigint;
-}
-```
-
-<a id="export-actormovecall"></a>
-
-### `ActorMoveCall`
-
-[Source](../../../packages/spellkave-sdk/src/core/types.ts)
-
-```ts
-interface ActorMoveCall {
-    actor_id: EntityRef;
-    from_node: string;
-    to_node: string;
-    edge_id: string;
 }
 ```
 

@@ -24,7 +24,6 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`ActorManipulateSuccess`](#export-actormanipulatesuccess)
 - [`ActorManipulateUnobservedNoProvenance`](#export-actormanipulateunobservednoprovenance)
 - [`ActorManipulateUnobservedTimeout`](#export-actormanipulateunobservedtimeout)
-- [`ActorMoveCall`](#export-actormovecall)
 - [`ActorMoveRejected`](#export-actormoverejected)
 - [`ActorMoveResult`](#export-actormoveresult)
 - [`ActorMoveSuccess`](#export-actormovesuccess)
@@ -419,7 +418,6 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`validateMove`](#export-validatemove)
 - [`validatePersonaContract`](#export-validatepersonacontract)
 - [`validateProfileName`](#export-validateprofilename)
-- [`verbClassFromDescriptor`](#export-verbclassfromdescriptor)
 - [`verdictFromManifestApplySnapshots`](#export-verdictfrommanifestapplysnapshots)
 - [`waitForManifestApplyVerdict`](#export-waitformanifestapplyverdict)
 - [`watchOverlayAdmitted`](#export-watchoverlayadmitted)
@@ -833,21 +831,6 @@ interface ActorManipulateUnobservedTimeout<T> {
     provenance?: ProvenanceRow;
     lagWarning: boolean;
     observedAtTick: bigint;
-}
-```
-
-<a id="export-actormovecall"></a>
-
-### `ActorMoveCall`
-
-[Source](../../../packages/spellkave-sdk/src/core/types.ts)
-
-```ts
-interface ActorMoveCall {
-    actor_id: EntityRef;
-    from_node: string;
-    to_node: string;
-    edge_id: string;
 }
 ```
 
@@ -7099,16 +7082,6 @@ user input (including the optional `/spellkave <profile-name>` argument).
 
 ```ts
 function validateProfileName(name: string): void;
-```
-
-<a id="export-verbclassfromdescriptor"></a>
-
-### `verbClassFromDescriptor`
-
-[Source](../../../packages/spellkave-sdk/src/core/readers/_helpers.ts)
-
-```ts
-function verbClassFromDescriptor(descriptor: string): string;
 ```
 
 <a id="export-verdictfrommanifestapplysnapshots"></a>

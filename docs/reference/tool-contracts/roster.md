@@ -14,7 +14,6 @@ Entry point: `packages/spellkave-tool-contracts/src/roster.ts`
 - [`DM_TOOL_NAMES`](#export-dm_tool_names)
 - [`PLAYER_TOOL_CONTRACTS`](#export-player_tool_contracts)
 - [`PLAYER_TOOL_NAMES`](#export-player_tool_names)
-- [`toolNamesForRole`](#export-toolnamesforrole)
 
 ## Export declarations
 
@@ -88,16 +87,4 @@ Player presentation tool names derived from the canonical descriptors.
 
 ```ts
 const PLAYER_TOOL_NAMES: string[];
-```
-
-<a id="export-toolnamesforrole"></a>
-
-### `toolNamesForRole`
-
-[Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
-
-Returns the canonical tool names in a selected offline role roster’s order.
-
-```ts
-function toolNamesForRole(role: ToolRole): readonly string[];
 ```

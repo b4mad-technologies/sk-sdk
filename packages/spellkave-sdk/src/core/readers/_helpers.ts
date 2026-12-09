@@ -85,20 +85,6 @@ export function tagString(v: { tag: string } | undefined): string {
 // Alias: readers.ts uses kindToString; connection.ts uses tagString. Same logic.
 export const kindToString = tagString;
 
-export function verbClassFromDescriptor(descriptor: string): string {
-	const key = descriptor.split("=")[0] ?? "";
-	const namespace = key.split(".")[0] ?? "";
-	switch (namespace) {
-		case "manipulation":
-		case "action_id":
-			return "manipulate";
-		case "communication":
-			return "communicate";
-		default:
-			return namespace || "unknown";
-	}
-}
-
 /** The descriptor's value (the part after the first `=`); "" if none. */
 export function descriptorValue(descriptor: string): string {
 	const eq = descriptor.indexOf("=");

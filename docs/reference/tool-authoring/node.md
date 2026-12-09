@@ -104,7 +104,6 @@ Entry point: `packages/spellkave-tool-authoring/src/node/index.ts`
 - [`MemoryEntityView`](#export-memoryentityview)
 - [`MemoryEntry`](#export-memoryentry)
 - [`NOTE_DOC_GAP_TOOL`](#export-note_doc_gap_tool)
-- [`NodeRunEmitter`](#export-noderunemitter)
 - [`PLACED_INSTANCE_READ_TOOLS`](#export-placed_instance_read_tools)
 - [`PLACE_ACTOR_TOOL`](#export-place_actor_tool)
 - [`PLACE_ENTITY_TOOL`](#export-place_entity_tool)
@@ -1890,16 +1889,6 @@ Record a discrepancy between what the modding docs implied and what the validato
 
 ```ts
 const NOTE_DOC_GAP_TOOL = "spellkave_note_doc_gap";
-```
-
-<a id="export-noderunemitter"></a>
-
-### `NodeRunEmitter`
-
-[Source](../../../packages/spellkave-tool-authoring/src/node/telemetry.ts)
-
-```ts
-type NodeRunEmitter = RunEmitter;
 ```
 
 <a id="export-placed_instance_read_tools"></a>

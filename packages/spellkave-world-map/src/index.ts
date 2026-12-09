@@ -93,7 +93,6 @@ export {
 	type GeoJsonFeature,
 	type GeoJsonFeatureCollection,
 	renderGeoJson,
-	renderGeoJsonString,
 } from "./writers/geojson.ts";
 export {
 	type OsmJsonDocument,

@@ -21,8 +21,6 @@ import { dirname, join } from "node:path";
 
 import { worldIdentityFromAccessToken } from "./world-identity.ts";
 
-export const MCP_RESOURCE = "https://mcp.spellkave.com/mcp";
-
 export class AuthKitRefreshAuthError extends Error {
 	readonly httpStatus: number;
 

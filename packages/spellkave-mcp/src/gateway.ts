@@ -108,7 +108,6 @@ async function bearerRejectionReason(response: Response): Promise<string> {
 }
 
 export const PLAYER_MCP_STATUS_VERSION = "player-mcp-status/v1";
-export const DEFAULT_WORLD_URL = "http://127.0.0.1:3000";
 
 export interface PlayerMcpGatewayOptions {
 	resourceConfig: PlayerResourceServerConfig;
