@@ -92,9 +92,22 @@ export const EXPLORE_PARAMS = Type.Object(
 			"Bounded admitted discovery. Summary inventories all three collections with coverage and per-kind counts (incomplete kinds are lower bounds). Instance summary/search count objects once by default; view rows preserves technical rows and explicit kind selects rows. Defaults to live; search collection follows kind, otherwise unrestricted text searches all collections and empty text defaults to places. An explicit collection must agree with kind. Explicit workspace/local source is never unioned. Follow exact returned references; no read grants write permission.",
 	},
 );
+/**
+ * Reference to one row inside a response’s admitted source, addressed by kind and id with an
+ * optional bundle. Source identity is carried separately from the reference.
+ */
 export type ExplorationRef = Static<typeof EXPLORATION_REF>;
+/**
+ * Typed discovery request derived from the canonical exploration parameter schema.
+ */
 export type ExploreRequest = Static<typeof EXPLORE_PARAMS>;
+/**
+ * Discovery collection: places, definitions or instances.
+ */
 export type ExplorationCollection = Static<typeof collections>;
+/**
+ * Explicit discovery source selection: live connection, workspace or local file source.
+ */
 export type ExplorationSourceKind = Static<typeof sources>;
 /** A reader's own full identity and coverage, as a port reports it. The wire form is `ExplorationResultSource`. */
 export interface ExplorationSource {
@@ -117,6 +130,10 @@ export interface ExplorationCoverageGroup {
 	reason?: string;
 	families: string[];
 }
+/**
+ * Wire source identity and coverage for a discovery response. The opaque source token must
+ * accompany references used in later requests.
+ */
 export interface ExplorationResultSource {
 	source: ExplorationSourceKind;
 	/** Opaque token of source, world instance and connection; echo it as `source_id` with any `ref`/`within`. */
@@ -128,7 +145,14 @@ export interface ExplorationResultSource {
 	 */
 	coverage: "complete" | ExplorationCoverageGroup[];
 }
+/**
+ * Scalar display value admitted into exploration fields.
+ */
 export type ExplorationScalar = string | number | boolean | null;
+/**
+ * Admitted discovery row with optional scalar fields, context and relationship evidence; field
+ * truncation is disclosed separately.
+ */
 export interface ExplorationItem {
 	ref: ExplorationRef;
 	label?: string;
@@ -148,7 +172,15 @@ export interface ExplorationItem {
 	/** Fields cut by a preview or byte bound; sizes are raw code points of the admitted value. */
 	truncated?: Array<{ field: string; shown_code_points: number; total_code_points: number }>;
 }
+/**
+ * Distinguishes request usage errors, in-world failures and infrastructure failures in
+ * discovery results.
+ */
 export type ExplorationErrorClass = "usage" | "in_world" | "infra";
+/**
+ * Bounded discovery response with source, completeness and explicit error evidence, plus
+ * operation-specific summaries, items and navigation metadata.
+ */
 export interface ExplorationResult {
 	shape: "exploration";
 	operation: ExploreRequest["operation"];
