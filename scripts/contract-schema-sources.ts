@@ -11,7 +11,7 @@ const trace = {
 };
 
 const condition = {
-	condition_id: "event_condition_delta.condition_definition_id",
+	condition_definition_id: "event_condition_delta.condition_definition_id",
 	applied: "event_condition_delta.applied",
 	source_entity_id: "event_condition_delta.source_entity_ref",
 };

@@ -90,7 +90,7 @@ describe("dual-shape traces tool (#1931 merge)", () => {
 	it("orients on current perceived traces without raw payload JSON (complete branch)", async () => {
 		const result = await requiredTool(tools(), "spellkave_traces").execute("orient", {});
 		expect(result.details).toMatchObject({
-			current_node_id: "near",
+			place_node_id: "near",
 			total_traces: 2,
 			by_kind: { footprint: 1, speech: 1 },
 			listing: "complete",

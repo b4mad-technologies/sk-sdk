@@ -23,7 +23,7 @@
 		},
 		"description": {
 			"type": "string",
-			"description": "entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: `readAuthorizedItemDetail` (@spellkave/world-client item_detail reader) falls back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md).",
+			"description": "entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: Item detail reads fall back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md).",
 			"x-source": "derived"
 		},
 		"tags": {

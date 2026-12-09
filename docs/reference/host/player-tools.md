@@ -274,7 +274,7 @@ entity when known.
 interface DealtConditionEvent {
     kind: "dealt_condition";
     target_name: string;
-    condition_id: string;
+    condition_definition_id: string;
     applied: boolean;
     source_entity_id: string | null;
     observed_at_tick: number;
@@ -745,7 +745,7 @@ Observed application or removal of a condition on this body, with an optional so
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
-    condition_id: string;
+    condition_definition_id: string;
     applied: boolean;
     source_entity_id: string | null;
     observed_at_tick: number;

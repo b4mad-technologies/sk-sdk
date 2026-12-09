@@ -1512,14 +1512,14 @@ async function settleJourney<T extends object>(
 ): Promise<T | (T & Record<string, unknown>)> {
 	if (requestedMs === undefined || requestedMs <= 0) return result;
 	const receipt = (
-		result as { receipt?: { outcome?: string; move?: { to_node?: string; from_node?: string } } }
+		result as { receipt?: { outcome?: string; move?: { to_node_id?: string; from_node_id?: string } } }
 	).receipt;
 	if (receipt?.outcome !== "travelling") return result;
 	const wait = await waitForJourneyEnd(context, requestedMs);
 	if (wait.status !== "ended" && wait.status !== "not_travelling") {
 		return { ...result, journey: wait };
 	}
-	const toNode = receipt.move?.to_node;
+	const toNode = receipt.move?.to_node_id;
 	const here = currentScene(context).scene?.node_id ?? null;
 	if (toNode === undefined || here !== toNode) {
 		return {
@@ -1535,7 +1535,7 @@ async function settleJourney<T extends object>(
 		journey: { status: "arrived" as const, waited_ms: wait.waited_ms },
 		...buildObservation(
 			true,
-			describeArrival(currentDb(context), toNode, receipt.move?.from_node ?? toNode),
+			describeArrival(currentDb(context), toNode, receipt.move?.from_node_id ?? toNode),
 			ARRIVAL_NO_DESCRIPTION_GAP,
 		),
 	};
@@ -2173,7 +2173,7 @@ const suggestNextActionToolDef = defineTool({
 // T7: the compatibility edge_id branch of the unified spellkave_move tool
 // (above), absorbed verbatim from the deprecated raw spellkave_move wrapper.
 // Kept as its own function (rather than inlined) so the flat
-// status/actor_id/edge_id/from_node/to_node/observed_at_tick shape stays
+// status/actor_id/edge_id/from_node_id/to_node_id/observed_at_tick shape stays
 // legible against the rev+handle branch's receipt/observation shape.
 async function dispatchRawEdgeMove(
 	context: SpellkaveToolContext,
@@ -2183,8 +2183,8 @@ async function dispatchRawEdgeMove(
 		status: string;
 		actor_id: string;
 		edge_id: string;
-		from_node: string;
-		to_node: string;
+		from_node_id: string;
+		to_node_id: string;
 		observed_at_tick: string;
 		reason?: string;
 		host_code?: HostCode;
@@ -2241,8 +2241,8 @@ async function dispatchRawEdgeMove(
 				? { refusal_code: result.refusal_code } : {}),
 			actor_id: result.actor_id,
 			edge_id: result.edge_id,
-			from_node: result.from_node ?? "",
-			to_node: result.to_node ?? "",
+			from_node_id: result.from_node_id ?? "",
+			to_node_id: result.to_node_id ?? "",
 			observed_at_tick: result.observedAtTick.toString(),
 			reason: result.reason,
 			failure_detail: result.provenance?.failure_detail ?? null,
@@ -2255,8 +2255,8 @@ async function dispatchRawEdgeMove(
 		outcome: "accepted" as const,
 		actor_id: result.actor_id,
 		edge_id: result.edge_id,
-		from_node: result.from_node ?? "",
-		to_node: result.to_node ?? "",
+		from_node_id: result.from_node_id ?? "",
+		to_node_id: result.to_node_id ?? "",
 		observed_at_tick: result.observedAtTick.toString(),
 		...(provenanceId !== undefined ? { provenance_id: provenanceId } : {}),
 	});
@@ -2471,7 +2471,7 @@ async function dispatchMovementByEdge(
 	// "Nothing happens." here — which is what the `unobservable` path did — told
 	// a player their step had failed when it had in fact been admitted.
 	const travelling = moveResult.status === "travelling" ? moveResult : undefined;
-	const arrivedAtNode = movedSuccessfully ? moveResult.to_node : undefined;
+	const arrivedAtNode = movedSuccessfully ? moveResult.to_node_id : undefined;
 	// T5 (Gruppe A follow-up, operator review 2026-08-04): describeArrival
 	// now needs the ORIGIN node too, to tell a within-graph hop (no
 	// graph_description repeat) from a genuine graph crossing (see its
@@ -2480,7 +2480,7 @@ async function dispatchMovementByEdge(
 	// vs. one that arrived somewhere honestly undescribed.
 	const arrivalObservation =
 		arrivedAtNode !== undefined
-			? describeArrival(currentDb(context), arrivedAtNode, moveResult.from_node)
+			? describeArrival(currentDb(context), arrivedAtNode, moveResult.from_node_id)
 			: null;
 	// sk-0m4.74: consequences taken whenever the dispatch was ADMITTED — both
 	// an immediate arrival ("success") and a promoted long-running walk
@@ -2508,7 +2508,7 @@ async function dispatchMovementByEdge(
 						? "Move did not resolve a destination node to describe."
 						: ARRIVAL_NO_DESCRIPTION_GAP,
 				)
-			: { observation: describeDeparture(travelling.to_node, travelling.arrives_in_ticks) }),
+			: { observation: describeDeparture(travelling.to_node_id, travelling.arrives_in_ticks) }),
 		...moveConsequences,
 	};
 }
@@ -3011,7 +3011,7 @@ const tracesToolDef = defineTool<SpellkaveToolContext, typeof TRACE_ENTRIES_PARA
 			params.visibility !== undefined;
 		const limit = Math.max(1, Math.min(100, Math.trunc(params.limit ?? TRACE_LIMIT)));
 		const summary = {
-			current_node_id: projection?.current_node_id ?? null,
+			place_node_id: projection?.place_node_id ?? null,
 			total_traces: full.length,
 			by_kind: kindGroups.values,
 			kind_groups_total: kindGroups.total,

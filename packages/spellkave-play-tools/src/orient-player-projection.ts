@@ -7,8 +7,8 @@
 // only the tool answer a model host reads is projected here:
 //
 //   - `view.manipulation_context` carries the SAME row shapes as
-//     `spellkave_manipulation_context` (snake_case, so a prompt row copied
-//     from either place is the same `semantic_context`).
+//     `spellkave_manipulation_context` (snake_case, use `occurrence_id` from
+//     either tool's prompt row when answering).
 //   - `actions` is bounded to {@link ORIENT_ACTIONS_LIMIT} rows chosen by a
 //     fixed rank (answers to open prompts, then authored cues and defaults,
 //     then input forms, then alphabetical), each row slimmed to the syntax a

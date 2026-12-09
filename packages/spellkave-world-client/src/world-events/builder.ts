@@ -662,7 +662,7 @@ export function createWorldEventBuilder(
 			if (seenConditionDeltaEventIds.has(eventId)) continue;
 			collect(eventId, {
 				kind: "self_condition_changed",
-				condition_id: change.conditionId,
+				condition_definition_id: change.conditionId,
 				applied: change.applied,
 				source_entity_id: change.sourceEntityId ?? null,
 				observed_at_tick: tick,
@@ -674,7 +674,7 @@ export function createWorldEventBuilder(
 			collect(eventId, {
 				kind: "dealt_condition",
 				target_name: dealt.targetName,
-				condition_id: dealt.conditionId,
+				condition_definition_id: dealt.conditionId,
 				applied: dealt.applied,
 				source_entity_id: dealt.sourceEntityId ?? null,
 				observed_at_tick: tick,

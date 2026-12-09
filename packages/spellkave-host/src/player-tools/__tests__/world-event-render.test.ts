@@ -132,13 +132,13 @@ describe("renderWorldEventLine — resource-delta sides", () => {
 
 // K-B Part B: self_condition_changed / dealt_condition are the
 // event_condition_delta sibling of self_hit / dealt_hit — applied/removed is
-// the discriminator, condition_id a bare content id forwarded verbatim.
+// the discriminator, condition_definition_id a bare content id forwarded verbatim.
 describe("renderWorldEventLine — condition-delta sides", () => {
 	const selfConditionChanged = (
 		overrides: Partial<SelfConditionChangedEvent> = {},
 	): SelfConditionChangedEvent => ({
 		kind: "self_condition_changed",
-		condition_id: "srd/condition/prone",
+		condition_definition_id: "srd/condition/prone",
 		applied: true,
 		source_entity_id: "1",
 		observed_at_tick: 1,
@@ -161,7 +161,7 @@ describe("renderWorldEventLine — condition-delta sides", () => {
 		const dealt: DealtConditionEvent = {
 			kind: "dealt_condition",
 			target_name: "Crypt Warden",
-			condition_id: "srd/condition/prone",
+			condition_definition_id: "srd/condition/prone",
 			applied: true,
 			source_entity_id: "1",
 			observed_at_tick: 1,

@@ -47,7 +47,7 @@ export function validateMove(
 	if (edgeId.trim().length === 0) {
 		throw new Error("edge_id is empty");
 	}
-	if (actor.current_node_id === undefined) {
+	if (actor.place_node_id === undefined) {
 		throw new Error(
 			`actor '${actor.body_entity_id}' has no current place node; movement requires a starting node`,
 		);
@@ -62,7 +62,7 @@ export function validateMove(
 	if (edge === undefined) {
 		throw new Error(`edge '${edgeId}' not found in live world state`);
 	}
-	const from = actor.current_node_id;
+	const from = actor.place_node_id;
 	if (edge.from_node_id !== from) {
 		throw new Error(
 			`edge '${edgeId}' is not adjacent to actor's current node '${from}' (edge runs ${edge.from_node_id} → ${edge.to_node_id})`,
@@ -93,13 +93,13 @@ export function validateMove(
 export function listAdjacentMoves(
 	actor: ResolvedActor,
 	reader: LiveMovementReader,
-): Array<{ edge_id: string; to_node: string }> {
-	if (actor.current_node_id === undefined) return [];
-	const from = actor.current_node_id;
-	const out: Array<{ edge_id: string; to_node: string }> = [];
+): Array<{ edge_id: string; to_node_id: string }> {
+	if (actor.place_node_id === undefined) return [];
+	const from = actor.place_node_id;
+	const out: Array<{ edge_id: string; to_node_id: string }> = [];
 	for (const e of reader.edges()) {
 		if (e.from_node_id === from) {
-			out.push({ edge_id: e.edge_id, to_node: e.to_node_id });
+			out.push({ edge_id: e.edge_id, to_node_id: e.to_node_id });
 		}
 	}
 	return out;

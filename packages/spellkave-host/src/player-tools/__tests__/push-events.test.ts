@@ -571,7 +571,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		expect(builder.diffAndAdvance()).toEqual<WorldEvent[]>([
 			{
 				kind: "self_condition_changed",
-				condition_id: "srd/condition/prone",
+				condition_definition_id: "srd/condition/prone",
 				applied: true,
 				source_entity_id: "2",
 				observed_at_tick: 1,
@@ -594,7 +594,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		expect(builder.diffAndAdvance()).toEqual<WorldEvent[]>([
 			{
 				kind: "self_condition_changed",
-				condition_id: "srd/condition/prone",
+				condition_definition_id: "srd/condition/prone",
 				applied: false,
 				source_entity_id: null,
 				observed_at_tick: 1,
@@ -621,7 +621,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 			{
 				kind: "dealt_condition",
 				target_name: "Crypt Warden",
-				condition_id: "srd/condition/prone",
+				condition_definition_id: "srd/condition/prone",
 				applied: true,
 				source_entity_id: "1",
 				observed_at_tick: 1,
@@ -666,7 +666,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 		});
 		expect(events).toContainEqual({
 			kind: "self_condition_changed",
-			condition_id: "srd/condition/prone",
+			condition_definition_id: "srd/condition/prone",
 			applied: true,
 			source_entity_id: "2",
 			observed_at_tick: 1,
@@ -1176,7 +1176,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 					{
 						kind: "dealt_condition",
 						target_name: "Goblin",
-						condition_id: "srd/condition/prone",
+						condition_definition_id: "srd/condition/prone",
 						applied: true,
 						source_entity_id: ME,
 						observed_at_tick: TICK,
@@ -1190,7 +1190,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 					{
 						kind: "dealt_condition",
 						target_name: "Goblin",
-						condition_id: "srd/condition/prone",
+						condition_definition_id: "srd/condition/prone",
 						applied: true,
 						source_entity_id: "9",
 						observed_at_tick: TICK,
@@ -1204,7 +1204,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 					{
 						kind: "dealt_condition",
 						target_name: "Goblin",
-						condition_id: "srd/condition/prone",
+						condition_definition_id: "srd/condition/prone",
 						applied: true,
 						source_entity_id: ME,
 						observed_at_tick: TICK - 1,
@@ -1220,7 +1220,7 @@ describe("ADR-0093 D-2: createWorldEventBuilder", () => {
 				isCausedByActor(
 					{
 						kind: "self_condition_changed",
-						condition_id: "srd/condition/prone",
+						condition_definition_id: "srd/condition/prone",
 						applied: true,
 						source_entity_id: ME,
 						observed_at_tick: TICK,

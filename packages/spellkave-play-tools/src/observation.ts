@@ -262,8 +262,8 @@ export async function describeOutcomeTemplate(
 
 	const actorSnapshot = readActorSnapshot(db, params.actorId);
 	const actorName = actorSnapshot?.entity_name;
-	const placeName = actorSnapshot?.current_node_id
-		? (readLocationSnapshot(db, actorSnapshot.current_node_id)?.node_display_name ?? undefined)
+	const placeName = actorSnapshot?.place_node_id
+		? (readLocationSnapshot(db, actorSnapshot.place_node_id)?.node_display_name ?? undefined)
 		: undefined;
 	const targetEntityId =
 		params.targetRef !== undefined ? resolveEntityId(db, params.targetRef) : undefined;

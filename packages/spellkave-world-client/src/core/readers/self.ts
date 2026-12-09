@@ -80,7 +80,7 @@ export interface CompactSelfCondition {
 export interface SelfSummaryProjection {
 	actor_id: EntityRef;
 	entity_name: string;
-	current_node_id?: string;
+	place_node_id?: string;
 	state_count: number;
 	/** Public appearance prose (`srd/appearance`); `""` when unset. */
 	appearance: string;
@@ -200,7 +200,7 @@ export function readSelfSummary(db: SnapshotDb, actorId: EntityRef): SelfSummary
 			args: { kind: "state" },
 		}),
 	};
-	if (snapshot.current_node_id !== undefined) out.current_node_id = snapshot.current_node_id;
+	if (snapshot.place_node_id !== undefined) out.place_node_id = snapshot.place_node_id;
 	return out;
 }
 

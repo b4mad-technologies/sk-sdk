@@ -274,7 +274,7 @@ export class Scenario {
 		await waitFor(
 			() =>
 				readActorSnapshot(snapshotDb(this.session.conn), asEntityRef(entityActorId))
-					?.current_node_id === nodeId,
+					?.place_node_id === nodeId,
 			`actor '${actorId}' did not appear at '${nodeId}' within ${timeoutMs}ms`,
 			timeoutMs,
 		);

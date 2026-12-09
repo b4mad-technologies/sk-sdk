@@ -75,7 +75,7 @@ export interface ActorConditionRow {
  */
 export interface ActorSnapshot {
 	actor_id: EntityRef;
-	current_node_id?: string;
+	place_node_id?: string;
 	/**
 	 * Authored instance name from the `entity` table (#1849). Empty string is
 	 * unreachable in practice — every seeded entity carries a name — but is the
@@ -127,7 +127,7 @@ export function readActorSnapshot(
 		conditions,
 		states: readActorStates(db, actorId, stateOpts),
 	};
-	if (node !== undefined) out.current_node_id = node;
+	if (node !== undefined) out.place_node_id = node;
 	return out;
 }
 

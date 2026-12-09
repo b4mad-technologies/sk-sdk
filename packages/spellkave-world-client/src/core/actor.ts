@@ -21,7 +21,7 @@ export interface ActorSpatialLocationRow {
 	/** Current place node id. The generated table makes this non-nullable, but
 	 * we accept undefined/empty defensively (e.g. mid-tick where a row could
 	 * carry an empty string until the next reducer settles). */
-	node_id?: string;
+	place_node_id?: string;
 }
 
 export interface LiveActorReader {
@@ -35,9 +35,9 @@ export interface ResolvedActor {
 	/** Always defined for a successfully resolved actor — `r_move` requires
 	 * a from-node, and presence in `actor_spatial_location` is what defines
 	 * "exists" for this slice. May still be reported as undefined to callers
-	 * if the row's `node_id` is empty, in which case movement validation
+	 * if the row's `place_node_id` is empty, in which case movement validation
 	 * fails closed at the next layer. */
-	current_node_id: string | undefined;
+	place_node_id: string | undefined;
 }
 
 /**
@@ -54,8 +54,8 @@ export function resolveActor(inWorldSelf: string, reader: LiveActorReader): Reso
 	for (const loc of reader.locations()) {
 		const entityId = parseEntityIdRef(loc.entity_id);
 		if (entityId !== undefined && (entityId === wanted || loc.aliases?.includes(inWorldSelf))) {
-			const nodeId = loc.node_id && loc.node_id.length > 0 ? loc.node_id : undefined;
-			return { body_entity_id: asEntityId(String(entityId)), current_node_id: nodeId };
+			const nodeId = loc.place_node_id && loc.place_node_id.length > 0 ? loc.place_node_id : undefined;
+			return { body_entity_id: asEntityId(String(entityId)), place_node_id: nodeId };
 		}
 	}
 	throw new Error(`actor '${inWorldSelf}' not found in live actor_spatial_location — fail closed`);

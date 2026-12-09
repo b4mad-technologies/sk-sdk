@@ -36,9 +36,10 @@ export {
 	readActorSnapshot,
 	requiredTables as readActorSnapshotRequiredTables,
 } from "./core/readers/actor_snapshot";
-export type { ActorStateEntry, ReadActorStatesOptions } from "./core/readers/actor_states";
+export type { ActorStateEntry, ActorStateScalar, ReadActorStatesOptions } from "./core/readers/actor_states";
 export {
 	readActorStates,
+	readActorStateValues,
 	requiredTables as readActorStatesRequiredTables,
 } from "./core/readers/actor_states";
 export type {

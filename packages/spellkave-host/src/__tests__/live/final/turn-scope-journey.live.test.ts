@@ -191,7 +191,7 @@ value_kind = "int"
 			readActorSnapshot(
 				walker.world.db() as unknown as SnapshotDb,
 				String(walker.entityId) as never,
-			)?.current_node_id,
+			)?.place_node_id,
 			"the walker must have arrived, or the close was never exercised",
 		).toBe(s.reads.nodeId("cellar"));
 		expect(

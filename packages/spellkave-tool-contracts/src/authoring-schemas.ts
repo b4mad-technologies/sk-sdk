@@ -2096,7 +2096,7 @@ export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 		Type.String({
 			description:
 				"entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: " +
-				"`readAuthorizedItemDetail` (@spellkave/world-client item_detail reader) falls back to this " +
+				"Item detail reads fall back to this " +
 				"column whenever a placed instance has no per-instance `entity_description` row, so " +
 				"it must hold only what any observer may plausibly know on sight — never stat-block " +
 				"numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an " +
@@ -3211,7 +3211,7 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 			"The exact Manifest row-kind name — a `[[kind]]` TOML table, e.g. 'extent_kind_definitions' or " +
 			"'roll_table_entries'. The generic escape hatch for any row kind the other verbs " +
 			"(author_place/spawn/define_resource/define_behavior) don't cover — validated at call time against " +
-			"@spellkave/world-manifest's live schema surface (describeManifestSchema()), never a fixed list here; an " +
+			"the live manifest schema, never a fixed list here; an " +
 			"unsupported kind fails loudly naming the current valid set. See spellkave_docs (manifest-format) for " +
 			"the full row/field reference.",
 	}),

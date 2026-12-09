@@ -1267,6 +1267,158 @@
 			],
 			"reason": "Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.",
 			"acknowledgedAt": "2026-12-09T12:59:52.427Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "self_condition_changed.required.condition_definition_id",
+			"from": false,
+			"to": true,
+			"reason": "Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.",
+			"acknowledgedAt": "2026-12-09T13:14:27.697Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "self_condition_changed.properties.condition_id",
+			"from": {
+				"type": "string",
+				"x-source": "server:event_condition_delta.condition_definition_id"
+			},
+			"reason": "Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.",
+			"acknowledgedAt": "2026-12-09T13:14:27.697Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "dealt_condition.required.condition_definition_id",
+			"from": false,
+			"to": true,
+			"reason": "Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.",
+			"acknowledgedAt": "2026-12-09T13:14:27.697Z"
+		},
+		{
+			"tool": "world-event",
+			"field": "dealt_condition.properties.condition_id",
+			"from": {
+				"type": "string",
+				"x-source": "server:event_condition_delta.condition_definition_id"
+			},
+			"reason": "Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.",
+			"acknowledgedAt": "2026-12-09T13:14:27.697Z"
+		},
+		{
+			"tool": "world-client",
+			"field": "ActorSnapshot.properties.current_node_id",
+			"to": "place_node_id",
+			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "current_node_id"
+		},
+		{
+			"tool": "world-client",
+			"field": "ResolvedActor.properties.current_node_id",
+			"to": "place_node_id",
+			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "current_node_id"
+		},
+		{
+			"tool": "world-client",
+			"field": "SelfSummaryProjection.properties.current_node_id",
+			"to": "place_node_id",
+			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "current_node_id"
+		},
+		{
+			"tool": "world-client",
+			"field": "CurrentTraceProjection.properties.current_node_id",
+			"to": "place_node_id",
+			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "current_node_id"
+		},
+		{
+			"tool": "world-client",
+			"field": "ActorSpatialLocationRow.properties.node_id",
+			"to": "place_node_id",
+			"reason": "Live actor-location rows copy actor_spatial_location.place_node_id; use place_node_id instead of node_id. Place-node graph rows still use node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "node_id"
+		},
+		{
+			"tool": "world-client",
+			"field": "ActorMoveResult.properties.to_node",
+			"to": "to_node_id",
+			"reason": "Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "to_node"
+		},
+		{
+			"tool": "world-client",
+			"field": "AdjacentMove.properties.to_node",
+			"to": "to_node_id",
+			"reason": "Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "to_node"
+		},
+		{
+			"tool": "world-client",
+			"field": "ActorMoveResult.properties.from_node",
+			"to": "from_node_id",
+			"reason": "Read from_node_id instead of from_node for the copied place_edge.from_node_id origin. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "from_node"
+		},
+		{
+			"tool": "spellkave_self_summary",
+			"field": "result.self.current_node_id",
+			"to": "place_node_id",
+			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "current_node_id"
+		},
+		{
+			"tool": "spellkave_orient",
+			"field": "result.view.selfSummary.current_node_id",
+			"to": "place_node_id",
+			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "current_node_id"
+		},
+		{
+			"tool": "spellkave_traces",
+			"field": "result.current_node_id",
+			"to": "place_node_id",
+			"reason": "Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": "current_node_id"
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "result.node_fields",
+			"to": {
+				"from_node_id": "string",
+				"to_node_id": "string"
+			},
+			"reason": "Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": {
+				"from_node": "string",
+				"to_node": "string"
+			}
+		},
+		{
+			"tool": "spellkave_move",
+			"field": "result.receipt.move.node_fields",
+			"to": {
+				"from_node_id": "string",
+				"to_node_id": "string"
+			},
+			"reason": "Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias.",
+			"acknowledgedAt": "2026-12-09T13:15:00.000Z",
+			"from": {
+				"from_node": "string",
+				"to_node": "string"
+			}
 		}
 	]
 }

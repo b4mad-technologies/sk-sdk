@@ -23,18 +23,18 @@
 | `spellkave_scene_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
 | `spellkave_item_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
 | `spellkave_release_claim` | Rename `target_id` to `target_ref`. Supply `target_ref` (now required). |
-| `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. Publish decimal-string constraints for the existing shared world-event IDs. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. Publish decimal-string constraints for the existing shared world-event IDs. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias. |
 | `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. Accept `"ambiguous_handle"` or `"cross_domain"` or `"invalid_move_params"` or `"invalid_sensing_descriptor"` or `"malformed_args"` or `"move_in_flight"` or `"no_active_session"` or `"not_configured"` or `"not_connected"` or `"not_your_turn"` or `"option_unavailable"` or `"participant_context_conflict"` or `"participant_context_required"` or `"stale_handle"` or `"unknown_handle"` or `"unknown_participant_context"` or `"unsupported_manipulation_contract"` or `"unsupported_scene_action"` or `"unsupported_verb_class"` or `"utterance_required"` or `"unrecognized_host_code"` for `rejected.host_code`. |
 | `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. |
 | `spellkave_author_place` | World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead. |
-| `spellkave_orient` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
-| `spellkave_self_summary` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_orient` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. |
+| `spellkave_self_summary` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. |
 | `spellkave_self_states` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_scene` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_map` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
-| `spellkave_move` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `spellkave_move` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias. |
 | `spellkave_inventory` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_trace_detail` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_session_status` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
@@ -42,7 +42,7 @@
 | `spellkave_intervention_windows` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_react_option` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_manipulation_context` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
-| `spellkave_traces` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
+| `spellkave_traces` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. |
 | `spellkave_sense_context` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_sense` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_end_turn` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
@@ -52,6 +52,7 @@
 | `spellkave_return_npc_control` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_grant_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_hand_over_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `world-client` | Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. Live actor-location rows copy actor_spatial_location.place_node_id; use place_node_id instead of node_id. Place-node graph rows still use node_id. No alias. Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias. Read from_node_id instead of from_node for the copied place_edge.from_node_id origin. No alias. |
 
 ## Import paths
 
@@ -1870,5 +1871,234 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 ```
 
 Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>self_condition_changed.required.condition_definition_id</code></summary>
+
+**Before** `false`
+
+**After** `true`
+
+Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>self_condition_changed.properties.condition_id</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string",
+  "x-source": "server:event_condition_delta.condition_definition_id"
+}
+```
+
+**After** Absent.
+
+Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>dealt_condition.required.condition_definition_id</code></summary>
+
+**Before** `false`
+
+**After** `true`
+
+Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.
+
+</details>
+
+<details>
+<summary><code>world-event</code> · <code>dealt_condition.properties.condition_id</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string",
+  "x-source": "server:event_condition_delta.condition_definition_id"
+}
+```
+
+**After** Absent.
+
+Keep copied condition definition identities under the server-owned condition_definition_id name in both condition WorldEvent variants. No compatibility alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>ActorSnapshot.properties.current_node_id</code></summary>
+
+**Before** `"current_node_id"`
+
+**After** `"place_node_id"`
+
+Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>ResolvedActor.properties.current_node_id</code></summary>
+
+**Before** `"current_node_id"`
+
+**After** `"place_node_id"`
+
+Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>SelfSummaryProjection.properties.current_node_id</code></summary>
+
+**Before** `"current_node_id"`
+
+**After** `"place_node_id"`
+
+Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>CurrentTraceProjection.properties.current_node_id</code></summary>
+
+**Before** `"current_node_id"`
+
+**After** `"place_node_id"`
+
+Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>ActorSpatialLocationRow.properties.node_id</code></summary>
+
+**Before** `"node_id"`
+
+**After** `"place_node_id"`
+
+Live actor-location rows copy actor_spatial_location.place_node_id; use place_node_id instead of node_id. Place-node graph rows still use node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>ActorMoveResult.properties.to_node</code></summary>
+
+**Before** `"to_node"`
+
+**After** `"to_node_id"`
+
+Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>AdjacentMove.properties.to_node</code></summary>
+
+**Before** `"to_node"`
+
+**After** `"to_node_id"`
+
+Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias.
+
+</details>
+
+<details>
+<summary><code>world-client</code> · <code>ActorMoveResult.properties.from_node</code></summary>
+
+**Before** `"from_node"`
+
+**After** `"from_node_id"`
+
+Read from_node_id instead of from_node for the copied place_edge.from_node_id origin. No alias.
+
+</details>
+
+<details>
+<summary><code>spellkave_self_summary</code> · <code>result.self.current_node_id</code></summary>
+
+**Before** `"current_node_id"`
+
+**After** `"place_node_id"`
+
+Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>spellkave_orient</code> · <code>result.view.selfSummary.current_node_id</code></summary>
+
+**Before** `"current_node_id"`
+
+**After** `"place_node_id"`
+
+Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>spellkave_traces</code> · <code>result.current_node_id</code></summary>
+
+**Before** `"current_node_id"`
+
+**After** `"place_node_id"`
+
+Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias.
+
+</details>
+
+<details>
+<summary><code>spellkave_move</code> · <code>result.node_fields</code></summary>
+
+**Before**
+
+```json
+{
+  "from_node": "string",
+  "to_node": "string"
+}
+```
+
+**After**
+
+```json
+{
+  "from_node_id": "string",
+  "to_node_id": "string"
+}
+```
+
+Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias.
+
+</details>
+
+<details>
+<summary><code>spellkave_move</code> · <code>result.receipt.move.node_fields</code></summary>
+
+**Before**
+
+```json
+{
+  "from_node": "string",
+  "to_node": "string"
+}
+```
+
+**After**
+
+```json
+{
+  "from_node_id": "string",
+  "to_node_id": "string"
+}
+```
+
+Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias.
 
 </details>

@@ -916,7 +916,7 @@ describe("readActorSnapshot", () => {
 	it("includes node + filtered condition entries; preserves expires when present", () => {
 		const snap = readActorSnapshot(db, asEntityRef("42"));
 		expect(snap?.actor_id).toBe("42");
-		expect(snap?.current_node_id).toBe("tavern");
+		expect(snap?.place_node_id).toBe("tavern");
 		expect(snap?.conditions).toHaveLength(3);
 		expect(snap?.conditions.map((s) => s.condition_definition_id).sort()).toEqual([
 			"fed",
@@ -929,10 +929,10 @@ describe("readActorSnapshot", () => {
 		expect(fed?.expires_at_tick).toBeUndefined();
 	});
 
-	it("omits current_node_id when placeNodeId is undefined", () => {
+	it("omits place_node_id when placeNodeId is undefined", () => {
 		const snap = readActorSnapshot(db, asEntityRef("43"));
 		expect(snap).not.toBeNull();
-		expect(snap?.current_node_id).toBeUndefined();
+		expect(snap?.place_node_id).toBeUndefined();
 	});
 
 	it("enumerates the actor's own state pools, enriched with display_name + tags (#1229)", () => {

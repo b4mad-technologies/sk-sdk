@@ -47,14 +47,14 @@ describeLocal("SDK live local-node integration — seeded fixture", () => {
 			observationPollMs: 40,
 		});
 
-		const move = client.adjacentMoves().find((entry) => entry.to_node === "core_baseline/interior");
+		const move = client.adjacentMoves().find((entry) => entry.to_node_id === "core_baseline/interior");
 		expect(move).not.toBeUndefined();
 		if (move === undefined) return;
 
 		const result = await client.move(move.edge_id);
 		expect(result.status).toBe("success");
-		expect(result.to_node).toBe("core_baseline/interior");
-		expect(result.actor_snapshot?.current_node_id).toBe("core_baseline/interior");
+		expect(result.to_node_id).toBe("core_baseline/interior");
+		expect(result.actor_snapshot?.place_node_id).toBe("core_baseline/interior");
 	}, 12_000);
 
 	it("fails closed before dispatch for an unknown actor", async () => {
@@ -167,7 +167,7 @@ describeLocal("SDK live local-node integration — synthetic graph", () => {
 		const actor = readActorSnapshot(db, asEntityRef(actorId));
 		expect(actor).toMatchObject({
 			actor_id: actorId,
-			current_node_id: nodeA,
+			place_node_id: nodeA,
 		});
 
 		const location = readLocationSnapshot(db, nodeA);

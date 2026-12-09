@@ -62,8 +62,8 @@ export function suggestNextAction(
 	perceiverEntityId: EntityRef,
 ): SuggestedNextAction | null {
 	const actor = readActorSnapshot(db, perceiverEntityId);
-	if (actor === null || actor.current_node_id === undefined) return null;
-	const loc = readLocationSnapshot(db, actor.current_node_id);
+	if (actor === null || actor.place_node_id === undefined) return null;
+	const loc = readLocationSnapshot(db, actor.place_node_id);
 	if (loc === null || loc.outgoing_edges.length === 0) return null;
 	const sortedEdges = loc.outgoing_edges.slice().sort((a, b) => a.edge_id.localeCompare(b.edge_id));
 	const first = sortedEdges[0];

@@ -145,7 +145,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 			]),
 		});
 		const a = resolveActor("1", snap.actors);
-		expect(a.current_node_id).toBe("tavern");
+		expect(a.place_node_id).toBe("tavern");
 		expect(() => resolveActor("ghost", snap.actors)).toThrow(/not found/);
 	});
 
@@ -181,13 +181,13 @@ describe("snapshotFromDb live-binding adapter", () => {
 			placeNode: fakeHandle("place_node", [{ nodeId: "square" }, { nodeId: "tavern" }]),
 		});
 		const adjacent = listAdjacentMoves(
-			{ body_entity_id: asEntityId("scout-01"), current_node_id: "tavern" },
+			{ body_entity_id: asEntityId("scout-01"), place_node_id: "tavern" },
 			snap.movement,
 		);
-		expect(adjacent).toEqual([{ edge_id: "42", to_node: "square" }]);
+		expect(adjacent).toEqual([{ edge_id: "42", to_node_id: "square" }]);
 
 		const call = validateMove(
-			{ body_entity_id: asEntityId("scout-01"), current_node_id: "tavern" },
+			{ body_entity_id: asEntityId("scout-01"), place_node_id: "tavern" },
 			"42",
 			snap.movement,
 		);
@@ -209,7 +209,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 			placeNode: fakeHandle("place_node", [{ nodeId: "tavern" }, { nodeId: "square" }]),
 		});
 		const adjacent = listAdjacentMoves(
-			{ body_entity_id: asEntityId("scout-01"), current_node_id: "tavern" },
+			{ body_entity_id: asEntityId("scout-01"), place_node_id: "tavern" },
 			snap.movement,
 		);
 		expect(adjacent).toEqual([]);
@@ -225,7 +225,7 @@ describe("snapshotFromDb live-binding adapter", () => {
 	// Foreign-host defence: a null node must not become the literal location "null".
 	it("treats null/empty place_node_id as undefined (actor exists but unplaced)", () => {
 		// Boundary: an actor row may exist with a null current node — the adapter
-		// must surface `current_node_id: undefined` (not the string "null"), so
+		// must surface `place_node_id: undefined` (not the string "null"), so
 		// resolveActor still considers the actor present.
 		const snap = snapshotFromDb({
 			actorSpatialLocation: snapshotDbFromFixture({ ["actor_spatial_location"]: [
@@ -235,8 +235,8 @@ describe("snapshotFromDb live-binding adapter", () => {
 		});
 		const locations = Array.from(snap.actors.locations());
 		expect(locations).toEqual([
-			{ entity_id: "1", node_id: undefined },
-			{ entity_id: "2", node_id: undefined },
+			{ entity_id: "1", place_node_id: undefined },
+			{ entity_id: "2", place_node_id: undefined },
 		]);
 	});
 });

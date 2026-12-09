@@ -394,7 +394,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 		});
 		expect(calls).toEqual(["7"]);
 		// #1921: the receipt nests under `receipt`, sibling to `observation`. This
-		// fixture's mocked move success carries no `to_node`, so there is no
+		// fixture's mocked move success carries no `to_node_id`, so there is no
 		// destination to describe — the documented gap, not a fabricated line.
 		expect(acted.details).toMatchObject({
 			receipt: { status: "dispatched", verb_class: "movement" },
@@ -561,7 +561,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 					// biome-ignore lint/suspicious/noExplicitAny: stub client — this test exercises the tool surface, not the receipt shape.
 					move: async (edgeId: string): Promise<any> => {
 						calls.push(edgeId);
-						return { status: "success", to_node: "next_cell" };
+						return { status: "success", to_node_id: "next_cell" };
 					},
 				},
 			},
@@ -675,8 +675,8 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 					status: "success",
 					actor_id: "11",
 					edge_id: edgeId,
-					from_node: "tavern",
-					to_node: "square",
+					from_node_id: "tavern",
+					to_node_id: "square",
 					observedAtTick: 42n,
 				};
 			},
@@ -696,7 +696,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 		expect(moveCalls).toEqual(["7"]);
 		expect(snapshotPathCalled).toBe(false);
 		expect((result.details as { edge_id: string }).edge_id).toBe("7");
-		expect((result.details as { to_node: string }).to_node).toBe("square");
+		expect((result.details as { to_node_id: string }).to_node_id).toBe("square");
 		expect((result.details as { observed_at_tick: string }).observed_at_tick).toBe("42");
 	});
 
@@ -735,7 +735,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 			{ actorId: 11n, edgeId: BigInt(edgeId) },
 		]);
 		expect(result.details).toMatchObject({ edge_id: edgeId });
-		expect((result.details as { to_node: string }).to_node).toBe("square");
+		expect((result.details as { to_node_id: string }).to_node_id).toBe("square");
 	});
 
 	it("rejects a call that gives both addressing modes at once", async () => {

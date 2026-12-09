@@ -117,12 +117,12 @@ provenance = "person"
 			);
 
 		// Precondition: the hero stands in this scene's arena.
-		const start = await callTool<{ self: { current_node_id?: string } | null }>(
+		const start = await callTool<{ self: { place_node_id?: string } | null }>(
 			tools,
 			SPELLKAVE_SELF_SUMMARY_TOOL,
 			{},
 		);
-		expect(start.details.self?.current_node_id).toBe(s.reads.nodeId("arena"));
+		expect(start.details.self?.place_node_id).toBe(s.reads.nodeId("arena"));
 
 		// Open the combat session (hero, foe). `r_session_open` hands the first turn to
 		// participants[1] (the foe) right away.

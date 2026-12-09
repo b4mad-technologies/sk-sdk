@@ -56,7 +56,7 @@ export interface TraceQueryEntry {
  */
 export interface CurrentTraceProjection {
 	actor_entity_id: string;
-	current_node_id: string;
+	place_node_id: string;
 	entries: TraceQueryEntry[];
 }
 
@@ -103,7 +103,7 @@ export function readCurrentTraceProjection(
 				a.inscribed_at - b.inscribed_at ||
 				a.trace_id.localeCompare(b.trace_id, undefined, { numeric: true }),
 		);
-	return { actor_entity_id: String(entityId), current_node_id: currentNodeId, entries };
+	return { actor_entity_id: String(entityId), place_node_id: currentNodeId, entries };
 }
 
 function toTraceQueryEntry(row: DbTraceRow, db: SnapshotDb): TraceQueryEntry {
