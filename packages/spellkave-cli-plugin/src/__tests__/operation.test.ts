@@ -69,3 +69,16 @@ it("reserves connected CLI adaptation for host lifecycle support", () => {
  }
  expect(connected.world).toBe("session");
 });
+
+it("awaits async renderers and permits an output-only CLI context", async () => {
+	const { runOperationCli } = await import("../index.ts");
+	const events: string[] = [];
+	expect(await runOperationCli({ name: "probe" }, { out: ctx.out }, async () => ({ kind: "ok", value: 1 }), {
+		async render() { await Promise.resolve(); events.push("rendered"); },
+	})).toBe(0);
+	expect(events).toEqual(["rendered"]);
+	expect(await runOperationCli({ name: "probe" }, { out: ctx.out }, async () => { throw new OperationError("connection", "failed"); }, {
+		async renderError(error) { await Promise.resolve(); events.push(error.message); },
+	})).toBe(1);
+	expect(events).toEqual(["rendered", "failed"]);
+});

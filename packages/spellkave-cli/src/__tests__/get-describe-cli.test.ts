@@ -555,3 +555,44 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		expect(connectLive).toHaveBeenCalled();
 	});
 });
+
+it.each(["usage", "not_publisher", "unknown_key", "ambiguous_bundle", "reader_unavailable", "not_found_in_scope", "future_refusal"])("preserves refusal details for aliases and explicit tools (%s)", async code => {
+	const answer = { ok: false as const, code, message: "Supplied refusal", extra: { provenance: "retained" } };
+	const port = { get: () => answer, describe: () => answer } as OwnerInstanceRead;
+	for (const verb of ["get", "describe"] as const) {
+		for (const explicit of [false, true]) {
+			const closed = vi.fn(async () => {});
+			const connect: ConnectLive = async options => ({ ...await connection(port)(options), close: closed });
+			const collected = collect();
+			const args = explicit ? ["tool", `spellkave_${verb}`, "entities", "hero"] : [verb, "entities", "hero"];
+			expect(await runCli(["--format", "jsonl", ...args], collected.io, connect)).toBe(code === "usage" ? EXIT_USAGE : EXIT_IN_WORLD);
+			const record = JSON.parse(collected.out[0]!);
+			expect(explicit ? record.details : record).toMatchObject(answer);
+			expect(closed).toHaveBeenCalledOnce();
+		}
+	}
+});
+
+it.each(["get", "describe"] as const)("uses the canonical missing-reader message for %s", async verb => {
+	const collected = collect();
+	expect(await runCli(["--format", "jsonl", verb, "entities", "hero"], collected.io, connection())).toBe(EXIT_IN_WORLD);
+	expect(JSON.parse(collected.out[0]!)).toMatchObject({ code: "not_publisher", message: expect.stringContaining("no admitted instance reader") });
+});
+
+it("interrupts real AUTHOR dispatch through an injected source without process signals", async () => {
+	let interrupt!: () => void;
+	const unsubscribe = vi.fn(); const close = vi.fn(async () => {});
+	const connect: ConnectLive = async options => ({
+		...await connection()(options), close,
+		readInstance: { get: () => {
+			interrupt(); expect(options.signal?.aborted).toBe(true);
+			return { ok: false, code: "unknown_key", message: "Supplied answer after cancellation" };
+		}, describe: () => { throw new Error("unused"); } },
+	});
+	const collected = collect();
+	expect(await runCli(["--format", "jsonl", "get", "entities"], collected.io, connect, undefined, {
+		authorInvocation: { interrupts: { subscribe(listener) { interrupt = listener; return unsubscribe; } } },
+	})).toBe(EXIT_USAGE);
+	expect(close).toHaveBeenCalledOnce(); expect(unsubscribe).toHaveBeenCalledOnce();
+	expect(JSON.parse(collected.out[0]!)).toMatchObject({ kind: "error", scope: "infra", message: "Operation cancelled." });
+});

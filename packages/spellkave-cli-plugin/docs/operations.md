@@ -267,16 +267,20 @@ failed dice roll stays 0. Final tool_result.ok reflects this classification, and
 original details and world events remain intact. Error-frame codes other than
 bad_request/unknown_tool now carry infra scope (exit remains 1).
 
-AUTHOR get/describe and applyset dispatch retain their existing specialized policies
-until their operation migrations. Inputs to preserve there include get/describe
-code usage (1), not_publisher/unknown_key/ambiguous_bundle/reader_unavailable/
-not_found_in_scope (2), and currently unknown codes (0); shared projection of an
-explicit ok false instead yields 2 for an unknown code. Applyset differences and
-dry-run differences are advisory (3 only by command policy); refused_by_extent
-is an explicit command refusal (2). Merely having differences is never rejection.
-The current baseline_unavailable error-code branch is also a later AUTHOR migration;
-this projector never infers it from an error-message prefix. MCP delivery, response
-envelopes, notices, hints and human/TOON/SVG rendering remain adapter responsibilities.
+AUTHOR CLI dispatch now runs native operations through the same invocation and exit
+adapter. Get/describe code usage exits 1; every other explicit ok false, including
+unknown codes, exits 2. Both aliases and explicit tool dispatch retain their
+original record envelopes and details. A missing reader uses the native body's
+"no admitted instance reader" message. Applyset differences and dry-run differences
+remain advisory (3 only by command policy); refused_by_extent is an explicit
+command refusal (2). Merely having differences is never rejection.
+
+projectRosterFailure recognizes a structured Error.code baseline_unavailable and
+creates a rejected result through the caller's result projector. A matching
+message prefix alone remains a thrown infrastructure failure (exit 1). The CLI
+retains its named in_world error record for the structured refusal (exit 2).
+MCP delivery, response envelopes, notices, hints and human/TOON/SVG rendering
+remain adapter responsibilities.
 
 ## AUTHOR operation factory
 
@@ -306,8 +310,8 @@ Complete tool results pass through the shared lossless roster projector; typed
 infrastructure failures propagate unchanged. Rendering and resource ownership
 remain the caller's responsibilities.
 
-Existing createAuthorFacingBoundTools delivery remains on bindTool until its host
-migrates to native operations in the CLI dispatch slice. Both delivery and native
+Existing createAuthorFacingBoundTools delivery remains on bindTool until its
+hosts migrate to native operations (host cutover slice). Both delivery and native
 operations derive from one definition list; parity tests pin names, schemas,
 metadata and order so the paths cannot drift during that migration. No existing
 factory signature or tool delivery envelope changes in this slice.
@@ -367,3 +371,27 @@ public delivery shapes. Shared role preparation now optionally accepts an existi
 PlayerToolState; existing calls keep their defaults. As with AUTHOR delivery, hosts
 move those delivery APIs onto native operations when their dispatch migrates.
 Neither an implicit OperationHost nor a compatibility shim is created here.
+
+## Native AUTHOR CLI lifetime
+
+The CLI uses createAuthorFacingOperations with a real Node OperationHost,
+resolved configuration provenance and either none or per-call access. Parsing and
+schema validation precede acquisition; local commands never connect. The optional
+CliExtras.authorInvocation ports permit injecting a native host, external signal,
+interrupt source and second-interrupt exit hook without changing existing runCli
+calls. ConnectLive receives the invocation signal; acquisition must dispose partial
+resources when it throws. A late resource after cancellation is closed without
+running the operation. The production connector closes its owner on cancellation.
+
+The first interrupt requests cooperative cancellation, waits for the body and
+cleanup, restores the listener, and exits 1. A second interrupt warns on stderr
+and forces exit 130; cleanup may be incomplete. No timeout guesses completion.
+Progress reaches stderr in every format before the final record. Journaling and
+captureDetails run while the resource is open; final records and SVG rendering
+follow awaited cleanup, using captured publisher provenance rather than a closed
+world port. A cleanup failure therefore emits an infrastructure error instead of
+a preceding success record.
+
+runOperationCli accepts an output-only context and awaits async renderers. An
+optional renderError preserves an adapter's typed-error record shape while keeping
+the shared exit 1 policy. Existing signatures remain usable.

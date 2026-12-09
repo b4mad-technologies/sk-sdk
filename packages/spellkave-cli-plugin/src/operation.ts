@@ -55,19 +55,25 @@ export function operationVerb<P extends TSchema, V, Code extends string = never>
 }
 
 /** Shared rendering and exit mapping for adapters that own their operation lifetime. */
-export async function runOperationCli<V, Code extends string>(
-	operation: { readonly name: string }, ctx: SkContext,
+export async function runOperationCli<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext>(
+	operation: { readonly name: string }, ctx: Context,
 	run: () => Promise<OperationOutcome<V, Code>>,
-	options: { readonly failOnFindings?: boolean; readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void } = {},
+	options: {
+		readonly failOnFindings?: boolean;
+		readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
+		/** Customize typed-error presentation while retaining the shared exit 1 policy. */
+		readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
+	} = {},
 ): Promise<ExitCode> {
 	try {
 		const outcome = await run();
-		if (options.render) options.render(outcome, ctx);
+		if (options.render) await options.render(outcome, ctx);
 		else ctx.out.record({ kind: "operation_result", operation: operation.name, outcome });
 		if (outcome.kind === "rejected") return EXIT_IN_WORLD;
 		return options.failOnFindings && outcome.findings?.length ? EXIT_LINT : EXIT_OK;
 	} catch (error) {
 		if (!(error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError || error instanceof OperationError)) throw error;
+		if (options.renderError) { await options.renderError(error, ctx); return EXIT_USAGE; }
 		const usage = error instanceof ToolArgumentValidationError ||
 			(error instanceof OperationError && error.reason === "configuration");
 		const scope: "usage" | "infra" = usage ? "usage" : "infra";

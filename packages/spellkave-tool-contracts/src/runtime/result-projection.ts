@@ -65,3 +65,16 @@ export function projectRosterResponse<V>(response:
 	const usage = response.error.code === "bad_request" || response.error.code === "unknown_tool";
 	throw new OperationError(usage ? "configuration" : "connection", response.error.message);
 }
+
+/**
+ * Project the named structured publisher-baseline refusal. A message prefix is
+ * never evidence of rejection; all other thrown failures remain unclassified.
+ * The delivery supplies a complete result for this pre-result refusal.
+ */
+export function projectRosterFailure<V>(error: unknown, result: (refusal: {
+	readonly code: "baseline_unavailable"; readonly message: string;
+}) => V): RosterOperationOutcome<V> | undefined {
+	if (!(error instanceof Error) || !("code" in error) || error.code !== "baseline_unavailable") return undefined;
+	return { kind: "rejected", code: "rejected", message: error.message,
+		result: result({ code: "baseline_unavailable", message: error.message }) };
+}

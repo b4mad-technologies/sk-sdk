@@ -73,6 +73,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`defineTool`](#export-definetool)
 - [`isCausedByActor`](#export-iscausedbyactor)
 - [`operationFromTool`](#export-operationfromtool)
+- [`projectRosterFailure`](#export-projectrosterfailure)
 - [`projectRosterResponse`](#export-projectrosterresponse)
 - [`projectRosterResult`](#export-projectrosterresult)
 - [`renderActResultLine`](#export-renderactresultline)
@@ -1281,6 +1282,23 @@ function operationFromTool<TContext, P extends TSchema, R, Caps extends object, 
     toolCallId(ctx: OperationContext<W, Client>): string;
     outcome(result: R): RosterOperationOutcome<V>;
 }): RosterOperation<P, V, W, Client>;
+```
+
+<a id="export-projectrosterfailure"></a>
+
+### `projectRosterFailure`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/result-projection.ts)
+
+Project the named structured publisher-baseline refusal. A message prefix is
+never evidence of rejection; all other thrown failures remain unclassified.
+The delivery supplies a complete result for this pre-result refusal.
+
+```ts
+function projectRosterFailure<V>(error: unknown, result: (refusal: {
+    readonly code: "baseline_unavailable";
+    readonly message: string;
+}) => V): RosterOperationOutcome<V> | undefined;
 ```
 
 <a id="export-projectrosterresponse"></a>

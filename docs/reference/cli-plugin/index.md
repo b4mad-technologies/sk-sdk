@@ -429,11 +429,13 @@ function operationVerb<P extends TSchema, V, Code extends string = never>(operat
 Shared rendering and exit mapping for adapters that own their operation lifetime.
 
 ```ts
-function runOperationCli<V, Code extends string>(operation: {
+function runOperationCli<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext>(operation: {
     readonly name: string;
-}, ctx: SkContext, run: () => Promise<OperationOutcome<V, Code>>, options?: {
+}, ctx: Context, run: () => Promise<OperationOutcome<V, Code>>, options?: {
     readonly failOnFindings?: boolean;
-    readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
+    readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
+    /** Customize typed-error presentation while retaining the shared exit 1 policy. */
+    readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
 }): Promise<ExitCode>;
 ```
 

@@ -119,3 +119,17 @@ it("rejects a lossy JavaScript projector at runtime", async () => {
 		outcome: () => ({ kind: "rejected", code: "rejected", message: "No result" } as never) });
 	await expect(operation.run({}, context)).rejects.toThrow(TypeError);
 });
+
+it("classifies a structured publisher-baseline refusal without parsing its message", async () => {
+	const { projectRosterFailure } = await import("../runtime/index.ts");
+	const original = Object.assign(new Error("Publisher access required"), { code: "baseline_unavailable" });
+	const result = { content: [], details: { ok: false } };
+	const render = vi.fn(() => result);
+	expect(projectRosterFailure(original, render)).toEqual({ kind: "rejected", code: "rejected", message: original.message, result });
+	expect(render).toHaveBeenCalledWith({ code: "baseline_unavailable", message: original.message });
+	render.mockClear();
+	for (const error of [new Error("baseline_unavailable: prose alone"), Object.assign(new Error("other"), { code: "future_error" })]) {
+		expect(projectRosterFailure(error, render)).toBeUndefined();
+	}
+	expect(render).not.toHaveBeenCalled();
+});
