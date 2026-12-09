@@ -107,6 +107,10 @@ function ensurePromiseWithResolvers(): void {
 // raw_object_state, raw_world_event, raw_entity_tag, arbitration context and
 // autonomy jobs) are private server state. Clients subscribe the per-caller
 // views of the plain names instead (ADR-0175).
+/**
+ * Private raw table names excluded from generic SELECT-* subscriptions. Live readers use the
+ * caller-filtered views instead.
+ */
 export const FILTERED_SUBSCRIPTION_TABLES = [
 	"raw_manifest_authored_entity",
 	"raw_entity_tag",
@@ -169,6 +173,10 @@ export const OPTIONAL_SATELLITE_TABLES = [
 	"manipulation_contract",
 ] as const;
 
+/**
+ * Builds the required reader subscription set and adds optional catalog satellites only when
+ * the served module advertises them.
+ */
 export function subscribeSetForSurface(
 	serverSurface: { tables: readonly string[] },
 	manifests?: readonly ReaderManifest[],
@@ -183,6 +191,11 @@ export function subscribeSetForSurface(
 	return tables;
 }
 
+/**
+ * Low-level SDK connection target, actor-filtered provenance identifier, credential and
+ * subscription settings. Hosts should enter through the authenticated session boundary rather
+ * than resolving credentials here.
+ */
 export interface ConnectArgs {
 	url: string;
 	db: string;
@@ -245,6 +258,11 @@ export class ShapeCheckConfigError extends Error {
 	}
 }
 
+/**
+ * An SDK connection with initial subscription readiness, authenticated handshake values,
+ * live-cache access and connection-owned provenance/event state. disconnect ends this
+ * transport; it does not reconnect automatically.
+ */
 export interface SpellkaveSession {
 	readonly grantProtocolSupported?: boolean;
 	readonly handOverProtocolSupported?: boolean;
@@ -738,6 +756,10 @@ export function snapshot(conn: DbConnection): {
 	return snapshotFromDb(readLiveSnapshot(conn));
 }
 
+/**
+ * Builds actor, directly-controlled actor and movement readers over a snapshot. Manifest
+ * aliases are exposed only when authored-entity coverage is complete.
+ */
 export function snapshotFromDb(db: SnapshotDb): {
 	actors: LiveActorReader;
 	controlledActors: LiveActorReader;

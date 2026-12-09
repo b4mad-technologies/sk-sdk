@@ -36,8 +36,6 @@ const LEGACY_SNAPSHOT_PATH = "src/tool-contracts.snapshot.json";
 
 [Source](../../../packages/spellkave-tool-contracts/src/snapshot-storage.ts)
 
-Package-relative directory containing the split contract snapshot index and tool fragments.
-
 ```ts
 const SNAPSHOT_DIRECTORY = "src/tool-contracts.snapshot";
 ```
@@ -47,8 +45,6 @@ const SNAPSHOT_DIRECTORY = "src/tool-contracts.snapshot";
 ### `SNAPSHOT_INDEX_PATH`
 
 [Source](../../../packages/spellkave-tool-contracts/src/snapshot-storage.ts)
-
-Package-relative path of the split contract snapshot index.
 
 ```ts
 const SNAPSHOT_INDEX_PATH = "src/tool-contracts.snapshot/index.json";
@@ -83,9 +79,6 @@ function gitBatchInput(specs: readonly string[]): string;
 ### `parseGitBatch`
 
 [Source](../../../packages/spellkave-tool-contracts/src/git-batch.ts)
-
-Parses responses in requested Git batch order using byte-counted blob lengths. Returns null
-for missing objects and rejects malformed, truncated or trailing output.
 
 ```ts
 function parseGitBatch(specs: readonly string[], output: Uint8Array, decode: (bytes: Uint8Array) => string): ReadonlyMap<string, string | null>;

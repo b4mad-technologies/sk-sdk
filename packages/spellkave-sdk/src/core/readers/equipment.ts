@@ -28,6 +28,10 @@ export const requiredTables: RequiredTables<
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Equipped slot projected with available slot-definition and equipped-entity display metadata.
+ * Missing joined metadata uses empty strings or a null authored key.
+ */
 export interface EquipmentSlotRow {
 	slot_id: string;
 	label: string;
@@ -40,12 +44,20 @@ export interface EquipmentSlotRow {
 	equipped_at_tick: number;
 }
 
+/**
+ * Equipment rows for one resolved actor-body entity, retaining the supplied lookup reference.
+ */
 export interface EquipmentSnapshot {
 	actor_key: string;
 	actor_entity_id: string;
 	slots: EquipmentSlotRow[];
 }
 
+/**
+ * Resolves a body reference and projects its equipped slots with definition and entity
+ * metadata. An unresolved reference returns null; a resolved body with no slot rows returns an
+ * empty slots array.
+ */
 export function readEquipment(db: SnapshotDb, actorKey: EntityRef): EquipmentSnapshot | null {
 	const actorEntityId = resolveEntityId(db, actorKey);
 	const equipmentRows = rows<EntityEquipmentSlotRow>(db, "entity_equipment_slot");

@@ -30,6 +30,10 @@ import { createLiveGrantsPort } from "./live-grants-port";
 import { createLiveScenesPort } from "./live-scenes-port";
 import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
 
+/**
+ * Builds caller-scoped player and author tools on one live session. The returned roster and
+ * each invocation recheck current authority; close releases the scoped author snapshot port.
+ */
 export function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext) {
 	const session = live.session;
 	const selector = createActingContextSelector(session, { boundBodyId: live.actorId });

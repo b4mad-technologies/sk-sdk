@@ -562,8 +562,6 @@ const AUTHOR_PLACE_TOOL = "spellkave_author_place";
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
-Canonical author presentation descriptors in registry-defined roster order.
-
 ```ts
 const AUTHOR_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -573,8 +571,6 @@ const AUTHOR_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `AUTHOR_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
-
-Author presentation tool names derived from the canonical descriptors.
 
 ```ts
 const AUTHOR_TOOL_NAMES: string[];
@@ -1579,8 +1575,6 @@ const DIFF_MANIFEST_TOOL = "spellkave_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
-Canonical DM presentation descriptors in registry-defined roster order.
-
 ```ts
 const DM_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -1590,8 +1584,6 @@ const DM_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `DM_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
-
-DM presentation tool names derived from the canonical descriptors.
 
 ```ts
 const DM_TOOL_NAMES: string[];
@@ -2031,8 +2023,6 @@ const EXPORT_MANIFEST_TOOL = "spellkave_export";
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
-Discovery collection: places, definitions or instances.
-
 ```ts
 type ExplorationCollection = Static<typeof collections>;
 ```
@@ -2059,9 +2049,6 @@ interface ExplorationCoverageGroup {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
-Distinguishes request usage errors, in-world failures and infrastructure failures in
-discovery results.
-
 ```ts
 type ExplorationErrorClass = "usage" | "in_world" | "infra";
 ```
@@ -2071,9 +2058,6 @@ type ExplorationErrorClass = "usage" | "in_world" | "infra";
 ### `ExplorationItem`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
-
-Admitted discovery row with optional scalar fields, context and relationship evidence; field
-truncation is disclosed separately.
 
 ```ts
 interface ExplorationItem {
@@ -2111,9 +2095,6 @@ interface ExplorationItem {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
-Reference to one row inside a response’s admitted source, addressed by kind and id with an
-optional bundle. Source identity is carried separately from the reference.
-
 ```ts
 type ExplorationRef = Static<typeof EXPLORATION_REF>;
 ```
@@ -2123,9 +2104,6 @@ type ExplorationRef = Static<typeof EXPLORATION_REF>;
 ### `ExplorationResult`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
-
-Bounded discovery response with source, completeness and explicit error evidence, plus
-operation-specific summaries, items and navigation metadata.
 
 ```ts
 interface ExplorationResult {
@@ -2266,9 +2244,6 @@ interface ExplorationResult {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
-Wire source identity and coverage for a discovery response. The opaque source token must
-accompany references used in later requests.
-
 ```ts
 interface ExplorationResultSource {
     source: ExplorationSourceKind;
@@ -2288,8 +2263,6 @@ interface ExplorationResultSource {
 ### `ExplorationScalar`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
-
-Scalar display value admitted into exploration fields.
 
 ```ts
 type ExplorationScalar = string | number | boolean | null;
@@ -2326,8 +2299,6 @@ interface ExplorationSource {
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
 
-Explicit discovery source selection: live connection, workspace or local file source.
-
 ```ts
 type ExplorationSourceKind = Static<typeof sources>;
 ```
@@ -2337,8 +2308,6 @@ type ExplorationSourceKind = Static<typeof sources>;
 ### `ExploreRequest`
 
 [Source](../../../packages/spellkave-tool-contracts/src/exploration.ts)
-
-Typed discovery request derived from the canonical exploration parameter schema.
 
 ```ts
 type ExploreRequest = Static<typeof EXPLORE_PARAMS>;
@@ -2577,9 +2546,6 @@ const ITEM_DETAIL_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
-Instance read port accepting either synchronous owner composition or asynchronous scoped
-composition.
-
 ```ts
 type InstanceRead = OwnerInstanceRead | ScopedInstanceRead;
 ```
@@ -2654,9 +2620,6 @@ const LIST_GRANTS_TOOL = "spellkave_list_grants";
 ### `LiveToolAuthority`
 
 [Source](../../../packages/spellkave-tool-contracts/src/admission.ts)
-
-Current discovery authority: available character/presence/publisher roles, capability
-identifiers and capabilities kept separate per body.
 
 ```ts
 interface LiveToolAuthority {
@@ -2919,9 +2882,6 @@ const ORIENT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
-Entity description with related slices, container-chain termination and belongings, or an
-explicit lookup/scope failure.
-
 ```ts
 type OwnerDescribeAnswer = {
     ok: true;
@@ -2968,8 +2928,6 @@ type OwnerDescribeAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
-Entity description request addressed by kind and key, with optional bundle and result limit.
-
 ```ts
 type OwnerDescribeInput = {
     kind: string;
@@ -2984,9 +2942,6 @@ type OwnerDescribeInput = {
 ### `OwnerGetAnswer`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance lookup result or explicit failure, optionally carrying caller-scoped source
-evidence and bounded-match counts.
 
 ```ts
 type OwnerGetAnswer = {
@@ -3014,9 +2969,6 @@ type OwnerGetAnswer = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
-Instance lookup/list request with optional bundle, pattern, field selection and result
-limit.
-
 ```ts
 type OwnerGetInput = {
     kind: string;
@@ -3034,8 +2986,6 @@ type OwnerGetInput = {
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
-Synchronous instance lookup and description port.
-
 ```ts
 interface OwnerInstanceRead {
     get(input: OwnerGetInput): OwnerGetAnswer;
@@ -3048,8 +2998,6 @@ interface OwnerInstanceRead {
 ### `OwnerInstanceRowKind`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Instance row families that can appear in an entity description’s related slices.
 
 ```ts
 type OwnerInstanceRowKind = "entities" | "actors" | "actor_spatial_locations" | "actor_capabilities" | "actor_equipment_slots" | "entity_containment" | "entity_tag" | "object_state";
@@ -3224,8 +3172,6 @@ const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
 
-Canonical player presentation descriptors in registry-defined roster order.
-
 ```ts
 const PLAYER_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ```
@@ -3235,8 +3181,6 @@ const PLAYER_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
 ### `PLAYER_TOOL_NAMES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
-
-Player presentation tool names derived from the canonical descriptors.
 
 ```ts
 const PLAYER_TOOL_NAMES: string[];
@@ -4452,8 +4396,6 @@ const SUGGEST_NEXT_ACTION_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
 
-Asynchronous caller-scoped instance lookup and description port.
-
 ```ts
 interface ScopedInstanceRead {
     get(input: OwnerGetInput): Promise<OwnerGetAnswer>;
@@ -4466,9 +4408,6 @@ interface ScopedInstanceRead {
 ### `ScopedReadSource`
 
 [Source](../../../packages/spellkave-tool-contracts/src/owner-instance-read.ts)
-
-Caller-scoped snapshot provenance: identity, world, epochs, tick and declared
-authorization/coverage evidence. reads_as_publisher is always false.
 
 ```ts
 interface ScopedReadSource {
@@ -4495,8 +4434,6 @@ interface ScopedReadSource {
 ### `SerializedToolSchema`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
-
-Plain JSON-compatible object representation of a tool parameter schema.
 
 ```ts
 type SerializedToolSchema = Record<string, unknown>;
@@ -4588,8 +4525,6 @@ const TAKE_NPC_CONTROL_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
 
-Canonical descriptor list joined to each tool’s actual TypeBox parameter schema.
-
 ```ts
 const TOOL_CONTRACTS: readonly ToolContract[];
 ```
@@ -4600,8 +4535,6 @@ const TOOL_CONTRACTS: readonly ToolContract[];
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
-Execution scheduling hints carried by tool descriptors.
-
 ```ts
 const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ```
@@ -4611,8 +4544,6 @@ const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 ### `TOOL_ROLES`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
-
-Canonical role labels used by presentation rosters.
 
 ```ts
 const TOOL_ROLES: readonly ["PLAYER", "DM", "AUTHOR"];
@@ -4812,9 +4743,6 @@ const TRACE_ENTRIES_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/admission.ts)
 
-Discovery requirements: any accepted authority alternative plus every required host port.
-Argument gates, modes and limitations describe additional restrictions for consumers.
-
 ```ts
 interface ToolAdmission {
     anyOf: readonly CapabilityAlternative[];
@@ -4830,8 +4758,6 @@ interface ToolAdmission {
 ### `ToolCliMetadata`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
-
-Optional positional argument order and documented command examples projected by CLI hosts.
 
 ```ts
 interface ToolCliMetadata {
@@ -4863,9 +4789,6 @@ interface ToolContract extends Omit<ToolContractData, "parameters"> {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
-Portable tool descriptor data: schema, admission, presentation, scheduling and optional
-prompt/CLI metadata.
-
 ```ts
 interface ToolContractData {
     name: string;
@@ -4891,9 +4814,6 @@ interface ToolContractData {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
-Hand-maintained descriptor and roster data before actual parameter schemas are joined from
-the canonical schema registry.
-
 ```ts
 interface ToolContractDataFile {
     format: "spellkave-tool-contracts/v1";
@@ -4908,8 +4828,6 @@ interface ToolContractDataFile {
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
-Descriptor scheduling hint for parallel or sequential execution.
-
 ```ts
 type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 ```
@@ -4919,8 +4837,6 @@ type ToolExecutionMode = (typeof TOOL_EXECUTION_MODES)[number];
 ### `ToolRole`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
-
-Role label selecting an offline presentation roster, rather than proof of live authority.
 
 ```ts
 type ToolRole = (typeof TOOL_ROLES)[number];
@@ -5044,9 +4960,6 @@ const WRITE_ROWS_TOOL = "spellkave_write_rows";
 
 [Source](../../../packages/spellkave-tool-contracts/src/admission.ts)
 
-Requires all declared host ports and at least one authority alternative. This is tool
-discovery; argument-specific admission remains with execution and the world.
-
 ```ts
 function admitsTool(admission: ToolAdmission, authority: LiveToolAuthority, ports: readonly string[]): boolean;
 ```
@@ -5083,9 +4996,6 @@ function explainPersona(name: string): {
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
 
-Returns the canonical descriptor for an exact tool name, throwing when no contract is
-registered.
-
 ```ts
 function getToolContract(name: string): ToolContract;
 ```
@@ -5120,9 +5030,6 @@ function toolContractsForAuthority(authority: import("./admission").LiveToolAuth
 
 [Source](../../../packages/spellkave-tool-contracts/src/metadata.ts)
 
-Resolves an offline role roster to canonical descriptors in the roster’s presentation order.
-Live hosts additionally filter by current authority.
-
 ```ts
 function toolContractsForRole(role: ToolRole): readonly ToolContract[];
 ```
@@ -5132,8 +5039,6 @@ function toolContractsForRole(role: ToolRole): readonly ToolContract[];
 ### `toolNamesForRole`
 
 [Source](../../../packages/spellkave-tool-contracts/src/roster.ts)
-
-Returns the canonical tool names in a selected offline role roster’s order.
 
 ```ts
 function toolNamesForRole(role: ToolRole): readonly string[];

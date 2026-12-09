@@ -7,10 +7,17 @@ import {
 
 export * from "@spellkave/tool-authoring";
 
+/**
+ * Live author-target dependencies whose snapshot can be supplied directly, resolved lazily or
+ * currently unavailable.
+ */
 export interface SessionLiveAuthorTargetDeps extends Omit<LiveAuthorTargetDeps, "db"> {
 	db: SnapshotDb | (() => SnapshotDb | undefined) | undefined;
 }
 
+/**
+ * Creates a live author target from session-owned snapshot and execution ports.
+ */
 export function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps) {
 	return createSessionLiveAuthorTarget(deps);
 }

@@ -13,12 +13,24 @@ interface TableHandle {
 	removeOnUpdate?: (cb: () => void) => void;
 }
 
+/**
+ * Host-neutral table accessors consumed by readers. Accessors expose iterators over
+ * binding-shaped rows and may provide update notifications; absent tables are undefined.
+ */
 export interface SnapshotDb {
 	[accessor: string]: TableHandle | undefined;
 }
 
+/**
+ * Table/view names mapped to iterable fixture rows. Construction preserves the supplied rows
+ * and iterables rather than filling defaults or copying them.
+ */
 export type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 
+/**
+ * Compact snapshot event projection with a decimal string identifier, numeric tick, kind and
+ * optional summary.
+ */
 export interface WorldEventRow {
 	id: string;
 	tick: number;

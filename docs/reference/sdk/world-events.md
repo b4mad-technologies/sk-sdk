@@ -33,8 +33,6 @@ Entry point: `packages/spellkave-sdk/src/world-events/builder.ts`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed availability of an advancement action with its authored display name.
-
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -49,9 +47,6 @@ interface AdvancementAvailableEvent {
 ### `DealtConditionEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Observed application or removal of a condition on a named target, retaining the source
-entity when known.
 
 ```ts
 interface DealtConditionEvent {
@@ -70,8 +65,6 @@ interface DealtConditionEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed damage attributed to an attacker against a named target.
-
 ```ts
 interface DealtHitEvent {
     kind: "dealt_hit";
@@ -87,9 +80,6 @@ interface DealtHitEvent {
 ### `ReactionWindowEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Observed opening or closing of a reaction/intervention window, identifying the pending
-resolution and originating action/actor.
 
 ```ts
 interface ReactionWindowEvent {
@@ -110,8 +100,6 @@ interface ReactionWindowEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed application or removal of a condition on this body, with an optional source entity.
-
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -127,9 +115,6 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Observed damage to this body’s resource, with optional resulting value and perceived
-attacker name.
 
 ```ts
 interface SelfHitEvent {
@@ -204,9 +189,6 @@ interface SessionLifecycleEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Perceived textual trace with inscription and observation times, speaker identity/name when
-available and optional addressee and response metadata.
-
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
@@ -263,9 +245,6 @@ interface SpeechHeardEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed session turn change from an optional previous actor to the current actor, stamped
-with the observation tick.
-
 ```ts
 interface TurnTransitionEvent {
     kind: "turn_transition";
@@ -281,9 +260,6 @@ interface TurnTransitionEvent {
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Closed portable union of already-admitted world observations. Producers own perception and
-row admission; the vocabulary itself grants no access to world state.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -334,8 +310,6 @@ interface WorldEventBuilderOptions {
 ### `XpGainedEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Observed experience gain with an optional resulting pool value.
 
 ```ts
 interface XpGainedEvent {

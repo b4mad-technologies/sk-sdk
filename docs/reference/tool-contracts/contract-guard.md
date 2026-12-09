@@ -32,8 +32,6 @@ Entry point: `packages/spellkave-tool-contracts/src/contract-guard.ts`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
-Format discriminator used by the breaking-change acknowledgement sidecar.
-
 ```ts
 const ACKNOWLEDGEMENTS_FORMAT = "spellkave-tool-contracts/breaking-change-acknowledgements/v1";
 ```
@@ -43,8 +41,6 @@ const ACKNOWLEDGEMENTS_FORMAT = "spellkave-tool-contracts/breaking-change-acknow
 ### `AcknowledgementsFile`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
-
-Acknowledgement sidecar envelope containing exact before/after change entries.
 
 ```ts
 interface AcknowledgementsFile {
@@ -58,8 +54,6 @@ interface AcknowledgementsFile {
 ### `BreakingChange`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
-
-One compatibility finding with its tool, field path, explanation and before/after values.
 
 ```ts
 interface BreakingChange {
@@ -76,9 +70,6 @@ interface BreakingChange {
 ### `BreakingChangeAcknowledgement`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
-
-Reasoned acknowledgement keyed by exact tool, field and before/after values, with an
-acknowledgement timestamp.
 
 ```ts
 interface BreakingChangeAcknowledgement {
@@ -120,9 +111,6 @@ const CONTRACT_SNAPSHOT_FORMAT = "spellkave-tool-contracts/contract-snapshot/v1"
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
-Contract snapshot containing serialized descriptors and ordered rosters for each canonical
-role.
-
 ```ts
 interface ContractSnapshotFile {
     format: typeof CONTRACT_SNAPSHOT_FORMAT;
@@ -136,9 +124,6 @@ interface ContractSnapshotFile {
 ### `SerialisedContract`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
-
-Snapshot-friendly tool descriptor with a plain parameter schema and optional admission,
-authority, prompt and CLI metadata.
 
 ```ts
 interface SerialisedContract {
@@ -174,8 +159,6 @@ type SerialisedSchema = Record<string, unknown>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
 
-Serializes descriptors and copies role rosters into the contract snapshot envelope.
-
 ```ts
 function captureSnapshot(contracts: readonly {
     name: string;
@@ -195,9 +178,6 @@ function captureSnapshot(contracts: readonly {
 ### `compareSchemaNode`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
-
-Appends compatibility findings for supported schema constraints to the supplied changes
-array. This targeted comparison is not a general JSON Schema equivalence proof.
 
 ```ts
 function compareSchemaNode(tool: string, path: string, previous: Record<string, unknown>, current: Record<string, unknown>, changes: BreakingChange[]): void;
@@ -221,9 +201,6 @@ function computeBreakingChanges(previous: ContractSnapshotFile | null, current: 
 ### `formatBreakingChange`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
-
-Formats a compatibility finding as one diagnostic line with tool, field and serialized
-before/after values.
 
 ```ts
 function formatBreakingChange(change: BreakingChange): string;
@@ -270,9 +247,6 @@ function unacknowledgedBreakingChanges(changes: readonly BreakingChange[], ackno
 ### `unknownContractFields`
 
 [Source](../../../packages/spellkave-tool-contracts/src/contract-guard.ts)
-
-Returns enumerable own fields outside the known descriptor keys, exposing untyped drift
-without discarding it.
 
 ```ts
 function unknownContractFields(contract: object): string[];

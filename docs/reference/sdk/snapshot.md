@@ -22,6 +22,9 @@ Entry point: `packages/spellkave-sdk/src/snapshot.ts`
 
 [Source](../../../packages/spellkave-sdk/src/snapshot.ts)
 
+Host-neutral table accessors consumed by readers. Accessors expose iterators over
+binding-shaped rows and may provide update notifications; absent tables are undefined.
+
 ```ts
 interface SnapshotDb {
     [accessor: string]: TableHandle | undefined;
@@ -34,6 +37,9 @@ interface SnapshotDb {
 
 [Source](../../../packages/spellkave-sdk/src/snapshot.ts)
 
+Table/view names mapped to iterable fixture rows. Construction preserves the supplied rows
+and iterables rather than filling defaults or copying them.
+
 ```ts
 type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 ```
@@ -43,6 +49,9 @@ type SnapshotFixtureTables = Record<string, Iterable<Record<string, unknown>>>;
 ### `WorldEventRow`
 
 [Source](../../../packages/spellkave-sdk/src/snapshot.ts)
+
+Compact snapshot event projection with a decimal string identifier, numeric tick, kind and
+optional summary.
 
 ```ts
 interface WorldEventRow {

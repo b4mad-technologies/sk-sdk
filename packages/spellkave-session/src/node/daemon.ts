@@ -83,6 +83,10 @@ export interface InvokableTool {
 	execute(toolCallId: string, params: never): Promise<ToolResult<unknown>>;
 }
 
+/**
+ * Routing binding, current tool roster and lifecycle/event hooks for transport-independent
+ * daemon request dispatch.
+ */
 export interface DispatcherOptions {
 	binding: SessionBinding;
 	tools: readonly InvokableTool[] | (() => readonly InvokableTool[]);
@@ -330,6 +334,9 @@ export class SessionDispatcher {
 	}
 }
 
+/**
+ * A listening daemon socket and its dispatcher, with idempotent asynchronous teardown.
+ */
 export interface DaemonHandle {
 	readonly socketPath: string;
 	readonly dispatcher: SessionDispatcher;
@@ -341,6 +348,10 @@ export interface DaemonHandle {
 	close(terminal?: string): Promise<void>;
 }
 
+/**
+ * Socket, tool roster, idle and metrics timers, and teardown hooks for serving an
+ * already-built daemon dispatcher.
+ */
 export interface ServeDaemonOptions {
 	binding: SessionBinding;
 	tools: readonly InvokableTool[] | (() => readonly InvokableTool[]);
@@ -458,6 +469,10 @@ function removeSocketFileIfPresent(path: string): void {
 	}
 }
 
+/**
+ * Explicit world credential and routing binding plus lifecycle and environment settings for
+ * opening and serving an actor-session daemon.
+ */
 export interface StartDaemonOptions {
 	binding: SessionBinding;
 	/** Select events only when the client has a suitable event return channel. */

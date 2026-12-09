@@ -9,12 +9,20 @@ import { rows } from "./_helpers";
 export const requiredTables: RequiredTables<["object_state"]> = ["object_state"];
 registerReaderManifest({ requiredTables });
 
+/**
+ * Object-state address consisting of target kind, target identifier and state identifier.
+ */
 export interface ObjectStateRef {
 	targetKind: string;
 	targetId: string | number | bigint;
 	stateId: string;
 }
 
+/**
+ * Object-state match conditions and polling bounds. expectedValue takes precedence; otherwise
+ * previousValue plus delta sets the target, previousValue alone requires change, and no
+ * condition accepts any integer value.
+ */
 export interface AwaitObjectStateAppliedOpts extends ObjectStateRef {
 	previousValue?: number | bigint;
 	expectedValue?: number | bigint;
@@ -26,6 +34,11 @@ export interface AwaitObjectStateAppliedOpts extends ObjectStateRef {
 const DEFAULT_TIMEOUT_MS = 2_000;
 const DEFAULT_POLL_MS = 40;
 
+/**
+ * Finds an object state by kind, identifier and state name and returns its Int payload as
+ * bigint. Missing or non-integer states return null; kind matching ignores case and
+ * underscores.
+ */
 export function readObjectStateInt(db: SnapshotDb, ref: ObjectStateRef): bigint | null {
 	const row = rows<ObjectStateRow>(db, "object_state").find(
 		(candidate) =>
@@ -63,6 +76,11 @@ export function readEntityIntStates(
 		.sort((a, b) => (a.stateId < b.stateId ? -1 : a.stateId > b.stateId ? 1 : 0));
 }
 
+/**
+ * Polls the supplied snapshot getter until an integer state matches the requested
+ * value/change, or returns null at timeout. Defaults to a two-second timeout and
+ * forty-millisecond polling interval; it does not dispatch a mutation.
+ */
 export async function awaitObjectStateApplied(
 	db: () => SnapshotDb,
 	opts: AwaitObjectStateAppliedOpts,

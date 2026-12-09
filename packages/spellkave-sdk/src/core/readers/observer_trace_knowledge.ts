@@ -16,6 +16,10 @@ export const requiredTables: RequiredTables<["observer_trace_knowledge"]> = [
 ];
 registerReaderManifest({ requiredTables });
 
+/**
+ * An observer body’s learned trace and captured perceived content. The trace identifier may
+ * outlive the current trace row.
+ */
 export interface ObserverTraceKnowledgeEntry {
 	observer_entity_id: string;
 	known_trace_id: string;

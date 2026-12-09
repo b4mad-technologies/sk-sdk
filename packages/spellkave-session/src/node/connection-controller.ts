@@ -23,6 +23,9 @@ const BUILT_IN_URL = "http://127.0.0.1:3000";
 const BUILT_IN_DB = "spellkave-dev";
 const CONFIG_ERROR = "Connection configuration or credential reference could not be resolved.";
 const CONNECT_ERROR = "Spellkave connection failed before activation.";
+/**
+ * Recovery message returned when connection resolution cannot select a usable player profile.
+ */
 export const NO_VALID_PROFILE_RECOVERY =
 	"No valid player profile. Pass `profile` (or url, db, and actor) to spellkave_connect, or run `just play-stage <adventure>` so a seat is staged. Clear a stale last-used pointer with `spellkave profile forget-last-used`.";
 
@@ -108,6 +111,10 @@ const CREDENTIAL_REFERENCE = Type.Union([
 	Type.Object({ source: Type.Literal("spacetime_login") }),
 ]);
 
+/**
+ * Schema for selecting a player profile or explicit world/body and a host-resolved credential
+ * reference.
+ */
 export const CONNECT_PARAMETERS = Type.Object({
 	profile: Type.Optional(Type.String({ minLength: 1 })),
 	url: Type.Optional(Type.String({ minLength: 1 })),
@@ -116,10 +123,20 @@ export const CONNECT_PARAMETERS = Type.Object({
 	credential: Type.Optional(CREDENTIAL_REFERENCE),
 });
 
+/**
+ * Empty argument schema for the disconnect tool.
+ */
 export const DISCONNECT_PARAMETERS = Type.Object({});
 
+/**
+ * Profile, world, body and credential-reference input accepted by the connection controller.
+ */
 export type ConnectToolInput = Static<typeof CONNECT_PARAMETERS>;
 
+/**
+ * Connection lifetime and readiness required by a player host, with optional live estimator
+ * and world-event cursor.
+ */
 export interface SessionPort {
 	conn: unknown;
 	ready: Promise<void>;
@@ -145,6 +162,10 @@ export interface OpenedConnection {
 	actorClient: ActorClient;
 }
 
+/**
+ * Host ports for profile and credential resolution, authenticated session opening and
+ * remembering the selected profile.
+ */
 export interface ConnectionControllerDeps {
 	now?: () => number;
 	resolveSharedConnection(input: { profile?: string; url?: string; db?: string }): {
@@ -167,6 +188,10 @@ export interface ConnectionControllerDeps {
 	rememberProfile(name: string): void;
 }
 
+/**
+ * Activated player session with its resolved body, world target and optional profile and
+ * credential deadline.
+ */
 export interface ActiveConnection {
 	expiresAt?: number;
 	session: SessionPort;
@@ -178,10 +203,18 @@ export interface ActiveConnection {
 	profile?: string;
 }
 
+/**
+ * Either the activated world/body identifiers or a connection failure message suitable for the
+ * caller.
+ */
 export type ConnectionResult =
 	| { ok: true; actor: string; url: string; db: string; profile?: string }
 	| { ok: false; error: string };
 
+/**
+ * Owns player connection selection and teardown, with asynchronous activation recovery and
+ * disconnect subscriptions.
+ */
 export interface ConnectionController {
 	connect(input: ConnectToolInput): Promise<ConnectionResult>;
 	disconnect(): Promise<void>;
@@ -199,6 +232,10 @@ interface EffectiveConnection {
 	profile?: string;
 }
 
+/**
+ * Builds a host-injected player connection lifecycle. Resolves credentials before opening,
+ * retires superseded attempts and exposes only the active connection.
+ */
 export function createConnectionController(deps: ConnectionControllerDeps): ConnectionController {
 	const now = deps.now ?? Date.now;
 	let reconnectInput: ConnectToolInput | undefined;
@@ -439,6 +476,11 @@ function lastUsedProfileIsUsable(name: string, paths: ReturnType<typeof resolveC
 	}
 }
 
+/**
+ * Resolves local profiles and credentials through the SDK’s Node helpers, then opens
+ * authenticated sessions through openSession. Supplies a local lease when the credential lacks
+ * exp.
+ */
 export function createSdkConnectionController(
 	options: { reducerAttemptTelemetry?: ReducerAttemptTelemetry } = {},
 ): ConnectionController {

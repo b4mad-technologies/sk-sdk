@@ -13,6 +13,10 @@ export const requiredTables = [
 registerReaderManifest({ requiredTables });
 type RowOf<T> = T extends { iter(): Iterable<infer R> } ? R : never;
 export type DriverControlRow = RowOf<DbConnection["db"]["actorDriverControl"]>;
+/**
+ * Returns visible driver-control rows, optionally restricted to a body. Accepts the body as a
+ * decimal identifier or an entity-prefixed reference.
+ */
 export function readDriverControl(db: SnapshotDb, body?: string | bigint): DriverControlRow[] {
 	return rows<DriverControlRow>(
 		db,
@@ -34,6 +38,10 @@ export function captureDriverToken(db: SnapshotDb, body: string | bigint): Drive
 		generation: row.generation,
 	});
 }
+/**
+ * Returns steering events from the supplied snapshot’s camelCase or snake_case accessor,
+ * without adding sorting or filtering.
+ */
 export function readSteeringEvents(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["eventSteering"]>>(
 		db,
@@ -41,6 +49,9 @@ export function readSteeringEvents(db: SnapshotDb) {
 		"event_steering",
 	);
 }
+/**
+ * Returns visible actor control transitions in snapshot iteration order.
+ */
 export function readControlTransitions(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["actorControlTransition"]>>(
 		db,
@@ -48,6 +59,9 @@ export function readControlTransitions(db: SnapshotDb) {
 		"actor_control_transition",
 	);
 }
+/**
+ * Returns visible control-continuation rows in snapshot iteration order.
+ */
 export function readControlContinuations(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["controlContinuation"]>>(
 		db,
@@ -55,6 +69,9 @@ export function readControlContinuations(db: SnapshotDb) {
 		"control_continuation",
 	);
 }
+/**
+ * Returns visible continuation refusals in snapshot iteration order.
+ */
 export function readControlContinuationRefusals(db: SnapshotDb) {
 	return rows<RowOf<DbConnection["db"]["controlContinuationRefusal"]>>(
 		db,

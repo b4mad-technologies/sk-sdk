@@ -3,6 +3,10 @@ import { readActorIdentityBindings, readActorPrincipals, readSeats, readSelfCapa
 import type { WorldTarget } from "./world-binding";
 import type { WorldBindingRegistry, WorldCredential } from "./world-registry";
 
+/**
+ * Subscriptions needed for caller-scoped seat claims, actor identities and the world clock;
+ * capability navigation adds its own reader set.
+ */
 export const SEAT_READER_MANIFEST: ReaderManifest = {
 	requiredTables: ["actor", "actor_identity", "seat", "world_time", "config"],
 };
@@ -15,11 +19,19 @@ const SEAT_CAPABILITY_MANIFEST: ReaderManifest = {
 	],
 };
 
+/**
+ * Selects whether a seat snapshot also projects navigation capabilities from the caller’s held
+ * bodies.
+ */
 export interface SeatReadOptions {
 	/** Include account navigation grants from every held character/presence. Default false. */
 	includeSelfCapabilities?: boolean;
 }
 
+/**
+ * A primary seat claim, its current body identifier and the tick at which the identity binding
+ * was established. An unembodied claim has bodyId `"0"`.
+ */
 export interface HeldWorldSeat {
 	seatActorId: string;
 	bodyId: string;
@@ -116,4 +128,8 @@ export function createActorlessSeatPorts(registry: WorldBindingRegistry) {
 	};
 }
 
+/**
+ * Caller-scoped seat snapshot, selection, held-seat listing and claim operations backed by a
+ * world registry, without constructing an ActorClient.
+ */
 export type ActorlessSeatPorts = ReturnType<typeof createActorlessSeatPorts>;

@@ -92,8 +92,6 @@ type ActPlayerResult = {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed availability of an advancement action with its authored display name.
-
 ```ts
 interface AdvancementAvailableEvent {
     kind: "advancement_available";
@@ -108,9 +106,6 @@ interface AdvancementAvailableEvent {
 ### `DealtConditionEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Observed application or removal of a condition on a named target, retaining the source
-entity when known.
 
 ```ts
 interface DealtConditionEvent {
@@ -129,8 +124,6 @@ interface DealtConditionEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed damage attributed to an attacker against a named target.
-
 ```ts
 interface DealtHitEvent {
     kind: "dealt_hit";
@@ -146,9 +139,6 @@ interface DealtHitEvent {
 ### `ReactionWindowEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Observed opening or closing of a reaction/intervention window, identifying the pending
-resolution and originating action/actor.
 
 ```ts
 interface ReactionWindowEvent {
@@ -182,8 +172,6 @@ const SHARED_FAILURE_KINDS: readonly ["actor_authorization_failed", "capability_
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed application or removal of a condition on this body, with an optional source entity.
-
 ```ts
 interface SelfConditionChangedEvent {
     kind: "self_condition_changed";
@@ -199,9 +187,6 @@ interface SelfConditionChangedEvent {
 ### `SelfHitEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Observed damage to this body’s resource, with optional resulting value and perceived
-attacker name.
 
 ```ts
 interface SelfHitEvent {
@@ -276,9 +261,6 @@ interface SessionLifecycleEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Perceived textual trace with inscription and observation times, speaker identity/name when
-available and optional addressee and response metadata.
-
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
@@ -334,9 +316,6 @@ interface SpeechHeardEvent {
 ### `TraceAddressedEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Perceived addressed non-text trace, retaining its payload and explicit self-addressing flag
-without deriving routing authority from the payload.
 
 ```ts
 interface TraceAddressedEvent {
@@ -404,9 +383,6 @@ interface TraceAddressedEvent {
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed session turn change from an optional previous actor to the current actor, stamped
-with the observation tick.
-
 ```ts
 interface TurnTransitionEvent {
     kind: "turn_transition";
@@ -423,8 +399,6 @@ interface TurnTransitionEvent {
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
 
-Player-facing fallback for an action whose outcome was not confirmed.
-
 ```ts
 const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 ```
@@ -434,9 +408,6 @@ const UNCONFIRMED_OUTCOME_MESSAGE = "The outcome could not be confirmed.";
 ### `WorldEvent`
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
-
-Closed portable union of already-admitted world observations. Producers own perception and
-row admission; the vocabulary itself grants no access to world state.
 
 ```ts
 type WorldEvent = SessionLifecycleEvent | TurnTransitionEvent | SelfHitEvent | DealtHitEvent | XpGainedEvent | SelfResourceSpentEvent | ReactionWindowEvent | AdvancementAvailableEvent | SpeechHeardEvent | TraceAddressedEvent | TraceDepartureEvent | SelfConditionChangedEvent | DealtConditionEvent;
@@ -540,8 +511,6 @@ type WorldEventSource = WorldEventDeltaSource;
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Observed experience gain with an optional resulting pool value.
-
 ```ts
 interface XpGainedEvent {
     kind: "xp_gained";
@@ -556,10 +525,6 @@ interface XpGainedEvent {
 ### `classifyActResult`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
-
-Reads a tool result or its details envelope into the closed player-action vocabulary. Uses
-explicit receipt, observation and reply fields; unfamiliar results remain undescribable
-rather than being treated as quiet success.
 
 ```ts
 function classifyActResult(input: unknown): ActPlayerResult;
@@ -585,10 +550,6 @@ function collectConsequences(port: WorldEventCoordinatorPort): WorldEvent[];
 
 [Source](../../../packages/spellkave-world-events/src/fanout.ts)
 
-Wraps one event cursor with a display tap and a separate claim hold. Claims remove events
-from the hold without removing them from display delivery; leftover drains consume the
-remaining hold.
-
 ```ts
 function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout;
 ```
@@ -599,10 +560,6 @@ function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout;
 
 [Source](../../../packages/spellkave-world-events/src/world-events.ts)
 
-Applies same-observation-tick consequence attribution. Matches attributed dealt effects and
-opened windows/sessions, includes this cursor’s own resource spends and XP, and excludes
-heard speech and other ambient observations.
-
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
 ```
@@ -612,9 +569,6 @@ function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number)
 ### `renderActResultLine`
 
 [Source](../../../packages/spellkave-world-events/src/act-result.ts)
-
-Renders one classified action result, preferring authored player messages, heard replies and
-observation prose while retaining unconfirmed and unrenderable outcomes.
 
 ```ts
 function renderActResultLine(result: ActPlayerResult): string;
