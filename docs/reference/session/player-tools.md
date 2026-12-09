@@ -2563,10 +2563,10 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     status: string;
     request_id: string;
     control: {
-        holder: import("spacetimedb").Identity | undefined;
         actorId: bigint;
         generation: bigint;
         bodyEntityId: bigint;
+        holder: import("spacetimedb").Identity | undefined;
         tombstone: boolean;
         lastRequestId: string | undefined;
         lastTransition: string | undefined;
@@ -2588,10 +2588,10 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
     status: string;
     request_id: string;
     control: {
-        holder: import("spacetimedb").Identity | undefined;
         actorId: bigint;
         generation: bigint;
         bodyEntityId: bigint;
+        holder: import("spacetimedb").Identity | undefined;
         tombstone: boolean;
         lastRequestId: string | undefined;
         lastTransition: string | undefined;
@@ -3278,10 +3278,10 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     status: string;
     request_id: string;
     control: {
-        holder: import("spacetimedb").Identity | undefined;
         actorId: bigint;
         generation: bigint;
         bodyEntityId: bigint;
+        holder: import("spacetimedb").Identity | undefined;
         tombstone: boolean;
         lastRequestId: string | undefined;
         lastTransition: string | undefined;
@@ -3303,10 +3303,10 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
     status: string;
     request_id: string;
     control: {
-        holder: import("spacetimedb").Identity | undefined;
         actorId: bigint;
         generation: bigint;
         bodyEntityId: bigint;
+        holder: import("spacetimedb").Identity | undefined;
         tombstone: boolean;
         lastRequestId: string | undefined;
         lastTransition: string | undefined;
@@ -3944,10 +3944,10 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     status: string;
     request_id: string;
     control: {
-        holder: import("spacetimedb").Identity | undefined;
         actorId: bigint;
         generation: bigint;
         bodyEntityId: bigint;
+        holder: import("spacetimedb").Identity | undefined;
         tombstone: boolean;
         lastRequestId: string | undefined;
         lastTransition: string | undefined;
@@ -3969,10 +3969,10 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
     status: string;
     request_id: string;
     control: {
-        holder: import("spacetimedb").Identity | undefined;
         actorId: bigint;
         generation: bigint;
         bodyEntityId: bigint;
+        holder: import("spacetimedb").Identity | undefined;
         tombstone: boolean;
         lastRequestId: string | undefined;
         lastTransition: string | undefined;

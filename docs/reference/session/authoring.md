@@ -3558,7 +3558,6 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             seconds: import("typebox").TOptional<import("typebox").TInteger>;
         }>;
         name: string;
-        label: string;
         description: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
@@ -3567,6 +3566,7 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             kind: "role-binding";
             readSubject: boolean;
         } | undefined;
+        label: string;
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
         executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
@@ -3731,7 +3731,6 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             target_ref: import("typebox").TString;
         }> | import("typebox").TObject<{}>;
         name: string;
-        label: string;
         description: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
@@ -3740,6 +3739,7 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             kind: "role-binding";
             readSubject: boolean;
         } | undefined;
+        label: string;
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
         executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
@@ -4423,7 +4423,6 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             entity_key: import("typebox").TString;
         }>;
         name: string;
-        label: string;
         description: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
@@ -4432,6 +4431,7 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             kind: "role-binding";
             readSubject: boolean;
         } | undefined;
+        label: string;
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
         executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;

@@ -9,12 +9,12 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | Package manifest | Version or range |
 | --- | --- |
 | [`@spellkave/agent-observability`](../../packages/spellkave-agent-observability/package.json) | — |
-| [`@spellkave/behaviour`](../../packages/spellkave-behaviour/package.json) | — |
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
 | [`@spellkave/live-test-kit`](../../packages/spellkave-live-test-kit/package.json) | — |
 | [`@spellkave/play-tools`](../../packages/spellkave-play-tools/package.json) | — |
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/package.json) | — |
+| [`@spellkave/scenario-kit`](../../packages/spellkave-scenario-kit/package.json) | — |
 | [`@spellkave/sdk`](../../packages/spellkave-sdk/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
 | [`@spellkave/tool-authoring`](../../packages/spellkave-tool-authoring/package.json) | — |
