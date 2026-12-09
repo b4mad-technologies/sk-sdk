@@ -574,7 +574,7 @@ describe("manifest refusal metadata", () => {
 		expect(calls).toBe(retryable ? 2 : 1);
 		expect(result).toEqual({
 			ok: false, code: "MF-APPLY-013", retryable,
-			message: "busy", detail: "MF-APPLY-013: busy", cause,
+			message: "busy", detail: "MF-APPLY-013: busy", cause, details: null,
 		});
 	});
 	it("does not tolerate or retry a different code mentioned in prose or details", async () => {

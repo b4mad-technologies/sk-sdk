@@ -67,6 +67,9 @@ export type ManifestApplyResult =
 			retryable?: boolean;
 			outcome?: ManifestApplyOutcomeSnap;
 			cause?: unknown;
+			/** Opaque validation findings supplied by a reducer refusal. */
+			details?: unknown;
+			hint?: string;
 	  };
 
 /** Correlated failure without replacing the original transport/cache exception. */
@@ -259,6 +262,12 @@ function errorDetail(err: unknown): string {
 	return err instanceof Error ? err.message : String(err);
 }
 
+function validationFailureHint(code: string | undefined, details?: unknown): { hint?: string } {
+	if (code !== "MF-APPLY-001" || (details != null &&
+		(typeof details !== "object" || Object.keys(details).length > 0))) return {};
+	return { hint: "The server returned no validation findings. Check bundle dependencies and referenced definitions against the live world; offline validation includes built-in core vocabulary." };
+}
+
 function applyFailure(error: unknown): Extract<ManifestApplyResult, { ok: false }> {
 	const refusal = parseReducerRefusal(error);
 	return {
@@ -266,7 +275,8 @@ function applyFailure(error: unknown): Extract<ManifestApplyResult, { ok: false 
 		detail: refusal === undefined
 			? errorDetail(error)
 			: formatManifestApplyFailure(refusal.code, refusal.message),
-		...(refusal === undefined ? {} : { code: refusal.code, message: refusal.message, retryable: refusal.retryable }),
+		...(refusal === undefined ? {} : { code: refusal.code, message: refusal.message, retryable: refusal.retryable, details: refusal.details }),
+		...validationFailureHint(refusal?.code, refusal?.details),
 		cause: error,
 	};
 }
@@ -332,7 +342,7 @@ async function enqueueAndWaitManifestApplyOnce(
 				if (args.tolerateAlreadyApplied === true && verdict.code === "MF-APPLY-012")
 					return { ok: true, alreadyApplied: true };
 				// Only an in-flight collision is safe to retry; other failed drains may retain writes.
-				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome };
+				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome, ...validationFailureHint(verdict.code) };
 			}
 			return { ok: true, digest: verdict.status === "sealed" ? verdict.digest : undefined };
 		} catch (err) {
@@ -511,7 +521,7 @@ async function enqueueManifestApplyObservedOnce(
 				if (args.tolerateAlreadyApplied === true && verdict.code === "MF-APPLY-012")
 					return { ok: true, alreadyApplied: true };
 				// Only an in-flight collision is safe to retry; other failed drains may retain writes.
-				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome };
+				return { ok: false, detail, message: verdict.message, code: verdict.code, retryable: verdict.code === "MF-APPLY-013", outcome: verdict.outcome, ...validationFailureHint(verdict.code) };
 			}
 			return { ok: true, digest: verdict.status === "sealed" ? verdict.digest : undefined };
 		} catch (err) {

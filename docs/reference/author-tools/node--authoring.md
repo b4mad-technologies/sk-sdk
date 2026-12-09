@@ -150,6 +150,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`WriteRowsExtra`](#export-writerowsextra)
 - [`annotatePlaceToolDef`](#export-annotateplacetooldef)
 - [`applysetRootPath`](#export-applysetrootpath)
+- [`assertLiveScaffoldPrerequisites`](#export-assertlivescaffoldprerequisites)
 - [`assertModifierTargetAdmission`](#export-assertmodifiertargetadmission)
 - [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
 - [`authorFacingToolDefinitions`](#export-authorfacingtooldefinitions)
@@ -2652,6 +2653,18 @@ Relative to the git worktree root; the absolute path outside a worktree.
 
 ```ts
 function applysetRootPath(absoluteRootFile: string): string;
+```
+
+<a id="export-assertlivescaffoldprerequisites"></a>
+
+### `assertLiveScaffoldPrerequisites`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+Refuse core-dependent defaults before staging or dispatch in a live world.
+
+```ts
+function assertLiveScaffoldPrerequisites(manifest: Record<string, unknown>, target: AuthorTarget | undefined): void;
 ```
 
 <a id="export-assertmodifiertargetadmission"></a>

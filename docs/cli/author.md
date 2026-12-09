@@ -40,6 +40,14 @@ when a call omits its bundle. Modifier targets must be defined explicitly
 before condition modifiers use them; see the
 [authoring payload guide](../guides/build-tools/authoring-tools.md).
 
+Live auto-scaffolding requires the core bundle. In an empty world, first
+use `define_bundle --json '{"bundle_id":"foundation","depends_on":[]}'`
+in the selected workspace, then author definitions in that bundle. Define
+spatial vocabulary explicitly before authoring places, or load core first.
+Offline validation includes built-in core vocabulary and does not prove that
+those definitions exist live. Apply refusals preserve the server's validation
+`details`; a hint identifies refusals that supplied no findings.
+
 `apply_manifest_delta` needs one flush destination:
 
 - `--target` merges into local manifest files. Include-owned changed rows are
