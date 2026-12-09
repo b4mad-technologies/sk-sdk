@@ -41,6 +41,9 @@ Entry point: `packages/spellkave-session/src/node/observability.ts`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Run-event mode, routing binding and optional sinks, clock, request telemetry and metrics for
+a daemon-lifetime observer.
+
 ```ts
 interface CreateSessionRunObserverOptions {
     mode: RunEventsMode;
@@ -124,6 +127,8 @@ const RUN_EVENTS_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Accepted run-event sink modes for session-daemon observability.
+
 ```ts
 const RUN_EVENTS_MODES: readonly ["off", "jsonl", "otlp", "jsonl+otlp"];
 ```
@@ -160,6 +165,8 @@ const RUN_EVENTS_ROOT_MAX_BYTES_ENV = "SPELLKAVE_RUN_EVENTS_ROOT_MAX_BYTES";
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Selects disabled, JSONL, OTLP or combined run-event output.
+
 ```ts
 type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
 ```
@@ -182,6 +189,8 @@ const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
 ### `SESSION_RUN_DRIVER`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Driver label attached to session-daemon run events.
 
 ```ts
 const SESSION_RUN_DRIVER = "sk-daemon";
@@ -236,6 +245,9 @@ interface SessionRunObserver {
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
 
+Non-secret run-event output configuration and optional local artifact path; configured
+projections do not assert successful collector delivery.
+
 ```ts
 interface SessionRunObserverStatus {
     mode: RunEventsMode;
@@ -255,6 +267,9 @@ interface SessionRunObserverStatus {
 ### `createSessionCausalTelemetry`
 
 [Source](../../../packages/spellkave-session/src/node/observability.ts)
+
+Wraps a tracer with asynchronous request scope, adding normalized causal attributes to
+spans. Explicit span attributes take precedence over request attributes.
 
 ```ts
 function createSessionCausalTelemetry(tracer: WorldActorTracer): SessionCausalTelemetry;

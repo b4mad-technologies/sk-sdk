@@ -57,6 +57,10 @@
 import type { WorldEvent, WorldEventBuilder } from "@spellkave/session/player";
 import { renderWorldEventLine } from "@spellkave/tool-contracts/runtime";
 
+/**
+ * Getter for the current connection’s event cursor; returning undefined represents a
+ * disconnected host.
+ */
 export interface WorldEventFeedDeps {
 	/**
 	 * The active connection's world-event cursor, or `undefined` while
@@ -68,6 +72,10 @@ export interface WorldEventFeedDeps {
 	active: () => WorldEventBuilder | undefined;
 }
 
+/**
+ * Stable forwarding event feed that follows the active connection instead of keeping a
+ * separate cursor.
+ */
 export interface WorldEventFeed {
 	/**
 	 * Drain whatever the world has done to this actor since the last drain,
@@ -89,6 +97,10 @@ export interface WorldEventFeed {
 	readonly builder: WorldEventBuilder;
 }
 
+/**
+ * Forwards builder operations to the active connection’s cursor. Rendered drains return no
+ * lines when disconnected or when draining fails.
+ */
 export function createWorldEventFeed(deps: WorldEventFeedDeps): WorldEventFeed {
 	// `main.ts` binds this object once at activation and cannot rebind it, so
 	// it must stay stable for the extension's whole process lifetime. It holds

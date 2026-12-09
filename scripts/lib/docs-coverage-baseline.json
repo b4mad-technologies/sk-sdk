@@ -3,7 +3,7 @@
   "@spellkave/behaviour": 36,
   "@spellkave/cli-plugin": 14,
   "@spellkave/sdk": 370,
-  "@spellkave/session": 183,
+  "@spellkave/session": 52,
   "@spellkave/test-lab": 150,
   "@spellkave/tool-authoring": 134,
   "@spellkave/tool-contracts": 106,

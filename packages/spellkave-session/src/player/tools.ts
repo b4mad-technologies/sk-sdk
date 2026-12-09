@@ -247,6 +247,10 @@ export {
 	type WorldEventBuilderOptions,
 } from "./push-events";
 
+/**
+ * Host-supplied snapshot and optional action, movement, control and world-event ports used to
+ * bind player tools. A snapshot getter can follow the active connection.
+ */
 export interface SpellkaveToolContext {
 	/** Optional host artifact witness; never modifies query or dispatch results. */
 	observeQueryRevision?: (input: {
@@ -368,6 +372,10 @@ export type SpellkaveActorClient = Partial<
 	>
 >;
 
+/**
+ * Acting body selection and optional ActorClient methods or reducer callbacks. A configured
+ * client method takes precedence over its corresponding low-level callback.
+ */
 export interface SpellkaveActorContext {
 	actorId: string | (() => string);
 	/**
@@ -402,12 +410,20 @@ export interface SpellkaveActorContext {
 	callRActorWakeUp?: RActorWakeUpFn;
 }
 
+/**
+ * Body identifier, move reducer and optional shared in-flight state for the low-level movement
+ * path.
+ */
 export interface SpellkaveMoveContext {
 	actorId: string | (() => string);
 	state?: SpellkaveMoveState;
 	callRMove: RMoveFn;
 }
 
+/**
+ * Mutable in-flight flag used to prevent overlapping moves through the low-level movement
+ * context.
+ */
 export interface SpellkaveMoveState {
 	inFlight: boolean;
 }
@@ -416,6 +432,9 @@ export interface SpellkaveMoveState {
 // (`@spellkave/npc`'s `seat.ts`) needs the SAME `db`/`act.actorId`
 // function-or-value normalization `createDeltaTracker`'s construction sites
 // use below — reusing this rather than a second private copy.
+/**
+ * Returns the context snapshot, invoking its getter when one is supplied.
+ */
 export function currentDb(context: SpellkaveToolContext): SnapshotDb {
 	return typeof context.db === "function" ? context.db() : context.db;
 }
@@ -5221,6 +5240,10 @@ export function wrapRoleTools<T extends PlayerExecutionTool<TSchema, unknown>>(
 	return wrapToolsWithWorldDeltas(tools, context);
 }
 
+/**
+ * Binds the complete execution registry to a host context, validates arguments by default and
+ * adds world-delta, scene-suppression and session-termination result handling.
+ */
 export function createSpellkaveTools(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
@@ -5263,6 +5286,9 @@ export const playerFacingToolDefinitions = PLAYER_TOOL_NAMES.map((name) => {
 	return definition;
 });
 
+/**
+ * One execution definition from the canonical player-facing tool roster.
+ */
 export type PlayerFacingToolDefinition = (typeof playerFacingToolDefinitions)[number];
 
 /** Names of the player-facing subset, in registration order. */
@@ -5307,6 +5333,9 @@ export const dmExtensionToolDefinitions = DM_TOOL_NAMES.map((name) => {
 	return definition;
 });
 
+/**
+ * One execution definition from the canonical DM extension roster.
+ */
 export type DmExtensionToolDefinition = (typeof dmExtensionToolDefinitions)[number];
 
 /** Names of the DM-role extension subset, in registration order. */
@@ -5350,8 +5379,15 @@ export function createPlayerToolState(context: SpellkaveToolContext) {
 	const sessionTermination = createSessionTerminationState();
 	return { tracker, sessionTermination };
 }
+/**
+ * Shared world-delta cursor and session-termination state for a bound player tool map.
+ */
 export type PlayerToolState = ReturnType<typeof createPlayerToolState>;
 
+/**
+ * Binds named player tools with one shared delta tracker and session-termination state. Supply
+ * the same state when rebinding tools that should preserve those observation cursors.
+ */
 export function createPlayerFacingToolMap(
 	context: SpellkaveToolContext,
 	capabilities: NodeToolCapabilities = {},
@@ -5402,6 +5438,9 @@ export function createPlayerFacingToolMap(
 	} as const;
 }
 
+/**
+ * Named, typed player-tool bindings returned by createPlayerFacingToolMap.
+ */
 export type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
 
 // --- Individual factories. Kept as named exports — beyond `createSpellkaveTools`,

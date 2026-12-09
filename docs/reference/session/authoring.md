@@ -2265,6 +2265,9 @@ interface ScenesPort {
 
 [Source](../../../packages/spellkave-session/src/authoring/index.ts)
 
+Live author-target dependencies whose snapshot can be supplied directly, resolved lazily or
+currently unavailable.
+
 ```ts
 interface SessionLiveAuthorTargetDeps extends Omit<LiveAuthorTargetDeps, "db"> {
     db: SnapshotDb | (() => SnapshotDb | undefined) | undefined;
@@ -3439,6 +3442,9 @@ function createAuthorFacingBoundTools(context: AuthorToolContext, capabilities?:
 
 [Source](../../../packages/spellkave-session/src/authoring/caller-tools.ts)
 
+Builds caller-scoped player and author tools on one live session. The returned roster and
+each invocation recheck current authority; close releases the scoped author snapshot port.
+
 ```ts
 function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext): {
     tools: () => ({
@@ -4379,6 +4385,8 @@ function createLiveApplysetPort(deps: {
 
 [Source](../../../packages/spellkave-session/src/authoring/index.ts)
 
+Creates a live author target from session-owned snapshot and execution ports.
+
 ```ts
 function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps): import("@spellkave/tool-authoring").AuthorTarget;
 ```
@@ -4461,6 +4469,10 @@ function createLiveExplorationPort(deps: {
 
 [Source](../../../packages/spellkave-session/src/authoring/live-grants-port.ts)
 
+Reads grant and handover projections on the selected caller’s session, waiting for
+subscription hydration. Applies use the supplied caller-owned execution port; no owner-token
+fallback is created.
+
 ```ts
 function createLiveGrantsPort(deps: {
     session(): SpellkaveSession;
@@ -4478,6 +4490,10 @@ function createLiveGrantsPort(deps: {
 ### `createLiveScenesPort`
 
 [Source](../../../packages/spellkave-session/src/authoring/live-scenes-port.ts)
+
+Captures a caller-authenticated scene source after its subscription applies and delegates
+changes to the supplied apply port. Rejects snapshots if the selected session or endpoint
+changes.
 
 ```ts
 function createLiveScenesPort(deps: {
@@ -5369,6 +5385,9 @@ const mapGraphToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCon
 ### `mapProcedureResult`
 
 [Source](../../../packages/spellkave-session/src/authoring/live-can-i-port.ts)
+
+Converts a tagged manipulation probe response into the authoring verdict envelope,
+preserving caller refusal separately from check results.
 
 ```ts
 function mapProcedureResult(raw: unknown): CanIProbeAnswer;
