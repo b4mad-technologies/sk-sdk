@@ -161,7 +161,7 @@ function renderEntry(root, manifest, entryPoint, back, program, declarationText)
       }
       throw new Error(`No declaration emitted for ${manifest.name} export ${name} in ${path}`);
     }
-    details.push("\`\`\`ts", ...declarations.map((text) => text.replace(/\/\*\*[\s\S]*?\*\//g, publicComment)), "\`\`\`", "");
+    details.push("\`\`\`ts", ...declarations.map((text) => text.replace(/\/\*\*[\s\S]*?\*\//g, publicComment).replace(/[ \t]+$/gm, "")), "\`\`\`", "");
   }
 
   const asset = entryPoint.variants.length === 0;
