@@ -11,6 +11,7 @@ Entry point: `packages/spellkave-host/src/brain/index.ts`
 - [`Brain`](#export-brain)
 - [`BrainSeat`](#export-brainseat)
 - [`BrainStateRangeError`](#export-brainstaterangeerror)
+- [`BrainStepError`](#export-brainsteperror)
 - [`Decision`](#export-decision)
 - [`Observation`](#export-observation)
 - [`createBrainSeat`](#export-createbrainseat)
@@ -61,6 +62,23 @@ class BrainStateRangeError extends RangeError {
     readonly state_id: string;
     readonly value: bigint;
     constructor(state_id: string, value: bigint);
+}
+```
+
+<a id="export-brainsteperror"></a>
+
+### `BrainStepError`
+
+[Source](../../../packages/spellkave-host/src/brain/index.ts)
+
+A seat or brain validation failure, distinguishable without parsing its message.
+Original errors thrown by a brain or dispatch are rethrown unchanged.
+
+```ts
+class BrainStepError extends Error {
+    readonly reason: "invalid_observation" | "invalid_decision" | "unoffered_reference" | "step_in_flight" | "seat_unavailable";
+    readonly reference_name?: string | undefined;
+    constructor(reason: "invalid_observation" | "invalid_decision" | "unoffered_reference" | "step_in_flight" | "seat_unavailable", message: string, reference_name?: string | undefined);
 }
 ```
 
