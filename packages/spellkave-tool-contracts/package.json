@@ -54,7 +54,7 @@
 		"check-compat": "tsx scripts/check-contract-compat.ts"
 	},
 	"dependencies": {
-		"@spellkave/world-events": "workspace:*",
+		"@spellkave/world-model": "workspace:*",
 		"typebox": "1.1.38"
 	},
 	"devDependencies": {

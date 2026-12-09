@@ -25,7 +25,7 @@
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
 
-import type { DocsMetadata } from "@spellkave/world-events/docs-metadata";
+import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	GENERATED_CORPUS_REVISION,
 	GENERATED_EXAMPLE_DOCS,

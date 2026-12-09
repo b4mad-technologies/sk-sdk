@@ -17,7 +17,7 @@ import {
 } from "@spellkave/sdk/node";
 import type { AuthorTarget } from "@spellkave/tool-authoring";
 
-import type { OwnerInstanceRead } from "@spellkave/world-events/instance-read";
+import type { OwnerInstanceRead } from "@spellkave/world-model/instance-read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ConnectLive, EXIT_OK, EXIT_USAGE, resolveLiveConnection, runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";

@@ -1,5 +1,5 @@
 // sk-jay0.1.11: `speech_heard`'s `addressee`/`addressee_name` fields are
-// resolved here, not in `@spellkave/world-events` — that package only owns
+// resolved here, not in `@spellkave/world-model` — that package only owns
 // the closed `WorldEvent` union's shape; `createWorldEventBuilder`
 // (`../world-events/builder.ts`) is the SOLE place a `SpeechHeardEvent` gets
 // constructed from a `trace` row's `payload_json` (`srd/speech`'s

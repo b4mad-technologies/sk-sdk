@@ -8,7 +8,7 @@ import {
 	resolveEntityId,
 	type SceneTarget,
 } from "@spellkave/sdk/readers";
-import { observationPlaceholderTokens } from "@spellkave/world-events/observation-tokens";
+import { observationPlaceholderTokens } from "@spellkave/world-model/observation-tokens";
 import { isUnobservedActStatus, UNCONFIRMED_OUTCOME_MESSAGE } from "./act-uncertainty";
 
 export interface ObservationEnvelope {
@@ -235,7 +235,7 @@ export function describeSelfResourceDelta(
  *
  * Placeholder interpolation: the CLOSED, frozen token vocabulary
  * (`{target_name}` / `{actor_name}` / `{place_name}`) lives in the dependency-free
- * `@spellkave/world-events/observation-tokens` leaf and is checked against the
+ * `@spellkave/world-model/observation-tokens` leaf and is checked against the
  * Rust validator by a parity test in world-author. Each token
  * resolves against data already reachable through an existing authorized
  * read, the same discipline every other function in this module follows:

@@ -52,7 +52,7 @@
 		"@spellkave/tool-authoring": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/world-author": "workspace:*",
-		"@spellkave/world-events": "workspace:*",
+		"@spellkave/world-model": "workspace:*",
 		"@spellkave/world-map": "workspace:*",
 		"typebox": "1.1.38"
 	},

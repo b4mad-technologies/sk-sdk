@@ -3,7 +3,7 @@ import { generatedFiles } from "../../../scripts/generate-contract-schemas.ts";
 import { type BreakingChange, compareSchemaNode } from "../src/contract-guard.ts";
 import { readSchemaFilesAtCommit } from "./git-baseline.ts";
 
-const directory = "packages/spellkave-world-events/schemas";
+const directory = "packages/spellkave-world-model/schemas";
 const schemas = ["world-event", "act-player-result"];
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 

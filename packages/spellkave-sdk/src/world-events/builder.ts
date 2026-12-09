@@ -5,7 +5,7 @@ import {
 	isCausedByActor as runtimeIsCausedByActor,
 	type WorldEvent,
 	type WorldEventBuilder,
-} from "@spellkave/world-events";
+} from "@spellkave/world-model";
 import { asEntityRef, type EntityRef } from "../core/ids";
 import {
 	buildEntityNameMap,
@@ -38,7 +38,7 @@ export type {
 	WorldEvent,
 	WorldEventBuilder,
 	XpGainedEvent,
-} from "@spellkave/world-events";
+} from "@spellkave/world-model";
 
 // The portable WorldEvent vocabulary is authored in @spellkave/tool-contracts/runtime.
 // This SDK-owning module only produces those events from subscribed deltas.
@@ -794,7 +794,7 @@ export function createWorldEventBuilder(
 			const addressee = payload.addressee as string;
 			// sk-jay0.1.8.63.40: `label` is the one well-known, generic payload
 			// key this builder reads out of an otherwise payload-blind trace
-			// (`@spellkave/world-events`'s `TraceAddressedEvent.label` doc
+			// (`@spellkave/world-model`'s `TraceAddressedEvent.label` doc
 			// comment) — extracted the same defensive way `speech_heard`'s
 			// `action_id` already is, just above. `addressed_at_self` is a
 			// structural id comparison, never a payload read: this actor IS the

@@ -45,7 +45,7 @@
 		"smol-toml": "^1.9.1",
 		"tsx": "^4.19.2",
 		"typebox": "1.1.38",
-		"@spellkave/world-events": "workspace:*"
+		"@spellkave/world-model": "workspace:*"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-agent-core": "1.5.2"

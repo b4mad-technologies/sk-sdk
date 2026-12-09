@@ -9,7 +9,7 @@ import {
 	type SpellkaveSession,
 } from "@spellkave/sdk";
 
-import type { ScopedReadSource } from "@spellkave/world-events/instance-read";
+import type { ScopedReadSource } from "@spellkave/world-model/instance-read";
 import type {
 	OwnerSnapshot,
 	ScopedInstanceSnapshot,

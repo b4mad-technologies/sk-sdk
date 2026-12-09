@@ -9,7 +9,7 @@
  * - **Local frame** (ADR-0029): +x east, +y north. Flip: ly = anchor_y − pos_y.
  * - **Bearing**: clockwise degrees from north (projectLocalPosition).
  * - **Map frames** (world epoch 3): node placement follows
- *   `@spellkave/world-events`, the port of the world module's frames —
+ *   `@spellkave/world-model`, the port of the world module's frames —
  *   graph offsets, placement nodes, the portal with the smallest edge key and
  *   rotations accumulated up the chain.
  * - **H3 origin**: a root graph's anchor sits on cellToLatLng(origin_cell_res10)
@@ -18,7 +18,7 @@
  * - **No fake plane**: orphan roots without an origin cell are unplaced (D-1.5).
  */
 
-import { createPlaceFrames } from "@spellkave/world-events";
+import { createPlaceFrames } from "@spellkave/world-model";
 import { cellToLatLng, isValidCell, latLngToCell } from "h3-js";
 
 import type { UnplacedGraph } from "./model.ts";
@@ -285,7 +285,7 @@ function cellDecimal(value: unknown): string {
 
 /**
  * Internal placer over already-normalized typed rows.
- * Follows the world's oriented map frames (`@spellkave/world-events`,
+ * Follows the world's oriented map frames (`@spellkave/world-model`,
  * world epoch 3): graph offsets, explicit placement nodes, the portal with the
  * smallest edge key, and rotations accumulated up the chain. Every root with a
  * geographic datum is drawn on the equirectangular plane of the first one.
