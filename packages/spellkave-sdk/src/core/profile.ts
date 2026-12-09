@@ -29,7 +29,7 @@ export interface AppConfig {
 }
 
 /**
- * Profile world URL and database with an optional host environment selector.
+ * Profile world URL and database with an optional environment label.
  */
 export interface ConnectionConfig {
 	url: string;
