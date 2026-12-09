@@ -31,6 +31,8 @@ export {
 	preferTimgUnicodeBlocks,
 	renderPngWithTimg,
 	type TimgPixelation,
+	TIMG_BINARY_ENV,
+	TERMINAL_IMAGES_ENV,
 	timgBytesToLines,
 } from "./timg-backend.ts";
 export {

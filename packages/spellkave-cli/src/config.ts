@@ -7,6 +7,7 @@ import { parse, stringify, type TomlTable } from "smol-toml";
 
 import { UsageError } from "./args.ts";
 import { SK_SCRATCH_DIR } from "./workspace.ts";
+import { cliEnvironment } from "./program-config.ts";
 
 export type ConfigSource = "built-in" | "defaults" | "global" | "project" | "environment" | "flag";
 export type ConfigKey =
@@ -312,37 +313,37 @@ export function loadSkConfig(env = process.env, cwd = process.cwd()): ResolvedSk
 		}
 	}
 
-	if (env.SPELLKAVE_AUTHOR_WORKSPACE) {
+	if (env[cliEnvironment.authorWorkspace.name]) {
 		workspace = {
-			value: env.SPELLKAVE_AUTHOR_WORKSPACE,
-			display: env.SPELLKAVE_AUTHOR_WORKSPACE,
+			value: env[cliEnvironment.authorWorkspace.name],
+			display: env[cliEnvironment.authorWorkspace.name],
 			source: "environment",
 		};
 	}
-	if (env.SPELLKAVE_AUTHOR_LOCAL_TARGET) {
+	if (env[cliEnvironment.authorTarget.name]) {
 		target = {
-			value: env.SPELLKAVE_AUTHOR_LOCAL_TARGET,
-			display: env.SPELLKAVE_AUTHOR_LOCAL_TARGET,
+			value: env[cliEnvironment.authorTarget.name],
+			display: env[cliEnvironment.authorTarget.name],
 			source: "environment",
 		};
 	}
-	if (env.SPELLKAVE_AUTHOR_BUNDLE) {
+	if (env[cliEnvironment.authorBundle.name]) {
 		defaultBundle = {
-			value: env.SPELLKAVE_AUTHOR_BUNDLE,
-			display: env.SPELLKAVE_AUTHOR_BUNDLE,
+			value: env[cliEnvironment.authorBundle.name],
+			display: env[cliEnvironment.authorBundle.name],
 			source: "environment",
 		};
 	}
 
-	if (env.SPELLKAVE_DEV_SEED) {
+	if (env[cliEnvironment.devSeed.name]) {
 		devSeed = {
-			value: env.SPELLKAVE_DEV_SEED,
-			display: env.SPELLKAVE_DEV_SEED,
+			value: env[cliEnvironment.devSeed.name],
+			display: env[cliEnvironment.devSeed.name],
 			source: "environment",
 		};
 	}
 
-	const envBackend = env.SPELLKAVE_DEV_BACKEND;
+	const envBackend = env[cliEnvironment.devBackend.name];
 	if (envBackend) {
 		if (envBackend !== "pool" && envBackend !== "local") {
 			throw new UsageError(

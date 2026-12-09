@@ -58,6 +58,8 @@ export const SESSION_METRICS_SERVICE_NAME = "spellkave-session-daemon";
 
 /** Master switch env var (#2003 design decision 4). */
 export const RUN_EVENTS_ENV = "SPELLKAVE_RUN_EVENTS";
+/** Environment key selecting the shared campaign run-artifact root. */
+export const SESSION_ARTIFACTS_ROOT_ENV = "CAMPAIGN_ARTIFACTS_ROOT";
 /** OTLP logs projection endpoint — the convention `world-explorer/run-play.ts`
  * already established for `createOtlpHttpSink`; reused rather than invented. */
 export const RUN_EVENTS_OTLP_ENDPOINT_ENV = "SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT";
@@ -71,7 +73,8 @@ export const RUN_EVENTS_MODES = ["off", "jsonl", "otlp", "jsonl+otlp"] as const;
  */
 export type RunEventsMode = (typeof RUN_EVENTS_MODES)[number];
 
-const DEFAULT_RUN_EVENTS_MODE: RunEventsMode = "jsonl";
+/** Run-event mode used when its environment switch is unset or empty. */
+export const DEFAULT_RUN_EVENTS_MODE: RunEventsMode = "jsonl";
 
 /**
  * Parse `SPELLKAVE_RUN_EVENTS`. Unset/empty defaults to `"jsonl"` (cheap,
@@ -222,7 +225,7 @@ export function sessionRunArtifactPath(options: {
 	runId: string;
 	env?: NodeJS.ProcessEnv;
 }): string {
-	const root = options.env?.CAMPAIGN_ARTIFACTS_ROOT;
+	const root = options.env?.[SESSION_ARTIFACTS_ROOT_ENV];
 	if (root !== undefined && root.length > 0) {
 		return join(
 			root,

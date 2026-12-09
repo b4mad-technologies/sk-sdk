@@ -6,6 +6,8 @@ import {
 	createJsonlFileSink,
 } from "@spellkave/agent-observability/node";
 
+import { SESSION_ARTIFACTS_ROOT_ENV } from "./observability.ts";
+
 /**
  * Default driver label used by the player run observer.
  */
@@ -61,7 +63,7 @@ export function piAgentArtifactPath(options: {
 }): string {
 	const root =
 		options.artifactsRoot ??
-		options.env?.CAMPAIGN_ARTIFACTS_ROOT ??
+		options.env?.[SESSION_ARTIFACTS_ROOT_ENV] ??
 		join(options.cwd, ".local", "campaign-runs");
 	return join(
 		root,
