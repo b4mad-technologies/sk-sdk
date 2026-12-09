@@ -37,7 +37,7 @@ export default defineDocs({
 		},
 		{
 			usage: "POST /mcp",
-			what: "Stateless Streamable HTTP MCP (JSON-RPC in, one server-sent event out). Needs `Authorization: Bearer <AuthKit access token>`.",
+			what: "Stateless Streamable HTTP MCP (JSON-RPC in, one server-sent event out for admitted requests; routing refusals are application/json JSON-RPC errors). Needs `Authorization: Bearer <AuthKit access token>`.",
 		},
 		{
 			usage: "GET /.well-known/oauth-protected-resource[/mcp]",

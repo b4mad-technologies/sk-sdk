@@ -89,10 +89,13 @@ const cellHex = (decimal: string) => BigInt(decimal).toString(16);
 function cleanEnv(): Record<string, string> {
 	const env: Record<string, string> = {};
 	for (const [key, value] of Object.entries(process.env)) {
-		if (value === undefined || key.startsWith("GIT_") || key.startsWith("SPELLKAVE_")) continue;
+		if (
+			value === undefined || key.startsWith("GIT_") || key.startsWith("SPELLKAVE_") ||
+			key === "NO_COLOR" || key === "FORCE_COLOR"
+		) continue;
 		env[key] = value;
 	}
-	return { ...env, PATH: `${TSX_BIN}:${env.PATH ?? ""}` };
+	return { ...env, NO_COLOR: "1", PATH: `${TSX_BIN}:${env.PATH ?? ""}` };
 }
 
 function tool(world: World, bin: string, node: boolean, name = "world-map") {

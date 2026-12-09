@@ -56,13 +56,15 @@ const record = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 async function run(w: World, command: string, role?: "setup"): Promise<Run> {
 	// No SPELLKAVE_* from this shell; HOME is the scenario's; the fake's certificate is trusted.
 	const env = Object.fromEntries(
-		Object.entries(process.env).filter(([k]) => !k.startsWith("SPELLKAVE_")),
+		Object.entries(process.env).filter(
+			([k]) => !k.startsWith("SPELLKAVE_") && k !== "NO_COLOR" && k !== "FORCE_COLOR",
+		),
 	);
 	const tool = cliRunner({
 		name: TOOL,
 		bin: TSX,
 		cwd: w.home,
-		baseEnv: { ...env, HOME: w.home, NODE_EXTRA_CA_CERTS: w.authkit.caFile },
+		baseEnv: { ...env, NO_COLOR: "1", HOME: w.home, NODE_EXTRA_CA_CERTS: w.authkit.caFile },
 		// The token holds the fake's random port: a reader needs "a token", not its bytes.
 		redactions: [
 			...(w.issued ? [[w.issued, "<access token from AuthKit>"] as const] : []),
