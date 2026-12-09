@@ -35,7 +35,7 @@ production sources by `schema:check`. Tests may still use SDK fixtures. MCP seat
 claims receive `SeatClaimRefusedError` with the server refusal code from session;
 transport failures stay uncertain and the gateway still re-probes before refusing.
 
-The seed adapter is now exported by `@spellkave/session` rather than the private
+The seed adapter is now exported by `@spellkave/host` rather than the private
 CLI package. Session owns the reducer call and observed verdict as well as the
 production connector's lifetime. CLI help, output messages and exit codes retain
 their existing contract.

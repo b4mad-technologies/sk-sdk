@@ -12,11 +12,11 @@ Direct `@spellkave/bindings` dependencies declared in the SDK workspace package 
 | [`@spellkave/author-tools`](../../packages/spellkave-author-tools/package.json) | — |
 | [`@spellkave/cli`](../../packages/spellkave-cli/package.json) | — |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/package.json) | — |
+| [`@spellkave/host`](../../packages/spellkave-host/package.json) | — |
 | [`@spellkave/live-test-kit`](../../packages/spellkave-live-test-kit/package.json) | — |
 | [`@spellkave/play-tools`](../../packages/spellkave-play-tools/package.json) | — |
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/package.json) | — |
 | [`@spellkave/scenario-kit`](../../packages/spellkave-scenario-kit/package.json) | — |
-| [`@spellkave/session`](../../packages/spellkave-session/package.json) | — |
 | [`@spellkave/tool-contracts`](../../packages/spellkave-tool-contracts/package.json) | — |
 | [`@spellkave/world-client`](../../packages/spellkave-world-client/package.json) | `3.0.0` (`dependencies`) |
 | [`@spellkave/world-manifest`](../../packages/spellkave-world-manifest/package.json) | — |
@@ -30,6 +30,22 @@ Versions of `@spellkave/bindings` that `pnpm-lock.yaml` installs: `3.0.0`.
 ## Bindings names in use
 
 Types, reducers, tables and other names declared in `@spellkave/bindings` that the source of each package refers to, with the number of files that do so. The list covers the source that the package entry points reach, so tests are not counted. A bindings release that removes or changes a name reaches the files counted here.
+
+### `@spellkave/host`
+
+| Bindings name | Files |
+| --- | ---: |
+| `bindingId` | 1 |
+| `bundleId` | 1 |
+| `description` | 1 |
+| `expiresAtTick` | 1 |
+| `extentKindRef` | 1 |
+| `extentRef` | 1 |
+| `handoverNote` | 1 |
+| `incarnation` | 1 |
+| `revision` | 1 |
+| `roleId` | 1 |
+| `subject` | 1 |
 
 ### `@spellkave/live-test-kit`
 
@@ -46,22 +62,6 @@ Types, reducers, tables and other names declared in `@spellkave/bindings` that t
 | `bodyEntityId` | 1 |
 | `generation` | 1 |
 | `worldInstanceId` | 1 |
-
-### `@spellkave/session`
-
-| Bindings name | Files |
-| --- | ---: |
-| `bindingId` | 1 |
-| `bundleId` | 1 |
-| `description` | 1 |
-| `expiresAtTick` | 1 |
-| `extentKindRef` | 1 |
-| `extentRef` | 1 |
-| `handoverNote` | 1 |
-| `incarnation` | 1 |
-| `revision` | 1 |
-| `roleId` | 1 |
-| `subject` | 1 |
 
 ### `@spellkave/world-client`
 

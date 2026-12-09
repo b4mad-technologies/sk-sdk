@@ -21,18 +21,18 @@ describe("production runtime imports", () => {
 		const descriptorSource = readFileSync(resolve(import.meta.dirname, "../tools.ts"), "utf8");
 		const relaySource = readFileSync(resolve(import.meta.dirname, "../daemon-handler.ts"), "utf8");
 		expect(descriptorSource).toContain('from "@spellkave/tool-contracts"');
-		expect(relaySource).toContain('from "@spellkave/session/player-tools"');
+		expect(relaySource).toContain('from "@spellkave/host/player-tools"');
 		expect(relaySource).not.toContain("@spellkave/tool-contracts/runtime");
 		expect(`${descriptorSource}\n${relaySource}`).not.toContain("@spellkave/companion-agent");
 		const sessionDaemon = resolve(
 			import.meta.dirname,
-			"../../../spellkave-session/src/node/daemon.ts",
+			"../../../spellkave-host/src/node/daemon.ts",
 		);
 		const sessionObservability = resolve(
 			import.meta.dirname,
-			"../../../spellkave-session/src/node/observability.ts",
+			"../../../spellkave-host/src/node/observability.ts",
 		);
-		const sessionPackage = resolve(import.meta.dirname, "../../../spellkave-session/package.json");
+		const sessionPackage = resolve(import.meta.dirname, "../../../spellkave-host/package.json");
 		// Session is the serialized execution owner; MCP only attaches and relays.
 		expect(readFileSync(sessionDaemon, "utf8")).toContain("createPlayerFacingTools");
 		expect(readFileSync(sessionDaemon, "utf8")).not.toContain("@spellkave/companion-agent");

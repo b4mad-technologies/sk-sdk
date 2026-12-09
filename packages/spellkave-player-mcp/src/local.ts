@@ -27,8 +27,8 @@ import {
 	resolveCredential,
 	resolveSpacetimeLoginToken,
 } from "@spellkave/world-client/node";
-import type { SessionBinding } from "@spellkave/session";
-import { attachLocalSessionDaemon, type SessionDaemonClient } from "@spellkave/session/node";
+import type { SessionBinding } from "@spellkave/host";
+import { attachLocalSessionDaemon, type SessionDaemonClient } from "@spellkave/host/node";
 import {
 	createSessionToolHandler,
 	type PlayerSessionClient,
@@ -177,7 +177,7 @@ export function resolveLocalPlayerBinding(
 export function localSessionDaemonCommand(): { command: string; args: string[] } {
 	const require = createRequire(import.meta.url);
 	const tsxCli = require.resolve("tsx/cli");
-	const sessionNodeEntryDir = dirname(require.resolve("@spellkave/session/node"));
+	const sessionNodeEntryDir = dirname(require.resolve("@spellkave/host/node"));
 	const daemonBin = join(sessionNodeEntryDir, "..", "..", "bin", "spellkave-session-daemon.js");
 	return { command: process.execPath, args: [tsxCli, daemonBin] };
 }

@@ -6,7 +6,7 @@ import { refusalError } from "@spellkave/world-client/testing";
 
 // keep-file(K2): injected daemon frames, timeouts and socket loss
 
-import { SessionDaemonProtocolError, SessionDaemonTransportError } from "@spellkave/session/node";
+import { SessionDaemonProtocolError, SessionDaemonTransportError } from "@spellkave/host/node";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { describe, expect, it, vi } from "vitest";
 

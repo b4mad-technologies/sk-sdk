@@ -110,7 +110,7 @@ test("typed row fixture constructors count and check public table keys", () => {
 });
 
 test("optional exceptions cannot exempt a subscription or a catalog", () => {
-	const file = "packages/spellkave-session/src/authoring/live-author-target.ts";
+	const file = "packages/spellkave-host/src/authoring/live-author-target.ts";
 	assert.equal(check('liveTableRowsOptional(db, "containment_policy_definition");', file).length, 0);
 	assert.equal(check('const requiredTables = ["containment_policy_definition"];', file).length, 1);
 	assert.equal(check('conn.subscribe("SELECT * FROM containment_policy_definition");', file).length, 1);

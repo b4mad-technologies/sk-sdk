@@ -244,7 +244,7 @@ Alternatives entry ("file-based consumers are primary"):
   (`AGENT_RUN_EVENTS_FILENAME = "agent-run-events.jsonl"`) exists for
   deterministic fixtures, byte-stable via `createRunEmitter({ deterministic:
   true })`, and for the offline readers (`parseRunEvents`, `buildRunIndex`,
-  the playtest judge, `@spellkave/session`). Deployed hosts do not read
+  the playtest judge, `@spellkave/host`). Deployed hosts do not read
   them — except the legacy gateway spectator recorder (third bullet), which
   still writes and serves one until sk-rax8.2 retires it.
 - **On deployed hosts the operator-facing consumer is OpenObserve** via the
@@ -262,7 +262,7 @@ Alternatives entry ("file-based consumers are primary"):
 
 ## Postscript — 2026-08-27 — canonical registry ownership
 
-ADR-0125 refines package placement without superseding this ADR's unified membership decision. Role-neutral contracts belong to `@spellkave/tool-contracts`, transport-neutral binding to `@spellkave/tool-runtime`, browser-safe PLAYER/DM execution and role maps to `@spellkave/tool-player`, serialized session hosting to `@spellkave/session`, and Pi delivery conversion to `@spellkave/tool-agent-adapter`. D-1 through D-3 stand unchanged.
+ADR-0125 refines package placement without superseding this ADR's unified membership decision. Role-neutral contracts belong to `@spellkave/tool-contracts`, transport-neutral binding to `@spellkave/tool-runtime`, browser-safe PLAYER/DM execution and role maps to `@spellkave/tool-player`, serialized session hosting to `@spellkave/host`, and Pi delivery conversion to `@spellkave/tool-agent-adapter`. D-1 through D-3 stand unchanged.
 
 ## Postscript — 2026-08-29 — Host lifecycle and HTTP-edge rows (sk-0m4.120.10–.13)
 

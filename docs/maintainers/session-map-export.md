@@ -11,8 +11,8 @@ A Node host opts in explicitly:
 
 ```ts
 import { createWorldBindingRegistry, createActorlessMapPorts,
-  type WorldTarget, type WorldCredential, type MapExportHeader } from "@spellkave/session";
-import { projectMapInWorker } from "@spellkave/session/node";
+  type WorldTarget, type WorldCredential, type MapExportHeader } from "@spellkave/host";
+import { projectMapInWorker } from "@spellkave/host/node";
 
 const registry = createWorldBindingRegistry({ map: { project: projectMapInWorker } });
 const maps = createActorlessMapPorts(registry);

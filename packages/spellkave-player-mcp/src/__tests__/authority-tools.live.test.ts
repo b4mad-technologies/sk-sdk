@@ -12,8 +12,8 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
 import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
-import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/session";
-import { type DaemonHandle, SessionDaemonClient, startDaemon } from "@spellkave/session/node";
+import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/host";
+import { type DaemonHandle, SessionDaemonClient, startDaemon } from "@spellkave/host/node";
 import {
 	applyManifestDelta,
 	applyManifestSource,

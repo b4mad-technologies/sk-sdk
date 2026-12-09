@@ -18,7 +18,7 @@ PLAYER-tool-only by construction: `sessionToolContext`, `seat.ts:474-479`). Ever
 Aldwin a DM is bolted on:
 
 - A SECOND connection per DM through `@spellkave/world-client/test-lab` inside the production host
-  (`catalog.ts:368-372`, self-labelled "FOLLOW-UP SEAM"), existing only because `@spellkave/session`
+  (`catalog.ts:368-372`, self-labelled "FOLLOW-UP SEAM"), existing only because `@spellkave/host`
   exposes no apply surface (CONTRACT NON-GOAL 4) and the apply-drain machinery
   (`runManifestApply`, `MANIFEST_SETUP_READER_MANIFEST`, `live.ts:57-59, 1776-1824`) lives in test-lab.
 - Watches (`initiative-watch`, `xp-threshold-watch`) armed on that second connection with their own
@@ -117,7 +117,7 @@ primitive (same behaviour for every existing test; `world.db()`/`table()` conven
 doc that taught the test-lab path is rewritten in the same change (doc-truth rule 1:
 `dm/lib/apply-port.ts` module doc, `catalog.ts` header, `packages/spellkave-npc/README.md`).
 
-### D-3: `@spellkave/session` gets a caller-supplied setup step on its own connection (revision of NON-GOAL 4)
+### D-3: `@spellkave/host` gets a caller-supplied setup step on its own connection (revision of NON-GOAL 4)
 
 `OpenSessionDeps` gains:
 
@@ -126,7 +126,7 @@ doc that taught the test-lab path is rewritten in the same change (doc-truth rul
 setup?: (session: SpellkaveSession) => Promise<void>;
 ```
 
-This is a deliberate revision of `@spellkave/session` CONTRACT NON-GOAL 4
+This is a deliberate revision of `@spellkave/host` CONTRACT NON-GOAL 4
 (`session.ts:50-58`, #2001), recorded here rather than as a side-edit. `openSession` sequence becomes: `connect()` → `ready` → `await deps.setup?.(session)` →
 `resolveActor` → `createActorClient` → `subscribeAffordanceCache`. Failure anywhere still closes
 the connection and rethrows (no partially-open state, `session.ts:133` invariant kept).
@@ -136,7 +136,7 @@ the connection the session keeps, ADR-0097 D-2's connection-scoping is satisfied
 connection: the bootstrap connection and the re-claim with `refreshBinding`
 (`supervisor.ts:211-217, 275-283`) are deleted. The claim implementation stays in
 `@spellkave/npc` (`actor-claim.ts`); dependency direction `npc -> session` is unchanged and
-`@spellkave/session` learns nothing about claiming.
+`@spellkave/host` learns nothing about claiming.
 
 The subscription race the supervisor retries today (`supervisor.ts:229-263`: `resolveActor` reads
 the per-caller view `directly_controlled_actor_spatial_location`, which can converge AFTER `ready`,
@@ -206,7 +206,7 @@ A failed self-bind still never prevents the DM from starting. The launcher's res
   enforced by MF-APPLY-015 on the server. Splitting it across two sockets added connections without
   adding security; collapsing to one socket removes connections without removing security.
 - **Smallest session change.** A generic `setup` hook is the minimal revision that resolves the
-  pre-claim gap without teaching `@spellkave/session` about claims or connections it did not open.
+  pre-claim gap without teaching `@spellkave/host` about claims or connections it did not open.
 - **Move, not build.** The apply discipline exists and is proven (test-lab); the production host
   needs the same code at a production import path.
 - **Event-driven everywhere.** sk-dms.34 established the wake proof; leaving the DM on a debounce
@@ -258,7 +258,7 @@ separate issue + canon-warden pass.
 ## Slices (implementation order)
 
 1. SDK: harden `manifest-apply.ts` (D-2), test-lab wrappers; tests green unchanged.
-2. `@spellkave/session`: `setup` hook + bounded `resolveActor` wait (D-3) + non-goal text + unit tests.
+2. `@spellkave/host`: `setup` hook + bounded `resolveActor` wait (D-3) + non-goal text + unit tests.
 3. `@spellkave/npc` seat kinds + `ElevatedSeatPort` (D-1) + supervisor simplification (delete dance);
    type-level test.
 4. srd-cc Aldwin: one connection, `notify`→gated `step()` inside `createAldwinSeat`, watches in
@@ -269,7 +269,7 @@ separate issue + canon-warden pass.
 
 ## References
 - ADR-0007, ADR-0094, ADR-0096, ADR-0097, ADR-0102 (D-3: connection-scoped claims stay for host-signed identities)
-- `packages/spellkave-session/src/session.ts`, `packages/spellkave-npc/src/seat/supervisor.ts`,
+- `packages/spellkave-host/src/session.ts`, `packages/spellkave-npc/src/seat/supervisor.ts`,
   `packages/spellkave-adventure-elven-mini/npcs/catalog.ts`, `packages/spellkave-world-client/src/test-lab/live.ts`
 - Beads sk-dms (design ruling 2026-08-11), sk-dms.34, sk-dms.44, sk-dms.45, sk-dms.48
 
@@ -311,5 +311,5 @@ sk-dms.49 (spec sync), sk-1k5m (LLM-driven DM authoring surface), sk-bdsb (dm-ar
 ## Postscript — 2026-12-01 — SDK package layout
 
 The SDK workspace has no standalone `@spellkave/npc` package. This record
-preserves the seat and host design of that package. See the [session API](../docs/reference/session.md)
+preserves the seat and host design of that package. See the [session API](../docs/reference/host.md)
 for the session surfaces provided by the SDK.

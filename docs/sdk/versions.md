@@ -2,7 +2,7 @@
 
 The SDK uses generated `@spellkave/bindings` for the world's tables, views,
 and reducers. Hosts open authenticated world connections through
-`@spellkave/session`; binding compatibility and caller authority are separate
+`@spellkave/host`; binding compatibility and caller authority are separate
 requirements.
 
 1. Read [Bindings versions](../reference/bindings.md) for the package declarations,

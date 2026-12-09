@@ -3,6 +3,7 @@
   "@spellkave/author-tools": 77,
   "@spellkave/behaviour": 0,
   "@spellkave/cli-plugin": 0,
+  "@spellkave/host": 6,
   "@spellkave/live-test-kit": 81,
   "@spellkave/play-tools": 14,
   "@spellkave/scenario-kit": 0,

@@ -50,7 +50,7 @@ path that reads live tables directly via `db.<table>().iter()`, bypassing the
 legitimate for AUTHOR tooling but not reusable for a PLAYER-facing tool: the
 PLAYER binding invariant is explicit — "NPC/companion code never
 reads raw SQL — Companion SDK subscriptions only" (`packages/
-spellkave-session/docs/player/README.md`). So this design adds one new reader,
+spellkave-host/docs/player/README.md`). So this design adds one new reader,
 `readPlaceTopology` (`packages/spellkave-world-client/src/core/readers/
 place_topology.ts`), returning the full node/edge/graph catalog in the same
 manifest-row (snake_case) shape `LIVE_TABLE_ACCESSORS` already uses — so a
@@ -78,7 +78,7 @@ The shared rendering module (`spatial-graph/model.ts`, `layout.ts`,
 `render-svg.ts`, `render-ascii.ts`, `inventory.ts`) is **untouched**. Every
 difference between the two tools lives entirely in which rows get fed in —
 row-source filtering, not a rendering-path fork. This is what keeps the AUTHOR
-path byte-identical (verified: full `packages/spellkave-session` player-tool
+path byte-identical (verified: full `packages/spellkave-host` player-tool
 test suite green, `git status --porcelain` shows zero changes under
 `packages/spellkave-srd-cc/fixtures/**`).
 
@@ -189,7 +189,7 @@ required for this PR.
   params: `graph`, `slice`, `z`, `z_tolerance`, `terminal` — no `target`, no
   `lod`; PLAYER is always live+self-scoped, and occupancy badges never apply
   per decision 2).
-- Tests: `packages/spellkave-session/src/player-tools/__tests__/
+- Tests: `packages/spellkave-host/src/player-tools/__tests__/
   map-tool.test.ts` (fog-of-war node filtering, known-known edge
   policy + the inventory-leak regression, per-observer scoping); SDK
   manifest-completeness coverage for the new reader.

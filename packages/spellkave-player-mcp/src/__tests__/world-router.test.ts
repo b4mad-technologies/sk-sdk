@@ -12,7 +12,7 @@ import {
 	parseWorldCatalog,
 	resolveWorldRoute,
 } from "@spellkave/player-mcp/identity";
-import { SessionDaemonTransportError } from "@spellkave/session/node";
+import { SessionDaemonTransportError } from "@spellkave/host/node";
 import { describe, expect, it, vi } from "vitest";
 import { withRemoteMcpAccessToken, withRemoteMcpRequestSubject } from "../observability.ts";
 import {

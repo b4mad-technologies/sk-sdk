@@ -80,7 +80,7 @@ try {
 			recursive: true,
 			filter: (path) => {
 				const entry = basename(path);
-				return !(name === "session" && path === join(buildOutput, "live"))
+				return !(name === "host" && path === join(buildOutput, "live"))
 					&& entry !== "__tests__" && entry !== "test"
 					&& !/\.(test|spec)\./.test(entry) && !entry.endsWith(".map");
 			},

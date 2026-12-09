@@ -1,4 +1,4 @@
-import { SessionDaemonProtocolError, SessionDaemonTransportError } from "@spellkave/session/node";
+import { SessionDaemonProtocolError, SessionDaemonTransportError } from "@spellkave/host/node";
 
 /** `gateway`: the gateway refused the call before contacting any daemon
  * (sk-0m4.120.36 — a full per-subject seat queue). Retryable, not a wipe. */

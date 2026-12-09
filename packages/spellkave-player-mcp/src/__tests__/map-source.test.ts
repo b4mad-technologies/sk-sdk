@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { connect, SpellkaveSession } from "@spellkave/world-client";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
-import { createWorldBindingRegistry, createActorlessMapPorts, openWorldBinding } from "@spellkave/session";
+import { createWorldBindingRegistry, createActorlessMapPorts, openWorldBinding } from "@spellkave/host";
 import { exportWorld } from "@spellkave/world-map";
 import { VectorTile } from "@mapbox/vector-tile";
 import Pbf from "pbf";

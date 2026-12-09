@@ -7,7 +7,7 @@
 
 import type { AgentRunEvent } from "@spellkave/agent-observability";
 import { createMemorySink } from "@spellkave/agent-observability";
-import { SessionDaemonTransportError } from "@spellkave/session/node";
+import { SessionDaemonTransportError } from "@spellkave/host/node";
 import { describe, expect, it } from "vitest";
 
 import { createSessionToolHandler, type PlayerSessionClient } from "../daemon-handler.ts";

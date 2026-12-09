@@ -15,7 +15,7 @@ import {
   RUN_EVENTS_ENV,
   RUN_EVENTS_MODES,
   RUN_EVENTS_OTLP_ENDPOINT_ENV,
-} from "../../packages/spellkave-session/src/node/observability.ts";
+} from "../../packages/spellkave-host/src/node/observability.ts";
 
 const environmentRows = (settings) => Object.values(settings).map(({ name, description }) =>
   `| \`${name}\` | ${description} |`);
@@ -26,7 +26,7 @@ export const programDetails = {
     lines: ["## Commands", "", "- [Command, flag and environment reference](cli/commands.md)", ""],
   },
   "@spellkave/player-mcp": {
-    sources: ", packages/spellkave-player-mcp/src/program-config.ts, packages/spellkave-player-mcp/src/program-routes.ts, packages/spellkave-player-mcp/src/tools.ts and packages/spellkave-session/src/node/observability.ts",
+    sources: ", packages/spellkave-player-mcp/src/program-config.ts, packages/spellkave-player-mcp/src/program-routes.ts, packages/spellkave-player-mcp/src/tools.ts and packages/spellkave-host/src/node/observability.ts",
     lines: [
       "## Served tools", "",
       "The HTTP gateway and local stdio server project the session's tool roster. See the [player and DM tools](player-tools.md) for gameplay contracts. The roster follows the session's admitted authority.", "",

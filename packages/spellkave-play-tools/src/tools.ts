@@ -342,7 +342,7 @@ export interface SpellkaveWorldEventsContext {
 	 * set (an explicit override is never capped). Only a host whose callers
 	 * stop waiting earlier than the tick-scaled default should pass one — the
 	 * session daemon does (`DAEMON_REPLY_WINDOW_CAP_MS`,
-	 * `packages/spellkave-session/src/node/daemon.ts`) because the hosted
+	 * `packages/spellkave-host/src/node/daemon.ts`) because the hosted
 	 * gateway fast-fails its invokes at 12 s. In-process hosts (such as the
 	 * adventure story recorder) pass nothing and keep the full tick-scaled default, so a slow NPC reply still lands synchronously
 	 * in `conversation.response` there.

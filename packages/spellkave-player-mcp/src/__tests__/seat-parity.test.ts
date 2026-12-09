@@ -4,10 +4,10 @@ import type { connect, SpellkaveSession } from "@spellkave/world-client";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import {
 	createActorlessSeatPorts, createWorldBindingRegistry, openWorldBinding,
-} from "@spellkave/session";
+} from "@spellkave/host";
 import { describe, expect, it, vi } from "vitest";
 import { probeWorldSeat, type ProbeWorldSeat, type WorldSelfCapability } from "../identity/world-router";
-import type { HeldWorldSeat } from "@spellkave/session";
+import type { HeldWorldSeat } from "@spellkave/host";
 
 const target = { url: "http://localhost:3000", db: "world" };
 const token = `e30.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.sig`;

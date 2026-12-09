@@ -1,4 +1,4 @@
-import type { ActorlessSeatPorts } from "@spellkave/session";
+import type { ActorlessSeatPorts } from "@spellkave/host";
 
 /** Pure routing tests must provide every world operation; an accidental fallback fails locally. */
 export function unusedSeatPorts(): ActorlessSeatPorts {

@@ -20,7 +20,7 @@ import { emitShapeMismatchTelemetry } from "../shape-telemetry";
 // (what used to be "write the rendered TOML to `.local/**` and require a
 // separate `just seed <file>`") is replaced by this module's
 // `applyLiveDelta`, which rides the SAME `createLiveAuthorTarget`
-// (`@spellkave/session/authoring`, #1968 "connection-level target" decision) that in-process
+// (`@spellkave/host/authoring`, #1968 "connection-level target" decision) that in-process
 // hosts use for live `spellkave_apply_manifest_delta` calls —
 // `applyBatch` dispatches through `r_apply_manifest_delta`. After enqueue it
 // waits via `@spellkave/world-client`'s `waitForManifestApplyVerdict` (sk-0m4.45) —

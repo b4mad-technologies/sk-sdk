@@ -1,5 +1,5 @@
 import type { AgentRunEvent, AgentRunSink } from "@spellkave/agent-observability";
-import type { SessionDaemonStatus } from "@spellkave/session/node";
+import type { SessionDaemonStatus } from "@spellkave/host/node";
 
 import type { PlayerMcpGatewayStatus } from "./gateway.ts";
 import { playerMcpServerInfo } from "./tools.ts";

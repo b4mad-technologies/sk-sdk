@@ -11,7 +11,7 @@
 // credential resolution (`resolveConnection`, `resolveCredential`) needs
 // `node:fs`, so it lives one layer up, in the Node-only caller that builds a
 // `SessionBinding` + token before calling `openSession` (see
-// `@spellkave/session/node`'s `daemon.ts`). This module starts from an
+// `@spellkave/host/node`'s `daemon.ts`). This module starts from an
 // already-resolved binding, like the Node connection controller.
 //
 // Connection subscription is the SELECT-* table subscription built centrally

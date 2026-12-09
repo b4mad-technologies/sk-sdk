@@ -11,8 +11,8 @@ import { chmod, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { Response, SessionDaemonStatus } from "@spellkave/session/node";
-import { SessionDaemonTransportError } from "@spellkave/session/node";
+import type { Response, SessionDaemonStatus } from "@spellkave/host/node";
+import { SessionDaemonTransportError } from "@spellkave/host/node";
 import { describe, expect, it, vi } from "vitest";
 
 import type { PlayerSessionClient, PlayerToolResult } from "../daemon-handler.ts";

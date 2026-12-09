@@ -25,7 +25,7 @@ import {
 	otlpLogsHeadersFromEnv,
 	parseRunEventsMode,
 	RUN_EVENTS_OTLP_ENDPOINT_ENV,
-} from "@spellkave/session/node";
+} from "@spellkave/host/node";
 
 import { hashTranscriptSubject } from "./transcript.ts";
 import { gatewayEnvironment } from "./program-config.ts";

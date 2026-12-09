@@ -11,7 +11,7 @@ import {
 	type InvokableTool,
 	type SessionWorldEventFeed,
 	serveDaemon,
-} from "@spellkave/session/node";
+} from "@spellkave/host/node";
 import { PLAYER_TOOL_NAMES as PLAYER_FACING_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
 import { Type } from "typebox";
@@ -188,7 +188,7 @@ describe("sk <player tool>", () => {
 			const command = calls[0] as { command: string; args: string[] } | undefined;
 			expect(command).toBeDefined();
 			// The flagged gap (`DEFAULT_DAEMON_BIN`'s own doc comment,
-			// `@spellkave/session/node`'s `spawn.ts`): the default spawn target
+			// `@spellkave/host/node`'s `spawn.ts`): the default spawn target
 			// relies on `/usr/bin/env tsx` finding `tsx` on the CHILD's PATH. The
 			// explicit override runs `node <resolved tsx/cli> <resolved daemon
 			// bin>` instead — `command` is the node binary itself, never a bare

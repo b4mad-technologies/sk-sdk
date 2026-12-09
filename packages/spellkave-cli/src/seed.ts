@@ -12,8 +12,8 @@ import { createHash } from "node:crypto";
 import { statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { openWorldBinding, createWorldSeedPort, type WorldManifestApplyResult } from "@spellkave/session";
-import { validateLocalCredential, localCredentialLeaseDeadline } from "@spellkave/session/node";
+import { openWorldBinding, createWorldSeedPort, type WorldManifestApplyResult } from "@spellkave/host";
+import { validateLocalCredential, localCredentialLeaseDeadline } from "@spellkave/host/node";
 
 import { UsageError } from "./args.ts";
 import { readBundleBodies } from "./bundle.ts";

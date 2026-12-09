@@ -1148,7 +1148,7 @@ interface SpellkaveWorldEventsContext {
      * set (an explicit override is never capped). Only a host whose callers
      * stop waiting earlier than the tick-scaled default should pass one — the
      * session daemon does (`DAEMON_REPLY_WINDOW_CAP_MS`,
-     * `packages/spellkave-session/src/node/daemon.ts`) because the hosted
+     * `packages/spellkave-host/src/node/daemon.ts`) because the hosted
      * gateway fast-fails its invokes at 12 s. In-process hosts (such as the
      * adventure story recorder) pass nothing and keep the full tick-scaled default, so a slow NPC reply still lands synchronously
      * in `conversation.response` there.
@@ -1684,7 +1684,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
             detail: "summary";
             schema_version: number;
             revision: number;
-            actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+            actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
             actions_total: number;
             more_action_ids: string[];
             unknown_action_ids?: string[];
@@ -1731,7 +1731,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, capabilities?:
             detail: "summary";
             schema_version: number;
             revision: number;
-            actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+            actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
             actions_total: number;
             more_action_ids: string[];
             unknown_action_ids?: string[];
@@ -2182,7 +2182,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+        actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -2229,7 +2229,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+        actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -2897,7 +2897,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+        actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -2944,7 +2944,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+        actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -3560,7 +3560,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+        actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -3607,7 +3607,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
+        actions: import("@spellkave/host/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];

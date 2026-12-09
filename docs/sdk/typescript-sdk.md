@@ -10,7 +10,7 @@ public reader declarations, including `readControlTransitions`.
 
 ## Host connection boundary
 
-Hosts open worlds through `@spellkave/session`, with an explicit bearer and a
+Hosts open worlds through `@spellkave/host`, with an explicit bearer and a
 credential expiry or lease deadline. Session-owned bindings and actor contexts
 provide live reads and actions. Start with [session onboarding](get-started.md);
 use this SDK's pure readers and snapshot helpers for projections and offline work.

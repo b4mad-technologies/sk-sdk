@@ -64,7 +64,7 @@ const key = (node: ts.Node | undefined): string | undefined => node &&
  * bindings omit the private definition; the reader explicitly tolerates absence. */
 const optionalLookups = new Map([
 	[
-		"packages/spellkave-session/src/authoring/live-author-target.ts:containment_policy_definition",
+		"packages/spellkave-host/src/authoring/live-author-target.ts:containment_policy_definition",
 		"optional legacy vocabulary probe",
 	],
 ]);

@@ -55,6 +55,7 @@ Where a former entry point covered several responsibilities, choose the current 
 
 | Former import | Current import |
 | --- | --- |
+| `@spellkave/session` | `@spellkave/host` |
 | `@spellkave/tool-authoring` | `@spellkave/author-tools` |
 | `@spellkave/world-author` | `@spellkave/world-manifest` |
 | `@spellkave/sdk` | `@spellkave/world-client` |
@@ -62,12 +63,12 @@ Where a former entry point covered several responsibilities, choose the current 
 | `@spellkave/behaviour` | `@spellkave/scenario-kit` |
 | `@spellkave/test-lab` | `@spellkave/live-test-kit` |
 | `@spellkave/session/player` | `@spellkave/play-tools` |
-| `@spellkave/companion-agent` | `@spellkave/session/player-tools`, `@spellkave/tool-contracts/schemas`, `@spellkave/author-tools`, `@spellkave/author-tools/node`, `@spellkave/world-model`, `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
-| `@spellkave/companion-agent/tools` | `@spellkave/play-tools`, `@spellkave/session/player-tools`, `@spellkave/author-tools` |
+| `@spellkave/companion-agent` | `@spellkave/host/player-tools`, `@spellkave/tool-contracts/schemas`, `@spellkave/author-tools`, `@spellkave/author-tools/node`, `@spellkave/world-model`, `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
+| `@spellkave/companion-agent/tools` | `@spellkave/play-tools`, `@spellkave/host/player-tools`, `@spellkave/author-tools` |
 | `@spellkave/companion-agent/tool-schemas` | `@spellkave/tool-contracts/schemas` |
-| `@spellkave/companion-agent/tool-registry` | `@spellkave/session/player-tools`, `@spellkave/play-tools`, `@spellkave/tool-contracts` |
+| `@spellkave/companion-agent/tool-registry` | `@spellkave/host/player-tools`, `@spellkave/play-tools`, `@spellkave/tool-contracts` |
 | `@spellkave/companion-agent/query-protocol` | `@spellkave/play-tools` |
-| `@spellkave/companion-agent/live-delta` | `@spellkave/session/node` |
+| `@spellkave/companion-agent/live-delta` | `@spellkave/host/node` |
 | `@spellkave/companion-agent/world-event-render` | `@spellkave/world-model` |
 | `@spellkave/companion-agent/spatial-graph` | `@spellkave/world-map/svg`, `@spellkave/world-map/node` |
 | `@spellkave/companion-agent/spatial-graph/browser` | `@spellkave/world-map/svg` |
@@ -89,6 +90,7 @@ These moves change repository paths; npm import paths change only where listed a
 
 | Former directory | Current directory |
 | --- | --- |
+| `packages/spellkave-session` | `packages/spellkave-host` |
 | `packages/spellkave-tool-authoring` | `packages/spellkave-author-tools` |
 | `packages/spellkave-world-author` | `packages/spellkave-world-manifest` |
 | `packages/spellkave-sdk` | `packages/spellkave-world-client` |

@@ -1,7 +1,7 @@
 export * from "./delta-tracker.ts";
 export * from "./observation.ts";
 // Named in the inferred type of the player tool map; consumers that re-export
-// the map (`@spellkave/session`) need these reachable from the package entry.
+// the map (`@spellkave/host`) need these reachable from the package entry.
 export type {
 	OrientPlayerAction,
 	PlayerManipulationContextSummary,

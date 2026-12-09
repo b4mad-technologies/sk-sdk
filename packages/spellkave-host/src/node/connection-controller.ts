@@ -145,7 +145,7 @@ export interface SessionPort {
 
 /**
  * The result of opening one connect -> resolve-actor -> actor-client ->
- * subscribe-affordance-cache sequence — `@spellkave/session`'s `openSession`
+ * subscribe-affordance-cache sequence — `@spellkave/host`'s `openSession`
  * bundled into a single deps seam. `createSdkConnectionController` delegates
  * to `openSession` for this (#1990/#1983); tests inject a fake.
  */
@@ -506,7 +506,7 @@ export function createSdkConnectionController(
 		resolveHostLogin: resolveSpacetimeLoginToken,
 		async openConnection(input, callbacks) {
 			// Credential/profile resolution happened above this seam (resolveEffective,
-			// deps.resolveCredential/resolveHostLogin) — `@spellkave/session`'s
+			// deps.resolveCredential/resolveHostLogin) — `@spellkave/host`'s
 			// `openSession` deliberately excludes it (see `binding.ts`'s module
 			// comment) and starts from an already-resolved binding + token, exactly
 			// what this deps function builds. Convention (#1992, mirrored in

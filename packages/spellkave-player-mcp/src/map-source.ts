@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { setImmediate } from "node:timers/promises";
-import { MapBusyError, MapUnavailableError, type createActorlessMapPorts, type BuiltMapExport, type WorldCredential } from "@spellkave/session";
+import { MapBusyError, MapUnavailableError, type createActorlessMapPorts, type BuiltMapExport, type WorldCredential } from "@spellkave/host";
 import { buildWorldTilesCacheFromExport } from "@spellkave/world-map/tiles";
 import { createStaticWorldOsmCache, TilesModelStore } from "./osm-model";
 import { serveOsmApi, osmCorsHeaders, parseWorldApiPath } from "./osm-api";

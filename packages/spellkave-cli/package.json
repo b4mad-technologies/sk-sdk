@@ -36,7 +36,7 @@
 		"@earendil-works/pi-tui": "1.5.2",
 		"@spellkave/cli-plugin": "workspace:*",
 		"@spellkave/world-client": "workspace:*",
-		"@spellkave/session": "workspace:*",
+		"@spellkave/host": "workspace:*",
 		"@spellkave/author-tools": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/world-manifest": "workspace:*",

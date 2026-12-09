@@ -53,7 +53,7 @@ try {
 		await npmInstall(consumer, `${name}@${manifest.version}`);
 
 		if (name === "@spellkave/world-manifest") checkAuthoringDocs(consumer, tarballs, artifacts);
-		if (name === "@spellkave/session") checkMapWorker(consumer);
+		if (name === "@spellkave/host") checkMapWorker(consumer);
 
 		const terminalEntry = "@spellkave/world-map/node/terminal";
 		const vitestEntries = name === "@spellkave/scenario-kit"
@@ -166,10 +166,10 @@ function checkMapWorker(consumer) {
 	writeFileSync(join(consumer, "map-worker.mjs"), `
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { projectMapInWorker } from "@spellkave/session/node";
+import { projectMapInWorker } from "@spellkave/host/node";
 import { readPlaceTopology, readMapLayers } from "@spellkave/world-client";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
-const requireSession = createRequire(import.meta.resolve("@spellkave/session/node"));
+const requireSession = createRequire(import.meta.resolve("@spellkave/host/node"));
 assert.throws(() => requireSession.resolve("tsx"), { code: "MODULE_NOT_FOUND" });
 const db = snapshotDbFromRows({
   place_graph_definition: [{ placeGraphId: "packed-graph", originCellRes10: 622215095455449087n,
@@ -197,5 +197,5 @@ await assert.rejects(projectMapInWorker(input, stamp, abort.signal), /cancelled/
 	execFileSync(process.execPath, ["--no-experimental-strip-types", "map-worker.mjs"], {
 		cwd: consumer, stdio: "inherit", timeout: 20000,
 	});
-	console.log("@spellkave/session: packed map worker projected offline rows without tsx");
+	console.log("@spellkave/host: packed map worker projected offline rows without tsx");
 }

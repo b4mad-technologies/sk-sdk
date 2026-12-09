@@ -73,7 +73,7 @@ also ships its Markdown authoring docs, readable through the
 
 | Published surface | Packages |
 | --- | --- |
-| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/world-client`, `@spellkave/session`, `@spellkave/author-tools`, `@spellkave/tool-contracts`, `@spellkave/world-manifest`, `@spellkave/world-model`, `@spellkave/world-map` |
+| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/world-client`, `@spellkave/host`, `@spellkave/author-tools`, `@spellkave/tool-contracts`, `@spellkave/world-manifest`, `@spellkave/world-model`, `@spellkave/world-map` |
 | CLI plugins | `@spellkave/cli-plugin` |
 | Test tooling | `@spellkave/scenario-kit`, `@spellkave/live-test-kit` |
 
