@@ -3785,7 +3785,7 @@ own honest gap rather than treating "" as a valid observation.
 
 Interpolation and epistemic composition (which data resolves each
 placeholder) is a shared tool runtime concern
-(`packages/spellkave-session/src/player/observation.ts`), not this reader
+(`packages/spellkave-play-tools/src/observation.ts`), not this reader
 — SDK readers stay pure reads, no business logic.
 
 ```ts

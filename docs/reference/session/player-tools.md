@@ -120,6 +120,7 @@ Entry point: `packages/spellkave-session/src/player-tools/index.ts`
 - [`queryHandle`](#export-queryhandle)
 - [`queryPage`](#export-querypage)
 - [`queryRevision`](#export-queryrevision)
+- [`readMapGeometry`](#export-readmapgeometry)
 - [`refusalCodeFromActResult`](#export-refusalcodefromactresult)
 - [`refusalResult`](#export-refusalresult)
 - [`renderWorldEventLine`](#export-renderworldeventline)
@@ -142,7 +143,7 @@ Entry point: `packages/spellkave-session/src/player-tools/index.ts`
 
 ### `ARRIVAL_NO_DESCRIPTION_GAP`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Gap reason for `describeArrival`'s within-graph, undescribed-node case —
 the observation content this same string used to BE before T5 (Gruppe A
@@ -177,7 +178,7 @@ interface AdvancementAvailableEvent {
 
 ### `ApplyConsequenceSpawnEvent`
 
-[Source](../../../packages/spellkave-session/src/player/spawn-observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/spawn-observation.ts)
 
 ```ts
 interface ApplyConsequenceSpawnEvent {
@@ -190,7 +191,7 @@ interface ApplyConsequenceSpawnEvent {
 
 ### `ConversationEnvelope`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 PLAYER conversation register for direct communication. After an accepted
 dispatch, `spoken_by_player` carries the caller-supplied utterance. A reply
@@ -217,7 +218,7 @@ interface ConversationEnvelope {
 
 ### `ConversationReply`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 One synchronously-observed NPC reply within the communicate reply window
 . Fields mirror the underlying `SpeechHeardEvent`
@@ -252,7 +253,7 @@ interface ConversationReply {
 
 ### `DM_EXTENSION_TOOL_NAMES`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Names of the DM-role extension subset, in registration order.
 
@@ -360,7 +361,7 @@ interface DiffAndAdvanceOptions {
 
 ### `DmExtensionToolDefinition`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 One execution definition from the canonical DM extension roster.
 
@@ -388,7 +389,7 @@ interface DomainDeltaNote {
 
 ### `OBSERVATION_NOTHING_HAPPENS`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Existing fallback for confirmed refusals. An unobserved result needs an
 observation gap: its effects cannot be inferred from missing completion.
@@ -401,7 +402,7 @@ const OBSERVATION_NOTHING_HAPPENS = "Nothing happens.";
 
 ### `ObservationEnvelope`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 ```ts
 interface ObservationEnvelope {
@@ -414,7 +415,7 @@ interface ObservationEnvelope {
 
 ### `OrientOptions`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 ```ts
 interface OrientOptions {
@@ -432,7 +433,7 @@ interface OrientOptions {
 
 ### `OrientPlayerAction`
 
-[Source](../../../packages/spellkave-session/src/player/orient-player-projection.ts)
+[Source](../../../packages/spellkave-play-tools/src/orient-player-projection.ts)
 
 One action row as the orientation shows it: composition syntax only.
 
@@ -448,7 +449,7 @@ type OrientPlayerAction = Pick<ManipulationActionDescriptor, "action_id" | "disp
 
 ### `PLAYER_FACING_TOOL_NAMES`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Names of the player-facing subset, in registration order.
 
@@ -460,7 +461,7 @@ const PLAYER_FACING_TOOL_NAMES: readonly string[];
 
 ### `PaceTimePort`
 
-[Source](../../../packages/spellkave-session/src/player/pace-time.ts)
+[Source](../../../packages/spellkave-play-tools/src/pace-time.ts)
 
 ```ts
 interface PaceTimePort {
@@ -472,7 +473,7 @@ interface PaceTimePort {
 
 ### `PlayerExecutionTool`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Minimal transport-neutral execution surface used by result decorators.
 It intentionally omits host-specific descriptor fields so a
@@ -489,7 +490,7 @@ interface PlayerExecutionTool<P extends TSchema, R> {
 
 ### `PlayerFacingToolDefinition`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 One execution definition from the canonical player-facing tool roster.
 
@@ -501,7 +502,7 @@ type PlayerFacingToolDefinition = (typeof playerFacingToolDefinitions)[number];
 
 ### `PlayerFacingToolMap`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Named, typed player-tool bindings returned by createPlayerFacingToolMap.
 
@@ -532,7 +533,7 @@ interface PlayerHost {
 
 ### `PlayerManipulationContextSummary`
 
-[Source](../../../packages/spellkave-session/src/player/orient-player-projection.ts)
+[Source](../../../packages/spellkave-play-tools/src/orient-player-projection.ts)
 
 The default `spellkave_manipulation_context` answer (an earlier change,
 an earlier change). The full registry grows with every authored action the
@@ -583,7 +584,7 @@ type PlayerManipulationContextSummary = {
 
 ### `PlayerOrientationView`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 ```ts
 type PlayerOrientationView = {
@@ -613,7 +614,7 @@ type PlayerOrientationView = {
 
 ### `PlayerToolState`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Shared world-delta cursor and session-termination state for a bound player tool map.
 
@@ -625,7 +626,7 @@ type PlayerToolState = ReturnType<typeof createPlayerToolState>;
 
 ### `QueryDomain`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Listing domain used to namespace revisions, cursors and handles in player query responses.
 
@@ -637,7 +638,7 @@ type QueryDomain = "self" | "scene" | "inventory" | "trace" | "reaction" | "inte
 
 ### `QueryEnvelope`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Paginated listing result with revision, total and shown counts, returned items and an
 optional next cursor.
@@ -658,7 +659,7 @@ interface QueryEnvelope<T> {
 
 ### `QueryProtocolError`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Refuses a malformed or stale cursor, a handle from another domain, or an unknown handle.
 
@@ -695,7 +696,7 @@ interface ReactionWindowEvent {
 
 ### `ResolutionSummary`
 
-[Source](../../../packages/spellkave-session/src/player/resolution.ts)
+[Source](../../../packages/spellkave-play-tools/src/resolution.ts)
 
 ```ts
 interface ResolutionSummary {
@@ -716,7 +717,7 @@ interface ResolutionSummary {
 
 ### `SeatOrientation`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Everything an actor can currently establish about its own situation, read
 in one shot. A `PlayerOrientationView` (what a brain perceives every
@@ -822,7 +823,7 @@ interface SelfStateDelta {
 
 ### `SessionEndedOutcome`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 ```ts
 interface SessionEndedOutcome {
@@ -873,7 +874,7 @@ interface SessionLifecycleEvent {
 
 ### `SessionTurnState`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Turn/session facts shared by direct attempts and the session read surface.
 
@@ -889,7 +890,7 @@ interface SessionTurnState {
 
 ### `SpawnedCreatureRef`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Authorized stable reference for a creature that appeared in the acting
 actor's scene as a result of this act. `entity_id` is the
@@ -965,7 +966,7 @@ interface SpeechHeardEvent {
 
 ### `SpellkaveActorClient`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Reducer-call callbacks for the actor's provenance-observed verbs. Each is
 optional; a tool whose callback is absent throws "not configured". Mirrors
@@ -979,7 +980,7 @@ type SpellkaveActorClient = Partial<Pick<ActorClient, "withDriverToken" | "manip
 
 ### `SpellkaveActorContext`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Acting body selection and optional ActorClient methods or reducer callbacks. A configured
 client method takes precedence over its corresponding low-level callback.
@@ -1024,7 +1025,7 @@ interface SpellkaveActorContext {
 
 ### `SpellkaveCompanionTool`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Derived from `spellkaveToolDefinitions` — the single registration point —
 rather than hand-maintained arm by arm. Adding a tool to that array
@@ -1039,7 +1040,7 @@ type SpellkaveCompanionTool = PlayerBoundTool<SpellkaveToolDefinition["parameter
 
 ### `SpellkaveMoveContext`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Body identifier, move reducer and optional shared in-flight state for the low-level movement
 path.
@@ -1056,7 +1057,7 @@ interface SpellkaveMoveContext {
 
 ### `SpellkaveMoveState`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Mutable in-flight flag used to prevent overlapping moves through the low-level movement
 context.
@@ -1071,7 +1072,7 @@ interface SpellkaveMoveState {
 
 ### `SpellkaveToolContext`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Host-supplied snapshot and optional action, movement, control and world-event ports used to
 bind player tools. A snapshot getter can follow the active connection.
@@ -1108,7 +1109,7 @@ interface SpellkaveToolContext {
 
 ### `SpellkaveWorldEventsContext`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Host-injected world-event dependency (an earlier change, broadened an earlier change) for
 every act tool's post-dispatch reads: `spellkave_communicate`'s
@@ -1187,7 +1188,7 @@ interface SpellkaveWorldEventsContext {
 
 ### `ToolDefinition`
 
-[Source](../../../packages/spellkave-session/src/player/tool-registry.ts)
+[Source](../../../packages/spellkave-play-tools/src/tool-registry.ts)
 
 Result-envelope view for PLAYER execution bodies: the runtime is
 generic over a complete result, while companion's historical `R` parameter
@@ -1201,7 +1202,7 @@ type ToolDefinition<TContext, P extends TSchema, R, TCapabilities extends object
 
 ### `ToolExecutionDefinition`
 
-[Source](../../../packages/spellkave-session/src/player/tool-registry.ts)
+[Source](../../../packages/spellkave-play-tools/src/tool-registry.ts)
 
 Unbound execution body parameterized by host context, schema and capabilities; its result
 carries details inside the player tool-result envelope.
@@ -1214,7 +1215,7 @@ type ToolExecutionDefinition<TContext, P extends TSchema, R, TCapabilities exten
 
 ### `ToolResult`
 
-[Source](../../../packages/spellkave-session/src/player/tool-registry.ts)
+[Source](../../../packages/spellkave-play-tools/src/tool-registry.ts)
 
 Transport-neutral PLAYER tool result, deliberately independent of Pi SDK types.
 
@@ -1415,7 +1416,7 @@ interface XpGainedEvent {
 
 ### `bindPlayerTool`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Bind one tool by its canonical registry name, with argument validation and act-refusal
 classification. Role factories additionally apply shared observation decorators.
@@ -1428,7 +1429,7 @@ function bindPlayerTool(name: SpellkaveToolDefinition["name"], context: Spellkav
 
 ### `buildActObservation`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Status-aware presentation for a manipulation or communication result.
 
@@ -1440,7 +1441,7 @@ function buildActObservation(status: string, resolved: string | null, gapReason:
 
 ### `buildConversationResult`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Compose the `conversation` envelope for one dispatched `communicate`
 outcome. `accepted` mirrors the same gate `buildObservation` uses — a
@@ -1471,7 +1472,7 @@ function buildConversationResult(accepted: boolean, utterance: string | null, re
 
 ### `buildObservation`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Compose the `{ observation, observation_gap? }` envelope for one dispatched
 act-tool outcome. `accepted` gates the fallback branch; `resolved` is the
@@ -1501,7 +1502,7 @@ const companionNodeCapabilities: NodeToolCapabilities;
 
 ### `contentFingerprint`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Content fingerprint of ONE row — the per-target analogue of
 `queryRevision`'s whole-domain hash. Used as the `rev` a caller copies
@@ -1517,7 +1518,7 @@ function contentFingerprint(value: unknown): string;
 
 ### `contextActorId`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Non-throwing sibling of `requireActorId` for the world_deltas
 wrapper (ADR-0083 Stage 2, below): a tracker binds per tool-context
@@ -1532,7 +1533,7 @@ function contextActorId(context: SpellkaveToolContext): EntityRef | undefined;
 
 ### `createCompanionWorldDeltaSource`
 
-[Source](../../../packages/spellkave-session/src/player/delta-tracker.ts)
+[Source](../../../packages/spellkave-play-tools/src/delta-tracker.ts)
 
 Production SDK-reader adapter for the runtime's structural delta source port.
 
@@ -1544,7 +1545,7 @@ function createCompanionWorldDeltaSource(db: () => SnapshotDb, actorId: () => En
 
 ### `createDeltaTracker`
 
-[Source](../../../packages/spellkave-session/src/player/delta-tracker.ts)
+[Source](../../../packages/spellkave-play-tools/src/delta-tracker.ts)
 
 Compatibility constructor retained for companion consumers during migration.
 
@@ -1576,14 +1577,14 @@ function createWorldDeltaTracker(source: WorldDeltaSource): DeltaTracker;
 Binds the DM extension roster with the package’s explicit Node capabilities.
 
 ```ts
-function createDmExtensionTools(context: SpellkaveToolContext): import("@spellkave/session/player").SpellkaveCompanionTool[];
+function createDmExtensionTools(context: SpellkaveToolContext): import("@spellkave/play-tools").SpellkaveCompanionTool[];
 ```
 
 <a id="export-createpacetimetools"></a>
 
 ### `createPaceTimeTools`
 
-[Source](../../../packages/spellkave-session/src/player/pace-time.ts)
+[Source](../../../packages/spellkave-play-tools/src/pace-time.ts)
 
 A publisher-only host or a connection without a current grant exposes none.
 
@@ -1629,7 +1630,7 @@ Builds the Node-capable player tool lookup, reusing supplied per-player state wh
 function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: PlayerToolState): {
     readonly offerControl: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         identity: import("typebox").TString;
-    }>, import("@spellkave/session/player").ToolResult<{
+    }>, import("@spellkave/play-tools").ToolResult<{
         status: "rejected";
         refusal_code: string;
         reason: string;
@@ -1640,7 +1641,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
     }>>;
     readonly withdrawControl: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         identity: import("typebox").TString;
-    }>, import("@spellkave/session/player").ToolResult<{
+    }>, import("@spellkave/play-tools").ToolResult<{
         status: "rejected";
         refusal_code: string;
         reason: string;
@@ -1652,8 +1653,8 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
     readonly orient: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         cursor: import("typebox").TOptional<import("typebox").TString>;
         limit: import("typebox").TOptional<import("typebox").TNumber>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
-    readonly selfSummary: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{}>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
+    readonly selfSummary: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{}>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly selfStates: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"state">, import("typebox").TLiteral<"condition">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"evaluation">, import("typebox").TLiteral<"economy">, import("typebox").TLiteral<"economy_budget">, import("typebox").TLiteral<"identity">]>>;
         state_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -1661,18 +1662,18 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         provenance_id: import("typebox").TOptional<import("typebox").TString>;
         limit: import("typebox").TOptional<import("typebox").TNumber>;
         cursor: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly scene: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"entity">, import("typebox").TLiteral<"exit">, import("typebox").TLiteral<"trace">]>>;
         limit: import("typebox").TOptional<import("typebox").TNumber>;
         cursor: import("typebox").TOptional<import("typebox").TString>;
         wait_for_arrival_ms: import("typebox").TOptional<import("typebox").TNumber>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly sceneDetail: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         rev: import("typebox").TOptional<import("typebox").TString>;
         handle: import("typebox").TOptional<import("typebox").TString>;
         target_ref: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly map: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         graph: import("typebox").TOptional<import("typebox").TString>;
         slice: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"elevation_band">, import("typebox").TLiteral<"all_floors_offset">, import("typebox").TLiteral<"topology_only">, import("typebox").TLiteral<"metric">, import("typebox").TLiteral<"h3_world">]>>;
@@ -1682,7 +1683,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
         output_dir: import("typebox").TOptional<import("typebox").TString>;
         output_name: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly move: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         rev: import("typebox").TOptional<import("typebox").TString>;
         handle: import("typebox").TOptional<import("typebox").TString>;
@@ -1695,18 +1696,18 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             body_entity_id: import("typebox").TString;
         }>>;
         as_body_id: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly inventory: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         kind: import("typebox").TOptional<import("typebox").TString>;
         name_prefix: import("typebox").TOptional<import("typebox").TString>;
         limit: import("typebox").TOptional<import("typebox").TNumber>;
         cursor: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly itemDetail: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         rev: import("typebox").TOptional<import("typebox").TString>;
         handle: import("typebox").TOptional<import("typebox").TString>;
         target_ref: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly traces: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         kind: import("typebox").TOptional<import("typebox").TString>;
         kind_prefix: import("typebox").TOptional<import("typebox").TString>;
@@ -1714,35 +1715,35 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         visibility: import("typebox").TOptional<import("typebox").TString>;
         limit: import("typebox").TOptional<import("typebox").TNumber>;
         cursor: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly traceDetail: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         rev: import("typebox").TString;
         handle: import("typebox").TString;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly sessionStatus: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         limit: import("typebox").TOptional<import("typebox").TInteger>;
         cursor: import("typebox").TOptional<import("typebox").TString>;
         detail: import("typebox").TOptional<import("typebox").TBoolean>;
         session_id: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly reactionOptions: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         limit: import("typebox").TOptional<import("typebox").TNumber>;
         cursor: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly interventionWindows: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         limit: import("typebox").TOptional<import("typebox").TNumber>;
         cursor: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly reactOption: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         rev: import("typebox").TString;
         handle: import("typebox").TString;
         response_intent: import("typebox").TString;
         selected_draw_index: import("typebox").TOptional<import("typebox").TNumber>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
-    readonly endTurn: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{}>, import("@spellkave/session/player").ToolResult<{
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
+    readonly endTurn: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{}>, import("@spellkave/play-tools").ToolResult<{
         observation: string | null;
         observation_gap?: string;
-        session?: import("@spellkave/session/player").SessionTurnState | undefined;
+        session?: import("@spellkave/play-tools").SessionTurnState | undefined;
         receipt: {
             reason?: string | undefined;
             advance: import("@spellkave/sdk").AdvanceTurnResult;
@@ -1756,7 +1757,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
         action_ids: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
         wait_for_prompt_ms: import("typebox").TOptional<import("typebox").TNumber>;
         as_body_id: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<{
+    }>, import("@spellkave/play-tools").ToolResult<{
         status: "rejected";
         refusal_code: string;
         reason: string;
@@ -1777,7 +1778,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             detail: "summary";
             schema_version: number;
             revision: number;
-            actions: import("@spellkave/session/player").OrientPlayerAction[];
+            actions: import("@spellkave/play-tools").OrientPlayerAction[];
             actions_total: number;
             more_action_ids: string[];
             unknown_action_ids?: string[];
@@ -1824,7 +1825,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             detail: "summary";
             schema_version: number;
             revision: number;
-            actions: import("@spellkave/session/player").OrientPlayerAction[];
+            actions: import("@spellkave/play-tools").OrientPlayerAction[];
             actions_total: number;
             more_action_ids: string[];
             unknown_action_ids?: string[];
@@ -1840,7 +1841,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             }>["prompts"]>;
         };
     }>>;
-    readonly senseContext: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{}>, import("@spellkave/session/player").ToolResult<{
+    readonly senseContext: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{}>, import("@spellkave/play-tools").ToolResult<{
         sense_context: {
             status: "unavailable";
         } | {
@@ -1860,13 +1861,13 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             body_entity_id: import("typebox").TString;
         }>>;
         as_body_id: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly communicate: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         target_ref: import("typebox").TString;
         action_id: import("typebox").TString;
         dispatch_text: import("typebox").TOptional<import("typebox").TString>;
         args_json: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<unknown>>;
+    }>, import("@spellkave/play-tools").ToolResult<unknown>>;
     readonly sense: import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
         query_kind: import("typebox").TString;
         visibility: import("typebox").TString;
@@ -1877,7 +1878,7 @@ function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: Player
             body_entity_id: import("typebox").TString;
         }>>;
         as_body_id: import("typebox").TOptional<import("typebox").TString>;
-    }>, import("@spellkave/session/player").ToolResult<{
+    }>, import("@spellkave/play-tools").ToolResult<{
         status: "rejected";
         refusal_code: string;
         reason: string;
@@ -1924,7 +1925,7 @@ Binds portable player-facing tools with the package’s explicit Node capabiliti
 validation is delegated to the calling host.
 
 ```ts
-function createPlayerFacingTools(context: SpellkaveToolContext): import("@spellkave/session/player").SpellkaveCompanionTool[];
+function createPlayerFacingTools(context: SpellkaveToolContext): import("@spellkave/play-tools").SpellkaveCompanionTool[];
 ```
 
 <a id="export-createplayerhost"></a>
@@ -1945,7 +1946,7 @@ function createPlayerHost(controller: ConnectionController, options?: {
 
 ### `createPlayerToolState`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Observation cursors belong to the seat/session, even when act clients change.
 
@@ -1960,7 +1961,7 @@ function createPlayerToolState(context: SpellkaveToolContext): {
 
 ### `createPortablePlayerFacingTools`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Bind the player-facing subset to one host context (see `createSpellkaveTools`).
 
@@ -1977,7 +1978,7 @@ function createPlayerFacingTools(context: SpellkaveToolContext, capabilities?: N
 Node host compatibility: portable definitions plus the explicit Node ports.
 
 ```ts
-function createSpellkaveTools(context: SpellkaveToolContext): import("@spellkave/session/player").SpellkaveCompanionTool[];
+function createSpellkaveTools(context: SpellkaveToolContext): import("@spellkave/play-tools").SpellkaveCompanionTool[];
 ```
 
 <a id="export-createworldeventbuilder"></a>
@@ -2015,7 +2016,7 @@ function createWorldEventFeed(deps: WorldEventFeedDeps): WorldEventFeed;
 
 ### `currentDb`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Returns the context snapshot, invoking its getter when one is supplied.
 
@@ -2027,7 +2028,7 @@ function currentDb(context: SpellkaveToolContext): SnapshotDb;
 
 ### `decodeCursor`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Decodes the next offset and rejects malformed encoding, another domain, a stale revision or
 an invalid offset.
@@ -2040,7 +2041,7 @@ function decodeCursor(cursor: string, domain: QueryDomain, revision: string): nu
 
 ### `defineTool`
 
-[Source](../../../packages/spellkave-session/src/player/tool-registry.ts)
+[Source](../../../packages/spellkave-play-tools/src/tool-registry.ts)
 
 Keep the companion-facing generic signature stable while delegating
 descriptor binding to the browser-safe runtime.
@@ -2053,7 +2054,7 @@ function defineTool<TContext, P extends TSchema, R, TCapabilities extends object
 
 ### `describeArrival`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 ```ts
 function describeArrival(db: SnapshotDb, toNodeId: string, fromNodeId?: string): string | null;
@@ -2063,7 +2064,7 @@ function describeArrival(db: SnapshotDb, toNodeId: string, fromNodeId?: string):
 
 ### `describeDeparture`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Prose for a move that was ADMITTED but has not landed yet — the actor is
 walking (feat/travel-eta, 2026-08-18).
@@ -2088,7 +2089,7 @@ function describeDeparture(toNodeId: string, arrivesInTicks: number): string;
 
 ### `describeOutcomeTemplate`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 #1968 B-9: authored, per-outcome-template narrative — closes the #1921 gap
 this module previously carried for manipulate/sensing successes ("No
@@ -2134,7 +2135,7 @@ function describeOutcomeTemplate(db: SnapshotDb, outcomeTemplateId: string, para
 
 ### `describeRefusal`
 
-[Source](../../../packages/spellkave-session/src/player/refusal-prose.ts)
+[Source](../../../packages/spellkave-play-tools/src/refusal-prose.ts)
 
 One world-legible English sentence for a manipulate refusal code.
 
@@ -2146,7 +2147,7 @@ function describeRefusal(reason: string): string;
 
 ### `describeRefusalToolHint`
 
-[Source](../../../packages/spellkave-session/src/player/refusal-prose.ts)
+[Source](../../../packages/spellkave-play-tools/src/refusal-prose.ts)
 
 Tool-surface repair hint for a refusal code, or undefined when the remedy is a world fact.
 
@@ -2158,7 +2159,7 @@ function describeRefusalToolHint(reason: string): string | undefined;
 
 ### `describeResolutionOutcome`
 
-[Source](../../../packages/spellkave-session/src/player/resolution.ts)
+[Source](../../../packages/spellkave-play-tools/src/resolution.ts)
 
 one player-facing sentence from the already-present
 `resolution.result` so a hit and a miss do not print the same line.
@@ -2176,7 +2177,7 @@ function describeResolutionOutcome(resolution: ResolutionSummary, labels: {
 
 ### `describeSelfResourceDelta`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 #1921: the only "perceivable state delta" honestly reachable without a
 server change — the ACTING actor's own owned resource pools, read once
@@ -2194,7 +2195,7 @@ function describeSelfResourceDelta(before: ActorStateEntry[], after: ActorStateE
 
 ### `describeSpawnedCreatures`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Player-facing summary for spawned creatures. Never interpolates ids.
 
@@ -2206,7 +2207,7 @@ function describeSpawnedCreatures(spawned: SpawnedCreatureRef[]): string | null;
 
 ### `dmExtensionToolDefinitions`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 The DM-role EXTENSION over the PLAYER subset (sk-hfj): every tool
 `spellkaveToolDefinitions` carries that `playerFacingToolDefinitions` does
@@ -2314,7 +2315,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("./orient-player-projection").OrientPlayerAction[];
+        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -2361,7 +2362,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("./orient-player-projection").OrientPlayerAction[];
+        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -2604,7 +2605,7 @@ const dmExtensionToolDefinitions: (ToolDefinition<SpellkaveToolContext, import("
 
 ### `encodeCursor`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Encodes a listing domain, revision and nonnegative safe-integer offset as base64url JSON.
 The cursor is an address, not an authorization token.
@@ -2617,7 +2618,7 @@ function encodeCursor(domain: QueryDomain, revision: string, offset: number): st
 
 ### `graphPrefix`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 A node id's GRAPH-qualifying prefix is everything except its own trailing
 local segment — NOT the leading segment, which live-verified building
@@ -2642,7 +2643,7 @@ function graphPrefix(nodeId: string): string;
 
 ### `hasPaceTimeAuthority`
 
-[Source](../../../packages/spellkave-session/src/player/pace-time.ts)
+[Source](../../../packages/spellkave-play-tools/src/pace-time.ts)
 
 Registry exposure is capability-based, independent of preset role names.
 
@@ -2654,7 +2655,7 @@ function hasPaceTimeAuthority(port: PaceTimePort): boolean;
 
 ### `hasPresenceActAuthority`
 
-[Source](../../../packages/spellkave-session/src/player/presence-acts.ts)
+[Source](../../../packages/spellkave-play-tools/src/presence-acts.ts)
 
 ```ts
 function hasPresenceActAuthority(port: PaceTimePort): boolean;
@@ -2664,7 +2665,7 @@ function hasPresenceActAuthority(port: PaceTimePort): boolean;
 
 ### `invoke`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Every PLAYER-tool invocation this composition makes goes through here, so
 telemetry stays uniform (T9 convention: `tool_call`, `params` carried
@@ -2746,7 +2747,7 @@ function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number)
 
 ### `offeredActToolParameters`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Schema offering shared by portable binders and dynamically connected hosts.
 
@@ -2758,7 +2759,7 @@ function offeredActToolParameters<P extends TSchema>(parameters: P, context: Spe
 
 ### `orientSeatFromContext`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Rebuild an actor's situation from the WORLD, for a consumer that has no
 history of its own — a player agent whose conversation was discarded (every
@@ -2786,7 +2787,7 @@ function orientSeatFromContext(actorId: string, context: SpellkaveToolContext, e
 
 ### `paceTimeToolDefinition`
 
-[Source](../../../packages/spellkave-session/src/player/pace-time.ts)
+[Source](../../../packages/spellkave-play-tools/src/pace-time.ts)
 
 ```ts
 const paceTimeToolDefinition: import("@spellkave/tool-contracts/runtime").ToolDefinition<PaceTimePort, import("typebox").TObject<{
@@ -2822,7 +2823,7 @@ const paceTimeToolDefinition: import("@spellkave/tool-contracts/runtime").ToolDe
 
 ### `paceTimeToolDefinitions`
 
-[Source](../../../packages/spellkave-session/src/player/pace-time.ts)
+[Source](../../../packages/spellkave-play-tools/src/pace-time.ts)
 
 Caller-connection execution registry, separate from snapshot-context gameplay tools.
 
@@ -2860,7 +2861,7 @@ const paceTimeToolDefinitions: readonly [import("@spellkave/tool-contracts/runti
 
 ### `parseQueryHandle`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Resolves a positional handle to an index in the current listing, rejecting another domain or
 an out-of-range index.
@@ -2873,7 +2874,7 @@ function parseQueryHandle(handle: string, domain: QueryDomain, size: number): nu
 
 ### `parseResolutionSummary`
 
-[Source](../../../packages/spellkave-session/src/player/resolution.ts)
+[Source](../../../packages/spellkave-play-tools/src/resolution.ts)
 
 Parse a dispatched manipulate/react provenance's `selected_template_ids`
 for the `resolution_mode:`/`resolution_result:`/`resolution_branch:`/
@@ -2895,7 +2896,7 @@ function parseResolutionSummary(selectedTemplateIds: readonly string[] | undefin
 
 ### `parseStableHandle`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Extract the identity payload from a stable handle. Malformed (no `:`,
 empty id) -> `unknown_handle`; a well-formed handle for a DIFFERENT known
@@ -2912,7 +2913,7 @@ function parseStableHandle(handle: string, domain: QueryDomain): string;
 
 ### `perceive`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 PLAYER-tool responses -> `PlayerOrientationView`. Mirrors
 `@spellkave/npc`'s former `perceive()` exactly (moved here, see the module
@@ -2929,7 +2930,7 @@ function perceive(actorId: string, toolMap: PlayerFacingToolMap, emitter: ToolRu
 
 ### `playerFacingToolDefinitions`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 The player-facing tool subset: the perceive + act surface a PLAYER-role
 agent gets, excluding the operator/observability tools (status, events,
@@ -3029,7 +3030,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("./orient-player-projection").OrientPlayerAction[];
+        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -3076,7 +3077,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("./orient-player-projection").OrientPlayerAction[];
+        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -3319,7 +3320,7 @@ const playerFacingToolDefinitions: (ToolDefinition<SpellkaveToolContext, import(
 
 ### `presenceActBodies`
 
-[Source](../../../packages/spellkave-session/src/player/presence-acts.ts)
+[Source](../../../packages/spellkave-play-tools/src/presence-acts.ts)
 
 Bodies owned by this caller with a live binding grant for an authored act.
 
@@ -3331,7 +3332,7 @@ function presenceActBodies(port: PaceTimePort): EntityRef[];
 
 ### `presenceActRequiredTables`
 
-[Source](../../../packages/spellkave-session/src/player/presence-acts.ts)
+[Source](../../../packages/spellkave-play-tools/src/presence-acts.ts)
 
 ```ts
 const presenceActRequiredTables: readonly ["config", "world_time", "actor", "actor_identity", "role_binding", "capability", "role_definition", "role_aggregation", "affordance_template"];
@@ -3341,7 +3342,7 @@ const presenceActRequiredTables: readonly ["config", "world_time", "actor", "act
 
 ### `queryHandle`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Builds a domain-prefixed positional handle from a nonnegative safe-integer index. Use
 against the same ordered listing.
@@ -3354,7 +3355,7 @@ function queryHandle(domain: QueryDomain, index: number): string;
 
 ### `queryPage`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Slices an ordered listing using a domain/revision-bound cursor. Defaults to twenty items and
 a maximum of one hundred, with an optional caller-supplied revision.
@@ -3374,7 +3375,7 @@ function queryPage<T>(options: {
 
 ### `queryRevision`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Envelope revision over `rows` AS PASSED. `decodeCursor` binds offset to
 this string, so identical rev must imply identical listing order — do not
@@ -3385,11 +3386,28 @@ changes do not invalidate a cursor.
 function queryRevision(domain: QueryDomain, rows: readonly unknown[]): string;
 ```
 
+<a id="export-readmapgeometry"></a>
+
+### `readMapGeometry`
+
+[Source](../../../packages/spellkave-play-tools/src/map-geometry.ts)
+
+Shared actorless geometry projection. Roster and tactical composition stay in the actor tool.
+
+```ts
+function readMapGeometry(db: SnapshotDb): {
+    map_layers: Record<string, unknown>[];
+    place_graphs: Record<string, unknown>[];
+    place_nodes: Record<string, unknown>[];
+    place_edges: Record<string, unknown>[];
+};
+```
+
 <a id="export-refusalcodefromactresult"></a>
 
 ### `refusalCodeFromActResult`
 
-[Source](../../../packages/spellkave-session/src/player/refusal-prose.ts)
+[Source](../../../packages/spellkave-play-tools/src/refusal-prose.ts)
 
 Engine refusal code from a manipulate result. Precedence matches the
 live SDK path: `provenance.failure_kind` (evaluation_provenance) →
@@ -3411,7 +3429,7 @@ function refusalCodeFromActResult(result: {
 
 ### `refusalResult`
 
-[Source](../../../packages/spellkave-session/src/player/refusal-result.ts)
+[Source](../../../packages/spellkave-play-tools/src/refusal-result.ts)
 
 A tool rejection for a returned reducer refusal; transport errors stay unclassified.
 
@@ -3443,7 +3461,7 @@ function renderWorldEventLine(event: WorldEvent): string;
 
 ### `resolveSpawnedCreatures`
 
-[Source](../../../packages/spellkave-session/src/player/spawn-observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/spawn-observation.ts)
 
 Resolve spawned creatures for an accepted act: server truth first, scene diff fallback.
 
@@ -3461,7 +3479,7 @@ function resolveSpawnedCreatures(opts: {
 
 ### `sceneTargetsForActor`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Scene targets for one actor, WITH the same `traversal_gates` exit annotation
 `currentScene()` applies — the exact array `spellkave_scene`/
@@ -3477,7 +3495,7 @@ function sceneTargetsForActor(db: SnapshotDb, actorId: EntityRef): SceneTarget[]
 
 ### `slimActResultForPlayer`
 
-[Source](../../../packages/spellkave-session/src/player/resolution.ts)
+[Source](../../../packages/spellkave-play-tools/src/resolution.ts)
 
 ```ts
 function slimActResultForPlayer<T extends {
@@ -3506,7 +3524,7 @@ function slimActResultForPlayer<T extends {
 
 ### `slimMoveResultForPlayer`
 
-[Source](../../../packages/spellkave-session/src/player/resolution.ts)
+[Source](../../../packages/spellkave-play-tools/src/resolution.ts)
 
 ```ts
 function slimMoveResultForPlayer<T extends {
@@ -3534,7 +3552,7 @@ function slimMoveResultForPlayer<T extends {
 
 ### `spawnedActorsAfter`
 
-[Source](../../../packages/spellkave-session/src/player/observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/observation.ts)
 
 Scene-diff of co-located actors: bodies that were not present before the
 act. Uses the same `readCurrentScene` projection `spellkave_scene` already
@@ -3548,7 +3566,7 @@ function spawnedActorsAfter(before: SceneTarget[], after: SceneTarget[]): Spawne
 
 ### `spawnedCreaturesPreferringServer`
 
-[Source](../../../packages/spellkave-session/src/player/spawn-observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/spawn-observation.ts)
 
 Prefer the apply_consequence spawned entity when the server named one;
 otherwise the co-located scene diff.
@@ -3565,7 +3583,7 @@ function spawnedCreaturesPreferringServer(opts: {
 
 ### `spawnedEntityIdFromApplyConsequenceEvents`
 
-[Source](../../../packages/spellkave-session/src/player/spawn-observation.ts)
+[Source](../../../packages/spellkave-play-tools/src/spawn-observation.ts)
 
 Server-truth spawn id from new apply_consequence events.
 `target_entity_id` is the spawned body when this apply bound SpawnedEntity;
@@ -3583,7 +3601,7 @@ function spawnedEntityIdFromApplyConsequenceEvents(opts: {
 
 ### `spellkaveToolDefinitions`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 ```ts
 const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, import("typebox").TObject<{
@@ -3690,7 +3708,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("./orient-player-projection").OrientPlayerAction[];
+        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -3737,7 +3755,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
         detail: "summary";
         schema_version: number;
         revision: number;
-        actions: import("./orient-player-projection").OrientPlayerAction[];
+        actions: import("@spellkave/session/player-tools").OrientPlayerAction[];
         actions_total: number;
         more_action_ids: string[];
         unknown_action_ids?: string[];
@@ -3968,7 +3986,7 @@ const spellkaveToolDefinitions: readonly [ToolDefinition<SpellkaveToolContext, i
 
 ### `stableHandle`
 
-[Source](../../../packages/spellkave-session/src/player/query-protocol.ts)
+[Source](../../../packages/spellkave-play-tools/src/query-protocol.ts)
 
 Prefixes a nonempty identity with its domain. The identity is preserved verbatim so sibling
 listing changes do not change this handle.
@@ -3994,7 +4012,7 @@ function truncateSceneNodePathPrefix(currentNodeId: string, toNodeId: string): s
 
 ### `worldEventsFor`
 
-[Source](../../../packages/spellkave-session/src/player/session-world-events.ts)
+[Source](../../../packages/spellkave-play-tools/src/session-world-events.ts)
 
 Shim over `SpellkaveSession.worldEvents` (`ledger/designs/session-owns-the-world-event-cursor.md`,
 slice B2). Construction and memoization — one cursor per session, first
@@ -4011,7 +4029,7 @@ function worldEventsFor(session: SpellkaveSession): WorldEventFanout;
 
 ### `wrapRoleTools`
 
-[Source](../../../packages/spellkave-session/src/player/tools.ts)
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
 
 Apply PLAYER/DM delta, scene and session-result envelopes to host-bound tools.
 

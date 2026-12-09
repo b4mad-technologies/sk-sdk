@@ -12,6 +12,7 @@
 - [`@spellkave/agent-observability`](agent-observability.md)
 - [`@spellkave/behaviour`](behaviour.md)
 - [`@spellkave/cli-plugin`](cli-plugin.md)
+- [`@spellkave/play-tools`](play-tools.md)
 - [`@spellkave/sdk`](sdk.md)
 - [`@spellkave/session`](session.md)
 - [`@spellkave/test-lab`](test-lab.md)

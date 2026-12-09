@@ -37,7 +37,6 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`SEAT_READER_MANIFEST`](#export-seat_reader_manifest)
 - [`SeatClaimRefusedError`](#export-seatclaimrefusederror)
 - [`SeatReadOptions`](#export-seatreadoptions)
-- [`SeedSession`](#export-seedsession)
 - [`SessionAuthenticationError`](#export-sessionauthenticationerror)
 - [`SessionBinding`](#export-sessionbinding)
 - [`SessionClosedError`](#export-sessionclosederror)
@@ -80,7 +79,6 @@ Entry point: `packages/spellkave-session/src/index.ts`
 - [`openWorldAuthorBinding`](#export-openworldauthorbinding)
 - [`openWorldBinding`](#export-openworldbinding)
 - [`requireSessionCredential`](#export-requiresessioncredential)
-- [`seedTargetFromSession`](#export-seedtargetfromsession)
 - [`webCryptoSha256Hex`](#export-webcryptosha256hex)
 
 ## Export declarations
@@ -655,28 +653,6 @@ bodies.
 interface SeatReadOptions {
     /** Include account navigation grants from every held character/presence. Default false. */
     includeSelfCapabilities?: boolean;
-}
-```
-
-<a id="export-seedsession"></a>
-
-### `SeedSession`
-
-[Source](../../../packages/spellkave-session/src/world-manifest.ts)
-
-The slice of a connected session that seeding uses.
-
-```ts
-interface SeedSession {
-    conn: {
-        reducers: {
-            rApplyWorldManifest(args: {
-                toml: string;
-            }): Promise<unknown>;
-        };
-        db: unknown;
-    };
-    disconnect(): void;
 }
 ```
 
@@ -1463,23 +1439,6 @@ No environment/SDK fallback: hosts resolve credentials before crossing the sessi
 
 ```ts
 function requireSessionCredential(token: string | undefined): string;
-```
-
-<a id="export-seedtargetfromsession"></a>
-
-### `seedTargetFromSession`
-
-[Source](../../../packages/spellkave-session/src/world-manifest.ts)
-
-Build the seed target over a connected session whose cache already follows
-the apply digest and outcome tables. The reducer only enqueues the apply;
-the verdict is the new digest row (sealed) or the new outcome row (refused).
-
-```ts
-function seedTargetFromSession(session: SeedSession, apply?: typeof enqueueAndWaitManifestApply): {
-    applyWorldManifest: (toml: string, options: SeedApplyOptions) => Promise<import("@spellkave/sdk").ManifestApplyResult>;
-    close: () => void;
-};
 ```
 
 <a id="export-webcryptosha256hex"></a>
