@@ -1,3 +1,7 @@
+/**
+ * Raw-damage binding name, actor/target tag subject and defense-tag prefix used when emitting
+ * damage-routing expressions.
+ */
 export interface RouteDamageOptions {
 	/**
 	 * DSL variable name used to bind the raw damage roll once.

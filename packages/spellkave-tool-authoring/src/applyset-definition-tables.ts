@@ -9,4 +9,8 @@ export const APPLYSET_DEFINITION_TABLES = [
 	"entity_definition_initial_equipment",
 ] as const;
 
+/**
+ * One public initial-entity definition catalog needed when comparing an applyset’s expected
+ * materialized rows.
+ */
 export type ApplysetDefinitionTable = (typeof APPLYSET_DEFINITION_TABLES)[number];

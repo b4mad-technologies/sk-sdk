@@ -24,6 +24,10 @@ import {
 
 // ── Row types ────────────────────────────────────────────────────────────────
 
+/**
+ * Caller-supplied bundle identity, display attribution, version label and dependencies for the
+ * simplified manifest renderer.
+ */
 export interface BundleHeader {
 	bundleId: string;
 	displayName: string;
@@ -33,6 +37,9 @@ export interface BundleHeader {
 	dependsOn: string[];
 }
 
+/**
+ * Simplified authored entity input with its key, display identity and placement node.
+ */
 export interface EntityRow {
 	entityKey: string;
 	name: string;
@@ -40,17 +47,27 @@ export interface EntityRow {
 	placeNodeId: string;
 }
 
+/**
+ * Simplified actor input associating a display name with an authored entity key.
+ */
 export interface ActorRow {
 	entityKey: string;
 	name: string;
 }
 
+/**
+ * Simplified body-placement input naming an entity key, place node and selection path.
+ */
 export interface ActorSpatialLocationRow {
 	entityKey: string;
 	placeNodeId: string;
 	selectionPath: string;
 }
 
+/**
+ * Object-state vocabulary input with target kind, display name and optional visibility
+ * default.
+ */
 export interface ObjectStateDefinitionRow {
 	stateId: string;
 	/** What the flag attaches to: "entity" | "item". */
@@ -59,18 +76,27 @@ export interface ObjectStateDefinitionRow {
 	defaultVisibility?: string;
 }
 
+/**
+ * Simplified capability definition input for the single-bundle renderer.
+ */
 export interface CapabilityDefinitionRow {
 	capabilityId: string;
 	actorKind: string;
 	displayName: string;
 }
 
+/**
+ * Extent-kind definition input selecting PlaceGraph or Party resolution.
+ */
 export interface ExtentKindDefinitionRow {
 	kindId: string;
 	resolutionShape: "PlaceGraph" | "Party";
 	description: string;
 }
 
+/**
+ * Minimal niche definition input used by the simplified single-bundle renderer.
+ */
 export interface NicheDefinitionRow {
 	nicheId: string;
 	displayName: string;
@@ -91,6 +117,9 @@ export interface SpatialNicheAttachmentRow {
 	onEntryTargetEntityKey?: string;
 }
 
+/**
+ * Simplified outcome input linking an action identity and optional committed consequence.
+ */
 export interface OutcomeTemplateRow {
 	outcomeTemplateId: string;
 	displayName: string;
@@ -100,6 +129,9 @@ export interface OutcomeTemplateRow {
 	consequenceTemplateId?: string;
 }
 
+/**
+ * Simplified affordance input linking niche, capability and outcome with an optional range.
+ */
 export interface AffordanceTemplateRow {
 	templateId: string;
 	nicheId: string;
@@ -109,6 +141,9 @@ export interface AffordanceTemplateRow {
 	rangeM?: number;
 }
 
+/**
+ * Simplified action input with required capability, success link and display name.
+ */
 export interface ActionDefinitionRow {
 	actionId: string;
 	requiredCapability: string;
@@ -125,11 +160,17 @@ export interface SetEntityFlagWrite {
 	value: boolean;
 }
 
+/**
+ * Consequence template composed from the simplified renderer’s boolean entity-flag writes.
+ */
 export interface ConsequenceRow {
 	templateId: string;
 	writes: SetEntityFlagWrite[];
 }
 
+/**
+ * Authored body-key/capability grant with source and optional extent addressing.
+ */
 export interface ActorCapabilityGrant {
 	/**
 	 * Manifest key of the actor body. Cross-bundle grants (to a base actor) must
@@ -173,6 +214,10 @@ function withRows<T>(target: SchemaManifest, key: string, rows: T[] | undefined)
 	if (rows && rows.length > 0) target[key] = rows;
 }
 
+/**
+ * Converts the simplified camelCase authoring model into bundle-scoped schema row collections
+ * using the renderer’s defaults. World admission remains a separate validation/apply step.
+ */
 export function toSchemaManifest(manifest: WorldManifest): SchemaManifest {
 	const b = manifest.header;
 	const schema: SchemaManifest = {

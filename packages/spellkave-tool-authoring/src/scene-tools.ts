@@ -18,6 +18,10 @@ import {
 } from "./scene-render";
 import { defineTool } from "./tool-registry";
 
+/**
+ * Caller/endpoint/world-instance pin and digested server source payload used to review a scene
+ * blueprint.
+ */
 export interface SceneSourceSnapshot {
 	protocol_version: 1;
 	caller: string;
@@ -27,10 +31,17 @@ export interface SceneSourceSnapshot {
 	/** Fully admitted empty-source clone inputs from the server projection. */
 	snapshot_json: string;
 }
+/**
+ * Caller-owned scene-source snapshot and manifest-apply operations.
+ */
 export interface ScenesPort {
 	snapshot(blueprintId: string): Promise<SceneSourceSnapshot>;
 	apply(toml: string): Promise<{ ok: boolean; detail?: string }>;
 }
+/**
+ * Rendered scene plan retaining resolved dependency payloads and an optional caller source
+ * review.
+ */
 export interface ReviewedScenePlan extends ScenePlan {
 	dependency_payloads: string[];
 	source_review?: SceneSourceSnapshot;
@@ -39,6 +50,10 @@ const result = <T>(details: T) => ({
 	content: [{ type: "text" as const, text: JSON.stringify(details) }],
 	details,
 });
+/**
+ * Renders an offline scene plan and, when a scene port exists, checks it against the selected
+ * caller’s current blueprint source.
+ */
 export async function previewScene(
 	context: AuthorToolContext,
 	input: { package: ScenePackage; values: SceneValues; setup_name: string; dependencies: string[] },
@@ -78,6 +93,10 @@ async function checkSource(plan: ScenePlan, source: SceneSourceSnapshot): Promis
 			"scene dependency geometry differs from installed source; render with current dependencies",
 		);
 }
+/**
+ * Phase-by-phase staging evidence with committed, refused or unknown outcomes, optional figure
+ * inspections and explicit incomplete cleanup coverage.
+ */
 export interface SceneReceipt {
 	format: "spellkave-scene-receipt/v1";
 	ok: boolean;
@@ -100,6 +119,11 @@ export interface SceneReceipt {
 	}>;
 	cleanup: { complete: false; coverage: "unknown"; guidance: string };
 }
+/**
+ * Rebuilds and checks a reviewed plan, rechecks caller/world before each phase and the
+ * blueprint digest before the graph phase, and reports uncertain dispatch outcomes without
+ * automatically retrying writes.
+ */
 export async function stageScene(
 	context: AuthorToolContext,
 	input: { plan: ReviewedScenePlan; expected_world_instance_id: string },

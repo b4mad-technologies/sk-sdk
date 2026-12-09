@@ -6,6 +6,10 @@ import {
 	validateManifestToml,
 } from "@spellkave/world-author/tooling";
 
+/**
+ * Data-only scene package naming a blueprint, dependency bundles and figure definitions with
+ * default/maximum counts.
+ */
 export interface ScenePackage {
 	format: "spellkave-scene/v1";
 	id: string;
@@ -23,11 +27,18 @@ export interface ScenePackage {
 		max_count: number;
 	}>;
 }
+/**
+ * Selected anchor, optional bearing and per-figure count overrides used to compose a scene.
+ */
 export interface SceneValues {
 	anchor_id: string;
 	bearing_deg?: number;
 	counts?: Record<string, number>;
 }
+/**
+ * Deterministic scene plan with generated identifiers, resolved values, dependency digests and
+ * offline-validated graph/population phases. It creates no controller bindings.
+ */
 export interface ScenePlan {
 	format: "spellkave-scene-plan/v1";
 	package: ScenePackage;
@@ -58,6 +69,10 @@ function count(value: unknown, path: string): asserts value is number {
 	if (!Number.isInteger(value) || Number(value) < 0 || Number(value) > 128)
 		fail(path, "expected an integer in [0, 128]");
 }
+/**
+ * Serializes scene data with recursively sorted object keys while preserving array order for
+ * digest calculation.
+ */
 export function canonicalSceneJson(value: unknown): string {
 	if (Array.isArray(value)) return `[${value.map(canonicalSceneJson).join(",")}]`;
 	if (value && typeof value === "object")
@@ -67,14 +82,25 @@ export function canonicalSceneJson(value: unknown): string {
 			.join(",")}}`;
 	return JSON.stringify(value);
 }
+/**
+ * Computes a SHA-256 hex digest of the canonical scene-data serialization.
+ */
 export async function sceneDigest(value: unknown): Promise<string> {
 	return sceneTextDigest(canonicalSceneJson(value));
 }
+/**
+ * Computes a SHA-256 hex digest of UTF-8 text without scene-data canonicalization.
+ */
 export async function sceneTextDigest(value: string): Promise<string> {
 	const bytes = new TextEncoder().encode(value);
 	const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
 	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+/**
+ * Validates a data package and resolved dependency payloads, then builds digested
+ * graph/population plans and their offline validation closure without applying world
+ * mutations.
+ */
 export async function renderScene(input: {
 	package: ScenePackage;
 	values: SceneValues;
