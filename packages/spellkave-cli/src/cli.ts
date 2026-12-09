@@ -2329,7 +2329,7 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 	"map-render": {
 		summary: "Draw an authored place-graph as SVG or HTML",
 		usage:
-			"sk map-render <manifest.toml> [--out <file>] [--bundle] [--dep <manifest>]...\n" +
+			"sk map-render [<manifest.toml>] [--out <file>] [--bundle] [--dep <manifest>]...\n" +
 			"                [--graph <id>] [--format html|svg] [--asset-root <path-or-url>]\n" +
 			"                [--images auto|kitty|iterm2|half|quarter|sixel|timg|off]\n\n" +
 			"With --out, writes SVG/HTML to that path. Without --out, human mode paints the map\n" +

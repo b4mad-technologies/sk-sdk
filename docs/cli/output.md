@@ -55,6 +55,11 @@ reference for success, infrastructure/usage errors, refusal, strict lint finding
 and differences. `sk diff -k` and apply dry-run can report differences without
 sending a mutation. A refused operation is distinct from a transport failure.
 
+`sk eval` exits `0` for an evaluated predicate even when false, `2` for missing
+facts or exhausted dice, and `1` for bad arguments. `sk can-i` exits `0` for an
+answered admission question, including refusal; an unmet `--expect` exits `2`.
+A tool that throws is an infrastructure error (`1`), never an in-world refusal.
+
 An unconfirmed action does not prove that no effect occurred. Read current
 state before deciding what to do next; exit status alone is not an admission
 grant or a reason to retry a write blindly.

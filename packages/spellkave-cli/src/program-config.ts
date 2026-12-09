@@ -40,7 +40,7 @@ export const cliEnvironment = {
 	pluginManifest: setting("SPELLKAVE_PLUGIN_MANIFEST", "Package manifest supplying `sk.plugins` and plugin resolution. Defaults to this CLI package’s manifest; a relative override is resolved from the working directory."),
 	journal: setting(LIVE_DELTA_JOURNAL_ENABLED_ENV, "Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals."),
 	journalDir: setting(LIVE_DELTA_JOURNAL_DIR_ENV, `Live delta journal directory, resolved from the working directory. Unset/empty defaults to \`${LIVE_DELTA_JOURNAL_DIR}\`.`),
-	externalDiff: setting("SK_EXTERNAL_DIFF", "Program for `sk diff -k` to compare live/file row-value directories instead of the built-in unified diff. Unset/empty uses the built-in diff."),
+	externalDiff: setting("SK_EXTERNAL_DIFF", "Program for `sk diff -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff."),
 	home: setting(ENV_OVERRIDE_ROOT, "Spellkave config/state/cache root override: `<root>/{config,state,cache}`. Otherwise the SDK uses XDG roots and the host home directory."),
 	runEvents: setting(RUN_EVENTS_ENV, `Session-daemon run-event mode: ${RUN_EVENTS_MODES.map((mode) => "`" + mode + "`").join(", ")}. Unset/empty defaults to \`${DEFAULT_RUN_EVENTS_MODE}\`. Captured at daemon spawn; stop and respawn to change it.`),
 	otlpLogs: setting(RUN_EVENTS_OTLP_ENDPOINT_ENV, "OTLP logs endpoint for the session daemon’s `otlp` and `jsonl+otlp` run-event modes. Captured at daemon spawn."),

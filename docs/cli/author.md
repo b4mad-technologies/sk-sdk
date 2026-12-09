@@ -3,6 +3,10 @@
 Use a local manifest target and scratch workspace for file edits. Connected
 inspection, admission questions, applyset operations and live flushes use the
 authenticated AUTHOR connection described in [Configuration](configure.md).
+File commands resolve before registry tools of the same name; use
+`sk tool <registry-name>` for explicit registry dispatch. `sk help` marks
+unavailable tools with a leading `!`; `sk --format jsonl list` includes
+`available` and an unavailable tool's `reason`.
 List current tools and inspect a tool's schema-derived flags before invoking it:
 
 ```sh
@@ -77,10 +81,17 @@ Diff sends nothing. Dry-run reports a plan without sending it. A committed
 apply sends its built delta and part lists together and waits for the seal.
 Plain `sk diff <left> <right>` remains an offline two-file comparison.
 
-Rows can be created, adopted, configured, moved, pruned or unchanged. Memory
-stores hashes rather than previous content. Rows this applyset never owned
-are left alone. Root paths must stay consistent across updates; moving the
-root can require an explicit takeover decision.
+Rows can be created, adopted, configured, moved, pruned or unchanged. An
+`adopt` row already exists live but is absent from memory: agreeing
+comparable values record ownership and hashes without an upsert; conflicting
+values require a decision. Memory stores hashes rather than previous content,
+so unreadable values have no historical content diff; inspect the named file
+with `git diff`. Rows this applyset never owned are not independently pruned;
+entity deletion can still remove associated rows through its closure.
+Root paths are relative to the containing git worktree (absolute outside one).
+Keep them consistent: moving a root can require explicit takeover.
+`sk apply -k` refuses known conflicts before sending, exits `2`, and keeps
+memory; unchanged drifting rows remain informational.
 
 Review conflicts and coverage before using `--force` or `--prune`:
 
@@ -97,11 +108,72 @@ Review conflicts and coverage before using `--force` or `--prune`:
 
 `--dep` loads a dependency root for validation; its rows are not sent.
 Without explicit dependencies, the configured dependency map resolves the
-root's closure. `SK_EXTERNAL_DIFF` selects an external viewer over temporary
-live/file JSON directories. The
+root's closure. `SK_EXTERNAL_DIFF` selects an external viewer; see the
+[environment reference](../reference/cli/commands.md#environment) for its arguments.
+The comparison and pruning rules below supplement the
 [tool reference](../../packages/spellkave-world-author/docs/tool-reference.md)
-and [installed workflow](../guides/run-and-test/cli-workflows.md) carry the
-full comparison, pruning and refusal contracts.
+and [installed workflow](../guides/run-and-test/cli-workflows.md).
+
+### Prune inspection and limits
+
+`sk diff -k <root> --prune` lists extra live rows on each entity candidate as
+`world_added_rows`. The expected set subtracts recorded rows and definition
+seeds from the publisher snapshot:
+
+| Observation | Expected set |
+| --- | --- |
+| Place and actor position | Reconstructed live placement compared with the recorded hash; containment suppresses ground placement |
+| Containment, content side | Recorded container or its definition seed |
+| Containment, container side | Recorded contents plus definition seeds, counted as a multiset by definition/authored key and seed quantity |
+| Object state and capabilities | Recorded IDs plus definition seeds |
+| Actor identity | Recorded bindings; `$sender` means the applying publisher |
+| Equipment, wearer side | Recorded slots plus definition seeds |
+| Equipment, item side | Recorded `(wearer, slot)` identities; the memory key carries no item |
+| Target conditions | Definition-seeded condition IDs |
+
+An item swap within an authored slot is invisible on that slot row. Moving
+an item to another wearer can expose it on the content side; swapping items
+already contained by the same wearer can escape this check.
+`taken` names extra rows classified with the entity closure; `left_behind`
+names conditions and container occupants in the inspection report. Those
+headings are not a cleanup guarantee: current server deletion removes entity
+tags and target conditions (including seeded conditions), and grounds contained
+children when it can resolve a place. Spawned child entities survive.
+Metadata attachments, autonomy jobs and edge affordances naming the removed
+entity remain outside that cleanup; these kinds have no supported retraction.
+
+| Entity-prune connection/observation | Without `--force` | With `--force` |
+| --- | --- | --- |
+| Publisher, no world-added rows | Sends | Sends |
+| Publisher, extra rows | Refuses, exit `2`, lists rows | Sends and reports rows |
+| Publisher, missing snapshot, authored mapping, seed tables or comparable placement | Refuses: cannot look | Allows the prune despite that uncertainty |
+| Caller-scoped connection | Refuses: publisher closure required | Same refusal |
+
+Other validation and admission checks still apply to every sending case.
+Scoped comparison can admit supported writes with complete observations and a
+known baseline; force cannot replace missing coverage.
+
+### Diagnostics and unchecked comparisons
+
+| Diagnostic | Meaning or repair |
+| --- | --- |
+| `MF-APPLYSET-DUPLICATE` | Last row in include order wins; review the named files |
+| `MF-APPLYSET-SPLIT-SET` | One `consequence_frame_writes` template spans files; all blocks are assembled and hashed in ordinal order |
+| `MF-APPLYSET-ADOPT` | Initial memory seal can adopt existing comparable rows |
+| `MF-APPLYSET-UNTRACKABLE` | Rows without a registered identity are counted by kind, neither compared nor sent |
+| `MF-APPLYSET-PRUNE-UNKNOWN` | Pruning requires a known applyset base |
+| `MF-APPLY-030` | Stale generation: another apply landed; diff again |
+| `MF-APPLY-031` | Another root owns the name; review root-path takeover before forcing |
+| `MF-APPLY-013` | Another manifest apply is still draining |
+| `MF-VAL-293` | Unsupported retraction kind; validation refuses the built delta |
+
+`not_checked` means unknown, not unchanged: export/reader unavailable (including
+publisher-only export), bundle not exported (for example the 8,000-row export
+guard), a kind the export cannot reconstruct, unread live placement, unread
+applying identity, or no recorded comparable hash. Scoped reads also report
+coverage reasons such as `outside_read_scope`, `unsupported_kind`,
+`reader_unavailable` and a missing baseline. Read those reasons before acting;
+`--force` cannot repair an unchecked scoped write.
 
 ## Inspect a connected world
 
@@ -116,7 +188,9 @@ sk --profile staging get entities
 sk --profile staging describe entities <authored-key>
 ```
 
-Authored keys use the entity key, with `--bundle` to disambiguate bundles.
+`sk query --kind entities` reads the local workspace/target without connecting
+unless `--live` is selected. `sk get` presents authored keys with the
+`{bundle}:` prefix stripped; use the entity key and `--bundle` to disambiguate.
 See [Reading a world](../../packages/spellkave-world-author/docs/reading-a-world.md)
 for the supported kinds and disclosure limits. `sk can-i` asks about current
 admission; the answer does not authorize a later action. See

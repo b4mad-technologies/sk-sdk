@@ -199,7 +199,7 @@ sk dev publish --help
 
 The installed CLI process scenarios in `configured-world.feature` prove the
 native aliases, grant subcommands and post-verb help with an unreachable world
-configured. Help stays on stderr and leaves stdout empty.
+configured. Explicit help is plain text on stdout; diagnostics stay on stderr.
 
 Text relevance comes first: an exact mechanism name beats an entity-name prefix.
 Within an equal text relevance tier, broad definition searches show entity

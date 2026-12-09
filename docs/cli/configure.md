@@ -28,7 +28,12 @@ sk config show
 ```
 
 `author.dependencies.<bundle-id>` maps dependency IDs to their manifests.
-Project mappings override global mappings per ID. An explicit `--fixtures-root`
+Project mappings override global mappings per ID. Tracked
+`.spellkave/defaults.toml` is the lowest layer, accepts only
+`author.dependencies`, and requires paths relative to the repository root.
+Literal `~`-prefixed dependency paths are rejected; use an absolute path in
+project/global configuration instead. Local registry reads try the dependency
+map before `<fixtures-root>/<bundle-id>/manifest.toml`. An explicit `--fixtures-root`
 overrides configured mappings for that call and is announced on stderr.
 File validation uses explicit `--dep` inputs. Use `--no-target` or
 `--no-default-bundle` to ignore the respective configured default once.
@@ -51,7 +56,9 @@ retain their own deadline. A profile's role label is not a world grant.
 
 The AUTHOR connection path selects an explicit `--profile`, then the
 `SPELLKAVE_URL` / `SPELLKAVE_DB` environment, then the current worktree context.
-It never uses PLAYER's last-used-profile fallback. Inspect the decision before
+It never uses PLAYER's last-used-profile fallback. A current context naming
+a deleted profile is an error unless the environment already supplies the
+connection (or an explicit profile is selected). Inspect the decision before
 a write; environment overrides of a context are announced on stderr.
 
 ```sh

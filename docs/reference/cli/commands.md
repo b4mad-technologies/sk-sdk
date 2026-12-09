@@ -25,7 +25,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 | `SPELLKAVE_PLUGIN_MANIFEST` | Package manifest supplying `sk.plugins` and plugin resolution. Defaults to this CLI package’s manifest; a relative override is resolved from the working directory. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL` | Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` | Live delta journal directory, resolved from the working directory. Unset/empty defaults to `.local/live-deltas`. |
-| `SK_EXTERNAL_DIFF` | Program for `sk diff -k` to compare live/file row-value directories instead of the built-in unified diff. Unset/empty uses the built-in diff. |
+| `SK_EXTERNAL_DIFF` | Program for `sk diff -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff. |
 | `SPELLKAVE_HOME` | Spellkave config/state/cache root override: `<root>/{config,state,cache}`. Otherwise the SDK uses XDG roots and the host home directory. |
 | `SPELLKAVE_RUN_EVENTS` | Session-daemon run-event mode: `off`, `jsonl`, `otlp`, `jsonl+otlp`. Unset/empty defaults to `jsonl`. Captured at daemon spawn; stop and respawn to change it. |
 | `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT` | OTLP logs endpoint for the session daemon’s `otlp` and `jsonl+otlp` run-event modes. Captured at daemon spawn. |
@@ -733,7 +733,7 @@ Exit: 0.
 ```text
 sk map-render — Draw an authored place-graph as SVG or HTML
 
-sk map-render <manifest.toml> [--out <file>] [--bundle] [--dep <manifest>]...
+sk map-render [<manifest.toml>] [--out <file>] [--bundle] [--dep <manifest>]...
                 [--graph <id>] [--format html|svg] [--asset-root <path-or-url>]
                 [--images auto|kitty|iterm2|half|quarter|sixel|timg|off]
 

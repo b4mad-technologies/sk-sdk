@@ -17,6 +17,9 @@ docs/guides/run-and-test/cli-workflows.md:lint # CLI file command defined in cli
 docs/cli/commands.md:inspect # CLI file command defined in cli.ts.
 docs/cli/commands.md:source_unreadable # CLI error for an unreadable authoring input.
 docs/cli/output.md:tool_list # CLI JSONL record discriminator.
+docs/cli/author.md:world_added_rows # Applyset inspection report field emitted by tool-authoring/src/applyset-tools.ts.
+docs/cli/author.md:consequence_frame_writes # Manifest row family assembled by the Rust applyset core; exposed by world-author applyset split_sets.
+docs/cli/author.md:unsupported_kind # Scoped comparison coverage reason emitted by tool-authoring/src/applyset-tools.ts.
 docs/cli/seed.md:seed_result # CLI JSONL record discriminator.
 tool_result # CLI JSONL record discriminator.
 docs/authoring/render-manifest.md:nan # TOML literal discussed in metadata validation.
