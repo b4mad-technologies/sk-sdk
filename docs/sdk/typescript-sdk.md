@@ -58,7 +58,7 @@ control, capabilities, or gameplay predicates.
 `@spellkave/world-client/readers` and `@spellkave/world-client/schema-surface` are the names and
 HTTP schema helpers used at process start. They do not import `connection.ts`
 or the generated world bindings. Live `connect()` stays on the package
-root (`src/index.ts`). The session package owns use of that live factory in
+root (`src/index.ts`). The host package owns use of that live factory in
 host applications.
 
 `@spellkave/world-client/snapshot` provides the host-neutral snapshot core: `SnapshotDb`,

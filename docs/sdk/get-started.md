@@ -4,10 +4,10 @@ For hosts integrating TypeScript clients. Start with an operator-provided world
 URL and database name, an explicit bearer credential, and a body that credential
 may direct. A credential needs a future JWT `exp` or an explicit
 `leaseExpiresAt` deadline in epoch milliseconds; the earlier bound applies when
-both are supplied. Resolve the credential before calling the session package.
+both are supplied. Resolve the credential before calling `@spellkave/host`.
 
 If you do not have a body yet, follow the operator's creation or claim workflow.
-The [session package example](../../packages/spellkave-host/README.md) shows
+The [host package example](../../packages/spellkave-host/README.md) shows
 an actorless held-seat read. Pick a nonzero `bodyId` from a held seat; its
 `seatActorId` identifies the seat, not the body to attach. Opening a world does
 not require an actor attachment.

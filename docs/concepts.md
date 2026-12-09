@@ -1,7 +1,9 @@
 # Concepts
 
+- [World](reference/world-client/readers.md#export-worldstatus) — a running
+  game with its own state and clock.
 - [World target](reference/host/index.md#export-worldtarget) — the URL and
-  database name a host connects to through the session package.
+  database name a host connects to through `@spellkave/host`.
 - [Credential](reference/host/index.md#export-worldcredential) — the host's
   explicit bearer and any host lease deadline. The world handshake determines
   the authenticated identity; a routing hint does not authenticate a caller.
