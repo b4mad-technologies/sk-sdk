@@ -1,8 +1,8 @@
-import { programRoutes } from "./program-routes.ts";
-import { gatewayEnvironment } from "./program-config.ts";
 import { request } from "node:http";
 
 import { PLAYER_MCP_DEFAULT_HOST, PLAYER_MCP_DEFAULT_PORT } from "./program-config.ts";
+import { programRoutes } from "./program-routes.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 const origin = process.env[gatewayEnvironment.canonicalOrigin.name];
 if (origin === undefined || origin.trim() === "") {

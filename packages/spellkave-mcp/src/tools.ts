@@ -1,4 +1,3 @@
-import { gatewayEnvironment } from "./program-config.ts";
 import {
 	type CallToolResult,
 	fromJsonSchema,
@@ -22,6 +21,7 @@ import {
 	FEEDBACK_TOOL_INPUT_SCHEMA,
 	SPELLKAVE_FEEDBACK_TOOL,
 } from "./feedback-constants.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 // GHSA-46jr-4wx8-v453: count array entries and object members before schema validation.
 // PLAYER/feedback: twice the 32 KiB diagnostic section's maximum JSON element density.

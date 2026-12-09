@@ -1,4 +1,3 @@
-import { LOCAL_PROFILE_OPTION } from "./program-config.ts";
 // Entry for `bin/spellkave-player-mcp-local.js`: stdio transport, stderr for
 // every human line (stdout is the MCP wire). `--profile <name>` picks the
 // persona; otherwise `SPELLKAVE_PLAYER_PROFILE`, otherwise the single profile
@@ -6,6 +5,7 @@ import { LOCAL_PROFILE_OPTION } from "./program-config.ts";
 
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { createLocalPlayerMcp, LocalPlayerMcpUsageError } from "./local.ts";
+import { LOCAL_PROFILE_OPTION } from "./program-config.ts";
 
 function parseArgs(argv: readonly string[]): { profileName?: string } {
 	const out: { profileName?: string } = {};

@@ -1,4 +1,3 @@
-import { feedbackAppSettings } from "./program-config.ts";
 /**
  * GitHub Issues FeedbackSink (sk-rax8.6).
  *
@@ -14,6 +13,7 @@ import { basename, dirname, join } from "node:path";
 import type { FeedbackSink, FeedbackSubmission } from "./feedback.ts";
 import { FEEDBACK_RUM_RUN_ID_PATTERN } from "./feedback-constants.ts";
 import { hashTranscriptSubject } from "./transcript.ts";
+import { feedbackAppSettings } from "./program-config.ts";
 
 export const FEEDBACK_ISSUE_LABEL = "feedback" as const;
 export const GITHUB_API_BASE = "https://api.github.com";

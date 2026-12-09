@@ -1,4 +1,3 @@
-import { gatewayEnvironment } from "./program-config.ts";
 import { createHash } from "node:crypto";
 
 import type { CallToolResult } from "@modelcontextprotocol/server";
@@ -38,6 +37,7 @@ import {
 import { classifySessionError } from "./session-errors.ts";
 import { playerMcpServerInfo } from "./tools.ts";
 import { hashTranscriptSubject } from "./transcript.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 export {
 	buildFeedbackIssueBody,

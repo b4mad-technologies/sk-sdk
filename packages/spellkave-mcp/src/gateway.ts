@@ -1,5 +1,3 @@
-import { programRoutes } from "./program-routes.ts";
-import { gatewayEnvironment } from "./program-config.ts";
 import {
 	bearerAuthChallengeResponse,
 	hostHeaderValidationResponse,
@@ -79,6 +77,8 @@ import {
 	transcriptPreflightResponse,
 	websiteCorsHeaders,
 } from "./transcript-http.ts";
+import { programRoutes } from "./program-routes.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 /** Classify the middleware response without logging attacker-controlled claims or headers. */
 async function bearerRejectionReason(response: Response): Promise<string> {

@@ -1,4 +1,3 @@
-import { isOverpassPath, osmElementPathPattern, osmResource, worldApiPathPattern } from "./program-routes.ts";
 /**
  * OSM API 0.6 read subset under `/w/<slug>/api/0.6/` (ADR-0123 / sk-adr8.13).
  *
@@ -24,6 +23,7 @@ import {
 	type WorldOsmCache,
 	type WorldOsmSnapshot,
 } from "./osm-model.ts";
+import { isOverpassPath, osmElementPathPattern, osmResource, worldApiPathPattern } from "./program-routes.ts";
 
 export const OSM_API_GENERATOR = "Spellkave OSM API 0.6";
 

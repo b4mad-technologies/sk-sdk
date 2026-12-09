@@ -1,4 +1,3 @@
-import { localEnvironment } from "./program-config.ts";
 // Local stdio PLAYER MCP over a persona profile (sk-jay0.7.170).
 //
 // The hosted gateway (`runtime.ts`) resolves a seat from a WorkOS subject and
@@ -45,6 +44,7 @@ import {
 import { OFF_REMOTE_MCP_RUN_OBSERVER } from "./observability.ts";
 import { createPlayerMcpServer, playerMcpServerInfo } from "./tools.ts";
 import { NOOP_PUBLIC_TRANSCRIPT_RECORDER } from "./transcript.ts";
+import { localEnvironment } from "./program-config.ts";
 
 export const LOCAL_PLAYER_MCP_SERVER_NAME = "spellkave-player-mcp-local";
 /** Env var naming the persona profile when no `--profile` flag is given. */

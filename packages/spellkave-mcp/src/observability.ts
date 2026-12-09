@@ -1,4 +1,3 @@
-import { gatewayEnvironment } from "./program-config.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { chmod, mkdir, rename, writeFile } from "node:fs/promises";
@@ -29,6 +28,7 @@ import {
 } from "@spellkave/session/node";
 
 import { hashTranscriptSubject } from "./transcript.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 export const REMOTE_MCP_RUN_DRIVER = "remote-mcp";
 export const MCP_RUN_EVENTS_PATH_ENV = gatewayEnvironment.runEventsPath.name;

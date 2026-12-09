@@ -1,4 +1,3 @@
-import { programRoutes } from "./program-routes.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { type NodeMcpRequestHandler, toNodeHandler } from "@modelcontextprotocol/node";
 import {
@@ -33,6 +32,7 @@ export { parseWorldTilesPath } from "./tiles.ts";
 
 import { createPlayerMcpServer } from "./tools.ts";
 import type { PublicTranscriptRecorder } from "./transcript.ts";
+import { programRoutes } from "./program-routes.ts";
 
 // JSON escaping can expand a 1 MiB decoded source by up to six times.
 // The portable source adapter still enforces the separate decoded 1 MiB cap.

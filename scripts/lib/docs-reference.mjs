@@ -209,7 +209,7 @@ export function exportCoverage(root) {
   const checker = program.getTypeChecker();
   const published = new Set(sdkNpmPackages.map((name) => `@spellkave/${name}`));
   return new Map(manifests
-    .filter(({ name }) => published.has(name) || Object.hasOwn(programDetails, name))
+    .filter(({ name }) => published.has(name))
     .map(({ name, directory }) => {
       const symbols = new Set();
       for (const { variants } of entries.get(name)) {
@@ -239,7 +239,7 @@ export function referencePages(root) {
     const name = manifest.name.split("/").at(-1);
     const file = `${name}.md`;
     const links = [];
-    for (const entry of allEntries.get(manifest.name)) {
+    for (const entry of details ? [] : allEntries.get(manifest.name)) {
       // Preserve subpath segments without allowing a nested export key to
       // change the relative links in its generated page.
       const slug = entry.key === "." ? "index" :
@@ -262,7 +262,7 @@ export function referencePages(root) {
         ...binaryReference(root, manifest), "",
         ...details.lines,
       ] : []),
-      "## Entry points", "", ...links, "",
+      ...(!details ? ["## Entry points", "", ...links, ""] : []),
     ].join("\n"));
     (details ? programs : packages).push(`- [\`${manifest.name}\`](${file})`);
   }

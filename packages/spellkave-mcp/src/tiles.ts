@@ -1,5 +1,3 @@
-import { tilesResource, worldTilesPathPattern } from "./program-routes.ts";
-import { gatewayEnvironment } from "./program-config.ts";
 /**
  * MVT tiles + TileJSON + backdrops.json + MapLibre style + asset/font routes
  * under `/w/<slug>/…` (ADR-0123 D-2 sidecar, bead sk-adr8.14).
@@ -24,6 +22,8 @@ import {
 
 import { normalizeMapAsset, type MapAssetReference } from "@spellkave/session";
 import type { TilesModelStore } from "./osm-model.ts";
+import { tilesResource, worldTilesPathPattern } from "./program-routes.ts";
+import { gatewayEnvironment } from "./program-config.ts";
 
 /** `/w/<slug>/…` path parser. */
 const WORLD_PATH = worldTilesPathPattern;

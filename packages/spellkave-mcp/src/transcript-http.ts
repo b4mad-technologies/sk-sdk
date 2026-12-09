@@ -1,8 +1,8 @@
-import { transcriptPathPattern } from "./program-routes.ts";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { PUBLIC_TRANSCRIPT_FILENAME } from "./transcript.ts";
+import { transcriptPathPattern } from "./program-routes.ts";
 
 /** Path shape: `/transcripts/<slug>` (no nested segments). */
 const TRANSCRIPT_PATH = transcriptPathPattern;

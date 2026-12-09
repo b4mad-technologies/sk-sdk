@@ -1,4 +1,3 @@
-import { programRoutes } from "../program-routes.ts";
 import { type AuthInfo, OAuthError, OAuthErrorCode } from "@modelcontextprotocol/server";
 
 import {
@@ -10,6 +9,7 @@ import {
 	verifyAccessToken,
 } from "./jwt.ts";
 import { issuedBeforeCutoff, type LogoutCutoff } from "./logout-cutoff.ts";
+import { programRoutes } from "../program-routes.ts";
 
 /**
  * Historical marker only. WorkOS DCR/CIMD clients cannot request custom
