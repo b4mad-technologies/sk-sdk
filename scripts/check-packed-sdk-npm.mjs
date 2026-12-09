@@ -1,4 +1,5 @@
-import { execFile, execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -238,4 +239,52 @@ async function checkOfflineCli(fixture, manifests, tarballs) {
 		throw new Error(`Installed sk validate failed: ${JSON.stringify(result)}`);
 	}
 	console.log("@spellkave/cli: offline tarball install, installed sk --help and offline validate passed");
+	checkSiblingPlugins(consumer, bin, options);
+	const incompleteBin = join(fixture, "sk-incomplete.mjs");
+	writeFileSync(incompleteBin, readFileSync(join(consumer, "node_modules/@spellkave/cli/bin/sk.js")));
+	const incomplete = spawnSync(process.execPath, [incompleteBin, "--help"], options);
+	assert.equal(incomplete.status, 1);
+	assert.match(incomplete.stderr, /sk: CLI installation is incomplete\. Reinstall the matching CLI distribution\./);
+	console.log("@spellkave/cli: incomplete install retains the actionable launcher diagnostic");
+}
+
+function checkSiblingPlugins(consumer, bin, options) {
+	const plugins = ["javascript", "typescript"].map((language) => ({
+		package: `./plugins/${language}`, group: `sibling-${language}`,
+	}));
+	const manifestPath = join(consumer, "package.json");
+	const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+	writeFileSync(manifestPath, JSON.stringify({ ...manifest, sk: { plugins } }));
+	for (const [index, entry] of plugins.entries()) {
+		const typed = index === 1;
+		const extension = typed ? "ts" : "js";
+		const directory = join(consumer, entry.package);
+		mkdirSync(directory, { recursive: true });
+		writeFileSync(join(directory, "package.json"), JSON.stringify({
+			name: `@example/${entry.group}`, type: "module", main: `./index.${extension}`,
+		}));
+		writeFileSync(join(directory, `message.${extension}`), `export const message${typed ? ": string" : ""} = "hello";\n`);
+		writeFileSync(join(directory, `index.${extension}`), `
+import { defineGroup, definePlugin, defineVerb } from "@spellkave/cli-plugin";
+${typed ? 'import type { SkContext, ExitCode } from "@spellkave/cli-plugin";' : ""}
+import { Type } from "typebox";
+import { message } from "./message${typed ? "" : ".js"}";
+export default definePlugin({
+  package: ${JSON.stringify(entry.package)},
+  root: defineGroup({ name: ${JSON.stringify(entry.group)}, description: "Sibling plugin",
+    children: [defineVerb({ name: "hello", description: "Greet from sibling sources",
+      parameters: Type.Object({ name: Type.String() }),
+      async run(params${typed ? ": { name: string }" : ""}, ctx${typed ? ": SkContext" : ""})${typed ? ": Promise<ExitCode>" : ""} {
+        ctx.out.record({ kind: "sibling_greeting", text: message + " " + params.name });
+        return 0;
+      },
+    })],
+  }),
+});
+`);
+		const result = spawnSync(bin, ["--format", "jsonl", entry.group, "hello", "--name", entry.group], options);
+		assert.equal(result.status, 0, `${entry.group}: ${result.stderr}\n${result.stdout}`);
+		assert.deepEqual(JSON.parse(result.stdout), { kind: "sibling_greeting", text: `hello ${entry.group}` });
+	}
+	console.log("@spellkave/cli: installed sk loaded sibling JavaScript and unbuilt TypeScript plugins outside node_modules");
 }

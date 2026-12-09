@@ -12,9 +12,10 @@ node scripts/check-packed-sdk-npm.mjs /tmp/sk-sdk-tarballs
 ```
 
 Use a fresh output directory for each version. The packer stages compiled ESM,
-declarations and package assets; the installed `sk` launcher runs emitted
-JavaScript with Node. The checkout launcher continues to support workspace
-sources. No source manifest or version is changed by packing.
+declarations and package assets. The installed `sk` launcher uses the same
+tsx loading as the checkout launcher, targeting emitted CLI JavaScript
+while supporting external TypeScript plugin sources. No source manifest or
+version is changed by packing.
 `sk authoring prepare` remains a checkout-only maintainer command; installed
 packages already contain the generated authoring corpus.
 
@@ -49,7 +50,43 @@ can install without fetching. An empty cache cannot do this. The consumer check
 first warms that cache through isolated registry installs, then installs the
 CLI's workspace dependency closure from tarballs into a second temporary
 project with `--offline`. It runs the installed `sk --help` and validates a
-minimal manifest through the installed bin, without a world or a server.
+minimal manifest through the installed bin, without a world or a server. It
+also invokes sibling JavaScript and unbuilt TypeScript plugins outside
+node_modules, including a TypeScript helper imported without its extension.
+
+## Register a sibling plugin
+
+In the sibling's own `package.json`, register a plugin directory relative to
+that manifest and choose its root command group:
+
+```json config
+{
+  "sk": {
+    "plugins": [{ "package": "./tools/plugin", "group": "example" }]
+  }
+}
+```
+
+The `tools/plugin/package.json` entry can point directly at TypeScript:
+
+```json config
+{ "name": "example-plugin", "type": "module", "main": "./index.ts" }
+```
+
+Its default export uses the `@spellkave/cli-plugin` contract, with the plugin's
+package field set to "./tools/plugin" and its root group name set to "example".
+The contract package and other runtime dependencies, such as typebox, must
+be installed in the sibling. Set the manifest override when invoking the
+installed bin; otherwise the CLI reads its own manifest:
+
+```sh
+SPELLKAVE_PLUGIN_MANIFEST="$PWD/package.json" npm exec -- sk example hello --name world
+```
+
+The plugin runs in process without a separate build, including type annotations
+and extensionless imports of sibling TypeScript modules. Plain JavaScript
+plugins are also supported. The loader transpiles TypeScript; run the sibling's
+own typecheck separately.
 
 ## Pack and publish boundaries
 

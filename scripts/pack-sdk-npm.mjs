@@ -107,13 +107,11 @@ try {
 		if (existsSync(join(source, "bin"))) {
 			const bin = join(staged, "bin");
 			cpSync(join(source, "bin"), bin, { recursive: true });
-			for (const binName of readdirSync(bin)) {
-				const path = join(bin, binName);
-				const launcher = binName === "sk.js" && manifest.name === "@spellkave/cli"
-					? '#!/usr/bin/env node\nimport { runCli } from "../dist/cli.js";\nprocess.exitCode = await runCli(process.argv.slice(2));\n'
-					: readFileSync(path, "utf8")
-						.replace(/^#!\/usr\/bin\/env tsx$/m, "#!/usr/bin/env node")
-						.replace(/\.\.\/src\/([^"]+)\.ts"/g, "../dist/$1.js\"");
+			for (const name of readdirSync(bin)) {
+				const path = join(bin, name);
+				const launcher = readFileSync(path, "utf8")
+					.replace(/^#!\/usr\/bin\/env tsx$/m, "#!/usr/bin/env node")
+					.replace(/\.\.\/src\/([^"]+)\.ts"/g, "../dist/$1.js\"");
 				writeFileSync(path, launcher);
 			}
 			prepareEsmDirectory(bin, manifest);
