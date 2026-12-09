@@ -7,8 +7,8 @@
 // The world it points at:
 // - WORKOS_ISSUER is a fake issuer (fake-issuer.ts) on its own port;
 // - SPELLKAVE_MCP_WORLD_URL is a closed port, so every seat probe fails at
-//   once and every player is a player without a hero (a seat needs a live
-//   SpacetimeDB subscription, which no offline fake can answer);
+//   once with seat_probe_failed. An empty catalog separately proves onboarding
+//   without mistaking an unavailable world for a successful no-seat read;
 // - the catalog holds one public world `kavemouth-1` and one private world
 //   `private-1`; the public one has a transcript on disk.
 // The listen port is ephemeral, which runtime.ts allows only for a loopback
@@ -68,7 +68,7 @@ export async function freePort(): Promise<number> {
 	});
 }
 
-function writeWorld(dir: string): { catalog: string; transcripts: string } {
+function writeWorld(dir: string, emptyCatalog: boolean): { catalog: string; transcripts: string } {
 	const world = (slug: string, visibility: "public" | "private") => ({
 		slug,
 		display_name: slug,
@@ -85,7 +85,7 @@ function writeWorld(dir: string): { catalog: string; transcripts: string } {
 		catalog,
 		JSON.stringify({
 			v: "player-world-catalog/v1",
-			worlds: [world(PUBLIC_WORLD, "public"), world(PRIVATE_WORLD, "private")],
+			worlds: emptyCatalog ? [] : [world(PUBLIC_WORLD, "public"), world(PRIVATE_WORLD, "private")],
 		}),
 	);
 	const transcripts = join(dir, "transcripts");
@@ -97,8 +97,13 @@ function writeWorld(dir: string): { catalog: string; transcripts: string } {
 	return { catalog, transcripts };
 }
 
-export function gatewayEnv(dir: string, issuer: string, port: number): Record<string, string> {
-	const { catalog, transcripts } = writeWorld(dir);
+export function gatewayEnv(
+	dir: string,
+	issuer: string,
+	port: number,
+	emptyCatalog = false,
+): Record<string, string> {
+	const { catalog, transcripts } = writeWorld(dir, emptyCatalog);
 	const origin = `http://127.0.0.1:${port}`;
 	return {
 		// The launcher's `#!/usr/bin/env tsx` needs tsx and node on PATH.
@@ -125,11 +130,11 @@ export function gatewayEnv(dir: string, issuer: string, port: number): Record<st
 /** Starts a gateway and waits for its ready line; rejects with its stderr if it exits first. */
 export async function startGateway(
 	issuer: string,
-	options: { launcher?: boolean; env?: Record<string, string> } = {},
+	options: { launcher?: boolean; env?: Record<string, string>; emptyCatalog?: boolean } = {},
 ): Promise<Gateway> {
 	const dir = mkdtempSync(join(tmpdir(), "player-mcp-behaviour-"));
 	const port = await freePort();
-	const env = { ...gatewayEnv(dir, issuer, port), ...options.env };
+	const env = { ...gatewayEnv(dir, issuer, port, options.emptyCatalog), ...options.env };
 	const child: ChildProcess = options.launcher
 		? spawn(LAUNCHER, [], { cwd: dir, env })
 		: spawn(process.execPath, [BUNDLE], { cwd: dir, env });
