@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -213,6 +214,76 @@ describe("Procedures section", () => {
 		expect(() => parseServerSurface({ sections: [...required, { NotASection: [] }] }, url)).toThrow(
 			SchemaInventoryError,
 		);
+	});
+});
+
+describe("SpacetimeDB 2.16.3 served inventories", () => {
+	it.each([
+		["world", 315, 115],
+		["control", 24, 27],
+	] as const)("parses every section of the captured %s schema", (module, tables, reducers) => {
+		const path = new URL(`./fixtures/served-${module}-schema-2.16.3.json.gz`, import.meta.url);
+		const schema = JSON.parse(gunzipSync(readFileSync(path)).toString("utf8"));
+		const surface = parseServerSurface(schema, path.href);
+		expect(surface.tables).toHaveLength(tables);
+		expect(surface.reducers).toHaveLength(reducers);
+		if (module === "world") {
+			expect(surface.tables).toContain("event_autonomy_job");
+			expect(schema.sections.find((s: Record<string, unknown>) => "Procedures" in s).Procedures).toHaveLength(1);
+			expect(schema.sections.find((s: Record<string, unknown>) => "ViewPrimaryKeys" in s).ViewPrimaryKeys).toHaveLength(2);
+		}
+	});
+});
+
+describe("ViewPrimaryKeys section", () => {
+	const url = "http://example/schema";
+	const key = { view_source_name: "evaluation_provenance", columns: ["id"] };
+	const parse = (value: unknown) => parseServerSurface({
+		sections: [{ ViewPrimaryKeys: value }, ...STUB_SCHEMA.sections],
+	}, url);
+
+	it("accepts keys before Views, composite keys, and private views without changing the surface", () => {
+		expect(parse([
+			{ ...key, columns: ["id", "revision"] },
+			{ view_source_name: "private_debug_view", columns: ["id"] },
+		])).toEqual(parseServerSurface(STUB_SCHEMA, url));
+		expect(parse([])).toEqual(parseServerSurface(STUB_SCHEMA, url));
+	});
+
+	it.each([
+		null, {}, "keys", [null], [[]], ["key"], [{}],
+		[{ columns: ["id"] }],
+		[{ ...key, view_source_name: "" }],
+		[{ ...key, view_source_name: " " }],
+		[{ ...key, view_source_name: 1 }],
+		[{ ...key, view_source_name: "missing_view" }],
+		[{ ...key, view_source_name: "config" }],
+		[{ view_source_name: key.view_source_name }],
+		[{ ...key, columns: null }],
+		[{ ...key, columns: "id" }],
+		[{ ...key, columns: [] }],
+		[{ ...key, columns: [0] }],
+		[{ ...key, columns: [null] }],
+		[{ ...key, columns: [""] }],
+		[{ ...key, columns: [" "] }],
+		[{ ...key, columns: ["id", "id"] }],
+		[{ ...key, extra: true }],
+		[key, key],
+		[key, { ...key, view_source_name: "missing_view" }],
+	].map((value) => [value]))("rejects malformed primary keys: %j", (value) => {
+		expect(() => parse(value)).toThrow(SchemaInventoryError);
+	});
+
+	it("rejects duplicate sections", () => {
+		expect(() => parseServerSurface({
+			sections: [...STUB_SCHEMA.sections, { ViewPrimaryKeys: [] }, { ViewPrimaryKeys: [] }],
+		}, url)).toThrow("duplicate ViewPrimaryKeys section");
+	});
+
+	it("rejects keys when Views is absent", () => {
+		expect(() => parseServerSurface({
+			sections: [...STUB_SCHEMA.sections.filter((s) => !("Views" in s)), { ViewPrimaryKeys: [key] }],
+		}, url)).toThrow("unknown view");
 	});
 });
 

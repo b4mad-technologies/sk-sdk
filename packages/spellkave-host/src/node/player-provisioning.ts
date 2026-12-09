@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { invokeLiveReducer, reducerRejection } from "@spellkave/world-client";
+import { invokeLiveReducer, reducerRejection, SchemaInventoryError } from "@spellkave/world-client";
 import { OperationError } from "@spellkave/tool-contracts/operation";
 import { openWorldBinding } from "../world-binding.ts";
 import { createWorldPublisherSqlReader } from "../world-publisher.ts";
@@ -27,7 +27,14 @@ export async function openPlayerProvisioning(options: PlayerProvisioningOptions)
 	catch { throw new OperationError("configuration", "Cannot read an operator bearer from the explicit credential file."); }
 	const world = await openWorldBinding(options, {
 		token, leaseExpiresAt: localCredentialLeaseDeadline(token), readerManifests: [], readyTimeoutMs: 20_000,
-	}).catch(() => { throw new OperationError("connection", "Cannot open the operator setup connection."); });
+	}).catch((error: unknown) => {
+		// Inventory diagnostics are local validation messages; omit the endpoint
+		// (which may contain URL credentials) and redact the bearer defensively.
+		const detail = error instanceof SchemaInventoryError
+			? ` ${error.message.replace(/: (?:https?|wss?):\/\/\S+$/, "").replaceAll(token, "[redacted]")}`
+			: "";
+		throw new OperationError("connection", `Cannot open the operator setup connection.${detail}`);
+	});
 	const close = () => world.close();
 	options.signal.addEventListener("abort", close, { once: true });
 	if (options.signal.aborted) close();

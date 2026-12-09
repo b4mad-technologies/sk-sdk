@@ -37,6 +37,16 @@ const WORLD = withoutComment(
 const AT_CAPTURE = withoutComment(fixture("world-snapshot-at-capture.json.gz"));
 
 describe("normaliseModuleDef", () => {
+	it.each(["world", "control"])("reads the captured 2.16.3 %s schema", (module) => {
+		const snapshot = normaliseModuleDef(fixture(`served-${module}-schema-2.16.3.json.gz`));
+		expect(Object.keys(snapshot.tables)).toHaveLength(module === "world" ? 204 : 24);
+		expect(Object.keys(snapshot.reducers)).toHaveLength(module === "world" ? 115 : 27);
+		if (module === "world") {
+			expect(Object.keys(snapshot.views)).toHaveLength(111);
+			expect(snapshot.procedures).toHaveProperty("probe_manipulate");
+		}
+	});
+
 	it.each([
 		"2.10.0",
 		"2.10.1",
