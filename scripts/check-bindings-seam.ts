@@ -65,6 +65,9 @@ function checkConsumerAccess() {
 	const namesOnly = new Set([
 		join(dirname(packagesDir), "scripts/lib/docs-reference.mjs"),
 		join(dirname(packagesDir), "scripts/__tests__/schema-contract.test.ts"),
+		join(dirname(packagesDir), "scripts/check-package-graph.mjs"),
+		join(dirname(packagesDir), "scripts/package-graph.allowed.mjs"),
+		join(dirname(packagesDir), "scripts/__tests__/package-graph.test.mjs"),
 		fileURLToPath(import.meta.url),
 	]);
 	const isConnectionMember = (node: ts.Expression, name: string) => {
@@ -88,6 +91,10 @@ function checkConsumerAccess() {
 	for (const file of files) {
 		const source = program.getSourceFile(file);
 		if (!source) continue;
+		// Metadata may name the seam, but an actual import in one of these
+		// files still fails; generated member access is always checked below.
+		const namesOnlyFile = namesOnly.has(file) && !ts.preProcessFile(source.text, true, true)
+			.importedFiles.some(({ fileName }) => namesBindings(fileName));
 		const report = (node: ts.Node) => {
 			const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
 			violations.push(
@@ -97,7 +104,7 @@ function checkConsumerAccess() {
 		function visit(node: ts.Node) {
 			if (
 				ts.isStringLiteralLike(node) &&
-				!namesOnly.has(file) &&
+				!namesOnlyFile &&
 				namesBindings(node.text)
 			)
 				report(node);
