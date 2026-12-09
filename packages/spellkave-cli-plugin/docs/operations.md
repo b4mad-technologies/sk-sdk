@@ -277,3 +277,37 @@ is an explicit command refusal (2). Merely having differences is never rejection
 The current baseline_unavailable error-code branch is also a later AUTHOR migration;
 this projector never infers it from an error-message prefix. MCP delivery, response
 envelopes, notices, hints and human/TOON/SVG rendering remain adapter responsibilities.
+
+## AUTHOR operation factory
+
+`createAuthorFacingOperations` from `@spellkave/author-tools` (also exported by
+its browser entry point) derives all 53 AUTHOR descriptors from
+`authorFacingToolDefinitions`, preserving canonical names, schemas, roles, CLI
+positionals/examples and presentation order. Tool definition bodies are unchanged.
+
+Choose `world: "none"` for local execution, including a supplied local-folder target,
+or `world: "per-call"` for a host-opened live target. The factory exposes the same
+roster in either mode: local/live is an invocation choice, not a static split by
+tool name. Each operation.run(params, context) requires explicit OperationContext
+host/config/signal and, for per-call, a matching world grant. There is no session
+mode for AUTHOR operations.
+
+The context callback supplies existing AuthorToolContext ports for each invocation;
+for a per-call client typed as AuthorToolContext it can return ctx.world.client.
+The optional capabilities callback supplies only explicitly authorized Node ports.
+The toolCallId callback supplies the host's invocation identity. All three are
+resolved at execution time, after schema/signal/world validation, so a descriptor
+can serve distinct callers without caching their targets or credentials.
+
+The factory opens no connections, creates no host and invents no missing
+capabilities. Hosts must wire only ports authorized for the chosen local or live
+target. Absent connected ports and required Node capabilities remain unavailable.
+Complete tool results pass through the shared lossless roster projector; typed
+infrastructure failures propagate unchanged. Rendering and resource ownership
+remain the caller's responsibilities.
+
+Existing createAuthorFacingBoundTools delivery remains on bindTool until its host
+migrates to native operations in the CLI dispatch slice. Both delivery and native
+operations derive from one definition list; parity tests pin names, schemas,
+metadata and order so the paths cannot drift during that migration. No existing
+factory signature or tool delivery envelope changes in this slice.

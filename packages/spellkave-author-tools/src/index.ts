@@ -4,6 +4,7 @@ export * from "./applyset-definition-tables.ts";
 export * from "./applyset-world-rows.ts";
 export * from "./author-target.ts";
 export * from "./authoring.ts";
+export { createAuthorFacingOperations } from "./operations.ts";
 export * from "./authoring-verbs.ts";
 export type { CanIPort, CanIProbeAnswer, CanITarget } from "./can-i-tools";
 export { EXPLAIN_VOCABULARY_TABLES } from "./explain-tools";

@@ -156,6 +156,7 @@ Entry point: `packages/spellkave-author-tools/src/browser.ts`
 - [`compareExplorationKeys`](#export-compareexplorationkeys)
 - [`connectedAuthorAnswer`](#export-connectedauthoranswer-2)
 - [`createAuthorFacingBoundTools`](#export-createauthorfacingboundtools)
+- [`createAuthorFacingOperations`](#export-createauthorfacingoperations)
 - [`createBrowserAuthorFacingBoundTools`](#export-createbrowserauthorfacingboundtools)
 - [`createDocsTool`](#export-createdocstool)
 - [`defineActionToolDef`](#export-defineactiontooldef)
@@ -3499,9 +3500,36 @@ function connectedAuthorAnswer(input: {
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 Bind the AUTHOR-facing subset without selecting a delivery adapter.
+Shares canonical definitions with createAuthorFacingOperations; bound-tool
+delivery moves onto operations when its host adopts OperationContext.
 
 ```ts
 function createAuthorFacingBoundTools(context: AuthorToolContext, capabilities?: NodeToolCapabilities): AuthorFacingBoundTool[];
+```
+
+<a id="export-createauthorfacingoperations"></a>
+
+### `createAuthorFacingOperations`
+
+[Source](../../../packages/spellkave-author-tools/src/operations.ts)
+
+Derive every AUTHOR operation from the canonical execution definitions, in roster
+order. Choose none for local execution or per-call for a host-opened live target.
+Each run requires an explicit OperationContext with host, config, signal and
+matching world grant; this factory neither opens connections nor supplies hosts.
+Context/capability ports are resolved per invocation, preserving caller scope.
+Success and rejection retain the complete tool result through shared projection.
+
+```ts
+function createAuthorFacingOperations<W extends "none" | "per-call", Client = unknown>(options: {
+    readonly world: W;
+    /** Supply the existing AUTHOR workspace and authorized target ports. */
+    readonly context: (ctx: OperationContext<W, Client>) => AuthorToolContext;
+    /** Missing Node ports remain unavailable; no implementation is supplied by default. */
+    readonly capabilities?: (ctx: OperationContext<W, Client>) => NodeToolCapabilities;
+    /** Host-owned invocation identity, evaluated only when the operation runs. */
+    readonly toolCallId: (ctx: OperationContext<W, Client>) => string;
+}): RosterOperation<TSchema, AuthorToolResult<unknown>, W, Client>[];
 ```
 
 <a id="export-createbrowserauthorfacingboundtools"></a>
