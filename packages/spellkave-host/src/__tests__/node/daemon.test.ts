@@ -405,7 +405,7 @@ describe("serveDaemon (real unix socket, fake tool registry — no live node)", 
 	let socketPath: string;
 
 	beforeEach(() => {
-		({ dir, path: socketPath } = tempSocketPath("spellkave-session-daemon-"));
+		({ dir, path: socketPath } = tempSocketPath("spellkave-host-daemon-"));
 	});
 
 	afterEach(() => {

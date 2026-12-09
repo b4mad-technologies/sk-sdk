@@ -195,7 +195,7 @@ describe("sk <player tool>", () => {
 			// `tsx`/shebang'd path a PATH lookup could fail to resolve.
 			expect(command?.command).toBe(process.execPath);
 			expect(command?.args).toHaveLength(2);
-			expect(command?.args[1]).toMatch(/spellkave-session-daemon\.js$/);
+			expect(command?.args[1]).toMatch(/spellkave-host-daemon\.js$/);
 			for (const path of command?.args ?? []) expect(existsSync(path)).toBe(true);
 		});
 

@@ -94,12 +94,12 @@ describe("Node world-actor exporter bootstrap", () => {
 		);
 		const metrics = createWorldActorMetricsFromEnv(
 			{ OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector.local:4318" },
-			{ serviceName: "spellkave-session-daemon" },
+			{ serviceName: "spellkave-host-daemon" },
 		);
 		if (metrics === undefined) throw new Error("exporters disabled");
 		metrics.recordExporterHeartbeat?.();
 		await metrics.flush();
-		expect(bodies[0]).toContain("spellkave-session-daemon");
+		expect(bodies[0]).toContain("spellkave-host-daemon");
 	});
 
 	it("carries deployment.environment from OTEL_RESOURCE_ATTRIBUTES to logs, traces and metrics (sk-jay0.6.38.13)", async () => {

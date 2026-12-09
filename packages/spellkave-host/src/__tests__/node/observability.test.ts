@@ -123,7 +123,7 @@ describe("resolveWorldActorMetrics", () => {
 
 describe("session daemon exporter heartbeat", () => {
 	it("stamps the session-daemon service name, not the shared world-actors default", () => {
-		expect(SESSION_METRICS_SERVICE_NAME).toBe("spellkave-session-daemon");
+		expect(SESSION_METRICS_SERVICE_NAME).toBe("spellkave-host-daemon");
 	});
 
 	it("ships exporter heartbeats on flush with no recordRequest calls", async () => {
