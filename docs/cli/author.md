@@ -197,6 +197,9 @@ valid; instance coverage still reports the authored-entity projection limit.
 Ordinary callers continue to require an authorized read scope. Publisher reads
 use HTTP SQL, not an atomic snapshot across tables. An unavailable exploration
 includes a bounded `cause` alongside `reader_unavailable` in every output format.
+Publisher causes retain the reader diagnosis. Ordinary callers receive only fixed
+infrastructure diagnostics; unknown failures cannot expose inaccessible row text.
+A failed scoped family remains incomplete while other families can still answer.
 
 ```sh
 sk --profile staging get entities

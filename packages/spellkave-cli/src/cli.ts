@@ -1256,6 +1256,7 @@ function composeExplorationPorts(
 	live: ExplorationPort | undefined,
 ): ExplorationPort {
 	return {
+		get readsAsPublisher() { return live?.readsAsPublisher === true; },
 		snapshot: (source) => {
 			if (source !== "live") return files.snapshot(source);
 			if (live === undefined) throw new Error("reader_unavailable: no live connection");

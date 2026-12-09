@@ -40,6 +40,7 @@ const TABLES = {
 	pending_job: "pending_autonomy_job",
 	pending_coverage: "pending_context_coverage",
 } as const;
+class ScopedReaderUnavailableError extends Error {}
 let nextConnectionEpoch = 0;
 const MAX_PENDING_READS = 16;
 const KINDS = [
@@ -95,7 +96,7 @@ export function createLiveScopedSnapshotPort(deps: {
 	let pending = 0;
 	let failPending: ((error: Error) => void) | undefined;
 	const unavailable = (cause = "isolated caller-scoped snapshot unavailable") =>
-		new Error(`reader_unavailable: ${cause}`);
+		new ScopedReaderUnavailableError(`reader_unavailable: ${cause}`);
 	function invalidate(error: Error) {
 		failPending?.(error);
 	}
@@ -321,7 +322,7 @@ export function createLiveScopedSnapshotPort(deps: {
 						failPending = undefined;
 						resolve({ snapshot: freeze(snapshot), source });
 					} catch (error) {
-						reject(error instanceof Error ? error : unavailable());
+						reject(error instanceof ScopedReaderUnavailableError ? error : unavailable());
 						if (connection === live.conn) endConnection();
 					}
 				},

@@ -191,7 +191,7 @@ export interface ExplorationResult {
 	reason?: string;
 	/**
 	 * Bounded, single-line diagnosis from the source reader on an unavailable result.
-	 * Live readers supply infrastructure diagnostics, never row contents.
+	 * Ordinary live readers use fixed infrastructure diagnostics; publisher readers may give details.
 	 */
 	cause?: string;
 	/** Only with `cause`: the one thing to change, written for the host that ran the call. */

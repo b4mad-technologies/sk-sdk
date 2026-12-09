@@ -1255,7 +1255,7 @@ describe("Compact response: identity once, only what an agent needs", () => {
 			"reader_unavailable",
 			"infra",
 		]);
-		expect(down.cause).toBe("reader_unavailable");
+		expect(down.cause).toBe("live exploration reader unavailable");
 		expect(down.recovery).toEqual([{ tool: "spellkave_query", params: { explore: q } }]);
 		expect(down.source.coverage).toEqual([
 			{ state: "disconnected", reason: "reader_unavailable", families: ["exploration"] },
@@ -1263,11 +1263,22 @@ describe("Compact response: identity once, only what an agent needs", () => {
 		expect((await explore(undefined, q)).recovery).toHaveLength(1);
 	});
 	it("bounds live causes to one line and diagnoses an absent reader", async () => {
-		const down = await explore({ snapshot: async () => { throw new Error("SQL denied\n" + "x".repeat(400)); } }, request({ operation: "summary" }));
+		const down = await explore({ readsAsPublisher: true, snapshot: async () => { throw new Error("SQL denied\n" + "x".repeat(400)); } }, request({ operation: "summary", source: "live" }));
 		expect(down.cause).toMatch(/^SQL denied x/);
 		expect(down.cause).not.toContain("\n");
 		expect(Array.from(down.cause ?? "").length).toBeLessThanOrEqual(300);
 		expect((await explore(undefined, request({ operation: "summary" }))).cause).toBe("exploration reader is not configured");
+	});
+
+	it.each([
+		"no authorized scope",
+		"caller-scoped subscription failed",
+		"authoring coverage missing or unsupported projection version",
+		"exploration reader is not configured",
+	])("allows only the exact fixed ordinary diagnosis: %s", async (diagnostic) => {
+		const failure = (message: string) => explore({ snapshot: async () => { throw new Error(message); } }, request({ operation: "summary", source: "live" }));
+		expect((await failure(`reader_unavailable: ${diagnostic}`)).cause).toBe(diagnostic);
+		expect((await failure(`reader_unavailable: ${diagnostic}: secret row`)).cause).toBe("live exploration reader unavailable");
 	});
 
 	it("says why a file source cannot be read, and never retries it", async () => {
@@ -1292,11 +1303,11 @@ describe("Compact response: identity once, only what an agent needs", () => {
 		expect(bad.cause).toBe("manifest root missing '/a/srd/manifest.toml'. at deep");
 		expect(bad.hint).toBe("Pass --fixtures-root <dir>.");
 		expect(bad.recovery).toBeUndefined();
-		// Live reasons stay fixed while the reader diagnosis reaches the caller.
+		// Ordinary live failures must never expose arbitrary row-dependent text.
 		const live = await explore(
 			{
 				snapshot: async () => {
-					throw new ExplorationSourceError("reader could not subscribe", "x");
+					throw new ExplorationSourceError("secret hidden row text", "x");
 				},
 			},
 			request({ operation: "search", source: "live", text: "x" }),
@@ -1304,9 +1315,10 @@ describe("Compact response: identity once, only what an agent needs", () => {
 		expect([live.reason, live.error_class, live.cause, live.hint]).toEqual([
 			"reader_unavailable",
 			"infra",
-			"reader could not subscribe",
+			"live exploration reader unavailable",
 			undefined,
 		]);
+		expect(JSON.stringify(live)).not.toContain("secret");
 	});
 	it("keeps a cursor free of item-key padding and refuses a foreign one", async () => {
 		const { port } = await setup(manifest);

@@ -1,11 +1,15 @@
 import type { SpellkaveSession } from "@spellkave/world-client";
-import { readPublisherSnapshot } from "@spellkave/world-manifest";
+import { createInstanceProjector, readPublisherSnapshot } from "@spellkave/world-manifest";
 import { explore } from "@spellkave/author-tools";
 import { describe, expect, it, vi } from "vitest";
 import { createLiveExplorationPort, explorationCoverageFromScoped, keepVisiblePlaceLinks } from "../live-exploration-port";
 
 const scoped = vi.hoisted(() => ({ read: vi.fn(), close: vi.fn() }));
 vi.mock("../live-scoped-instance-port", () => ({ createLiveScopedSnapshotPort: () => scoped }));
+vi.mock("@spellkave/world-manifest", async (original) => ({
+	...(await original<typeof import("@spellkave/world-manifest")>()),
+	createInstanceProjector: vi.fn(),
+}));
 
 describe("WE-06 scoped reader coverage codes leak nothing about inaccessible rows", () => {
 	it.each([
@@ -106,6 +110,29 @@ describe("publisher exploration admission", () => {
 		query.mockRejectedValue(new Error("publisher SQL refused: HTTP 403"));
 		const answer = await explore(port, { operation: "summary", source: "live" });
 		expect(answer.cause).toBe("reader_unavailable: exploration table config: publisher SQL refused: HTTP 403");
+	});
+
+	it("keeps failed kinds and unknown scoped coverage incomplete while other families answer", async () => {
+		scoped.read.mockResolvedValue({ snapshot: {
+			config: { iter: () => [{ world_instance_id: "scoped-world" }] },
+			explore_capability_definitions: { iter: () => [{ capabilityId: "demo/look", bundleId: "demo", displayName: "Look" }] },
+		}, source: { authorized_scopes: ["binding"], identity: "caller", tick: "1", connection_epoch: 1,
+			coverage: { actors: "unknown_future_code", entities: "complete" } } });
+		vi.mocked(createInstanceProjector).mockReturnValue({
+			get: ({ kind }: { kind: string }) => kind === "entities"
+				? { ok: false, code: "usage", message: "secret row failure" }
+				: { ok: true, kind, rows: [], tick: "1", labels: [] },
+		} as ReturnType<typeof createInstanceProjector>);
+		const port = createLiveExplorationPort({ session: { ...session, readsAsPublisher: false } as SpellkaveSession, world });
+		const answer = await explore(port, { operation: "search", source: "live", collection: "definitions", kind: "capability_definitions" });
+		expect(answer.ok).toBe(true);
+		expect(answer.items.map((row) => row.ref.id)).toEqual(["demo/look"]);
+		const snapshot = await port.snapshot("live");
+		expect(snapshot.source.coverage).toEqual(expect.arrayContaining([
+			{ family: "entities", state: "incomplete", reason: "reader_unavailable" },
+			{ family: "actors", state: "incomplete", reason: "reader_unavailable" },
+		]));
+		expect(JSON.stringify(answer)).not.toContain("secret");
 	});
 
 	it("never invokes publisher inspection for an ordinary caller without scopes", async () => {

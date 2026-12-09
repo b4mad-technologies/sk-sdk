@@ -1475,6 +1475,8 @@ Host snapshot provider for an explicitly selected live, workspace or local disco
 
 ```ts
 interface ExplorationPort {
+    /** Host-confirmed publisher admission; absent or false keeps live diagnoses fixed. */
+    readonly readsAsPublisher?: boolean;
     snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
 ```

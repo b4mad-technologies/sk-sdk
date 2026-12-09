@@ -204,6 +204,7 @@ export function createLiveExplorationPort(deps: {
 	let closed = false;
 	const session = () => typeof deps.session === "function" ? deps.session() : deps.session;
 	return {
+		get readsAsPublisher() { return session().readsAsPublisher === true; },
 		async snapshot(source): Promise<ExplorationSnapshot> {
 			if (closed) throw new Error("reader_unavailable: exploration reader is closed");
 			if (source !== "live") throw new Error("live exploration port serves only the live source");
@@ -264,10 +265,11 @@ export function createLiveExplorationPort(deps: {
 					publisher ? "complete" : captured!.source.coverage?.[kind],
 					hasScope,
 				);
-				if (!answer.ok)
-					throw new Error(`reader_unavailable: ${kind}: ${answer.message}`);
-				if (state.reason === "reader_unavailable")
-					throw new Error(`reader_unavailable: ${kind} coverage unavailable`);
+				if (!answer.ok) {
+					if (publisher) throw new Error(`reader_unavailable: ${kind}: ${answer.message}`);
+					coverage.push({ family: kind, state: "incomplete", reason: "reader_unavailable" });
+					continue;
+				}
 				manifest[kind] = answer.rows ?? (answer.row ? [answer.row] : []);
 				coverage.push(
 					(answer.left_out ?? 0) > 0
