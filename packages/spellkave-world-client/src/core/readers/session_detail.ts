@@ -1,3 +1,4 @@
+import { isDecimalId } from "@spellkave/world-model";
 import type {
 	ActionDefinitionRow,
 	EntityRow,
@@ -91,7 +92,7 @@ export interface ParticipantSessionDetail {
 function tick(value: unknown): bigint | null {
 	if (typeof value === "bigint") return value >= 0n ? value : null;
 	if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return BigInt(value);
-	if (typeof value === "string" && /^(0|[1-9][0-9]{0,19})$/.test(value)) return BigInt(value);
+	if (typeof value === "string" && isDecimalId(value)) return BigInt(value);
 	return null;
 }
 

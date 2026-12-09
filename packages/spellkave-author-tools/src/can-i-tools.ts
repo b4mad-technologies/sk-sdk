@@ -1,3 +1,4 @@
+import { isDecimalId } from "@spellkave/world-model";
 import { CAN_I_PARAMS, CAN_I_TOOL } from "@spellkave/tool-contracts/schemas";
 import type { Static } from "typebox";
 
@@ -146,7 +147,7 @@ export function resultFromProbe(
 }
 
 function isEntityId(value: string): boolean {
-	return /^(0|[1-9][0-9]{0,19})$/.test(value);
+	return isDecimalId(value);
 }
 
 async function resolveBody(port: CanIPort, as: string): Promise<string> {

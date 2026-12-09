@@ -107,9 +107,12 @@
 						},
 						{
 							"const": "utterance_required"
+						},
+						{
+							"const": "unrecognized_host_code"
 						}
 					],
-					"description": "Code set by the local tool layer before dispatch; never a server code.",
+					"description": "Local diagnostic, never a server code. unrecognized_host_code is classifier-only for a nonempty unregistered raw local code; no tool emits it.",
 					"x-source": "derived"
 				},
 				"player_message": {

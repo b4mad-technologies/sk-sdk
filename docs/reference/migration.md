@@ -7,9 +7,9 @@
 | Tool or contract | What to change |
 | --- | --- |
 | `spellkave_set_metadata` | ADR-0130: adds optional on_demand boolean to the namespace target's value object (backward-compatible additive field). |
-| `spellkave_manipulate` | Rename `target_id` to `target_ref`. Call from `PLAYER`. Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. R7 ruling C: Before: prompt answers send args_json {semantic_context: {source_ref, occurrence_id}}. After: supply occurrence_id from a disclosed open prompt; the tool builds semantic context. Both semantic_context and semanticContext in args_json are refused, including alongside occurrence_id. Other args_json fields remain supported; no dual form. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. Supply `target_ref` (now required). |
+| `spellkave_manipulate` | Rename `target_id` to `target_ref`. Call from `PLAYER`. Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. R7 ruling C: Before: prompt answers send args_json {semantic_context: {source_ref, occurrence_id}}. After: supply occurrence_id from a disclosed open prompt; the tool builds semantic context. Both semantic_context and semanticContext in args_json are refused, including alongside occurrence_id. Other args_json fields remain supported; no dual form. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. Supply `target_ref` (now required). |
 | `spellkave_affordance_actions` | Stop calling this removed tool. |
-| `spellkave_communicate` | Rename `target_id` to `target_ref`. Rename `speech_act_id` to `action_id`. Rename `utterance` to `dispatch_text`. Call from `PLAYER`. Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. R7 ruling C: Before: prompt answers send args_json {semantic_context: {source_ref, occurrence_id}}. After: supply occurrence_id from a disclosed open prompt; the tool builds semantic context. Both semantic_context and semanticContext in args_json are refused, including alongside occurrence_id. Other args_json fields remain supported; no dual form. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. Supply `target_ref`, `action_id` (now required). |
+| `spellkave_communicate` | Rename `target_id` to `target_ref`. Rename `speech_act_id` to `action_id`. Rename `utterance` to `dispatch_text`. Call from `PLAYER`. Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. R7 ruling C: Before: prompt answers send args_json {semantic_context: {source_ref, occurrence_id}}. After: supply occurrence_id from a disclosed open prompt; the tool builds semantic context. Both semantic_context and semanticContext in args_json are refused, including alongside occurrence_id. Other args_json fields remain supported; no dual form. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. Supply `target_ref`, `action_id` (now required). |
 | `spellkave_affordances` | Stop calling this removed tool. |
 | `spellkave_affordance_verbs` | Stop calling this removed tool. |
 | `spellkave_affordance_targets` | Stop calling this removed tool. |
@@ -23,10 +23,10 @@
 | `spellkave_scene_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
 | `spellkave_item_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
 | `spellkave_release_claim` | Rename `target_id` to `target_ref`. Supply `target_ref` (now required). |
-| `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. Publish decimal-string constraints for the existing shared world-event IDs. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
-| `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
-| `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
-| `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. Accept `"ambiguous_handle"` or `"cross_domain"` or `"invalid_move_params"` or `"invalid_sensing_descriptor"` or `"malformed_args"` or `"move_in_flight"` or `"no_active_session"` or `"not_configured"` or `"not_connected"` or `"not_your_turn"` or `"option_unavailable"` or `"participant_context_conflict"` or `"participant_context_required"` or `"stale_handle"` or `"unknown_handle"` or `"unknown_participant_context"` or `"unsupported_manipulation_contract"` or `"unsupported_scene_action"` or `"unsupported_verb_class"` or `"utterance_required"` for `rejected.host_code`. |
+| `world-event` | Read `speech_heard.addressee` as `string` or `null` instead of `number` or `null`. Use `string` instead of `number` for `trace_addressed.addressee`. Use `string` instead of `number` for `trace_departure.mover`. Publish decimal-string constraints for the existing shared world-event IDs. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. Accept `"ambiguous_handle"` or `"cross_domain"` or `"invalid_move_params"` or `"invalid_sensing_descriptor"` or `"malformed_args"` or `"move_in_flight"` or `"no_active_session"` or `"not_configured"` or `"not_connected"` or `"not_your_turn"` or `"option_unavailable"` or `"participant_context_conflict"` or `"participant_context_required"` or `"stale_handle"` or `"unknown_handle"` or `"unknown_participant_context"` or `"unsupported_manipulation_contract"` or `"unsupported_scene_action"` or `"unsupported_verb_class"` or `"utterance_required"` or `"unrecognized_host_code"` for `rejected.host_code`. |
 | `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. |
 | `spellkave_author_place` | World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead. |
 | `spellkave_orient` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
@@ -34,24 +34,24 @@
 | `spellkave_self_states` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_scene` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_map` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
-| `spellkave_move` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
+| `spellkave_move` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_inventory` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_trace_detail` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
-| `spellkave_session_status` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
+| `spellkave_session_status` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_reaction_options` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_intervention_windows` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_react_option` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_manipulation_context` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_traces` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_sense_context` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
-| `spellkave_sense` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
+| `spellkave_sense` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_end_turn` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_offer_control` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_withdraw_control` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
-| `spellkave_take_npc_control` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
-| `spellkave_return_npc_control` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
-| `spellkave_grant_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
-| `spellkave_hand_over_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier. |
+| `spellkave_take_npc_control` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `spellkave_return_npc_control` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `spellkave_grant_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `spellkave_hand_over_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 
 ## Import paths
 
@@ -1460,7 +1460,7 @@ R7 ruling C: Before: prompt answers send args_json {semantic_context: {source_re
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1471,7 +1471,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1482,7 +1482,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1493,7 +1493,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1504,7 +1504,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1515,7 +1515,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1526,7 +1526,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1537,7 +1537,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1548,7 +1548,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1559,7 +1559,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1570,7 +1570,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1581,7 +1581,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1592,7 +1592,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1603,7 +1603,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1614,7 +1614,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1625,7 +1625,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1636,7 +1636,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1647,7 +1647,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1658,7 +1658,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1669,7 +1669,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1680,7 +1680,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1691,7 +1691,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1702,7 +1702,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1713,7 +1713,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1724,7 +1724,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1735,7 +1735,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1746,7 +1746,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1757,7 +1757,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1768,7 +1768,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1779,7 +1779,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** `"^(0\|[1-9][0-9]{0,19})$"`
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1790,7 +1790,7 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
 
 **After** Absent.
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>
 
@@ -1862,10 +1862,13 @@ Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SD
   },
   {
     "const": "utterance_required"
+  },
+  {
+    "const": "unrecognized_host_code"
   }
 ]
 ```
 
-Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over TypeScript runtime diagnostics; Luau codes remain separate and unregistered input codes are omitted by the act-result classifier.
+Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate.
 
 </details>

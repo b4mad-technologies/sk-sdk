@@ -1,3 +1,4 @@
+import { isDecimalId } from "@spellkave/world-model";
 // Cache-row conversion helpers shared across reader files.
 // Mechanical split from readers.ts; no new functionality.
 // Snake-case-only: camelCase fallback removed in Phase 2 (D-C).
@@ -138,7 +139,7 @@ export function parseEntityIdRef(ref: string): bigint | undefined {
 	let trimmed = ref;
 	if (trimmed.startsWith("entity:")) trimmed = trimmed.slice("entity:".length);
 	else if (trimmed.startsWith("item:")) trimmed = trimmed.slice("item:".length);
-	if (trimmed === "" || !/^(0|[1-9][0-9]{0,19})$/.test(trimmed)) return undefined;
+	if (trimmed === "" || !isDecimalId(trimmed)) return undefined;
 	try {
 		return BigInt(trimmed);
 	} catch {

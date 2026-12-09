@@ -97,7 +97,7 @@ type ActPlayerResult = {
     outcome: "rejected" | "unobserved";
     failure_kind?: string;
     refusal_code?: string;
-    /** @description Code set by the local tool layer before dispatch; never a server code. */
+    /** @description Local diagnostic, never a server code. unrecognized_host_code is classifier-only for a nonempty unregistered raw local code; no tool emits it. */
     host_code?: HostCode;
     player_message: string | null;
     reason: string | null;

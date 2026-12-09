@@ -11,6 +11,7 @@ Entry point: `packages/spellkave-world-model/src/index.ts`
 - [`ActPlayerResult`](#export-actplayerresult)
 - [`AdvancementAvailableEvent`](#export-advancementavailableevent)
 - [`CompassLabel`](#export-compasslabel)
+- [`DECIMAL_ID_PATTERN`](#export-decimal_id_pattern)
 - [`DealtConditionEvent`](#export-dealtconditionevent)
 - [`DealtHitEvent`](#export-dealthitevent)
 - [`EnvironmentStateCandidate`](#export-environmentstatecandidate)
@@ -46,6 +47,7 @@ Entry point: `packages/spellkave-world-model/src/index.ts`
 - [`createWorldEventFanout`](#export-createworldeventfanout)
 - [`exitDirection`](#export-exitdirection)
 - [`isCausedByActor`](#export-iscausedbyactor)
+- [`isDecimalId`](#export-isdecimalid)
 - [`isHostCode`](#export-ishostcode)
 - [`projectSheetPosition`](#export-projectsheetposition)
 - [`renderActResultLine`](#export-renderactresultline)
@@ -77,7 +79,7 @@ type ActPlayerResult = {
     outcome: "rejected" | "unobserved";
     failure_kind?: string;
     refusal_code?: string;
-    /** @description Code set by the local tool layer before dispatch; never a server code. */
+    /** @description Local diagnostic, never a server code. unrecognized_host_code is classifier-only for a nonempty unregistered raw local code; no tool emits it. */
     host_code?: HostCode;
     player_message: string | null;
     reason: string | null;
@@ -130,6 +132,19 @@ One of the eight compass directions used to describe an exit.
 
 ```ts
 type CompassLabel = (typeof COMPASS)[number];
+```
+
+<a id="export-decimal_id_pattern"></a>
+
+### `DECIMAL_ID_PATTERN`
+
+[Source](../../../packages/spellkave-world-model/src/ids.ts)
+
+Canonical unsigned decimal ID syntax shared with the Luau brain schema.
+This lexical bound does not enforce the u64 maximum value.
+
+```ts
+const DECIMAL_ID_PATTERN = "^(0|[1-9][0-9]{0,19})$";
 ```
 
 <a id="export-dealtconditionevent"></a>
@@ -287,7 +302,9 @@ Diagnostics emitted by the TypeScript runtime. The Luau host owns a separate
 closed set; neither set is server vocabulary or an alias of the other.
 
 ```ts
-type HostCode = "ambiguous_handle" | "cross_domain" | "invalid_move_params" | "invalid_sensing_descriptor" | "malformed_args" | "move_in_flight" | "no_active_session" | "not_configured" | "not_connected" | "not_your_turn" | "option_unavailable" | "participant_context_conflict" | "participant_context_required" | "stale_handle" | "unknown_handle" | "unknown_participant_context" | "unsupported_manipulation_contract" | "unsupported_scene_action" | "unsupported_verb_class" | "utterance_required";
+type HostCode = "ambiguous_handle" | "cross_domain" | "invalid_move_params" | "invalid_sensing_descriptor" | "malformed_args" | "move_in_flight" | "no_active_session" | "not_configured" | "not_connected" | "not_your_turn" | "option_unavailable" | "participant_context_conflict" | "participant_context_required" | "stale_handle" | "unknown_handle" | "unknown_participant_context" | "unsupported_manipulation_contract" | "unsupported_scene_action" | "unsupported_verb_class" | "utterance_required"
+/** Classifier-only fallback for a nonempty unregistered local code; no tool emits it. */
+ | "unrecognized_host_code";
 ```
 
 <a id="export-mapposition"></a>
@@ -850,6 +867,18 @@ heard speech and other ambient observations.
 
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
+```
+
+<a id="export-isdecimalid"></a>
+
+### `isDecimalId`
+
+[Source](../../../packages/spellkave-world-model/src/ids.ts)
+
+Whether a value uses canonical decimal ID syntax (not a u64 range check).
+
+```ts
+function isDecimalId(value: unknown): value is string;
 ```
 
 <a id="export-ishostcode"></a>

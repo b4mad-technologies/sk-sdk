@@ -1,3 +1,4 @@
+import { isDecimalId } from "@spellkave/tool-contracts";
 /**
  * Seat choice for third-party MCP clients (ADR-0161 D-5, bead sk-jay0.5.14.5.5).
  *
@@ -57,7 +58,7 @@ export function parseSeatClaim(verifiedToken: string): SeatClaim | "invalid" | u
 	if (cut <= 0) return "invalid";
 	const slug = raw.slice(0, cut);
 	const actorId = raw.slice(cut + 1);
-	if (!/^(0|[1-9][0-9]{0,19})$/.test(actorId)) return "invalid";
+	if (!isDecimalId(actorId)) return "invalid";
 	return { slug, actorId };
 }
 

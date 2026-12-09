@@ -414,9 +414,38 @@ it("retains registered TypeScript host codes and never invents host aliases", as
 		expect(classifyActResult({ receipt: { status: "rejected", outcome: "rejected", host_code } }))
 			.toMatchObject({ kind: "rejected", host_code });
 	}
-	for (const host_code of ["kind-act-invalid-args", "future_local_diagnostic", ""]) {
+	for (const host_code of ["kind-act-invalid-args", "future_local_diagnostic"]) {
 		expect(isHostCode(host_code)).toBe(false);
 		expect(classifyActResult({ receipt: { status: "rejected", outcome: "rejected", host_code } }))
-			.not.toHaveProperty("host_code");
+			.toMatchObject({ kind: "rejected", host_code: "unrecognized_host_code" });
 	}
+	expect(classifyActResult({ receipt: { status: "rejected", outcome: "rejected", host_code: "" } }))
+		.not.toHaveProperty("host_code");
+
+});
+
+
+it.each(["receipt", "verb", "details"] as const)("keeps unknown %s local codes separate from server codes", (location) => {
+	const local = { host_code: "kind-act-invalid-args" };
+	const result = classifyActResult({
+		...(location === "details" ? local : {}),
+		receipt: { status: "rejected", outcome: "rejected",
+			...(location === "receipt" ? local : {}),
+			manipulate: {
+				...(location === "verb" ? local : {}),
+				failure_kind: "stale_target", refusal_code: "SERVER-CODE",
+			},
+		},
+	});
+	expect(result).toMatchObject({ kind: "rejected", host_code: "unrecognized_host_code" });
+	expect(result).not.toHaveProperty("failure_kind");
+	expect(result).not.toHaveProperty("refusal_code");
+});
+
+it("retains local origin for an unknown flat host_code", () => {
+	const result = classifyActResult({ status: "rejected", outcome: "rejected",
+		host_code: "newer-runtime-code", failure_kind: "stale_target", refusal_code: "SERVER-CODE" });
+	expect(result).toMatchObject({ kind: "rejected", host_code: "unrecognized_host_code" });
+	expect(result).not.toHaveProperty("failure_kind");
+	expect(result).not.toHaveProperty("refusal_code");
 });

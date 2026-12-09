@@ -53,3 +53,5 @@ export {
 	type EnvironmentStateCandidate,
 	resolveEffectiveSpatialEnvironmentStates,
 } from "./effective_environment_state.ts";
+
+export { DECIMAL_ID_PATTERN, isDecimalId } from "./ids.ts";

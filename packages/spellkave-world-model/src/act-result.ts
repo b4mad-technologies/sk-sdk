@@ -20,7 +20,9 @@ export type HostCode =
 	| "unsupported_manipulation_contract"
 	| "unsupported_scene_action"
 	| "unsupported_verb_class"
-	| "utterance_required";
+	| "utterance_required"
+	/** Classifier-only fallback for a nonempty unregistered local code; no tool emits it. */
+	| "unrecognized_host_code";
 
 const HOST_CODES: Readonly<Record<HostCode, true>> = {
 	ambiguous_handle: true,
@@ -43,6 +45,7 @@ const HOST_CODES: Readonly<Record<HostCode, true>> = {
 	unsupported_scene_action: true,
 	unsupported_verb_class: true,
 	utterance_required: true,
+	unrecognized_host_code: true,
 };
 
 /** Whether a value belongs to the TypeScript runtime's closed local code set. */
@@ -51,7 +54,7 @@ export function isHostCode(value: unknown): value is HostCode {
 }
 
 function localHostCode(value: unknown): HostCode | null {
-	return isHostCode(value) ? value : null;
+	return nonEmptyString(value) === null ? null : isHostCode(value) ? value : "unrecognized_host_code";
 }
 
 /** Failure kinds shared by player clients while the server catalogue omits them.
@@ -83,7 +86,7 @@ export type ActPlayerResult =
 			outcome: "rejected" | "unobserved";
 			failure_kind?: string;
 			refusal_code?: string;
-			/** @description Code set by the local tool layer before dispatch; never a server code. */
+			/** @description Local diagnostic, never a server code. unrecognized_host_code is classifier-only for a nonempty unregistered raw local code; no tool emits it. */
 			host_code?: HostCode;
 			player_message: string | null;
 			reason: string | null;
@@ -180,7 +183,8 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 		const outcome = receipt.outcome;
 		if (outcome === "rejected" || outcome === "unobserved") {
 			const verb = nestedVerb(receipt);
-			const hostCode = outcome === "rejected" ? localHostCode(receipt.host_code) ?? localHostCode(verb?.host_code) : null;
+			const hostCode = outcome === "rejected" ? localHostCode(nonEmptyString(receipt.host_code) ?? nonEmptyString(verb?.host_code) ?? nonEmptyString(details.host_code)) : null;
+			// A foreign/newer diagnostic is still LOCAL; never turn it into server codes.
 			const serverRejected = outcome === "rejected" && hostCode === null;
 			const failureKind = serverRejected ? nonEmptyString(verb?.failure_kind) : null;
 			const refusalCode = serverRejected ? nonEmptyString(verb?.refusal_code) : null;
