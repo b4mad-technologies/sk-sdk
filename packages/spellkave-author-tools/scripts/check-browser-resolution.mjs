@@ -21,7 +21,7 @@ console.log("tool-authoring browser resolution: ok");
 for (const entry of ["node", "node/authoring"]) {
 	try {
 		await build({
-			stdin: { contents: `export * from "@spellkave/tool-authoring/${entry}";`, resolveDir: process.cwd() },
+			stdin: { contents: `export * from "@spellkave/author-tools/${entry}";`, resolveDir: process.cwd() },
 			bundle: true,
 			platform: "browser",
 			write: false,

@@ -109,7 +109,7 @@ export const DISCOVERY_CLOSURE_REF_EXCEPTIONS: DiscoveryRefException[] = [
 	{
 		name: "capability:<capability_id> synthetic niche",
 		grounding:
-			"packages/spellkave-tool-authoring/src/authoring-verbs.ts's spellkave_define_action_verb doc " +
+			"packages/spellkave-author-tools/src/authoring-verbs.ts's spellkave_define_action_verb doc " +
 			"block (~lines 6169-6210) names the `capability:<capability_id>` synthetic-niche convention " +
 			"(dozens of uses across world-fixtures/phandelver/**) as a niche_id shape with deliberately NO " +
 			"niche_definitions row to check against — the same doc block states existence-checking niche_id " +

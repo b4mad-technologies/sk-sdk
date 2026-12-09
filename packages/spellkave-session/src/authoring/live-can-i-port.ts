@@ -1,5 +1,5 @@
 import { manipulationArgsFromJson } from "@spellkave/world-client";
-import type { CanIPort, CanIProbeAnswer, CanITarget } from "@spellkave/tool-authoring";
+import type { CanIPort, CanIProbeAnswer, CanITarget } from "@spellkave/author-tools";
 
 type Tagged = { tag: string; value?: unknown };
 

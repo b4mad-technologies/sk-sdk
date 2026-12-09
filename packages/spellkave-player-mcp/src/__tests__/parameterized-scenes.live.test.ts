@@ -23,7 +23,7 @@ import {
 	ensureWorldAuthority,
 	readFixtureSource,
 } from "@spellkave/live-test-kit";
-import type { ScenePackage } from "@spellkave/tool-authoring";
+import type { ScenePackage } from "@spellkave/author-tools";
 import { renderSchemaManifest } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it } from "vitest";
 import { createPlayerMcpHttpService } from "../http";

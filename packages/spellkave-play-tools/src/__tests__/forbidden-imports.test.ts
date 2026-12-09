@@ -8,7 +8,7 @@ const sourceRoot = packageRoot;
 const forbidden = [
 	"node:",
 	"@spellkave/session",
-	"@spellkave/tool-authoring",
+	"@spellkave/author-tools",
 	"@spellkave/world-manifest",
 	"@spellkave/companion-agent",
 	"@spellkave/mcp",

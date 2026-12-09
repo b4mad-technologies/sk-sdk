@@ -4,7 +4,7 @@
 // unknown id must exit 2 with the nearest ids, and `--target live` must read
 // with the caller's ordinary credentials, never the owner's. A fake
 // connection stands in for the live world; no node.
-import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
+import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

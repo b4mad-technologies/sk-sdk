@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const PACKAGE_ROOT = resolve(import.meta.dirname, "../../..");
-const AUTHORING_PACKAGE_ROOT = resolve(PACKAGE_ROOT, "../spellkave-tool-authoring");
+const AUTHORING_PACKAGE_ROOT = resolve(PACKAGE_ROOT, "../spellkave-author-tools");
 const REPO_ROOT = resolve(PACKAGE_ROOT, "../..");
 // Repository-only policy tooling stays outside the package build root and public API.
 const { checkEmbeddedManifestClassifications } = await import(

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { readLastUsedProfile, resolveCliPaths } from "@spellkave/world-client/node";
-import type { AuthorTarget } from "@spellkave/tool-authoring";
+import type { AuthorTarget } from "@spellkave/author-tools";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type ConnectLive, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";

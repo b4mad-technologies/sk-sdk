@@ -139,15 +139,15 @@ test("toy fixture exceptions are limited to the two documented handles", () => {
 test("workspace package imports and renamed re-exports resolve to their defining catalog", () => {
 	const findings = checkSources(new Map([
 		["packages/spellkave-cli/src/cli.ts", `
-			import { EXPLAIN_VOCABULARY_TABLES as names } from "@spellkave/tool-authoring";
+			import { EXPLAIN_VOCABULARY_TABLES as names } from "@spellkave/author-tools";
 			registerReaderManifest({ requiredTables: [...names] });
 		`],
-		["packages/spellkave-tool-authoring/src/index.ts",
+		["packages/spellkave-author-tools/src/index.ts",
 			'export { tables as EXPLAIN_VOCABULARY_TABLES } from "./explain-tools";'],
-		["packages/spellkave-tool-authoring/src/explain-tools.ts", 'export const tables = ["missing_cross_package_view"];'],
+		["packages/spellkave-author-tools/src/explain-tools.ts", 'export const tables = ["missing_cross_package_view"];'],
 	]), schema);
 	assert.deepEqual(findings.map(f => [f.file, f.name]), [
-		["packages/spellkave-tool-authoring/src/explain-tools.ts", "missing_cross_package_view"],
+		["packages/spellkave-author-tools/src/explain-tools.ts", "missing_cross_package_view"],
 	]);
 });
 

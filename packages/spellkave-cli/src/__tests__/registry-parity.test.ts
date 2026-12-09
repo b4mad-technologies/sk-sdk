@@ -13,7 +13,7 @@ import {
 	AUTHOR_FACING_TOOL_NAMES,
 	AUTHOR_OFFLINE_TOOL_NAMES,
 	authorFacingToolDefinitions,
-} from "@spellkave/tool-authoring";
+} from "@spellkave/author-tools";
 import {
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,

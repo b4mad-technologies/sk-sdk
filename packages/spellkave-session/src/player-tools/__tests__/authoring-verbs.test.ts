@@ -24,7 +24,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/tool-authoring";
+import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/author-tools";
 import {
 	type AuthorTarget,
 	annotatePlaceToolDef,
@@ -66,9 +66,9 @@ import {
 	tagEntityToolDef,
 	type VerbResult,
 	writeRowsToolDef,
-} from "@spellkave/tool-authoring";
-import { nodeToolCapability } from "@spellkave/tool-authoring/node";
-import { createLocalAuthorTarget } from "@spellkave/tool-authoring/node/authoring";
+} from "@spellkave/author-tools";
+import { nodeToolCapability } from "@spellkave/author-tools/node";
+import { createLocalAuthorTarget } from "@spellkave/author-tools/node/authoring";
 import {
 	type ActorBehavior,
 	assertIdentityStable,
@@ -8972,7 +8972,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		});
 		const target = fakeTarget({ kind: "local", applyBatch });
 		const { APPLY_MANIFEST_DELTA_TOOL, createAuthorFacingBoundTools } = await import(
-			"@spellkave/tool-authoring"
+			"@spellkave/author-tools"
 		);
 		const tool = createAuthorFacingBoundTools(contextWith({ target })).find(
 			(t) => t.name === APPLY_MANIFEST_DELTA_TOOL,
@@ -8993,7 +8993,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		const scratch = 'schema_version = "1.0.0"\n[[place_graphs]]\nplace_graph_id = "tri"\n';
 		const target = fakeTarget({ kind: "live", applyBatch });
 		const { APPLY_MANIFEST_DELTA_TOOL, createAuthorFacingBoundTools } = await import(
-			"@spellkave/tool-authoring"
+			"@spellkave/author-tools"
 		);
 		const tool = createAuthorFacingBoundTools(
 			contextWith({ target, workspace: fakeWorkspace(scratch) }),

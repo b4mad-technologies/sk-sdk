@@ -49,7 +49,7 @@
 		"@spellkave/agent-observability": "workspace:*",
 		"@spellkave/play-tools": "workspace:*",
 		"@spellkave/world-client": "workspace:*",
-		"@spellkave/tool-authoring": "workspace:*",
+		"@spellkave/author-tools": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/world-manifest": "workspace:*",
 		"@spellkave/world-model": "workspace:*",

@@ -1,5 +1,5 @@
 /** Local manifest edits only; world retraction remains the applyset's job. */
-import type { ManifestRow } from "@spellkave/tool-authoring";
+import type { ManifestRow } from "@spellkave/author-tools";
 import { ROW_KIND_NATURAL_KEY, ROW_KIND_STORAGE_KEY } from "@spellkave/world-manifest";
 
 export function entityReferenceFields(row: ManifestRow, entityKey: string): string[] {

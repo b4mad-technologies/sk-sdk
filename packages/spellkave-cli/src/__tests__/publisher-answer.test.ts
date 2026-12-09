@@ -4,7 +4,7 @@
 // These tests check that those fields stay on the answer next to the can-i
 // result, also when the probe fails or the identity is not the publisher.
 // A fake connection stands in for the world; no node.
-import type { CanIPort } from "@spellkave/tool-authoring";
+import type { CanIPort } from "@spellkave/author-tools";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ConnectLive, runCli } from "../cli";
 import { collect } from "./helpers";

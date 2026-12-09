@@ -5,7 +5,7 @@
 // (pinned in `__snapshots__/get-describe-cli.test.ts.snap`), and that both
 // verbs answer exactly like their registry tools. A fake publisher
 // connection stands in for the world; no node.
-import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
+import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
 import { createOwnerInstanceRead, type OwnerSnapshot } from "@spellkave/world-manifest";
 import { type OwnerInstanceRead } from "@spellkave/world-model/instance-read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

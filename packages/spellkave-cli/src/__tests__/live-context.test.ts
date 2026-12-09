@@ -15,7 +15,7 @@ import {
 	writeCurrentContext,
 	writeLastUsedProfile,
 } from "@spellkave/world-client/node";
-import type { AuthorTarget } from "@spellkave/tool-authoring";
+import type { AuthorTarget } from "@spellkave/author-tools";
 
 import type { OwnerInstanceRead } from "@spellkave/world-model/instance-read";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

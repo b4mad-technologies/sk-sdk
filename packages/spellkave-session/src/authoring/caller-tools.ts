@@ -8,7 +8,7 @@ import {
 	manifestApplyHandles,
 	readLiveRows,
 } from "@spellkave/world-client";
-import { type AuthorToolContext, createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
+import { type AuthorToolContext, createAuthorFacingBoundTools } from "@spellkave/author-tools";
 import { toolContractsForAuthority } from "@spellkave/tool-contracts";
 import {
 	createPaceTimeTools,

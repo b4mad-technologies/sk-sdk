@@ -1,6 +1,6 @@
 import { enqueueAndWaitManifestApply, type ManifestApplyResult } from "@spellkave/world-client";
 import { refusalError } from "@spellkave/world-client/testing";
-import { createAuthorFacingBoundTools, type AuthorToolContext } from "@spellkave/tool-authoring";
+import { createAuthorFacingBoundTools, type AuthorToolContext } from "@spellkave/author-tools";
 import { describe, expect, it, vi } from "vitest";
 import { createCallerSessionTools } from "../caller-tools";
 
@@ -11,8 +11,8 @@ vi.mock("@spellkave/world-client", async (original) => ({
 	subscribeLiveManifestApplyWait: async () => {},
 	enqueueAndWaitManifestApply: vi.fn(),
 }));
-vi.mock("@spellkave/tool-authoring", async (original) => ({
-	...await original<typeof import("@spellkave/tool-authoring")>(),
+vi.mock("@spellkave/author-tools", async (original) => ({
+	...await original<typeof import("@spellkave/author-tools")>(),
 	createAuthorFacingBoundTools: vi.fn(() => []),
 }));
 vi.mock("@spellkave/play-tools", () => ({

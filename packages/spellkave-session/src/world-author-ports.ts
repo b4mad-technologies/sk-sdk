@@ -1,4 +1,4 @@
-import { APPLYSET_DEFINITION_TABLES, EXPLAIN_VOCABULARY_TABLES, type ManifestExportRow } from "@spellkave/tool-authoring";
+import { APPLYSET_DEFINITION_TABLES, EXPLAIN_VOCABULARY_TABLES, type ManifestExportRow } from "@spellkave/author-tools";
 import {
 	defaultReaderManifest, invokeLiveReducer, rethrowReducerRefusal, readManifestExport,
 	readActorPrincipals, readActorIdentityBindings,

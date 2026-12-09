@@ -12,7 +12,7 @@ WebAssembly (`crates/spellkave-validate-wasm`).
 The bench is exposed in two forms:
 
 1. **CLI:** `sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <faces...>] [--format human|jsonl]`
-2. **Author tool:** `spellkave_eval` in `@spellkave/tool-authoring`, callable by AI agents in authoring harnesses.
+2. **Author tool:** `spellkave_eval` in `@spellkave/author-tools`, callable by AI agents in authoring harnesses.
 
 Both interfaces need no SpacetimeDB node, require no selected context, and return
 identical values, stochastic draws, and execution traces.

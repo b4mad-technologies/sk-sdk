@@ -8,7 +8,7 @@ import {
 	type GrantsPort,
 	previewRestore,
 	restoreGrants,
-} from "@spellkave/tool-authoring";
+} from "@spellkave/author-tools";
 import {
 	EXPORT_GRANTS_TOOL,
 	LIST_GRANTS_TOOL,
@@ -19,7 +19,7 @@ import {
 // `sk` — the registry-driven Spellkave CLI (#1983).
 //
 // Tool schemas, flags and help are derived at runtime from
-// `@spellkave/tool-authoring`'s `authorFacingToolDefinitions`. Adding a tool there
+// `@spellkave/author-tools`'s `authorFacingToolDefinitions`. Adding a tool there
 // makes it callable through the generic tool dispatch; dedicated aliases and connection requirements are explicit here. That registry
 // property is what `__tests__/registry-parity.test.ts` pins.
 //
@@ -168,7 +168,7 @@ import {
 	type ExplorationPort,
 	type ManifestExportRow,
 	PLACED_INSTANCE_READ_TOOLS,
-} from "@spellkave/tool-authoring";
+} from "@spellkave/author-tools";
 import {
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
@@ -181,13 +181,13 @@ import {
 	GET_TOOL,
 	QUERY_TOOL,
 } from "@spellkave/tool-contracts";
-import { nodeToolCapability } from "@spellkave/tool-authoring/node";
+import { nodeToolCapability } from "@spellkave/author-tools/node";
 import {
 	applysetRootPath,
 	createFileExplorationPort,
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
-} from "@spellkave/tool-authoring/node/authoring";
+} from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
 import { bindTool, ToolArgumentValidationError } from "@spellkave/tool-contracts/runtime";
 import {
@@ -610,7 +610,7 @@ export interface LiveConnection {
 	applyset?: ApplysetPort;
 	grants?: GrantsPort;
 	scenes?: AuthorToolContext["scenes"];
-	canI?: import("@spellkave/tool-authoring").CanIPort;
+	canI?: import("@spellkave/author-tools").CanIPort;
 	/** Same-session get/describe projector. No db/session/tick on this object. */
 	readInstance?: InstanceRead;
 	explainDisclosure?: AuthorToolContext["explainDisclosure"];
@@ -1233,7 +1233,7 @@ function sessionDaemonCommand(): DaemonCommand {
 
 /*
  * `--target`'s local `AuthorTarget` construction is `resolveLocalAuthorTarget`
- * (`@spellkave/tool-authoring/node/authoring`, #2004).
+ * (`@spellkave/author-tools/node/authoring`, #2004).
  * It resolves `--target`/`--fixtures-root` to absolute paths (this used to
  * happen here directly) and rejects a blank directory loudly — an explicit
  * `--target ""` used to silently resolve to the current working directory;
@@ -1271,7 +1271,7 @@ function buildContext(
 	liveTarget: AuthorTarget | undefined,
 	exportManifest?: (bundleId: string) => Promise<ManifestExportRow>,
 	applyset?: ApplysetPort,
-	canI?: import("@spellkave/tool-authoring").CanIPort,
+	canI?: import("@spellkave/author-tools").CanIPort,
 	readInstance?: InstanceRead,
 	explainDisclosure?: AuthorToolContext["explainDisclosure"],
 	grants?: GrantsPort,

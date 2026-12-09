@@ -5,7 +5,7 @@ import {
 	type SpellkaveSession,
 	subscribeSceneSource,
 } from "@spellkave/world-client";
-import type { SceneSourceSnapshot, ScenesPort } from "@spellkave/tool-authoring";
+import type { SceneSourceSnapshot, ScenesPort } from "@spellkave/author-tools";
 /**
  * Captures a caller-authenticated scene source after its subscription applies and delegates
  * changes to the supplied apply port. Rejects snapshots if the selected session or endpoint

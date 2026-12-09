@@ -50,7 +50,7 @@ delta.
   definitions and their portable observation, query, delta, and WorldEvent
   projection helpers. It takes injected capabilities and is independent of
   session lifecycle, Node, Pi, MCP, and transport.
-- `@spellkave/tool-authoring` and `@spellkave/tool-authoring/browser` expose
+- `@spellkave/author-tools` and `@spellkave/author-tools/browser` expose
   browser-safe AUTHOR execution and orchestration. The `/node` and
   `/node/authoring` subpaths provide filesystem, temporary-file, raster,
   local-authoring persistence, and host-telemetry adapters.
@@ -92,14 +92,14 @@ The browser and Node exports of a package have different reachability.
 @spellkave/world-client                           -> @spellkave/world-model
 @spellkave/world-manifest                  -> @spellkave/world-model
 @spellkave/world-map                     -> @spellkave/world-model
-@spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-manifest, @spellkave/world-map/svg
-@spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-manifest, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/author-tools                -> @spellkave/tool-contracts, @spellkave/world-manifest, @spellkave/world-map/svg
+@spellkave/author-tools/node           -> @spellkave/author-tools, @spellkave/tool-contracts/runtime, @spellkave/world-manifest, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/world-client, @spellkave/world-map/svg, @spellkave/world-model
-@spellkave/session                       -> @spellkave/play-tools, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-manifest, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
+@spellkave/session                       -> @spellkave/play-tools, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/author-tools, @spellkave/world-manifest, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/author-tools/node, @spellkave/tool-contracts/runtime
 @spellkave/player-mcp/identity           -> @spellkave/world-client
 @spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-manifest, @spellkave/world-map
+@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/author-tools, @spellkave/world-manifest, @spellkave/world-map
 ```
 
 `world-model` remains a shared leaf. `@spellkave/world-client` remains independent of
@@ -108,7 +108,7 @@ free of SDK, world-manifest, SpacetimeDB, Node, Pi, MCP, and host adapter import
 The authoring browser surfaces exclude their Node adapters, including
 relative imports. Portable PLAYER/DM execution excludes session lifecycle
 and host modules. The play-tools package must not depend on session,
-tool-authoring or world-manifest; its offline tests use SDK testing fixtures.
+author-tools or world-manifest; its offline tests use SDK testing fixtures.
 
 The Node authoring adapters bind map raster and observability primitives to
 runtime ports. Map geometry and rendering remain with `world-map`.
@@ -120,7 +120,7 @@ Session's registry parity test keeps its daemon dispatch registry-driven.
 
 `@spellkave/tool-contracts/runtime` uses host-provided ports for world
 sessions, authoring operations, map/render services, and Node capabilities.
-`@spellkave/tool-authoring/node` provides Node port implementations.
+`@spellkave/author-tools/node` provides Node port implementations.
 Unsupported browser composition returns the documented capability error.
 Runtime ports call public authoring and world-client seams.
 
@@ -129,8 +129,8 @@ Runtime ports call public authoring and world-client seams.
 | Entry point | Browser | Node |
 | --- | :---: | :---: |
 | `@spellkave/tool-contracts`, `@spellkave/tool-contracts/runtime` | yes | yes |
-| `@spellkave/tool-authoring`, `@spellkave/tool-authoring/browser` | yes | yes |
-| `@spellkave/tool-authoring/node`, `@spellkave/tool-authoring/node/authoring` | no | yes |
+| `@spellkave/author-tools`, `@spellkave/author-tools/browser` | yes | yes |
+| `@spellkave/author-tools/node`, `@spellkave/author-tools/node/authoring` | no | yes |
 | `@spellkave/session`, `@spellkave/play-tools` | yes | yes |
 | `@spellkave/session/node`, `@spellkave/session/player-tools` | no | yes |
 | `@spellkave/world-client` | yes | yes |

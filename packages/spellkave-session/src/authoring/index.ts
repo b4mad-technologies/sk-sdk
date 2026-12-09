@@ -5,7 +5,7 @@ import {
 	type LiveAuthorTargetDeps,
 } from "./live-author-target.ts";
 
-export * from "@spellkave/tool-authoring";
+export * from "@spellkave/author-tools";
 
 /**
  * Live author-target dependencies whose snapshot can be supplied directly, resolved lazily or

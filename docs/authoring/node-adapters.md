@@ -1,4 +1,4 @@
-# `@spellkave/tool-authoring/node`
+# `@spellkave/author-tools/node`
 
 Node-only implementations of the narrow filesystem/path, local credential,
 raster-output, and host-telemetry ports exported by `@spellkave/tool-contracts/runtime`.

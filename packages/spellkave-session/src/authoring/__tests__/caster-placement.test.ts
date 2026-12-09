@@ -1,7 +1,7 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed workspace placement rows directly prove caster-node validation and precedence over injected target rows."}
-import type { AuthorTarget, AuthorWorkspace } from "@spellkave/tool-authoring";
-import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
-import { nodeToolCapability } from "@spellkave/tool-authoring/node";
+import type { AuthorTarget, AuthorWorkspace } from "@spellkave/author-tools";
+import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
+import { nodeToolCapability } from "@spellkave/author-tools/node";
 import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 

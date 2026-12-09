@@ -26,7 +26,7 @@ world authoring.
 - [Terms](reference/terms.md) shows where contract fields come from and where they are used.
 - [Bindings versions](reference/bindings.md) shows declared and resolved bindings versions.
 - [Migration](reference/migration.md) lists changed import paths and tool contracts.
-- [Authority surface matrix](../packages/spellkave-tool-authoring/docs/authority-surface-matrix.md) lists the capabilities and ports that authoring tools use.
+- [Authority surface matrix](../packages/spellkave-author-tools/docs/authority-surface-matrix.md) lists the capabilities and ports that authoring tools use.
 
 ## Maintainers
 

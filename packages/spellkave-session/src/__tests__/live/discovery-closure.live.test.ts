@@ -15,9 +15,9 @@ import {
 	syncConnection,
 	type TestWorld,
 } from "@spellkave/live-test-kit";
-import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/tool-authoring";
-import { createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
-import { nodeToolCapability } from "@spellkave/tool-authoring/node";
+import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/author-tools";
+import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
+import { nodeToolCapability } from "@spellkave/author-tools/node";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLiveAuthorTarget } from "../../authoring";
 import {

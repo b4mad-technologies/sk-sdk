@@ -106,6 +106,6 @@ remain MF-VAL-391. Target rows are validation context only and are never persist
 as authored rows. Existing dependency condition and policy DSL is not reconstructed
 or revalidated. Offline validation without a target remains closed-world.
 
-Proof: `packages/spellkave-tool-authoring/src/__tests__/containment-target.test.ts`
+Proof: `packages/spellkave-author-tools/src/__tests__/containment-target.test.ts`
 (the `ci-js` tool-authoring offline owner). The context is part of the validation
 cache key, so changing the target cannot reuse diagnostics from a previous target.

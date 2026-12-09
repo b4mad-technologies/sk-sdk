@@ -37,7 +37,7 @@
 		"@spellkave/cli-plugin": "workspace:*",
 		"@spellkave/world-client": "workspace:*",
 		"@spellkave/session": "workspace:*",
-		"@spellkave/tool-authoring": "workspace:*",
+		"@spellkave/author-tools": "workspace:*",
 		"@spellkave/tool-contracts": "workspace:*",
 		"@spellkave/world-manifest": "workspace:*",
 		"@spellkave/world-map": "workspace:*",

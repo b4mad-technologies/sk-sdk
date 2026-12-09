@@ -7,7 +7,7 @@
 // This session adapter owns only `live`: it reads through the connected SDK
 // snapshot thunk and dispatches `applyBatch` through the optional
 // `r_apply_manifest_delta` port. The filesystem-backed `local` adapter is
-// exclusively `@spellkave/tool-authoring/node/authoring`.
+// exclusively `@spellkave/author-tools/node/authoring`.
 //
 // Dependency-direction note: `resolveRef`/`lookup` take a manifest ROW-KIND
 // name (a key of `@spellkave/world-manifest`'s `ROW_KIND_NATURAL_KEY`) — the
@@ -20,7 +20,7 @@
 // manifest's snake_case row shape needs a per-table accessor, and inventing
 // one for a row kind nothing currently queries would be untested guesswork.
 
-import type { AuthorSnapshotDb, AuthorTarget, ManifestRow } from "@spellkave/tool-authoring";
+import type { AuthorSnapshotDb, AuthorTarget, ManifestRow } from "@spellkave/author-tools";
 import {
 	type ScopedInstanceSnapshot,
 	type ScopedSnapshotPort,

@@ -271,7 +271,7 @@ export interface ActorBehavior {
 	// mapping 1:1 onto the `action_definitions.resolution_mode` /
 	// `.resolution_predicate_source` / `.on_failure` columns, naming mirrored
 	// from the shared tool runtime `spellkave_define_action`/`spellkave_define_behavior`
-	// verb params (packages/spellkave-tool-authoring/src/authoring-verbs.ts).
+	// verb params (packages/spellkave-author-tools/src/authoring-verbs.ts).
 	// Omitting all three renders BYTE-IDENTICAL `action_definitions` output to
 	// before this field existed (no key is emitted at all — not even the schema
 	// default) — this is the composer's half of the canon-ideal split #1891
