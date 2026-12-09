@@ -5,7 +5,8 @@
  * isolated caller-authenticated subscription group (the `.44` scoped snapshot
  * port with extra families), then projects the detached copy with the same
  * projector the file source uses. It never reads `session.conn.db` and never
- * falls back to an owner/publisher read: any reader failure is `unavailable`.
+ * changes admission after a reader failure. Publishers use explicit HTTP SQL
+ * inspection instead; their authority does not require authored graph scopes.
  */
 
 import type { SpellkaveSession } from "@spellkave/world-client";
@@ -17,7 +18,7 @@ import {
 } from "@spellkave/author-tools";
 import { type ExplorationSource } from "@spellkave/tool-contracts";
 import { AUTHORED_ENTITIES_ONLY } from "@spellkave/world-model/instance-read";
-import { createInstanceProjector, type OwnerSnapshot } from "@spellkave/world-manifest";
+import { createInstanceProjector, createOwnerInstanceRead, type OwnerSnapshot } from "@spellkave/world-manifest";
 import { LIVE_TABLE_ACCESSORS } from "./live-author-target";
 import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
 
@@ -187,18 +188,55 @@ export function keepVisiblePlaceLinks(manifest: Record<string, unknown>): void {
 	);
 }
 
+let nextPublisherEpoch = 0;
+
 export function createLiveExplorationPort(deps: {
 	session: SpellkaveSession | (() => SpellkaveSession);
 	world: { url: string; db: string } | (() => { url: string; db: string });
+	/** Explicit publisher admission, never a fallback for scoped reader failures. */
+	publisher?: {
+		snapshot(): OwnerSnapshot;
+		query(sql: string): Promise<Record<string, unknown>[]>;
+	};
 }): ExplorationPort & { close(): void } {
 	const scoped = createLiveScopedSnapshotPort({ ...deps, extraTables: extraTables() });
+	const publisherEpoch = ++nextPublisherEpoch;
+	let closed = false;
+	const session = () => typeof deps.session === "function" ? deps.session() : deps.session;
 	return {
+		get readsAsPublisher() { return session().readsAsPublisher === true; },
 		async snapshot(source): Promise<ExplorationSnapshot> {
+			if (closed) throw new Error("reader_unavailable: exploration reader is closed");
 			if (source !== "live") throw new Error("live exploration port serves only the live source");
-			const captured = await scoped.read();
-			const { snapshot } = captured;
-			// No authorized scope is no read at all (WE-07), whatever the codes say.
-			const hasScope = captured.source.authorized_scopes.length > 0;
+			const publisher = session().readsAsPublisher === true;
+			if (publisher && !deps.publisher)
+				throw new Error("reader_unavailable: publisher inspection unavailable");
+			const captured = publisher ? undefined : await scoped.read();
+			const identity = publisher ? session().authenticatedIdentity?.toHexString() : captured!.source.identity;
+			if (!identity) throw new Error("reader_unavailable: authenticated identity missing");
+			const snapshot: OwnerSnapshot = captured?.snapshot ?? {};
+			const publisherSnapshot = publisher ? deps.publisher!.snapshot() : undefined;
+			const owner = publisher ? createOwnerInstanceRead({
+				snapshot: () => publisherSnapshot!,
+				worldTick: () => session().currentWorldTick(),
+				readsAsPublisher: true,
+			}) : undefined;
+			if (publisher) {
+				// Place views require spatial admission; publisher SQL reads their storage tables.
+				const privatePlaces = new Set(["place_node", "place_edge", "place_graph_definition"]);
+				for (const [family, table] of Object.entries(extraTables())) {
+					const name = privatePlaces.has(table) ? `raw_${table}` : table;
+					try {
+						// ci-allow(raw-sql): explicitly admitted publisher HTTP SQL inspection only
+						const found = await deps.publisher!.query(`SELECT * FROM ${name}`);
+						snapshot[family] = { iter: () => found };
+					} catch (error) {
+						throw new Error(`reader_unavailable: exploration table ${name}: ${error instanceof Error ? error.message : "SQL read failed"}`);
+					}
+				}
+			}
+			// No authorized scope is no read for an ordinary caller (WE-07).
+			const hasScope = publisher || (captured?.source.authorized_scopes.length ?? 0) > 0;
 			if (!hasScope) throw new Error("reader_unavailable: no authorized scope");
 			const manifest: Record<string, unknown> = {};
 			for (const kind of CATALOG_KINDS) {
@@ -216,18 +254,19 @@ export function createLiveExplorationPort(deps: {
 				bundle_id: live.bundleId ?? live.bundle_id,
 			}));
 			const coverage: ExplorationSource["coverage"] = [];
-			const projector = createInstanceProjector({
+			const projector = owner ?? createInstanceProjector({
 				snapshot: () => snapshot,
-				worldTick: () => BigInt(captured.source.tick),
+				worldTick: () => BigInt(captured!.source.tick),
 			});
 			for (const kind of INSTANCE_KINDS) {
 				const answer = projector.get({ kind, limit: EXAMINED });
 				const state = explorationCoverageFromScoped(
 					kind,
-					captured.source.coverage?.[kind],
+					publisher ? "complete" : captured!.source.coverage?.[kind],
 					hasScope,
 				);
 				if (!answer.ok) {
+					if (publisher) throw new Error(`reader_unavailable: ${kind}: ${answer.message}`);
 					coverage.push({ family: kind, state: "incomplete", reason: "reader_unavailable" });
 					continue;
 				}
@@ -259,16 +298,17 @@ export function createLiveExplorationPort(deps: {
 					// Opaque: never a URL with credentials; stable per endpoint and caller.
 					source_id: await explorationDigest({
 						world: `${endpoint.url}/${endpoint.db}`,
-						identity: captured.source.identity,
+						identity,
 					}),
 					world: endpoint.db,
 					world_instance: worldInstance,
-					connection_epoch: String(captured.source.connection_epoch),
+					connection_epoch: String(publisher ? publisherEpoch : captured!.source.connection_epoch),
 				},
 				{ coverage },
 			);
 		},
 		close() {
+			closed = true;
 			scoped.close();
 		},
 	};

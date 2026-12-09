@@ -72,6 +72,27 @@ describe("optional publisher HTTP inspection in the production connector", () =>
 		expect(warnings).toHaveBeenCalledTimes(1);
 	});
 
+	it.each(["toon", "jsonl", "human"])("explores an empty publisher world without graph admission (%s)", async (format) => {
+		sqlFetch.mockImplementation(async (_url, init) => new Response(JSON.stringify([{
+			schema: { elements: [{ name: { some: "world_instance_id" }, algebraic_type: { String: [] } }] },
+			rows: init.body === "SELECT * FROM config" ? [["fresh-world"]] : [],
+		}])));
+		const captured = collect();
+		expect(await runCli(["--format", format, "--live", "explore", "summary", "--source", "live"], captured.io)).toBe(0);
+		expect(captured.out.join("\n")).not.toContain("reader_unavailable");
+		expect(warnings).not.toHaveBeenCalled();
+		expect(sqlFetch.mock.calls.some(([, init]) => init.body === "SELECT * FROM raw_place_node")).toBe(true);
+		expect(session.disconnect).toHaveBeenCalledOnce();
+	});
+
+	it.each(["toon", "jsonl", "human"])("reports the publisher reader cause in exploration (%s)", async (format) => {
+		const captured = collect();
+		expect(await runCli(["--format", format, "--live", "explore", "summary"], captured.io)).toBe(2);
+		expect(captured.out.join("\n")).toContain("publisher inspection table");
+		expect(captured.out.join("\n")).toContain("raw_manifest_authored_entity: publisher SQL transport failed");
+		expect(captured.out.join("\n")).not.toContain("untrusted transport details");
+	});
+
 	it("reports unavailable identity inspection when explaining a realised binding", async () => {
 		const captured = collect();
 		await runCli(["--format", "jsonl", "explain", "binding", "test/binding", "--target", "live"], captured.io);

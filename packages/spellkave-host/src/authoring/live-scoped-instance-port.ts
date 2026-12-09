@@ -40,6 +40,7 @@ const TABLES = {
 	pending_job: "pending_autonomy_job",
 	pending_coverage: "pending_context_coverage",
 } as const;
+class ScopedReaderUnavailableError extends Error {}
 let nextConnectionEpoch = 0;
 const MAX_PENDING_READS = 16;
 const KINDS = [
@@ -94,8 +95,8 @@ export function createLiveScopedSnapshotPort(deps: {
 	let queue: Promise<unknown> = Promise.resolve();
 	let pending = 0;
 	let failPending: ((error: Error) => void) | undefined;
-	const unavailable = () =>
-		new Error("reader_unavailable: isolated caller-scoped snapshot unavailable");
+	const unavailable = (cause = "isolated caller-scoped snapshot unavailable") =>
+		new ScopedReaderUnavailableError(`reader_unavailable: ${cause}`);
 	function invalidate(error: Error) {
 		failPending?.(error);
 	}
@@ -216,7 +217,7 @@ export function createLiveScopedSnapshotPort(deps: {
 			handle = subscribeLiveQueries(live.conn, queries, {
 				onError: () => {
 					if (connection !== live.conn) return;
-					invalidate(unavailable());
+					invalidate(unavailable("caller-scoped subscription failed"));
 					endConnection();
 				},
 				onApplied: () => {
@@ -241,9 +242,9 @@ export function createLiveScopedSnapshotPort(deps: {
 							KINDS.some((kind) => !coverageRows.some((row) => row.kind === kind)) ||
 							coverageRows.some((row) => row.projectionVersion !== 1)
 						)
-							throw unavailable();
+							throw unavailable("authoring coverage missing or unsupported projection version");
 						const scopes = [...new Set(coverageRows.flatMap((row) => row.scopes as string[]))];
-						if (scopes.length === 0) throw unavailable();
+						if (scopes.length === 0) throw unavailable("no authorized scope");
 						const next = JSON.stringify(
 							Object.entries(families).map(([name, rows]) => [
 								name,
@@ -320,8 +321,8 @@ export function createLiveScopedSnapshotPort(deps: {
 							if (name !== "coverage") snapshot[name] = { iter: () => rows };
 						failPending = undefined;
 						resolve({ snapshot: freeze(snapshot), source });
-					} catch {
-						reject(unavailable());
+					} catch (error) {
+						reject(error instanceof ScopedReaderUnavailableError ? error : unavailable());
 						if (connection === live.conn) endConnection();
 					}
 				},

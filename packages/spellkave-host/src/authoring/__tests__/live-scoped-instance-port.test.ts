@@ -190,6 +190,27 @@ describe("isolated caller snapshot lifecycle", () => {
 		port.close();
 		await expect(port.read()).rejects.toThrow("reader_unavailable");
 	});
+	it("preserves the no-scope diagnosis from the captured coverage", async () => {
+		for (const row of fake.nextRows.authoring_coverage ?? []) row.scopes = [];
+		const port = createLiveScopedSnapshotPort({ session: host(), world: { url: "http://world", db: "a" } });
+		await expect(port.read()).rejects.toThrow("reader_unavailable: no authorized scope");
+		port.close();
+	});
+
+	it("masks arbitrary row-processing exceptions instead of rethrowing their text", async () => {
+		const clone = globalThis.structuredClone;
+		let coverageCopies = 0;
+		const spy = vi.spyOn(globalThis, "structuredClone").mockImplementation((value, options) => {
+			if (Array.isArray(value) && value[0]?.kind === "entities" && ++coverageCopies === 2)
+				throw new Error("secret inaccessible row text");
+			return clone(value, options);
+		});
+		const port = createLiveScopedSnapshotPort({ session: host(), world: { url: "http://world", db: "a" } });
+		try {
+			await expect(port.read()).rejects.toThrow("reader_unavailable: isolated caller-scoped snapshot unavailable");
+		} finally { spy.mockRestore(); port.close(); }
+	});
+
 	it("bounds the pending queue and rejects every queued read on close during retirement", async () => {
 		const port = createLiveScopedSnapshotPort({
 			session: host(),

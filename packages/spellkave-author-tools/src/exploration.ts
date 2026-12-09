@@ -75,12 +75,14 @@ export interface ExplorationSnapshot {
  * Host snapshot provider for an explicitly selected live, workspace or local discovery source.
  */
 export interface ExplorationPort {
+	/** Host-confirmed publisher admission; absent or false keeps live diagnoses fixed. */
+	readonly readsAsPublisher?: boolean;
 	snapshot(source: ExplorationSourceKind): Promise<ExplorationSnapshot>;
 }
 /**
  * A file source the caller named cannot be read: missing, malformed or incomplete. Not
  * transient, so it is never retried. Only a file port (the caller's own files) may throw
- * it; the engine ignores it for `live`, whose reasons stay fixed and carry no free text.
+ * it; live failures use the fixed infrastructure reason with a bounded reader diagnosis.
  */
 export class ExplorationSourceError extends Error {
 	readonly hint: string;
@@ -95,6 +97,24 @@ const oneLine = (text: string, max: number) => {
 	const all = Array.from(text.replace(/\s+/g, " ").trim());
 	return all.length <= max ? all.join("") : `${all.slice(0, max - 1).join("")}…`;
 };
+// Exact infrastructure messages only: ordinary callers must never receive row-dependent text.
+const SCOPED_READER_DIAGNOSTICS = new Set([
+	"no authorized scope",
+	"caller-scoped subscription failed",
+	"authoring coverage missing or unsupported projection version",
+	"exploration reader is not configured",
+	"no live connection",
+	"world_instance_id missing",
+	"authenticated identity missing",
+	"exploration reader is closed",
+	"isolated caller-scoped snapshot unavailable",
+]);
+function readerCause(error: unknown, publisher: boolean): string {
+	const message = error instanceof Error ? error.message : "exploration reader failed";
+	if (publisher) return oneLine(message, CAUSE_CODE_POINTS);
+	const diagnostic = message.replace(/^reader_unavailable: /, "");
+	return SCOPED_READER_DIAGNOSTICS.has(diagnostic) ? diagnostic : "live exploration reader unavailable";
+}
 /**
  * UTF-8 JSON byte bound used to keep exploration responses and bounded previews within the
  * discovery budget.
@@ -264,7 +284,7 @@ function refusal(
 	reason: string,
 	recovery: NonNullable<ExplorationResult["recovery"]> = [],
 	valid?: string[],
-	diagnosis?: { cause: string; hint: string },
+	diagnosis?: { cause: string; hint?: string },
 ): ExplorationResult {
 	const { next: _next, recovery: _recovery, ...rest } = result;
 	const out: ExplorationResult = {
@@ -471,12 +491,14 @@ export async function explore(
 	) as ExploreRequest;
 	const restart = [{ tool: "spellkave_query", params: { explore: replay } }];
 	let snapshot: ExplorationSnapshot;
+	let publisher = false;
 	try {
-		if (!port) throw new Error();
+		publisher = sourceKind === "live" && port?.readsAsPublisher === true;
+		if (!port) throw new Error("exploration reader is not configured");
 		snapshot = await port.snapshot(sourceKind);
 	} catch (error) {
 		// A file source the caller named but that cannot be read will not heal by retrying:
-		// say why and what to change. Live keeps fixed reasons, so its errors never reach here.
+		// say why and what to change.
 		if (error instanceof ExplorationSourceError && sourceKind !== "live")
 			return refusal(
 				base(unavailableSource(sourceKind, "source_unreadable"), request.operation),
@@ -495,6 +517,8 @@ export async function explore(
 			"unavailable",
 			"reader_unavailable",
 			restart,
+			undefined,
+			{ cause: readerCause(error, publisher) },
 		);
 	}
 	const token = await explorationSourceId(snapshot.source);
