@@ -1,0 +1,6 @@
+{
+  "repository": "https://github.com/b4mad-technologies/sk-npc-host",
+  "commit": "b52d0a22ad8167368a50d837d3ca9d3f6a9e852d",
+  "path": "crates/spellkave-npc-host/contract/brain-v2.schema.json",
+  "sha256": "2a20456293c9316be71d3ef6342ef4c5147c75092ca059a3dbc393794cac407b"
+}

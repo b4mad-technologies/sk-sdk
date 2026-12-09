@@ -1,0 +1,92 @@
+[
+  {
+    "sdk": "world-event.json.oneOf[7].display_name",
+    "host": [
+      "host.observation.palette.actions[].display_name"
+    ],
+    "keyword": "type",
+    "sdkValue": [
+      "string"
+    ],
+    "hostValue": [
+      "null",
+      "string"
+    ],
+    "reason": "Host palette type admits null, server column is non-null: world.schema.json action_definition.display_name is String (coordinator ruling branch a)."
+  },
+  {
+    "sdk": "act-player-result.json.oneOf[0].host_code",
+    "host": [
+      "host.observation.last.anyOf[0].host_code"
+    ],
+    "keyword": "enum",
+    "sdkValue": [
+      "ambiguous_handle",
+      "cross_domain",
+      "invalid_move_params",
+      "invalid_sensing_descriptor",
+      "malformed_args",
+      "move_in_flight",
+      "no_active_session",
+      "not_configured",
+      "not_connected",
+      "not_your_turn",
+      "option_unavailable",
+      "participant_context_conflict",
+      "participant_context_required",
+      "stale_handle",
+      "unknown_handle",
+      "unknown_participant_context",
+      "unrecognized_host_code",
+      "unsupported_manipulation_contract",
+      "unsupported_scene_action",
+      "unsupported_verb_class",
+      "utterance_required"
+    ],
+    "hostValue": [
+      "dm_act_refused",
+      "dm_move_refused",
+      "kind-act-coverage-pending",
+      "kind-act-invalid-args",
+      "kind-action-undisclosed",
+      "kind-context-ambiguous",
+      "kind-context-unavailable",
+      "kind-context-unknown",
+      "kind-end-turn-observed",
+      "kind-move-invalid-handle",
+      "kind-move-offer-unavailable",
+      "kind-target-undisclosed",
+      "quest-act-invalid",
+      "quest-act-route-unsupported",
+      "quest-act-wait",
+      "scripted-act-binding-missing",
+      "scripted-reaction-window-missing",
+      "scripted-step-held"
+    ],
+    "reason": "The TypeScript tool and Luau host diagnostic value sets are disjoint by design; each runtime owns its local policy (docs/sdk/shared-vocabulary.md)."
+  },
+  {
+    "sdk": "spellkave_react_option.json.response_intent",
+    "host": [
+      "host.decision.oneOf[5].response_intent"
+    ],
+    "keyword": "enum",
+    "sdkValue": null,
+    "hostValue": [
+      "accept",
+      "decline"
+    ],
+    "reason": "SDK forwards the server-owned string; the host brain restricts its local reaction policy to accept|decline (docs/sdk/shared-vocabulary.md)."
+  },
+  {
+    "sdk": "spellkave_communicate.json.dispatch_text",
+    "host": [
+      "host.decision.oneOf[1].dispatch_text",
+      "host.decision.oneOf[2].dispatch_text"
+    ],
+    "keyword": "maxLength",
+    "sdkValue": null,
+    "hostValue": 1024,
+    "reason": "SDK stays unbounded; host maxLength 1024 is host policy. world.schema.json r_manipulate.args.dispatch_text is Option<String> without a bound; server places/workflows/break_place_seal.rs:24 bounds only its own reason, not general dispatch text (coordinator ruling)."
+  }
+]

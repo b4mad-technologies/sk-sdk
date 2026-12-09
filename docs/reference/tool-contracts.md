@@ -14,3 +14,4 @@
 - [`@spellkave/tool-contracts/snapshot-storage`](tool-contracts/snapshot-storage.md)
 - [`@spellkave/tool-contracts/schemas/*.json`](tool-contracts/schemas--all.json.md)
 - [`@spellkave/tool-contracts/runtime`](tool-contracts/runtime.md)
+- [`@spellkave/tool-contracts/contracts/*.json`](tool-contracts/contracts--all.json.md)

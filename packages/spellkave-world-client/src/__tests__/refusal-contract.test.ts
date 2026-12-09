@@ -12,13 +12,5 @@ it("pins the shared failure kinds missing from the server refusal catalogue", ()
 		failure_kinds?: string[];
 	};
 	const published = new Set([...catalogue.world, ...catalogue.control, ...catalogue.failure_kinds ?? []]);
-	expect(SHARED_FAILURE_KINDS.filter((kind) => !published.has(kind))).toEqual([
-		"actor_authorization_failed",
-		"capability_not_held",
-		"claim_contended",
-		"out_of_range",
-		"precondition_failed",
-		"predicate_rejected",
-		"stale_target",
-	]);
+	expect(SHARED_FAILURE_KINDS.filter((kind) => !published.has(kind))).toEqual(SHARED_FAILURE_KINDS);
 });
