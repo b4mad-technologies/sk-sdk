@@ -10,8 +10,16 @@ Entry point: `packages/spellkave-world-events/src/index.ts`
 
 - [`ActPlayerResult`](#export-actplayerresult)
 - [`AdvancementAvailableEvent`](#export-advancementavailableevent)
+- [`CompassLabel`](#export-compasslabel)
 - [`DealtConditionEvent`](#export-dealtconditionevent)
 - [`DealtHitEvent`](#export-dealthitevent)
+- [`EnvironmentStateCandidate`](#export-environmentstatecandidate)
+- [`FrameEdge`](#export-frameedge)
+- [`FrameGraph`](#export-framegraph)
+- [`FrameNode`](#export-framenode)
+- [`GeographicDisplacement`](#export-geographicdisplacement)
+- [`MapPosition`](#export-mapposition)
+- [`PlaceFrames`](#export-placeframes)
 - [`ReactionWindowEvent`](#export-reactionwindowevent)
 - [`SHARED_FAILURE_KINDS`](#export-shared_failure_kinds)
 - [`SelfConditionChangedEvent`](#export-selfconditionchangedevent)
@@ -28,13 +36,20 @@ Entry point: `packages/spellkave-world-events/src/index.ts`
 - [`WorldEventDeltaSource`](#export-worldeventdeltasource)
 - [`WorldEventFanout`](#export-worldeventfanout)
 - [`WorldEventSource`](#export-worldeventsource)
+- [`WorldOffset`](#export-worldoffset)
 - [`XpGainedEvent`](#export-xpgainedevent)
 - [`classifyActResult`](#export-classifyactresult)
 - [`collectConsequences`](#export-collectconsequences)
+- [`compassLabel`](#export-compasslabel-2)
+- [`createPlaceFrames`](#export-createplaceframes)
 - [`createWorldEventFanout`](#export-createworldeventfanout)
+- [`exitDirection`](#export-exitdirection)
 - [`isCausedByActor`](#export-iscausedbyactor)
+- [`projectSheetPosition`](#export-projectsheetposition)
 - [`renderActResultLine`](#export-renderactresultline)
 - [`renderWorldEventLine`](#export-renderworldeventline)
+- [`resolveEffectiveSpatialEnvironmentStates`](#export-resolveeffectivespatialenvironmentstates)
+- [`rotateOffset`](#export-rotateoffset)
 - [`shapeConsequences`](#export-shapeconsequences)
 
 ## Export declarations
@@ -103,6 +118,18 @@ interface AdvancementAvailableEvent {
 }
 ```
 
+<a id="export-compasslabel"></a>
+
+### `CompassLabel`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+One of the eight compass directions used to describe an exit.
+
+```ts
+type CompassLabel = (typeof COMPASS)[number];
+```
+
 <a id="export-dealtconditionevent"></a>
 
 ### `DealtConditionEvent`
@@ -138,6 +165,156 @@ interface DealtHitEvent {
     amount: number;
     attacker_id: string | null;
     observed_at_tick: number;
+}
+```
+
+<a id="export-environmentstatecandidate"></a>
+
+### `EnvironmentStateCandidate`
+
+[Source](../../../packages/spellkave-world-events/src/effective_environment_state.ts)
+
+Minimal projected columns used for identity and ordering; values stay opaque.
+
+```ts
+interface EnvironmentStateCandidate {
+    bundleId?: string;
+    stateId?: string;
+    stateRowId?: bigint;
+    updatedTick?: bigint;
+    targetKind?: string;
+    targetRef?: unknown;
+    placeNodeId?: string;
+    placeEdgeId?: bigint | string;
+    locationDefId?: string;
+    cellRes10?: bigint;
+    cellRes7?: bigint;
+    cellRes4?: bigint;
+    substrateId?: string;
+}
+```
+
+<a id="export-frameedge"></a>
+
+### `FrameEdge`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Visible directed edge used to resolve graph portals and authored sides.
+
+```ts
+interface FrameEdge {
+    edge_key: string;
+    from_node_id: string;
+    to_node_id: string;
+    from_anchor_side?: string;
+}
+```
+
+<a id="export-framegraph"></a>
+
+### `FrameGraph`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Visible graph placement, scale, rotation, datum and authored anchor sides.
+
+```ts
+interface FrameGraph {
+    place_graph_id: string;
+    parent_graph_id: string;
+    anchor_node_id: string;
+    substrate_id: string;
+    bearing: number;
+    metres_per_unit: number;
+    /** Decimal string of the root datum cell; "0" or "" when none. */
+    origin_cell_res10: string;
+    origin_east_m: number;
+    origin_north_m: number;
+    placement_node_id: string;
+    anchor_side_bearings: readonly {
+        side: string;
+        bearing_deg: number;
+    }[];
+}
+```
+
+<a id="export-framenode"></a>
+
+### `FrameNode`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Visible node with its graph-local sheet coordinates and presence flag.
+
+```ts
+interface FrameNode {
+    node_id: string;
+    place_graph_id: string;
+    pos_x: number;
+    pos_y: number;
+    pos_present: boolean;
+}
+```
+
+<a id="export-geographicdisplacement"></a>
+
+### `GeographicDisplacement`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Displacement (east, north) between two positions on different geographic
+datums. Pass `geographicDisplacement` from `@spellkave/sdk/place-frame-geo`
+or a host resolver; without it such pairs get no label. This package stays
+free of H3. The location snapshot reader uses the H3 resolver by default.
+
+```ts
+type GeographicDisplacement = (from: MapPosition, to: MapPosition) => {
+    east: number;
+    north: number;
+} | null;
+```
+
+<a id="export-mapposition"></a>
+
+### `MapPosition`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+A node's place on its root substrate map.
+
+```ts
+interface MapPosition {
+    /** The root graph whose substrate map holds the node. */
+    root_graph_id: string;
+    substrate_id: string;
+    /** Datum cell of the root graph (decimal string; "0" when none). */
+    origin_cell: string;
+    offset: WorldOffset;
+    /** Accumulated clockwise rotation of the node's graph chain. */
+    bearing_deg: number;
+}
+```
+
+<a id="export-placeframes"></a>
+
+### `PlaceFrames`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Resolver for visible node positions, nested graph portals and side bearings.
+
+```ts
+interface PlaceFrames {
+    /** The node's map position, or `null` when its frame cannot be resolved. */
+    mapPosition(nodeId: string): MapPosition | null;
+    /** The child and parent nodes of the portal a nested graph aligns, if any. */
+    nestLink(graphId: string): {
+        child: FrameNode;
+        parent: FrameNode;
+    } | null;
+    /** The authored clockwise bearing of `side` in `graphId`, if registered. */
+    sideBearing(graphId: string, side: string): number | null;
 }
 ```
 
@@ -534,6 +711,21 @@ Compatibility-friendly name for a host's event-delta source.
 type WorldEventSource = WorldEventDeltaSource;
 ```
 
+<a id="export-worldoffset"></a>
+
+### `WorldOffset`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Metre displacement along the containing map frame’s east and north axes.
+
+```ts
+interface WorldOffset {
+    east_m: number;
+    north_m: number;
+}
+```
+
 <a id="export-xpgainedevent"></a>
 
 ### `XpGainedEvent`
@@ -579,6 +771,30 @@ shaping without importing the SDK or a transport.
 function collectConsequences(port: WorldEventCoordinatorPort): WorldEvent[];
 ```
 
+<a id="export-compasslabel-2"></a>
+
+### `compassLabel`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Eight-way label for a clockwise bearing from north.
+
+```ts
+function compassLabel(degrees: number): CompassLabel | null;
+```
+
+<a id="export-createplaceframes"></a>
+
+### `createPlaceFrames`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Build a cached frame resolver from caller-visible graph, node and edge rows.
+
+```ts
+function createPlaceFrames(graphs: readonly FrameGraph[], nodes: readonly FrameNode[], edges: readonly FrameEdge[]): PlaceFrames;
+```
+
 <a id="export-createworldeventfanout"></a>
 
 ### `createWorldEventFanout`
@@ -593,6 +809,20 @@ remaining hold.
 function createWorldEventFanout(inner: WorldEventBuilder): WorldEventFanout;
 ```
 
+<a id="export-exitdirection"></a>
+
+### `exitDirection`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+The compass label of a directed exit, as the server labels its departure:
+an authored side bearing wins (turned by the source frame's rotation);
+otherwise distinct points on one substrate give their bearing.
+
+```ts
+function exitDirection(from: MapPosition, to: MapPosition | null, exitAngle: number | null, geographic?: GeographicDisplacement): CompassLabel | null;
+```
+
 <a id="export-iscausedbyactor"></a>
 
 ### `isCausedByActor`
@@ -605,6 +835,18 @@ heard speech and other ambient observations.
 
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
+```
+
+<a id="export-projectsheetposition"></a>
+
+### `projectSheetPosition`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Sheet point relative to a sheet anchor, rotated and scaled (y flipped to north).
+
+```ts
+function projectSheetPosition(bearingDeg: number, scale: number, point: readonly [number, number], anchor: readonly [number, number]): WorldOffset;
 ```
 
 <a id="export-renderactresultline"></a>
@@ -633,6 +875,30 @@ speaker id: an attributed but unperceivable speaker remains "unseen".
 
 ```ts
 function renderWorldEventLine(event: WorldEvent): string;
+```
+
+<a id="export-resolveeffectivespatialenvironmentstates"></a>
+
+### `resolveEffectiveSpatialEnvironmentStates`
+
+[Source](../../../packages/spellkave-world-events/src/effective_environment_state.ts)
+
+Resolve only the rows already admitted to this caller; never expire values.
+
+```ts
+function resolveEffectiveSpatialEnvironmentStates<T extends EnvironmentStateCandidate>(input: Iterable<T>): T[];
+```
+
+<a id="export-rotateoffset"></a>
+
+### `rotateOffset`
+
+[Source](../../../packages/spellkave-world-events/src/place_frame.ts)
+
+Clockwise rotation, as the server's `rotate_offset`.
+
+```ts
+function rotateOffset(offset: WorldOffset, bearingDeg: number): WorldOffset;
 ```
 
 <a id="export-shapeconsequences"></a>

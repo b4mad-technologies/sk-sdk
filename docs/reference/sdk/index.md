@@ -204,6 +204,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`SessionOpenResult`](#export-sessionopenresult)
 - [`SessionSnapshot`](#export-sessionsnapshot)
 - [`ShapeComparison`](#export-shapecomparison)
+- [`ShapeMismatchEmitter`](#export-shapemismatchemitter)
 - [`ShapeMismatchFields`](#export-shapemismatchfields)
 - [`SnapshotDb`](#export-snapshotdb)
 - [`SnapshotFixtureTables`](#export-snapshotfixturetables)
@@ -263,10 +264,10 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`descriptorValue`](#export-descriptorvalue)
 - [`digestSetFromHandle`](#export-digestsetfromhandle)
 - [`disconnectConnection`](#export-disconnectconnection)
+- [`emitShapeMismatches`](#export-emitshapemismatches)
 - [`emptyManipulationArgs`](#export-emptymanipulationargs)
 - [`enqueueAndWaitManifestApply`](#export-enqueueandwaitmanifestapply)
 - [`enqueueManifestApplyObserved`](#export-enqueuemanifestapplyobserved)
-- [`exportShapeMismatches`](#export-exportshapemismatches)
 - [`fetchServerSchema`](#export-fetchserverschema)
 - [`fetchServerSurface`](#export-fetchserversurface)
 - [`fieldOf`](#export-fieldof)
@@ -391,9 +392,7 @@ Entry point: `packages/spellkave-sdk/src/index.ts`
 - [`scopedLastUsedProfileFile`](#export-scopedlastusedprofilefile)
 - [`serializePersonaProfile`](#export-serializepersonaprofile)
 - [`setDebugRngSeed`](#export-setdebugrngseed)
-- [`shapeMismatchEvents`](#export-shapemismatchevents)
 - [`shapeMismatchFields`](#export-shapemismatchfields-2)
-- [`shapeTelemetryDriver`](#export-shapetelemetrydriver)
 - [`snapshot`](#export-snapshot)
 - [`snapshotDb`](#export-snapshotdb-2)
 - [`snapshotDbFromFixture`](#export-snapshotdbfromfixture)
@@ -1634,6 +1633,8 @@ interface ConnectArgs {
     /** Optional JSONL diagnostic sink (D-C). Called with structured log lines.
      *  Defaults to `console.warn(JSON.stringify(line))` when omitted. */
     onDiagnostic?: (line: object) => void;
+    /** Optional host telemetry delivery; errors never prevent connection. */
+    onShapeMismatch?: ShapeMismatchEmitter;
     /** Ring buffer size config (D3). Defaults: connectedCap=512, perSubjectCap=200. */
     provenanceBufferSize?: Partial<ProvenanceBufferConfig>;
     /** Optional reader profile for callers that only need a narrowed live-cache slice. */
@@ -1643,8 +1644,8 @@ interface ConnectArgs {
      * CI, tests, local dev): throw {@link BindingShapeError} when the served
      * world module breaks a consumed row or reducer shape. `"warn"` (hosted
      * apps and services opt in explicitly): connect anyway and emit one
-     * `contract_shape_mismatch` diagnostic per mismatch, plus the same event to
-     * OpenObserve when the host has `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT`. See
+     * `contract_shape_mismatch` diagnostic per mismatch, plus optional host delivery through
+     * `onShapeMismatch`. See
      * {@link resolveShapeCheck} for the global and environment fallbacks.
      */
     shapeCheck?: ShapeCheckMode;
@@ -4003,6 +4004,18 @@ interface ShapeComparison {
 }
 ```
 
+<a id="export-shapemismatchemitter"></a>
+
+### `ShapeMismatchEmitter`
+
+[Source](../../../packages/spellkave-sdk/src/core/shape_telemetry.ts)
+
+A host supplies delivery; SDK diagnostics are always emitted separately.
+
+```ts
+type ShapeMismatchEmitter = (fields: readonly ShapeMismatchFields[], actorId: string) => void | Promise<void>;
+```
+
 <a id="export-shapemismatchfields"></a>
 
 ### `ShapeMismatchFields`
@@ -4781,8 +4794,8 @@ name mismatch → throws BindingDriftError before .build(). A consumed row,
 argument or type shape this client cannot decode or call (against the
 generated KERNEL_CONTRACT, connect-time rules) → throws BindingShapeError
 before .build() in "strict" mode (the default); in "warn" mode it connects
-and emits one `contract_shape_mismatch` per change (diagnostic, plus OTLP
-when configured). Other shape differences are a `binding_shape_diagnostic`.
+and emits one `contract_shape_mismatch` per change (diagnostic, plus the
+optional host callback). Other shape differences are a `binding_shape_diagnostic`.
 
 ```ts
 function connect(args: ConnectArgs, callbacks: {
@@ -4974,6 +4987,18 @@ function digestSetFromHandle(handle: ManifestApplyHandle): Set<string>;
 function disconnectConnection(connection: DbConnection): void;
 ```
 
+<a id="export-emitshapemismatches"></a>
+
+### `emitShapeMismatches`
+
+[Source](../../../packages/spellkave-sdk/src/core/shape_telemetry.ts)
+
+A telemetry failure must never prevent a connection.
+
+```ts
+function emitShapeMismatches(fields: readonly ShapeMismatchFields[], actorId: string, emit?: ShapeMismatchEmitter): Promise<void>;
+```
+
 <a id="export-emptymanipulationargs"></a>
 
 ### `emptyManipulationArgs`
@@ -5007,20 +5032,6 @@ from a sleep loop.
 
 ```ts
 function enqueueManifestApplyObserved(args: ManifestApplyObserveArgs): ManifestApplyTicket;
-```
-
-<a id="export-exportshapemismatches"></a>
-
-### `exportShapeMismatches`
-
-[Source](../../../packages/spellkave-sdk/src/core/shape_telemetry.ts)
-
-Ships the events to the world-actor OTLP logs endpoint when the host has
-one configured; resolves `false` (and sends nothing) otherwise. Never
-throws: a lost telemetry copy must not change whether the client connects.
-
-```ts
-function exportShapeMismatches(events: readonly AgentRunEvent[], env?: Env | undefined, fetchFn?: typeof fetch): Promise<boolean>;
 ```
 
 <a id="export-fetchserverschema"></a>
@@ -6532,7 +6543,7 @@ function resolveCredential(ref: CredentialRef, opts?: CredentialResolveEnv): str
 
 ### `resolveEffectiveSpatialEnvironmentStates`
 
-[Source](../../../packages/spellkave-sdk/src/core/effective_environment_state.ts)
+[Source](../../../packages/spellkave-world-events/src/effective_environment_state.ts)
 
 Resolve only the rows already admitted to this caller; never expire values.
 
@@ -6721,23 +6732,6 @@ function serializePersonaProfile(profile: PersonaProfile, header?: readonly stri
 function setDebugRngSeed(session: SpellkaveSession, seed: bigint | number | string | null): Promise<void>;
 ```
 
-<a id="export-shapemismatchevents"></a>
-
-### `shapeMismatchEvents`
-
-[Source](../../../packages/spellkave-sdk/src/core/shape_telemetry.ts)
-
-The `agent-run-events/v1` form of the mismatches (a service row, no actor decision).
-
-```ts
-function shapeMismatchEvents(fields: readonly ShapeMismatchFields[], envelope: {
-    readonly runId: string;
-    readonly actorId: string;
-    readonly driver: string;
-    readonly now: Date;
-}): AgentRunEvent[];
-```
-
 <a id="export-shapemismatchfields-2"></a>
 
 ### `shapeMismatchFields`
@@ -6748,18 +6742,6 @@ One entry per mismatched ITEM (its changes joined), not per shifted column.
 
 ```ts
 function shapeMismatchFields(changes: readonly RuntimeChange[], database: string, clientEpoch: number): ShapeMismatchFields[];
-```
-
-<a id="export-shapetelemetrydriver"></a>
-
-### `shapeTelemetryDriver`
-
-[Source](../../../packages/spellkave-sdk/src/core/shape_telemetry.ts)
-
-The driver name for the OTLP envelope: the host's own service name when set.
-
-```ts
-function shapeTelemetryDriver(env?: Env | undefined): string;
 ```
 
 <a id="export-snapshot"></a>

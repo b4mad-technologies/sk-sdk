@@ -73,6 +73,8 @@ Where a former entry point covered several responsibilities, choose the current 
 | `@spellkave/tool-node/authoring` | `@spellkave/tool-authoring/node/authoring` |
 | `@spellkave/gateway-identity` | `@spellkave/player-mcp/identity` |
 | `@spellkave/tool-agent-adapter` | No direct public replacement |
+| `@spellkave/sdk/place-frame` | `@spellkave/world-events` |
+| `@spellkave/sdk/environment-state` | `@spellkave/world-events` |
 
 ## Acknowledgement details
 

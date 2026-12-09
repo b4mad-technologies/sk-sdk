@@ -1,3 +1,4 @@
+import { emitShapeMismatchTelemetry } from "../shape-telemetry";
 // Shared live-delta transport (#1968 "new tests use the verb tools and
 // mutate the LIVE server, not a seed each time" — the operator's test rule,
 // made consequent). Every fast-lane/us9-act/doc-contract world used to be
@@ -88,7 +89,7 @@ const NOOP_CALLBACKS = { onError: () => {}, onDisconnect: () => {}, onUpdate: ()
  */
 export async function connectSetupSession(connectedActorId: string): Promise<SpellkaveSession> {
 	const session = await connect(
-		{ url: URL, db: DB, token: liveNodeToken(), connectedActorId },
+		{ url: URL, db: DB, token: liveNodeToken(), connectedActorId, onShapeMismatch: emitShapeMismatchTelemetry },
 		NOOP_CALLBACKS,
 	);
 	await session.ready;

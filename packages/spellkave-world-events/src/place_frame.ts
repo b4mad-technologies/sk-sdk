@@ -21,6 +21,7 @@
 // makes a position unresolved (`null`). A hidden portal edge cannot be told
 // apart from a missing one: the smallest visible edge key is used then.
 
+/** Visible graph placement, scale, rotation, datum and authored anchor sides. */
 export interface FrameGraph {
 	place_graph_id: string;
 	parent_graph_id: string;
@@ -36,6 +37,7 @@ export interface FrameGraph {
 	anchor_side_bearings: readonly { side: string; bearing_deg: number }[];
 }
 
+/** Visible node with its graph-local sheet coordinates and presence flag. */
 export interface FrameNode {
 	node_id: string;
 	place_graph_id: string;
@@ -44,6 +46,7 @@ export interface FrameNode {
 	pos_present: boolean;
 }
 
+/** Visible directed edge used to resolve graph portals and authored sides. */
 export interface FrameEdge {
 	edge_key: string;
 	from_node_id: string;
@@ -51,6 +54,7 @@ export interface FrameEdge {
 	from_anchor_side?: string;
 }
 
+/** Metre displacement along the containing map frame’s east and north axes. */
 export interface WorldOffset {
 	east_m: number;
 	north_m: number;
@@ -96,6 +100,7 @@ export function projectSheetPosition(
 	);
 }
 
+/** Resolver for visible node positions, nested graph portals and side bearings. */
 export interface PlaceFrames {
 	/** The node's map position, or `null` when its frame cannot be resolved. */
 	mapPosition(nodeId: string): MapPosition | null;
@@ -105,6 +110,7 @@ export interface PlaceFrames {
 	sideBearing(graphId: string, side: string): number | null;
 }
 
+/** Build a cached frame resolver from caller-visible graph, node and edge rows. */
 export function createPlaceFrames(
 	graphs: readonly FrameGraph[],
 	nodes: readonly FrameNode[],
@@ -237,6 +243,7 @@ const COMPASS = [
 	"northwest",
 ] as const;
 
+/** One of the eight compass directions used to describe an exit. */
 export type CompassLabel = (typeof COMPASS)[number];
 
 /** Eight-way label for a clockwise bearing from north. */
@@ -249,7 +256,7 @@ export function compassLabel(degrees: number): CompassLabel | null {
 /**
  * Displacement (east, north) between two positions on different geographic
  * datums. Pass `geographicDisplacement` from `@spellkave/sdk/place-frame-geo`
- * or a host resolver; without it such pairs get no label. This subpath stays
+ * or a host resolver; without it such pairs get no label. This package stays
  * free of H3. The location snapshot reader uses the H3 resolver by default.
  */
 export type GeographicDisplacement = (
