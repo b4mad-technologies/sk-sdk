@@ -100,3 +100,50 @@ Both PLAYER prompt-answer tools take occurrence_id from an open disclosed
 prompt and build the server semantic context. Orient and manipulation_context
 expose the same prompt facts; either supplies the occurrence_id. Callers do not
 send a prompt row as semantic_context in args_json.
+
+## Offline drift checks and host pin
+
+`pnpm docs:check` (through `schema:check`) validates every exported SDK `server:` mark against the
+installed bindings' `world.schema.json`, including table/view columns and nested
+reducer argument products. The refusal-catalogue mark is checked through the
+installed `refusal-codes.json` export by the world-client refusal test. The seven
+missing failure kinds remain pinned once in world-model's `SHARED_FAILURE_KINDS`;
+the server catalogue gap remains open while the server is frozen.
+
+The public [host brain schema](../../packages/spellkave-tool-contracts/contracts/brain-v2.schema.json)
+is shipped under contracts/brain-v2.schema.json in `@spellkave/tool-contracts`, with its SHA-256,
+repository, source path and exact commit in `brain-v2.pin.json` beside it. Refresh
+only from a local checkout, using committed bytes (no network or host execution):
+
+```sh
+node scripts/refresh-host-contract.mjs /path/to/sk-npc-host [git-ref]
+```
+
+The default ref is `origin/main`; tests never read the sibling checkout. The pin
+contains only the public schema, without recordings, NPC scripts or rule lists.
+The contract gate verifies its checksum and compares equally named SDK and host
+fields with identical `server:` sources for JSON type, pattern, enum and maxLength.
+References and unions are resolved; decimal patterns use world-model's
+`DECIMAL_ID_PATTERN`. The derived source mark records ownership rather than field identity:
+unrelated runtime discriminators do not become comparable. The reasoned derived pair list in `scripts/contract-drift-pairs.json` compares
+local `host_code` explicitly and compares the complete SDK outcome union with
+host Last.outcome. Source-marked failure_kind/refusal_code are already covered.
+The gate prints compared and skipped-derived pair counts and fails on zero comparisons.
+
+One normalization rule treats an optional SDK field's absence like a host's
+explicit null: only when the host type is exactly the SDK type plus null is null
+removed for comparison. Required SDK fields and extra host type alternatives
+never qualify. Other differences require exact field paths, constraint values and
+a reason in `scripts/contract-drift-exceptions.json`; fixed or removed differences
+fail as stale exceptions, and new differences fail until reviewed.
+
+The current exceptions are the disjoint `host_code` sets, host accept|decline
+reaction policy, host palette `display_name` allowing null despite the server's
+non-null String column, and host `dispatch_text` maxLength 1024 while the SDK and
+server's general argument stay unbounded. The shipped bindings describe
+r_manipulate.args.dispatch_text as Option<String> without a bound; the server
+enforces no general bound. The host should clarify whether
+its schema bound counts code points or bytes. Body/seat references, trace_kind,
+niche objects, condition collections, observation clocks, state rows/maps and
+reaction handles retain the distinct identities documented above; they do not
+produce same-name/same-source constraint differences in these exported schemas.

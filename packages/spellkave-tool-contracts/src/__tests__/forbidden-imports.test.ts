@@ -57,7 +57,7 @@ describe("production dependency boundary", () => {
 		});
 		for (const entry of Object.values(manifest.exports ?? {})) {
 			if (typeof entry === "string") {
-				expect(entry).toMatch(/^\.\/schemas\/[^/]+\.json$/);
+				expect(entry).toMatch(/^\.\/(?:schemas\/[^/]+|contracts\/\*)\.json$/);
 			} else {
 				for (const target of Object.values(entry)) expect(target).toMatch(/^\.\/src\//);
 			}

@@ -1,0 +1,12 @@
+[
+  {
+    "sdk": ["act-player-result.json.oneOf[0].host_code"],
+    "host": "host.observation.last.anyOf[0].host_code",
+    "reason": "Both fields identify local runtime diagnostics, whose disjoint closed value sets are intentional."
+  },
+  {
+    "sdk": ["act-player-result.json.oneOf[0].outcome", "act-player-result.json.oneOf[1].outcome", "act-player-result.json.oneOf[2].outcome", "act-player-result.json.oneOf[3].outcome"],
+    "host": "host.observation.last.anyOf[0].outcome",
+    "reason": "The complete SDK act-result union and host Last describe the same accepted/rejected/unobserved outcome vocabulary; individual SDK variants narrow it by kind."
+  }
+]
