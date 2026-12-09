@@ -16,7 +16,12 @@ import { join } from "node:path";
 
 import { cliRunner, type Run } from "@spellkave/scenario-kit/cli";
 import { Given, type NarratedWorld, Then, When } from "@spellkave/scenario-kit/narrate";
-import { DOCS_TOOL, PLAYER_TOOL_CONTRACTS, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
+import {
+	DOCS_TOOL,
+	getToolContract,
+	PLAYER_TOOL_CONTRACTS,
+	PLAYER_TOOL_NAMES,
+} from "@spellkave/tool-contracts";
 import * as allure from "allure-js-commons";
 import { After, type DataTable } from "quickpickle";
 import { expect } from "vitest";
@@ -274,6 +279,9 @@ function logLines(world: World): Record<string, unknown>[] {
 
 Given("the gateway runs", async (world: World) => {
 	world.gateway = await startGateway((await issuerOf(world)).issuer);
+});
+Given("the gateway runs with no catalog worlds", async (world: World) => {
+	world.gateway = await startGateway((await issuerOf(world)).issuer, { emptyCatalog: true });
 });
 Given("the deployment allows the origins {string}", async (world: World, hostnames: string) => {
 	await world.gateway?.stop();
@@ -584,6 +592,21 @@ Then("the MCP answer is a tool error saying {string}", (world: World, text: stri
 	const result = toolResult(world);
 	expect(result.isError).toBe(true);
 	expect(result.content[0]?.text).toContain(text);
+});
+Then("the MCP answer refuses the failed seat probe and advertises public docs", (world: World) => {
+	const reply = json(answered(world));
+	expect(reply).toEqual({
+		jsonrpc: "2.0",
+		id: 1,
+		error: {
+			code: -32_000,
+			message: "seat_probe_failed: the world could not be read right now; try again shortly.",
+			data: {
+				code: "seat_probe_failed",
+				public_tools: [{ name: DOCS_TOOL, inputSchema: getToolContract(DOCS_TOOL).parameters }],
+			},
+		},
+	});
 });
 Then(
 	"the MCP answer is JSON-RPC error {int} saying {string}",

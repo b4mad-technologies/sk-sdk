@@ -4,16 +4,17 @@ Feature: How the PLAYER MCP gateway answers
   I want one shape for its answers and its refusals to start
   so that a client and a deployment can rely on it without reading the code.
 
-  Rule: An MCP answer is one JSON-RPC message in a server-sent event
+  Rule: An admitted MCP request answers in one server-sent event
 
     The gateway is a stateless Streamable HTTP MCP server: each POST /mcp
-    gets one `event: message` whose data is the JSON-RPC reply to the same
-    id. Every answer, MCP or not, carries an x-request-id the operations log
-    repeats.
+    admitted by world routing gets one `event: message` whose data is the
+    JSON-RPC reply to the same id. Routing refusals use a JSON-RPC error in
+    application/json instead. Every answer, MCP or not, carries an x-request-id
+    the operations log repeats.
 
     @code:src/http.ts:createPlayerMcpHttpService
     Example: tools/list answers in one "message" event
-      Given the gateway runs
+      Given the gateway runs with no catalog worlds
       When I send the MCP request "tools/list" with a valid token
       Then the answer is 200
       And the header "content-type" is "text/event-stream"
