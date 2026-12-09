@@ -10,7 +10,7 @@
 |---|---|
 | `spellkave-player-mcp` | Start the gateway; the configuration is the environment (`SPELLKAVE_MCP_*`, `WORKOS_ISSUER`, `SPELLKAVE_WORLD_CATALOG`). Logs `spellkave-player-mcp: ready (trust-boundary=…)` and then one JSON operations line per request on stderr; SIGTERM stops it cleanly (through the tsx launcher the exit code is 143, bead sk-jay0.6.116). |
 | `spellkave-player-mcp-health` | The container health check: exit 0 when `GET /healthz` answers 200, else 1. |
-| `POST /mcp` | Stateless Streamable HTTP MCP (JSON-RPC in, one server-sent event out). Needs `Authorization: Bearer <AuthKit access token>`. |
+| `POST /mcp` | Stateless Streamable HTTP MCP (JSON-RPC in, one server-sent event out for admitted requests; routing refusals are application/json JSON-RPC errors). Needs `Authorization: Bearer <AuthKit access token>`. |
 | `GET /.well-known/oauth-protected-resource[/mcp]` | RFC 9728 protected-resource metadata: the issuer to log in at and the scopes. |
 | `GET /healthz` | Readiness, redacted: `ok` or `unavailable`. |
 | `GET /transcripts/<slug>` | A public world's transcript (JSONL), for logged-in spectators. |
@@ -27,17 +27,18 @@ See the [identity guide](docs/identity-guide.md) for the token-minting command a
 
 ## What it promises
 
-What `PLAYER MCP gateway` does is described and tested from the outside: 24 scenarios in [`behaviour/`](behaviour/) drive the real tool. The last run produced [`docs/guide.md`](docs/guide.md) (short, for people and agents) and [`docs/scenarios.md`](docs/scenarios.md) (every scenario with its transcripts).
+What `PLAYER MCP gateway` does is described and tested from the outside: 26 scenarios in [`behaviour/`](behaviour/) drive the real tool. The last run produced [`docs/guide.md`](docs/guide.md) (short, for people and agents) and [`docs/scenarios.md`](docs/scenarios.md) (every scenario with its transcripts).
 
-Run: commit `ef831da + local changes`, 2026-12-01T17:40Z, full suite — 40 verified.
+Run: commit `924c3b8`, 2026-12-09T14:30Z, full suite — 44 verified.
 
 - **[How the PLAYER MCP gateway answers](docs/scenarios.md#how-the-player-mcp-gateway-answers)** — 2 scenarios
-  - An MCP answer is one JSON-RPC message in a server-sent event.
+  - An admitted MCP request answers in one server-sent event.
   - A configuration the deployment contract forbids stops the gateway before it listens.
 - **[Log in to the PLAYER MCP gateway](docs/scenarios.md#log-in-to-the-player-mcp-gateway)** — 7 scenarios
   - A token the gateway cannot trust is refused with 401 invalid_token.
-- **[Start playing through the MCP tools](docs/scenarios.md#start-playing-through-the-mcp-tools)** — 4 scenarios
+- **[Start playing through the MCP tools](docs/scenarios.md#start-playing-through-the-mcp-tools)** — 6 scenarios
   - A call the gateway can refuse by itself never reaches a world.
+  - An unavailable world is never treated as proof that the player has no hero.
 - **[Call the gateway from a browser](docs/scenarios.md#call-the-gateway-from-a-browser)** — 7 scenarios
   - A request a trusted page would not send is refused before it is read.
   - Public transcripts are for logged-in spectators of public worlds.
@@ -97,8 +98,8 @@ only over HTTP (curl, steps.ts) and reads only what it answers and logs.
 The world it points at:
 - WORKOS_ISSUER is a fake issuer (fake-issuer.ts) on its own port;
 - SPELLKAVE_MCP_WORLD_URL is a closed port, so every seat probe fails at
-  once and every player is a player without a hero (a seat needs a live
-  SpacetimeDB subscription, which no offline fake can answer);
+  once with seat_probe_failed. An empty catalog separately proves onboarding
+  without mistaking an unavailable world for a successful no-seat read;
 - the catalog holds one public world `kavemouth-1` and one private world
   `private-1`; the public one has a transcript on disk.
 The listen port is ephemeral, which runtime.ts allows only for a loopback
