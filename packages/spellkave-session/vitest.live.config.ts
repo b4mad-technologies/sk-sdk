@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
 	test: liveLaneTest({
 		root: import.meta.dirname,
-		include: ["src/live/**/*.live.test.ts"],
+		include: ["src/__tests__/live/**/*.live.test.ts"],
 		lane: "live",
 	}),
 });

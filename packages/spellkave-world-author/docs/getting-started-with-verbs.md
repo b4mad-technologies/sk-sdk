@@ -251,7 +251,7 @@ allowed to read its node; in that case the verb immediately names `grant_to`
 and `place_node_id` in an error and leaves scratch unchanged. Supply the
 actor's known current placement as an `actor_spatial_locations` workspace
 row before retrying; do not guess a node. The regression is covered by
-`packages/spellkave-session/src/live/caster-placement.live.test.ts`.
+`packages/spellkave-session/src/__tests__/live/caster-placement.live.test.ts`.
 `spellkave_write_rows` does **not** generate attachments for you: it is the
 generic escape hatch for any row kind, with no `grant_to`/caster-node concept of its own to
 auto-attach against. An `action_definitions` or `affordance_templates` row

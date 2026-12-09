@@ -3,11 +3,15 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkGraph, importSpecifiers, scanWorkspace, testFile } from '../check-package-graph.mjs';
+import { checkGraph, importSpecifiers, scanWorkspace, testFile, liveFile, isolatedTestImport } from '../check-package-graph.mjs';
 
 const pkg = (name, dependencies = {}, devDependencies = {}) => ({ name, dependencies, devDependencies });
 const edge = (from, to, kind = 'production', file = 'src/index.ts') => ({ from, to, kind, file, line: 1 });
-const policy = (production = [], test = [], extra = {}) => ({ production, test, ...extra });
+// Old graph scenarios use fictional packages; isolate that concern from the
+// dedicated import-isolation scenarios below.
+const policy = (production = [], test = [], extra = {}) => ({ production, test,
+  testImportExceptions: Object.fromEntries(test.map(key => [`src/index.ts -> ${key.split(' -> ')[1]}`, 'graph fixture'])),
+  ...extra });
 const check = (packages, imports, allowed) => checkGraph({ packages, imports, errors: [] }, allowed);
 
 test('AST covers imports, exports, import types, dynamic imports, require and mocks, ignoring prose', () => {
@@ -145,5 +149,40 @@ test('filesystem scan catches relative cross-package imports and preserves src/r
     { from: 'a', to: 'b', kind: 'test' }, { from: 'a', to: 'b', kind: 'production' },
     { from: 'a', to: 'b', kind: 'production' },
   ]);
-  assert.deepEqual(checkGraph(scan, policy(['a -> b'], ['a -> b'])), []);
+  assert.deepEqual(checkGraph(scan, policy(['a -> b'], ['a -> b'], {
+    testImportExceptions: { 'packages/a/src/__tests__/a.test.ts -> b/subpath': 'graph fixture' },
+  })), []);
+});
+
+test('test isolation allows own package, sdk/testing, behaviour, vitest and Node', () => {
+  for (const [to, specifier] of [['own', 'own/subpath'], ['@spellkave/sdk', '@spellkave/sdk/testing'],
+    ['@spellkave/behaviour', '@spellkave/behaviour/vitest'], ['vitest', 'vitest/config'], ['fs', 'node:fs']]) {
+    assert.ok(isolatedTestImport({ from: 'own', to, specifier, file: 'src/a.test.ts' }), specifier);
+  }
+  for (const specifier of ['@spellkave/sdk', '@spellkave/sdk/node', '@spellkave/sdk/testing/private']) {
+    assert.equal(isolatedTestImport({ from: 'own', to: '@spellkave/sdk', specifier }), false);
+  }
+});
+
+test('test-lab needs an exact live lane path, including support files', () => {
+  for (const file of ['src/test/live/support.ts', 'src/a.live.test.ts', 'src/a.local-node.test.ts']) {
+    assert.ok(liveFile(file));
+    assert.ok(isolatedTestImport({ to: '@spellkave/test-lab', file }));
+  }
+  for (const file of ['src/live-support.ts', 'src/live.test.ts', 'src/a.test.ts', 'vitest.live.config.ts']) {
+    assert.equal(liveFile(file), false);
+    assert.equal(isolatedTestImport({ to: '@spellkave/test-lab', file }), false);
+  }
+});
+
+test('test exceptions grant only the named file and specifier, and expire', () => {
+  const packages = [pkg('a', { b: '*' }), pkg('b')];
+  const site = { ...edge('a', 'b', 'test'), specifier: 'b/types' };
+  const allowed = policy([], ['a -> b'], { testImportExceptions: { 'src/index.ts -> b/types': 'existing type test' } });
+  assert.deepEqual(check(packages, [site], allowed), []);
+  for (const changed of [{ ...site, file: 'src/new.test.ts' }, { ...site, specifier: 'b/runtime' }]) {
+    const errors = check(packages, [changed], allowed);
+    assert.ok(errors.some(e => e.startsWith('test isolation:')));
+    assert.ok(errors.some(e => e.startsWith('stale testImportExceptions:')));
+  }
 });

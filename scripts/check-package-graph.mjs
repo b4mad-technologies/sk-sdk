@@ -13,6 +13,15 @@ const excluded = new Set(['node_modules', 'dist', '.git', '.local', 'allure-resu
 export const packageName = specifier => specifier.startsWith('@')
   ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
 export const testFile = file => /(?:^|\/)(?:__tests__|tests|testing|test|behaviour|fixtures|scripts)(?:\/|$)|\.(?:test|spec|config)\./.test(file);
+export const liveFile = file => /(?:^|\/)live\/|\.(?:live|local-node)\.test\.ts$/.test(file);
+
+// Package isolation applies to workspace imports and third-party libraries alike.
+// Node builtins and same-package imports need no cross-package permission.
+export function isolatedTestImport(edge) {
+  return edge.from === edge.to || builtin(edge.to) || edge.specifier?.startsWith('node:') ||
+    edge.specifier === '@spellkave/sdk/testing' || edge.to === '@spellkave/behaviour' ||
+    edge.to === 'vitest' || (edge.to === '@spellkave/test-lab' && liveFile(edge.file));
+}
 
 function filesIn(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -152,6 +161,12 @@ export function checkGraph(scan, allowed) {
     used.add(`${group}:${key}`);
     return true;
   }
+  for (const edge of imports) {
+    if (edge.kind === 'test' && !isolatedTestImport(edge) &&
+        !exempt('testImportExceptions', `${edge.file} -> ${edge.specifier ?? edge.to}`)) {
+      errors.push(`test isolation: ${edge.file}:${edge.line} -> ${edge.specifier ?? edge.to}`);
+    }
+  }
   for (const pkg of packages) {
     const own = imports.filter(edge => edge.from === pkg.name);
     const runtime = { ...pkg.dependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies };
@@ -170,7 +185,7 @@ export function checkGraph(scan, allowed) {
         errors.push(`declared dependency never imported: ${pkg.name} -> ${dep}`);
     }
   }
-  for (const group of ['productionDevExceptions', 'manifestUsage'])
+  for (const group of ['productionDevExceptions', 'manifestUsage', 'testImportExceptions'])
     for (const key of Object.keys(allowed[group] ?? {}))
       if (!used.has(`${group}:${key}`)) errors.push(`stale ${group}: ${key}`);
 
