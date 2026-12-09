@@ -13,6 +13,7 @@ import { basename, dirname, join } from "node:path";
 import type { FeedbackSink, FeedbackSubmission } from "./feedback.ts";
 import { FEEDBACK_RUM_RUN_ID_PATTERN } from "./feedback-constants.ts";
 import { hashTranscriptSubject } from "./transcript.ts";
+import { feedbackAppSettings } from "./program-config.ts";
 
 export const FEEDBACK_ISSUE_LABEL = "feedback" as const;
 export const GITHUB_API_BASE = "https://api.github.com";
@@ -171,10 +172,10 @@ export async function loadGitHubFeedbackAppConfig(
 		throw new FeedbackSinkError(`feedback App env unreadable at ${basename(appEnvPath)}`, cause);
 	}
 	const env = parseAppEnvFile(content);
-	const repo = (env.GITHUB_REPO ?? "").trim();
-	const appId = (env.APP_ID ?? "").trim();
-	const installationId = (env.APP_INSTALLATION_ID ?? "").trim();
-	const keyFile = (env.APP_PRIVATE_KEY_FILE ?? "").trim();
+	const repo = (env[feedbackAppSettings.repository.name] ?? "").trim();
+	const appId = (env[feedbackAppSettings.appId.name] ?? "").trim();
+	const installationId = (env[feedbackAppSettings.installationId.name] ?? "").trim();
+	const keyFile = (env[feedbackAppSettings.privateKeyFile.name] ?? "").trim();
 	if (repo === "" || !repo.includes("/")) {
 		throw new FeedbackSinkError("feedback App env missing GITHUB_REPO=owner/name");
 	}

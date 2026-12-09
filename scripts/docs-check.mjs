@@ -36,8 +36,8 @@ if (update) {
   if (corpus.status !== 0) process.exit(corpus.status ?? 1);
 }
 
-const expected = new Map([...referencePages(root, [["sk command and flag reference", "cli.md"]]), ...contractReferencePages(), ...historicalWalkthroughPages(root)]);
-expected.set("docs/reference/cli.md", cliReferencePage());
+const expected = new Map([...referencePages(root), ...contractReferencePages(), ...historicalWalkthroughPages(root)]);
+expected.set("docs/reference/cli/commands.md", cliReferencePage());
 const pages = markdownPages(root);
 expected.set("docs/reference/bindings.md", bindingsPage(root));
 expected.set("docs/reference/packages.md", packagesPage(root, new Set([...pages, ...expected.keys()])));

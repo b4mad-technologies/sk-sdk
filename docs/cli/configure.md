@@ -105,5 +105,5 @@ sk help <group> <verb>
 ```
 
 Use the [plugin API](../reference/cli-plugin/index.md) to define groups and
-typed verbs. The [command reference](../reference/cli.md#plugins) describes
+typed verbs. The [command reference](../reference/cli/commands.md#plugins) describes
 discovery; plugin flags depend on the active manifest.

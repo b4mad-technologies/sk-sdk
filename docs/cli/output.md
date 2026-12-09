@@ -46,11 +46,11 @@ sk --format human --target ./content map-render --images quarter
 Image choices include native Kitty/iTerm2 graphics and timg-backed block or
 sixel rendering. The `SPELLKAVE_TERMINAL_IMAGES` setting supplies a default.
 See the [map guide](../authoring/world-map.md) and current
-[map-render flags](../reference/cli.md#sk-map-render).
+[map-render flags](../reference/cli/commands.md#sk-map-render).
 
 ## Exit status and uncertainty
 
-Use the generated [exit-code table](../reference/cli.md#exit-codes) as the
+Use the generated [exit-code table](../reference/cli/commands.md#exit-codes) as the
 reference for success, infrastructure/usage errors, refusal, strict lint findings
 and differences. `sk diff -k` and apply dry-run can report differences without
 sending a mutation. A refused operation is distinct from a transport failure.

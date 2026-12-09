@@ -15,7 +15,8 @@ into shell workflows.
 
 ## Reference
 
-- [Command and flag reference](../reference/cli.md)
+- [CLI program reference](../reference/cli.md)
+- [Command and flag reference](../reference/cli/commands.md)
 
 - [CLI package README](../../packages/spellkave-cli/README.md)
 - [CLI plugin API](../reference/cli-plugin.md)

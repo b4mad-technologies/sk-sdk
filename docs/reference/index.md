@@ -4,7 +4,8 @@
 
 ## Programs
 
-- [`sk command and flag reference`](cli.md)
+- [`@spellkave/cli`](cli.md)
+- [`@spellkave/player-mcp`](player-mcp.md)
 
 ## Packages on npm
 

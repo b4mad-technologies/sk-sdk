@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { programDetails } from "./docs-program-reference.mjs";
 import { exportCoverage } from "./docs-reference.mjs";
 
 const baselineFile = "scripts/lib/docs-coverage-baseline.json";
@@ -63,8 +64,9 @@ export function checkExportCoverage(root, update) {
     next[name] = Math.min(undocumented, previous ?? undocumented);
   }
   if (update && problems.length === 0) {
-    // Retain departed packages' limits in case their reference returns later.
-    const entries = Object.entries({ ...baseline, ...next }).sort(([a], [b]) => a < b ? -1 : Number(a > b));
+    // Retain departed npm packages' limits; program internals are not an API surface.
+    const entries = Object.entries({ ...baseline, ...next })
+      .filter(([name]) => !Object.hasOwn(programDetails, name)).sort(([a], [b]) => a < b ? -1 : Number(a > b));
     writeFileSync(path, JSON.stringify(Object.fromEntries(entries), null, 2) + "\n");
   }
   return problems;

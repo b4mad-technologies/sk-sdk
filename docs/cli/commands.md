@@ -19,7 +19,7 @@ help supplies product knowledge and does not confer world authority.
 - [Author, inspect and apply content](author.md)
 - [Play through a session](play.md)
 - [Choose output and read exit codes](output.md)
-- [Command and flag reference](../reference/cli.md) is generated from current help.
+- [Command and flag reference](../reference/cli/commands.md) is generated from current help.
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md) shows the authoring loop.
 - [Installed-candidate evidence](../maintainers/installed-cli-evidence.md) records a historical tested artifact.
 
@@ -203,7 +203,7 @@ sk help [<tool|command>]       this text, or one tool's schema-derived flags
 ```
 
 Global options precede the command; command-specific flags follow it. See the
-[generated global options](../reference/cli.md#global-options) for their current names and defaults.
+[generated global options](../reference/cli/commands.md#global-options) for their current names and defaults.
 
 ## Environment variables reference
 

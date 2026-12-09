@@ -52,3 +52,15 @@ test("a product reference link cannot hide missing generated reference coverage"
   write("docs/sdk/README.md", "# SDK\n\n## Guides\n\n- [Guide](guide.md)\n\n## Reference\n\n- [Orphan](../reference/orphan.md)\n");
   assert.throws(() => documentationSidebars(root, pages, route), /docs\/reference\/orphan.md: reference sidebar has 0 entries/);
 });
+
+test("program navigation uses commands without inventing API entry points", (t) => {
+  const { root, pages, write, route } = fixture(t);
+  write("docs/reference/index.md", "# Reference\n\n## Programs\n\n- [CLI](cli.md)\n- [MCP](player-mcp.md)\n\n## Packages on npm\n\n- [Sample](sample.md)\n");
+  write("docs/reference/cli.md", "# CLI\n\n## Commands\n\n- [Commands](cli/commands.md)\n");
+  write("docs/reference/cli/commands.md", "# Commands\n");
+  write("docs/reference/player-mcp.md", "# MCP\n\n## Binaries\n\nConfiguration and routes.\n");
+  const index = documentationSidebars(root, pages, route)["/docs/reference/"][0].items
+    .find(({ link }) => link === "/docs/reference/");
+  assert.deepEqual(index.items[0].items.map(({ link }) => link), ["/docs/reference/cli/commands"]);
+  assert.deepEqual(index.items[1], { text: "MCP", link: "/docs/reference/player-mcp" });
+});
