@@ -108,8 +108,3 @@ Map and OSM reads use the authenticated caller through session map ports. There 
 ## Health probe configuration
 
 The probe uses `SPELLKAVE_MCP_CANONICAL_ORIGIN` for the HTTP Host header and `SPELLKAVE_MCP_LISTEN_HOST` and `SPELLKAVE_MCP_LISTEN_PORT` for the connection.
-
-## Entry points
-
-- [`@spellkave/player-mcp`](player-mcp/index.md)
-- [`@spellkave/player-mcp/identity`](player-mcp/identity.md)

@@ -1,9 +1,7 @@
 {
   "@spellkave/agent-observability": 45,
   "@spellkave/behaviour": 36,
-  "@spellkave/cli": 14,
   "@spellkave/cli-plugin": 14,
-  "@spellkave/player-mcp": 214,
   "@spellkave/sdk": 370,
   "@spellkave/session": 183,
   "@spellkave/test-lab": 150,

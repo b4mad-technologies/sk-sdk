@@ -13,7 +13,3 @@
 ## Commands
 
 - [Command and flag reference](cli/commands.md)
-
-## Entry points
-
-- [`@spellkave/cli`](cli/index.md)
