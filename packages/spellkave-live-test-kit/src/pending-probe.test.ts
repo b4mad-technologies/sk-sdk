@@ -1,4 +1,4 @@
-import type { PendingStochasticResolutionRow } from "@spellkave/sdk";
+import type { PendingStochasticResolutionRow } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import {
 	assertPendingResolutionDeclined,

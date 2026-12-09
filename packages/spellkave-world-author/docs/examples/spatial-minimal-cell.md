@@ -68,7 +68,7 @@ spellkave manifest apply docs/modding/examples/spatial-minimal-cell.toml
 
 If both exit `0`, the row landed. You can confirm the place node is
 observable through the public SDK with
-[`readLocationSnapshot`](../../../../packages/spellkave-sdk/src/core/readers/location_snapshot.ts):
+[`readLocationSnapshot`](../../../../packages/spellkave-world-client/src/core/readers/location_snapshot.ts):
 
 ```ts
 const snapshot = readLocationSnapshot(db, "example_spatial_cell/cell_a");

@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { ApplyBundleCall, ApplysetPort, AuthorTarget, ManifestExportRow } from "@spellkave/tool-authoring";
 import { applysetRootInfo, classifyAndBuildDelta, type ApplysetExtentScope, type ApplysetMemory } from "@spellkave/world-author/tooling";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { catalogueRefusal } from "@spellkave/sdk/testing";
+import { catalogueRefusal } from "@spellkave/world-client/testing";
 import { finishApplysetVerb, unifiedDiff } from "../applyset-verbs.ts";
 import { type ConnectLive, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import { createRecordIo } from "../output.ts";

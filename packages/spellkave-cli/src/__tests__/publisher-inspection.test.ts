@@ -1,13 +1,13 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connect, enqueueAndWaitManifestApply, subscribeLiveManifestApplyWait } from "@spellkave/sdk";
+import { connect, enqueueAndWaitManifestApply, subscribeLiveManifestApplyWait } from "@spellkave/world-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../cli";
 import { collect } from "./helpers";
 
-vi.mock("@spellkave/sdk", async (original) => ({
-	...(await original<typeof import("@spellkave/sdk")>()),
+vi.mock("@spellkave/world-client", async (original) => ({
+	...(await original<typeof import("@spellkave/world-client")>()),
 	connect: vi.fn(),
 	enqueueAndWaitManifestApply: vi.fn(),
 	subscribeLiveManifestApplyWait: vi.fn(),

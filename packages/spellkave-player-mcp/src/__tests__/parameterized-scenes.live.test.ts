@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { execFileSyncGit } from "@spellkave/scenario-kit/git-env";
 import { parseWorldCatalog, probeWorldSeat } from "@spellkave/player-mcp/identity";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import { createActorlessSeatPorts, createWorldBindingRegistry } from "@spellkave/session";
 import { SessionDaemonClient, startDaemon } from "@spellkave/session/node";
 import {

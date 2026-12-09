@@ -1,4 +1,4 @@
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // sk-jay0.1.46.7: a move longer than the actor's reach is a journey of
 // several ticks. `wait_for_arrival_ms` on `spellkave_move` and
 // `spellkave_scene` waits for the travel session to close instead of leaving
@@ -7,7 +7,7 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 // cases drive a fake clock and a fake `onUpdate`, and mutate the row arrays
 // the snapshot reads exactly as a cache delivery would.
 
-import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import { createWorldEventBuilder } from "../push-events";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";

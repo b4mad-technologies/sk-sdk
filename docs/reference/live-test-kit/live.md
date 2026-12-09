@@ -1218,7 +1218,7 @@ function intState(db: SnapshotDb, entityId: bigint, stateId: string): number | n
 
 ### `isManifestAlreadyApplied`
 
-[Source](../../../packages/spellkave-sdk/src/manifest-apply.ts)
+[Source](../../../packages/spellkave-world-client/src/manifest-apply.ts)
 
 ```ts
 function isManifestAlreadyApplied(error: unknown): boolean;

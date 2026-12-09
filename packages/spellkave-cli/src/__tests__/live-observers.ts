@@ -1,4 +1,4 @@
-import { subscribeWorldTime } from "@spellkave/sdk";
+import { subscribeWorldTime } from "@spellkave/world-client";
 
 /** Only the connection used by the observer fence is required. */
 export type ObserverWorld = { conn: Parameters<typeof subscribeWorldTime>[0] };

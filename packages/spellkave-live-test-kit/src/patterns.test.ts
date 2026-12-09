@@ -1,4 +1,4 @@
-import { refusalError } from "@spellkave/sdk/testing";
+import { refusalError } from "@spellkave/world-client/testing";
 import { InternalError } from "spacetimedb";
 import { describe, expect, it, vi } from "vitest";
 import type { TestWorld } from "./live";

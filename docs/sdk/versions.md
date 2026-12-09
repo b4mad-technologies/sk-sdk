@@ -12,8 +12,8 @@ requirements.
 3. Ask the world operator which deployed world matches those bindings and which
    credentials, bodies and scopes your integration may use.
 
-Readers accept the current typed binding rows. Use `@spellkave/sdk/snapshot`
-for the snapshot core and `@spellkave/sdk/testing` for typed offline fixtures;
+Readers accept the current typed binding rows. Use `@spellkave/world-client/snapshot`
+for the snapshot core and `@spellkave/world-client/testing` for typed offline fixtures;
 readers do not accept a recording envelope. See the
 [SDK guide](typescript-sdk.md#lightweight-subpaths-no-live-connection) for the
 snapshot import paths and the [test helpers guide](live-test-kit.md) for test setup.

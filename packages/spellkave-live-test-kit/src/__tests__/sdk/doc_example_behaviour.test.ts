@@ -21,8 +21,8 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import type { SnapshotDb } from "@spellkave/sdk";
-import { readObjectStateInt, readLiveSnapshot } from "@spellkave/sdk";
+import type { SnapshotDb } from "@spellkave/world-client";
+import { readObjectStateInt, readLiveSnapshot } from "@spellkave/world-client";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	actorIdForBody,

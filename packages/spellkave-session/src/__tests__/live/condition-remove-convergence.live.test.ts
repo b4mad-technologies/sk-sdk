@@ -14,7 +14,7 @@
  *    condition itself is gone once the removal converges);
  *  - C4 no write client: the target connection is only ever read (structural, below).
  */
-import { READER_SCOPED_TABLES } from "@spellkave/sdk";
+import { READER_SCOPED_TABLES } from "@spellkave/world-client";
 import { manipulateAction, probe, type Scene, scene, syncConnection } from "@spellkave/live-test-kit";
 import { afterAll, describe, expect, it } from "vitest";
 import {

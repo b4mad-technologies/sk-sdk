@@ -2,7 +2,7 @@ import { APPLYSET_DEFINITION_TABLES, EXPLAIN_VOCABULARY_TABLES, type ManifestExp
 import {
 	defaultReaderManifest, invokeLiveReducer, rethrowReducerRefusal, readManifestExport,
 	readActorPrincipals, readActorIdentityBindings,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import { openWorldBinding, type WorldBinding, type WorldBindingDeps, type WorldTarget } from "./world-binding";
 import { createWorldManifestApplyPort, type WorldManifestApplyResult } from "./world-manifest";
 

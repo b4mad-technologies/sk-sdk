@@ -1,4 +1,4 @@
-import type { createPublisherSqlReader } from "@spellkave/sdk";
+import type { createPublisherSqlReader } from "@spellkave/world-client";
 import { createWorldPublisherSqlReader } from "./world-publisher";
 import type { WorldOsmInput, ExportWorldResult } from "@spellkave/world-map";
 import { admitMapAssets, normalizeMapAsset, type MapAssetReference, type AdmittedMapAsset } from "./map-assets";

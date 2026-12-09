@@ -1098,7 +1098,7 @@ matching runtime copy (`REDUCER_ATTEMPT_SAFE_TELEMETRY_ATTRIBUTES`) because
 it stays free of a runtime dependency on this package; the exporter list
 below is derived from this one so a new correlation key cannot be forgotten
 at export. Equality is asserted by
-`packages/spellkave-sdk/src/__tests__/reducer-attempt-telemetry-allowlist.test.ts`.
+`packages/spellkave-world-client/src/__tests__/reducer-attempt-telemetry-allowlist.test.ts`.
 
 ```ts
 const WORLD_ACTOR_CORRELATION_ATTRIBUTE_KEYS: readonly ["spellkave.reducer", "spellkave.actor_id", "spellkave.action_id", "spellkave.target_ref", "spellkave.correlation_id", "spellkave.world_slug", "spellkave.cause_kind", "spellkave.cause_id"];

@@ -2,7 +2,7 @@
  * Plain-row contract for @spellkave/world-map.
  *
  * Accepts the snake_case shapes of:
- * - `@spellkave/sdk` `readPlaceTopology()` / `readMapLayers()`
+ * - `@spellkave/world-client` `readPlaceTopology()` / `readMapLayers()`
  * - manifest TOML rows (`place_graphs`, `place_nodes`, `place_edges`, `map_layers`,
  *   `substrate_definitions`)
  *

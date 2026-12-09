@@ -26,7 +26,7 @@ import {
 	resolveCliPaths,
 	resolveCredential,
 	resolveSpacetimeLoginToken,
-} from "@spellkave/sdk/node";
+} from "@spellkave/world-client/node";
 import type { SessionBinding } from "@spellkave/session";
 import { attachLocalSessionDaemon, type SessionDaemonClient } from "@spellkave/session/node";
 import {

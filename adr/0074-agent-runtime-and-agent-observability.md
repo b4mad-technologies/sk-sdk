@@ -21,7 +21,7 @@ issue #1857 and PR #1856) found the bottom of the stack already unified and the
 middle fragmented:
 
 - **Unified today:** one tool registry (`@spellkave/companion-agent`
-  `tools.ts` `toolDefinitions`, #1380) and one substrate path (`@spellkave/sdk`
+  `tools.ts` `toolDefinitions`, #1380) and one substrate path (`@spellkave/world-client`
   `ActorClient` + readers; every actor — LLM player, human cockpit, and
   deterministic NPC alike — reaches the kernel through the same reducers).
 - **Fragmented today:**
@@ -89,7 +89,7 @@ TOOL REGISTRY     @spellkave/companion-agent          (exists; LLM-agnostic)
                   · NEW: exports role-scoped tool subsets
                     (e.g. playerFacingToolDefinitions)
                         │
-SUBSTRATE         @spellkave/sdk ActorClient/readers → kernel reducers
+SUBSTRATE         @spellkave/world-client ActorClient/readers → kernel reducers
                   (unchanged; affordance cache stays the ground truth for ALL
                   actors)
 

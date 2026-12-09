@@ -7,7 +7,7 @@
 // enough, matching the legacy push-events tests.
 
 import type { WorldActorSpan, WorldActorTracer } from "@spellkave/agent-observability";
-import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
 import { SPELLKAVE_ORIENT_TOOL } from "@spellkave/tool-contracts/schemas";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";

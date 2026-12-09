@@ -1,5 +1,5 @@
-import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
+import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";

@@ -5,7 +5,7 @@
 // keep-file(K1): pure OSM model rule
 
 import { describe, expect, it } from "vitest";
-import { resolveEffectiveSpatialEnvironmentStates as effectiveOsmEnvironmentRows } from "@spellkave/sdk";
+import { resolveEffectiveSpatialEnvironmentStates as effectiveOsmEnvironmentRows } from "@spellkave/world-client";
 
 describe("OSM model environment ownership", () => {
 

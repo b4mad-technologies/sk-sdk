@@ -1,5 +1,5 @@
-import type { FixtureRow } from "@spellkave/sdk/testing";
-import { snapshotDbFromFixture } from "@spellkave/sdk";
+import type { FixtureRow } from "@spellkave/world-client/testing";
+import { snapshotDbFromFixture } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import { bindPlayerTool } from "../tools";
 

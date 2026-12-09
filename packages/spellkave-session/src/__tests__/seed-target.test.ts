@@ -1,4 +1,4 @@
-import { snapshotDbFromRows, catalogueRefusal, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, catalogueRefusal, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import { type SeedSession, seedTargetFromSession } from "../world-manifest";
 

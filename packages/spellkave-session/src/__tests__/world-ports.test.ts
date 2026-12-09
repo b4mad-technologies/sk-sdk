@@ -1,6 +1,6 @@
 // Contract-derived rows and injected transport; no server or recordings.
-import type { connect, SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import type { connect, SpellkaveSession } from "@spellkave/world-client";
+import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { afterEach, expect, it, vi } from "vitest";
 import { openWorldBinding, WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "../world-binding";
 import { guardWorldPort } from "../world-ports";

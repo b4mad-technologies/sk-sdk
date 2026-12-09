@@ -5,7 +5,7 @@ import {
 	type SpellkaveSession,
 	snapshotDb,
 	liveReducerPorts,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import type { SpellkaveToolContext } from "@spellkave/play-tools";
 import { createActingContextSelector } from "../acting-context.ts";
 import type { ActiveConnection, ConnectionController } from "../node/connection-controller.ts";

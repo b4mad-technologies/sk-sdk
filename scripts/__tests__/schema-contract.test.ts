@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { namesBindings } from "../check-bindings-seam.ts";
 import { checkSources, scanSources, coverageFailures, EXPECTED_CATALOG_CONSTANTS } from "../check-schema-contract.ts";
-import { readBindingsSnapshot } from "../../packages/spellkave-sdk/scripts/generate-kernel-contract.ts";
+import { readBindingsSnapshot } from "../../packages/spellkave-world-client/scripts/generate-kernel-contract.ts";
 
 const schema = readBindingsSnapshot();
 function check(code: string, file = "packages/example/src/example.ts") {
@@ -117,7 +117,7 @@ test("optional exceptions cannot exempt a subscription or a catalog", () => {
 });
 
 test("the bindings seam recognizes filesystem imports and excludes lookalike packages", () => {
-	assert.equal(namesBindings("../../spellkave-sdk/node_modules/@spellkave/bindings/dist/world/index.js"), true);
+	assert.equal(namesBindings("../../spellkave-world-client/node_modules/@spellkave/bindings/dist/world/index.js"), true);
 	assert.equal(namesBindings("@spellkave/bindings-fixture"), false);
 });
 
@@ -131,7 +131,7 @@ test("local catalogs respect lexical scopes", () => {
 });
 
 test("toy fixture exceptions are limited to the two documented handles", () => {
-	const file = "packages/spellkave-sdk/src/__tests__/snapshot-rows.test.ts";
+	const file = "packages/spellkave-world-client/src/__tests__/snapshot-rows.test.ts";
 	assert.equal(check('snapshotDbFromFixture({ first: [], second: [] });', file).length, 0);
 	assert.equal(check('snapshotDbFromFixture({ missing_table: [] });', file).length, 1);
 });

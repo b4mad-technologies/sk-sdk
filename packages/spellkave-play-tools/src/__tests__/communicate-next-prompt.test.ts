@@ -4,7 +4,7 @@
 // left of the reply window, so a creation choice costs one call instead of
 // communicate + manipulation_context(wait_for_prompt_ms). Same fake clock and
 // fake cache notification as manipulation-context-wait.test.ts.
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 import type { ReplyWindowClock } from "../reply-window";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";

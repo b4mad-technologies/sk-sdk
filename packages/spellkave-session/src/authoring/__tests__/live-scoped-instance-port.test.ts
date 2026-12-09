@@ -1,4 +1,4 @@
-import type { SpellkaveSession } from "@spellkave/sdk";
+import type { SpellkaveSession } from "@spellkave/world-client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
@@ -10,8 +10,8 @@ const fake = vi.hoisted(() => ({
 	/** A table the retirement leaves rows in: SDK cache drift (sk-jay0.7.123.20.38). */
 	residue: undefined as string | undefined,
 }));
-vi.mock("@spellkave/sdk", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@spellkave/sdk")>()),
+vi.mock("@spellkave/world-client", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@spellkave/world-client")>()),
 	openIsolatedConnection(
 		_endpoint: unknown,
 		token: string,

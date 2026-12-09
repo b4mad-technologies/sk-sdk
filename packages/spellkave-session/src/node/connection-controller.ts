@@ -6,7 +6,7 @@ import {
 	type PersonaProfile,
 	type ReducerAttemptTelemetry,
 	type SpellkaveSession,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import {
 	loadProfileFromDisk,
 	readLastUsedProfile,
@@ -15,7 +15,7 @@ import {
 	resolveCredential,
 	resolveSpacetimeLoginToken,
 	writeLastUsedProfile,
-} from "@spellkave/sdk/node";
+} from "@spellkave/world-client/node";
 import { type Static, Type } from "typebox";
 import { openSession, type SessionBinding } from "../index.ts";
 import { sha256HexNode } from "./paths.ts";

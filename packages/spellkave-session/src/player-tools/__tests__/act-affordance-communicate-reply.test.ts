@@ -1,4 +1,4 @@
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // sk-0m4.73: integration-level proof that `spellkave_communicate` fills
 // `conversation.response` synchronously from a
 // bounded event-driven reply window against a host-injected `WorldEventBuilder`
@@ -14,7 +14,7 @@ import {
 	asEntityRef,
 	type SnapshotDb,
 	type SpellkaveSession,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import { createWorldEventBuilder } from "../push-events";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";

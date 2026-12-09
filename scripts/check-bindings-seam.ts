@@ -13,7 +13,7 @@ const manifests = readdirSync(packagesDir, { withFileTypes: true })
 			entry.isDirectory() && ts.sys.fileExists(join(packagesDir, entry.name, "package.json")),
 	)
 	.map((entry) => join(packagesDir, entry.name));
-const sdk = join(packagesDir, "spellkave-sdk");
+const sdk = join(packagesDir, "spellkave-world-client");
 
 export function namesBindings(specifier: string): boolean {
 	return /(?:^|\/)@spellkave\/bindings(?:\/|$)/.test(specifier);

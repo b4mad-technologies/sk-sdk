@@ -1,1 +1,1 @@
-export * from "@spellkave/sdk/world-events";
+export * from "@spellkave/world-client/world-events";

@@ -1,6 +1,6 @@
-import type { ControlReducerPort } from "@spellkave/sdk/actor-control";
-import { refusalError } from "@spellkave/sdk/testing";
-import type { SnapshotDb } from "@spellkave/sdk";
+import type { ControlReducerPort } from "@spellkave/world-client/actor-control";
+import { refusalError } from "@spellkave/world-client/testing";
+import type { SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
 

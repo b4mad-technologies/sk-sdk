@@ -2,7 +2,7 @@
 // Typed world-manifest authoring surface (#504).
 //
 // Builds typed manifest rows → a single-file world manifest (TOML). This is the
-// authoring counterpart to @spellkave/sdk's runtime actor surface, and it obeys
+// authoring counterpart to @spellkave/world-client's runtime actor surface, and it obeys
 // the same boundary (sdk CLAUDE §1/§3): it serializes *typed rows*, it does NOT
 // validate. `crates/spellkave-validate` (via `r_apply_world_manifest`) is the
 // only source of truth — a validator rejection is a finding, not a bug here. A

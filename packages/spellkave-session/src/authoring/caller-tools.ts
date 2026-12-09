@@ -7,7 +7,7 @@ import {
 	invokeLiveReducer,
 	manifestApplyHandles,
 	readLiveRows,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import { type AuthorToolContext, createAuthorFacingBoundTools } from "@spellkave/tool-authoring";
 import { toolContractsForAuthority } from "@spellkave/tool-contracts";
 import {

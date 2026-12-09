@@ -1,7 +1,7 @@
 /** Retire completed AUTH-41 fixture bundles on an owned disposable node. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import { header, rows } from "./environment-ownership-fixture";
 import { applyManifestDelta, applyManifestSource, connectTestWorld } from "./live";
 

@@ -18,8 +18,8 @@ import {
 	enqueueAndWaitManifestApply,
 	invokeLiveReducer,
 	manifestApplyHandles,
-} from "@spellkave/sdk";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+} from "@spellkave/world-client";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	operatorScopeManifest,
 	applyManifestDelta as rawApplyManifestDelta,

@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	applyManifestDelta,
 	connectDedicatedClaimWorld,

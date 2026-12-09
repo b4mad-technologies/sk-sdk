@@ -1,11 +1,11 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "live scene extras need a minimal bundle envelope so a delta validates on its own against the shared package database"}
-import { invokeLiveReducer, rethrowReducerRefusal } from "@spellkave/sdk";
+import { invokeLiveReducer, rethrowReducerRefusal } from "@spellkave/world-client";
 /**
  * Shared helpers for the session live tests (`pnpm test:live`). The package seeds ONE database
  * once (`seed.ts`); every test builds its own prefixed scene on it. Nothing here wipes,
  * publishes or reseeds.
  */
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	applyManifestDelta,
 	connectTestWorld,

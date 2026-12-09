@@ -773,7 +773,7 @@ value from: `"utterance"` — the actor says it (`spellkave_communicate`
 `args_json` values for an utterance-channel field before dispatch
 (`utterance_required`), so a fresh player does not learn the transport from a
 silently dropped value (sk-jay0.1.46). Reader:
-`packages/spellkave-sdk/src/core/readers/affordance_input.ts`; the DM's
+`packages/spellkave-world-client/src/core/readers/affordance_input.ts`; the DM's
 creation forms in `packages/spellkave-adventure-runtime/src/dm/creation/seed.ts`
 are all utterance-carried.
 

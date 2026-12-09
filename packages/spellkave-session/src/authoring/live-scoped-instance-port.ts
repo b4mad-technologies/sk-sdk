@@ -7,7 +7,7 @@ import {
 	subscribeLiveQueries,
 	type LiveSubscription,
 	type SpellkaveSession,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 
 import type { ScopedReadSource } from "@spellkave/world-model/instance-read";
 import type {

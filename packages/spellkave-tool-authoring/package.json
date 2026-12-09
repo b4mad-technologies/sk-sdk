@@ -45,7 +45,7 @@
 		"@spellkave/world-model": "workspace:*"
 	},
 	"devDependencies": {
-		"@spellkave/sdk": "workspace:*",
+		"@spellkave/world-client": "workspace:*",
 		"@types/node": "^24.12.4",
 		"esbuild": "0.28.1",
 		"vitest": "^3.2.6"

@@ -182,7 +182,7 @@ describe("isEphemeralInstanceGraph", () => {
 	});
 
 	it("falls back to the deterministic session_grid_<id> shape when the column is absent", () => {
-		// @spellkave/sdk's readPlaceTopology (the PLAYER spellkave_map row
+		// @spellkave/world-client's readPlaceTopology (the PLAYER spellkave_map row
 		// source) does not project is_ephemeral_instance today.
 		expect(isEphemeralInstanceGraph({}, "session_grid_42")).toBe(true);
 		expect(isEphemeralInstanceGraph({}, "kavemouth/tomb")).toBe(false);

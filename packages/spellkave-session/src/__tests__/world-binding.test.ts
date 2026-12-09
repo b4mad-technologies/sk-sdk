@@ -1,6 +1,6 @@
 // Injected SDK handshake/lifecycle and contract-derived rows, never a world recording.
-import type { connect, SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows } from "@spellkave/sdk/testing";
+import type { connect, SpellkaveSession } from "@spellkave/world-client";
+import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { credentialDeadline, openWorldBinding, SessionAuthenticationError } from "../world-binding";
 import { SessionClosedError } from "../session-errors";

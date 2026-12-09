@@ -1,5 +1,5 @@
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
-import type { SnapshotDb } from "@spellkave/sdk";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
+import type { SnapshotDb } from "@spellkave/world-client";
 import { SESSION_STATUS_PARAMS } from "@spellkave/tool-contracts/schemas";
 import { describe, expect, it } from "vitest";
 import { bindPlayerTool } from "../tools";

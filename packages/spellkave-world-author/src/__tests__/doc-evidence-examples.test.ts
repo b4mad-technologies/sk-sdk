@@ -40,7 +40,7 @@
 // ci-allow(embedded-manifest-schema): documentation counterexamples - deliberately invalid TOML under test
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	actorIdForBody,
 	applyManifestDelta,

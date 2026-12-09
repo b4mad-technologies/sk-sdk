@@ -1376,7 +1376,7 @@ Flags:
   --display-name <string>
       entity_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).
   --description <string>
-      entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: `readAuthorizedItemDetail` (@spellkave/sdk item_detail reader) falls back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md).
+      entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: `readAuthorizedItemDetail` (@spellkave/world-client item_detail reader) falls back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md).
   --tags <string-list>
       One entity_definition_tag row per tag.
   --stackable

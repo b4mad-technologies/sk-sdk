@@ -22,7 +22,7 @@
 import { unlinkSync } from "node:fs";
 import * as net from "node:net";
 
-import { asEntityRef, liveReducerPorts, snapshotDb } from "@spellkave/sdk";
+import { asEntityRef, liveReducerPorts, snapshotDb } from "@spellkave/world-client";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";

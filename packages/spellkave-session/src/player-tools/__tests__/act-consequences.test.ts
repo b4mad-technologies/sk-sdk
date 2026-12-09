@@ -1,4 +1,4 @@
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // sk-0m4.74: integration-level proof of the `consequences` register —
 // `spellkave_act_affordance` (manipulate) and `spellkave_move` take
 // same-tick, caused-by-me `WorldEvent`s off the host-injected builder right
@@ -9,7 +9,7 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 // `act-affordance-communicate-reply.test.ts` (its `communicate` reply-window
 // sibling).
 
-import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import { dispatchGate } from "./helpers/dispatch-gate";
 import { createWorldEventBuilder, type WorldEvent } from "../push-events";

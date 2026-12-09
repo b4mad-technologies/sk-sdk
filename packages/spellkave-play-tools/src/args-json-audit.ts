@@ -7,7 +7,7 @@
 // spoken or typed text travels as `spellkave_communicate`'s `dispatch_text`.
 // Malformed JSON is reported as such (the manipulate composer already
 // rejects it as `malformed_args`; `spellkave_communicate` had swallowed it).
-import { MANIPULATION_ARGS_WIRE_KEYS } from "@spellkave/sdk";
+import { MANIPULATION_ARGS_WIRE_KEYS } from "@spellkave/world-client";
 
 export type ArgsJsonAudit =
 	| { status: "malformed"; reason: string }

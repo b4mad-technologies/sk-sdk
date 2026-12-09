@@ -1,11 +1,11 @@
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // #1921: integration-level proof that the observation register is wired
 // through the live act-tool dispatch path (not just the pure `observation.ts`
 // helpers, covered separately in observation.test.ts) — including the
 // authorization boundary: a resource change on a CO-LOCATED but different
 // entity must never leak into the acting actor's observation.
 
-import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import { dispatchGate } from "./helpers/dispatch-gate";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";

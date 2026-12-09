@@ -1,4 +1,4 @@
-import { READER_SCOPED_TABLES } from "@spellkave/sdk";
+import { READER_SCOPED_TABLES } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import {
 	MANIFEST_SETUP_READER_MANIFEST,

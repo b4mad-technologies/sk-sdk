@@ -1,4 +1,4 @@
-import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // ADR-0083 Stage 2 (piggyback delta channel) — proves the registry wrapper
 // (`withWorldDeltas` in tools.ts, backed by `delta-tracker.ts`'s
 // `createDeltaTracker`) against the actual wired tool surface, not the
@@ -28,7 +28,7 @@ import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spe
 // reference ONCE per test and calls `.execute` on that SAME reference across
 // turns, matching how a real session reuses one bound tool.
 
-import { asEntityRef, type SnapshotDb } from "@spellkave/sdk";
+import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import { createCompanionWorldDeltaSource, createDeltaTracker } from "@spellkave/play-tools";
 import { dispatchGate } from "./helpers/dispatch-gate";

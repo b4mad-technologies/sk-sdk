@@ -21,7 +21,7 @@
 //
 // Nothing here claims eligibility: the bounded rows are discovery facts in a
 // different order, never an offer (ADR-0021).
-import type { ManipulationActionDescriptor, ManipulationContext } from "@spellkave/sdk";
+import type { ManipulationActionDescriptor, ManipulationContext } from "@spellkave/world-client";
 
 export const ORIENT_ACTIONS_LIMIT = 12;
 

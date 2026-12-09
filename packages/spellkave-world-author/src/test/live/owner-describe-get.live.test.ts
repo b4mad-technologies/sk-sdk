@@ -5,9 +5,9 @@
  * (ledger/designs/rehome-map-kernel-sdk.md): the world-author half that the sdk could not hold
  * because world-author depends on the sdk. Every assertion is scoped to the test's own scene.
  */
-import { READER_SCOPED_TABLES } from "@spellkave/sdk";
-import { readCurrentScene } from "@spellkave/sdk/readers";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+import { READER_SCOPED_TABLES } from "@spellkave/world-client";
+import { readCurrentScene } from "@spellkave/world-client/readers";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import { manipulateAction, type Scene, waitForEvent } from "@spellkave/live-test-kit";
 import { afterAll, describe, expect, it } from "vitest";
 import { AUTHORED_ENTITIES_ONLY } from "@spellkave/world-model/instance-read";

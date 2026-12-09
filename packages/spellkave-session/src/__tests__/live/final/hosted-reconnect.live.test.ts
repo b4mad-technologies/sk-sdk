@@ -12,8 +12,8 @@
  * the connection that started the journey) holds the arrival once `timeStep` has synced it. Every
  * read is behind a `syncConnection` barrier; there is no wait and no marker reducer of our own.
  */
-import { readActorSnapshot, readLiveSnapshot } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+import { readActorSnapshot, readLiveSnapshot } from "@spellkave/world-client";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import {
 	newScenePrefix,
 	type Scene,

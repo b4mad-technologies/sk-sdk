@@ -1,4 +1,4 @@
-import type { SpellkaveSession } from "@spellkave/sdk";
+import type { SpellkaveSession } from "@spellkave/world-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLiveScenesPort } from "../live-scenes-port";
 

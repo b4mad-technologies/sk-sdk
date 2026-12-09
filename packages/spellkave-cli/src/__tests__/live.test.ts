@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { readLastUsedProfile, resolveCliPaths } from "@spellkave/sdk/node";
+import { readLastUsedProfile, resolveCliPaths } from "@spellkave/world-client/node";
 import type { AuthorTarget } from "@spellkave/tool-authoring";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type ConnectLive, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";

@@ -31,7 +31,7 @@ included MCP, CLI, session, Node-side content and operator hosts, and their
 tests. Play and ui-lab are browser integration targets, not migrations of
 existing companion-agent imports.
 
-`@spellkave/sdk` remains the browser-and-Node SpacetimeDB world client.
+`@spellkave/world-client` remains the browser-and-Node SpacetimeDB world client.
 `@spellkave/world-author` remains the authoring-domain owner. The
 hosted-player-identity capability remains the source of the existing OAuth
 resource-server and public-MCP semantics; it does not own this package-cut
@@ -70,6 +70,9 @@ delta.
   its command name.
 - `@spellkave/world-model` is the dependency-free shared leaf for world
   events, act results, geometry, instance-read ports and shared metadata/types.
+- `@spellkave/world-client` owns the browser/Node world client, snapshots,
+  read models and bindings seam. Its `/testing` subpath provides offline
+  snapshot/refusal fixtures for package tests.
 
 The contracts package owns the role rosters. Both canonical execution
 surfaces order their definitions from those rosters.
@@ -83,20 +86,20 @@ The browser and Node exports of a package have different reachability.
 
 ```text
 @spellkave/tool-contracts/runtime        -> @spellkave/tool-contracts, @spellkave/world-model
-@spellkave/sdk                           -> @spellkave/world-model
+@spellkave/world-client                           -> @spellkave/world-model
 @spellkave/world-author                  -> @spellkave/world-model
 @spellkave/world-map                     -> @spellkave/world-model
 @spellkave/tool-authoring                -> @spellkave/tool-contracts, @spellkave/world-author, @spellkave/world-map/svg
 @spellkave/tool-authoring/node           -> @spellkave/tool-authoring, @spellkave/tool-contracts/runtime, @spellkave/world-author, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/sdk, @spellkave/world-map/svg, @spellkave/world-model
-@spellkave/session                       -> @spellkave/play-tools, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/play-tools                    -> @spellkave/tool-contracts, @spellkave/world-client, @spellkave/world-map/svg, @spellkave/world-model
+@spellkave/session                       -> @spellkave/play-tools, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-model, @spellkave/world-map, @spellkave/agent-observability
 @spellkave/session/player-tools           -> @spellkave/play-tools, @spellkave/tool-authoring/node, @spellkave/tool-contracts/runtime
-@spellkave/player-mcp/identity           -> @spellkave/sdk
-@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
-@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/sdk, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-map
+@spellkave/player-mcp/identity           -> @spellkave/world-client
+@spellkave/player-mcp                    -> @spellkave/player-mcp/identity, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/world-map, @spellkave/agent-observability
+@spellkave/cli                           -> @spellkave/cli-plugin, @spellkave/session, @spellkave/world-client, @spellkave/tool-contracts, @spellkave/tool-authoring, @spellkave/world-author, @spellkave/world-map
 ```
 
-`world-model` remains a shared leaf. `@spellkave/sdk` remains independent of
+`world-model` remains a shared leaf. `@spellkave/world-client` remains independent of
 tool packages and owns the bindings dependency. Contracts and runtime stay
 free of SDK, world-author, SpacetimeDB, Node, Pi, MCP, and host adapter imports.
 The authoring browser surfaces exclude their Node adapters, including
@@ -127,7 +130,7 @@ Runtime ports call public authoring and world-client seams.
 | `@spellkave/tool-authoring/node`, `@spellkave/tool-authoring/node/authoring` | no | yes |
 | `@spellkave/session`, `@spellkave/play-tools` | yes | yes |
 | `@spellkave/session/node`, `@spellkave/session/player-tools` | no | yes |
-| `@spellkave/sdk` | yes | yes |
+| `@spellkave/world-client` | yes | yes |
 
 Pi hosts use the Node surfaces.
 
@@ -148,7 +151,7 @@ compatible. OAuth resource-server and public-MCP rules remain those in
 [hosted-player-identity](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/openspec/specs/hosted-player-identity/spec.md);
 this ADR cites that capability only as the preserved surface.
 
-Play continues to connect directly through `@spellkave/sdk` and
+Play continues to connect directly through `@spellkave/world-client` and
 SpacetimeDB subscriptions and reducers. No player HTTP invoke endpoint, SSE
 stream, browser MCP transport, or role-specific result model was added.
 
@@ -210,7 +213,7 @@ would extend the deprecated surface.
 - Bead `sk-adr8.18` (spatial-shim retirement).
 - [The retired companion package manifest at the migration baseline](https://github.com/b4arena/spellkave/blob/10b065418/packages/spellkave-companion-agent/package.json)
   (old public export map).
-- [`packages/spellkave-sdk/package.json`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/packages/spellkave-sdk/package.json)
+- [`packages/spellkave-world-client/package.json`](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/packages/spellkave-world-client/package.json)
   (world-client boundary).
 - [Hosted player identity](https://github.com/b4arena/spellkave/blob/caabec3c9a6160c10a7f394be9159638fe951144/openspec/specs/hosted-player-identity/spec.md)
   (preserved OAuth/MCP semantics only).

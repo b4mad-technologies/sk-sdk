@@ -1,7 +1,7 @@
 // `@spellkave/live-test-kit` — the generic live-node TS test harness (ADR-0088
 // D-2, openspec/changes/srd-content-package/design.md). Its own package since
 // the live-test-pattern-library change (design D-1); it depends on
-// `@spellkave/sdk`, and the SDK never imports it, so no production consumer
+// `@spellkave/world-client`, and the SDK never imports it, so no production consumer
 // picks this up transitively.
 //
 // Test-lab semantics (ephemeral bundle spawning, forced RNG seed, manual

@@ -8,7 +8,7 @@
  * falls back to an owner/publisher read: any reader failure is `unavailable`.
  */
 
-import type { SpellkaveSession } from "@spellkave/sdk";
+import type { SpellkaveSession } from "@spellkave/world-client";
 import {
 	type ExplorationPort,
 	type ExplorationSnapshot,

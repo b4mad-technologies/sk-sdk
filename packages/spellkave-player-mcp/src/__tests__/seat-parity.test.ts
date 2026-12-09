@@ -1,7 +1,7 @@
 // Contract-derived 3.0 rows with literal pre-migration MCP results; no server.
 // keep-file(K1): seat projection, authority metadata and numeric tie breaks retain the prior literal results.
-import type { connect, SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import type { connect, SpellkaveSession } from "@spellkave/world-client";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import {
 	createActorlessSeatPorts, createWorldBindingRegistry, openWorldBinding,
 } from "@spellkave/session";

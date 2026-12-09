@@ -58,7 +58,7 @@ interface OtlpSpan {
  * it stays free of a runtime dependency on this package; the exporter list
  * below is derived from this one so a new correlation key cannot be forgotten
  * at export. Equality is asserted by
- * `packages/spellkave-sdk/src/__tests__/reducer-attempt-telemetry-allowlist.test.ts`. */
+ * `packages/spellkave-world-client/src/__tests__/reducer-attempt-telemetry-allowlist.test.ts`. */
 export const WORLD_ACTOR_CORRELATION_ATTRIBUTE_KEYS = [
 	"spellkave.reducer",
 	"spellkave.actor_id",

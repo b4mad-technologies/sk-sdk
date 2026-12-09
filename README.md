@@ -14,7 +14,7 @@ Use Node 24.22.1 or later within Node 24 and pnpm 11.13.1.
 pnpm install --frozen-lockfile
 pnpm build
 pnpm test
-pnpm --filter @spellkave/sdk generate:kernel-contract:check
+pnpm --filter @spellkave/world-client generate:kernel-contract:check
 pnpm --filter @spellkave/cli exec node bin/sk.js help
 ```
 
@@ -73,7 +73,7 @@ also ships its Markdown authoring docs, readable through the
 
 | Published surface | Packages |
 | --- | --- |
-| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/sdk`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-model`, `@spellkave/world-map` |
+| SDK and authoring | `@spellkave/agent-observability`, `@spellkave/world-client`, `@spellkave/session`, `@spellkave/tool-authoring`, `@spellkave/tool-contracts`, `@spellkave/world-author`, `@spellkave/world-model`, `@spellkave/world-map` |
 | CLI plugins | `@spellkave/cli-plugin` |
 | Test tooling | `@spellkave/scenario-kit`, `@spellkave/live-test-kit` |
 

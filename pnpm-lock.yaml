@@ -59,9 +59,6 @@ importers:
       '@spellkave/cli-plugin':
         specifier: workspace:*
         version: link:../spellkave-cli-plugin
-      '@spellkave/sdk':
-        specifier: workspace:*
-        version: link:../spellkave-sdk
       '@spellkave/session':
         specifier: workspace:*
         version: link:../spellkave-session
@@ -74,6 +71,9 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
+      '@spellkave/world-client':
+        specifier: workspace:*
+        version: link:../spellkave-world-client
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -148,9 +148,9 @@ importers:
 
   packages/spellkave-live-test-kit:
     dependencies:
-      '@spellkave/sdk':
+      '@spellkave/world-client':
         specifier: workspace:*
-        version: link:../spellkave-sdk
+        version: link:../spellkave-world-client
       smol-toml:
         specifier: ^1.9.1
         version: 1.9.1
@@ -167,12 +167,12 @@ importers:
 
   packages/spellkave-play-tools:
     dependencies:
-      '@spellkave/sdk':
-        specifier: workspace:*
-        version: link:../spellkave-sdk
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
+      '@spellkave/world-client':
+        specifier: workspace:*
+        version: link:../spellkave-world-client
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -207,15 +207,15 @@ importers:
       '@spellkave/agent-observability':
         specifier: workspace:*
         version: link:../spellkave-agent-observability
-      '@spellkave/sdk':
-        specifier: workspace:*
-        version: link:../spellkave-sdk
       '@spellkave/session':
         specifier: workspace:*
         version: link:../spellkave-session
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
+      '@spellkave/world-client':
+        specifier: workspace:*
+        version: link:../spellkave-world-client
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -300,34 +300,6 @@ importers:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
-  packages/spellkave-sdk:
-    dependencies:
-      '@spellkave/bindings':
-        specifier: 3.0.0
-        version: 3.0.0(vue@3.5.46(typescript@5.9.3))
-      '@spellkave/world-model':
-        specifier: workspace:*
-        version: link:../spellkave-world-model
-      h3-js:
-        specifier: ^4.5.0
-        version: 4.5.0
-      smol-toml:
-        specifier: ^1.9.1
-        version: 1.9.1
-      spacetimedb:
-        specifier: 2.16.3
-        version: 2.16.3(vue@3.5.46(typescript@5.9.3))
-    devDependencies:
-      '@spellkave/validate-wasm':
-        specifier: 3.0.0
-        version: 3.0.0
-      '@types/node':
-        specifier: ^24.12.4
-        version: 24.19.2
-      tsx:
-        specifier: ^4.19.2
-        version: 4.23.15
-
   packages/spellkave-session:
     dependencies:
       '@spellkave/agent-observability':
@@ -336,9 +308,6 @@ importers:
       '@spellkave/play-tools':
         specifier: workspace:*
         version: link:../spellkave-play-tools
-      '@spellkave/sdk':
-        specifier: workspace:*
-        version: link:../spellkave-sdk
       '@spellkave/tool-authoring':
         specifier: workspace:*
         version: link:../spellkave-tool-authoring
@@ -348,6 +317,9 @@ importers:
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
+      '@spellkave/world-client':
+        specifier: workspace:*
+        version: link:../spellkave-world-client
       '@spellkave/world-map':
         specifier: workspace:*
         version: link:../spellkave-world-map
@@ -398,9 +370,9 @@ importers:
         specifier: 1.1.38
         version: 1.1.38
     devDependencies:
-      '@spellkave/sdk':
+      '@spellkave/world-client':
         specifier: workspace:*
-        version: link:../spellkave-sdk
+        version: link:../spellkave-world-client
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -451,12 +423,12 @@ importers:
       '@spellkave/live-test-kit':
         specifier: workspace:*
         version: link:../spellkave-live-test-kit
-      '@spellkave/sdk':
-        specifier: workspace:*
-        version: link:../spellkave-sdk
       '@spellkave/tool-contracts':
         specifier: workspace:*
         version: link:../spellkave-tool-contracts
+      '@spellkave/world-client':
+        specifier: workspace:*
+        version: link:../spellkave-world-client
       '@types/node':
         specifier: ^24.12.4
         version: 24.19.2
@@ -466,6 +438,34 @@ importers:
       vitest:
         specifier: ^3.2.6
         version: 3.2.7(@types/node@24.19.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
+
+  packages/spellkave-world-client:
+    dependencies:
+      '@spellkave/bindings':
+        specifier: 3.0.0
+        version: 3.0.0(vue@3.5.46(typescript@5.9.3))
+      '@spellkave/world-model':
+        specifier: workspace:*
+        version: link:../spellkave-world-model
+      h3-js:
+        specifier: ^4.5.0
+        version: 4.5.0
+      smol-toml:
+        specifier: ^1.9.1
+        version: 1.9.1
+      spacetimedb:
+        specifier: 2.16.3
+        version: 2.16.3(vue@3.5.46(typescript@5.9.3))
+    devDependencies:
+      '@spellkave/validate-wasm':
+        specifier: 3.0.0
+        version: 3.0.0
+      '@types/node':
+        specifier: ^24.12.4
+        version: 24.19.2
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.15
 
   packages/spellkave-world-map:
     dependencies:

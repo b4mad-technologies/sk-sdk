@@ -9,8 +9,8 @@ import {
 	readActorSnapshot,
 	readObjectStateInt,
 	readWorldStatus,
-} from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+} from "@spellkave/world-client";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import type { Scene, TestWorld } from "@spellkave/live-test-kit";
 import { applySceneExtras } from "./support";
 

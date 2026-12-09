@@ -31,7 +31,7 @@ rule, a hidden target binding, or a dialogue answer contract.
 Attach `ui.affordance_cue` metadata to an `affordance_template` (by its
 exact `template_id`) and declare the namespace **public** — the SDK drops
 cue rows whose namespace is not public
-(`packages/spellkave-sdk/src/core/readers/affordance_cue.ts:47-53`). The
+(`packages/spellkave-world-client/src/core/readers/affordance_cue.ts:47-53`). The
 payload has only optional bounded presentation fields:
 
 ```toml
@@ -80,7 +80,7 @@ target_ref = "srd/affordance/step"
 
 ## Proof
 
-- `packages/spellkave-sdk/src/__tests__/readers.test.ts` proves a public
+- `packages/spellkave-world-client/src/__tests__/readers.test.ts` proves a public
   attachment projects into `readManipulationContext(...).actions[].cue`.
 - `apps/play/src/lib/fact-composer.test.ts` proves prompt responses retain
   precedence over ranked ordinary actions.

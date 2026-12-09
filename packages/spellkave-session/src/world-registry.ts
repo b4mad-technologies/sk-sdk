@@ -1,7 +1,7 @@
-import type { ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
+import type { ReaderManifest, SpellkaveSession } from "@spellkave/world-client";
 import { createMapProjector, MapUnavailableError, type MapExportRequest, type MapExportReply, type MapProjectorOptions } from "./map-projector";
 import { MAP_READER_MANIFEST } from "./map-rows";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import { canonicalizeBinding, webCryptoSha256Hex } from "./binding";
 import { SessionClosedError } from "./session-errors";
 import {

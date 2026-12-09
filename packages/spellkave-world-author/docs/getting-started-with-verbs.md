@@ -143,7 +143,7 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
    sees a named outcome about 90 s later (`MANIFEST_APPLY_QUARANTINE_SLACK_SECS`,
    the world API) instead of waiting for the SDK's
    15-minute watchdog (`MANIFEST_APPLY_WATCHDOG_MS`,
-   `packages/spellkave-sdk/src/manifest-apply.ts`).
+   `packages/spellkave-world-client/src/manifest-apply.ts`).
 
 None of the four write calls needed a `spellkave_write_manifest_toml`-style
 pre-seed: every write verb self-scaffolds its own `[[bundles]]` header the

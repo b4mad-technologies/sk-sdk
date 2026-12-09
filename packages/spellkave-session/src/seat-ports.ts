@@ -1,5 +1,5 @@
-import { invokeLiveReducer, parseReducerRefusal, type ReaderManifest } from "@spellkave/sdk";
-import { readActorIdentityBindings, readActorPrincipals, readSeats, readSelfCapabilities, readWorldStatus } from "@spellkave/sdk/readers";
+import { invokeLiveReducer, parseReducerRefusal, type ReaderManifest } from "@spellkave/world-client";
+import { readActorIdentityBindings, readActorPrincipals, readSeats, readSelfCapabilities, readWorldStatus } from "@spellkave/world-client/readers";
 import type { WorldTarget } from "./world-binding";
 import type { WorldBindingRegistry, WorldCredential, WorldLease } from "./world-registry";
 

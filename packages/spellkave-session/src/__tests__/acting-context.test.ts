@@ -1,4 +1,4 @@
-import { readLiveRows, type SpellkaveSession } from "@spellkave/sdk";
+import { readLiveRows, type SpellkaveSession } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import {
 	callerActingContexts,

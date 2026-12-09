@@ -14,8 +14,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
-import { readBindingsSnapshot } from "../packages/spellkave-sdk/scripts/generate-kernel-contract.ts";
-import type { SchemaSnapshot } from "../packages/spellkave-sdk/src/core/world-contract/index.ts";
+import { readBindingsSnapshot } from "../packages/spellkave-world-client/scripts/generate-kernel-contract.ts";
+import type { SchemaSnapshot } from "../packages/spellkave-world-client/src/core/world-contract/index.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 export const EXPECTED_CATALOG_CONSTANTS = [
@@ -184,7 +184,7 @@ export function scanSources(texts: ReadonlyMap<string, string>, schema: SchemaSn
 		// Only available in server builds with the test-rng-seed feature; tick.ts
 		// checks for the function before calling. Never exempt subscriptions.
 		if (surface === "reducer" && name === "debugSetRngSeed" &&
-			source.fileName === "packages/spellkave-sdk/src/core/reducers/tick.ts") return;
+			source.fileName === "packages/spellkave-world-client/src/core/reducers/tick.ts") return;
 		if (optional && optionalLookups.has(`${source.fileName}:${name}`)) return;
 		const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
 		const finding = { file: source.fileName, line, surface, name };
@@ -331,7 +331,7 @@ export function scanSources(texts: ReadonlyMap<string, string>, schema: SchemaSn
 						if (!ts.isPropertyAssignment(p)) continue;
 						const name = key(p.name);
 						// The helper's ordering test deliberately uses these two toy handles.
-						if (source.fileName === "packages/spellkave-sdk/src/__tests__/snapshot-rows.test.ts" &&
+						if (source.fileName === "packages/spellkave-world-client/src/__tests__/snapshot-rows.test.ts" &&
 							(name === "first" || name === "second")) continue;
 						if (name) report(p.name, "table", name);
 					}

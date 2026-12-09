@@ -1,5 +1,5 @@
 import { SeatClaimRefusedError } from "@spellkave/session";
-import { catalogueRefusal } from "@spellkave/sdk/testing";
+import { catalogueRefusal } from "@spellkave/world-client/testing";
 // A Claude/Codex connection carries the hero the person picked on the WorkOS
 // consent screen (ADR-0161 D-5). The gateway plays exactly that hero: it reads
 // the claim from the verified token, finds or claims the seat, and refuses

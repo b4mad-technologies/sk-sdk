@@ -72,4 +72,4 @@ docs/maintainers/player-scoped-map-view.md:mapJpegStep # Historical test helper 
 docs/maintainers/player-scoped-map-view.md:mapStep # Historical test helper discussed in the design.
 
 # Snapshot subpath migration
-docs/sdk/typescript-sdk.md:@spellkave/sdk/replay # Retired subpath named only to direct existing snapshot imports to @spellkave/sdk/snapshot.
+docs/sdk/typescript-sdk.md:@spellkave/world-client/replay # Retired subpath named only to direct existing snapshot imports to @spellkave/world-client/snapshot.

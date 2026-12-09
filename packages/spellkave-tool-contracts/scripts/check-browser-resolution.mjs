@@ -14,7 +14,7 @@ const result = await build({
 const bundle = result.outputFiles.map((file) => file.text).join("\n");
 const forbiddenModuleReferences = [
 	/['"]node:/,
-	/['"]@spellkave\/sdk['"/]/,
+	/['"]@spellkave\/world-client['"/]/,
 	/['"]@spellkave\/world-author['"/]/,
 	/['"]spacetimedb['"/]/,
 	/['"]@earendil-works\/pi/,

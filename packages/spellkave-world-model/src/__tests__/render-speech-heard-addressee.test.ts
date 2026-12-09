@@ -1,6 +1,6 @@
 // sk-jay0.1.11: `renderWorldEventLine`'s speech_heard "to <name>" clause.
 // `addressee`/`addressee_name` resolution itself happens in
-// `@spellkave/sdk`'s world-event builder (this package owns only the closed
+// `@spellkave/world-client`'s world-event builder (this package owns only the closed
 // `WorldEvent` shape and its renderer) — these cases pin the three shapes
 // the renderer must distinguish: a perceived addressee, a known-but-
 // unperceived one, and no addressee at all (untargeted speech, where

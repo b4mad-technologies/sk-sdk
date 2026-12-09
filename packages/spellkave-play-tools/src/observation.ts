@@ -1,5 +1,5 @@
-import type { EntityRef } from "@spellkave/sdk";
-import type { ActorStateEntry, SnapshotDb } from "@spellkave/sdk/readers";
+import type { EntityRef } from "@spellkave/world-client";
+import type { ActorStateEntry, SnapshotDb } from "@spellkave/world-client/readers";
 import {
 	buildEntityNameMap,
 	readActorSnapshot,
@@ -7,7 +7,7 @@ import {
 	readOutcomeTemplateDescription,
 	resolveEntityId,
 	type SceneTarget,
-} from "@spellkave/sdk/readers";
+} from "@spellkave/world-client/readers";
 import { observationPlaceholderTokens } from "@spellkave/world-model/observation-tokens";
 import { isUnobservedActStatus, UNCONFIRMED_OUTCOME_MESSAGE } from "./act-uncertainty";
 

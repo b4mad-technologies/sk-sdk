@@ -23,7 +23,7 @@ import { emitShapeMismatchTelemetry } from "../shape-telemetry";
 // (`@spellkave/session/authoring`, #1968 "connection-level target" decision) that in-process
 // hosts use for live `spellkave_apply_manifest_delta` calls —
 // `applyBatch` dispatches through `r_apply_manifest_delta`. After enqueue it
-// waits via `@spellkave/sdk`'s `waitForManifestApplyVerdict` (sk-0m4.45) —
+// waits via `@spellkave/world-client`'s `waitForManifestApplyVerdict` (sk-0m4.45) —
 // the same waiter CLI / live-test-kit use — until a new digest seals
 // or a `manifest_apply_outcome` failure row appears. Digest + outcome are
 // not in CONNECTION_BASELINE; this session additively subscribes them.
@@ -55,7 +55,7 @@ import { emitShapeMismatchTelemetry } from "../shape-telemetry";
 // script/test helper copies have been consolidated into this Node session
 // transport. It owns the live SDK connection and seal wait; session/authoring
 // owns `createLiveAuthorTarget`, while tool-node owns the local credential.
-import { isManifestAlreadyApplied } from "@spellkave/sdk";
+import { isManifestAlreadyApplied } from "@spellkave/world-client";
 import {
 	connect,
 	digestSetFromHandle,
@@ -67,21 +67,21 @@ import {
 	verdictFromManifestApplySnapshots,
 	waitForManifestApplyVerdict,
 	invokeLiveReducer,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import { liveNodeToken } from "@spellkave/tool-authoring/node";
 import { createLiveAuthorTarget } from "../authoring/index.ts";
 
 const URL = process.env.SPELLKAVE_URL ?? "http://127.0.0.1:3000";
 const DB = process.env.SPELLKAVE_DB ?? "spellkave-dev";
 const NOOP_CALLBACKS = { onError: () => {}, onDisconnect: () => {}, onUpdate: () => {} };
-// Drain wait lives in `@spellkave/sdk` (`waitForManifestApplyVerdict`, sk-0m4.45).
+// Drain wait lives in `@spellkave/world-client` (`waitForManifestApplyVerdict`, sk-0m4.45).
 
 /**
  * Connect the ONE identity every live-delta caller submits deltas as —
  * `liveNodeToken()`, the persisted local dev credential `just seed`'s own
  * genesis apply used (`src/__tests__/helpers/multiplayer-twin.ts`).
  * `connectedActorId` is provenance-buffer bookkeeping only
- * (`packages/spellkave-sdk/src/connection.ts`) — it need not resolve to a
+ * (`packages/spellkave-world-client/src/connection.ts`) — it need not resolve to a
  * live actor at connect time, since a caller submits manifest deltas, it
  * does not act as anyone. Additively subscribes `manifest_apply_digest`
  * (#1968) so `waitForManifestSeal` can read the local cache instead of
@@ -98,7 +98,7 @@ export async function connectSetupSession(connectedActorId: string): Promise<Spe
 }
 
 /**
- * `manifest_apply_digest` is not in `@spellkave/sdk`'s `CONNECTION_BASELINE`
+ * `manifest_apply_digest` is not in `@spellkave/world-client`'s `CONNECTION_BASELINE`
  * (deliberately — see this file's header); add it to THIS session's own
  * subscription set rather than widening the shared baseline for every
  * caller. One extra round trip paid once at connect time, not per delta.
@@ -115,7 +115,7 @@ async function subscribeManifestApplyDigest(session: SpellkaveSession): Promise<
  * `@spellkave/bindings`'s schema — table accessors are keyed verbatim by
  * their snake_case schema name, never camelCase), NOT the camelCase-falling-
  * back-to-snake pattern this function used to mirror from
- * `packages/spellkave-sdk/src/connection.ts`. Throws (never silently treats
+ * `packages/spellkave-world-client/src/connection.ts`. Throws (never silently treats
  * the digest set as empty) if the accessor is entirely missing — a missing
  * `manifest_apply_digest` handle on an already-subscribed session means the
  * table name is wrong, not that no digest has sealed yet, and the caller's
@@ -190,7 +190,7 @@ export interface ApplyLiveDeltaOptions {
 	tolerateAlreadyApplied?: boolean;
 }
 
-export { isManifestAlreadyApplied } from "@spellkave/sdk";
+export { isManifestAlreadyApplied } from "@spellkave/world-client";
 
 export async function applyLiveDelta(
 	session: SpellkaveSession,

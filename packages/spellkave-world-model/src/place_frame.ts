@@ -255,7 +255,7 @@ export function compassLabel(degrees: number): CompassLabel | null {
 
 /**
  * Displacement (east, north) between two positions on different geographic
- * datums. Pass `geographicDisplacement` from `@spellkave/sdk/place-frame-geo`
+ * datums. Pass `geographicDisplacement` from `@spellkave/world-client/place-frame-geo`
  * or a host resolver; without it such pairs get no label. This package stays
  * free of H3. The location snapshot reader uses the H3 resolver by default.
  */

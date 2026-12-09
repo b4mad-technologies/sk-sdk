@@ -3,16 +3,16 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connect, invokeLiveReducer, applyWorldManifestReducer, subscribeLiveManifestApplyWait, type SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows, type FixtureRow } from "@spellkave/sdk/testing";
+import { connect, invokeLiveReducer, applyWorldManifestReducer, subscribeLiveManifestApplyWait, type SpellkaveSession } from "@spellkave/world-client";
+import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { renderManifest } from "@spellkave/world-author";
 import { WORLD_CREDENTIAL_EXPIRED_MESSAGE } from "@spellkave/session";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli } from "../cli";
 import { connectSeedTarget } from "../seed";
 import { collect } from "./helpers";
-vi.mock("@spellkave/sdk", async (original) => ({
-	...await original<typeof import("@spellkave/sdk")>(), connect: vi.fn(),
+vi.mock("@spellkave/world-client", async (original) => ({
+	...await original<typeof import("@spellkave/world-client")>(), connect: vi.fn(),
 	invokeLiveReducer: vi.fn(async () => {}), applyWorldManifestReducer: vi.fn(async () => {}),
 	subscribeLiveManifestApplyWait: vi.fn(async () => {}),
 	createPublisherSqlReader: vi.fn(() => async () => []),

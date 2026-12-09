@@ -2,10 +2,10 @@
 	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
 		"noEmit": true,
-		// Same source-import boundary as `@spellkave/sdk`: the SDK and the
+		// Same source-import boundary as `@spellkave/world-client`: the SDK and the
 		// generated bindings are consumed as TypeScript source, so bundler
 		// resolution and the relaxed exactOptionalPropertyTypes follow
-		// packages/spellkave-sdk/tsconfig.json.
+		// packages/spellkave-world-client/tsconfig.json.
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"exactOptionalPropertyTypes": false,

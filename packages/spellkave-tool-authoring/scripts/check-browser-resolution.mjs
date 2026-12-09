@@ -11,7 +11,7 @@ const result = await build({
 	logLevel: "silent",
 });
 const forbidden = Object.keys(result.metafile.inputs).filter((path) =>
-	/(^|\/)(node:|src\/node\/|spellkave-session\/|spellkave-sdk\/|spellkave-companion-agent\/|@mariozechner\/pi|@earendil-works\/pi)/.test(path),
+	/(^|\/)(node:|src\/node\/|spellkave-session\/|spellkave-world-client\/|spellkave-companion-agent\/|@mariozechner\/pi|@earendil-works\/pi)/.test(path),
 );
 if (forbidden.length > 0) {
 	throw new Error(`browser bundle reached forbidden host modules:\n${forbidden.join("\n")}`);

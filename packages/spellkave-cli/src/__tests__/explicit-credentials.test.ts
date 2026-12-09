@@ -1,14 +1,14 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { connect } from "@spellkave/sdk";
+import { connect } from "@spellkave/world-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../cli";
 import { connectSeedTarget } from "../seed";
 import { collect } from "./helpers";
 
-vi.mock("@spellkave/sdk", async (original) => ({
-	...(await original<typeof import("@spellkave/sdk")>()), connect: vi.fn(),
+vi.mock("@spellkave/world-client", async (original) => ({
+	...(await original<typeof import("@spellkave/world-client")>()), connect: vi.fn(),
 }));
 let home: string;
 beforeEach(() => {

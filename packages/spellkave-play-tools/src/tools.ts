@@ -6,8 +6,8 @@ import {
 	ReducerPreDispatchError,
 	type SpellkaveSession,
 	travelSessionForActor,
-} from "@spellkave/sdk";
-import type { ControlReducerPort } from "@spellkave/sdk/actor-control";
+} from "@spellkave/world-client";
+import type { ControlReducerPort } from "@spellkave/world-client/actor-control";
 import {
 	type ActorClient,
 	type AdvanceTurnResult,
@@ -23,7 +23,7 @@ import {
 	type RSessionMoveFn,
 	type RSessionOpenFn,
 	resolveObservationTimeoutMs,
-} from "@spellkave/sdk/actor-control";
+} from "@spellkave/world-client/actor-control";
 import {
 	type ActorPrincipalRow,
 	type AffordanceInputSchema,
@@ -73,7 +73,7 @@ import {
 	type SceneTarget,
 	type SnapshotDb,
 	suggestNextAction,
-} from "@spellkave/sdk/readers";
+} from "@spellkave/world-client/readers";
 import { DM_TOOL_NAMES, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import {
 	ACTOR_PRINCIPALS_PARAMS,
@@ -393,7 +393,7 @@ export interface SpellkaveActorContext {
 	 * snapshot-sourced ActorClient reports `unobserved_no_provenance` even on
 	 * success. (manipulate is also state-observed, but delegating
 	 * still sharpens rejected/unobserved classification.) ActorClient construction
-	 * + provenance observation stay in `@spellkave/sdk` + the host; companion stays
+	 * + provenance observation stay in `@spellkave/world-client` + the host; companion stays
 	 * host-neutral and just calls the client the host already wired (tracker #504,
 	 * L1 wiring task).
 	 */
@@ -1137,7 +1137,7 @@ interface TraversalGate {
 // walkable edge carries the universal `srd/affordance/step` template.)
 //
 // ADR-0101 D-1: each gate now carries its `mode_id` alongside the template
-// (`LocationOutgoingEdge.affordance_bindings`, `@spellkave/sdk`'s
+// (`LocationOutgoingEdge.affordance_bindings`, `@spellkave/world-client`'s
 // `location_snapshot.ts`) — distinct `mode_id`s on one edge are OR
 // alternatives (e.g. a fly-only chasm), rows sharing one carry an AND-joined
 // gate set. NOTE: this reads only the edge's OWN `place_edge_affordance`
@@ -2260,7 +2260,7 @@ async function dispatchRawEdgeMove(
 	});
 }
 
-// --- Perceive tools: read-only views over existing @spellkave/sdk readers. ---
+// --- Perceive tools: read-only views over existing @spellkave/world-client readers. ---
 
 /** Turn/session facts shared by direct attempts and the session read surface. */
 export interface SessionTurnState {

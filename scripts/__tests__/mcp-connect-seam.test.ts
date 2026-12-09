@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 import { programSdkViolations } from "../mcp-connect-seam";
 
 function check(text: string) {
-	const sdk = "/virtual/spellkave-sdk/src/connection.ts", mcp = "/virtual/mcp/main.ts", facade = "/virtual/facade.ts";
+	const sdk = "/virtual/spellkave-world-client/src/connection.ts", mcp = "/virtual/mcp/main.ts", facade = "/virtual/facade.ts";
 	const files: Record<string, string> = {
 		[sdk]: "export function connect(): Promise<void> { return Promise.resolve(); } export function readSeats() { return []; } export function resolveCliPaths() { return {}; } export interface PersonaProfile {}",
 		[mcp]: text,
-		[facade]: 'export { connect as hidden } from "@spellkave/sdk";',
+		[facade]: 'export { connect as hidden } from "@spellkave/world-client";',
 	};
 	const host = ts.createCompilerHost({});
 	const original = host.getSourceFile.bind(host);
@@ -18,33 +18,33 @@ function check(text: string) {
 	return programSdkViolations(ts.createProgram([mcp, sdk, facade], { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext }, host), "/virtual/mcp");
 }
 for (const source of [
-	'import { connect } from "@spellkave/sdk";',
-	'import { connect as renamed } from "@spellkave/sdk"; const forwarded = renamed; forwarded();',
-	'import * as sdk from "@spellkave/sdk"; sdk.connect();',
-	'import * as sdk from "@spellkave/sdk"; sdk["connect"]();',
-	'const { connect: renamed } = await import("@spellkave/sdk"); renamed();',
-	'const sdk = require("@spellkave/sdk"); sdk.connect();',
-	'export { connect as forwarded } from "@spellkave/sdk";',
+	'import { connect } from "@spellkave/world-client";',
+	'import { connect as renamed } from "@spellkave/world-client"; const forwarded = renamed; forwarded();',
+	'import * as sdk from "@spellkave/world-client"; sdk.connect();',
+	'import * as sdk from "@spellkave/world-client"; sdk["connect"]();',
+	'const { connect: renamed } = await import("@spellkave/world-client"); renamed();',
+	'const sdk = require("@spellkave/world-client"); sdk.connect();',
+	'export { connect as forwarded } from "@spellkave/world-client";',
 	'import * as facade from "./facade"; facade.hidden();',
 	'const { hidden } = await import("./facade"); hidden();',
-	'export * from "@spellkave/sdk";',
-	'import { readSeats } from "@spellkave/sdk";',
-	'import type { connect } from "@spellkave/sdk";',
-	'type Hidden = typeof import("@spellkave/sdk").connect;',
-	'import { invokeLiveReducer as resolveCliPaths } from "@spellkave/sdk";',
-	'import { connect } from "@spellkave/sdk/readers";',
-	'const sdk = require("@spellkave/sdk/node");',
-	'import sdk from "@spellkave/sdk";',
-	'import sdk = require("@spellkave/sdk");',
+	'export * from "@spellkave/world-client";',
+	'import { readSeats } from "@spellkave/world-client";',
+	'import type { connect } from "@spellkave/world-client";',
+	'type Hidden = typeof import("@spellkave/world-client").connect;',
+	'import { invokeLiveReducer as resolveCliPaths } from "@spellkave/world-client";',
+	'import { connect } from "@spellkave/world-client/readers";',
+	'const sdk = require("@spellkave/world-client/node");',
+	'import sdk from "@spellkave/world-client";',
+	'import sdk = require("@spellkave/world-client");',
 	'import { hidden } from "./facade";',
 
-	'export * as sdk from "@spellkave/sdk";',
+	'export * as sdk from "@spellkave/world-client";',
 ]) test(`rejects runtime SDK capability: ${source}`, () => assert.notEqual(check(source).length, 0));
 for (const source of [
-	'import type { PersonaProfile } from "@spellkave/sdk";',
-	'import { resolveCliPaths } from "@spellkave/sdk/node"; resolveCliPaths();',
-	'import { resolveCliPaths as paths } from "@spellkave/sdk/node"; paths();',
-	'type Profile = import("@spellkave/sdk").PersonaProfile;',
+	'import type { PersonaProfile } from "@spellkave/world-client";',
+	'import { resolveCliPaths } from "@spellkave/world-client/node"; resolveCliPaths();',
+	'import { resolveCliPaths as paths } from "@spellkave/world-client/node"; paths();',
+	'type Profile = import("@spellkave/world-client").PersonaProfile;',
 
 	'const server = { connect(_transport: unknown) {} }; server.connect({});',
 ]) test(`allows profile/path/server transport: ${source}`, () => assert.deepEqual(check(source), []));
@@ -56,7 +56,7 @@ test("rejects connect through actual workspace package resolution", () => {
 	const host = ts.createCompilerHost({});
 	const original = host.getSourceFile.bind(host);
 	host.getSourceFile = (name, language, ...rest) => name === file
-		? ts.createSourceFile(name, 'import { connect as renamed } from "@spellkave/sdk"; const forwarded = renamed;', language, true)
+		? ts.createSourceFile(name, 'import { connect as renamed } from "@spellkave/world-client"; const forwarded = renamed;', language, true)
 		: original(name, language, ...rest);
 	const program = ts.createProgram([file], { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler }, host);
 	assert.notEqual(programSdkViolations(program, root).length, 0);
@@ -67,7 +67,7 @@ test("excludes test sources from the program production rule", () => {
 	const file = "/virtual/mcp/__tests__/fixture.test.ts";
 	const original = host.getSourceFile.bind(host);
 	host.getSourceFile = (name, language, ...rest) => name === file
-	 ? ts.createSourceFile(name, 'import { connect } from "@spellkave/sdk";', language, true)
+	 ? ts.createSourceFile(name, 'import { connect } from "@spellkave/world-client";', language, true)
 	 : original(name, language, ...rest);
 	assert.deepEqual(programSdkViolations(ts.createProgram([file], {}, host), "/virtual/mcp"), []);
 });

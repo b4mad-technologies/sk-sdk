@@ -42,10 +42,10 @@ interface TableHandleLike {
  * never a bare string — confirmed against the generated bindings
  * (`packages/spellkave-bindings/src/module_bindings/types.ts`'s
  * `__t.enum(...)` builders for both types) and the repo-wide convention
- * `@spellkave/sdk`'s own internal `core/readers/_helpers.ts` `tagString`
+ * `@spellkave/world-client`'s own internal `core/readers/_helpers.ts` `tagString`
  * documents ("SpacetimeDB tagged-enum shape: `{ tag: "VariantName", value?:
  * ... }`. Used by world_event.kind, evaluation_provenance.kind/status,
- * etc."). Duplicated here (not imported — that helper is `@spellkave/sdk`
+ * etc."). Duplicated here (not imported — that helper is `@spellkave/world-client`
  * package-internal, not part of its public surface) rather than widening a
  * cross-package dependency for four lines of tag-unwrapping.
  */
@@ -828,7 +828,7 @@ function lookupLiveActorSpatialLocations(
  * `@spellkave/adventure-runtime`'s `src/dm/**` goes through (never the SDK
  * directly, see `dm/data/advancement.ts`'s own header). Deduped by `key`
  * — the three views are disjoint by construction (D-5), so this is
- * defensive, matching `@spellkave/sdk`'s sibling
+ * defensive, matching `@spellkave/world-client`'s sibling
  * `readMetadataAttachmentRows` (`core/readers/metadata_rows.ts`).
  */
 function lookupLiveMetadataAttachments(

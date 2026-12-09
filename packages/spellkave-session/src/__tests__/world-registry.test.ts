@@ -1,6 +1,6 @@
 // Contract-derived rows and injected transport; no server or recorded world state.
-import type { connect, ReaderManifest, SpellkaveSession } from "@spellkave/sdk";
-import { snapshotDbFromRows, refusalError, catalogueRefusal, type FixtureRow } from "@spellkave/sdk/testing";
+import type { connect, ReaderManifest, SpellkaveSession } from "@spellkave/world-client";
+import { snapshotDbFromRows, refusalError, catalogueRefusal, type FixtureRow } from "@spellkave/world-client/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openWorldBinding } from "../world-binding";
 import { createWorldBindingRegistry, WorldRegistryCapacityError } from "../world-registry";

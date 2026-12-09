@@ -1,5 +1,5 @@
 /** Advisory local exposure; reducer admission remains authoritative. */
-import { asEntityRef, type EntityRef, readLiveRows, connectionIdentity } from "@spellkave/sdk";
+import { asEntityRef, type EntityRef, readLiveRows, connectionIdentity } from "@spellkave/world-client";
 import type { PaceTimePort } from "./pace-time";
 
 export const presenceActRequiredTables = [

@@ -3,7 +3,7 @@
 // the receipt instead of vanishing behind "accepted", and a malformed blob on
 // spellkave_communicate is rejected here instead of reaching the server as
 // `{}`.
-import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/sdk/testing";
+import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 import { classifyActResult } from "@spellkave/tool-contracts/runtime";
 import { auditArgsJson, ignoredArgsHint } from "../args-json-audit";

@@ -4,7 +4,7 @@
  * checked against manifests; bindings is also shown as the protected seam.
  * TEST includes tests/testing/test/behaviour/fixtures and build/config tooling.
  * Tests may use their own package, production workspace dependencies (any entry
- * point), sdk/testing, behaviour, vitest and Node. Non-workspace imports remain
+ * point), world-client/testing, behaviour, vitest and Node. Non-workspace imports remain
  * governed by manifest declarations; test-only workspace imports need exact
  * file + specifier exceptions below.
  * live-test-kit is allowed in live/ or *.live.test.ts / *.local-node.test.ts only.
@@ -13,13 +13,13 @@
  * No generated outputs, node_modules, or CLI runtime bundles are scanned.
  */
 export const production = [
-  "@spellkave/play-tools -> @spellkave/sdk",
+  "@spellkave/play-tools -> @spellkave/world-client",
   "@spellkave/play-tools -> @spellkave/tool-contracts",
   "@spellkave/play-tools -> @spellkave/world-model",
   "@spellkave/play-tools -> @spellkave/world-map",
 
   "@spellkave/cli -> @spellkave/cli-plugin",
-  "@spellkave/cli -> @spellkave/sdk", // Profile/credential/path imports only; schema:check enforces the symbol allow-list.
+  "@spellkave/cli -> @spellkave/world-client", // Profile/credential/path imports only; schema:check enforces the symbol allow-list.
   "@spellkave/cli -> @spellkave/session",
   "@spellkave/cli -> @spellkave/tool-authoring",
   "@spellkave/cli -> @spellkave/tool-contracts",
@@ -27,21 +27,21 @@ export const production = [
   "@spellkave/cli -> @spellkave/world-model",
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
-  "@spellkave/player-mcp -> @spellkave/sdk",
+  "@spellkave/player-mcp -> @spellkave/world-client",
   "@spellkave/player-mcp -> @spellkave/session",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-map",
-  "@spellkave/sdk -> @spellkave/bindings",
-  "@spellkave/sdk -> @spellkave/world-model",
+  "@spellkave/world-client -> @spellkave/bindings",
+  "@spellkave/world-client -> @spellkave/world-model",
   "@spellkave/session -> @spellkave/agent-observability",
   "@spellkave/session -> @spellkave/play-tools",
-  "@spellkave/session -> @spellkave/sdk",
+  "@spellkave/session -> @spellkave/world-client",
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
   "@spellkave/session -> @spellkave/world-model",
   "@spellkave/session -> @spellkave/world-map",
-  "@spellkave/live-test-kit -> @spellkave/sdk",
+  "@spellkave/live-test-kit -> @spellkave/world-client",
   "@spellkave/tool-authoring -> @spellkave/agent-observability",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
@@ -53,14 +53,14 @@ export const production = [
 ];
 
 export const test = [
-  "@spellkave/play-tools -> @spellkave/sdk",
+  "@spellkave/play-tools -> @spellkave/world-client",
   "@spellkave/play-tools -> @spellkave/live-test-kit",
   "@spellkave/play-tools -> @spellkave/tool-contracts",
   "@spellkave/play-tools -> @spellkave/world-model",
 
   "@spellkave/cli -> @spellkave/scenario-kit",
   "@spellkave/cli -> @spellkave/cli-plugin",
-  "@spellkave/cli -> @spellkave/sdk",
+  "@spellkave/cli -> @spellkave/world-client",
   "@spellkave/cli -> @spellkave/session",
   "@spellkave/cli -> @spellkave/live-test-kit",
   "@spellkave/cli -> @spellkave/tool-authoring",
@@ -70,29 +70,29 @@ export const test = [
   "@spellkave/cli -> @spellkave/world-map",
   "@spellkave/player-mcp -> @spellkave/agent-observability",
   "@spellkave/player-mcp -> @spellkave/scenario-kit",
-  "@spellkave/player-mcp -> @spellkave/sdk",
+  "@spellkave/player-mcp -> @spellkave/world-client",
   "@spellkave/player-mcp -> @spellkave/session",
   "@spellkave/player-mcp -> @spellkave/live-test-kit",
   "@spellkave/player-mcp -> @spellkave/tool-authoring",
   "@spellkave/player-mcp -> @spellkave/tool-contracts",
   "@spellkave/player-mcp -> @spellkave/world-author",
   "@spellkave/player-mcp -> @spellkave/world-map",
-  "@spellkave/sdk -> @spellkave/bindings",
-  "@spellkave/sdk -> @spellkave/world-model",
+  "@spellkave/world-client -> @spellkave/bindings",
+  "@spellkave/world-client -> @spellkave/world-model",
   "@spellkave/session -> @spellkave/agent-observability",
   "@spellkave/session -> @spellkave/play-tools",
-  "@spellkave/session -> @spellkave/sdk",
+  "@spellkave/session -> @spellkave/world-client",
   "@spellkave/session -> @spellkave/live-test-kit",
   "@spellkave/session -> @spellkave/tool-authoring",
   "@spellkave/session -> @spellkave/tool-contracts",
   "@spellkave/session -> @spellkave/world-author",
   "@spellkave/session -> @spellkave/world-map",
-  "@spellkave/live-test-kit -> @spellkave/sdk",
-  "@spellkave/tool-authoring -> @spellkave/sdk",
+  "@spellkave/live-test-kit -> @spellkave/world-client",
+  "@spellkave/tool-authoring -> @spellkave/world-client",
   "@spellkave/tool-authoring -> @spellkave/tool-contracts",
   "@spellkave/tool-authoring -> @spellkave/world-author",
   "@spellkave/tool-contracts -> @spellkave/world-model",
-  "@spellkave/world-author -> @spellkave/sdk",
+  "@spellkave/world-author -> @spellkave/world-client",
   "@spellkave/world-author -> @spellkave/live-test-kit",
   "@spellkave/world-author -> @spellkave/tool-contracts",
   "@spellkave/world-author -> @spellkave/world-model",
@@ -112,7 +112,7 @@ export const manifestUsage = {
   '@spellkave/cli -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/cli-plugin -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/player-mcp -> @types/node': 'Implicit Node ambient types for tsc.',
-  '@spellkave/sdk -> @types/node': 'Implicit Node ambient types for tsc.',
+  '@spellkave/world-client -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/session -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/live-test-kit -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/tool-authoring -> @types/node': 'Implicit Node ambient types for tsc.',
@@ -128,7 +128,7 @@ export const manifestUsage = {
   "@spellkave/player-mcp -> @types/pbf": "Implicit types for src/__tests__/{tiles,map-source}.test.ts pbf imports.",
   "@spellkave/player-mcp -> allure-vitest": "@spellkave/scenario-kit/vitest reporter/setupFiles resolution.",
   "@spellkave/session -> tsx": "map-project.ts passes --import tsx only to source-mode workers; packed workers use plain Node ESM.",
-  "@spellkave/sdk -> tsx": "generate:kernel-contract scripts use the tsx CLI.",
+  "@spellkave/world-client -> tsx": "generate:kernel-contract scripts use the tsx CLI.",
   "@spellkave/tool-contracts -> tsx": "capture-contracts and check-compat scripts use the tsx CLI.",
   "@spellkave/world-author -> tsx": "check:doc-evidence uses the tsx CLI.",
   "@spellkave/world-map -> @types/geojson-vt": "Implicit types for src/tiles/encode.ts geojson-vt import.",
@@ -143,14 +143,14 @@ export const forbiddenReach = [
   { from: "@spellkave/play-tools", to: "@spellkave/tool-authoring", kind: "production" },
   { from: "@spellkave/play-tools", to: "@spellkave/world-author", kind: "production" },
 
-  { from: "@spellkave/world-map", to: "@spellkave/sdk", kind: "all" },
+  { from: "@spellkave/world-map", to: "@spellkave/world-client", kind: "all" },
   {
-    from: '@spellkave/tool-authoring', to: '@spellkave/sdk', kind: 'production',
+    from: '@spellkave/tool-authoring', to: '@spellkave/world-client', kind: 'production',
   },
   {
     from: '*', to: '@spellkave/bindings', kind: 'all',
     // Other packages may reach bindings only through the SDK seam.
-    exceptFrom: ['@spellkave/sdk'], via: ['@spellkave/sdk'],
+    exceptFrom: ['@spellkave/world-client'], via: ['@spellkave/world-client'],
   },
 ];
 
@@ -160,12 +160,12 @@ export const testImportExceptions = {
   "packages/spellkave-world-author/src/__tests__/portable-task-sources.test.ts -> @spellkave/tool-contracts": "PLAYER_TOOL_NAMES checks packaged public-help examples against the canonical PLAYER roster; copying the names would defeat this drift assertion.",
   "packages/spellkave-player-mcp/src/__tests__/parameterized-scenes.live.test.ts -> @spellkave/world-author/tooling": "renderSchemaManifest authors the target-parameterized live scene fixtures used to exercise MCP sessions.",
   "packages/spellkave-session/vitest.live.config.ts -> @spellkave/live-test-kit/lanes": "liveLaneTest selects live files and configures their step counter, reporter and hang watchdog.",
-  "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the gated live documentation anchors in this mixed offline/live file.",
+  "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/world-client/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the gated live documentation anchors in this mixed offline/live file.",
   "packages/spellkave-world-author/src/__tests__/doc-evidence-examples.test.ts -> @spellkave/live-test-kit": "The gated live documentation anchors stage manifests, bind actors and observe scene state; offline anchors stay in this file for the evidence ledger.",
-  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk": "READER_SCOPED_TABLES subscribes the hero observer before comparing publisher get/describe results against the hero's view.",
-  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk/readers": "readCurrentScene compares reader-visible containment and location with the publisher owner-reader results.",
-  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/sdk/snapshot": "SnapshotDb types the hero's live view cache passed to readCurrentScene; this is a live observation, not an offline fixture.",
-  "packages/spellkave-world-author/src/test/live/seed.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the package's live database seed.",
-  "packages/spellkave-world-author/src/test/live/support.ts -> @spellkave/sdk": "connect opens caller-view sessions and createPublisherSqlReader refreshes detached publisher snapshots for owner-reader assertions; SpellkaveSession types the session helpers.",
-  "packages/spellkave-world-author/src/test/live/support.ts -> @spellkave/sdk/node": "resolveSpacetimeConfigPathToken builds the authenticated live world reference used by the owner-reader helpers.",
+  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/world-client": "READER_SCOPED_TABLES subscribes the hero observer before comparing publisher get/describe results against the hero's view.",
+  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/world-client/readers": "readCurrentScene compares reader-visible containment and location with the publisher owner-reader results.",
+  "packages/spellkave-world-author/src/test/live/owner-describe-get.live.test.ts -> @spellkave/world-client/snapshot": "SnapshotDb types the hero's live view cache passed to readCurrentScene; this is a live observation, not an offline fixture.",
+  "packages/spellkave-world-author/src/test/live/seed.ts -> @spellkave/world-client/node": "resolveSpacetimeConfigPathToken supplies the publisher credential for the package's live database seed.",
+  "packages/spellkave-world-author/src/test/live/support.ts -> @spellkave/world-client": "connect opens caller-view sessions and createPublisherSqlReader refreshes detached publisher snapshots for owner-reader assertions; SpellkaveSession types the session helpers.",
+  "packages/spellkave-world-author/src/test/live/support.ts -> @spellkave/world-client/node": "resolveSpacetimeConfigPathToken builds the authenticated live world reference used by the owner-reader helpers.",
 };

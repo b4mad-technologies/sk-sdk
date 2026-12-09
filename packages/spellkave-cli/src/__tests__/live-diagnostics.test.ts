@@ -1,13 +1,13 @@
 // Exercise the production CLI connector's SDK diagnostic callback. The SDK
 // double emits connection metadata, then refuses the transport so the same
 // call also proves failure diagnostics, stdout, and exit status stay intact.
-import { connect } from "@spellkave/sdk";
+import { connect } from "@spellkave/world-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EXIT_USAGE, runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
-vi.mock("@spellkave/sdk", async (importOriginal) => ({
-	...(await importOriginal<typeof import("@spellkave/sdk")>()),
+vi.mock("@spellkave/world-client", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@spellkave/world-client")>()),
 	connect: vi.fn(),
 }));
 

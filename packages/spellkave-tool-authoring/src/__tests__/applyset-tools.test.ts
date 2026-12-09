@@ -1,7 +1,7 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "applyset diff/apply proofs edit exact root and include texts to produce each row class"}
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "a schema-shaped live export stands in for r_export_manifest to prove drift reporting"}
 import { record } from "./helpers/records";
-import { catalogueRefusal, snapshotDbFromRows } from "@spellkave/sdk/testing";
+import { catalogueRefusal, snapshotDbFromRows } from "@spellkave/world-client/testing";
 import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-author/tooling";

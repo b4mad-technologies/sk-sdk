@@ -2,7 +2,7 @@
 
 Typed world-manifest authoring surface: builds manifest rows → a single-file
 world manifest (TOML) for agent and code authors. The authoring counterpart to
-`@spellkave/sdk`'s runtime actor surface.
+`@spellkave/world-client`'s runtime actor surface.
 
 ```sh
 npm install @spellkave/world-author

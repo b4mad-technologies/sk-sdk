@@ -8,7 +8,7 @@
  * Their fixed fixture actors are never used: each test builds its own scene entities.
  * Re-running against a seeded database is a no-op. Never wipes or publishes.
  */
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	applyManifestSource,
 	connectTestWorld,

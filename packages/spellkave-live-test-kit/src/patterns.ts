@@ -14,7 +14,7 @@
  * step helpers refuse to run in a lane file without `// live-phase: final`.
  */
 
-import { parseReducerRefusal } from "@spellkave/sdk";
+import { parseReducerRefusal } from "@spellkave/world-client";
 import {
 	type ApplyManifestOptions,
 	applyManifestDelta,

@@ -10,7 +10,7 @@ import {
 	connectionIsActive,
 	invokeLiveReducer,
 	subscribeLiveQueries,
-} from "@spellkave/sdk";
+} from "@spellkave/world-client";
 import {
 	type ApplyBundleCall,
 	type ApplysetPort,

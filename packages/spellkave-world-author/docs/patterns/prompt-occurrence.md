@@ -114,7 +114,7 @@ player tools and the native `spellkave prompts` command.
 Presentation does not change response admission: the prompt gate checks the
 occurrence's captured response-action set, audience, identity and consumption.
 The implementation lives in
-`packages/spellkave-sdk/src/core/readers/manipulation_context.ts` and
+`packages/spellkave-world-client/src/core/readers/manipulation_context.ts` and
 `client/src/cli/prompt_presentation.rs`. The seeded shared `dm` namespace and
 fixed response vocabulary remain authored content. The runtime ownership guard
 proves the creation, level-up, dialogue and adventure host paths import no

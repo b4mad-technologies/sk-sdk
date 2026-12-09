@@ -3,7 +3,7 @@
  * reader acquisition and projection; fingerprints, cursor state, and result
  * shaping live in @spellkave/tool-contracts/runtime.
  */
-import type { EntityRef } from "@spellkave/sdk";
+import type { EntityRef } from "@spellkave/world-client";
 import {
 	readCurrentScene,
 	readCurrentTraceProjection,
@@ -11,7 +11,7 @@ import {
 	readManipulationContext,
 	readSelfStates,
 	type SnapshotDb,
-} from "@spellkave/sdk/readers";
+} from "@spellkave/world-client/readers";
 import {
 	createWorldDeltaTracker,
 	truncateSceneNodePathPrefix,

@@ -2096,7 +2096,7 @@ export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 		Type.String({
 			description:
 				"entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: " +
-				"`readAuthorizedItemDetail` (@spellkave/sdk item_detail reader) falls back to this " +
+				"`readAuthorizedItemDetail` (@spellkave/world-client item_detail reader) falls back to this " +
 				"column whenever a placed instance has no per-instance `entity_description` row, so " +
 				"it must hold only what any observer may plausibly know on sight — never stat-block " +
 				"numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an " +

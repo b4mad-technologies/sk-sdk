@@ -4,8 +4,8 @@
  * Shared helpers for the world-author live tests (`pnpm test:live`). The package seeds ONE
  * database once (`seed.ts`); every test builds its own prefixed scene on it.
  */
-import { connect, createPublisherSqlReader, type SpellkaveSession } from "@spellkave/sdk";
-import { resolveSpacetimeConfigPathToken } from "@spellkave/sdk/node";
+import { connect, createPublisherSqlReader, type SpellkaveSession } from "@spellkave/world-client";
+import { resolveSpacetimeConfigPathToken } from "@spellkave/world-client/node";
 import {
 	applyManifestDelta,
 	connectTestWorld,

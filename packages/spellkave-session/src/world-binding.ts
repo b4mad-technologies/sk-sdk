@@ -1,6 +1,6 @@
 import { emitShapeMismatchTelemetry } from "./shape-telemetry";
-import { connect, snapshotDb, type ReaderManifest, type SpellkaveSession } from "@spellkave/sdk";
-import type { SnapshotDb } from "@spellkave/sdk/snapshot";
+import { connect, snapshotDb, type ReaderManifest, type SpellkaveSession } from "@spellkave/world-client";
+import type { SnapshotDb } from "@spellkave/world-client/snapshot";
 import { canonicalizeBinding } from "./binding";
 import { awaitWithTimeout, SessionClosedError } from "./session-errors";
 

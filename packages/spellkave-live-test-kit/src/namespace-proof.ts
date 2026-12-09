@@ -1,4 +1,4 @@
-import { liveReducerPorts } from "@spellkave/sdk";
+import { liveReducerPorts } from "@spellkave/world-client";
 /** Full-text recorder for the bounded .32 local probes; authentication is never recorded. */
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

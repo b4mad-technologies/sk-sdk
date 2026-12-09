@@ -21,7 +21,7 @@ re-discover state by calling an orientation tool again, and revision-bound
 handles catch staleness only reactively — `stale_handle` at act time, after
 the wasted round-trip already happened. Meanwhile the companion runtime
 already holds live SpacetimeDB table subscriptions
-(`installRefreshHooks()`, `packages/spellkave-sdk/src/connection.ts:367-379`)
+(`installRefreshHooks()`, `packages/spellkave-world-client/src/connection.ts:367-379`)
 that see every change the instant it lands. Nothing today surfaces that into
 the agent's context.
 
@@ -183,7 +183,7 @@ Every pushed, polled, or piggybacked delta note, at any stage, is bound by:
 1. **Actor-authorized content only.** The `visible_*` epistemic boundary,
    by construction — `DeltaWatcher.DOMAIN_TABLE` only lists `visible_*`
    table names (`READER_SCOPED_TABLES`,
-   `packages/spellkave-sdk/src/reader-manifest.ts:22-80`), so no private
+   `packages/spellkave-world-client/src/reader-manifest.ts:22-80`), so no private
    table is reachable structurally, not by runtime check. **Self-state
    deltas are excluded** from every stage until the ADR-0081 self-state
    read surface is reconciled on the companion tool layer (#1936, § Context)
@@ -351,7 +351,7 @@ than treating Stage 1 as the final shape.
 - Slice B-2 / #1263 (`openspec/specs/world-affordance-resolution/spec.md`,
   NOT ADR-0070/#1998) — affordance-cache subscription (the subscription
   substrate the `DeltaWatcher` reads)
-- `packages/spellkave-sdk/src/reader-manifest.ts:22-80` —
+- `packages/spellkave-world-client/src/reader-manifest.ts:22-80` —
   `READER_SCOPED_TABLES`, the epistemic boundary D-3.1 relies on
 - `packages/spellkave-agent-runtime/src/driver.ts:30-89,192-194` —
   `DriverSessionEvent` verdict shapes, the Stage 3 / Alternative A blockers
