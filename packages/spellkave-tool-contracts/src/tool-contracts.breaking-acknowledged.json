@@ -752,6 +752,20 @@
 			"to": 0,
 			"reason": "World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead.",
 			"acknowledgedAt": "2026-12-08T09:34:20.381Z"
+		},
+		{
+			"tool": "spellkave_scene_detail",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling.",
+			"acknowledgedAt": "2026-12-08T22:54:19.831Z"
+		},
+		{
+			"tool": "spellkave_item_detail",
+			"field": "parameters.additionalProperties",
+			"to": false,
+			"reason": "Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling.",
+			"acknowledgedAt": "2026-12-08T22:54:19.831Z"
 		}
 	]
 }

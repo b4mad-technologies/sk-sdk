@@ -20,7 +20,9 @@
 				"minLength": 3,
 				"description": "Alternative addressing, the same typed reference spellkave_manipulate takes (item:157 or entity:157): the current inventory row for that item is read without a rev, and its rev is returned. One of {handle, rev} or target_ref."
 			}
-		}
+		},
+		"additionalProperties": false,
+		"description": "Read one inventory target. The runtime requires exactly one addressing mode: target_ref alone, or handle plus rev. Empty, incomplete and mixed modes return invalid_detail_params. Unknown keys, including legacy target_id, are rejected."
 	},
 	"executionMode": "parallel",
 	"roles": [
