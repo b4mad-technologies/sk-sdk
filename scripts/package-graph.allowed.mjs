@@ -93,6 +93,8 @@ export const productionDevExceptions = {
 // Declarations used without a JS/TS import. Each is exact and must remain
 // unimported: adding an import or removing its declaration makes it stale.
 export const manifestUsage = {
+  '@spellkave/player-mcp -> @spellkave/authoring-wasm': 'esbuild external in behaviour/support/setup.ts; resolved at run time from behaviour/.bin.',
+  '@spellkave/player-mcp -> @spellkave/validate-wasm': 'esbuild external in behaviour/support/setup.ts; resolved at run time from behaviour/.bin.',
   '@spellkave/agent-observability -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/behaviour -> @types/node': 'Implicit Node ambient types for tsc.',
   '@spellkave/cli -> @types/node': 'Implicit Node ambient types for tsc.',

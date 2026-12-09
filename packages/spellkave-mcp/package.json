@@ -62,7 +62,9 @@
 		"allure-vitest": "3.13.0",
 		"quickpickle": "1.11.2",
 		"smol-toml": "^1.9.1",
-		"@spellkave/world-author": "workspace:*"
+		"@spellkave/world-author": "workspace:*",
+		"@spellkave/authoring-wasm": "3.0.0",
+		"@spellkave/validate-wasm": "3.0.0"
 	},
 	"license": "PolyForm-Shield-1.0.0"
 }

@@ -207,12 +207,18 @@ importers:
       '@mapbox/vector-tile':
         specifier: 2.0.4
         version: 2.0.4
+      '@spellkave/authoring-wasm':
+        specifier: 3.0.0
+        version: 3.0.0
       '@spellkave/behaviour':
         specifier: workspace:*
         version: link:../spellkave-behaviour
       '@spellkave/test-lab':
         specifier: workspace:*
         version: link:../spellkave-test-lab
+      '@spellkave/validate-wasm':
+        specifier: 3.0.0
+        version: 3.0.0
       '@spellkave/world-author':
         specifier: workspace:*
         version: link:../spellkave-world-author
