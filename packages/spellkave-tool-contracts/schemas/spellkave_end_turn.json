@@ -3,5 +3,6 @@
 	"title": "spellkave_end_turn",
 	"type": "object",
 	"properties": {},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

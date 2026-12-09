@@ -3,5 +3,6 @@
 	"title": "spellkave_sense_context",
 	"type": "object",
 	"properties": {},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

@@ -43,6 +43,7 @@
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		},
 		"query_kind": {
@@ -58,5 +59,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

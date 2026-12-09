@@ -7,14 +7,17 @@ import { TOOL_CONTRACTS } from "../metadata";
 
 const target_ref = "entity:9007199254740993";
 const action_id = "core/speak";
+const control_token = { world_instance_id: "world", generation: "1", actor_id: "2", body_entity_id: "3" };
 const ajv = new Ajv2020({ strictSchema: false });
 
 describe.each([
 	["spellkave_communicate", { target_ref, action_id, dispatch_text: "Hello" }, [
 		{ target_id: target_ref, speech_act_id: action_id, utterance: "Hello" },
 		{ target_ref, action_id, dispatch_text: 9 },
+		{ target_ref, action_id, utterance: "Hello" },
 	]],
-	["spellkave_manipulate", { target_ref, action_id }, [
+	["spellkave_manipulate", { target_ref, action_id, control_token }, [
+		{ target_ref, action_id, control_token: { ...control_token, extra: true } },
 		{ target_id: target_ref, action_id },
 		{ target_ref, action_id: null },
 	]],

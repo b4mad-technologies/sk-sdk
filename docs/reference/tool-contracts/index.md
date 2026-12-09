@@ -307,9 +307,7 @@ const ACTING_CONTEXT_PARAMS: Type.TObject<{
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
 - `spellkave_status` — Read current Spellkave world status from the SDK snapshot.
-- `spellkave_self_summary` — Compact directly-controlled character summary — the RECURRING glance you re-fetch often (vitals/quest/conditions/capabilities), not a one-time sheet. Identity is the connected actor; no actor id is accepted. `conditions`, `vitals`, `quest`, and `capabilities` are each a bounded-collection envelope: `listing` is "complete" when `items` holds the whole authorized collection, or "examples" when it is a bounded slice with a machine-readable `continuation` {tool, args} for the rest. `vitals` and `quest` are world-driven: which states appear (and in what order) depends on the character; a character with no quest-tracking states correctly shows an empty `quest` bucket. Call spellkave_self_states with kind=state for the full authorized state set. `capabilities` holds the actor's own trained/granted capabilities; call spellkave_self_states with kind=capability for the full authorized set. Recent evaluation history (own rolls and check outcomes) is not part of this summary — call spellkave_self_states with kind=evaluation for it; act-tool results already carry the roll from the action that produced it. Identity (species/class/background/…) is not part of this summary either — it is static character data, not something that changes turn to turn, so it lives at spellkave_self_states with kind=identity: fetch that ONCE at session start for the detailed "who am I", and rely on this summary for everything that actually changes.
 - `spellkave_actor_principals` — Read all actor-to-body bindings: who is currently inhabiting each body. Returns actor_id, name, and current_body (entity id) for every registered actor. Use to observe intermediate state during possession handoffs (e.g. verify the steward moved into the hero body).
-- `spellkave_end_turn` — End the connected actor's current turn in the in-world turn/scene (not the MCP connection), without supplying a session id. The world resolves active participation and rejects no-session/off-turn calls (`no_session` still allows exploration; or it is not your turn). NOTE: advancing the turn does NOT refresh the new current actor's available actions — only turn-gated (action-economy) rows are recomputed on a turn boundary; other available actions stay whatever they were. Movement is unaffected either way: spellkave_scene's exits are always current, so they are never stale from a missed refresh. On dispatch, the result carries `receipt` (what the world did) and a sibling `observation` (a fixed 'Your turn ends.' line on success, or 'Nothing happens.' on rejection). On a successful advance, the receipt also carries the NEW in-world `session` block (`in_session`/`current_actor`/`my_turn`) — whose turn it is next in that scene, not the MCP connection.
 - `spellkave_wake_up` — Seed wake-up perception for the active actor's current node via the approved r_actor_wake_up path. Idempotent; call once after connecting. Fire-and-confirm (read observer_knowledge to verify).
 
 ```ts
@@ -1769,6 +1767,8 @@ const EFFECT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
+End the connected actor's current turn in the in-world turn/scene (not the MCP connection), without supplying a session id. The world resolves active participation and rejects no-session/off-turn calls (`no_session` still allows exploration; or it is not your turn). NOTE: advancing the turn does NOT refresh the new current actor's available actions — only turn-gated (action-economy) rows are recomputed on a turn boundary; other available actions stay whatever they were. Movement is unaffected either way: spellkave_scene's exits are always current, so they are never stale from a missed refresh. On dispatch, the result carries `receipt` (what the world did) and a sibling `observation` (a fixed 'Your turn ends.' line on success, or 'Nothing happens.' on rejection). On a successful advance, the receipt also carries the NEW in-world `session` block (`in_session`/`current_actor`/`my_turn`) — whose turn it is next in that scene, not the MCP connection.
+
 ```ts
 const END_TURN_PARAMS: Type.TObject<{}>;
 ```
@@ -2528,8 +2528,7 @@ const INITIAL_STATE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
-- `spellkave_reaction_options` — List the connected actor's open reaction seats with deadline and originating context. Uses revision-bound reaction handles; raw pending ids are never exposed.
-- `spellkave_intervention_windows` — List the connected actor's OPEN post-roll intervention windows — a time-boxed pause after one of the actor's own stochastic actions, before the outcome commits. `faces` are the already-drawn, already-visible die face(s) for that action (two faces when the roll had Advantage/Disadvantage, otherwise one). The window closes on its own (equivalent to declining) if not answered before window_closes_at_micros. Respond with spellkave_react_option using this listing's handle: omit selected_draw_index to decline (the original result stands, nothing is spent), or pass the index of one listed face to accept (spends this window's fuel resource and replaces exactly that face — the new roll must then be used).
+List the connected actor's OPEN post-roll intervention windows — a time-boxed pause after one of the actor's own stochastic actions, before the outcome commits. `faces` are the already-drawn, already-visible die face(s) for that action (two faces when the roll had Advantage/Disadvantage, otherwise one). The window closes on its own (equivalent to declining) if not answered before window_closes_at_micros. Respond with spellkave_react_option using this listing's handle: omit selected_draw_index to decline (the original result stands, nothing is spent), or pass the index of one listed face to accept (spends this window's fuel resource and replaces exactly that face — the new roll must then be used).
 
 ```ts
 const INTERVENTION_WINDOWS_PARAMS: Type.TObject<{
@@ -3365,6 +3364,8 @@ const RAW_TOOL_CONTRACT_DATA: ToolContractDataFile;
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
 
+List the connected actor's open reaction seats with deadline and originating context. Uses revision-bound reaction handles; raw pending ids are never exposed.
+
 ```ts
 const REACTION_OPTIONS_PARAMS: Type.TObject<{
     limit: Type.TOptional<Type.TNumber>;
@@ -3610,6 +3611,8 @@ const SELF_STATES_PARAMS: Type.TObject<{
 ### `SELF_SUMMARY_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/schemas.ts)
+
+Compact directly-controlled character summary — the RECURRING glance you re-fetch often (vitals/quest/conditions/capabilities), not a one-time sheet. Identity is the connected actor; no actor id is accepted. `conditions`, `vitals`, `quest`, and `capabilities` are each a bounded-collection envelope: `listing` is "complete" when `items` holds the whole authorized collection, or "examples" when it is a bounded slice with a machine-readable `continuation` {tool, args} for the rest. `vitals` and `quest` are world-driven: which states appear (and in what order) depends on the character; a character with no quest-tracking states correctly shows an empty `quest` bucket. Call spellkave_self_states with kind=state for the full authorized state set. `capabilities` holds the actor's own trained/granted capabilities; call spellkave_self_states with kind=capability for the full authorized set. Recent evaluation history (own rolls and check outcomes) is not part of this summary — call spellkave_self_states with kind=evaluation for it; act-tool results already carry the roll from the action that produced it. Identity (species/class/background/…) is not part of this summary either — it is static character data, not something that changes turn to turn, so it lives at spellkave_self_states with kind=identity: fetch that ONCE at session start for the detailed "who am I", and rely on this summary for everything that actually changes.
 
 ```ts
 const SELF_SUMMARY_PARAMS: Type.TObject<{}>;

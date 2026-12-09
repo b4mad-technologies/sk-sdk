@@ -19,7 +19,8 @@
 				"minLength": 2,
 				"description": "Stable trace handle, e.g. t:4 — copied from spellkave_traces."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"roles": [

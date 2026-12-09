@@ -24,7 +24,8 @@
 				"pattern": "^[0-9]+$",
 				"description": "Read details for a previously observed session, including its terminal state. Requires participation; implies detail."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"roles": [

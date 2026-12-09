@@ -23,7 +23,8 @@
 				"type": "string",
 				"description": "Opaque next_cursor from a prior paged response. Forces the flat paged list."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"roles": [

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TOOL_CONTRACTS } from "../metadata";
+import { PLAYER_TOOL_CONTRACTS } from "../roster";
 
 /**
  * OpenAI-backed hosts reject a tool whose `parameters` root is an anyOf/oneOf
@@ -13,6 +14,10 @@ describe("tool parameter roots", () => {
 		name: contract.name,
 		schema: JSON.parse(JSON.stringify(contract.parameters)) as Record<string, unknown>,
 	}));
+
+	it.each(PLAYER_TOOL_CONTRACTS)("rejects unknown keys on $name", ({ parameters }) => {
+		expect(parameters).toHaveProperty("additionalProperties", false);
+	});
 
 	it("exposes every live contract as a plain object root", () => {
 		const offenders = serialised.filter(

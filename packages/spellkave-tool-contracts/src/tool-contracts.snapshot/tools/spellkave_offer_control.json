@@ -13,7 +13,8 @@
 				"minLength": 1,
 				"description": "Login identity to consent to steering this primary body; authority is still required."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [
