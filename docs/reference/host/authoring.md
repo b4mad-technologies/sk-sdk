@@ -4230,11 +4230,11 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             expected_world_instance_id: import("typebox").TString;
         }>;
         name: string;
-        description: string;
+        admission: import("@spellkave/tool-contracts").ToolAdmission;
         label: string;
+        description: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
-        admission: import("@spellkave/tool-contracts").ToolAdmission;
         authority?: {
             kind: "role-binding";
             readSubject: boolean;
@@ -4250,11 +4250,11 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             seconds: import("typebox").TOptional<import("typebox").TInteger>;
         }>;
         name: string;
-        description: string;
+        admission: import("@spellkave/tool-contracts").ToolAdmission;
         label: string;
+        description: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
-        admission: import("@spellkave/tool-contracts").ToolAdmission;
         authority?: {
             kind: "role-binding";
             readSubject: boolean;
@@ -4425,11 +4425,11 @@ function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToo
             target_ref: import("typebox").TString;
         }> | import("typebox").TObject<{}>;
         name: string;
-        description: string;
+        admission: import("@spellkave/tool-contracts").ToolAdmission;
         label: string;
+        description: string;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
-        admission: import("@spellkave/tool-contracts").ToolAdmission;
         authority?: {
             kind: "role-binding";
             readSubject: boolean;

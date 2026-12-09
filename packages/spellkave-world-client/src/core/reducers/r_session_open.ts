@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Per-reducer wrapper for r_session_open (real wrapper — Phase 9 scenario A).
 // Success predicate: a session row with matching sessionDefId appears in the
 // session table cache (subscribed via READER_SCOPED_TABLES).
@@ -23,7 +24,7 @@ export interface SessionOpenResult {
 	/** Session id from the session table row, if observable. */
 	sessionId?: bigint;
 	reason?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	refusal_code?: string;
 	retryable?: boolean;
 	lagWarning: boolean;

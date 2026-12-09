@@ -97,8 +97,8 @@ type ActPlayerResult = {
     outcome: "rejected" | "unobserved";
     failure_kind?: string;
     refusal_code?: string;
-    /** @description Code set by the local tool layer before dispatch; never a server code. */
-    host_code?: string;
+    /** @description Local diagnostic, never a server code. unrecognized_host_code is classifier-only for a nonempty unregistered raw local code; no tool emits it. */
+    host_code?: HostCode;
     player_message: string | null;
     reason: string | null;
 } | {
@@ -400,7 +400,7 @@ interface ReactionWindowEvent {
     kind: "reaction_window";
     window_kind: "reaction" | "intervention";
     phase: "opened" | "closed";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     pending_id: string;
     originating_action_id: string;
     originating_actor: string;
@@ -531,7 +531,7 @@ available and optional addressee and response metadata.
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     trace_id: string;
     trace_kind: string;
     text: string;

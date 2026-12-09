@@ -1,3 +1,4 @@
+import { DECIMAL_ID_PATTERN } from "@spellkave/world-model";
 import { Type } from "typebox";
 
 export const SPELLKAVE_OFFER_CONTROL_TOOL = "spellkave_offer_control";
@@ -28,25 +29,25 @@ const AS_BODY_PARAMS = {
 };
 export const CONTROL_TOKEN_PARAMS = Type.Object({
 	world_instance_id: Type.String({ minLength: 1 }),
-	generation: Type.String({ pattern: "^[0-9]+$" }),
-	actor_id: Type.String({ pattern: "^[0-9]+$" }),
-	body_entity_id: Type.String({ pattern: "^[0-9]+$" }),
+	generation: Type.String({ pattern: DECIMAL_ID_PATTERN }),
+	actor_id: Type.String({ pattern: DECIMAL_ID_PATTERN }),
+	body_entity_id: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 });
 const ORIGINAL_CONTROL_TOKEN = {
 	control_token: Type.Optional(Type.Object(CONTROL_TOKEN_PARAMS.properties, { additionalProperties: false })),
 };
 export const TAKE_NPC_CONTROL_PARAMS = Type.Object({
-	actor_id: Type.String({ pattern: "^[0-9]+$" }),
-	presence_actor_id: Type.String({ pattern: "^[0-9]+$" }),
+	actor_id: Type.String({ pattern: DECIMAL_ID_PATTERN }),
+	presence_actor_id: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 	world_instance_id: Type.String({ minLength: 1 }),
-	expected_generation: Type.String({ pattern: "^[0-9]+$" }),
+	expected_generation: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 	request_id: Type.String({ minLength: 1, maxLength: 128 }),
 	reason: Type.String({ minLength: 1, maxLength: 1024 }),
 });
 export const RETURN_NPC_CONTROL_PARAMS = Type.Object({
-	actor_id: Type.String({ pattern: "^[0-9]+$" }),
+	actor_id: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 	world_instance_id: Type.String({ minLength: 1 }),
-	expected_generation: Type.String({ pattern: "^[0-9]+$" }),
+	expected_generation: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 	request_id: Type.String({ minLength: 1, maxLength: 128 }),
 	reason: Type.String({ minLength: 1, maxLength: 1024 }),
 });
@@ -363,7 +364,7 @@ export const SESSION_STATUS_PARAMS = Type.Object({
 	),
 	session_id: Type.Optional(
 		Type.String({
-			pattern: "^[0-9]+$",
+			pattern: DECIMAL_ID_PATTERN,
 			description:
 				"Read details for a previously observed session, including its terminal state. Requires participation; implies detail.",
 		}),
@@ -525,6 +526,7 @@ export const MOVE_PARAMS = Type.Object({
 	edge_id: Type.Optional(
 		Type.String({
 			minLength: 1,
+			pattern: DECIMAL_ID_PATTERN,
 			description:
 				"Adjacent-exit mode: identifier of an adjacent exit from where you are. Prefer rev+handle instead — this mode exists when you do not have a scene handle.",
 		}),
@@ -604,7 +606,7 @@ export const COMMUNICATE_PARAMS = Type.Object({
 	occurrence_id: Type.Optional(
 		Type.String({
 			description: "Open prompt occurrence_id from spellkave_manipulation_context.prompts (or orient). The action_id must be listed in its response_action_ids. The tool resolves the source_ref and builds semantic context; the world validates the answer at dispatch.",
-			pattern: "^[0-9]+$",
+			pattern: DECIMAL_ID_PATTERN,
 		}),
 	),
 	args_json: Type.Optional(
@@ -637,7 +639,7 @@ export const SESSION_CLOSE_PARAMS = Type.Object({
 				"Original control observations for every Service participant you directly drive. Copy the observations from the decision snapshot; stale, missing or held observations refuse the whole close before any effects.",
 		}),
 	),
-	session_id: Type.String({ description: "Decimal session ID to close.", pattern: "^[0-9]+$" }),
+	session_id: Type.String({ description: "Decimal session ID to close.", pattern: DECIMAL_ID_PATTERN }),
 	outcome: Type.String({
 		description: "Terminal session outcome: completed, abandoned, or failed.",
 		minLength: 1,
@@ -645,7 +647,7 @@ export const SESSION_CLOSE_PARAMS = Type.Object({
 });
 
 export const SESSION_MOVE_PARAMS = Type.Object({
-	session_id: Type.String({ description: "Decimal session ID to advance.", pattern: "^[0-9]+$" }),
+	session_id: Type.String({ description: "Decimal session ID to advance.", pattern: DECIMAL_ID_PATTERN }),
 	move_template_id: Type.String({
 		description: "Move template identifier to submit.",
 		minLength: 1,
@@ -677,7 +679,7 @@ export const MANIPULATE_PARAMS = Type.Object({
 	occurrence_id: Type.Optional(
 		Type.String({
 			description: "Open prompt occurrence_id from spellkave_manipulation_context.prompts (or orient). The action_id must be listed in its response_action_ids. The tool resolves the source_ref and builds semantic context; the world validates the answer at dispatch.",
-			pattern: "^[0-9]+$",
+			pattern: DECIMAL_ID_PATTERN,
 		}),
 	),
 	participant_context: Type.Optional(

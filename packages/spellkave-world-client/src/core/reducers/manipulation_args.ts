@@ -1,3 +1,4 @@
+import { isDecimalId } from "@spellkave/world-model";
 import type { FrameItemDestinationArg, FrameSpatialRefArg, ManipulationArgsArg } from "./transport";
 
 /** Every `args_json` key this parser reads (both spellings). A key outside
@@ -224,7 +225,7 @@ function enrollmentIdFromUnknown(value: unknown): bigint {
 		!(
 			typeof value === "number" ||
 			typeof value === "bigint" ||
-			(typeof value === "string" && /^[0-9]+$/.test(value))
+			(typeof value === "string" && isDecimalId(value))
 		)
 	)
 		throw new Error("participant_entity_ids requires integer ids");

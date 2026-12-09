@@ -1,3 +1,62 @@
+/** Diagnostics emitted by the TypeScript runtime. The Luau host owns a separate
+ * closed set; neither set is server vocabulary or an alias of the other. */
+export type HostCode =
+	| "ambiguous_handle"
+	| "cross_domain"
+	| "invalid_move_params"
+	| "invalid_sensing_descriptor"
+	| "malformed_args"
+	| "move_in_flight"
+	| "no_active_session"
+	| "not_configured"
+	| "not_connected"
+	| "not_your_turn"
+	| "option_unavailable"
+	| "participant_context_conflict"
+	| "participant_context_required"
+	| "stale_handle"
+	| "unknown_handle"
+	| "unknown_participant_context"
+	| "unsupported_manipulation_contract"
+	| "unsupported_scene_action"
+	| "unsupported_verb_class"
+	| "utterance_required"
+	/** Classifier-only fallback for a nonempty unregistered local code; no tool emits it. */
+	| "unrecognized_host_code";
+
+const HOST_CODES: Readonly<Record<HostCode, true>> = {
+	ambiguous_handle: true,
+	cross_domain: true,
+	invalid_move_params: true,
+	invalid_sensing_descriptor: true,
+	malformed_args: true,
+	move_in_flight: true,
+	no_active_session: true,
+	not_configured: true,
+	not_connected: true,
+	not_your_turn: true,
+	option_unavailable: true,
+	participant_context_conflict: true,
+	participant_context_required: true,
+	stale_handle: true,
+	unknown_handle: true,
+	unknown_participant_context: true,
+	unsupported_manipulation_contract: true,
+	unsupported_scene_action: true,
+	unsupported_verb_class: true,
+	utterance_required: true,
+	unrecognized_host_code: true,
+};
+
+/** Whether a value belongs to the TypeScript runtime's closed local code set. */
+export function isHostCode(value: unknown): value is HostCode {
+	return typeof value === "string" && Object.hasOwn(HOST_CODES, value);
+}
+
+function localHostCode(value: unknown): HostCode | null {
+	return nonEmptyString(value) === null ? null : isHostCode(value) ? value : "unrecognized_host_code";
+}
+
 /** Failure kinds shared by player clients while the server catalogue omits them.
  * Other kinds may still be forwarded verbatim from provenance. */
 export const SHARED_FAILURE_KINDS = [
@@ -27,8 +86,8 @@ export type ActPlayerResult =
 			outcome: "rejected" | "unobserved";
 			failure_kind?: string;
 			refusal_code?: string;
-			/** @description Code set by the local tool layer before dispatch; never a server code. */
-			host_code?: string;
+			/** @description Local diagnostic, never a server code. unrecognized_host_code is classifier-only for a nonempty unregistered raw local code; no tool emits it. */
+			host_code?: HostCode;
 			player_message: string | null;
 			reason: string | null;
 	  }
@@ -124,7 +183,8 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 		const outcome = receipt.outcome;
 		if (outcome === "rejected" || outcome === "unobserved") {
 			const verb = nestedVerb(receipt);
-			const hostCode = outcome === "rejected" ? nonEmptyString(receipt.host_code) ?? nonEmptyString(verb?.host_code) : null;
+			const hostCode = outcome === "rejected" ? localHostCode(nonEmptyString(receipt.host_code) ?? nonEmptyString(verb?.host_code) ?? nonEmptyString(details.host_code)) : null;
+			// A foreign/newer diagnostic is still LOCAL; never turn it into server codes.
 			const serverRejected = outcome === "rejected" && hostCode === null;
 			const failureKind = serverRejected ? nonEmptyString(verb?.failure_kind) : null;
 			const refusalCode = serverRejected ? nonEmptyString(verb?.refusal_code) : null;
@@ -162,8 +222,8 @@ export function classifyActResult(input: unknown): ActPlayerResult {
 
 	const status = nonEmptyString(details.status);
 	const hostCode =
-		(details.outcome === "rejected" ? nonEmptyString(details.host_code) : null) ??
-		(status !== null && PREDISPATCH.has(status) ? status : null);
+		(details.outcome === "rejected" ? localHostCode(details.host_code) : null) ??
+		(status !== null && PREDISPATCH.has(status) && isHostCode(status) ? status : null);
 	if (hostCode !== null) {
 		return {
 			kind: "rejected",

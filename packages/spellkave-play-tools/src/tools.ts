@@ -1,3 +1,5 @@
+import { isDecimalId } from "@spellkave/world-model";
+import { isHostCode, type HostCode } from "@spellkave/world-model";
 import { readMapGeometry } from "./map-geometry";
 import {
 	asEntityRef,
@@ -730,13 +732,13 @@ function resolveHandle<T>(
 	orientationTools?: string,
 ):
 	| { status: "ok"; target: T; rev: string }
-	| { status: "error"; payload: { status: string; [key: string]: unknown } } {
+	| { status: "error"; payload: { status: HostCode; [key: string]: unknown } } {
 	const tools = orientationTools ?? DOMAIN_ORIENTATION_TOOLS[domain];
 	let id: string;
 	try {
 		id = parseStableHandle(handle, domain);
 	} catch (error) {
-		if (error instanceof QueryProtocolError) {
+		if (error instanceof QueryProtocolError && (error.code === "cross_domain" || error.code === "unknown_handle")) {
 			return {
 				status: "error",
 				payload: {
@@ -810,7 +812,7 @@ function presentValues<T>(
 	return [...values].sort((a, b) => a.localeCompare(b));
 }
 
-function localActRejection<T extends { status: string }>(details: T) {
+function localActRejection<T extends { status: HostCode }>(details: T) {
 	return { ...details, outcome: "rejected" as const, host_code: details.status };
 }
 
@@ -830,7 +832,7 @@ function actOutcome(verbStatus: string): "accepted" | "rejected" | "unobserved" 
 }
 
 function actReceiptStatus(result: { status: string }) {
-	if (result.status === "rejected" && "host_code" in result && typeof result.host_code === "string") {
+	if (result.status === "rejected" && "host_code" in result && isHostCode(result.host_code)) {
 		return { status: "rejected" as const, outcome: "rejected" as const, host_code: result.host_code };
 	}
 	return { status: "dispatched" as const, outcome: actOutcome(result.status) };
@@ -2060,7 +2062,7 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 			try {
 				index = parseQueryHandle(params.handle, "intervention", current.windows.length);
 			} catch (error) {
-				if (error instanceof QueryProtocolError) {
+				if (error instanceof QueryProtocolError && (error.code === "cross_domain" || error.code === "unknown_handle")) {
 					return toolResult(localActRejection({
 						status: error.code,
 						rev,
@@ -2091,7 +2093,7 @@ const reactOptionToolDef = defineTool<SpellkaveToolContext, typeof REACT_OPTION_
 			try {
 				index = parseQueryHandle(params.handle, "reaction", current.options.length);
 			} catch (error) {
-				if (error instanceof QueryProtocolError) {
+				if (error instanceof QueryProtocolError && (error.code === "cross_domain" || error.code === "unknown_handle")) {
 					return toolResult(localActRejection({
 						status: error.code,
 						rev,
@@ -2185,7 +2187,7 @@ async function dispatchRawEdgeMove(
 		to_node: string;
 		observed_at_tick: string;
 		reason?: string;
-		host_code?: string;
+		host_code?: HostCode;
 		failure_detail?: string | null;
 		provenance_id?: string;
 	}>
@@ -3288,7 +3290,7 @@ const sessionOpenToolDef = defineTool({
 
 function parseSessionToolId(value: string): bigint {
 	// Node adapters may validate arguments before handing them to the SDK.
-	if (typeof value !== "string" || !/^[0-9]+$/.test(value)) {
+	if (typeof value !== "string" || !isDecimalId(value)) {
 		throw new Error("session_id must be a decimal string");
 	}
 	const id = BigInt(value);

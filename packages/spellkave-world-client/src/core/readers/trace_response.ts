@@ -1,3 +1,4 @@
+import { isDecimalId } from "@spellkave/world-model";
 /** Causal answer history. Never infer the answered occurrence from current prompts or time. */
 import type { ActionDefinitionTagRow, PromptOccurrenceRow } from "../../binding_rows";
 import {
@@ -61,7 +62,7 @@ export function readTraceResponse(db: SnapshotDb, payload: unknown): TraceRespon
 	if (slot === undefined) return undefined;
 	const response: TraceResponse = { action_id: actionId, slot };
 	// u64 identities travel as decimal strings, avoiding JavaScript precision loss.
-	if (typeof body.occurrence_id !== "string" || !/^\d+$/.test(body.occurrence_id)) return response;
+	if (typeof body.occurrence_id !== "string" || !isDecimalId(body.occurrence_id)) return response;
 	response.occurrence_id = body.occurrence_id;
 	const occurrence = rows<PromptOccurrenceRow>(db, "prompt_occurrence").find(
 		(row) => String(row.occurrenceId) === body.occurrence_id,

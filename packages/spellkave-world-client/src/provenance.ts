@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Read-first SDK reader surface for evaluation_provenance rows.
 //
 // Reads from the live SpacetimeDB subscription cache. Never calls reducers.
@@ -27,7 +28,7 @@ export interface ReducerAttemptResult<T> {
 		| "unobservable";
 	refusal_code?: string;
 	retryable?: boolean;
-	host_code?: string;
+	host_code?: HostCode;
 	reason?: string;
 	snapshot: T | null;
 	provenance: ProvenanceRow | null;
@@ -37,7 +38,7 @@ export interface ReducerAttemptResult<T> {
 
 /** A local admission failure that prevented dispatch. */
 export class ReducerPreDispatchError extends Error {
-	constructor(readonly host_code: string, message: string, options?: ErrorOptions) {
+	constructor(readonly host_code: HostCode, message: string, options?: ErrorOptions) {
 		super(message, options);
 		this.name = "ReducerPreDispatchError";
 	}
@@ -106,7 +107,7 @@ export function reducerRefusalCode(error: unknown): string | undefined {
 export function reducerRejection(error: unknown): {
 	refusal_code?: string;
 	retryable?: boolean;
-	host_code?: string;
+	host_code?: HostCode;
 	reason?: string;
 } | undefined {
 	if (error instanceof ReducerPreDispatchError) {

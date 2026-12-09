@@ -1,3 +1,4 @@
+import { isDecimalId } from "@spellkave/world-model";
 // Per-reducer wrapper for r_move.
 // Ported from actor_control.ts; Phase 4 lagWarning + observedAtTick threaded.
 
@@ -32,7 +33,7 @@ function lookupEdge(db: SnapshotDb, edgeId: string): PlaceEdgeRow | undefined {
 
 /** The decimal `edge_id` string the SDK carries, as the reducer's `u64`. */
 function edgeIdArg(edgeId: string): bigint {
-	if (!/^\d+$/.test(edgeId)) throw new Error(`edge_id '${edgeId}' is not a decimal edge ID`);
+	if (!isDecimalId(edgeId)) throw new Error(`edge_id '${edgeId}' is not a decimal edge ID`);
 	return BigInt(edgeId);
 }
 

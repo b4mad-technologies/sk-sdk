@@ -33,6 +33,7 @@ against a Spellkave world.
 - [Agent observability package README](../../packages/spellkave-agent-observability/README.md)
 - [Player and DM tools](../reference/player-tools.md)
 - [Contract schemas](../reference/contracts.md)
+- [Shared vocabulary](shared-vocabulary.md)
 
 ## Background
 

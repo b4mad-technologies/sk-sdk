@@ -1,3 +1,4 @@
+import { DECIMAL_ID_PATTERN, isDecimalId } from "@spellkave/world-model";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { Check as checkRuntimeSchema } from "typebox/value";
@@ -79,4 +80,60 @@ it("pins the scene handle length mismatch until TypeBox counts code points, then
 	expect(ajv.compile(schema)(input)).toBe(true);
 	// When a TypeBox upgrade accepts this handle, the mismatch is gone. Remove the README caveat.
 	expect(checkRuntimeSchema(contract.parameters, input)).toBe(false);
+});
+
+describe.each([
+	["spellkave_move", (id: string) => ({ edge_id: id })],
+	["spellkave_communicate", (id: string) => ({ target_ref, action_id, occurrence_id: id })],
+	["spellkave_manipulate", (id: string) => ({ target_ref, action_id, occurrence_id: id })],
+	["spellkave_manipulate", (id: string) => ({ target_ref, action_id, control_token: { ...control_token, actor_id: id } })],
+	["spellkave_session_close", (id: string) => ({ session_id: id, outcome: "completed" })],
+	["spellkave_session_move", (id: string) => ({ session_id: id, move_template_id: "core/move" })],
+] as const)("%s decimal addressing", (name, input) => {
+	const contract = TOOL_CONTRACTS.find((tool) => tool.name === name)!;
+	const schema = JSON.parse(readFileSync(new URL(`../../schemas/${name}.json`, import.meta.url), "utf8"));
+	const checkJsonSchema = ajv.compile(schema);
+
+	it.each([
+		["0", true], ["9007199254740993", true], ["18446744073709551615", true],
+		// The shared lexical pattern is not a u64 maximum-value check.
+		["18446744073709551616", true], ["99999999999999999999", true],
+		["00", false], ["01", false], ["100000000000000000000", false],
+		["-1", false], ["1.0", false], [" 1", false], ["", false],
+	] as const)("agrees at boundary %s (accepted=%s)", (id, accepted) => {
+		expect(checkRuntimeSchema(contract.parameters, input(id))).toBe(accepted);
+		expect(checkJsonSchema(input(id))).toBe(accepted);
+	});
+});
+
+it("exports the closed local host_code vocabulary on act results", () => {
+	const schema = JSON.parse(readFileSync(new URL("../../../spellkave-world-model/schemas/act-player-result.json", import.meta.url), "utf8"));
+	const check = ajv.compile(schema);
+	const rejected = { kind: "rejected", admission: "rejected", outcome: "rejected", player_message: null, reason: null };
+	for (const host_code of ["malformed_args", "not_configured", "unknown_handle", "unrecognized_host_code"]) {
+		expect(check({ ...rejected, host_code })).toBe(true);
+	}
+	for (const host_code of ["kind-act-invalid-args", "unregistered_code", ""]) {
+		expect(check({ ...rejected, host_code })).toBe(false);
+	}
+});
+
+
+it("keeps numeric parameter and JSDoc-generated event patterns equal to the shared constant", () => {
+	let patterns = 0;
+	function visit(value: unknown): void {
+		if (value === null || typeof value !== "object") return;
+		const node = value as Record<string, unknown>;
+		if (typeof node.pattern === "string" && node.pattern.includes("[0-9]")) {
+			expect(node.pattern).toBe(DECIMAL_ID_PATTERN);
+			patterns++;
+		}
+		for (const child of Object.values(node)) visit(child);
+	}
+	for (const contract of TOOL_CONTRACTS) visit(contract.parameters);
+	visit(JSON.parse(readFileSync(new URL("../../../spellkave-world-model/schemas/world-event.json", import.meta.url), "utf8")));
+	expect(patterns).toBeGreaterThan(0);
+	for (const [value, valid] of [["0", true], ["18446744073709551616", true], ["01", false], ["100000000000000000000", false], [1, false]] as const) {
+		expect(isDecimalId(value)).toBe(valid);
+	}
 });

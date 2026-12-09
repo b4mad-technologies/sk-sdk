@@ -744,7 +744,7 @@ interface ActorIdentityBindingRow {
 interface ActorManipulateRejected<T> {
     status: "rejected";
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     actor_id: EntityRef;
     target_id: string;
     action_id: string;
@@ -843,7 +843,7 @@ interface ActorManipulateUnobservedTimeout<T> {
 interface ActorMoveRejected {
     status: "rejected";
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     actor_id: EntityRef;
     edge_id: string;
     from_node?: string;
@@ -967,7 +967,7 @@ interface ActorReleaseClaimResult {
     actor_id: EntityRef;
     target_id: string;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -987,7 +987,7 @@ interface ActorReleaseResult {
     /** Selected actor, or omitted for all bindings admitted by the caller's seat claim. */
     actor_id?: ActorId;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
 }
@@ -1003,7 +1003,7 @@ interface ActorReleaseResult {
 interface ActorSenseRejected {
     status: "rejected";
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     actor_id: EntityRef;
     query_kind: string;
     visibility_class: string;
@@ -1144,7 +1144,7 @@ interface ActorWakeUpResult {
     status: "submitted" | "rejected" | "unobservable";
     actor_id: EntityRef;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
 }
@@ -1180,7 +1180,7 @@ type AdvanceTurnResult = {
     sessionId: bigint;
     reason: string;
     refusal_code?: string;
-    host_code?: string;
+    host_code?: HostCode;
     failure_kind?: string;
 } | {
     status: "unobservable" | "unobserved_timeout" | "unobserved_no_provenance";
@@ -2299,7 +2299,7 @@ interface InscribeTraceResult {
     /** trace_id of the inscribed row, if observable. */
     trace_id?: bigint;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -3577,7 +3577,7 @@ interface ReducerAttemptResult<T> {
     status: "success" | "rejected" | "unobserved_timeout" | "unobserved_no_provenance" | "unobservable";
     refusal_code?: string;
     retryable?: boolean;
-    host_code?: string;
+    host_code?: HostCode;
     reason?: string;
     snapshot: T | null;
     provenance: ProvenanceRow | null;
@@ -3644,8 +3644,8 @@ A local admission failure that prevented dispatch.
 
 ```ts
 class ReducerPreDispatchError extends Error {
-    readonly host_code: string;
-    constructor(host_code: string, message: string, options?: ErrorOptions);
+    readonly host_code: HostCode;
+    constructor(host_code: HostCode, message: string, options?: ErrorOptions);
 }
 ```
 
@@ -3910,7 +3910,7 @@ interface SessionCloseResult {
     outcome: string;
     session?: SessionCloseSnapshot;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -3931,7 +3931,7 @@ interface SessionMoveResult {
     moveTemplateId: string;
     session: SessionMoveSnapshot | null;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -3952,7 +3952,7 @@ interface SessionOpenResult {
     /** Session id from the session table row, if observable. */
     sessionId?: bigint;
     reason?: string;
-    host_code?: string;
+    host_code?: HostCode;
     refusal_code?: string;
     retryable?: boolean;
     lagWarning: boolean;
@@ -6447,7 +6447,7 @@ Classify a callback verdict using the binding's error types and the server envel
 function reducerRejection(error: unknown): {
     refusal_code?: string;
     retryable?: boolean;
-    host_code?: string;
+    host_code?: HostCode;
     reason?: string;
 } | undefined;
 ```

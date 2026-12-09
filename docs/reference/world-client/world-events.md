@@ -96,7 +96,7 @@ interface ReactionWindowEvent {
     kind: "reaction_window";
     window_kind: "reaction" | "intervention";
     phase: "opened" | "closed";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     pending_id: string;
     originating_action_id: string;
     originating_actor: string;
@@ -210,7 +210,7 @@ available and optional addressee and response metadata.
 ```ts
 interface SpeechHeardEvent {
     kind: "speech_heard";
-    /** @pattern ^[0-9]+$ */
+    /** @pattern ^(0|[1-9][0-9]{0,19})$ */
     trace_id: string;
     trace_kind: string;
     text: string;

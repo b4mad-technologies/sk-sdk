@@ -29,15 +29,15 @@
 					},
 					"generation": {
 						"type": "string",
-						"pattern": "^[0-9]+$"
+						"pattern": "^(0|[1-9][0-9]{0,19})$"
 					},
 					"actor_id": {
 						"type": "string",
-						"pattern": "^[0-9]+$"
+						"pattern": "^(0|[1-9][0-9]{0,19})$"
 					},
 					"body_entity_id": {
 						"type": "string",
-						"pattern": "^[0-9]+$"
+						"pattern": "^(0|[1-9][0-9]{0,19})$"
 					}
 				},
 				"additionalProperties": false
@@ -59,7 +59,7 @@
 			"occurrence_id": {
 				"type": "string",
 				"description": "Open prompt occurrence_id from spellkave_manipulation_context.prompts (or orient). The action_id must be listed in its response_action_ids. The tool resolves the source_ref and builds semantic context; the world validates the answer at dispatch.",
-				"pattern": "^[0-9]+$"
+				"pattern": "^(0|[1-9][0-9]{0,19})$"
 			},
 			"participant_context": {
 				"type": "string",

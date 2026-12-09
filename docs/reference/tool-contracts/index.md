@@ -36,6 +36,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`CONTROL_TOKEN_PARAMS`](#export-control_token_params)
 - [`COST_PARAMS`](#export-cost_params)
 - [`CapabilityAlternative`](#export-capabilityalternative)
+- [`DECIMAL_ID_PATTERN`](#export-decimal_id_pattern)
 - [`DECLARE_INEXPRESSIBLE_TOOL`](#export-declare_inexpressible_tool)
 - [`DEFINE_ACTION_PARAMS`](#export-define_action_params)
 - [`DEFINE_ACTION_TOOL`](#export-define_action_tool)
@@ -266,6 +267,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`explainPersona`](#export-explainpersona)
 - [`getToolContract`](#export-gettoolcontract)
 - [`getToolParameters`](#export-gettoolparameters)
+- [`isDecimalId`](#export-isdecimalid)
 - [`toolContractsForAuthority`](#export-toolcontractsforauthority)
 - [`toolContractsForRole`](#export-toolcontractsforrole)
 - [`withDocsVersionEvidence`](#export-withdocsversionevidence)
@@ -756,6 +758,19 @@ type CapabilityAlternative = {
 } | {
     kind: "role-capabilities";
 };
+```
+
+<a id="export-decimal_id_pattern"></a>
+
+### `DECIMAL_ID_PATTERN`
+
+[Source](../../../packages/spellkave-world-model/src/ids.ts)
+
+Canonical unsigned decimal ID syntax shared with the Luau brain schema.
+This lexical bound does not enforce the u64 maximum value.
+
+```ts
+const DECIMAL_ID_PATTERN = "^(0|[1-9][0-9]{0,19})$";
 ```
 
 <a id="export-declare_inexpressible_tool"></a>
@@ -4838,6 +4853,18 @@ The canonical registry points every contract at its real TypeBox constant.
 
 ```ts
 function getToolParameters(name: string): TSchema;
+```
+
+<a id="export-isdecimalid"></a>
+
+### `isDecimalId`
+
+[Source](../../../packages/spellkave-world-model/src/ids.ts)
+
+Whether a value uses canonical decimal ID syntax (not a u64 range check).
+
+```ts
+function isDecimalId(value: unknown): value is string;
 ```
 
 <a id="export-toolcontractsforauthority"></a>

@@ -118,7 +118,7 @@ export interface ReactionWindowEvent {
 	kind: "reaction_window";
 	window_kind: "reaction" | "intervention";
 	phase: "opened" | "closed";
-	/** @pattern ^[0-9]+$ */
+	/** @pattern ^(0|[1-9][0-9]{0,19})$ */
 	pending_id: string;
 	originating_action_id: string;
 	originating_actor: string;
@@ -141,7 +141,7 @@ export interface AdvancementAvailableEvent {
  */
 export interface SpeechHeardEvent {
 	kind: "speech_heard";
-	/** @pattern ^[0-9]+$ */
+	/** @pattern ^(0|[1-9][0-9]{0,19})$ */
 	trace_id: string;
 	trace_kind: string;
 	text: string;
@@ -188,7 +188,7 @@ export interface SpeechHeardEvent {
  */
 export interface TraceAddressedEvent {
 	kind: "trace_addressed";
-	/** @pattern ^[0-9]+$ */
+	/** @pattern ^(0|[1-9][0-9]{0,19})$ */
 	trace_id: string;
 	/** The authored trace kind, carried verbatim. Consumers that care about a
 	 *  specific vocabulary match on this; this package never does. */
@@ -250,7 +250,7 @@ export interface TraceAddressedEvent {
  */
 export interface TraceDepartureEvent {
 	kind: "trace_departure";
-	/** @pattern ^[0-9]+$ */
+	/** @pattern ^(0|[1-9][0-9]{0,19})$ */
 	trace_id: string;
 	/** The authored trace kind, carried verbatim. Consumers that care about a
 	 *  specific vocabulary match on this; this package never does. */
@@ -268,7 +268,7 @@ export interface TraceDepartureEvent {
 	 *  `location_ref`, named for the consumer that reads it as a place. */
 	from_place_node_id: string;
 	/** The place edge taken, as a decimal string.
-	 * @pattern ^[0-9]+$
+	 * @pattern ^(0|[1-9][0-9]{0,19})$
 	 */
 	via_place_edge_id: string;
 	/** The exit's label as the kernel knew it (a pose-derived direction).

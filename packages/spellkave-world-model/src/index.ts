@@ -1,5 +1,7 @@
 export {
 	type ActPlayerResult,
+	type HostCode,
+	isHostCode,
 	SHARED_FAILURE_KINDS,
 	UNCONFIRMED_OUTCOME_MESSAGE,
 	classifyActResult,
@@ -51,3 +53,5 @@ export {
 	type EnvironmentStateCandidate,
 	resolveEffectiveSpatialEnvironmentStates,
 } from "./effective_environment_state.ts";
+
+export { DECIMAL_ID_PATTERN, isDecimalId } from "./ids.ts";

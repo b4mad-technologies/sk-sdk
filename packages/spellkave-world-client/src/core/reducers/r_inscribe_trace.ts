@@ -1,3 +1,4 @@
+import type { HostCode } from "@spellkave/world-model";
 // Per-reducer wrapper for r_inscribe_trace (#510 — leave-a-mark).
 //
 // STATE-OBSERVED. The reducer inserts into private `raw_trace`; success is observed
@@ -30,7 +31,7 @@ export interface InscribeTraceResult {
 	/** trace_id of the inscribed row, if observable. */
 	trace_id?: bigint;
 	reason?: string;
-	host_code?: string;
+	host_code?: HostCode;
 	refusal_code?: string;
 	retryable?: boolean;
 	lagWarning: boolean;
