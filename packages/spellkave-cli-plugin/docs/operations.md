@@ -54,8 +54,8 @@ export default definePlugin({
 Install the plugin beside the manifest named by SPELLKAVE_PLUGIN_MANIFEST and
 list its package and group in that manifest's sk.plugins array. Resolution starts
 at the manifest's directory, including outside the workspace. The example mounts
-at `sk example hello Ada`. Configuration declarations are metadata in this step;
-the current CLI does not yet apply them.
+at `sk example hello Ada`. The CLI validates plugin configuration declarations
+before invocation and passes effective values with their provenance.
 
 OperationOutcome discriminates success with a typed value from rejection with a
 closed code and message. A rejections tuple declares the runtime vocabulary and
@@ -93,8 +93,8 @@ asynchronous and cancellable. Direct callers supply their own AbortSignal;
 the CLI adapter owns an AbortController wired to SIGINT. World none grants
 no connection access. Per-call and session operations receive already-open
 host-owned grants; metadata includes only url, db and profile, without credentials.
-Operations never connect themselves. The current CLI adapter
-accepts only none; profile provisioning reuses the same invocation lifetime helper.
+Operations never connect themselves. The CLI adapter accepts all three world
+needs; profile provisioning uses the same invocation and acquisition runner.
 
 operationFromTool in `@spellkave/tool-contracts/runtime` wraps existing roster
 bodies. Supply world need, ports, call ID and an explicit RosterOperationOutcome
@@ -436,9 +436,10 @@ follow awaited cleanup, using captured publisher provenance rather than a closed
 world port. A cleanup failure therefore emits an infrastructure error instead of
 a preceding success record.
 
-runOperationCli accepts an output-only context and awaits async renderers. An
-optional renderError preserves an adapter's typed-error record shape while keeping
-the shared exit 1 policy. Existing signatures remain usable.
+projectOperationCli accepts an outcome promise and an output-only context, and
+awaits async renderers. An optional renderError preserves an adapter's typed-error
+record shape while keeping the shared exit 1 policy. Invocation owners use this
+mapper after their own lifetime; it never invokes a callback or opens a world.
 
 ## Native caller-session delivery
 
@@ -486,7 +487,7 @@ outcome wrapper enters the wire.
 
 ## PLAYER CLI and MCP classification
 
-PLAYER CLI response handling uses runOperationCli for the shared exit ladder and
+PLAYER CLI response handling uses projectOperationCli for the shared exit ladder and
 projectRosterResponse for native/daemon outcome parity. Rendering keeps the
 existing tool_result records and hints. Daemon error frames remain exit 1; rejected
 and unobserved values exit 2. Invalid text/image envelopes become typed
@@ -633,3 +634,77 @@ or session-termination wrappers, preserving the standalone result contract.
 Classified argument failures retain `malformed_args` receipts; other invalid
 arguments are typed errors handled by the agent protocol. Operation bodies retain
 their existing reader/actor policies.
+
+
+## Operation-backed CLI verbs
+
+`SkVerb` describes an operation and CLI metadata. It has no `run` method.
+`operationVerb(operation, options)` is a pure descriptor constructor;
+`defineVerb({ operation, ...options })` is its object-input form. Groups, default
+children, declared positionals, configuration keys and help derive from the same
+command tree. Existing plugins that use only `definePlugin`, `defineGroup` and
+`operationVerb(defineOperation(...), { positionals })` continue unchanged.
+
+The CLI parses and validates arguments, then calls
+`runOperationCli(operation, params, context, options)`. Direct adapter callers
+use the same function. The context supplies the native host, effective config,
+output sink and connection resolver; optional signal/progress/interrupt/exit ports
+belong to this invocation. `CliExtras.invocation` supplies these ports to installed
+plugins through `runCli`. Operations receive no output or exit channel.
+
+For world `none`, acquisition is forbidden. For `per-call` and `session`, options
+must provide `acquire(params, context, signal)`, returning `{ world, close }`.
+The grant's world kind and client must match the operation. Acquisition receives
+the same live signal as the body; it must dispose partial resources if it throws.
+A late resource after cancellation is closed without running the body. `close`
+is awaited exactly once before rendering; for a session, it releases this lease
+rather than closing a borrowed client. No operation opens its own connection.
+
+A connected descriptor supplies host acquisition separately from its body. This
+checked example uses an injected in-memory client; a real host owns its transport:
+
+```ts
+import { Type } from "typebox";
+import { defineOperation, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { operationVerb } from "@spellkave/cli-plugin";
+interface Reader { read(): string }
+const read = defineOperation({
+  world: "session", name: "read", description: "Read held session",
+  parameters: Type.Object({}),
+  async run(_, ctx: OperationContext<"session", Reader>) {
+    return { kind: "ok", value: ctx.world.client.read() };
+  },
+});
+export const readVerb = operationVerb(read, {
+  acquire(_params, _ctx, signal) {
+    signal.throwIfAborted();
+    return {
+      world: { kind: "session", connection: { url: "memory", db: "example", profile: undefined },
+        client: { read: () => "ready" } },
+      close() { /* Release the acquired lease. */ },
+    };
+  },
+});
+```
+
+The first interrupt cancels cooperatively and awaits the body and cleanup before
+returning exit 1. The listener remains registered through cleanup and is then
+removed. A second interrupt warns on stderr and forces exit 130; cleanup may be
+incomplete. Progress reaches stderr immediately in human, jsonl and toon; stdout
+contains final records only. Typed failures return 1, returned rejections 2, success
+0, and opted-in findings 3. Numeric operation outcomes are configuration failures.
+
+These are intentional API breaks, without compatibility overloads:
+
+| Previous API | Replacement |
+| --- | --- |
+| `SkVerb<P>.run(params, ctx): Promise<ExitCode>` | `SkVerb<P, V, W, Client, Code>.operation`, plus CLI metadata |
+| `defineVerb({ name, description, parameters, run })` | `defineVerb({ operation, ...options })` |
+| `operationVerb(...).run(...)` | `runOperationCli(operation, params, context, options)` |
+| `operationVerb(operation, { context: ... })` | Explicit invocation `SkContext`; connected `acquire` returns a typed grant |
+| `runOperationCli(nameMetadata, outputContext, callback, renderOptions)` | Native operation/params/context runner; existing lifetime owners use `projectOperationCli(nameMetadata, outputContext, outcomePromise, renderOptions)` |
+
+Old callback/status plugin descriptors fail validation before execution with a
+package-specific error naming `operationVerb(defineOperation(...), { positionals })`.
+The demo plugin and packed JavaScript/TypeScript sibling examples use native
+operations, while custom renderers preserve their existing output records.

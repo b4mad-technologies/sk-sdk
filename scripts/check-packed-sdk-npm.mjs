@@ -265,20 +265,19 @@ function checkSiblingPlugins(consumer, bin, options) {
 		}));
 		writeFileSync(join(directory, `message.${extension}`), `export const message${typed ? ": string" : ""} = "hello";\n`);
 		writeFileSync(join(directory, `index.${extension}`), `
-import { defineGroup, definePlugin, defineVerb } from "@spellkave/cli-plugin";
-${typed ? 'import type { SkContext, ExitCode } from "@spellkave/cli-plugin";' : ""}
+import { defineGroup, definePlugin, operationVerb } from "@spellkave/cli-plugin";
+import { defineOperation } from "@spellkave/tool-contracts/operation";
 import { Type } from "typebox";
 import { message } from "./message${typed ? "" : ".js"}";
 export default definePlugin({
   package: ${JSON.stringify(entry.package)},
   root: defineGroup({ name: ${JSON.stringify(entry.group)}, description: "Sibling plugin",
-    children: [defineVerb({ name: "hello", description: "Greet from sibling sources",
+    children: [operationVerb(defineOperation({ world: "none", name: "hello", description: "Greet from sibling sources",
       parameters: Type.Object({ name: Type.String() }),
-      async run(params${typed ? ": { name: string }" : ""}, ctx${typed ? ": SkContext" : ""})${typed ? ": Promise<ExitCode>" : ""} {
-        ctx.out.record({ kind: "sibling_greeting", text: message + " " + params.name });
-        return 0;
+      async run(params) {
+        return { kind: "ok", value: { kind: "sibling_greeting", text: message + " " + params.name } };
       },
-    })],
+    }), { render(outcome, ctx) { if (outcome.kind === "ok") ctx.out.record(outcome.value); } })],
   }),
 });
 `);

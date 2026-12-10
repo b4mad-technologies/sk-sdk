@@ -1,9 +1,9 @@
 import { resolve } from "node:path";
 import { Type } from "typebox";
 import { Check } from "typebox/value";
-import { operationVerb, runOperationCli, withOperationInvocation, type SkContext } from "@spellkave/cli-plugin";
-import { OperationError, type Operation, type OperationWorld } from "@spellkave/tool-contracts/operation";
-import type { Static, TSchema } from "typebox";
+import { runOperationCli, projectOperationCli, type SkContext } from "@spellkave/cli-plugin";
+import { OperationError } from "@spellkave/tool-contracts/operation";
+import type { Static } from "typebox";
 import {
 	createAuthorProfile, createPlayerProfile, openPlayerProvisioning, playerProfileCollision,
 	playerProfileDestinations, authorProfileDestinations, playerProfileParameters, type PlayerProvisioningOptions, type PlayerProvisioning,
@@ -21,44 +21,31 @@ export const PROFILE_CREATE_HELP = [
 	"Creates a persona profile without selecting a context. Existing destinations are refused.",
 ].join("\n");
 
-/** Step-d extraction point: core owns open/close; operationVerb remains file-only. */
-async function runConnectedOperation<P extends TSchema, V, Client, Code extends string>(
-	operation: Operation<P, V, "per-call", Client, Code>, params: Static<P>, ctx: SkContext,
-	open: (signal: AbortSignal) => Promise<{ world: OperationWorld<"per-call", Client>; close(): void | Promise<void> }>,
-) {
-	return withOperationInvocation({ open, close: opened => opened.close(), stderr: line => ctx.out.err(line) }, (opened, signal) =>
-		operation.run(params, {
-			host: ctx.host, config: ctx.config,
-			signal, world: opened.world, progress: event => ctx.out.err(event.message),
-		}));
-}
-
 export async function runProfileCreate(
 	verb: "create-player" | "create-author", argv: string[], ctx: SkContext,
 	open: (options: PlayerProvisioningOptions) => Promise<PlayerProvisioning> = openPlayerProvisioning,
 ): Promise<number> {
-	if (verb === "create-author") {
-		const schema = Type.Omit(createAuthorProfile.parameters, ["profile_file"]);
-		let prepared: Static<typeof createAuthorProfile.parameters>;
-		try {
+	try {
+		if (verb === "create-author") {
+			const schema = Type.Omit(createAuthorProfile.parameters, ["profile_file"]);
 			const args = parseToolArgs(deriveFlags(schema), argv, ["name"]) as Static<typeof schema>;
 			if (!Check(schema, args)) throw new OperationError("configuration", "Invalid create-author arguments; see sk help config.");
 			const paths = authorProfileDestinations(args, ctx.host.env, ctx.host.cwd);
-			prepared = { ...args, profile_file: paths.profile, credential_file: paths.credential };
-		} catch (error) { return runOperationCli(createAuthorProfile, ctx, async () => { throw error; }); }
-		return operationVerb(createAuthorProfile).run(prepared, ctx);
-	}
-
-	return runOperationCli(createPlayerProfile, ctx, async () => {
+			return runOperationCli(createAuthorProfile, { ...args, profile_file: paths.profile, credential_file: paths.credential }, ctx);
+		}
 		const args = parseToolArgs(deriveFlags(playerParameters), argv, ["name"]) as Static<typeof playerParameters>;
-		// Schema validation must also precede opening a connection.
 		if (!Check(playerParameters, args)) throw new OperationError("configuration", "Invalid create-player arguments; see sk help config.");
 		const { operator_credential_file, ...params } = args;
 		const paths = playerProfileDestinations(params, ctx.host.env, ctx.host.cwd);
-		if (playerProfileCollision(paths, ctx.host)) return { kind: "rejected", code: "destination_exists", message: "Profile or credential destination already exists." };
-		return runConnectedOperation(createPlayerProfile, { ...params, profile_file: paths.profile, credential_file: paths.credential }, ctx, async (signal) => {
-			const provision = await open({ url: params.url, db: params.db, operatorCredentialFile: resolve(ctx.host.cwd, operator_credential_file), signal });
-			return { close: () => provision.close(), world: { kind: "per-call", connection: { url: params.url, db: params.db, profile: undefined }, client: provision.client } };
+		if (playerProfileCollision(paths, ctx.host)) return projectOperationCli(createPlayerProfile, ctx,
+			Promise.resolve({ kind: "rejected", code: "destination_exists", message: "Profile or credential destination already exists." }));
+		return runOperationCli(createPlayerProfile, { ...params, profile_file: paths.profile, credential_file: paths.credential }, ctx, {
+			async acquire(params, ctx, signal) {
+				const provision = await open({ url: params.url, db: params.db, operatorCredentialFile: resolve(ctx.host.cwd, operator_credential_file), signal });
+				return { close: () => provision.close(), world: { kind: "per-call", connection: { url: params.url, db: params.db, profile: undefined }, client: provision.client } };
+			},
 		});
-	});
+	} catch (error) {
+		return projectOperationCli({ name: verb }, ctx, Promise.reject(error));
+	}
 }

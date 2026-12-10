@@ -1,3 +1,4 @@
+import { runOperationCli, type SkNode } from "../index.ts";
 import { describe, expect, it, vi } from "vitest";
 import { Type } from "typebox";
 import { defineOperation, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationOutcome } from "@spellkave/tool-contracts/operation";
@@ -18,7 +19,7 @@ describe("operation CLI adapter", () => {
 		[{ kind: "ok", value: 42, findings: [{ code: "lint", message: "Check" }] }, true, 3],
 	])("renders results; only rejection is 2 and findings need explicit opt-in", async (outcome, failOnFindings, status) => {
 		const operation = defineOperation({ rejections: ["world_exists"] as const, world: "none", name: "probe", description: "Probe", parameters, async run() { return outcome; } });
-		expect(await operationVerb(operation, { failOnFindings }).run({}, ctx)).toBe(status);
+		expect(await invoke(operationVerb(operation, { failOnFindings }), {}, ctx)).toBe(status);
 		expect(record).toHaveBeenLastCalledWith({ kind: "operation_result", operation: "probe", outcome });
 	});
 	it.each([
@@ -31,7 +32,7 @@ describe("operation CLI adapter", () => {
 		[new OperationError("aborted", "cancelled"), "infra"],
 	] as const)("keeps thrown failures at exit 1 with structured diagnostics", async (error, scope) => {
 		const operation = defineOperation({ world: "none", name: "probe", description: "Probe", parameters, async run(): Promise<OperationOutcome<never>> { throw error; } });
-		expect(await operationVerb(operation).run({}, ctx)).toBe(1);
+		expect(await invoke(operationVerb(operation), {}, ctx)).toBe(1);
 		expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "error", command: "probe", scope, message: expect.stringContaining(error.message) }));
 		const diagnostic = record.mock.lastCall![0];
 		if (error instanceof ToolArgumentValidationError) {
@@ -47,8 +48,8 @@ describe("operation CLI adapter", () => {
 			expect(context.signal.aborted).toBe(false); context.progress?.({ message: "Working" });
 			return { kind: "ok" as const, value: context.host.now() };
 		} });
-		const verb = operationVerb(operation, { context: () => ({ host, signal, progress, config: {} }), render });
-		expect(await verb.run({}, ctx)).toBe(0); expect(progress).toHaveBeenCalledOnce(); expect(render).toHaveBeenCalledOnce();
+		const verb = operationVerb(operation, { render });
+		expect(await invoke(verb, {}, { ...ctx, host, signal, progress })).toBe(0); expect(progress).toHaveBeenCalledOnce(); expect(render).toHaveBeenCalledOnce();
 	});
 	it("runs asynchronously, captures nonzero status and throws typed spawn/cancellation errors", async () => {
 		const signal = new AbortController().signal;
@@ -63,24 +64,26 @@ describe("operation CLI adapter", () => {
 	});
 });
 
-it("reserves connected CLI adaptation for host lifecycle support", () => {
+it("requires host acquisition for connected CLI adaptation", () => {
  const connected = defineOperation({ world: "session", name: "observe", description: "Observe", parameters, async run() { return { kind: "ok" as const, value: true }; } });
  if (false) {
-  // @ts-expect-error connected operations cannot be mounted with this step-a adapter
+  // @ts-expect-error connected operations require host acquisition
   operationVerb(connected);
  }
  expect(connected.world).toBe("session");
 });
 
 it("awaits async renderers and permits an output-only CLI context", async () => {
-	const { runOperationCli } = await import("../index.ts");
+	const { projectOperationCli } = await import("../index.ts");
 	const events: string[] = [];
-	expect(await runOperationCli({ name: "probe" }, { out: ctx.out }, async () => ({ kind: "ok", value: 1 }), {
+	expect(await projectOperationCli({ name: "probe" }, { out: ctx.out }, Promise.resolve({ kind: "ok", value: 1 }), {
 		async render() { await Promise.resolve(); events.push("rendered"); },
 	})).toBe(0);
 	expect(events).toEqual(["rendered"]);
-	expect(await runOperationCli({ name: "probe" }, { out: ctx.out }, async () => { throw new OperationError("connection", "failed"); }, {
+	expect(await projectOperationCli({ name: "probe" }, { out: ctx.out }, Promise.reject(new OperationError("connection", "failed")), {
 		async renderError(error) { await Promise.resolve(); events.push(error.message); },
 	})).toBe(1);
 	expect(events).toEqual(["rendered", "failed"]);
 });
+
+function invoke(verb: Extract<SkNode, { kind: "verb" }>, params: unknown, ctx: SkContext) { return runOperationCli(verb.operation, params, ctx, verb); }

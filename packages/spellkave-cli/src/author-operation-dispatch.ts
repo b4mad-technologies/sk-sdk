@@ -1,5 +1,5 @@
 import { createAuthorFacingOperations, type AuthorToolContext, type AuthorToolResult } from "@spellkave/author-tools";
-import { createNodeOperationHost, runOperationCli, withOperationInvocation, type OperationInterruptSource } from "@spellkave/cli-plugin";
+import { createNodeOperationHost, projectOperationCli, withOperationInvocation, type OperationInterruptSource } from "@spellkave/cli-plugin";
 import { OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationHost, type OperationContext, type OperationConnection } from "@spellkave/tool-contracts/operation";
 import type { RosterOperationOutcome, NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { UsageError } from "./args.ts";
@@ -43,7 +43,7 @@ export async function runAuthorOperation<Resource extends AuthorOperationResourc
 }) {
 	const host = options.ports?.host ?? createNodeOperationHost(process.env, process.cwd());
 	let resource: Resource | undefined, signal: AbortSignal | undefined, executionFailure = false;
-	return runOperationCli({ name: options.name }, { out: options.io }, async () => {
+	return projectOperationCli({ name: options.name }, { out: options.io }, (async () => {
 		try {
 			return await withOperationInvocation({
 				...options.ports, stderr: line => options.io.err(line),
@@ -78,7 +78,7 @@ export async function runAuthorOperation<Resource extends AuthorOperationResourc
 			if (error instanceof OperationError || error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError) throw error;
 			throw new OperationError(error instanceof UsageError ? "configuration" : "connection", error instanceof Error ? error.message : String(error), { cause: error });
 		}
-	}, {
+	})(), {
 		render(outcome) {
 			const roster = outcome as RosterOperationOutcome<Result>;
 			return options.render(roster.kind === "ok" ? roster.value : roster.result, roster.kind === "rejected", resource!);

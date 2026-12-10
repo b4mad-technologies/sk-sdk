@@ -8,12 +8,16 @@
 
 Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 
+- [`AcquiredOperation`](#export-acquiredoperation)
+- [`CliInvocationPorts`](#export-cliinvocationports)
+- [`CliRenderOptions`](#export-clirenderoptions)
 - [`ConfigValue`](#export-configvalue)
 - [`EXIT_IN_WORLD`](#export-exit_in_world)
 - [`EXIT_LINT`](#export-exit_lint)
 - [`EXIT_OK`](#export-exit_ok)
 - [`EXIT_USAGE`](#export-exit_usage)
 - [`ExitCode`](#export-exitcode)
+- [`OperationCliOptions`](#export-operationclioptions)
 - [`OperationInterruptSource`](#export-operationinterruptsource)
 - [`OutputRecord`](#export-outputrecord)
 - [`OutputSink`](#export-outputsink)
@@ -30,12 +34,61 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`definePlugin`](#export-defineplugin)
 - [`defineVerb`](#export-defineverb)
 - [`operationVerb`](#export-operationverb)
+- [`projectOperationCli`](#export-projectoperationcli)
 - [`runOperationCli`](#export-runoperationcli)
 - [`validatePlugin`](#export-validateplugin)
 - [`verbPaths`](#export-verbpaths)
 - [`withOperationInvocation`](#export-withoperationinvocation)
 
 ## Export declarations
+
+<a id="export-acquiredoperation"></a>
+
+### `AcquiredOperation`
+
+[Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
+
+A host-acquired grant and the cleanup required for this invocation or session lease.
+
+```ts
+interface AcquiredOperation<W extends "per-call" | "session", Client> {
+    readonly world: OperationWorld<W, Client>;
+    close(): void | Promise<void>;
+}
+```
+
+<a id="export-cliinvocationports"></a>
+
+### `CliInvocationPorts`
+
+[Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Host-owned cancellation, progress and interrupt controls for one CLI invocation.
+
+```ts
+interface CliInvocationPorts {
+    readonly signal?: AbortSignal;
+    readonly progress?: (event: OperationProgress) => void;
+    readonly interrupts?: OperationInterruptSource;
+    readonly exit?: (status: 130) => void;
+}
+```
+
+<a id="export-clirenderoptions"></a>
+
+### `CliRenderOptions`
+
+[Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
+
+CLI-only result/error projection. Operations receive no output or exit channel.
+
+```ts
+interface CliRenderOptions<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext> {
+    readonly failOnFindings?: boolean;
+    readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
+    readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
+}
+```
 
 <a id="export-configvalue"></a>
 
@@ -82,7 +135,7 @@ const EXIT_LINT = 3;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Shared successful-command exit status returned by plugin verbs.
+Shared successful-command exit status returned by CLI adapters.
 
 ```ts
 const EXIT_OK = 0;
@@ -106,10 +159,30 @@ const EXIT_USAGE = 1;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Shared command exit-status union used by the CLI and plugin verb return values.
+Shared command exit-status union used by CLI invocation and result adapters.
 
 ```ts
 type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD | typeof EXIT_LINT;
+```
+
+<a id="export-operationclioptions"></a>
+
+### `OperationCliOptions`
+
+[Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
+
+Typed CLI metadata and host acquisition; a file operation cannot acquire a world.
+
+```ts
+type OperationCliOptions<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string> = CliRenderOptions<V, Code> & {
+    readonly positionals?: readonly string[];
+    readonly interrupts?: OperationInterruptSource;
+    readonly exit?: (status: 130) => void;
+} & (W extends "none" ? {
+    readonly acquire?: never;
+} : {
+    readonly acquire: (params: Static<P>, ctx: SkContext, signal: AbortSignal) => AcquiredOperation<Exclude<W, "none">, Client> | Promise<AcquiredOperation<Exclude<W, "none">, Client>>;
+});
 ```
 
 <a id="export-operationinterruptsource"></a>
@@ -197,11 +270,10 @@ interface ResolvedConnection {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Output, host I/O, effective configuration and connection resolution explicitly supplied to a
-plugin verb.
+CLI output, resolution and explicit native ports; never supplied to operation bodies.
 
 ```ts
-interface SkContext {
+interface SkContext extends CliInvocationPorts {
     readonly out: OutputSink;
     /** File/process/clock ports shared with operations. Captured runs require a signal and are awaited. */
     readonly host: OperationHost;
@@ -244,7 +316,9 @@ interface SkGroup {
 Group or schema-parameterized verb in a plugin’s command tree.
 
 ```ts
-type SkNode = SkGroup | SkVerb<any>;
+type SkNode = SkGroup | (Omit<SkVerb<any, any, any, any, any>, "render"> & {
+    readonly render?: (outcome: any, ctx: SkContext) => void | Promise<void>;
+});
 ```
 
 <a id="export-skplugin"></a>
@@ -272,19 +346,16 @@ interface SkPlugin {
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Schema-typed asynchronous command leaf with optional positional argument order and a shared
-CLI exit status.
+Operation descriptor and CLI metadata; a verb has no execution/status-returning method.
 
 ```ts
-interface SkVerb<P extends TSchema = TSchema> {
+type SkVerb<P extends TSchema = TSchema, V = unknown, W extends OperationWorldNeed = OperationWorldNeed, Client = unknown, Code extends string = string> = OperationCliOptions<P, V, W, Client, Code> & {
     readonly kind: "verb";
     readonly name: string;
     readonly description: string;
     readonly parameters: P;
-    /** Parameter names that may also be given positionally, in order. */
-    readonly positionals?: readonly string[];
-    run(params: Static<P>, ctx: SkContext): Promise<ExitCode>;
-}
+    readonly operation: Operation<P, V, W, Client, Code>;
+};
 ```
 
 <a id="export-configvaluematchesschema"></a>
@@ -342,10 +413,12 @@ function definePlugin(plugin: SkPlugin): SkPlugin;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Typed constructor for a verb: `params` in `run` is `Static<P>`.
+Construct a command descriptor from a native operation and CLI metadata.
 
 ```ts
-function defineVerb<P extends TSchema>(verb: Omit<SkVerb<P>, "kind">): SkVerb<P>;
+function defineVerb<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string = never>(verb: {
+    readonly operation: Operation<P, V, W, Client, Code>;
+} & NoInfer<OperationCliOptions<P, V, W, Client, Code>>): SkVerb<P, V, W, Client, Code>;
 ```
 
 <a id="export-operationverb"></a>
@@ -354,22 +427,24 @@ function defineVerb<P extends TSchema>(verb: Omit<SkVerb<P>, "kind">): SkVerb<P>
 
 [Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
 
-CLI adapter for file/process operations; connected adapters await host lifecycle support.
+Describe an operation-backed command. The CLI runner owns invocation, rendering and exits.
 
 ```ts
-function operationVerb<P extends TSchema, V, Code extends string = never>(operation: Operation<P, V, "none", unknown, Code>, options?: {
-    readonly positionals?: readonly string[];
-    /** Findings are advisory unless this adapter explicitly opts into exit 3. */
-    readonly failOnFindings?: boolean;
-    /** Inject file/process ports and cancellation, without granting world access. */
-    readonly context?: (ctx: SkContext) => OperationContext;
-    /** Override process SIGINT subscription, for embedded callers and tests. */
-    readonly interrupts?: OperationInterruptSource;
-    /** Override forced exit 130 on a second interrupt. */
-    readonly exit?: (status: 130) => void;
-    /** Render through the CLI sink; operations never print. */
-    readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
-}): SkVerb<P>;
+function operationVerb<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string = never>(operation: Operation<P, V, W, Client, Code>, ...args: W extends "none" ? [options?: NoInfer<OperationCliOptions<P, V, W, Client, Code>>] : [options: NoInfer<OperationCliOptions<P, V, W, Client, Code>>]): SkVerb<P, V, W, Client, Code>;
+```
+
+<a id="export-projectoperationcli"></a>
+
+### `projectOperationCli`
+
+[Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
+
+One outcome/error-to-exit boundary. Invocation owners supply a promise, never an execution callback.
+
+```ts
+function projectOperationCli<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext>(operation: {
+    readonly name: string;
+}, ctx: Context, result: Promise<OperationOutcome<V, Code>>, options?: CliRenderOptions<V, Code, Context>): Promise<ExitCode>;
 ```
 
 <a id="export-runoperationcli"></a>
@@ -378,17 +453,10 @@ function operationVerb<P extends TSchema, V, Code extends string = never>(operat
 
 [Source](../../../packages/spellkave-cli-plugin/src/operation.ts)
 
-Shared rendering and exit mapping for adapters that own their operation lifetime.
+Run parsed arguments with one real cancellation/acquisition/cleanup lifetime.
 
 ```ts
-function runOperationCli<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext>(operation: {
-    readonly name: string;
-}, ctx: Context, run: () => Promise<OperationOutcome<V, Code>>, options?: {
-    readonly failOnFindings?: boolean;
-    readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
-    /** Customize typed-error presentation while retaining the shared exit 1 policy. */
-    readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
-}): Promise<ExitCode>;
+function runOperationCli<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string = never>(operation: Operation<P, V, W, Client, Code>, params: Static<P>, ctx: SkContext, ...args: W extends "none" ? [options?: NoInfer<OperationCliOptions<P, V, W, Client, Code>>] : [options: NoInfer<OperationCliOptions<P, V, W, Client, Code>>]): Promise<ExitCode>;
 ```
 
 <a id="export-validateplugin"></a>

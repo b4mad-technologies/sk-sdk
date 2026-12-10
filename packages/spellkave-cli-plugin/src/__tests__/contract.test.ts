@@ -1,26 +1,21 @@
+import { defineOperation } from "@spellkave/tool-contracts/operation";
 import { Type } from "typebox";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
 	defineGroup,
 	definePlugin,
 	defineVerb,
-	EXIT_OK,
 	PluginContractError,
 	validatePlugin,
 	verbPaths,
 } from "../index.ts";
 
-const hello = defineVerb({
-	name: "hello",
-	description: "Greets someone.",
+const hello = defineVerb({ operation: defineOperation({
+	world: "none", name: "hello", description: "Greets someone.",
 	parameters: Type.Object({ name: Type.String() }),
-	async run(params, ctx) {
-		// `params.name` is typed as string through Static<P>.
-		ctx.out.record({ kind: "greeting", text: `hello ${params.name}` });
-		return EXIT_OK;
-	},
-});
+	async run(params) { return { kind: "ok", value: `hello ${params.name}` }; },
+}) });
 
 const plugin = definePlugin({
 	package: "@example/demo",
@@ -46,17 +41,19 @@ describe("validatePlugin", () => {
 		expect(() => validatePlugin("@example/other", plugin)).toThrow(PluginContractError);
 	});
 
-	it("rejects a verb without a run function", () => {
+	it("rejects legacy schema/status verbs with a migration diagnostic", () => {
+		const run = vi.fn(async () => 0);
 		const broken = {
 			package: "@example/demo",
 			root: {
 				kind: "group",
 				name: "demo",
 				description: "d",
-				children: [{ kind: "verb", name: "x", description: "d", parameters: {} }],
+				children: [{ kind: "verb", name: "x", description: "d", parameters: {}, run }],
 			},
 		};
-		expect(() => validatePlugin("@example/demo", broken)).toThrow(/x: run must be a function/);
+		expect(() => validatePlugin("@example/demo", broken)).toThrow(/@example\/demo:.*operationVerb\(defineOperation/);
+		expect(run).not.toHaveBeenCalled();
 	});
 
 	it("rejects duplicate child names", () => {

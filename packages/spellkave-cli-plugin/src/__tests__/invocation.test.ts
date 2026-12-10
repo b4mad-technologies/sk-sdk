@@ -1,3 +1,4 @@
+import { runOperationCli, type SkNode } from "../index.ts";
 import { expect, it, vi } from "vitest";
 import { withOperationInvocation, operationVerb, type OperationInterruptSource, type SkContext } from "../index.ts";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
@@ -76,7 +77,7 @@ it.each(["human", "jsonl", "toon"] as const)("streams progress to stderr before 
 		host, resolveConnection() { throw new Error("connection"); } };
 	const operation = defineOperation({ name: "progress", description: "Progress", world: "none", parameters: Type.Object({}),
 		async run(_, context) { context.progress?.({ message: "Working" }); started.resolve(); await finish.promise; return { kind: "ok", value: 42 }; } });
-	const running = operationVerb(operation, { interrupts: events.source }).run({}, ctx);
+	const running = invoke(operationVerb(operation, { interrupts: events.source }), {}, ctx);
 	await started.promise;
 	expect(err).toHaveBeenCalledExactlyOnceWith("Working"); expect(record).not.toHaveBeenCalled();
 	finish.resolve(); expect(await running).toBe(0);
@@ -91,7 +92,7 @@ it("operationVerb cancels its default context and maps cancellation to exit 1", 
 		host, resolveConnection() { throw new Error("connection"); } };
 	const operation = defineOperation({ name: "cancel", description: "Cancel", world: "none", parameters: Type.Object({}),
 		async run(_, { signal }) { started.resolve(); await new Promise<void>(resolve => signal.addEventListener("abort", () => resolve(), { once: true })); return { kind: "ok", value: true }; } });
-	const running = operationVerb(operation, { interrupts: events.source }).run({}, ctx);
+	const running = invoke(operationVerb(operation, { interrupts: events.source }), {}, ctx);
 	await started.promise; events.interrupt(); expect(await running).toBe(1);
 	expect(record).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "error", reason: "aborted" }));
 	expect(events.listeners.size).toBe(0);
@@ -152,7 +153,7 @@ it.each(["human", "jsonl", "toon"] as const)("second interrupt warns on CLI stde
 		host, resolveConnection() { throw new Error("connection"); } };
 	const operation = defineOperation({ name: "cancel", description: "Cancel", world: "none", parameters: Type.Object({}),
 		async run(_, { signal }) { started.resolve(); await finish.promise; expect(signal.aborted).toBe(true); return { kind: "ok", value: true }; } });
-	const running = operationVerb(operation, { interrupts: events.source, exit }).run({}, ctx);
+	const running = invoke(operationVerb(operation, { interrupts: events.source, exit }), {}, ctx);
 	await started.promise;
 	events.interrupt(); expect(exit).not.toHaveBeenCalled(); expect(err).not.toHaveBeenCalled();
 	events.interrupt(); expect(exit).toHaveBeenCalledExactlyOnceWith(130);
@@ -161,3 +162,5 @@ it.each(["human", "jsonl", "toon"] as const)("second interrupt warns on CLI stde
 	// The injected exit returns, allowing this test to settle and inspect cleanup.
 	finish.resolve(); expect(await running).toBe(1); expect(events.listeners.size).toBe(0);
 });
+
+function invoke(verb: Extract<SkNode, { kind: "verb" }>, params: unknown, ctx: SkContext) { return runOperationCli(verb.operation, params, ctx, verb); }

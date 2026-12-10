@@ -1,7 +1,8 @@
-import type { TSchema } from "typebox";
+import type { Static, TSchema } from "typebox";
+import { Check, Errors } from "typebox/value";
 import {
 	OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError,
-	type Operation, type OperationContext, type OperationOutcome,
+	type Operation, type OperationContext, type OperationOutcome, type OperationWorld, type OperationWorldNeed,
 } from "@spellkave/tool-contracts/operation";
 import {
 	defineVerb, EXIT_OK, EXIT_USAGE, EXIT_IN_WORLD, EXIT_LINT,
@@ -9,63 +10,73 @@ import {
 } from "./index.ts";
 import { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
 
-/** CLI adapter for file/process operations; connected adapters await host lifecycle support. */
-export function operationVerb<P extends TSchema, V, Code extends string = never>(
-	operation: Operation<P, V, "none", unknown, Code>,
-	options: {
-		readonly positionals?: readonly string[];
-		/** Findings are advisory unless this adapter explicitly opts into exit 3. */
-		readonly failOnFindings?: boolean;
-		/** Inject file/process ports and cancellation, without granting world access. */
-		readonly context?: (ctx: SkContext) => OperationContext;
-		/** Override process SIGINT subscription, for embedded callers and tests. */
-		readonly interrupts?: OperationInterruptSource;
-		/** Override forced exit 130 on a second interrupt. */
-		readonly exit?: (status: 130) => void;
-		/** Render through the CLI sink; operations never print. */
-		readonly render?: (outcome: OperationOutcome<V, Code>, ctx: SkContext) => void;
-	} = {},
-): SkVerb<P> {
-	return defineVerb({
-		name: operation.name, description: operation.description, parameters: operation.parameters,
-		...(options.positionals === undefined ? {} : { positionals: options.positionals }),
-		async run(params, ctx) {
-			return runOperationCli(operation, ctx, async () => {
-				const supplied = options.context?.(ctx);
-				return withOperationInvocation({
-					...(supplied ? { signal: supplied.signal } : {}),
-					...(options.interrupts ? { interrupts: options.interrupts } : {}),
-					...(options.exit ? { exit: options.exit } : {}),
-					stderr: line => ctx.out.err(line),
-					open: () => supplied ?? {
-						host: ctx.host, config: ctx.config,
-					},
-					close() {},
-				}, (context, signal) => operation.run(params, {
-					...context, signal,
-					progress(event) {
-						ctx.out.err(event.message);
-						supplied?.progress?.(event);
-					},
-				}));
-			}, options);
-		},
-	});
+/** CLI-only result/error projection. Operations receive no output or exit channel. */
+export interface CliRenderOptions<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext> {
+	readonly failOnFindings?: boolean;
+	readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
+	readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
 }
 
-/** Shared rendering and exit mapping for adapters that own their operation lifetime. */
-export async function runOperationCli<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext>(
+/** A host-acquired grant and the cleanup required for this invocation or session lease. */
+export interface AcquiredOperation<W extends "per-call" | "session", Client> {
+	readonly world: OperationWorld<W, Client>;
+	close(): void | Promise<void>;
+}
+
+/** Typed CLI metadata and host acquisition; a file operation cannot acquire a world. */
+export type OperationCliOptions<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string> =
+	CliRenderOptions<V, Code> & {
+		readonly positionals?: readonly string[];
+		readonly interrupts?: OperationInterruptSource;
+		readonly exit?: (status: 130) => void;
+	} & (W extends "none" ? { readonly acquire?: never } : {
+		readonly acquire: (params: Static<P>, ctx: SkContext, signal: AbortSignal) =>
+			AcquiredOperation<Exclude<W, "none">, Client> | Promise<AcquiredOperation<Exclude<W, "none">, Client>>;
+	});
+
+/** Describe an operation-backed command. The CLI runner owns invocation, rendering and exits. */
+export function operationVerb<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string = never>(
+	operation: Operation<P, V, W, Client, Code>,
+	...args: W extends "none" ? [options?: NoInfer<OperationCliOptions<P, V, W, Client, Code>>] : [options: NoInfer<OperationCliOptions<P, V, W, Client, Code>>]
+): SkVerb<P, V, W, Client, Code> {
+	return defineVerb({ operation, ...args[0] } as { operation: Operation<P, V, W, Client, Code> } & OperationCliOptions<P, V, W, Client, Code>);
+}
+
+/** Run parsed arguments with one real cancellation/acquisition/cleanup lifetime. */
+export async function runOperationCli<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string = never>(
+	operation: Operation<P, V, W, Client, Code>, params: Static<P>, ctx: SkContext,
+	...args: W extends "none" ? [options?: NoInfer<OperationCliOptions<P, V, W, Client, Code>>] : [options: NoInfer<OperationCliOptions<P, V, W, Client, Code>>]
+): Promise<ExitCode> {
+	const options = args[0] ?? {} as OperationCliOptions<P, V, W, Client, Code>;
+	const interrupts = options.interrupts ?? ctx.interrupts, exit = options.exit ?? ctx.exit;
+	const result = withOperationInvocation<{ close(): void | Promise<void>; world?: OperationWorld<"per-call" | "session", Client> }, OperationOutcome<V, Code>>({
+		...(ctx.signal ? { signal: ctx.signal } : {}), ...(interrupts ? { interrupts } : {}), ...(exit ? { exit } : {}),
+		stderr: line => ctx.out.err(line),
+		async open(signal) {
+			if (!Check(operation.parameters, params)) throw new ToolArgumentValidationError(operation.name,
+				[...Errors(operation.parameters, params)].map(issue => ({ path: issue.instancePath, message: issue.message })));
+			if (operation.world === "none") return { close() {} };
+			if (!options.acquire) throw new OperationError("configuration", `Operation '${operation.name}' requires host acquisition.`);
+			return options.acquire(params, ctx, signal);
+		},
+		close: resource => resource.close(),
+	}, (resource, signal) => operation.run(params, {
+		host: ctx.host, config: ctx.config, signal,
+		progress(event) { ctx.out.err(event.message); ctx.progress?.(event); },
+		...(operation.world === "none" ? {} : { world: "world" in resource ? resource.world : undefined }),
+	} as OperationContext<W, Client>));
+	return projectOperationCli(operation, ctx, result, options);
+}
+
+/** One outcome/error-to-exit boundary. Invocation owners supply a promise, never an execution callback. */
+export async function projectOperationCli<V, Code extends string, Context extends Pick<SkContext, "out"> = SkContext>(
 	operation: { readonly name: string }, ctx: Context,
-	run: () => Promise<OperationOutcome<V, Code>>,
-	options: {
-		readonly failOnFindings?: boolean;
-		readonly render?: (outcome: OperationOutcome<V, Code>, ctx: Context) => void | Promise<void>;
-		/** Customize typed-error presentation while retaining the shared exit 1 policy. */
-		readonly renderError?: (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, ctx: Context) => void | Promise<void>;
-	} = {},
+	result: Promise<OperationOutcome<V, Code>>,
+	options: CliRenderOptions<V, Code, Context> = {},
 ): Promise<ExitCode> {
 	try {
-		const outcome = await run();
+		const outcome = await result;
+		if (!outcome || typeof outcome !== "object" || !(outcome.kind === "ok" || outcome.kind === "rejected")) throw new OperationError("configuration", `Operation '${operation.name}' must return an ok or rejected outcome, not a status code.`);
 		if (options.render) await options.render(outcome, ctx);
 		else ctx.out.record({ kind: "operation_result", operation: operation.name, outcome });
 		if (outcome.kind === "rejected") return EXIT_IN_WORLD;

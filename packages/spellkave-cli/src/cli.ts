@@ -100,6 +100,8 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import {
 	createNodeOperationHost,
 	runOperationCli,
+	projectOperationCli,
+	type CliInvocationPorts,
 	EXIT_IN_WORLD,
 	EXIT_LINT,
 	EXIT_OK,
@@ -1767,6 +1769,7 @@ async function runPluginVerb(
 	plugin: SkPlugin,
 	argv: readonly string[],
 	host: OperationHost,
+	invocation: CliInvocationPorts = {},
 ): Promise<number> {
 	const resolved = resolveNode(plugin.root, argv);
 	const { path, consumed } = resolved;
@@ -1790,23 +1793,25 @@ async function runPluginVerb(
 	const params = parseToolArgs(deriveFlags(schema), argv.slice(consumed), node.positionals);
 	if (!typeboxCheck(schema, params)) {
 		const errors = [...typeboxErrors(schema, params)];
-		output.record({
-			kind: "error",
-			scope: "usage",
-			command: path.join(" "),
-			message: `invalid parameters: ${errors
-				.map((e) => `${e.instancePath || "/"} ${e.message}`)
-				.join("; ")}`,
+		const failure = new ToolArgumentValidationError(node.name,
+			errors.map(e => ({ path: e.instancePath, message: e.message })));
+		return projectOperationCli(node.operation, { out: output }, Promise.reject(failure), {
+			renderError() {
+				output.record({
+					kind: "error", scope: "usage", command: path.join(" "),
+					message: `invalid parameters: ${errors.map(e => `${e.instancePath || "/"} ${e.message}`).join("; ")}`,
+				});
+			},
 		});
-		return EXIT_USAGE;
 	}
 	const context: SkContext = {
+		...invocation,
 		out: output,
 		host,
 		config: configValues(options.config),
 		resolveConnection: () => resolveLiveConnection(options.profileName),
 	};
-	return node.run(params, context);
+	return runOperationCli(node.operation, params, context, node);
 }
 
 // --- File commands: the fs half (#1983). See `./bundle.ts`'s header for why
@@ -2732,10 +2737,10 @@ async function runPlayerTool(
 	}
 	const response = await client.invoke<AgentToolResult<unknown>>(def.name, params);
 	for (const notice of response.notices ?? []) io.record({ kind: "notice", notice, text: notice.text });
-	return runOperationCli(def, { out: io }, async () => {
+	return projectOperationCli(def, { out: io }, (async () => {
 		if (response.ok && !isRosterToolResult(response.result)) throw new OperationError("connection", "The PLAYER session daemon returned a malformed tool result.");
 		return projectRosterResponse(response);
-	}, {
+	})(), {
 		render(outcome) {
 			const roster = outcome as RosterOperationOutcome<AgentToolResult<unknown>>;
 			const result = roster.kind === "ok" ? roster.value : roster.result;
@@ -3395,6 +3400,8 @@ export interface CliExtras {
 	authorInvocation?: AuthorInvocationPorts;
 	plugins?: PluginSource;
 	host?: OperationHost;
+	/** Cancellation/progress/interrupt ports for plugin and profile invocations. */
+	invocation?: CliInvocationPorts;
 	/** `sk seed`'s connector; tests pass a fake so no node is needed. */
 	connectSeed?: ConnectSeed;
 	/** Explicit operator provisioning; offline tests supply a narrow client. */
@@ -3772,7 +3779,7 @@ async function runCliDispatch(
 		const groupEntry = pluginEntry(command);
 		if (groupEntry !== undefined) {
 			const plugin = await loadPlugin(plugins, groupEntry);
-			return await runPluginVerb(output, options, plugin, rest, extras.host ?? createNodeOperationHost(process.env, process.cwd()));
+			return await runPluginVerb(output, options, plugin, rest, extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
 		if (command === "diff" || command === "apply") {
 			// `sk diff -k` / `sk apply -k` (ADR-0144 D-2); plain `sk diff a b`
@@ -3783,7 +3790,7 @@ async function runCliDispatch(
 		if (command === "config") {
 			if (rest[1] === "create-player" || rest[1] === "create-author") {
 				return await runProfileCreate(rest[1], rest.slice(2), {
-					out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config),
+					...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config),
 					resolveConnection: () => resolveLiveConnection(options.profileName),
 				}, extras.openPlayerProvisioning);
 			}

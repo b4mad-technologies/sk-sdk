@@ -1,3 +1,4 @@
+import { runOperationCli, type SkNode } from "../index.ts";
 import { expect, it, vi } from "vitest";
 import { Type } from "typebox";
 import { defineOperation, OperationError, type OperationHost, type OperationProcessResult } from "@spellkave/tool-contracts/operation";
@@ -30,7 +31,7 @@ it("runs through the exact supplied host, awaits captured status, and keeps writ
 			invocation.host.writeFile("output", `${invocation.host.readFile("input")}:${result.stdout}`);
 			return { kind: "ok", value: result };
 		} });
-	expect(await plugin.operationVerb(operation).run({}, ctx)).toBe(0);
+	expect(await invoke(plugin.operationVerb(operation), {}, ctx)).toBe(0);
 	expect(run).toHaveBeenCalledOnce();
 	expect(host.files.get("output")).toBe("before:captured");
 	expect(ctx.out.record).toHaveBeenCalledWith(expect.objectContaining({ outcome: { kind: "ok", value: { status: 7, stdout: "captured", stderr: "diagnostic" } } }));
@@ -42,7 +43,7 @@ it("reports a supplied filesystem failure without replacing its host", async () 
 	const ctx = context(host);
 	const operation = defineOperation({ name: "write", description: "Write", world: "none", parameters,
 		async run(_, { host }) { host.writeFile("output", "value"); return { kind: "ok", value: true }; } });
-	expect(await plugin.operationVerb(operation).run({}, ctx)).toBe(1);
+	expect(await invoke(plugin.operationVerb(operation), {}, ctx)).toBe(1);
 	expect(ctx.out.record).toHaveBeenCalledWith(expect.objectContaining({ reason: "filesystem", message: "Injected write failure" }));
 	expect(spawn).not.toHaveBeenCalled();
 });
@@ -63,7 +64,7 @@ it("cancels the supplied async process effect and releases its memory lock befor
 			try { return { kind: "ok", value: await host.run("fake-child", [], { signal }) }; }
 			finally { host.remove("lock"); }
 		} });
-	const pending = plugin.operationVerb(operation, { interrupts: { subscribe(listener) { interrupt = listener; return unsubscribe; } } }).run({}, ctx);
+	const pending = invoke(plugin.operationVerb(operation, { interrupts: { subscribe(listener) { interrupt = listener; return unsubscribe; } } }), {}, ctx);
 	await started;
 	expect(host.exists("lock")).toBe(true);
 	interrupt();
@@ -93,3 +94,5 @@ it("removes the synchronous host API and requires async runs with cancellation",
 		void [synchronous, legacy, result];
 	}
 });
+
+function invoke(verb: Extract<SkNode, { kind: "verb" }>, params: unknown, ctx: plugin.SkContext) { return runOperationCli(verb.operation, params, ctx, verb); }

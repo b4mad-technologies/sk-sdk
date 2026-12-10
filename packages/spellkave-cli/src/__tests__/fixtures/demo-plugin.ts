@@ -1,58 +1,26 @@
-// A test-only plugin: proves the `@spellkave/cli-plugin` contract from outside
-// the core, the way a real plugin package would use it.
-
-import {
-	defineGroup,
-	definePlugin,
-	defineVerb,
-	EXIT_IN_WORLD,
-	EXIT_OK,
-} from "@spellkave/cli-plugin";
+// A test-only plugin using native operations and separate CLI rendering.
+import { defineGroup, definePlugin, operationVerb } from "@spellkave/cli-plugin";
+import { defineOperation } from "@spellkave/tool-contracts/operation";
 import { Type } from "typebox";
 
-const hello = defineVerb({
-	name: "hello",
-	description: "Greet someone, stamped with the host clock.",
-	parameters: Type.Object({
-		name: Type.String({ description: "Who to greet." }),
-		shout: Type.Optional(Type.Boolean({ description: "Upper-case the greeting." })),
-	}),
-	positionals: ["name"],
+const hello = operationVerb(defineOperation({
+	world: "none", name: "hello", description: "Greet someone, stamped with the host clock.",
+	parameters: Type.Object({ name: Type.String({ description: "Who to greet." }), shout: Type.Optional(Type.Boolean({ description: "Upper-case the greeting." })) }),
 	async run(params, ctx) {
 		const text = `hello ${params.name}`;
-		ctx.out.record({
-			kind: "greeting",
-			text: params.shout === true ? text.toUpperCase() : text,
-			at: ctx.host.now(),
-			format_source: ctx.config["output.format"]?.source,
-		});
-		return EXIT_OK;
+		return { kind: "ok", value: { kind: "greeting", text: params.shout ? text.toUpperCase() : text, at: ctx.host.now(), format_source: ctx.config["output.format"]?.source } };
 	},
-});
+}), { positionals: ["name"], render(outcome, ctx) { if (outcome.kind === "ok") ctx.out.record(outcome.value); } });
 
-const readNote = defineVerb({
-	name: "read",
-	description: "Read a note through the host seam.",
-	parameters: Type.Object({ path: Type.String() }),
+const readNote = operationVerb(defineOperation({
+	world: "none", name: "read", description: "Read a note through the host seam.",
+	parameters: Type.Object({ path: Type.String() }), rejections: ["missing"] as const,
 	async run(params, ctx) {
 		const contents = ctx.host.readFile(params.path);
-		if (contents === null) {
-			ctx.out.record({ kind: "note_missing", path: params.path });
-			return EXIT_IN_WORLD;
-		}
-		ctx.out.record({ kind: "note", contents });
-		return EXIT_OK;
+		return contents === null ? { kind: "rejected", code: "missing", message: params.path } : { kind: "ok", value: { kind: "note", contents } };
 	},
-});
+}), { render(outcome, ctx) { ctx.out.record(outcome.kind === "ok" ? outcome.value : { kind: "note_missing", path: outcome.message }); } });
 
-export default definePlugin({
-	package: "@example/demo",
-	root: defineGroup({
-		name: "demo",
-		description: "Demo plugin for the sk plugin contract tests.",
-		children: [
-			hello,
-			defineGroup({ name: "notes", description: "Note commands.", children: [readNote] }),
-		],
-	}),
-});
+export default definePlugin({ package: "@example/demo", root: defineGroup({ name: "demo", description: "Demo plugin for the sk plugin contract tests.", children: [hello,
+	defineGroup({ name: "notes", description: "Note commands.", children: [readNote] }),
+] }) });
