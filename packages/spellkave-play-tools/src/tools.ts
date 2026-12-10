@@ -1,3 +1,6 @@
+import { OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { operationFromTool, projectRosterResult, type RosterOperation } from "@spellkave/tool-contracts/runtime";
+import { bindSessionOperations } from "./operation-delivery.ts";
 import { isDecimalId } from "@spellkave/world-model";
 import { isHostCode, type HostCode } from "@spellkave/world-model";
 import { readMapGeometry } from "./map-geometry";
@@ -4599,11 +4602,17 @@ export interface SeatOrientation {
  */
 export async function orientSeatFromContext(
 	actorId: string,
-	context: SpellkaveToolContext,
+	invocation: OperationContext<"session", SpellkaveToolContext>,
 	emitter: ToolRunEmitter,
 	options: OrientOptions = {},
 ): Promise<SeatOrientation> {
-	const toolMap = createPlayerFacingToolMap(context);
+	return orientSeatWithTools(actorId, invocation.world.client, emitter, createPlayerFacingToolMap(invocation), options);
+}
+
+async function orientSeatWithTools(
+	actorId: string, context: SpellkaveToolContext, emitter: ToolRunEmitter,
+	toolMap: ReturnType<typeof playerToolMap>, options: OrientOptions,
+): Promise<SeatOrientation> {
 	// One-shot: this builder is created and dropped here, which is exactly the
 	// "recreate trap" a long-lived seat must avoid and exactly what orientation
 	// wants — no claim about deltas, no cursor to corrupt for whoever holds
@@ -4658,7 +4667,7 @@ const orientToolDef = defineTool<
 			driver: SPELLKAVE_ORIENT_TOOL,
 			deterministic: true,
 		}) ?? { emit: () => undefined };
-		const orientation = await orientSeatFromContext(actorId, context, emitter, {
+		const orientation = await orientSeatWithTools(actorId, context, emitter, preparePlayerToolMap(context), {
 			cursor: params.cursor,
 			limit: params.limit,
 		});
@@ -5249,32 +5258,15 @@ export function wrapRoleTools<T extends PlayerExecutionTool<TSchema, unknown>>(
 }
 
 /**
- * Binds the complete execution registry to a host context, validates arguments by default and
+ * Binds the complete execution registry to an explicit session invocation, validates arguments and
  * adds world-delta, scene-suppression and session-termination result handling.
  */
 export function createSpellkaveTools(
-	context: SpellkaveToolContext,
+	invocation: OperationContext<"session", SpellkaveToolContext>,
 	capabilities: NodeToolCapabilities = {},
-	validateArguments = true,
-	/** Reuse observation cursors when related role bindings share one held context. */
-	state?: PlayerToolState,
+	state: PlayerToolState = createPlayerToolState(invocation.world.client),
 ): SpellkaveCompanionTool[] {
-	// `spellkaveToolDefinitions` is a tuple of distinct `ToolDefinition<SpellkaveToolContext,
-	// P_n, R_n>` types (one per tool) so the union derivation above stays precise.
-	// `Array#map`'s generic signature can only instantiate ONE (P, R) pair per
-	// call, so it cannot follow that per-element precision across a heterogeneous
-	// tuple; widen to the common `TSchema`/`unknown` shape here (matching
-	// `SpellkaveCompanionTool`'s own looser `PlayerBoundTool<..., unknown>` shape) and
-	// let `bindPlayerDefinition` do the real per-element work at runtime.
-	const tools = spellkaveToolDefinitions.map((def) =>
-		bindPlayerDefinition(
-			def as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
-			context,
-			capabilities,
-			validateArguments,
-		),
-	) as SpellkaveCompanionTool[];
-	return wrapToolsWithWorldDeltas(tools, context, state);
+	return bindRoleOperations(spellkaveToolDefinitions as readonly Definition[], invocation, capabilities, state) as SpellkaveCompanionTool[];
 }
 
 // --- Role-scoped subsets (ADR-0074, #1857 S1). Tool MEMBERSHIP is exported by
@@ -5306,22 +5298,11 @@ export const PLAYER_FACING_TOOL_NAMES: readonly string[] = PLAYER_TOOL_NAMES;
 
 /** Bind the player-facing subset to one host context (see {@link createSpellkaveTools}). */
 export function createPlayerFacingTools(
-	context: SpellkaveToolContext,
+	invocation: OperationContext<"session", SpellkaveToolContext>,
 	capabilities: NodeToolCapabilities = {},
-	validateArguments = true,
-	/** Reuse observation cursors when related role bindings share one held context. */
-	state?: PlayerToolState,
+	state: PlayerToolState = createPlayerToolState(invocation.world.client),
 ): SpellkaveCompanionTool[] {
-	// Same heterogeneous-tuple widening as `createSpellkaveTools` above.
-	const tools = playerFacingToolDefinitions.map((def) =>
-		bindPlayerDefinition(
-			def as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
-			context,
-			capabilities,
-			validateArguments,
-		),
-	) as SpellkaveCompanionTool[];
-	return wrapToolsWithWorldDeltas(tools, context, state);
+	return bindRoleOperations(playerFacingToolDefinitions as readonly Definition[], invocation, capabilities, state) as SpellkaveCompanionTool[];
 }
 
 /**
@@ -5355,22 +5336,11 @@ export const DM_EXTENSION_TOOL_NAMES: readonly string[] = DM_TOOL_NAMES;
 
 /** Bind the DM-role extension subset to one host context (see {@link createSpellkaveTools}). */
 export function createDmExtensionTools(
-	context: SpellkaveToolContext,
+	invocation: OperationContext<"session", SpellkaveToolContext>,
 	capabilities: NodeToolCapabilities = {},
-	validateArguments = true,
-	/** Reuse observation cursors when related role bindings share one held context. */
-	state?: PlayerToolState,
+	state: PlayerToolState = createPlayerToolState(invocation.world.client),
 ): SpellkaveCompanionTool[] {
-	// Same heterogeneous-tuple widening as `createSpellkaveTools` above.
-	const tools = dmExtensionToolDefinitions.map((def) =>
-		bindPlayerDefinition(
-			def as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
-			context,
-			capabilities,
-			validateArguments,
-		),
-	) as SpellkaveCompanionTool[];
-	return wrapToolsWithWorldDeltas(tools, context, state);
+	return bindRoleOperations(dmExtensionToolDefinitions as readonly Definition[], invocation, capabilities, state) as SpellkaveCompanionTool[];
 }
 
 /*
@@ -5402,54 +5372,51 @@ export type PlayerToolState = ReturnType<typeof createPlayerToolState>;
  * Binds named player tools with one shared delta tracker and session-termination state. Supply
  * the same state when rebinding tools that should preserve those observation cursors.
  */
-export function createPlayerFacingToolMap(
-	context: SpellkaveToolContext,
-	capabilities: NodeToolCapabilities = {},
-	validateArguments = true,
-	state: PlayerToolState = createPlayerToolState(context),
-) {
-	// Same one-tracker-per-context binding as `createSpellkaveTools`/
-	// `createPlayerFacingTools` above, applied per map entry: `wrap` is a
-	// type-preserving identity over each entry's own (P, R) pair (unlike
-	// `wrapToolsWithWorldDeltas`'s array form, there is no heterogeneous-tuple
-	// widening to redo here — each factory call already has its own precise type).
-	const { tracker, sessionTermination } = state;
-	const wrap = <P extends TSchema, R>(tool: PlayerBoundTool<P, R>): PlayerBoundTool<P, R> =>
-		withSessionTermination(
-			withWorldDeltas(withSceneGraphSuppression(tool), tracker),
-			sessionTermination,
-			context,
-		);
-	const bind = <P extends TSchema, R>(definition: ToolDefinition<SpellkaveToolContext, P, R>) =>
-		bindPlayerDefinition(definition, context, capabilities, validateArguments);
+function playerToolMap(bind: <P extends TSchema, R>(definition: ToolDefinition<SpellkaveToolContext, P, R>) => PlayerBoundTool<P, R>) {
 	return {
-		offerControl: wrap(bind(offerControlToolDef)),
-		withdrawControl: wrap(bind(withdrawControlToolDef)),
-		orient: wrap(bind(orientToolDef)),
-		selfSummary: wrap(bind(selfSummaryToolDef)),
-		selfStates: wrap(bind(selfStatesToolDef)),
-		scene: wrap(bind(sceneToolDef)),
-		sceneDetail: wrap(bind(sceneDetailToolDef)),
-		map: wrap(bind(mapToolDef)),
-		move: wrap(bind(moveToolDef)),
-		inventory: wrap(bind(inventoryToolDef)),
-		itemDetail: wrap(bind(itemDetailToolDef)),
-		traces: wrap(bind(tracesToolDef)),
-		traceDetail: wrap(bind(traceDetailToolDef)),
-		sessionStatus: wrap(bind(sessionStatusToolDef)),
-		reactionOptions: wrap(bind(reactionOptionsToolDef)),
-		interventionWindows: wrap(bind(interventionWindowsToolDef)),
-		reactOption: wrap(bind(reactOptionToolDef)),
-		endTurn: wrap(bind(endTurnToolDef)),
-		manipulationContext: wrap(bind(manipulationContextToolDef)),
-		senseContext: wrap(bind(senseContextToolDef)),
+		offerControl: bind(offerControlToolDef),
+		withdrawControl: bind(withdrawControlToolDef),
+		orient: bind(orientToolDef),
+		selfSummary: bind(selfSummaryToolDef),
+		selfStates: bind(selfStatesToolDef),
+		scene: bind(sceneToolDef),
+		sceneDetail: bind(sceneDetailToolDef),
+		map: bind(mapToolDef),
+		move: bind(moveToolDef),
+		inventory: bind(inventoryToolDef),
+		itemDetail: bind(itemDetailToolDef),
+		traces: bind(tracesToolDef),
+		traceDetail: bind(traceDetailToolDef),
+		sessionStatus: bind(sessionStatusToolDef),
+		reactionOptions: bind(reactionOptionsToolDef),
+		interventionWindows: bind(interventionWindowsToolDef),
+		reactOption: bind(reactOptionToolDef),
+		endTurn: bind(endTurnToolDef),
+		manipulationContext: bind(manipulationContextToolDef),
+		senseContext: bind(senseContextToolDef),
 		// Internal seat-cycle entry: the public PLAYER roster keeps its existing
 		// compatibility shape, while a factored SeatIntent dispatches the same
 		// canonical direct attempt contract as MCP/CLI clients.
-		manipulate: wrap(bind(manipulateToolDef)),
-		communicate: wrap(bind(communicateToolDef)),
-		sense: wrap(bind(senseToolDef)),
+		manipulate: bind(manipulateToolDef),
+		communicate: bind(communicateToolDef),
+		sense: bind(senseToolDef),
 	} as const;
+}
+
+
+function preparePlayerToolMap(context: SpellkaveToolContext) {
+	const state = createPlayerToolState(context);
+	return playerToolMap(definition => wrapToolsWithWorldDeltas([bindPlayerDefinition(definition, context)], context, state)[0]!);
+}
+
+/** Bind the typed map through native operations with one shared observation state. */
+export function createPlayerFacingToolMap(
+	invocation: OperationContext<"session", SpellkaveToolContext>,
+	capabilities: NodeToolCapabilities = {},
+	state: PlayerToolState = createPlayerToolState(invocation.world.client),
+) {
+	return playerToolMap(<P extends TSchema, R>(definition: ToolDefinition<SpellkaveToolContext, P, R>) =>
+		bindRoleOperations([definition as Definition], invocation, capabilities, state)[0]! as PlayerBoundTool<P, R>);
 }
 
 /**
@@ -5475,4 +5442,75 @@ export function bindPlayerTool(
 		capabilities,
 		validateArguments,
 	) as SpellkaveCompanionTool;
+}
+
+/** Explicit ports and observation state belonging to one held PLAYER/DM context. */
+export interface PlayerOperationOptions {
+	/** Create once with createPlayerToolState(context); share across PLAYER and DM factories. */
+	readonly state: PlayerToolState;
+	readonly capabilities?: NodeToolCapabilities;
+	readonly toolCallId: (ctx: OperationContext<"session", SpellkaveToolContext>) => string;
+}
+
+type Definition = ToolDefinition<SpellkaveToolContext, TSchema, unknown>;
+
+function operations(
+	definitions: readonly Definition[], context: SpellkaveToolContext, options: PlayerOperationOptions,
+): RosterOperation<TSchema, ToolResult<unknown>, "session", SpellkaveToolContext>[] {
+	const prepared = wrapToolsWithWorldDeltas(definitions.map(definition => bindPlayerDefinition(definition, context, options.capabilities, false)), context, options.state);
+	return definitions.map((definition, index) => {
+		const tool = prepared[index]!;
+		return operationFromTool({
+			...definition, parameters: tool.parameters, schema: tool.parameters,
+			// Bind classification/decorators once above the invocation boundary;
+			// operationFromTool's per-call wrapper owns no observation cursors.
+			run: (_context, params, id) => tool.execute(id, params),
+		}, {
+			world: "session",
+			ports(ctx) {
+				if (ctx.world.client !== context) throw new OperationError("configuration", "Operation requires its held PLAYER/DM context.");
+				return { context, capabilities: options.capabilities ?? {}, validateArguments: false };
+			},
+			toolCallId: options.toolCallId,
+			outcome: result => projectRosterResult(result),
+		});
+	});
+}
+
+/**
+ * Derive all 23 PLAYER operations, preserving offered schemas and the existing
+ * act-refusal/delta/scene/session pipeline. Construct once per held context and
+ * run with that same context as the session world's client. Native schema errors
+ * remain typed usage errors; agent delivery owns malformed_args translation.
+ */
+export function createPlayerFacingOperations(context: SpellkaveToolContext, options: PlayerOperationOptions) {
+	return operations(
+		playerFacingToolDefinitions as readonly Definition[],
+		context, options,
+	);
+}
+
+/**
+ * Derive all 17 DM extension operations over a held world subscription. Encounter
+ * session open/close are game operations, not acquisition/disposal of that world
+ * subscription. Share the same PlayerToolState with related PLAYER operations.
+ */
+export function createDmExtensionOperations(context: SpellkaveToolContext, options: PlayerOperationOptions) {
+	return operations(
+		dmExtensionToolDefinitions as readonly Definition[],
+		context, options,
+	);
+}
+
+function bindRoleOperations(
+	definitions: readonly Definition[], invocation: OperationContext<"session", SpellkaveToolContext>,
+	capabilities: NodeToolCapabilities, state: PlayerToolState,
+) {
+	const context = invocation.world.client;
+	return bindSessionOperations(invocation, toolCallId => operations(definitions, context, { capabilities, state, toolCallId }), async (name, error) => {
+		const receipt = playerArgumentRefusal(name, error);
+		if (!receipt) return undefined;
+		// Schema refusals occur before native execution; retain the agent result decorators once.
+		return wrapToolsWithWorldDeltas([{ name, execute: async (_id: string, _params: unknown) => receipt }], context, state)[0]!.execute("", {});
+	});
 }

@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 import type { SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it, vi } from "vitest";
@@ -36,7 +37,7 @@ function makeMutableDb(initial: TableRows): { db: SnapshotDb; set: (next: TableR
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
-	const tool = createSpellkaveTools(context).find((t) => t.name === name);
+	const tool = createSpellkaveTools(sessionInvocation(context)).find((t) => t.name === name);
 	if (!tool) throw new Error(`tool not found: ${name}`);
 	return tool as AgentTool;
 }
@@ -158,7 +159,7 @@ describe("session termination (U2)", () => {
 		// `DeltaTracker` already documents) — two separate `toolByName` calls would
 		// each build a FRESH, independent closure, so the roster session_status
 		// captures below would never reach end_turn's own check.
-		const tools = createSpellkaveTools(context);
+		const tools = createSpellkaveTools(sessionInvocation(context));
 		const find = (name: string): AgentTool => {
 			const tool = tools.find((t) => t.name === name);
 			if (!tool) throw new Error(`tool not found: ${name}`);
@@ -179,3 +180,5 @@ describe("session termination (U2)", () => {
 		});
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/world-client/testing";
 import { expect, it, vi } from "vitest";
 import { followExit, passTurn } from "../brain/examples.ts";
@@ -42,7 +43,7 @@ function setup(decide: Brain, reaction = false, extra: RowFixtureTables = {}) {
 	const react = vi.fn(async (pending_id: bigint, response_intent: string) => ({ ...accepted, pending_id, response_intent }));
 	const endTurn = vi.fn(async () => ({ ...accepted, session_id: "4" }));
 	const actorClient = { move, manipulate, react, endTurn };
-	const seat = createBrainSeat({ db, act: { actorId: "1", actorClient: actorClient as unknown as SpellkaveActorClient } }, decide);
+	const seat = createBrainSeat(sessionInvocation({ db, act: { actorId: "1", actorClient: actorClient as unknown as SpellkaveActorClient } }), decide);
 	return { seat, db, ...actorClient };
 }
 
@@ -134,7 +135,7 @@ it("keeps local rejection codes in last and validates the following observation"
 	const first = await seat.step();
 	// setup supplies an actor client, so use a separate seat without it for this refusal.
 	const { db } = setup(passTurn);
-	const local = createBrainSeat({ db, act: { actorId: "1" } }, () => ({ kind: "end_turn", rule: "yield" }));
+	const local = createBrainSeat(sessionInvocation({ db, act: { actorId: "1" } }), () => ({ kind: "end_turn", rule: "yield" }));
 	const rejected = await local.step();
 	expect(rejected.last).toMatchObject({ outcome: "rejected", host_code: "no_active_session", failure_kind: null, refusal_code: null });
 	const next = await local.step();
@@ -239,7 +240,7 @@ it.each(["throws", "invalid", "unoffered"] as const)("keeps step and last unchan
 });
 
 it("exposes typed seat and observation errors before calling the brain", async () => {
-	expect(() => createBrainSeat({ db: snapshotDbFromRows({}) }, passTurn)).toThrow(BrainStepError);
+	expect(() => createBrainSeat(sessionInvocation({ db: snapshotDbFromRows({}) }), passTurn)).toThrow(BrainStepError);
 	const unavailableBrain = vi.fn(passTurn);
 	const unavailable = setup(unavailableBrain, false, { actor: [] });
 	await expect(unavailable.seat.step()).rejects.toMatchObject({ name: "BrainStepError", reason: "seat_unavailable" });
@@ -249,3 +250,5 @@ it("exposes typed seat and observation errors before calling the brain", async (
 	await expect(invalid.seat.step()).rejects.toMatchObject({ name: "BrainStepError", reason: "invalid_observation" });
 	expect(invalidBrain).not.toHaveBeenCalled();
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

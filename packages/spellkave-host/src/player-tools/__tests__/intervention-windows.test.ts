@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
@@ -75,7 +76,7 @@ function fixture(includeReactionSeat = false): SnapshotDb {
 }
 
 function tool(context: SpellkaveToolContext, name: string): AgentTool {
-	const found = createSpellkaveTools(context).find((candidate) => candidate.name === name);
+	const found = createSpellkaveTools(sessionInvocation(context)).find((candidate) => candidate.name === name);
 	if (found === undefined) throw new Error(`missing ${name}`);
 	return found;
 }
@@ -240,3 +241,5 @@ describe("spellkave_intervention_windows / extended spellkave_react_option", () 
 		expect(result.details).toMatchObject({ receipt: { outcome: "accepted" } });
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

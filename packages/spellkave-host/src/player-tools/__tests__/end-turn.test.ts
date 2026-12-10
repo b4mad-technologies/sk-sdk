@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/world-client/testing";
 import type { SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it, vi } from "vitest";
@@ -22,7 +23,7 @@ describe("spellkave_end_turn", () => {
 
 		expect(tool.name).toBe("spellkave_end_turn");
 		expect(tool.parameters).toMatchObject({ type: "object", properties: {} });
-		expect(createSpellkaveTools(context).map((candidate) => candidate.name)).toContain(
+		expect(createSpellkaveTools(sessionInvocation(context)).map((candidate) => candidate.name)).toContain(
 			"spellkave_end_turn",
 		);
 		await expect(tool.execute("end", {})).resolves.toMatchObject({
@@ -115,3 +116,5 @@ describe("spellkave_end_turn", () => {
 		});
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

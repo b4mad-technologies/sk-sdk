@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { SnapshotDb } from "@spellkave/world-client";
 import { AUTHOR_FACING_TOOL_NAMES, authorFacingToolDefinitions } from "@spellkave/author-tools";
 import { TOOL_CONTRACTS } from "@spellkave/tool-contracts";
@@ -102,18 +103,18 @@ const DEPRECATED_GENERAL_TOOL_NAMES_AFTER_CUTOVER = [] as const;
 describe("tool membership after queryable PLAYER cutover", () => {
 	it("freezes the complete general registry", () => {
 		const db: SnapshotDb = {};
-		expect(createSpellkaveTools({ db }).map((tool) => tool.name)).toEqual(
+		expect(createSpellkaveTools(sessionInvocation({ db })).map((tool) => tool.name)).toEqual(
 			GENERAL_TOOL_NAMES_BEFORE_QUERYABLE_CUTOVER,
 		);
 	});
 
 	it("createPlayerFacingToolMap covers the same roster as createPlayerFacingTools (typed bag)", () => {
 		const context: SpellkaveToolContext = { db: {} };
-		const map = createPlayerFacingToolMap(context);
+		const map = createPlayerFacingToolMap(sessionInvocation(context));
 		const fromMap = Object.values(map)
 			.map((tool) => tool.name)
 			.sort();
-		const fromArray = createPlayerFacingTools(context)
+		const fromArray = createPlayerFacingTools(sessionInvocation(context))
 			.map((tool) => tool.name)
 			.sort();
 		expect(fromMap).toEqual(fromArray);
@@ -133,7 +134,7 @@ describe("tool membership after queryable PLAYER cutover", () => {
 
 	it("marks exactly the retained general tools deprecated without changing their factories", () => {
 		const context: SpellkaveToolContext = { db: {} };
-		const general = new Map(createSpellkaveTools(context).map((tool) => [tool.name, tool]));
+		const general = new Map(createSpellkaveTools(sessionInvocation(context)).map((tool) => [tool.name, tool]));
 		const factoryTools: ReturnType<typeof createSpellkaveTools> = [];
 		expect(factoryTools.map((tool) => tool.name)).toEqual(
 			DEPRECATED_GENERAL_TOOL_NAMES_AFTER_CUTOVER,
@@ -176,7 +177,7 @@ describe("DM extension tool surface — sourced from the canonical contract rost
 
 	it("createDmExtensionTools binds exactly the derived roster, in registration order", () => {
 		const context: SpellkaveToolContext = { db: {} };
-		const tools = createDmExtensionTools(context);
+		const tools = createDmExtensionTools(sessionInvocation(context));
 		expect(tools.map((tool) => tool.name)).toEqual(DM_EXTENSION_TOOL_NAMES);
 	});
 
@@ -203,3 +204,5 @@ describe("contract-to-execution coverage (sk-jay0.5.1.21.2)", () => {
 		for (const definition of bodies) expect(typeof definition.run).toBe("function");
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

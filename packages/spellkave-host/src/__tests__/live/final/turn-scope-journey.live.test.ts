@@ -1,5 +1,6 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // live-phase: final
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 /**
  * A fight keeps its turn scope while a journey beside it runs and ends (bead sk-jay0.1.55.60.21,
  * ADR-0037 Postscript 2026-11-10, world-action-economy "A clock-only heartbeat does not take the
@@ -132,7 +133,7 @@ value_kind = "int"
 		await syncConnection(hero.world);
 		await syncConnection(walker.world);
 		const heroDb = () => hero.world.db() as unknown as SnapshotDb;
-		const tools = createSpellkaveTools({
+		const tools = createSpellkaveTools(sessionInvocation({
 			db: heroDb,
 			act: {
 				actorId: String(hero.entityId),
@@ -141,7 +142,7 @@ value_kind = "int"
 				}),
 				callRSessionOpen: sessionOpenPort(hero.world),
 			},
-		});
+		}));
 
 		// The fight opens; `r_session_open` hands the first turn to the foe.
 		const opened = await probe({
@@ -237,3 +238,5 @@ value_kind = "int"
 		expect(closed.verdict.value.session.status).toBe("success");
 	}, 120_000);
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

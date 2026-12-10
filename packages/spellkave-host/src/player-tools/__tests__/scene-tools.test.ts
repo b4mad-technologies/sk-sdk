@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { SnapshotDb } from "@spellkave/world-client";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
@@ -814,7 +815,7 @@ describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 			db: () => twoGraphDb(actorRow),
 			act: { actorId: "1" },
 		};
-		const tools = createSpellkaveTools(context);
+		const tools = createSpellkaveTools(sessionInvocation(context));
 		const scene = tools.find((tool) => tool.name === "spellkave_scene");
 		if (scene === undefined) throw new Error("spellkave_scene not registered");
 
@@ -861,3 +862,5 @@ describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 		});
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

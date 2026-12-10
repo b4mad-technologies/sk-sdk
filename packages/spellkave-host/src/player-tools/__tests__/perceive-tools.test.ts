@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { asEntityRef, type SnapshotDb } from "@spellkave/world-client";
 import { describe, expect, it } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
@@ -5,7 +6,7 @@ import { createSpellkaveTools, type SpellkaveToolContext } from "../tools";
 
 const ACTOR_ID = asEntityRef("1");
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
-	const tool = createSpellkaveTools(context).find((candidate) => candidate.name === name);
+	const tool = createSpellkaveTools(sessionInvocation(context)).find((candidate) => candidate.name === name);
 	if (!tool) throw new Error(`tool not found: ${name}`);
 	return tool as AgentTool;
 }
@@ -82,3 +83,5 @@ describe("companion typed perception and action tools", () => {
 		expect(calls).toEqual(['entity:7|core/assert|{"dispatch_text":"Hello."}']);
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

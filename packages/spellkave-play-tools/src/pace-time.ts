@@ -1,4 +1,5 @@
 /** Time controls use the caller's own connection; publisher ports are refused. */
+import { bindSessionOperations } from "./operation-delivery.ts";
 import {
 	connectionIdentity,
 	invokeLiveReducer,
@@ -7,7 +8,7 @@ import {
 } from "@spellkave/world-client";
 import { PACE_TIME_PARAMS, SPELLKAVE_PACE_TIME_TOOL } from "@spellkave/tool-contracts/schemas";
 import { OperationError, ToolCapabilityUnavailableError, type OperationContext } from "@spellkave/tool-contracts/operation";
-import { bindTool, defineTool, operationFromTool, projectRosterResult } from "@spellkave/tool-contracts/runtime";
+import { defineTool, operationFromTool, projectRosterResult } from "@spellkave/tool-contracts/runtime";
 import type { Static } from "typebox";
 import { refusalResult } from "./refusal-result";
 
@@ -99,12 +100,17 @@ export const paceTimeToolDefinition = defineTool({
 /** Caller-connection execution registry, separate from snapshot-context gameplay tools. */
 export const paceTimeToolDefinitions = [paceTimeToolDefinition] as const;
 
+
 /** A publisher-only host or a connection without a current grant exposes none. */
-export function createPaceTimeTools(port?: PaceTimePort) {
-	if (!port || !hasPaceTimeAuthority(port)) return [];
-	return paceTimeToolDefinitions.map((definition) =>
-		bindTool(definition, { context: port, capabilities: {} }),
-	);
+export function createPaceTimeTools(invocation: OperationContext<"session", PaceTimePort | undefined>) {
+	const port = invocation.world.client;
+	if (!port) return [];
+	const granted = { ...invocation, world: { ...invocation.world, client: port } };
+	return bindSessionOperations(granted, toolCallId => createPaceTimeOperations(port, { toolCallId }), (_name, error) => {
+		// Agent delivery keeps the existing revoked-grant diagnostic.
+		if (error instanceof ToolCapabilityUnavailableError && error.capability === "paceTime") throw new Error("pace_time: frontier.pace_time unavailable");
+		return undefined;
+	});
 }
 
 /**

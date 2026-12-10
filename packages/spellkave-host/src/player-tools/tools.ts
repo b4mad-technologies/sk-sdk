@@ -1,3 +1,4 @@
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import {
 	createDmExtensionTools as createPortableDmExtensionTools,
 	createPlayerFacingToolMap as createPortablePlayerFacingToolMap,
@@ -14,29 +15,29 @@ export { createPortablePlayerFacingTools };
 
 const nodeCapabilities: NodeToolCapabilities = companionNodeCapabilities;
 
-/** Node host compatibility: portable definitions plus the explicit Node ports. */
-export function createSpellkaveTools(context: SpellkaveToolContext) {
-	return createPortableSpellkaveTools(context, nodeCapabilities, false);
+/** Node delivery: portable definitions plus the explicit Node ports. */
+export function createSpellkaveTools(invocation: OperationContext<"session", SpellkaveToolContext>) {
+	return createPortableSpellkaveTools(invocation, nodeCapabilities);
 }
 
 /**
- * Binds portable player-facing tools with the package’s explicit Node capabilities. Argument
- * validation is delegated to the calling host.
+ * Binds portable player-facing tools with the package’s explicit Node capabilities. Native
+ * operation validation preserves agent malformed-argument receipts.
  */
-export function createPlayerFacingTools(context: SpellkaveToolContext) {
-	return createPortablePlayerFacingTools(context, nodeCapabilities, false);
+export function createPlayerFacingTools(invocation: OperationContext<"session", SpellkaveToolContext>) {
+	return createPortablePlayerFacingTools(invocation, nodeCapabilities);
 }
 
 /**
  * Binds the DM extension roster with the package’s explicit Node capabilities.
  */
-export function createDmExtensionTools(context: SpellkaveToolContext) {
-	return createPortableDmExtensionTools(context, nodeCapabilities, false);
+export function createDmExtensionTools(invocation: OperationContext<"session", SpellkaveToolContext>) {
+	return createPortableDmExtensionTools(invocation, nodeCapabilities);
 }
 
 /**
  * Builds the Node-capable player tool lookup, reusing supplied per-player state when present.
  */
-export function createPlayerFacingToolMap(context: SpellkaveToolContext, state?: PlayerToolState) {
-	return createPortablePlayerFacingToolMap(context, nodeCapabilities, false, state);
+export function createPlayerFacingToolMap(invocation: OperationContext<"session", SpellkaveToolContext>, state?: PlayerToolState) {
+	return createPortablePlayerFacingToolMap(invocation, nodeCapabilities, state);
 }

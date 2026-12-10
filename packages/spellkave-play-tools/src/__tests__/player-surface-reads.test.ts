@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools.ts";
@@ -62,10 +63,10 @@ const sceneDb = snapshotDbFromRows({
 
 describe("scene listing distinguishes a corpse from a threat", () => {
 	it("carries a killed actor's conditions and leaves a live actor's row bare", async () => {
-		const map = createPlayerFacingToolMap({
+		const map = createPlayerFacingToolMap(sessionInvocation({
 			db: sceneDb,
 			act: { actorId: "1" },
-		} as SpellkaveToolContext);
+		} as SpellkaveToolContext));
 		const result = (await map.scene.execute("scene-test", {})) as {
 			details: { items: Array<{ id: string; kind: string; conditions?: string[] }> };
 		};
@@ -81,10 +82,10 @@ describe("scene listing distinguishes a corpse from a threat", () => {
 
 describe("scene_detail addresses a target by typed id (sk-jay0.1.46)", () => {
 	it("reads the current row for entity:<n> and returns the handle and rev it would have needed", async () => {
-		const map = createPlayerFacingToolMap({
+		const map = createPlayerFacingToolMap(sessionInvocation({
 			db: sceneDb,
 			act: { actorId: "1" },
-		} as SpellkaveToolContext);
+		} as SpellkaveToolContext));
 		const byId = (await map.sceneDetail.execute("detail", { target_ref: "entity:3" })) as {
 			details: {
 				status: string;
@@ -104,10 +105,10 @@ describe("scene_detail addresses a target by typed id (sk-jay0.1.46)", () => {
 	});
 
 	it("both detail tools refuse empty, incomplete and mixed addressing; scene refuses an unknown target", async () => {
-		const map = createPlayerFacingToolMap({
+		const map = createPlayerFacingToolMap(sessionInvocation({
 			db: sceneDb,
 			act: { actorId: "1" },
-		} as SpellkaveToolContext);
+		} as SpellkaveToolContext));
 		for (const tool of [map.sceneDetail, map.itemDetail]) {
 			for (const params of [{}, { handle: "s:actor:3" }, { rev: "r1" },
 				{ target_ref: "entity:3", handle: "s:actor:3" },
@@ -227,10 +228,10 @@ const selfDb = snapshotDbFromRows({
 
 describe("self_summary re-surfaces the identity facets", () => {
 	it("shows a whole character's facets compactly — species included, no verbose prose, no leak", async () => {
-		const map = createPlayerFacingToolMap({
+		const map = createPlayerFacingToolMap(sessionInvocation({
 			db: selfDb,
 			act: { actorId: "1" },
-		} as SpellkaveToolContext);
+		} as SpellkaveToolContext));
 		const result = (await map.selfSummary.execute("self-test", {})) as {
 			details: {
 				self: {
@@ -267,3 +268,5 @@ describe("self_summary re-surfaces the identity facets", () => {
 		expect(soldier).not.toHaveProperty("description");
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

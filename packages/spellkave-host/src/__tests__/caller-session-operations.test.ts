@@ -1,6 +1,7 @@
+import { SessionDispatcher } from "../node/daemon.ts";
 import { getToolContract } from "@spellkave/tool-contracts";
 import { createSpellkaveTools } from "@spellkave/play-tools";
-import { createActingContextTool, createActingContextSelector } from "../acting-context.ts";
+import { createActingContextTool, createActingContextSelector, callerToolAuthority } from "../acting-context.ts";
 import { expect, it, vi } from "vitest";
 import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/world-client/testing";
 import type { SpellkaveSession } from "@spellkave/world-client";
@@ -46,7 +47,7 @@ it("retains canonical metadata on the authority-selected roster", () => {
 it("returns the original read results and keeps the held world open", async () => {
 	const f = fixture();
 	const native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
-	const raw = [...createSpellkaveTools(f.player), createActingContextTool(() => createActingContextSelector(f.live.session, { boundBodyId: f.live.actorId }))];
+	const raw = [...createSpellkaveTools(sessionInvocation(f.player)), createActingContextTool(sessionInvocation({ authority: () => callerToolAuthority(f.live.session, f.live.actorId), selector: () => createActingContextSelector(f.live.session, { boundBodyId: f.live.actorId }) }))];
 	for (const name of ["spellkave_self_summary", "spellkave_acting_context"]) {
 		const prior = raw.find(tool => tool.name === name)!;
 		expect(await tool(native, name).execute("read", {} as never)).toEqual(await prior.execute("read", {} as never));
@@ -77,4 +78,16 @@ it.each(["owner", "binding"] as const)("refuses native calls after %s close", as
 	if (kind === "owner") f.owner.abort(); else native.close();
 	await expect(held.execute("closed", {} as never)).rejects.toMatchObject({ reason: "aborted" });
 	native.close(); expect(f.close).not.toHaveBeenCalled();
+});
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }
+
+it("returns a field-specific argument error to an agent passing extra trace_detail fields", async () => {
+	const f = fixture();
+	const trace = createSpellkaveTools(sessionInvocation(f.player)).find(tool => tool.name === "spellkave_trace_detail")!;
+	const execute = vi.spyOn(trace, "execute");
+	const dispatcher = new SessionDispatcher({ binding: f.live.binding, tools: [trace] });
+	const response = await dispatcher.handle({ id: 1, op: "invoke", tool: trace.name, args: { rev: "revision", handle: "t:1", unexpected: "listing-only" } });
+	expect(response).toMatchObject({ ok: false, error: { code: "bad_request", message: expect.stringContaining("/unexpected") } });
+	expect(execute).not.toHaveBeenCalled();
 });

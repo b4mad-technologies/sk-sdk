@@ -1,5 +1,6 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // live-phase: final
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 /**
  * Session lifecycle through the PLAYER tools, on a private scene: `spellkave_session_open` ->
  * an off-turn attack is rejected as `not_your_turn` (distinct from `action_budget_exhausted`) ->
@@ -99,7 +100,7 @@ provenance = "person"
 		if (foeId === null) throw new Error("foe not applied");
 		await hero.world.subscribeReaders([{ requiredTables: READER_SCOPED_TABLES }]);
 		await syncConnection(hero.world);
-		const tools = createSpellkaveTools({
+		const tools = createSpellkaveTools(sessionInvocation({
 			db: () => hero.world.db() as unknown as SnapshotDb,
 			act: {
 				actorId: String(hero.entityId),
@@ -108,7 +109,7 @@ provenance = "person"
 				}),
 				callRSessionOpen: sessionOpenPort(hero.world),
 			},
-		});
+		}));
 		const attack = () =>
 			callTool<{ receipt: { manipulate: { status: string; failure_detail?: string } } }>(
 				tools,
@@ -189,3 +190,5 @@ provenance = "person"
 		).toBe("success");
 	}, 90_000);
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

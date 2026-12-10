@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // sk-jay0.1.46.7: a move longer than the actor's reach is a journey of
 // several ticks. `wait_for_arrival_ms` on `spellkave_move` and
@@ -24,7 +25,7 @@ function makeDb(parts: RowFixtureTables): SnapshotDb {
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
-	const tool = createSpellkaveTools(context).find((t) => t.name === name);
+	const tool = createSpellkaveTools(sessionInvocation(context)).find((t) => t.name === name);
 	if (!tool) throw new Error(`tool not found: ${name}`);
 	return tool as AgentTool;
 }
@@ -337,3 +338,5 @@ describe("spellkave_scene during a journey", () => {
 		expect(scene.journey).toMatchObject({ status: "travelling", arrives_in_ticks: 4 });
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

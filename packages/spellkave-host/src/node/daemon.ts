@@ -289,7 +289,11 @@ export class SessionDispatcher {
 				ok: false,
 				error: {
 					message: `invalid parameters for ${request.tool}: ${errors
-						.map((e) => `${e.instancePath || "/"} ${e.message}`)
+						.map((e) => {
+							const extra = "additionalProperties" in e.params ? e.params.additionalProperties : [];
+							const path = extra.length ? extra.map(field => `${e.instancePath}/${field.replace(/~/g, "~0").replace(/\//g, "~1")}`).join(", ") : e.instancePath || "/";
+							return `${path} ${e.message}`;
+						})
 						.join("; ")}`,
 					code: "bad_request",
 				},

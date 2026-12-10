@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // ADR-0083 Stage 2 (piggyback delta channel) — proves the registry wrapper
 // (`withWorldDeltas` in tools.ts, backed by `delta-tracker.ts`'s
@@ -110,7 +111,7 @@ function baseFixture(): {
 }
 
 function boundSelfStatesTool(context: SpellkaveToolContext): AgentTool {
-	const found = createSpellkaveTools(context).find((t) => t.name === "spellkave_self_states");
+	const found = createSpellkaveTools(sessionInvocation(context)).find((t) => t.name === "spellkave_self_states");
 	if (!found) throw new Error("tool not found: spellkave_self_states");
 	return found as AgentTool;
 }
@@ -209,7 +210,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 				},
 			},
 		};
-		const tools = createSpellkaveTools(context);
+		const tools = createSpellkaveTools(sessionInvocation(context));
 		const scene = tools.find((t) => t.name === "spellkave_scene");
 		const moveTool = tools.find((t) => t.name === "spellkave_move");
 		if (!scene || !moveTool) throw new Error("expected spellkave_scene/spellkave_move");
@@ -284,7 +285,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 				},
 			},
 		};
-		const tools = createSpellkaveTools(context);
+		const tools = createSpellkaveTools(sessionInvocation(context));
 		const scene = tools.find((t) => t.name === "spellkave_scene");
 		const moveTool = tools.find((t) => t.name === "spellkave_move");
 		if (!scene || !moveTool) throw new Error("expected spellkave_scene/spellkave_move");
@@ -406,7 +407,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 				},
 			},
 		};
-		const tools = createSpellkaveTools(context);
+		const tools = createSpellkaveTools(sessionInvocation(context));
 		const scene = tools.find((t) => t.name === "spellkave_scene");
 		const moveTool = tools.find((t) => t.name === "spellkave_move");
 		if (!scene || !moveTool) throw new Error("expected spellkave_scene/spellkave_move");
@@ -434,7 +435,7 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 	it("ADR-0093 D-3: a foreign scene change with no own move now reports NOTHING (was: still reported 'removed' under the pre-D-3 Filter 2 shape)", async () => {
 		const { db, companionLocationRow } = moveFixture();
 		const context: SpellkaveToolContext = { db, act: { actorId: "1" } };
-		const tools = createSpellkaveTools(context);
+		const tools = createSpellkaveTools(sessionInvocation(context));
 		const scene = tools.find((t) => t.name === "spellkave_scene");
 		if (!scene) throw new Error("expected spellkave_scene");
 
@@ -450,3 +451,5 @@ describe("ADR-0083 Stage 2: world_deltas piggyback channel", () => {
 		expect((second.details as { world_deltas?: unknown }).world_deltas).toBeUndefined();
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

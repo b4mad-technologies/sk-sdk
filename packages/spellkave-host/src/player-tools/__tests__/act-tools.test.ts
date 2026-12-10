@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { ControlReducerPort } from "@spellkave/world-client/actor-control";
 import { refusalError } from "@spellkave/world-client/testing";
 import type { SnapshotDb } from "@spellkave/world-client";
@@ -37,7 +38,7 @@ function actorDb(): SnapshotDb {
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
-	const tool = createSpellkaveTools(context).find((t) => t.name === name);
+	const tool = createSpellkaveTools(sessionInvocation(context)).find((t) => t.name === name);
 	if (!tool) throw new Error(`tool not found: ${name}`);
 	return tool as AgentTool;
 }
@@ -153,9 +154,7 @@ describe("companion act tools", () => {
 		expect(dispatch).toHaveBeenCalledWith({ ...reducerArgs, sessionId: 9007199254740993n });
 		dispatch.mockClear();
 		const numericId = JSON.parse('{"session_id":9007199254740993}');
-		await expect(tool.execute("numeric-id", { ...input, ...numericId })).rejects.toThrow(
-			"session_id must be a decimal string",
-		);
+		await expect(tool.execute("numeric-id", { ...input, ...numericId })).rejects.toMatchObject({ name: "ToolArgumentValidationError", issues: expect.arrayContaining([expect.objectContaining({ path: "/session_id" })]) });
 		await expect(
 			tool.execute("overflow-id", { ...input, session_id: "18446744073709551616" }),
 		).rejects.toThrow("session_id is outside the u64 range");
@@ -416,3 +415,5 @@ describe("spellkave_manipulate targets a carried item as item: (sk-jay0.3.26.29)
 		expect(await dispatched("entity:9")).toEqual({ tag: "Entity", value: 9n });
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

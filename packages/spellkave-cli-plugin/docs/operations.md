@@ -341,14 +341,21 @@ code: "baseline_unavailable", message } }`. Other infrastructure errors stay thr
 | `createBrowserAuthorFacingBoundTools(author)` | `createBrowserAuthorFacingBoundTools(author, invocation)` |
 | `driveManifestScene(calls, target?)` | `driveManifestScene(calls, invocation, target?)` |
 | `createCallerSessionTools(live, player)` | Removed; use `createCallerSessionOperationTools(live, player, invocationBase)` |
+| Portable `createPlayerFacingTools(context, caps?, validate?, state?)` (also `createSpellkaveTools` and `createDmExtensionTools`) | `createPlayerFacingTools(invocation, caps?, state?)` (same change for all three) |
+| Portable `createPlayerFacingToolMap(context, caps?, validate?, state?)` | `createPlayerFacingToolMap(invocation, caps?, state?)` |
+| Node role factories `(context)` and Node map `(context, state?)` | Role factories `(invocation)` and map `(invocation, state?)` |
+| `createBrainSeat(context, decide)` | `createBrainSeat(invocation, decide)` |
+| `orientSeatFromContext(actorId, context, emitter, options?)` | `orientSeatFromContext(actorId, invocation, emitter, options?)` |
+| `createPaceTimeTools(port?)` | `createPaceTimeTools(invocation)`; the explicit session client may be undefined to offer no tool |
+| `createActingContextTool(selector)` | `createActingContextTool(invocation)`; client supplies both `selector` and current `authority` |
 | Catch a structured thrown `baseline_unavailable` from standalone AUTHOR tools | Inspect the returned `details.ok === false` and `details.code === "baseline_unavailable"` |
 
 Use a real `OperationHost` for production and explicit config/signal ports. An
 offline test can supply `createMemoryOperationHost()` from
 `@spellkave/tool-contracts/operation/testing`. Do not infer a world or synthesize a
 host from a tool context. The caller-session factory takes `OperationContextBase`
-and borrows the session it already holds. PLAYER/DM bound factory migration follows
-separately; their signatures are unchanged here.
+and borrows the session it already holds. PLAYER/DM bound factories now take
+explicit session invocations as described below.
 
 ## PLAYER, DM and authority-selected operations
 
@@ -459,7 +466,7 @@ unchanged. CLI/MCP consumers now use the same roster classification.
 
 The unused `createCallerSessionTools` export and legacy path have been removed.
 Use the existing native `createCallerSessionOperationTools` with explicit
-invocation ports. Host PLAYER/DM bound factory conversion follows separately;
+invocation ports. PLAYER/DM role/map factories and Node adapters now deliver native operations;
 no implicit hosts are introduced.
 
 The single Node implementation now lives at
@@ -581,3 +588,39 @@ explicit registry; omitting it means core-only configuration. configRows and
 configValues include registered string-keyed values. The existing core development
 keys remain built-ins until their separate ownership migration; no plugin aliases
 are installed here.
+
+## Bound PLAYER/DM session delivery
+
+Portable role factories, the typed tool map, Node adapters, brain seats and public
+orientation take an `OperationContext<"session", SpellkaveToolContext>` instead
+of a bare player context. Supply the real host, configuration, cancellation signal
+and owned session world grant. These factories open no connections and never
+close the caller's client. Each call gets its own signal and ID.
+
+Create `PlayerToolState` once per held context and share it across PLAYER/DM
+bindings, maps and roster refreshes. Native operations and bound delivery share
+one private preparation pipeline; each result passes the delta/scene/termination
+pipeline once. Invalid classified acts still return their original `malformed_args`
+receipt with the same result decorations. Other returned success/rejection/usage
+envelopes, text/images, consequences, details and metadata stay intact.
+
+The `validateArguments` bypass has been removed. Node adapters now enforce the
+canonical offered schema too: pass `{ rev, handle }` to `trace_detail`, rather
+than an entire listing row, and send session IDs as decimal strings. Direct calls
+raise typed argument errors with field paths. Agent protocol delivery keeps its
+existing `bad_request` error envelope naming those fields, so the model can
+correct its next call. The native operation API continues to throw typed errors.
+
+Pacing and acting-context bindings also use explicit session invocations and the
+existing native authority checks. Pacing's session client is `PaceTimePort` (or
+undefined when no connection is offered); acting's is `ActingContextPort`, which
+supplies current authority as well as the selector. An unadmitted acting binding
+raises the native capability error. The pacing agent adapter retains its existing
+revoked-grant diagnostic. Native authority factories retain their APIs.
+
+`bindSessionOperations` in `@spellkave/play-tools` is the shared lossless session
+adapter, used by these bindings. Its callback constructs native descriptors with
+the invocation-local call-ID resolver. It preserves canonical execution metadata
+and result identity; an optional failure projector belongs to agent delivery.
+Standalone `bindPlayerTool` migration is a separate follow-up; its API is unchanged
+in this change. Operation bodies retain their existing reader/actor policies.

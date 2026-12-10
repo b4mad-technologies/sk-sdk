@@ -1,4 +1,5 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { invokeLiveReducer, liveReducerPorts, readLiveRows } from "@spellkave/world-client";
 /** AUTH-41 consumer journey: canonical MCP bodies plus installed caller CLI. */
 import { createHash, randomUUID } from "node:crypto";
@@ -113,11 +114,11 @@ async function* journey() {
 			(r) => r.bindingId === `${b}/dm`,
 		)!.presenceEntityId;
 		const makeTools = (world: TestWorld, entity: bigint) =>
-			createSpellkaveTools({
+			createSpellkaveTools(sessionInvocation({
 				db: world.db,
 				act: { actorId: String(entity) },
 				controlReducers: liveReducerPorts(world.conn),
-			} as SpellkaveToolContext);
+			} as SpellkaveToolContext));
 		const tool = async (
 			world: TestWorld,
 			entity: bigint,
@@ -346,13 +347,13 @@ provenance="service"
 				actor_id: String(observation.actorId),
 				body_entity_id: String(observation.bodyEntityId),
 			}));
-			const tool = createSpellkaveTools({
+			const tool = createSpellkaveTools(sessionInvocation({
 				db: publisher.db,
 				act: {
 					actorId: String(bodies[0]),
 					callRSessionClose: liveReducerPorts(publisher.conn).rSessionClose,
 				},
-			}).find((entry) => entry.name === "spellkave_session_close")!;
+			})).find((entry) => entry.name === "spellkave_session_close")!;
 			const refused = await tool.execute("missing-observation", {
 				session_id: sessionId,
 				outcome: "completed",
@@ -445,3 +446,5 @@ provenance="service"
 	});
 });
 // ci-allow-end(raw-sql)
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

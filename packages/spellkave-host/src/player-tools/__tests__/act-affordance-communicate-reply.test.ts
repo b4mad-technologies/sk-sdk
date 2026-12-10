@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // sk-0m4.73: integration-level proof that `spellkave_communicate` fills
 // `conversation.response` synchronously from a
@@ -88,7 +89,7 @@ function fixture(): {
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
-	const tool = createSpellkaveTools(context).find((t) => t.name === name);
+	const tool = createSpellkaveTools(sessionInvocation(context)).find((t) => t.name === name);
 	if (!tool) throw new Error(`tool not found: ${name}`);
 	return tool as AgentTool;
 }
@@ -378,3 +379,5 @@ describe("addressee-less communicate (ADR-0137, no reply wait)", () => {
 		});
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }
