@@ -2044,7 +2044,7 @@ const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<type
 			"The op name is pass-through to the Rust wasm dispatcher, so this gains every op the\n" +
 			"crate gains with no change here. An unknown --op fails with `unknown patch op: <op>`;\n" +
 			"the accepted names are the arms of `dispatch` in spellkave-authoring's src/patch/mod.rs.\n\n" +
-			"Distinct from the registry write verbs (place_entity, place_actor, define_*, write_rows), and both are\n" +
+			"Distinct from the registry write verbs (place, define_*, write_rows), and both are\n" +
 			"worth having: the verbs author into a workspace and flush to a bundle's ROOT manifest,\n" +
 			"while this writes whichever FILE you name — which is how a row lands in a specific\n" +
 			"[[include]] fragment of an include-heavy bundle.\n\n" +

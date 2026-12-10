@@ -46,7 +46,7 @@ adventure — reusing the SRD's own generic pickup verb instead.
 1. An entity def for the container — the SRD's own `srd/item/chest`
    (`packages/spellkave-srd-cc/fixtures/base/equipment/gear/chest.toml`, tag
    `srd.item.container`) or any other entity def — placed with
-   `spellkave_place_entity`. A cross-bundle entity_def reference is legal
+   `spellkave_place` (`as: "entity"`). A cross-bundle entity_def reference is legal
    when the defining bundle is in your `depends_on` closure (e.g.
    `depends_on = ["srd"]`; the closure check is `MF-VAL-214`); no local
    entity_definition is required just to hold loot.
@@ -125,7 +125,7 @@ player does with the item once carried).
   niche or predicate authoring closes any gap here.
 - Tagging the container's ENTITY DEFINITION instead of the placed instance
   when a niche or the website compendium needs a per-instance tag — use
-  `place_entity`'s own `tags` param on the instance; a definition-level tag
+  `spellkave_place`'s own `tags` param on the instance; a definition-level tag
   lands in the overflow basin instead of the intended compendium page.
 
 ## SRD features that use this

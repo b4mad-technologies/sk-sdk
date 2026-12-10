@@ -47,7 +47,7 @@ Browse tools with `sk help`. Machine callers use `--format jsonl`.
    `sk docs --query "<intent>"`. Prefer a small hit over a long guide.
 2. **Check it already exists** before inventing a twin id, and check the
    pattern catalog (`sk docs patterns`) for a known shape.
-3. **Write** with verbs (`sk place_entity`, `sk place_actor`, `sk define_*`,
+3. **Write** with verbs (`sk place`, `sk define_*`,
    `sk author_place`, …) or,
    for the multi-call fireball walkthrough, open `getting-started-with-verbs`.
 4. **Validate** — `sk validate` (the admission validator; the server also
@@ -97,7 +97,7 @@ sk inspect path/to/bundle/manifest.toml --bundle
 | Need | Corpus id / command |
 |---|---|
 | A known shape for a mechanic | `patterns` (problem → pattern catalog) |
-| AUTHOR verb deep-dive (4-call fireball) | `getting-started-with-verbs` |
+| AUTHOR verb deep-dive (fireball flow) | `getting-started-with-verbs` |
 | Full verb parameter reference | `tool-reference` |
 | TOML row/field reference | `manifest-format` |
 | DSL operators | `dsl-grammar` |

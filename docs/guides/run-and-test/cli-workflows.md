@@ -34,7 +34,7 @@ most of its shape:
 
 | Group | What it is | Connection | Examples |
 |---|---|---|---|
-| **AUTHOR tools** | edit a world's *content* — place entities and actors, define capabilities, write typed rows, query schema; read admitted authored instances on publisher or role-scoped sessions | offline, except the connected tools (`get` / `describe` and `can-i` / `diff -k` / `apply -k` on the author path; `apply_manifest_delta` when it flushes `--live`; `export`) | `sk query`, `sk get`, `sk describe`, `sk place_entity`, `sk place_actor`, `sk define_capability`, `sk write_rows` |
+| **AUTHOR tools** | edit a world's *content* — place entities and actors, define capabilities, write typed rows, query schema; read admitted authored instances on publisher or role-scoped sessions | offline, except the connected tools (`get` / `describe` and `can-i` / `diff -k` / `apply -k` on the author path; `apply_manifest_delta` when it flushes `--live`; `export`) | `sk query`, `sk get`, `sk describe`, `sk place`, `sk define_capability`, `sk write_rows` |
 | **PLAYER tools** | perceive and act *as* one connected in-world actor | always connected, through a session daemon | `sk scene`, `sk move`, `sk inventory`, `sk react_option` |
 | **File commands** | take a manifest PATH; read commands may use configured `author.target` (a manifest file or directory), including its `[[include]]` closure; dependency manifests are explicit `--dep` inputs | none (local files) | `sk validate`, `sk lint`, `sk patch`, `sk render`, `sk inspect`, `sk map-inspect`, `sk map-render`, `sk skill` |
 | **Plugin groups** | a command group from a workspace package listed in `sk.plugins` (`sk plugin list`); flags derive from the verb's schema like a registry tool's | per verb | `sk plugin list`, help for each configured group |
@@ -351,7 +351,7 @@ sk render --input <manifest.json> --output <manifest.toml>
 surfaces a worked example and its doc id — reserve `sk patch` for
 incremental single-row edits.
 
-The registry write verbs (`author_place`, `place_entity`, `place_actor`,
+The registry write verbs (`author_place`, `place`,
 `define_*`, `write_rows`) are the other edit path: they write into a
 workspace scratch, not into a file or a world. `sk apply_manifest_delta` is
 the transaction end — with no params it flushes that scratch to the active

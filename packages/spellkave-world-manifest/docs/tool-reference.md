@@ -39,9 +39,8 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_attach_map_layer`](#spellkave_attach_map_layer) — Attach Map Layer
 - [`spellkave_annotate_place`](#spellkave_annotate_place) — Annotate Place
 - [`spellkave_define_resource`](#spellkave_define_resource) — Define Resource (verb PoC)
-- [`spellkave_place_entity`](#spellkave_place_entity) — Place entity
+- [`spellkave_place`](#spellkave_place) — Place
 - [`spellkave_remove_entity`](#spellkave_remove_entity) — Remove Entity
-- [`spellkave_place_actor`](#spellkave_place_actor) — Place actor
 - [`spellkave_bind_actor`](#spellkave_bind_actor) — Bind Actor (verb)
 - [`spellkave_tag_entity`](#spellkave_tag_entity) — Tag Entity (verb)
 - [`spellkave_equip_item`](#spellkave_equip_item) — Equip Item (verb)
@@ -327,7 +326,7 @@ Result:
       "rel": "getting-started-with-verbs",
       "title": "Getting started with verbs",
       "kind": "guide",
-      "summary": "AUTHOR verb deep-dive (4-call fireball) linked from onramp — not a rival start-here door.",
+      "summary": "AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door.",
       "has_example": false
     },
     {
@@ -2814,49 +2813,28 @@ Result:
 }
 ```
 
-## `spellkave_place_entity`
+## `spellkave_place`
 
-**Place entity** — execution mode `sequential`.
+**Place** — execution mode `sequential`.
 
-Place instances that are never steered, such as items or fixed props, at existing place nodes: one entities row per instance, plus object_state and entity_tag rows from `resources` and `tags`. For a body that acts or is steered use spellkave_place_actor, which also writes actors and actor_spatial_locations rows; placing a key here removes its actor rows from the scratch workspace, not from the target. Use the flat `at` for one node or `placements` for one or more groups; a given `entity_def` and every `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_tag_entity or spellkave_stow_item. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.
+Place instances at one existing place node: per instance an entities row, plus object_state and entity_tag rows from `resources` and `tags`, and with `as: "actor"` also actors and actor_spatial_locations rows. Use `as: "actor"` for bodies that act or are steered and `as: "entity"` for items and fixed props; make one call per node, and bind an actor's identity separately with spellkave_bind_actor. A given `entity_def` and `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_bind_actor, spellkave_tag_entity, spellkave_stow_item, spellkave_equip_item or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `at` | no | string |  | Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required. |
+| `as` | yes | "actor" \\| "entity" |  | 'actor' for bodies that act or are steered, such as player characters or NPCs: each instance also gets actors and actor_spatial_locations rows. 'entity' for items and fixed props: no actor rows, and placing an existing key removes its actor rows from the scratch workspace, not from the target. |
+| `at` | yes | string |  | Id of an existing place node for every instance, from spellkave_author_place. To place at several nodes, make one call per node. |
 | `bundle` | no | string |  | bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added. |
-| `count` | no | integer |  | Flat shape: number of instances to place (default 1). |
-| `description` | no | string |  | Text written to the `description` column of every placed instance in every group, e.g. 'the guard with the limp'. |
+| `count` | no | integer |  | Number of instances to place at `at` (default 1). |
+| `description` | no | string |  | Text written to the `description` column of every placed instance, e.g. 'the guard with the limp'. |
 | `entity_def` | no | string |  | Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem. |
-| `entity_key` | no | string |  | Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
-| `key_prefix` | no | string |  | Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
-| `kind` | yes | "player" \\| "npc" \\| "item" \\| "place" |  | Entity kind written to `entities.kind`. It does not decide whether actor rows are written; the tool does. Without `entity_def` it also names keys and display names, e.g. 'npc' gives 'npc_1' and 'Npc 1'. |
-| `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
-| `name_prefix` | no | string |  | Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty. |
-| `placements` | no | array<object> |  | Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group. |
-| `quantity` | no | integer |  | Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one. |
-| `resources` | no | array<object> |  | Flat shape: starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds. |
+| `entity_key` | no | string |  | Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1); not with `key_prefix` or `name_prefix`. |
+| `key_prefix` | no | string |  | Stem for reproducible keys '<bundle>/<key_prefix>_<n>', with n from 1 on every call: a re-run replaces those keys' rows, a smaller `count` leaves the higher-numbered ones in place, and a second call that should add instances needs another stem. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
+| `kind` | yes | "player" \\| "npc" \\| "item" \\| "place" |  | Entity kind written to `entities.kind`. It does not decide whether actor rows are written; `as` does. Without `entity_def` it also names keys and display names, e.g. 'npc' gives 'npc_1' and 'Npc 1'. |
+| `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with `as: "actor"`); no number is added, and it is never combined with `name_prefix`. Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
+| `name_prefix` | no | string |  | Display-name stem that keeps the instance number, e.g. 'Caster' gives 'Caster 1'. Not with `name` or `entity_key`; not empty. |
+| `quantity` | no | integer |  | Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only with `as: "entity"`; with `as: "actor"` the call is refused naming `quantity`, because actors have no stack. |
+| `resources` | no | array<object> |  | Starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds. |
 | `tags` | no | array<string> |  | Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`. |
-
-#### `placements[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `at` | yes | string |  | Id of an existing place node for this group, from spellkave_author_place. |
-| `count` | no | integer |  | Number of instances in this group (default 1). |
-| `entity_key` | no | string |  | Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
-| `key_prefix` | no | string |  | Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
-| `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
-| `name_prefix` | no | string |  | Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty. |
-| `quantity` | no | integer |  | Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one. |
-| `resources` | no | array<object> |  | Starting values seeded as object_state rows on every instance of this group; same form as the flat `resources`. |
-| `tags` | no | array<string> |  | Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`. |
-
-##### `placements[].resources[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
-| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
 
 #### `resources[]`
 
@@ -2865,17 +2843,54 @@ Place instances that are never steered, such as items or fixed props, at existin
 | `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
 | `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
 
-### Example
+### Example 1
 
 Call:
 
 ```json
 {
+  "as": "actor",
+  "bundle": "aoe_blast",
+  "kind": "npc",
+  "at": "aoe_blast/arena/center",
+  "count": 2,
+  "key_prefix": "caster",
+  "name_prefix": "Caster",
+  "resources": [
+    {
+      "resource": "aoe_blast/hp",
+      "value": 20
+    }
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 8,
+  "diagnostics": [],
+  "entity_keys": [
+    "aoe_blast/caster_1",
+    "aoe_blast/caster_2"
+  ]
+}
+```
+
+### Example 2
+
+Call:
+
+```json
+{
+  "as": "entity",
   "bundle": "aoe_blast",
   "kind": "item",
   "at": "aoe_blast/arena/center",
-  "key_prefix": "lever",
-  "description": "A fixed brass lever set into the arena wall."
+  "entity_key": "aoe_blast/lever",
+  "name": "Brass Lever"
 }
 ```
 
@@ -2887,7 +2902,7 @@ Result:
   "rows_added": 1,
   "diagnostics": [],
   "entity_keys": [
-    "aoe_blast/lever_1"
+    "aoe_blast/lever"
   ]
 }
 ```
@@ -2906,108 +2921,17 @@ Remove a placed entity and its dependent instance rows from the active local roo
 
 _Requires an active connection — no offline example; this tool cannot be demonstrated without a live/local target wired._
 
-## `spellkave_place_actor`
-
-**Place actor** — execution mode `sequential`.
-
-Place actors, such as player characters or NPCs, at existing place nodes: per instance an entities row plus actors and actor_spatial_locations rows, and object_state and entity_tag rows from `resources` and `tags`; an identity is bound separately with spellkave_bind_actor. For items and other bodies that are never steered use spellkave_place_entity, which writes no actor rows and is the only one that accepts `quantity`. Use the flat `at` for one node or `placements` for one or more groups; a given `entity_def` and every `at` must already exist, or the call fails naming the field. On success returns `entity_keys` in placement order for later calls such as spellkave_bind_actor, spellkave_stow_item then spellkave_equip_item, or spellkave_define_behavior `grant_to`. Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without `key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when the target may already hold instances. Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `at` | no | string |  | Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required. |
-| `bundle` | no | string |  | bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added. |
-| `count` | no | integer |  | Flat shape: number of instances to place (default 1). |
-| `description` | no | string |  | Text written to the `description` column of every placed instance in every group, e.g. 'the guard with the limp'. |
-| `entity_def` | no | string |  | Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem. |
-| `entity_key` | no | string |  | Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
-| `key_prefix` | no | string |  | Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
-| `kind` | yes | "player" \\| "npc" \\| "item" \\| "place" |  | Entity kind written to `entities.kind`. It does not decide whether actor rows are written; the tool does. Without `entity_def` it also names keys and display names, e.g. 'npc' gives 'npc_1' and 'Npc 1'. |
-| `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
-| `name_prefix` | no | string |  | Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty. |
-| `placements` | no | array<object> |  | Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group. |
-| `quantity` | no | integer |  | Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one. |
-| `resources` | no | array<object> |  | Flat shape: starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds. |
-| `tags` | no | array<string> |  | Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`. |
-
-#### `placements[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `at` | yes | string |  | Id of an existing place node for this group, from spellkave_author_place. |
-| `count` | no | integer |  | Number of instances in this group (default 1). |
-| `entity_key` | no | string |  | Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
-| `key_prefix` | no | string |  | Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
-| `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
-| `name_prefix` | no | string |  | Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty. |
-| `quantity` | no | integer |  | Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one. |
-| `resources` | no | array<object> |  | Starting values seeded as object_state rows on every instance of this group; same form as the flat `resources`. |
-| `tags` | no | array<string> |  | Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`. |
-
-##### `placements[].resources[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
-| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
-
-#### `resources[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
-| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
-
-### Example
-
-Call:
-
-```json
-{
-  "bundle": "aoe_blast",
-  "kind": "npc",
-  "placements": [
-    {
-      "at": "aoe_blast/arena/center",
-      "count": 3,
-      "key_prefix": "caster"
-    },
-    {
-      "at": "aoe_blast/arena/fringe",
-      "count": 1,
-      "key_prefix": "bystander"
-    }
-  ],
-  "description": "Fireball proof cast: caster_1 is the mage; caster_2/caster_3 are targets; bystander_1 is the control."
-}
-```
-
-Result:
-
-```json
-{
-  "ok": true,
-  "rows_added": 12,
-  "diagnostics": [],
-  "entity_keys": [
-    "aoe_blast/caster_1",
-    "aoe_blast/caster_2",
-    "aoe_blast/caster_3",
-    "aoe_blast/bystander_1"
-  ]
-}
-```
-
 ## `spellkave_bind_actor`
 
 **Bind Actor (verb)** — execution mode `sequential`.
 
-verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place_actor (mirrors spellkave_define_behavior's own `grant_to` precondition). workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.
+verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place (mirrors spellkave_define_behavior's own `grant_to` precondition). workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
 | `capabilities` | no | array<object> |  | actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role. |
-| `entity_key` | yes | string |  | entity_key of an already-placed actor (e.g. via spellkave_place_actor) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one. |
+| `entity_key` | yes | string |  | entity_key of an already-placed actor (e.g. via spellkave_place) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one. |
 | `identity` | no | string |  | actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead. |
 | `role` | no | "primary" \\| "co-pilot" |  | actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone. |
 
@@ -3053,14 +2977,14 @@ Result:
 
 **Tag Entity (verb)** — execution mode `sequential`.
 
-sk-ntz.2: retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place_entity/spellkave_place_actor's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place_entity/spellkave_place_actor (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).
+sk-ntz.2: retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | bundle_id stamped on every generated entity_tag row. Omit to fall back to `context.defaultBundle` (smart default). NOTE: this is the bundle OWNING the new tag row(s), not necessarily the bundle that placed `entity_key` — a cross-bundle caller stamps ITS own bundle_id here (the kavemouth idiom this verb replaces: crypt-fight.ts/dm-npc.ts tag the hero placed in hero.ts, all three sharing one bundle in that fixture, but nothing requires it). |
-| `entity_key` | yes | string |  | entity_key of an already-placed entity (e.g. via spellkave_place_entity/spellkave_place_actor, in THIS bundle or another) — must already carry an entities row (workspace or the active target); this call does not place one. Use this verb instead of re-invoking the placement tool when the entity's placement call lives in a DIFFERENT file/call than the one adding this tag. |
-| `mode` | no | "add" \\| "replace" |  | Default 'add': upsert the listed tags, leaving every OTHER tag already on this entity_key untouched (idempotent — re-listing an already-present tag is a no-op) — the safe default for a cross-file caller that does not own the entity's full tag set (this verb's whole reason to exist: REPLACING would clobber tags the entity's OWN placement call already authored elsewhere). Set 'replace' only when THIS call owns the entity's complete tag set: it clears EVERY existing entity_tag row for `entity_key` first, then reseeds exactly `tags` (a re-run with fewer tags drops the stale ones, mirroring spellkave_place_entity/spellkave_place_actor's own clear-and-reseed). |
-| `tags` | yes | array<string> |  | One INSTANCE-level entity_tag row per tag, mirroring spellkave_place_entity/spellkave_place_actor's own `tags` param exactly (same row shape, same MF-VAL-300 grammar, same tag_capability_grant diagnostic) — the difference is WHEN: this verb runs AFTER the entity already exists, against an entity_key placed by a DIFFERENT call/file. |
+| `entity_key` | yes | string |  | entity_key of an already-placed entity (e.g. via spellkave_place, in THIS bundle or another) — must already carry an entities row (workspace or the active target); this call does not place one. Use this verb instead of re-invoking the placement tool when the entity's placement call lives in a DIFFERENT file/call than the one adding this tag. |
+| `mode` | no | "add" \\| "replace" |  | Default 'add': upsert the listed tags, leaving every OTHER tag already on this entity_key untouched (idempotent — re-listing an already-present tag is a no-op) — the safe default for a cross-file caller that does not own the entity's full tag set (this verb's whole reason to exist: REPLACING would clobber tags the entity's OWN placement call already authored elsewhere). Set 'replace' only when THIS call owns the entity's complete tag set: it clears EVERY existing entity_tag row for `entity_key` first, then reseeds exactly `tags` (a re-run with fewer tags drops the stale ones, mirroring spellkave_place's own clear-and-reseed). |
+| `tags` | yes | array<string> |  | One INSTANCE-level entity_tag row per tag, mirroring spellkave_place's own `tags` param exactly (same row shape, same MF-VAL-300 grammar, same tag_capability_grant diagnostic) — the difference is WHEN: this verb runs AFTER the entity already exists, against an entity_key placed by a DIFFERENT call/file. |
 
 ## `spellkave_equip_item`
 
@@ -3070,7 +2994,7 @@ sk-9ll.3: equip an already-placed, already-stowed item into a named equipment sl
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actor_entity_key` | yes | string |  | actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor. |
+| `actor_entity_key` | yes | string |  | actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place. |
 | `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
 | `item_entity_key` | yes | string |  | actor_equipment_slots.item_key — an already-authored entities row that entity_containment already places inside actor_entity_key (stow it first via spellkave_stow_item). |
 | `slot_id` | yes | string |  | actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row. |
@@ -3083,7 +3007,7 @@ Call:
 {
   "bundle": "aoe_blast",
   "actor_entity_key": "aoe_blast/caster_1",
-  "item_entity_key": "aoe_blast/lever_1",
+  "item_entity_key": "aoe_blast/lever",
   "slot_id": "aoe_blast/slot/main_hand"
 }
 ```
@@ -3096,7 +3020,7 @@ Result:
   "rows_added": 1,
   "diagnostics": [],
   "actor_entity_key": "aoe_blast/caster_1",
-  "item_entity_key": "aoe_blast/lever_1",
+  "item_entity_key": "aoe_blast/lever",
   "slot_id": "aoe_blast/slot/main_hand"
 }
 ```
@@ -3109,7 +3033,7 @@ sk-9ll.3: place an already-authored entity inside a container (entity_containmen
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `actor_entity_key` | no | string |  | The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required. |
+| `actor_entity_key` | no | string |  | The actor stowing item_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place. Also the DEFAULT container when container_entity_key is omitted. Omit it to put an item into a placed container with no actor involved (a potion in a chest): then container_entity_key is required. |
 | `bundle` | no | string |  | bundle_id stamped on the generated row. Omit to fall back to `context.defaultBundle` (smart default). |
 | `container_entity_key` | no | string |  | entity_containment.container_entity_key. Default actor_entity_key — the common 'give the actor this item directly' case (a starter weapon straight into the hero's inventory). Pass a DIFFERENT already-placed container (e.g. a field kit already stowed on the actor) to nest item_entity_key inside IT instead (the torch-inside-the-field-kit idiom). |
 | `direction` | no | string |  | entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage). |
@@ -3124,7 +3048,7 @@ Call:
 {
   "bundle": "aoe_blast",
   "actor_entity_key": "aoe_blast/caster_1",
-  "item_entity_key": "aoe_blast/lever_1"
+  "item_entity_key": "aoe_blast/lever"
 }
 ```
 
@@ -3135,7 +3059,7 @@ Result:
   "ok": true,
   "rows_added": 1,
   "diagnostics": [],
-  "item_entity_key": "aoe_blast/lever_1",
+  "item_entity_key": "aoe_blast/lever",
   "container_entity_key": "aoe_blast/caster_1"
 }
 ```
@@ -3160,7 +3084,7 @@ PoC : author ONE capability→affordance→action→outcome→consequence→fram
 | `display_name` | no | string |  | verb-UX round 2: overrides the derived 'Cast <TitleCase id>' display name stamped onto every generated row that carries one (capability/action/affordance/outcome). Omit for the smart default — naive per-word title-casing mangles a multi-word id containing a preposition (e.g. 'circle_of_death' -> 'Cast Circle Of Death' instead of 'Cast Circle of Death'). |
 | `effect` | yes | object |  |  |
 | `emit_capability` | no | boolean |  | srd-migration round: whether this call authors a capability_definitions row for `capability_id`/the derived id. Default true. Pass false when the capability ALREADY exists (authored by ANOTHER call/fragment, e.g. a feat grant that already created it) and this call should REUSE it — `required_capability`/`actor_capabilities`/the niche all still key on `capability_id` (which then MUST be set — omitting it AND setting false derives an id no prior call could have authored), but no duplicate capability_definitions row is emitted (mirrors compose.ts's ActorBehavior.emitCapability, a required field there, made an optional smart default here since every prior verb caller wanted true). |
-| `grant_to` | yes | string \\| array<string> |  | entity_key of the caster (already placed via spellkave_place_actor) granted the capability — or an ARRAY of entity_keys to grant the SAME capability to several actors in one call (finding B4: 'author once, grant twice' — e.g. two mechanically-identical monsters sharing one scimitar). The capability/action/affordance/outcome/consequence cluster is authored exactly ONCE regardless (keyed off the FIRST entry, which also becomes `defaultCaster` for any `[[actors]]`/entities the shape itself emits, e.g. Spawn's `def_instance`) — every entry gets its OWN `actor_capabilities` grant + `spatial_niche_attachments` row (attached to ITS OWN node, resolved independently per entity_key, exactly like the single-actor case). Each caster needs a nonblank place_node_id, resolved from the workspace before the active target. If a live AUTHOR cannot read the caster's placement, the call fails before writing scratch; supply its known current actor_spatial_locations workspace row. workspace idempotency: re-authoring the SAME bundle+id REPLACES the WHOLE grant set — an entity_key dropped from the array on a later call has its grant and attachment rows cleared, not left behind (mirrors every other satellite this verb folds). |
+| `grant_to` | yes | string \\| array<string> |  | entity_key of the caster (already placed via spellkave_place) granted the capability — or an ARRAY of entity_keys to grant the SAME capability to several actors in one call (finding B4: 'author once, grant twice' — e.g. two mechanically-identical monsters sharing one scimitar). The capability/action/affordance/outcome/consequence cluster is authored exactly ONCE regardless (keyed off the FIRST entry, which also becomes `defaultCaster` for any `[[actors]]`/entities the shape itself emits, e.g. Spawn's `def_instance`) — every entry gets its OWN `actor_capabilities` grant + `spatial_niche_attachments` row (attached to ITS OWN node, resolved independently per entity_key, exactly like the single-actor case). Each caster needs a nonblank place_node_id, resolved from the workspace before the active target. If a live AUTHOR cannot read the caster's placement, the call fails before writing scratch; supply its known current actor_spatial_locations workspace row. workspace idempotency: re-authoring the SAME bundle+id REPLACES the WHOLE grant set — an entity_key dropped from the array on a later call has its grant and attachment rows cleared, not left behind (mirrors every other satellite this verb folds). |
 | `id` | yes | string |  | Behavior key stem — derives capability_id '<bundle>/spell/<id>' and action_id '<bundle>/cast_<id>' (+ its outcome/affordance/consequence siblings), unless overridden by `capability_id`. |
 | `observation` | no | string |  | B-9: authored PLAYER-facing prose for what a player perceives on a successful manipulate or sensing outcome — distinct from `description` above, which stays operator-only on capability_definitions. Sets the generated outcome_templates row's own `description` column (its actual authoring/read home — see outcome_template.rs's doc comment for why that table, not action_definitions/consequence_templates). May reference ONLY the frozen placeholders `{target_name}`, `{actor_name}`, `{place_name}` (resolved from data the player already sees, never a raw id) — a state-dereferencing value (HP, a resource, a condition) belongs in the DSL outcome expression, not here, and an unknown placeholder or a description over 500 chars is rejected at validation. Omit for the existing default: the tool result carries an honest `observation: null` + `observation_gap`, byte-identical to today. |
 | `offered_when` | yes | object |  |  |
@@ -4506,7 +4430,7 @@ Set open metadata with one flat target/key/value update or an explicit atomic up
 
 **Write Rows (generic escape hatch)** — execution mode `sequential`.
 
-The generic long-tail authoring verb : write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces,...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place_entity/spellkave_place_actor's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
+The generic long-tail authoring verb : write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces,...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|

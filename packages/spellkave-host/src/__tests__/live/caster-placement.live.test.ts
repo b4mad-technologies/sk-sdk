@@ -53,9 +53,10 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 		const source = await driveManifestScene(
 			[
 				{
-					toolName: "spellkave_place_actor",
+					toolName: "spellkave_place",
 					label: "place PLAYER caster",
 					params: {
+						as: "actor",
 						bundle: mine.prefix,
 						kind: "player",
 						entity_def: "core/creature/wolf",

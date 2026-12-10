@@ -35,7 +35,7 @@ const withExamples = TOOL_CONTRACTS.filter((tool) => tool.examples?.length);
 describe("tool examples", () => {
 	it("are declared by the pilot tools", () => {
 		expect(withExamples.map(({ name }) => name)).toEqual(
-			expect.arrayContaining(["spellkave_place_entity", "spellkave_place_actor", "spellkave_explain"]),
+			expect.arrayContaining(["spellkave_place", "spellkave_explain"]),
 		);
 	});
 
@@ -69,8 +69,10 @@ describe("tool examples", () => {
 		expect(strictErrors(explain, { kind: "role", id: "dm" })).toEqual([]);
 		expect(strictErrors(explain, { kind: "role", id: "dm", extra: 1 })).not.toEqual([]);
 		expect(strictErrors(explain, { kind: "role" })).not.toEqual([]);
-		const place = TOOL_CONTRACTS.find(({ name }) => name === "spellkave_place_entity")!;
-		expect(strictErrors(place, { kind: "item", placements: [{ at: "a/b", key: "x" }] })).not.toEqual([]);
+		const place = TOOL_CONTRACTS.find(({ name }) => name === "spellkave_place")!;
+		expect(strictErrors(place, { as: "entity", kind: "item", at: "a/b" })).toEqual([]);
+		expect(strictErrors(place, { as: "entity", kind: "item", at: "a/b", placements: [] })).not.toEqual([]);
+		expect(strictErrors(place, { kind: "item", at: "a/b" })).not.toEqual([]);
 	});
 });
 

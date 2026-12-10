@@ -786,7 +786,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		title: "Getting started with verbs",
 		kind: "guide",
 		summary:
-			"AUTHOR verb deep-dive (4-call fireball) linked from onramp — not a rival start-here door.",
+			"AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door.",
 		tags: [
 			"verb",
 			"getting-started",

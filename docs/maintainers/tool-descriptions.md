@@ -29,9 +29,9 @@ repeat the type, the enum values or whether it is required.
 
 - A description on a union or enum field itself is enough; the arms need none.
   Saying what each enum value does or returns is welcome.
-- A flat field and its per-group twin (for example `key_prefix` and
-  `placements[].key_prefix`) may share one text constant. If two tools share a
-  schema and must stay alike, build their texts from shared parts in code.
+- A field that appears at two depths of one schema may share one text
+  constant. If two tools share a schema and must stay alike, build their texts
+  from shared parts in code.
 
 ## Saying only what is true
 
@@ -65,7 +65,7 @@ command generated from the same `args`, after the hand-written `cli.examples`;
 an example whose `args` cannot be typed as flags gets no line.
 
 - Give examples only where the field prose cannot show how fields combine,
-  such as `key_prefix`, `entity_key` and `count` in the placement tools. Each
+  such as `key_prefix`, `entity_key` and `count` in `spellkave_place`. Each
   rendered example costs about 200 characters in every request; keep it under
   500.
 - `args` must validate against the tool's own schema with no unknown field;
@@ -78,10 +78,11 @@ an example whose `args` cannot be typed as flags gets no line.
   workspace and checks what its description says. A declared example without
   a runner in that file fails the test. PLAYER and DM tools act on a live
   world, so a tool-contracts test refuses examples on them.
-- The AUTHOR tool reference served by `spellkave_docs` runs `examples[0].args`
-  as its example call; `exampleParams` remains only for tools without
-  contract examples and for the two placement tools, whose keys later
-  reference examples use.
+- For each tool in its execution order, the AUTHOR tool reference served by
+  `spellkave_docs` runs every example's `args`, in order, in one shared offline
+  workspace, so a later tool's example call may use a key an earlier example
+  creates (`aoe_blast/caster_1`, `aoe_blast/lever`). `exampleParams` remains
+  only for tools without contract examples.
 
 ## Snippet and guidelines
 

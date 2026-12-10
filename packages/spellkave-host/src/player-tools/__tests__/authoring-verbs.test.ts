@@ -13,13 +13,12 @@
 // authors the `aoe_blast/hp` resource pool the worked example itself
 // hand-authors with bespoke bounds (`spellkave_define_behavior` has no bounds/
 // seed params, so it REQUIRES `effect.write.resource` to already exist rather
-// than fabricate numbers). The sequence therefore lands at exactly FOUR write
+// than fabricate numbers). The sequence therefore lands at five write
 // calls — `spellkave_author_place` → `spellkave_define_resource` →
-// `spellkave_place_entity` / `spellkave_place_actor` (using the FIX① `placements` shape to reproduce the
-// example's 3-at-center + 1-at-fringe split in ONE call) →
+// `spellkave_place` (one call per node to reproduce the example's
+// 3-at-center + 1-at-fringe split) →
 // `spellkave_define_behavior` — plus the existing
-// `spellkave_apply_manifest_delta`, matching the original "259 lines → 4
-// calls" framing even after adding a resource-scaffolding verb.
+// `spellkave_apply_manifest_delta`, instead of the original 259 hand-written lines.
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -51,7 +50,6 @@ import {
 	equipItemToolDef,
 	linkPlacesToolDef,
 	mapGraphToolDef,
-	placeEntityToolDef,
 	QUERY_LIST_PREFERRED_FIELDS,
 	type QueryDetailResult,
 	type QueryListResult,
@@ -61,7 +59,7 @@ import {
 	type QuerySchemaNotFoundResult,
 	type QuerySummaryResult,
 	queryToolDef,
-	placeActorToolDef as rawPlaceActorToolDef,
+	placeToolDef,
 	setMovementDefaultToolDef,
 	stowItemToolDef,
 	tagEntityToolDef,
@@ -89,21 +87,22 @@ import { createLiveAuthorTarget } from "../../authoring";
 // Keep the older actor-placement scenarios readable while the focused tests
 // below exercise the new explicit `kind` contract directly.
 const spawnToolDef = {
-	...rawPlaceActorToolDef,
+	...placeToolDef,
 	run: (
 		context: AuthorToolContext,
 		params: Record<string, unknown>,
 		callId?: string,
-	): ReturnType<typeof rawPlaceActorToolDef.run> => {
+	): ReturnType<typeof placeToolDef.run> => {
 		const entityDef = params.entity_def;
 		const qualified = typeof entityDef === "string" && entityDef.includes("/");
-		return rawPlaceActorToolDef.run(
+		return placeToolDef.run(
 			context,
 			{
+				as: "actor",
 				...params,
 				kind: (qualified ? "npc" : String(entityDef)) as "player" | "npc" | "item" | "place",
 				...(qualified ? {} : { entity_def: undefined }),
-			},
+			} as Parameters<typeof placeToolDef.run>[1],
 			callId ?? "legacy-actor-placement-test",
 		);
 	},
@@ -168,7 +167,7 @@ function emptyLiveDb(extra: Record<string, { iter(): Iterable<Record<string, unk
 	};
 }
 
-/** Drive the exact 4-call sequence against a genuinely EMPTY workspace; returns the final TOML + call results. */
+/** Drive the fireball write sequence against a genuinely EMPTY workspace; returns the final TOML + call results. */
 async function runFireballSequence(withDescriptions: boolean) {
 	const workspace = fakeWorkspace(null);
 	const applyDelta = async (toml: string) => {
@@ -211,29 +210,30 @@ async function runFireballSequence(withDescriptions: boolean) {
 		"call-2",
 	);
 
-	// FIX① (#1968): ONE spawn call, `placements` splitting the batch across the
-	// example's two nodes — 3 npcs at the center (the caster + two targets), 1 at
-	// the fringe (the bystander the radius-0 selector must exclude).
+	// One placement call per node: 3 npcs at the center (the caster + two
+	// targets), then 1 at the fringe (the bystander the radius-0 selector must
+	// exclude); anonymous keys number on across the two calls.
+	const description = withDescriptions
+		? {
+				description:
+					"Fireball proof cast: npc_1 is the caster (mage); npc_2/npc_3 stand in for the two " +
+					"goblin targets at center; npc_4 is the bystander control at the fringe.",
+			}
+		: {};
 	const spawnResult = await spawnToolDef.run(
 		context,
-		{
-			bundle: "aoe_blast",
-			entity_def: "npc",
-			placements: [
-				{ at: "aoe_blast/arena/center", count: 3 },
-				{ at: "aoe_blast/arena/fringe", count: 1 },
-			],
-			...(withDescriptions
-				? {
-						description:
-							"Fireball proof cast: npc_1 is the caster (mage); npc_2/npc_3 stand in for the two " +
-							"goblin targets at center; npc_4 is the bystander control at the fringe.",
-					}
-				: {}),
-		},
+		{ bundle: "aoe_blast", entity_def: "npc", at: "aoe_blast/arena/center", count: 3, ...description },
 		"call-3",
 	);
-	const entityKeys = (spawnResult.details as VerbResult).entity_keys as string[];
+	const fringeResult = await spawnToolDef.run(
+		context,
+		{ bundle: "aoe_blast", entity_def: "npc", at: "aoe_blast/arena/fringe", ...description },
+		"call-3b",
+	);
+	const entityKeys = [
+		...((spawnResult.details as VerbResult).entity_keys as string[]),
+		...((fringeResult.details as VerbResult).entity_keys as string[]),
+	];
 
 	const behaviorResult = await defineBehaviorToolDef.run(
 		context,
@@ -260,7 +260,7 @@ async function runFireballSequence(withDescriptions: boolean) {
 	);
 
 	const finalToml = workspace.current();
-	if (finalToml === null) throw new Error("expected a persisted manifest after the 4 write calls");
+	if (finalToml === null) throw new Error("expected a persisted manifest after the write calls");
 
 	const deltaResult = await defineBehaviorApplyDelta(context, finalToml);
 	void deltaResult;
@@ -269,6 +269,7 @@ async function runFireballSequence(withDescriptions: boolean) {
 		placeResult,
 		resourceResult,
 		spawnResult,
+		fringeResult,
 		behaviorResult,
 		entityKeys,
 		finalToml,
@@ -353,15 +354,16 @@ function expectRowsMatch(
 // 1. The acceptance proof: 4 calls → validates clean → semantically equivalent.
 // ---------------------------------------------------------------------------
 
-describe("the fireball 4-call sequence reproduces the aoe-damage-spell worked example (#1968 PoC acceptance)", () => {
-	it("validates with zero diagnostics after all 4 write calls, starting from an EMPTY workspace", async () => {
-		const { placeResult, resourceResult, spawnResult, behaviorResult } =
+describe("the fireball write sequence reproduces the aoe-damage-spell worked example (#1968 PoC acceptance)", () => {
+	it("validates with zero diagnostics after all write calls, starting from an EMPTY workspace", async () => {
+		const { placeResult, resourceResult, spawnResult, fringeResult, behaviorResult } =
 			await runFireballSequence(false);
 		expect((placeResult.details as VerbResult).ok, JSON.stringify(placeResult.details)).toBe(true);
 		expect((resourceResult.details as VerbResult).ok, JSON.stringify(resourceResult.details)).toBe(
 			true,
 		);
 		expect((spawnResult.details as VerbResult).ok, JSON.stringify(spawnResult.details)).toBe(true);
+		expect((fringeResult.details as VerbResult).ok, JSON.stringify(fringeResult.details)).toBe(true);
 		expect((behaviorResult.details as VerbResult).ok, JSON.stringify(behaviorResult.details)).toBe(
 			true,
 		);
@@ -598,7 +600,7 @@ describe("the fireball 4-call sequence reproduces the aoe-damage-spell worked ex
 // ---------------------------------------------------------------------------
 
 describe("ergonomics negatives — errors name the offending parameter, never a TOML line number", () => {
-	it("spellkave_place_entity: a dangling entity_def names the `entity_def` param", async () => {
+	it("spellkave_place: a dangling entity_def names the `entity_def` param", async () => {
 		const workspace = fakeWorkspace(null);
 		await authorPlaceToolDef.run(
 			contextWith({ workspace }),
@@ -623,7 +625,7 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 		).rejects.toThrow(/`entity_def`/);
 	});
 
-	it("spellkave_place_entity: a dangling `at` names the `at` param", async () => {
+	it("spellkave_place: a dangling `at` names the `at` param", async () => {
 		const workspace = fakeWorkspace(null);
 		await expect(
 			spawnToolDef.run(
@@ -632,68 +634,6 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 				"spawn",
 			),
 		).rejects.toThrow(/`at`/);
-	});
-
-	it("spellkave_place_*: both `at` and `placements` set is rejected, naming both shapes", async () => {
-		const workspace = fakeWorkspace(null);
-		await expect(
-			spawnToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					entity_def: "npc",
-					at: "aoe_blast/arena/center",
-					placements: [{ at: "aoe_blast/arena/fringe" }],
-				},
-				"spawn",
-			),
-		).rejects.toThrow(/`placements`/);
-	});
-
-	it("spellkave_place_*: neither `at` nor `placements` set is rejected", async () => {
-		const workspace = fakeWorkspace(null);
-		await expect(
-			spawnToolDef.run(
-				contextWith({ workspace }),
-				{ bundle: "aoe_blast", entity_def: "npc" },
-				"spawn",
-			),
-		).rejects.toThrow(/`at`/);
-	});
-
-	it("spellkave_place_entity: `placements` splits ONE call across multiple nodes (FIX①, #1968)", async () => {
-		const workspace = fakeWorkspace(null);
-		await authorPlaceToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "aoe_blast",
-				nodes: [{ id: "aoe_blast/arena/center" }, { id: "aoe_blast/arena/fringe" }],
-				edges: [],
-			},
-			"place",
-		);
-		const result = await spawnToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "aoe_blast",
-				entity_def: "npc",
-				placements: [
-					{ at: "aoe_blast/arena/center", count: 3 },
-					{ at: "aoe_blast/arena/fringe", count: 1 },
-				],
-			},
-			"spawn",
-		);
-		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
-		const toml = workspace.current();
-		expect(toml).not.toBeNull();
-		const manifest = inspectManifest(toml ?? "").manifest as Record<string, unknown>;
-		expect(
-			tableRows(manifest, "entities").filter((r) => r.place_node_id === "aoe_blast/arena/center"),
-		).toHaveLength(3);
-		expect(
-			tableRows(manifest, "entities").filter((r) => r.place_node_id === "aoe_blast/arena/fringe"),
-		).toHaveLength(1);
 	});
 
 	it("spellkave_define_behavior: an unsupported effect.primitive fails loudly naming the PoC boundary", async () => {
@@ -8028,16 +7968,17 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		expectManifestsSemanticallyEqual(manifestAfterFirst, manifestAfterSecond);
 	});
 
-	it("place_entity removes actor steering rows while place_actor emits them", async () => {
+	it("spellkave_place as entity removes actor steering rows that as actor emits", async () => {
 		const workspace = fakeWorkspace(null);
 		await authorPlaceToolDef.run(
 			contextWith({ workspace }),
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		await rawPlaceActorToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "actor",
 				bundle: "kernel_pack",
 				kind: "npc",
 				at: "kernel_pack/room",
@@ -8050,9 +7991,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		expect(tableRows(manifest, "actors")).toHaveLength(1);
 		expect(tableRows(manifest, "actor_spatial_locations")).toHaveLength(1);
 
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -8148,22 +8090,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				unknown
 			>;
 			expect(tableRows(manifest, "entities")).toHaveLength(4);
-		});
-
-		it("`key_prefix` set together with `placements` is rejected, naming both", async () => {
-			const workspace = fakeWorkspace(null);
-			await expect(
-				spawnToolDef.run(
-					contextWith({ workspace }),
-					{
-						bundle: "kernel_pack",
-						entity_def: "npc",
-						key_prefix: "boss",
-						placements: [{ at: "kernel_pack/arena/center" }],
-					},
-					"spawn",
-				),
-			).rejects.toThrow(/`key_prefix`/);
 		});
 	});
 
@@ -8269,45 +8195,20 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				),
 			).rejects.toThrow(/`entity_key`/);
 		});
-
-		it("`placements[].entity_key` places distinct literal keys across multiple locations in one call", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					nodes: [{ id: "fastlane/arena/ring" }, { id: "fastlane/arena/fringe" }],
-					edges: [],
-				},
-				"place",
-			);
-			const result = await spawnToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					entity_def: "npc",
-					placements: [
-						{ at: "fastlane/arena/ring", entity_key: "fastlane/hero" },
-						{ at: "fastlane/arena/fringe", entity_key: "fastlane/foe" },
-					],
-				},
-				"spawn",
-			);
-			expect((result.details as VerbResult).entity_keys).toEqual(["fastlane/hero", "fastlane/foe"]);
-		});
 	});
 
 	describe("sk-ntz.1: name — verbatim entities.name/actors.name override", () => {
-		it("flat `name` sets entities.name AND actors.name verbatim (place_actor), no ordinal suffix", async () => {
+		it("`name` sets entities.name AND actors.name verbatim (as actor), no ordinal suffix", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
 				{ bundle: "fastlane", nodes: [{ id: "fastlane/arena/ring" }], edges: [] },
 				"place",
 			);
-			await rawPlaceActorToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "actor",
 					bundle: "fastlane",
 					kind: "player",
 					at: "fastlane/arena/ring",
@@ -8324,40 +8225,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect(tableRows(manifest, "actors")[0]).toMatchObject({ name: "Fast-lane Hero" });
 		});
 
-		it("`placements[].name` wins over the flat `name` when both are set", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					nodes: [{ id: "fastlane/arena/ring" }, { id: "fastlane/arena/fringe" }],
-					edges: [],
-				},
-				"place",
-			);
-			await rawPlaceActorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "fastlane",
-					kind: "npc",
-					name: "Flat Default Name",
-					placements: [
-						{ at: "fastlane/arena/ring", entity_key: "fastlane/hero" },
-						{ at: "fastlane/arena/fringe", entity_key: "fastlane/foe", name: "Fast-lane Foe" },
-					],
-				},
-				"place",
-			);
-			const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<
-				string,
-				unknown
-			>;
-			const byKey = (key: string) =>
-				tableRows(manifest, "entities").find((r) => r.entity_key === key);
-			expect(byKey("fastlane/hero")).toMatchObject({ name: "Flat Default Name" });
-			expect(byKey("fastlane/foe")).toMatchObject({ name: "Fast-lane Foe" });
-		});
-
 		it("omitting `name` keeps the existing default: title-cased kind, ordinal-suffixed for multi-instance", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
@@ -8365,9 +8232,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/arena/center" }], edges: [] },
 				"place",
 			);
-			await rawPlaceActorToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "actor",
 					bundle: "kernel_pack",
 					kind: "npc",
 					at: "kernel_pack/arena/center",
@@ -8385,16 +8253,17 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 	});
 
 	describe("sk-jay0.7.15.3: name_prefix — stem + kept ordinal", () => {
-		it("flat `name_prefix` + count names each body `'<prefix> <n>'`", async () => {
+		it("`name_prefix` + count names each body `'<prefix> <n>'`", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
 				{ bundle: "kavemouth", nodes: [{ id: "kavemouth/arena/ring" }], edges: [] },
 				"place",
 			);
-			await rawPlaceActorToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "actor",
 					bundle: "kavemouth",
 					kind: "npc",
 					at: "kavemouth/arena/ring",
@@ -8420,47 +8289,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			]);
 		});
 
-		it("`placements[].name_prefix` wins over the flat `name_prefix` when both are set", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "kavemouth",
-					nodes: [{ id: "kavemouth/arena/ring" }, { id: "kavemouth/arena/fringe" }],
-					edges: [],
-				},
-				"place",
-			);
-			await rawPlaceActorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "kavemouth",
-					kind: "npc",
-					name_prefix: "Wolf",
-					placements: [
-						{ at: "kavemouth/arena/ring", count: 2, key_prefix: "wolf" },
-						{
-							at: "kavemouth/arena/fringe",
-							count: 2,
-							key_prefix: "stirge",
-							name_prefix: "Stirge",
-						},
-					],
-				},
-				"place",
-			);
-			const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<
-				string,
-				unknown
-			>;
-			expect(tableRows(manifest, "entities").map((r) => r.name)).toEqual([
-				"Wolf 1",
-				"Wolf 2",
-				"Stirge 1",
-				"Stirge 2",
-			]);
-		});
-
 		it("`name` and `name_prefix` together are rejected, naming both params", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
@@ -8469,9 +8297,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await expect(
-				rawPlaceActorToolDef.run(
+				placeToolDef.run(
 					contextWith({ workspace }),
 					{
+						as: "actor",
 						bundle: "kernel_pack",
 						kind: "npc",
 						at: "kernel_pack/arena/center",
@@ -8493,9 +8322,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await expect(
-				rawPlaceActorToolDef.run(
+				placeToolDef.run(
 					contextWith({ workspace }),
 					{
+						as: "actor",
 						bundle: "kernel_pack",
 						kind: "npc",
 						at: "kernel_pack/arena/center",
@@ -8508,7 +8338,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		});
 	});
 
-	describe("sk-ntz.1: quantity — entities.quantity override (place_entity only)", () => {
+	describe("quantity — entities.quantity override (as entity only)", () => {
 		async function seedStackableCredit(workspace: AuthorWorkspace) {
 			const result = await defineEntityTypeToolDef.run(
 				contextWith({ workspace }),
@@ -8523,7 +8353,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
 		}
 
-		it("flat `quantity` sets entities.quantity on spellkave_place_entity", async () => {
+		it("`quantity` sets entities.quantity with spellkave_place as entity", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
@@ -8535,9 +8365,10 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await seedStackableCredit(workspace);
-			const result = await placeEntityToolDef.run(
+			const result = await placeToolDef.run(
 				contextWith({ workspace }),
 				{
+					as: "entity",
 					bundle: "mech_priced_exchange",
 					kind: "item",
 					entity_def: "mech_priced_exchange/item/credit",
@@ -8558,43 +8389,6 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect(tableRows(manifest, "entities")[0]).toMatchObject({ quantity: "10" });
 		});
 
-		it("`placements[].quantity` wins over the flat `quantity` when both are set", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "mech_priced_exchange",
-					nodes: [{ id: "mech_priced_exchange/arena" }],
-					edges: [],
-				},
-				"place",
-			);
-			await seedStackableCredit(workspace);
-			const result = await placeEntityToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "mech_priced_exchange",
-					kind: "item",
-					entity_def: "mech_priced_exchange/item/credit",
-					quantity: 1,
-					placements: [
-						{
-							at: "mech_priced_exchange/arena",
-							entity_key: "mech_priced_exchange/item/credit-stack",
-							quantity: 10,
-						},
-					],
-				},
-				"place-stack",
-			);
-			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
-			const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<
-				string,
-				unknown
-			>;
-			expect(tableRows(manifest, "entities")[0]).toMatchObject({ quantity: "10" });
-		});
-
 		it("omitting `quantity` keeps the schema default (1), unchanged", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
@@ -8602,9 +8396,9 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 				"place",
 			);
-			const result = await placeEntityToolDef.run(
+			const result = await placeToolDef.run(
 				contextWith({ workspace }),
-				{ bundle: "kernel_pack", kind: "item", at: "kernel_pack/room" },
+				{ as: "entity", bundle: "kernel_pack", kind: "item", at: "kernel_pack/room" },
 				"place",
 			);
 			expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
@@ -8615,7 +8409,7 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 			expect(tableRows(manifest, "entities")[0]?.quantity).toBe("1");
 		});
 
-		it("`quantity` on spellkave_place_actor is rejected with a helpful error naming `quantity`", async () => {
+		it("`quantity` with spellkave_place as actor is rejected with a helpful error naming `quantity`", async () => {
 			const workspace = fakeWorkspace(null);
 			await authorPlaceToolDef.run(
 				contextWith({ workspace }),
@@ -8623,33 +8417,14 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 				"place",
 			);
 			await expect(
-				rawPlaceActorToolDef.run(
+				placeToolDef.run(
 					contextWith({ workspace }),
 					{
+						as: "actor",
 						bundle: "kernel_pack",
 						kind: "npc",
 						at: "kernel_pack/room",
 						quantity: 5,
-					},
-					"place",
-				),
-			).rejects.toThrow(/`quantity`/);
-		});
-
-		it("`placements[].quantity` on spellkave_place_actor is also rejected", async () => {
-			const workspace = fakeWorkspace(null);
-			await authorPlaceToolDef.run(
-				contextWith({ workspace }),
-				{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
-				"place",
-			);
-			await expect(
-				rawPlaceActorToolDef.run(
-					contextWith({ workspace }),
-					{
-						bundle: "kernel_pack",
-						kind: "npc",
-						placements: [{ at: "kernel_pack/room", quantity: 3 }],
 					},
 					"place",
 				),
@@ -8812,7 +8587,7 @@ function fakeTarget(overrides: Partial<AuthorTarget> = {}): AuthorTarget {
 	};
 }
 
-describe("spellkave_place_*: short-slug default + collision fallback (#1968 addendum)", () => {
+describe("spellkave_place: short-slug default + collision fallback (#1968 addendum)", () => {
 	it("a catalog-bound entity_def defaults to the SHORT last path segment, not the fully-qualified slug", async () => {
 		const workspace = fakeWorkspace(null);
 		await authorPlaceToolDef.run(
@@ -10441,14 +10216,14 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 			{ bundle: "adv", entity_def: "npc", at: "adv/loft", key_prefix: "hero" },
 			"place-hero",
 		);
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
+			{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
 			"place-sword",
 		);
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "torch" },
+			{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "torch" },
 			"place-torch",
 		);
 		await writeRowsToolDef.run(
@@ -10600,9 +10375,9 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 				{ bundle: "adv", nodes: [{ id: "adv/loft" }], edges: [] },
 				"place-graph",
 			);
-			await placeEntityToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
-				{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
+				{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
 				"place-sword",
 			);
 			await writeRowsToolDef.run(
@@ -10639,9 +10414,9 @@ describe("spellkave_stow_item / spellkave_equip_item (sk-9ll.3, child of sk-9ll'
 				{ bundle: "adv", nodes: [{ id: "adv/loft" }], edges: [] },
 				"place-graph",
 			);
-			await placeEntityToolDef.run(
+			await placeToolDef.run(
 				contextWith({ workspace }),
-				{ bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
+				{ as: "entity", bundle: "adv", kind: "item", at: "adv/loft", key_prefix: "sword" },
 				"place-sword",
 			);
 			const target = fakeTarget({
@@ -12700,9 +12475,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		const result = await placeEntityToolDef.run(
+		const result = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12732,9 +12508,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		await placeEntityToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12743,9 +12520,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			},
 			"place-1",
 		);
-		const second = await placeEntityToolDef.run(
+		const second = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12769,9 +12547,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			{ bundle: "kernel_pack", nodes: [{ id: "kernel_pack/room" }], edges: [] },
 			"place",
 		);
-		const result = await placeEntityToolDef.run(
+		const result = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12827,9 +12606,10 @@ describe("sk-9ll.7: tags[] — INSTANCE entity_tag via the placement verb", () =
 			},
 			"seed-grant",
 		);
-		const result = await placeEntityToolDef.run(
+		const result = await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "entity",
 				bundle: "kernel_pack",
 				kind: "item",
 				at: "kernel_pack/room",
@@ -12857,9 +12637,10 @@ describe("spellkave_tag_entity (sk-ntz.2, cross-file post-placement retag)", () 
 			{ bundle: "kavemouth", nodes: [{ id: "kavemouth/hearth" }], edges: [] },
 			"place",
 		);
-		await rawPlaceActorToolDef.run(
+		await placeToolDef.run(
 			contextWith({ workspace }),
 			{
+				as: "actor",
 				bundle: "kavemouth",
 				kind: "player",
 				at: "kavemouth/hearth",
@@ -12952,7 +12733,7 @@ describe("spellkave_tag_entity (sk-ntz.2, cross-file post-placement retag)", () 
 		).rejects.toThrow(/`entity_key`/);
 	});
 
-	it("surfaces a 'tag X grants capability Y' diagnostic (informational, never blocking), same helper as spellkave_place_entity/spellkave_place_actor", async () => {
+	it("surfaces a 'tag X grants capability Y' diagnostic (informational, never blocking), same helper as spellkave_place", async () => {
 		const workspace = fakeWorkspace(null);
 		await placeHero(workspace);
 		await writeRowsToolDef.run(
