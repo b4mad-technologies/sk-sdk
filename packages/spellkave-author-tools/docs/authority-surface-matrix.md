@@ -61,7 +61,6 @@ versioned live evidence is linked from the implementing change.
 | spellkave_bind_edge_affordance | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_set_movement_default | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_attach_map_layer | AUTHOR | frontier.apply_manifest OR publisher | node | local host only |
-| spellkave_annotate_place | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_define_resource | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_place | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_remove_entity | AUTHOR | frontier.apply_manifest OR publisher | node | local host only |

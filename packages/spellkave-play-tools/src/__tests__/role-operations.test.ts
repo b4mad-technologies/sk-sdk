@@ -50,7 +50,7 @@ it("exposes exactly 40 static gameplay operations and leaves the two authority t
 	expect(f.dm.map(operation => operation.name)).toEqual(DM_TOOL_NAMES);
 	expect(f.player).toHaveLength(23); expect(f.dm).toHaveLength(17);
 	const staticNames = [...AUTHOR_TOOL_NAMES, ...f.player.map(operation => operation.name), ...f.dm.map(operation => operation.name)];
-	expect(new Set(staticNames).size).toBe(91);
+	expect(new Set(staticNames).size).toBe(90);
 	expect(staticNames).not.toContain(paceTimeToolDefinition.name); expect(staticNames).not.toContain("spellkave_acting_context");
 	expect(new Set([...staticNames, paceTimeToolDefinition.name, "spellkave_acting_context"]))
 		.toEqual(new Set(TOOL_CONTRACTS.map(contract => contract.name)));

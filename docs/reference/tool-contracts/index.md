@@ -10,8 +10,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 
 - [`ACTING_CONTEXT_PARAMS`](#export-acting_context_params)
 - [`ACTOR_PRINCIPALS_PARAMS`](#export-actor_principals_params)
-- [`ANNOTATE_PLACE_PARAMS`](#export-annotate_place_params)
-- [`ANNOTATE_PLACE_TOOL`](#export-annotate_place_tool)
 - [`APPLYSET_APPLY_PARAMS`](#export-applyset_apply_params)
 - [`APPLYSET_APPLY_TOOL`](#export-applyset_apply_tool)
 - [`APPLY_MANIFEST_DELTA_PARAMS`](#export-apply_manifest_delta_params)
@@ -302,41 +300,6 @@ const ACTING_CONTEXT_PARAMS: Type.TObject<{
 
 ```ts
 const ACTOR_PRINCIPALS_PARAMS: Type.TObject<{}>;
-```
-
-<a id="export-annotate_place_params"></a>
-
-### `ANNOTATE_PLACE_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).
-
-```ts
-const ANNOTATE_PLACE_PARAMS: Type.TObject<{
-    bundle: Type.TOptional<Type.TString>;
-    target_kind: Type.TUnion<[Type.TLiteral<"place_graph">, Type.TLiteral<"place_node">, Type.TLiteral<"place_edge">]>;
-    target_ref: Type.TString;
-    /** terrain.hint payload — free tags for later niche wiring. */
-    terrain: Type.TOptional<Type.TArray<Type.TString>>;
-    /** Optional free JSON object merged into payload (advanced). */
-    payload: Type.TOptional<Type.TRecord<"^.*$", Type.TUnknown>>;
-    namespace: Type.TOptional<Type.TString>;
-    /** Set origin_cell_res10 (the geographic datum) on a root place_graph. */
-    h3_origin_res10: Type.TOptional<Type.TString>;
-}>;
-```
-
-<a id="export-annotate_place_tool"></a>
-
-### `ANNOTATE_PLACE_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).
-
-```ts
-const ANNOTATE_PLACE_TOOL = "spellkave_annotate_place";
 ```
 
 <a id="export-applyset_apply_params"></a>
@@ -3524,7 +3487,7 @@ const SET_METADATA_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key, target 'namespace' registers or updates this bundle's namespace, and target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle, so calling again replaces its value and source. The answer reports ok, rows_added, rows_replaced, diagnostics and the number of updates. To give a place graph its H3 origin, call spellkave_author_place again with origin_cell_res10.
 
 ```ts
 const SET_METADATA_TOOL = "spellkave_set_metadata";
@@ -4217,7 +4180,7 @@ type SerializedToolSchema = Record<string, unknown>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key, target 'namespace' registers or updates this bundle's namespace, and target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle, so calling again replaces its value and source. The answer reports ok, rows_added, rows_replaced, diagnostics and the number of updates. To give a place graph its H3 origin, call spellkave_author_place again with origin_cell_res10.
 
 ```ts
 type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;

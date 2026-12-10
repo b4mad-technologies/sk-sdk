@@ -27,7 +27,7 @@
 | `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. Accept `"ambiguous_handle"` or `"cross_domain"` or `"invalid_move_params"` or `"invalid_sensing_descriptor"` or `"malformed_args"` or `"move_in_flight"` or `"no_active_session"` or `"not_configured"` or `"not_connected"` or `"not_your_turn"` or `"option_unavailable"` or `"participant_context_conflict"` or `"participant_context_required"` or `"stale_handle"` or `"unknown_handle"` or `"unknown_participant_context"` or `"unsupported_manipulation_contract"` or `"unsupported_scene_action"` or `"unsupported_verb_class"` or `"utterance_required"` or `"unrecognized_host_code"` for `rejected.host_code`. |
-| `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_annotate_place` | Stop calling this removed tool. |
 | `spellkave_author_place` | World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced. Use `integer` instead of `number` for `nodes[].x`. Use `integer` instead of `number` for `nodes[].y`. Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value). |
 | `spellkave_orient` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. |
 | `spellkave_self_summary` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. |
@@ -3458,5 +3458,27 @@ link_places only links. Attach an edge affordance with spellkave_bind_edge_affor
 **After** Absent.
 
 link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_annotate_place</code> · <code>&lt;tool&gt;</code></summary>
+
+**Before** `"spellkave_annotate_place"`
+
+**After** Absent.
+
+spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_annotate_place</code> · <code>roles.AUTHOR</code></summary>
+
+**Before** `"AUTHOR"`
+
+**After** Absent.
+
+spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.
 
 </details>

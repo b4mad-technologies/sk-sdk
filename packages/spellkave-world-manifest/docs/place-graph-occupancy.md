@@ -92,7 +92,6 @@ Beyond `author_place` + `map_graph`:
 |---|---|
 | `spellkave_link_places` | Portal between two existing nodes (cross-graph OK; auto `substrate_crossing`) |
 | `spellkave_attach_map_layer` | `[[map_layers]]` pointer + provenance; image stays under `SPELLKAVE_MAP_ASSETS_ROOT` / `FVTT_DATA_ROOT` |
-| `spellkave_annotate_place` | `terrain.hint` metadata and/or demo `h3_origin_res10` on a graph |
 
 `map_graph` overlays resolved `map_layers` when the asset file is on disk
 (`SPELLKAVE_MAP_ASSETS_ROOT/<asset_module>/` or a git-sibling

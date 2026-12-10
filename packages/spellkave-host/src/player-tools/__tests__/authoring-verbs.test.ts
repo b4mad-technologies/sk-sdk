@@ -27,7 +27,6 @@ import { fileURLToPath } from "node:url";
 import type { AuthorToolContext, AuthorWorkspace } from "@spellkave/author-tools";
 import {
 	type AuthorTarget,
-	annotatePlaceToolDef,
 	attachMapLayerToolDef,
 	authorPlaceToolDef,
 	bindActorToolDef,
@@ -11114,7 +11113,7 @@ describe("spellkave_define_action_verb (executable finding #40 — action/afford
 	});
 });
 
-describe("spatial toolbox — link / map_layer / annotate", () => {
+describe("spatial toolbox — link / map_layer / metadata", () => {
 	async function twoGraphs(workspace: AuthorWorkspace) {
 		await authorPlaceToolDef.run(
 			contextWith({ workspace }),
@@ -11771,17 +11770,14 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		).rejects.toThrow(/inherit_movement_default.*already authored in THIS workspace/s);
 	});
 
-	it("attach_map_layer + annotate_place write map_layers and metadata", async () => {
+	it("attach_map_layer, an author_place origin and set_metadata write map_layers, the datum and metadata", async () => {
 		const workspace = fakeWorkspace(null);
-		await authorPlaceToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "tb",
-				nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }],
-				edges: [],
-			},
-			"g",
-		);
+		const graph = {
+			bundle: "tb",
+			nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }],
+			edges: [] as [string, string][],
+		};
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "g");
 		const layer = await attachMapLayerToolDef.run(
 			contextWith({ workspace }),
 			{
@@ -11797,29 +11793,30 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 			{ node: nodeToolCapability },
 		);
 		expect((layer.details as VerbResult).ok).toBe(true);
-		const ann = await annotatePlaceToolDef.run(
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ ...graph, origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		expect((origin.details as VerbResult).ok).toBe(true);
+		const ann = await setMetadataToolDef.run(
 			contextWith({ workspace }),
 			{
 				bundle: "tb",
-				target_kind: "place_graph",
-				target_ref: "tb/g",
-				terrain: ["settlement", "palisade"],
-				h3_origin_res10: "622051492129996799",
+				target: { kind: "place_graph", ref: "tb/g" },
+				key: "terrain.hint",
+				value: { hints: ["settlement", "palisade"] },
+				audience: "frontier.apply_manifest",
 			},
 			"ann",
 		);
 		expect((ann.details as VerbResult).ok).toBe(true);
 		// A valid H3 cell of another resolution is not a resolution-10 datum.
 		await expect(
-			annotatePlaceToolDef.run(
+			authorPlaceToolDef.run(
 				contextWith({ workspace }),
-				{
-					bundle: "tb",
-					target_kind: "place_graph",
-					target_ref: "tb/g",
-					h3_origin_res10: "631049724520936959",
-				},
-				"ann-res12",
+				{ ...graph, origin_cell_res10: "631049724520936959" },
+				"origin-res12",
 			),
 		).rejects.toThrow(/resolution 12, not 10/);
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
@@ -11843,6 +11840,90 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 			license_url: "",
 			source_url: "",
 		});
+	});
+
+	// annotate_place once wrote a graph's H3 origin and a metadata attachment, registering
+	// the namespace with audience frontier.apply_manifest and a fixed description. The
+	// rows below are what annotate_place {target_kind: place_graph, target_ref: tb/g,
+	// terrain: [road, ford], payload: {note: "x"}, h3_origin_res10} wrote after this
+	// author_place call; re-running author_place with origin_cell_res10 and one
+	// set_metadata call write exactly them.
+	it("author_place with origin_cell_res10 and set_metadata write the rows annotate_place wrote", async () => {
+		const workspace = fakeWorkspace(null);
+		const graph = {
+			bundle: "tb",
+			substrate: "outdoor",
+			display_name: "G",
+			metres_per_unit: 2,
+			nodes: [
+				{ id: "tb/g/a", name: "A", x: 0, y: 0 },
+				{ id: "tb/g/b", name: "B", x: 3, y: 0 },
+			],
+			edges: [["tb/g/a", "tb/g/b"]] as [string, string][],
+		};
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "g");
+		const before = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ ...graph, origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		expect(origin.details).toMatchObject({ ok: true });
+		const annotated = await setMetadataToolDef.run(
+			contextWith({ workspace }),
+			{
+				bundle: "tb",
+				target: { kind: "place_graph", ref: "tb/g" },
+				key: "terrain.hint",
+				value: { hints: ["road", "ford"], note: "x" },
+				audience: "frontier.apply_manifest",
+				description: "Terrain vocabulary tags for later niche wiring.",
+			},
+			"terrain",
+		);
+		expect(annotated.details).toMatchObject({ ok: true });
+
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		// Re-authoring the graph changes nothing but the three origin cells.
+		expect(tableRows(manifest, "place_graphs")).toEqual([
+			{
+				...tableRows(before, "place_graphs")[0],
+				origin_cell_res10: "622051492129996799",
+				origin_cell_res7: "608540693257781247",
+				origin_cell_res4: "595029897378791423",
+			},
+		]);
+		for (const table of ["place_nodes", "place_edges", "bundles"])
+			expect(tableRows(manifest, table), table).toEqual(tableRows(before, table));
+		expect(tableRows(manifest, "metadata_namespaces")).toEqual([
+			{
+				namespace: "terrain.hint",
+				audience: "frontier.apply_manifest",
+				bundle_id: "tb",
+				description: "Terrain vocabulary tags for later niche wiring.",
+			},
+		]);
+		expect(tableRows(manifest, "metadata_attachments")).toEqual([
+			{
+				target_kind: "place_graph",
+				target_ref: "tb/g",
+				namespace: "terrain.hint",
+				payload_json: JSON.stringify({ hints: ["road", "ford"], note: "x" }),
+				bundle_id: "tb",
+				source: "manifest",
+			},
+		]);
+
+		// A repeated set_metadata call replaces the attachment.
+		await setMetadataToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", target: { kind: "place_graph", ref: "tb/g" }, key: "terrain.hint", value: { hints: ["road"] } },
+			"terrain-again",
+		);
+		const after = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(after, "metadata_attachments").map((row) => row.payload_json)).toEqual([
+			JSON.stringify({ hints: ["road"] }),
+		]);
 	});
 
 	it("attach_map_layer refuses a blank asset_module, source_kind or posture", async () => {

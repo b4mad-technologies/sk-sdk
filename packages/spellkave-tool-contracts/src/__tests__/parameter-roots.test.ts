@@ -13,7 +13,6 @@ const OPEN_AUTHOR_OBJECTS: Record<string, string> = {
 	// Served unchanged as the public docs tool of the hosted player MCP connector.
 	"spellkave_docs ": "the public docs connector shares this schema",
 	"spellkave_eval .facts": "fact names chosen by the caller",
-	"spellkave_annotate_place .payload": "free-form metadata payload",
 	"spellkave_define_consequence .frame_writes[]|0": "one frame-write object; its arm decides the keys",
 	"spellkave_define_action_verb .consequence.frame_writes[]|0": "one frame-write object; its arm decides the keys",
 	"spellkave_set_metadata .updates[]|2.value": "open metadata value",
