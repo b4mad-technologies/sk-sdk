@@ -22,9 +22,10 @@ size and its open findings, per role.
 
 ## Field description: 1 to 3 sentences
 
-Say what the field means, its format with an example value, and any rule that
-ties it to other fields and that the schema shape cannot express. Do not repeat
-the type, the enum values or whether it is required.
+Say what the field means, its format, and any rule that ties it to other
+fields and that the schema shape cannot express. Give an example value unless
+the tool's Examples block already shows the field; do not pay twice. Do not
+repeat the type, the enum values or whether it is required.
 
 - A description on a union or enum field itself is enough; the arms need none.
   Saying what each enum value does or returns is welcome.
@@ -70,8 +71,17 @@ an example whose `args` cannot be typed as flags gets no line.
 - `args` must validate against the tool's own schema with no unknown field;
   use ids that exist in the repository's fixtures or tests.
 - The description says what the call does or returns, for example the keys it
-  creates. A test runs each AUTHOR example against an in-memory workspace and
-  checks the keys the description names.
+  creates.
+- Every example is executed by an offline test:
+  `packages/spellkave-author-tools/src/__tests__/contract-examples.test.ts`
+  runs each declared example through the real tool against an in-memory
+  workspace and checks what its description says. A declared example without
+  a runner in that file fails the test. PLAYER and DM tools act on a live
+  world, so a tool-contracts test refuses examples on them.
+- The AUTHOR tool reference served by `spellkave_docs` runs `examples[0].args`
+  as its example call; `exampleParams` remains only for tools without
+  contract examples and for the two placement tools, whose keys later
+  reference examples use.
 
 ## Snippet and guidelines
 

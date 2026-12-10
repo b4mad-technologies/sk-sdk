@@ -39,6 +39,20 @@ describe("tool examples", () => {
 		);
 	});
 
+	// Every example must be executed by an offline test. AUTHOR tools run offline against an
+	// in-memory workspace (packages/spellkave-author-tools/src/__tests__/contract-examples.test.ts
+	// fails for any declared example it does not run). PLAYER and DM tools act on a live world,
+	// so their examples cannot be executed offline and are refused here.
+	it("are declared only on AUTHOR tools, whose examples an offline test executes", () => {
+		const refused = withExamples.filter((tool) => !tool.roles.includes("AUTHOR")).map(({ name }) => name);
+		if (refused.length) {
+			expect.fail(
+				`${refused.join(", ")}: examples on PLAYER or DM tools are refused because no offline test can execute them. ` +
+					"Remove the examples, or first add an offline harness for these tools and a runner in contract-examples.test.ts.",
+			);
+		}
+	});
+
 	it.each(withExamples.map((tool) => [tool.name, tool] as const))("%s has at most two examples", (_name, tool) => {
 		expect(tool.examples!.length).toBeLessThanOrEqual(TOOL_EXAMPLES_MAX);
 	});

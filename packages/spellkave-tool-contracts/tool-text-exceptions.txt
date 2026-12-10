@@ -315,6 +315,7 @@ missing-description spellkave_take_npc_control parameters.reason
 missing-description spellkave_take_npc_control parameters.request_id
 missing-description spellkave_take_npc_control parameters.world_instance_id
 missing-description spellkave_write_rows parameters.rows[]{^.*$}
+too-long spellkave_applyset_apply description
 too-long spellkave_applyset_apply parameters.prune
 too-long spellkave_bind_edge_affordance parameters.inherit_movement_default
 too-long spellkave_communicate parameters.args_json
