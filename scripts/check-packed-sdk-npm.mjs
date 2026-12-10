@@ -282,6 +282,9 @@ export default definePlugin({
   }),
 });
 `);
+	}
+	// Declaration discovery loads every configured module before any command runs.
+	for (const entry of plugins) {
 		const result = spawnSync(bin, ["--format", "jsonl", entry.group, "hello", "--name", entry.group], options);
 		assert.equal(result.status, 0, `${entry.group}: ${result.stderr}\n${result.stdout}`);
 		assert.deepEqual(JSON.parse(result.stdout), { kind: "sibling_greeting", text: `hello ${entry.group}` });

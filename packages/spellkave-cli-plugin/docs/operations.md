@@ -477,3 +477,73 @@ Malformed-envelope errors now retain valid piggybacked pushes and notices too.
 Rejected map results carry no interactive map link and do not resolve a seat slug;
 only successful map delivery adds the optional link. Wire schemas and protocol
 version remain unchanged.
+
+## Plugin-declared configuration
+
+SkPlugin.configKeys is enforced at plugin load. A declaration has a unique name,
+nonempty description and supported schema. String, Integer, Number and Boolean
+schemas are supported, along with unions of string literals. Objects, arrays,
+null, mixed unions, references and other compositions fail at load; malformed
+bounds or patterns also fail. Names are safe dotted TOML paths, with nonempty
+letter/digit/underscore/hyphen components and no prototype-property components.
+
+```ts
+import { Type } from "typebox";
+import { defineGroup, definePlugin } from "@spellkave/cli-plugin";
+
+const configured = definePlugin({
+  package: "example-config-plugin",
+  configKeys: [
+    { name: "example.backend", description: "World backend",
+      schema: Type.Union([Type.Literal("local"), Type.Literal("pool")]) },
+    { name: "example.timeout-ms", description: "Timeout in milliseconds",
+      schema: Type.Integer({ minimum: 1 }) },
+  ],
+  root: defineGroup({ name: "example", description: "Example", children: [] }),
+});
+```
+
+All persisted values remain strings, including numeric and boolean settings:
+
+```toml
+[example]
+backend = "pool"
+timeout-ms = "250"
+```
+
+For validation only, numeric and boolean strings are parsed as JSON scalars, then
+checked against the declared schema. String and literal-union values are checked
+verbatim. The original string reaches OperationConfigValue and SkContext.config,
+with global or project provenance; no coercion is exposed to the plugin. A missing
+value remains undefined with built-in provenance, displayed as none. Schema
+defaults do not supply values. Plugin keys have no implicit environment aliases,
+flag aliases, path expansion or relative-path resolution; plugins interpret their
+strings themselves.
+
+The CLI uses three load phases:
+
+1. Read the plugin manifest and reject root-command collisions.
+2. Import all configured modules, validate declarations, then register key ownership
+   and reject duplicate or scalar/table-prefix collisions. Core keys, their TOML
+   spelling aliases and the whole author.dependencies namespace are reserved.
+3. Read core and admitted plugin values, validate stored values, apply core flags,
+   then dispatch using the same cached module imports.
+
+Each package is imported at most once per invocation, including help, list and
+config commands. All configured modules must load successfully before config is
+read, even when running a core command. Errors name the package or configured
+key/source. Imports cannot depend on validation of undiscovered plugin keys.
+
+Plugin values resolve project over global; tracked defaults remain limited to
+author.dependencies. config show includes registered keys and provenance, and
+help config lists their descriptions and owners in deterministic key order.
+Config set/unset admits only core or currently registered keys. Writes preserve
+unrelated TOML; unset prunes only empty tables and restores the lower layer.
+Unloaded/undeclared TOML stays preserved but is never admitted to effective config.
+Every present declared value is validated before command bodies or config writes.
+
+The source-level loadSkConfig/setConfigValue/unsetConfigValue helpers accept an
+explicit registry; omitting it means core-only configuration. configRows and
+configValues include registered string-keyed values. The existing core development
+keys remain built-ins until their separate ownership migration; no plugin aliases
+are installed here.

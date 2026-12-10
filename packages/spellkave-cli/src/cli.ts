@@ -1,3 +1,4 @@
+import { pluginConfigRegistry, NO_PLUGIN_CONFIG, type PluginConfigRegistry } from "./plugin-config.ts";
 import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } from "./author-operation-dispatch.ts";
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
 import {
@@ -255,6 +256,7 @@ import {
 	checkRootCollisions,
 	defaultPluginSource,
 	loadAllPlugins,
+	cachePluginSource,
 	loadPlugin,
 	type PluginEntry,
 	type PluginSource,
@@ -427,9 +429,8 @@ interface GlobalOptions {
  * would shadow it. Everything after the tool name therefore belongs to the
  * tool, always.
  */
-function parseGlobals(argv: string[]): { options: GlobalOptions; rest: string[] } {
+function parseGlobals(argv: string[], config: ResolvedSkConfig): { options: GlobalOptions; rest: string[] } {
 	const env = process.env;
-	const config = loadSkConfig(env);
 	const options: GlobalOptions = {
 		format: config.format.value,
 		workspaceDir: config.workspace.value,
@@ -1486,6 +1487,7 @@ function emitBuiltinHelp(
 	io: Pick<RecordIo, "err">,
 	toolName: string,
 	subcommand?: string,
+	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): number | undefined {
 	if (toolName === "config") {
 		io.err("sk config — inspect or change shell defaults");
@@ -1510,6 +1512,10 @@ function emitBuiltinHelp(
 		io.err(
 			"Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format, dev.seed, dev.backend",
 		);
+		if (registry.size) {
+			io.err("Plugin keys (project > global; original strings):");
+			for (const [name, entry] of registry) io.err(`  ${name} — ${entry.declaration.description} (${entry.owner})`);
+		}
 		io.err("Precedence: flags > environment > project > global > built-in.");
 		io.err("");
 		io.err(CONFIG_COMMON_CHANGES);
@@ -1637,7 +1643,7 @@ function emitHelp(
 		io.err("Agents: run 'sk skill path' and load that file.");
 		return EXIT_OK;
 	}
-	const builtin = emitBuiltinHelp(io, toolName, subcommand);
+	const builtin = emitBuiltinHelp(io, toolName, subcommand, options.config.registry);
 	if (builtin !== undefined) return builtin;
 	const registryName = registryCommand(toolName, subcommand);
 	const def = definitionFor(registryName) ?? playerDefinitionFor(registryName);
@@ -3213,7 +3219,7 @@ async function runConfigCommand(
 			throw new UsageError(`sk config set ${scopeFlag}: expected exactly <key> <value>.`);
 		}
 		const scope = scopeFlag.slice(2) as "project" | "global";
-		const path = setConfigValue(scope, key, value, options.config.paths);
+		const path = setConfigValue(scope, key, value, options.config.paths, options.config.registry);
 		io.record({ kind: "config_change", scope, key, value, path });
 		io.hint("Next: run sk config show to verify the effective value and source.");
 		return EXIT_OK;
@@ -3228,7 +3234,7 @@ async function runConfigCommand(
 			throw new UsageError(`sk config unset ${scopeFlag}: expected exactly <key>.`);
 		}
 		const scope = scopeFlag.slice(2) as "project" | "global";
-		const { path, removed } = unsetConfigValue(scope, key, options.config.paths);
+		const { path, removed } = unsetConfigValue(scope, key, options.config.paths, options.config.registry);
 		io.record({ kind: "config_change", scope, key, value: null, removed, path });
 		io.hint("Next: run sk config show to verify the effective value and source.");
 		return EXIT_OK;
@@ -3705,7 +3711,11 @@ async function runCliDispatch(
 ): Promise<number> {
 	let output = createRecordIo(io, "auto");
 	try {
-		const { options, rest: parsedRest } = parseGlobals(argv);
+		// Discover declarations before reading their values. Cached imports also serve help/dispatch.
+		const plugins = cachePluginSource(extras.plugins ?? defaultPluginSource());
+		checkRootCollisions(plugins.entries, rootReservations());
+		const registry = pluginConfigRegistry(await loadAllPlugins(plugins));
+		const { options, rest: parsedRest } = parseGlobals(argv, loadSkConfig(process.env, process.cwd(), registry));
 		options.authorInvocation = extras.authorInvocation;
 		// Help is read-only even when written after a verb's positional arguments/flags.
 		const helpFlag = parsedRest.findIndex((token) => token === "--help" || token === "-h");
@@ -3714,8 +3724,6 @@ async function runCliDispatch(
 				? parsedRest
 				: ["help", ...parsedRest.slice(0, helpFlag)];
 		output = createRecordIo(io, options.format, PREFERRED_FORMAT[rest[0] ?? ""]);
-		const plugins = extras.plugins ?? defaultPluginSource();
-		checkRootCollisions(plugins.entries, rootReservations());
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];

@@ -5,6 +5,7 @@ import { appConfigFile } from "@spellkave/world-client";
 import { resolveCliPaths } from "@spellkave/world-client/node";
 import { parse, stringify, type TomlTable } from "smol-toml";
 
+import { CORE_CONFIG_KEYS as CONFIG_KEYS, NO_PLUGIN_CONFIG, readPluginValues, editPluginValue, validatePluginValue, type PluginConfigRegistry } from "./plugin-config.ts";
 import { UsageError } from "./args.ts";
 import { SK_SCRATCH_DIR } from "./workspace.ts";
 import { cliEnvironment } from "./program-config.ts";
@@ -40,6 +41,8 @@ export interface ResolvedConfigValue<T> {
 }
 
 export interface ResolvedSkConfig {
+	registry: PluginConfigRegistry;
+	pluginValues: Record<string, ResolvedConfigValue<string | undefined>>;
 	paths: SkConfigPaths;
 	dependencies: Record<string, ResolvedConfigValue<string>>;
 	format: ResolvedConfigValue<"auto" | "human" | "jsonl" | "toon">;
@@ -55,6 +58,7 @@ export interface ResolvedSkConfig {
 }
 
 interface SkConfigFile {
+	pluginValues?: Record<string, string>;
 	author?: {
 		workspace?: string;
 		target?: string;
@@ -122,13 +126,15 @@ function optionalString(value: unknown, label: string, path: string): string | u
  * root. Personal settings (target, workspace, output, dev) never come from a tracked file.
  */
 function readDefaults(path: string): SkConfigFile {
-	const config = readConfig(path);
-	const extra = Object.keys(config).filter((key) => key !== "author");
-	const author = Object.keys(config.author ?? {}).filter((key) => key !== "dependencies");
+	const document = readDocument(path);
+	const authorTable = table(document.author, "[author]", path);
+	const extra = Object.keys(document).filter((key) => key !== "author");
+	const author = Object.keys(authorTable ?? {}).filter((key) => key !== "dependencies");
 	if (extra.length || author.length)
 		throw new UsageError(
 			`${path}: tracked defaults may only set author.dependencies (found ${[...extra, ...author.map((key) => `author.${key}`)].join(", ")}).`,
 		);
+	const config = readConfig(path);
 	for (const [id, value] of Object.entries(config.author?.dependencies ?? {}))
 		if (isAbsolute(value) || value.startsWith("~"))
 			throw new UsageError(
@@ -137,7 +143,7 @@ function readDefaults(path: string): SkConfigFile {
 	return config;
 }
 
-function readConfig(path: string): SkConfigFile {
+function readDocument(path: string): TomlTable {
 	if (!existsSync(path)) return {};
 	let parsed: TomlTable;
 	try {
@@ -147,6 +153,11 @@ function readConfig(path: string): SkConfigFile {
 			`${path}: invalid TOML (${error instanceof Error ? error.message : String(error)}).`,
 		);
 	}
+	return parsed;
+}
+
+function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CONFIG): SkConfigFile {
+	const parsed = readDocument(path);
 	const author = table(parsed.author, "[author]", path);
 	const output = table(parsed.output, "[output]", path);
 	const dependencyTable = table(author?.dependencies, "author.dependencies", path);
@@ -188,6 +199,7 @@ function readConfig(path: string): SkConfigFile {
 		);
 	}
 	return {
+		pluginValues: readPluginValues(parsed, registry, path),
 		...(author === undefined
 			? {}
 			: {
@@ -219,12 +231,17 @@ function configuredPath(value: string, source: ConfigSource, paths: SkConfigPath
 	return value;
 }
 
-export function loadSkConfig(env = process.env, cwd = process.cwd()): ResolvedSkConfig {
+export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: PluginConfigRegistry = NO_PLUGIN_CONFIG): ResolvedSkConfig {
 	const paths = resolveSkConfigPaths(cwd, env);
-	const global = readConfig(paths.global);
-	const project = readConfig(paths.project);
+	const global = readConfig(paths.global, registry);
+	const project = readConfig(paths.project, registry);
 	const defaults = readDefaults(paths.defaults);
 	const dependencies: ResolvedSkConfig["dependencies"] = Object.create(null);
+	const pluginValues: ResolvedSkConfig["pluginValues"] = Object.create(null);
+	for (const [name] of registry) pluginValues[name] = { value: undefined, display: "none", source: "built-in" };
+	for (const [source, config] of [["global", global], ["project", project]] as const) {
+		for (const [name, value] of Object.entries(config.pluginValues ?? {})) pluginValues[name] = { value, display: value, source };
+	}
 
 	let format: ResolvedSkConfig["format"] = {
 		value: "auto",
@@ -359,7 +376,7 @@ export function loadSkConfig(env = process.env, cwd = process.cwd()): ResolvedSk
 	}
 
 	return {
-		paths,
+		paths, registry, pluginValues,
 		dependencies,
 		format,
 		workspace,
@@ -372,7 +389,7 @@ export function loadSkConfig(env = process.env, cwd = process.cwd()): ResolvedSk
 }
 
 export function configRows(config: ResolvedSkConfig): Array<{
-	key: ConfigKey;
+	key: string;
 	value: string;
 	source: ConfigSource;
 }> {
@@ -395,6 +412,7 @@ export function configRows(config: ResolvedSkConfig): Array<{
 				value: entry.display,
 				source: entry.source,
 			})),
+		...Object.entries(config.pluginValues).map(([key, entry]) => ({ key, value: entry.display, source: entry.source })),
 	];
 }
 
@@ -405,7 +423,7 @@ export function configRows(config: ResolvedSkConfig): Array<{
  */
 export function configValues(
 	config: ResolvedSkConfig,
-): Record<ConfigKey, { value: string | undefined; source: ConfigSource }> {
+): Record<string, { value: string | undefined; source: ConfigSource }> {
 	return {
 		"author.workspace": { value: config.workspace.value, source: config.workspace.source },
 		"author.target": { value: config.target.value, source: config.target.source },
@@ -423,28 +441,26 @@ export function configValues(
 				{ value: entry.value, source: entry.source },
 			]),
 		),
+		...Object.fromEntries(Object.entries(config.pluginValues).map(([key, entry]) => [key, { value: entry.value, source: entry.source }])),
 	};
 }
-
-const CONFIG_KEYS = new Set<ConfigKey>([
-	"author.workspace",
-	"author.target",
-	"author.default-bundle",
-	"output.format",
-	"dev.seed",
-	"dev.backend",
-	"dev.golden",
-]);
 
 export function setConfigValue(
 	scope: "project" | "global",
 	key: string,
 	value: string,
 	paths: SkConfigPaths,
+	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): string {
+	if (registry.has(key)) {
+		validatePluginValue(key, value, registry, "sk config set");
+		const path = scope === "project" ? paths.project : paths.global;
+		const document = readDocument(path);
+		editPluginValue(document, key, value, path); writeConfig(path, document); return path;
+	}
 	if (!CONFIG_KEYS.has(key as ConfigKey) && dependencyId(key) === undefined) {
 		throw new UsageError(
-			`sk config set: unknown key ${JSON.stringify(key)} — expected ${[...CONFIG_KEYS].join(", ")}.`,
+			`sk config set: unknown key ${JSON.stringify(key)} — expected ${[...CONFIG_KEYS, ...registry.keys()].join(", ")}.`,
 		);
 	}
 	if (!value.trim()) throw new UsageError("sk config set: value must not be empty.");
@@ -517,10 +533,18 @@ export function unsetConfigValue(
 	scope: "project" | "global",
 	key: string,
 	paths: SkConfigPaths,
+	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): { path: string; removed: boolean } {
+	if (registry.has(key)) {
+		const path = scope === "project" ? paths.project : paths.global;
+		const document = readDocument(path);
+		const removed = editPluginValue(document, key, undefined, path);
+		if (removed) writeConfig(path, document);
+		return { path, removed };
+	}
 	if (!CONFIG_KEYS.has(key as ConfigKey) && dependencyId(key) === undefined) {
 		throw new UsageError(
-			`sk config unset: unknown key ${JSON.stringify(key)} — expected ${[...CONFIG_KEYS].join(", ")}.`,
+			`sk config unset: unknown key ${JSON.stringify(key)} — expected ${[...CONFIG_KEYS, ...registry.keys()].join(", ")}.`,
 		);
 	}
 	const path = scope === "project" ? paths.project : paths.global;

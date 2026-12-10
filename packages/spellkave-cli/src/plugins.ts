@@ -60,6 +60,16 @@ export function defaultPluginSource(): PluginSource {
 	};
 }
 
+/** One module load promise per package for this invocation, including failed imports. */
+export function cachePluginSource(source: PluginSource): PluginSource {
+	const pending = new Map<string, Promise<unknown>>();
+	return { entries: source.entries, load(packageName) {
+		let imported = pending.get(packageName);
+		if (!imported) { imported = Promise.resolve().then(() => source.load(packageName)); pending.set(packageName, imported); }
+		return imported;
+	} };
+}
+
 /**
  * One namespace at the root: registry tools, file commands, core commands and
  * plugin groups. `reserved` maps every non-plugin root name to its owner
@@ -83,7 +93,10 @@ export function checkRootCollisions(
 }
 
 export async function loadPlugin(source: PluginSource, entry: PluginEntry): Promise<SkPlugin> {
-	const plugin = validatePlugin(entry.package, await source.load(entry.package));
+	let imported: unknown;
+	try { imported = await source.load(entry.package); }
+	catch (error) { throw new UsageError(`sk plugin ${entry.package}: ${error instanceof Error ? error.message : String(error)}`); }
+	const plugin = validatePlugin(entry.package, imported);
 	if (plugin.root.name !== entry.group) {
 		throw new UsageError(
 			`sk plugin ${entry.package}: root group is ${JSON.stringify(plugin.root.name)}, ` +

@@ -610,3 +610,25 @@ leading notice records and retains consequences on typed usage failure. The
 host-first baseline interval above is closed: MCP now sets isError:true for it.
 Protocol schemas, version, host dispatch, telemetry and gateway-only routing stay
 unchanged.
+
+### Step h: plugin configuration ownership and load phases
+
+SkPlugin.configKeys declarations now govern persistent configuration. The CLI
+imports and validates all configured modules before loading their declared values,
+checks ownership against core keys and dependency namespaces, then resolves config
+and dispatches with cached imports. Modules load at most once per invocation;
+missing modules and invalid declarations/values fail before command side effects.
+Root collisions still fail before module loading.
+
+OperationConfigValue remains string-valued. String, Integer, Number, Boolean and
+string-literal union schemas are supported; numeric/boolean strings are parsed
+only for schema validation, and their original strings and provenance reach
+operations. Unsupported schema kinds fail at plugin load. This preserves plugins
+that declare numeric or enum-like keys and parse string values themselves.
+
+Declared keys participate in config help/show/set/unset with project-over-global
+precedence. Tracked defaults remain dependency-only; undeclared or unloaded TOML
+is preserved but not exposed as configuration. Core and scalar/table-prefix
+collisions name both owners. There are no implicit plugin defaults, environment
+bindings or path semantics. Previously ignored declarations are now enforced;
+existing core development keys remain built-ins until their separate migration.
