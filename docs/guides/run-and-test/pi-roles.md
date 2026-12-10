@@ -88,9 +88,19 @@ A player with no selected profile/body starts with **zero tools** and says
 controlled body, then send another message. Profile/session setup retries before
 each turn until successful, and pi 1.6.0 supports registering tools in that same
 session. There is no seat minting or privilege grant tool. Once open, the extension
-holds one session and refreshes the caller's live roster before every turn;
-canonical host tools recheck authority on every invocation. Restart pi to switch
-an already-connected profile or credential. Shutdown closes both adapter and world.
+holds one active connection and refreshes the caller's live roster before every
+turn and tool invocation. For credentials without a bearer expiry, it replaces
+the one-hour local connection lease when the next turn or tool call arrives within
+30 seconds of expiry, or after an idle gap past expiry. The same turn continues
+with freshly authorized tools; no extra owner message is required. Author scratch
+and metrics sequence survive lease replacement. A dispatched operation is never
+replayed automatically, even if its receipt fails.
+
+A bearer expiry remains a hard limit: reconnecting does not extend it. Expired
+credentials, failed lease reconnections, invalid credentials and connection
+timeouts have fixed cause-specific status messages; raw profile and transport
+errors remain private. Restart pi to switch an already-connected profile or
+credential. Shutdown closes both adapter and world.
 
 Player world-event replies retain the **8-second reply window cap**. This caps
 bundled reply collection, not every world mutation or connection attempt.

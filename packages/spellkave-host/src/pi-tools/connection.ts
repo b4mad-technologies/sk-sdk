@@ -11,6 +11,9 @@ import { createLiveExplorationPort } from "../authoring/live-exploration-port.ts
 import { createLiveCanIPort } from "../authoring/live-can-i-port.ts";
 import { localCredentialLeaseDeadline } from "../node/local-credential.ts";
 import { createCallerPiTools, createLocalPublisherPiTools, type CallerPiApi, type CallerPiOptions } from "./index.ts";
+import { credentialDeadline, credentialExpiry } from "../world-binding.ts";
+import { createRenewablePiConnection, PiConnectionError, type PiTransport } from "./renewable-connection.ts";
+export type { PiConnection } from "./renewable-connection.ts";
 import { assertLocalPublisherTarget, type PiProfile, type PiRole, SeatUnavailable } from "./profile.ts";
 
 export interface PiConnectionOptions {
@@ -20,13 +23,23 @@ export interface PiConnectionOptions {
 	signal: AbortSignal;
 	measure?: CallerPiOptions["measure"];
 }
-export interface PiConnection { refresh(): string[]; close(): void; }
+export async function openPiConnection(pi: CallerPiApi, options: PiConnectionOptions) {
+	// Author scratch belongs to the Pi session, not a particular transport lease.
+	const scratch = { toml: null as string | null };
+	let call = 0;
+	const measure: CallerPiOptions["measure"] = options.measure
+		? row => options.measure!({ ...row, call: ++call }) : undefined;
+	return createRenewablePiConnection(pi, options.signal, api => openPiTransport(api, { ...options, measure }, scratch));
+}
 
-export async function openPiConnection(pi: CallerPiApi, options: PiConnectionOptions): Promise<PiConnection> {
+async function openPiTransport(pi: CallerPiApi, options: PiConnectionOptions, scratch: { toml: string | null }): Promise<PiTransport> {
 	const { profile, signal, role, measure } = options;
 	const target = { url: profile.url, db: profile.db };
 	const invocation = { host: createNodeOperationHost(process.env, process.cwd()), config: {}, signal };
+	const expiry = credentialExpiry(profile.token);
+	if (expiry !== undefined && expiry <= Date.now()) throw new PiConnectionError("credential_expired");
 	const deps = { token: profile.token, leaseExpiresAt: localCredentialLeaseDeadline(profile.token), readyTimeoutMs: 20_000 };
+	const lease = { expiresAt: credentialDeadline(profile.token, deps.leaseExpiresAt), renewable: expiry === undefined };
 	if (options.localPublisher) {
 		if (role !== "AUTHOR") throw new Error("Publisher mode is only available to dm.");
 		assertLocalPublisherTarget(profile.url);
@@ -43,16 +56,15 @@ export async function openPiConnection(pi: CallerPiApi, options: PiConnectionOpt
 			const refresh = async () => { snapshot = await readPublisherSnapshot(sql); };
 			const read = createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => world.session.currentWorldTick(), readsAsPublisher: true });
 			exploration = createLiveExplorationPort({ session: () => world.session, world: target, publisher: { snapshot: () => snapshot, query: sql } });
-			let scratch: string | null = null;
 			const adapter = createLocalPublisherPiTools(pi, { enabled: true, world, invocation, measure, author: {
-				workspace: { readToml: () => scratch, writeToml: text => { scratch = text; return "session-scratch"; } },
+				workspace: { readToml: () => scratch.toml, writeToml: text => { scratch.toml = text; return "session-scratch"; } },
 				target: createLiveAuthorTarget({ db: () => world.snapshot(), readsAsPublisher: () => world.session.readsAsPublisher,
 					applyDelta: async toml => { const result = await ports.applyDelta(toml); await refresh(); return result; } }),
 				db: () => world.snapshot(), exportManifest: ports.exportManifest,
 				readInstance: { get: async input => { await refresh(); return read.get(input); }, describe: async input => { await refresh(); return read.describe(input); } },
 				exploration, canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
 			} });
-			return { refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); signal.removeEventListener("abort", abort); world.close(); } };
+			return { ...lease, refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); signal.removeEventListener("abort", abort); world.close(); } };
 		} catch (error) { exploration?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }
 	}
 	if (!profile.actorId || profile.actorId === "0") {
@@ -76,6 +88,6 @@ export async function openPiConnection(pi: CallerPiApi, options: PiConnectionOpt
 			worldEvents: { builder: live.session.worldEvents, replyDelivery: "bundled", replyWindowCapMs: 8_000,
 				onUpdate: fn => live.onUpdate(fn), replySignal: signal, estimator: live.session.estimator },
 		} });
-		return { refresh: adapter.refresh, close() { adapter.close(); signal.removeEventListener("abort", abort); live.close(); } };
+		return { ...lease, refresh: adapter.refresh, close() { adapter.close(); signal.removeEventListener("abort", abort); live.close(); } };
 	} catch (error) { signal.removeEventListener("abort", abort); live.close(); throw error; }
 }

@@ -40,14 +40,14 @@ describe("host connection composition (offline fakes)", () => {
 		expect(openSession).toHaveBeenCalledWith({ url: f.options.profile.url, db: "offline", actorId: "hero", identity: "pi-caller" },
 			expect.objectContaining({ token: "opaque-private-token", authorityTools: true, leaseExpiresAt: expect.any(Number) }));
 		expect(JSON.stringify(vi.mocked(openSession).mock.calls[0]![0])).not.toContain("token");
-		expect(createCallerPiTools).toHaveBeenCalledWith(f.pi, expect.objectContaining({ role: "PLAYER",
+		expect(createCallerPiTools).toHaveBeenCalledWith(expect.objectContaining({ registerTool: expect.any(Function) }), expect.objectContaining({ role: "PLAYER",
 			playerContext: expect.objectContaining({ worldEvents: expect.objectContaining({ replyDelivery: "bundled", replyWindowCapMs: 8000 }) }) }));
 		connection.close(); expect(f.close).toHaveBeenCalled(); expect(f.adapter.close).toHaveBeenCalledOnce();
 		expect(openWorldAuthorBinding).not.toHaveBeenCalled();
 	});
 	it("caller dm does not enable publisher mode implicitly", async () => {
 		const f = fixture(); await openPiConnection(f.pi, { ...f.options, role: "AUTHOR" });
-		expect(createCallerPiTools).toHaveBeenCalledWith(f.pi, expect.objectContaining({ role: "AUTHOR" }));
+		expect(createCallerPiTools).toHaveBeenCalledWith(expect.objectContaining({ registerTool: expect.any(Function) }), expect.objectContaining({ role: "AUTHOR" }));
 		expect(createLocalPublisherPiTools).not.toHaveBeenCalled();
 	});
 	it("refuses hosted publisher targets and player publisher requests before opening any connection", async () => {
@@ -59,7 +59,7 @@ describe("host connection composition (offline fakes)", () => {
 	it("composes local publisher via the existing adapter and closes on setup failure", async () => {
 		const f = fixture();
 		await openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true });
-		expect(createLocalPublisherPiTools).toHaveBeenCalledWith(f.pi, expect.objectContaining({ enabled: true }));
+		expect(createLocalPublisherPiTools).toHaveBeenCalledWith(expect.objectContaining({ registerTool: expect.any(Function) }), expect.objectContaining({ enabled: true }));
 		expect(createCallerPiTools).not.toHaveBeenCalled();
 		vi.mocked(createLocalPublisherPiTools).mockImplementationOnce(() => { throw new Error("publisher_required"); });
 		await expect(openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true })).rejects.toThrow("publisher_required");
@@ -71,6 +71,39 @@ describe("host connection composition (offline fakes)", () => {
 		await expect(openPiConnection(f.pi, f.options)).rejects.toBeInstanceOf(SeatUnavailable);
 		f.lifetime.abort();
 		await expect(openPiConnection(f.pi, f.options)).rejects.toThrow();
-		expect(f.close).toHaveBeenCalled(); expect(createCallerPiTools).not.toHaveBeenCalled();
+		expect(openSession).toHaveBeenCalledOnce(); expect(createCallerPiTools).not.toHaveBeenCalled();
 	});
+});
+
+it("retains author scratch and metrics sequence when the local publisher lease is replaced", async () => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	try {
+		vi.setSystemTime(0);
+		const f = fixture(); const measure = vi.fn();
+		const connection = await openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true, measure });
+		const first = vi.mocked(createLocalPublisherPiTools).mock.calls[0]![1];
+		first.author.workspace!.writeToml!("[bundle]\nid='kept'\n");
+		const row = { format: "spellkave-pi-size/v1" as const, call: 1, tool: "spellkave_docs", input: { characters: 0, estimatedTokens: 0 }, result: { characters: 0, estimatedTokens: 0 }, failed: false };
+		first.measure!(row);
+		vi.setSystemTime(3_600_001); await connection.refresh();
+		const second = vi.mocked(createLocalPublisherPiTools).mock.calls[1]![1];
+		expect(second.author.workspace!.readToml!()).toBe("[bundle]\nid='kept'\n"); second.measure!(row);
+		expect(measure.mock.calls.map(([value]) => value.call)).toEqual([1, 2]);
+		expect(openWorldAuthorBinding).toHaveBeenCalledTimes(2);
+		connection.close();
+	} finally { vi.useRealTimers(); }
+});
+
+it("never extends or reconnects with an expired exp-bearing credential", async () => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	try {
+		vi.setSystemTime(1_000);
+		const f = fixture();
+		const profile = { ...f.options.profile, token: `header.${btoa(JSON.stringify({ exp: 5 }))}.signature` };
+		const connection = await openPiConnection(f.pi, { ...f.options, profile });
+		vi.setSystemTime(4_999); await connection.refresh(); expect(openSession).toHaveBeenCalledOnce();
+		vi.setSystemTime(5_000);
+		await expect(connection.refresh()).rejects.toMatchObject({ reason: "credential_expired" });
+		expect(openSession).toHaveBeenCalledOnce(); connection.close();
+	} finally { vi.useRealTimers(); }
 });
