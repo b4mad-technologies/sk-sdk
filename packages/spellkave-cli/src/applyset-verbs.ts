@@ -2,8 +2,9 @@
 // projections of the `spellkave_applyset_diff` / `spellkave_applyset_apply`
 // registry tools. This module maps `-k` onto the tools' `dir` parameter and
 // renders what the tools return: unified row diffs, `SK_EXTERNAL_DIFF`, hints
-// and the diff exit code. It computes no difference itself.
+// and human follow-up guidance. It computes no difference itself.
 
+import { EXIT_LINT } from "@spellkave/cli-plugin";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +14,7 @@ import type { RecordIo } from "./output.ts";
 import { cliEnvironment } from "./program-config.ts";
 
 /** `sk diff` exits 3 when it finds differences (kubectl diff exits 1). */
-export const EXIT_DIFFERENCES = 3;
+export const EXIT_DIFFERENCES = EXIT_LINT;
 export const APPLYSET_DIFF_USAGE = "usage: sk diff -k <dir> [--dep <manifest>]...";
 export const APPLYSET_APPLY_USAGE =
 	"usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...";
@@ -210,16 +211,14 @@ function worldAddedBlocks(details: ApplysetDetails): string[] {
 }
 
 /**
- * Render what the tool returned beyond its record, and pick the exit code.
- * `toolExit` is `runTool`'s code (0 or 2).
+ * Render what the tool returned beyond its record. Findings and exits belong to the operation adapter.
  */
 export function finishApplysetVerb(
 	io: RecordIo,
 	verb: ApplysetVerb,
 	details: unknown,
-	toolExit: number,
 	env: Record<string, string | undefined> = process.env,
-): number {
+): void {
 	const d = (details ?? {}) as ApplysetDetails;
 	const values = d.values ?? [];
 	const conflicts = d.conflicts ?? [];
@@ -316,10 +315,4 @@ export function finishApplysetVerb(
 		hints.push("Next: sk apply -k <dir> — send these differences");
 	}
 	if (hints.length > 0) io.hint(hints.join("\n"));
-	if (refused.length > 0) return 2;
-	// `--dry-run` behaves as `sk diff`, exit code included.
-	if (verb.verb === "diff" || d.dry_run === true) {
-		return d.differences === true ? EXIT_DIFFERENCES : toolExit;
-	}
-	return toolExit;
 }

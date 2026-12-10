@@ -38,3 +38,15 @@ it("disposal and cancellation affect only the drain attachment, never daemon shu
 	expect(vi.mocked(sendSessionRequest).mock.calls.map(call => call[1].op)).toEqual(["drain_pushes"]);
 	expect(attachSessionDaemon).toHaveBeenCalledOnce();
 });
+
+it("PLAYER attachment disposal cancels local requests without sending shutdown", async () => {
+	const { openNodePlayerSession } = await import("../session-services.ts");
+	vi.mocked(attachSessionDaemon).mockResolvedValue({ attachment: { socketPath: "/held.sock", spawned: false } } as never);
+	vi.mocked(sendSessionRequest).mockResolvedValue({ id: 1, ok: true, result: { content: [] } });
+	const controller = new AbortController();
+	const attached = await openNodePlayerSession({ url: "offline", db: "test", identity: "player", actorId: "hero" }, {}, controller.signal);
+	await attached.invoke("spellkave_scene", {}, controller.signal);
+	const signal = vi.mocked(sendSessionRequest).mock.calls[0]![2]!.signal!;
+	expect(signal.aborted).toBe(false); attached.close(); expect(signal.aborted).toBe(true);
+	expect(vi.mocked(sendSessionRequest).mock.calls.map(call => call[1].op)).toEqual(["invoke"]);
+});

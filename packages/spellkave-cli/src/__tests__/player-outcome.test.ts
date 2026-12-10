@@ -1,14 +1,11 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { attachSessionDaemon, type Response } from "@spellkave/host/node";
+import { type Response } from "@spellkave/host/node";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
-vi.mock("@spellkave/host/node", async original => ({
-	...(await original<typeof import("@spellkave/host/node")>()), attachSessionDaemon: vi.fn(),
-}));
 let home: string;
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -30,10 +27,10 @@ function receipt(outcome: string, move: Record<string, unknown> = {}) {
 }
 async function invoke(response: Response) {
 	const call = vi.fn(async () => response);
-	vi.mocked(attachSessionDaemon).mockResolvedValue({ invoke: call } as never);
+	const close = vi.fn();
 	const io = collect();
-	const code = await runCli(["--format", "jsonl", "--actor", "hero-1", "scene"], io.io);
-	expect(call).toHaveBeenCalledOnce();
+	const code = await runCli(["--format", "jsonl", "--actor", "hero-1", "scene"], io.io, undefined, undefined, { openPlayerSession: async () => ({ invoke: call as never, close }) });
+	expect(call).toHaveBeenCalledOnce(); expect(close).toHaveBeenCalledOnce();
 	return { code, records: io.out.map(line => JSON.parse(line)), io };
 }
 
