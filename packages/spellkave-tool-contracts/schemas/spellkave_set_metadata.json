@@ -58,7 +58,7 @@
 		},
 		"audience": {
 			"type": "string",
-			"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience.",
+			"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused.",
 			"x-source": "derived"
 		},
 		"description": {
@@ -89,7 +89,7 @@
 								"x-source": "derived"
 							},
 							"value": {
-								"description": "Any JSON value: scalar, array or object. Non-finite numbers are refused.",
+								"description": "Any JSON value: scalar, array or object; a reserved root key such as 'profile' keeps its manifest rules. Non-finite numbers are refused.",
 								"x-source": "derived"
 							}
 						},
@@ -121,7 +121,7 @@
 								"properties": {
 									"audience": {
 										"type": "string",
-										"description": "Who may read the namespace's annotations: a visibility class such as 'public', the owner token 'owned', or a capability id such as 'frontier.apply_manifest'. See doc metadata-attachments.",
+										"description": "Audience stored on the registration, e.g. 'public', 'owned' or a capability id such as 'frontier.apply_manifest'; spellkave_docs doc=metadata-attachments describes who may read each.",
 										"x-source": "derived"
 									},
 									"description": {
@@ -131,12 +131,12 @@
 									},
 									"on_demand": {
 										"type": "boolean",
-										"description": "True for reference content, such as rules text, that a client receives only when it subscribes to reference metadata, not on connect. Defaults to false.",
+										"description": "Stored as on_demand on the registration and left out when omitted; doc metadata-attachments describes how clients receive on-demand namespaces.",
 										"x-source": "derived"
 									}
 								},
 								"additionalProperties": false,
-								"description": "The registration: audience, an optional description and on_demand.",
+								"description": "The whole registration: audience, description and on_demand. It replaces the stored one, so an omitted description or on_demand is dropped.",
 								"x-source": "derived"
 							}
 						},
@@ -195,7 +195,7 @@
 							},
 							"audience": {
 								"type": "string",
-								"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience.",
+								"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused.",
 								"x-source": "derived"
 							},
 							"description": {
@@ -210,7 +210,7 @@
 				"x-source": "derived"
 			},
 			"minItems": 1,
-			"description": "Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation.",
+			"description": "Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation. Top-level source, audience and description are ignored here; put them on the update.",
 			"x-source": "derived"
 		}
 	},

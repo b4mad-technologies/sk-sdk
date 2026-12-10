@@ -37,7 +37,7 @@
 						"properties": {
 							"path": {
 								"type": "string",
-								"description": "Logical path of the included file: the directory of root_path joined with the include path as the root writes it.",
+								"description": "Logical path of the included file: the directory of root_path joined with the include path as the root writes it. The root_path rules apply, so an include path with a '..' segment cannot be sent as source.",
 								"x-source": "derived"
 							},
 							"toml": {
@@ -49,7 +49,7 @@
 						"additionalProperties": false,
 						"x-source": "derived"
 					},
-					"description": "Every file the root includes; a missing one is refused.",
+					"description": "Every file the root includes; a missing one, or two with the same path, is refused.",
 					"x-source": "derived"
 				}
 			},
@@ -63,22 +63,22 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "Local paths of dependency roots (a root manifest or its directory), read only to validate the root; their rows are never sent. Not allowed with source.",
+			"description": "Local paths of dependency roots (a root manifest or its directory), read only to validate the root. Leave it empty with source.",
 			"x-source": "derived"
 		},
 		"prune": {
 			"type": "boolean",
-			"description": "Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, the answer lists those rows per entity in world_added_rows.",
+			"description": "Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not.",
 			"x-source": "derived"
 		},
 		"dry_run": {
 			"type": "boolean",
-			"description": "Report the difference and send nothing. Use it before an apply to review rows, conflicts, not_checked and prune_candidates.",
+			"description": "Report the difference and send nothing. The answer can be ok true when an apply would be refused: ok is false only for diagnostics or, with prune, an entity it cannot inspect. Review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates.",
 			"x-source": "derived"
 		},
 		"force": {
 			"type": "boolean",
-			"description": "Let the files win over rows changed in the world since the last apply, let this root take over an applyset name recorded under another root path, and prune an entity with world-added or unreadable rows. The answer lists what it overrode in force_used (world_changed, root_takeover, world_added_rows). It cannot replace a comparison the caller could not read.",
+			"description": "Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. It does not lift the refusal for rows a caller without publisher access could not compare.",
 			"x-source": "derived"
 		}
 	},

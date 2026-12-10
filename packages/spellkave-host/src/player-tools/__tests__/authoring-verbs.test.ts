@@ -11341,6 +11341,45 @@ describe("spatial toolbox — link / map_layer / metadata", () => {
 		expect(tableRows(after, "place_edges").filter((r) => r.place_graph_id === "")).toHaveLength(2);
 	});
 
+	it("a re-link rewrites the edge rows: it resets a bound inherit_movement_default and drops an omitted description", async () => {
+		const workspace = fakeWorkspace(null);
+		await twoGraphs(workspace);
+		await seedStepTemplate(workspace);
+		const forward = "tb/out/pad->tb/in/foyer";
+		const reverse = "tb/in/foyer->tb/out/pad";
+		const link = { bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", cell_anchor: "622051492129996799" };
+		await linkPlacesToolDef.run(contextWith({ workspace }), { ...link, description: "d" }, "link");
+		const bound = await bindEdgeAffordanceToolDef.run(
+			contextWith({ workspace }),
+			{ from: "tb/out/pad", to: "tb/in/foyer", affordance_template_id: "tb/affordance/step", inherit_movement_default: false },
+			"bind",
+		);
+		expect((bound.details as VerbResult).ok).toBe(true);
+		const edge = (key: string) =>
+			tableRows(inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>, "place_edges").find(
+				(r) => r.edge_key === key,
+			);
+		expect(edge(forward)).toMatchObject({ inherit_movement_default: false, description: "d" });
+
+		// One way, without description: the forward row is rewritten, the reverse row stays.
+		const relinked = await linkPlacesToolDef.run(contextWith({ workspace }), { ...link, bidirectional: false }, "relink");
+		expect(relinked.details).toMatchObject({ ok: true, rows_replaced: 1, edge_keys: [forward] });
+		expect(edge(forward)).toMatchObject({ inherit_movement_default: true });
+		expect(edge(forward)?.description).toBeUndefined();
+		expect(edge(reverse)).toMatchObject({ inherit_movement_default: false, description: "d" });
+		// The affordance rows are separate rows and survive the re-link.
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(manifest, "place_edge_affordance").map((r) => r.edge_key)).toEqual([forward, reverse]);
+
+		// Binding again after the re-link restores the edge's own setting.
+		await bindEdgeAffordanceToolDef.run(
+			contextWith({ workspace }),
+			{ from: "tb/out/pad", to: "tb/in/foyer", affordance_template_id: "tb/affordance/step", inherit_movement_default: false },
+			"rebind",
+		);
+		expect(edge(forward)).toMatchObject({ inherit_movement_default: false });
+	});
+
 	it("bind_edge_affordance attaches to an edge created by an EARLIER call (not link_places)", async () => {
 		const workspace = fakeWorkspace(null);
 		await twoGraphs(workspace);
@@ -11924,6 +11963,28 @@ describe("spatial toolbox — link / map_layer / metadata", () => {
 		expect(tableRows(after, "metadata_attachments").map((row) => row.payload_json)).toEqual([
 			JSON.stringify({ hints: ["road"] }),
 		]);
+	});
+
+	it("a later author_place call keeps the H3 origin only when it passes origin_cell_res10 again", async () => {
+		const workspace = fakeWorkspace(null);
+		const graph = {
+			bundle: "tb",
+			nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }],
+			edges: [] as [string, string][],
+		};
+		const origin = () =>
+			tableRows(inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>, "place_graphs")[0]
+				?.origin_cell_res10;
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "622051492129996799" }, "set");
+		expect(origin()).toBe("622051492129996799");
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "622051492129996799" }, "keep");
+		expect(origin()).toBe("622051492129996799");
+		// The written row holds "0", which means no origin.
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "omit");
+		expect(origin()).toBe("0");
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "622051492129996799" }, "again");
+		await authorPlaceToolDef.run(contextWith({ workspace }), { ...graph, origin_cell_res10: "0" }, "zero");
+		expect(origin()).toBe("0");
 	});
 
 	it("attach_map_layer refuses a blank asset_module, source_kind or posture", async () => {

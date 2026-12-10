@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_set_metadata",
 	"label": "Set Metadata",
-	"description": "Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key, target 'namespace' registers or updates this bundle's namespace, and target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle, so calling again replaces its value and source. The answer reports ok, rows_added, rows_replaced, diagnostics and the number of updates. To give a place graph its H3 origin, call spellkave_author_place again with origin_cell_res10.",
+	"description": "Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).",
 	"parameters": {
 		"type": "object",
 		"properties": {
@@ -53,7 +53,7 @@
 			},
 			"audience": {
 				"type": "string",
-				"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience."
+				"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused."
 			},
 			"description": {
 				"type": "string",
@@ -80,7 +80,7 @@
 									"description": "Top-level [metadata] key to replace; other root keys stay as they are."
 								},
 								"value": {
-									"description": "Any JSON value: scalar, array or object. Non-finite numbers are refused."
+									"description": "Any JSON value: scalar, array or object; a reserved root key such as 'profile' keeps its manifest rules. Non-finite numbers are refused."
 								}
 							},
 							"additionalProperties": false
@@ -109,7 +109,7 @@
 									"properties": {
 										"audience": {
 											"type": "string",
-											"description": "Who may read the namespace's annotations: a visibility class such as 'public', the owner token 'owned', or a capability id such as 'frontier.apply_manifest'. See doc metadata-attachments."
+											"description": "Audience stored on the registration, e.g. 'public', 'owned' or a capability id such as 'frontier.apply_manifest'; spellkave_docs doc=metadata-attachments describes who may read each."
 										},
 										"description": {
 											"type": "string",
@@ -117,11 +117,11 @@
 										},
 										"on_demand": {
 											"type": "boolean",
-											"description": "True for reference content, such as rules text, that a client receives only when it subscribes to reference metadata, not on connect. Defaults to false."
+											"description": "Stored as on_demand on the registration and left out when omitted; doc metadata-attachments describes how clients receive on-demand namespaces."
 										}
 									},
 									"additionalProperties": false,
-									"description": "The registration: audience, an optional description and on_demand."
+									"description": "The whole registration: audience, description and on_demand. It replaces the stored one, so an omitted description or on_demand is dropped."
 								}
 							},
 							"additionalProperties": false
@@ -172,7 +172,7 @@
 								},
 								"audience": {
 									"type": "string",
-									"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience."
+									"description": "Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused."
 								},
 								"description": {
 									"type": "string",
@@ -184,7 +184,7 @@
 					]
 				},
 				"minItems": 1,
-				"description": "Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation."
+				"description": "Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation. Top-level source, audience and description are ignored here; put them on the update."
 			}
 		},
 		"additionalProperties": false
