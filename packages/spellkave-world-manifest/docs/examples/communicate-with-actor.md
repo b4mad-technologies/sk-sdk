@@ -91,10 +91,14 @@ just sql "SELECT target_entity_id, action_id, interaction_descriptor FROM afford
 
 ## End-to-end proof
 
+Use a disposable world with the core baseline and
+[`communicate-with-actor.toml`](./communicate-with-actor.toml) loaded. Configure
+its connection through a standard named profile; see
+[connection resolution](../../../../docs/guides/run-and-test/cli-workflows.md#connection-resolution).
+The inspection commands below assume your SQL tool is configured for that same
+world. Substitute the profile's `connection.url` for `<url>` in raw client calls.
+
 ```bash
-just spacetime-start && just wipe
-just seed packages/spellkave-mechanics/fixtures/core
-just seed packages/spellkave-world-manifest/docs/examples/communicate-with-actor.toml
 
 # resolve ids (herald is the npc this example authors at communicate_with_actor/green)
 just sql "SELECT entity_id, name, kind FROM entity WHERE name = 'Village Herald'"   # → e.g. 12, npc
@@ -112,17 +116,16 @@ just sql "SELECT target_entity_id, action_id, interaction_descriptor FROM afford
 #  12               | ""        | "communication.speech_act=core/assert"   ← the Village Herald (npc)
 
 # and can EXECUTE the speech act against the actor
-spellkave --url http://127.0.0.1:<port> intent manipulate <player_id> 12 core/assert
+spellkave --url <url> intent manipulate <player_id> 12 core/assert
 # {"reducer":"r_manipulate","status":"ok"}
-spellkave --url http://127.0.0.1:<port> events 3 --kind layer2
+spellkave --url <url> events 3 --kind layer2
 # layer2:apply_consequence  consequence_template 'core/assert/success' Applied
 # layer2:frame              frame_action: action_id='core/assert' outcome=Resolved terminal=true
 ```
 
 The `r_manipulate` call resolves and applies `core/assert/success` against the
-NPC — the directed speech act lands and resolves, end to end. (`<port>` is the
-per-worktree node port printed by `just spacetime-start`; `just sql` resolves it
-automatically, the raw `spellkave` binary needs `--url`.)
+NPC — the directed speech act lands and resolves, end to end. The raw
+`spellkave` client receives the selected world URL explicitly through `--url`.
 
 ## Receiver side — the addressed actor currently perceives nothing
 

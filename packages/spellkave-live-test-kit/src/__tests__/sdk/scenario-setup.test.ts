@@ -52,7 +52,7 @@ describe("Scenario authorized setup", () => {
 
 	it("fails before connecting when no explicit or worktree credential exists", async () => {
 		harness.resolveToken.mockReturnValue(undefined);
-		await expect(Scenario.create("missing")).rejects.toThrow("source scripts/dev/node-env.sh");
+		await expect(Scenario.create("missing")).rejects.toThrow("set SPELLKAVE_CONNECT_TOKEN or point SPACETIME_CONFIG_PATH");
 		expect(harness.connectWorld).not.toHaveBeenCalled();
 		expect(harness.connect).not.toHaveBeenCalled();
 	});

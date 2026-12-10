@@ -48,7 +48,7 @@ export function localOperatorToken(): string {
 	const token = process.env.SPELLKAVE_CONNECT_TOKEN || resolveSpacetimeConfigPathToken();
 	if (!token) {
 		throw new Error(
-			"Scenario requires the local publisher credential: source scripts/dev/node-env.sh after sk dev publish, or set SPELLKAVE_CONNECT_TOKEN",
+			"Scenario requires a publisher credential: set SPELLKAVE_CONNECT_TOKEN or point SPACETIME_CONFIG_PATH at its credential file",
 		);
 	}
 	return token;
