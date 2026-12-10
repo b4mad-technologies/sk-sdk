@@ -12,6 +12,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 
 | Variable | Purpose |
 | --- | --- |
+| `SK_PI_BINARY` | Executable for `sk agent dm\|player`. Unset/empty spawns `pi` by name using OS executable resolution. Set to a single executable path/name, without arguments; authentication stays in pi's credential store or environment. |
 | `SPELLKAVE_URL` | World URL. An explicit `--profile` wins; on the AUTHOR path this overrides the current context with a warning. PLAYER can use the plain URL/actor chain without profile reads. |
 | `SPELLKAVE_DB` | Database for the environment connection. Defaults to `spellkave-dev`; a selected profile supplies its own database. |
 | `SPELLKAVE_ACTOR` | PLAYER actor on the plain environment chain. An explicit `--actor` or selected profile takes precedence. |
@@ -80,6 +81,63 @@ Global options (must precede the tool name):
 Plugin groups and their flags depend on the active manifest's `sk.plugins`. Register a manifest with `sk config set --global plugins.manifest /absolute/path/to/package.json`. The environment override wins over project config, global config, and the CLI manifest. Run `sk plugin list` to see the effective manifest path, source and loaded groups and `sk help <group> <verb>` for their flags. See the [plugin API](../cli-plugin/index.md).
 
 ## Core commands
+
+### `sk agent`
+
+```text
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+
+Start pi with the installed host role extension and the full role lock-down flags.
+The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
+Omit it to use the extension's normal profile resolution. A published local world
+has a profile with the world's name, for example: sk agent dm demo.
+--local-publisher is DM-only and still requires the extension's loopback checks.
+--print-command prints shell-quoted argv without starting pi or reading credentials.
+SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
+Install @earendil-works/pi-coding-agent with support for the lock-down flags.
+Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
+role/profile overrides, and credential arguments are refused. Keep authentication
+in pi's credential store or environment. The child exit code is returned;
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+```
+
+### `sk agent dm`
+
+```text
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+
+Start pi with the installed host role extension and the full role lock-down flags.
+The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
+Omit it to use the extension's normal profile resolution. A published local world
+has a profile with the world's name, for example: sk agent dm demo.
+--local-publisher is DM-only and still requires the extension's loopback checks.
+--print-command prints shell-quoted argv without starting pi or reading credentials.
+SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
+Install @earendil-works/pi-coding-agent with support for the lock-down flags.
+Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
+role/profile overrides, and credential arguments are refused. Keep authentication
+in pi's credential store or environment. The child exit code is returned;
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+```
+
+### `sk agent player`
+
+```text
+sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+
+Start pi with the installed host role extension and the full role lock-down flags.
+The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
+Omit it to use the extension's normal profile resolution. A published local world
+has a profile with the world's name, for example: sk agent dm demo.
+--local-publisher is DM-only and still requires the extension's loopback checks.
+--print-command prints shell-quoted argv without starting pi or reading credentials.
+SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
+Install @earendil-works/pi-coding-agent with support for the lock-down flags.
+Extra pi arguments follow --. Extensions, tool selection, resource/trust enabling,
+role/profile overrides, and credential arguments are refused. Keep authentication
+in pi's credential store or environment. The child exit code is returned;
+Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+```
 
 ### `sk list`
 

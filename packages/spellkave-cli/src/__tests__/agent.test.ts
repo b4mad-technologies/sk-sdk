@@ -1,0 +1,136 @@
+import { EventEmitter } from "node:events";
+import type { ChildProcess } from "node:child_process";
+import { createRequire } from "node:module";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { buildAgentArgv, resolveAgentExtension, runAgentCommand, type AgentLaunchPorts } from "../agent.ts";
+import { runCli } from "../cli.ts";
+import { collect } from "./helpers.ts";
+
+const lockdown = ["--no-approve", "--no-builtin-tools", "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files", "--no-prompt-templates", "--tools", "spellkave_*"];
+let privateRoot: string;
+beforeEach(() => {
+	privateRoot = mkdtempSync(join(tmpdir(), "sk-agent-test-"));
+	vi.stubEnv("SPELLKAVE_HOME", privateRoot);
+});
+afterEach(() => { vi.unstubAllEnvs(); rmSync(privateRoot, { recursive: true, force: true }); });
+
+it.each(["dm", "player"] as const)("builds the complete %s lock-down with no ambient resolution", role => {
+	expect(buildAgentArgv({ role, extension: "/installed/role.ts" })).toEqual(["-e", "/installed/role.ts", ...lockdown]);
+	expect(buildAgentArgv({ role, extension: "/installed/role.ts", profile: "hosted-persona", model: "provider/model", extraArgs: ["--thinking", "high", "hello"] }))
+		.toEqual(["-e", "/installed/role.ts", ...lockdown, "--sk-profile", "hosted-persona", "--model", "provider/model", "--thinking", "high", "hello"]);
+});
+
+it("enables publisher only for DM", () => {
+	expect(buildAgentArgv({ role: "dm", extension: "/dm.ts", profile: "demo", localPublisher: true })).toEqual(["-e", "/dm.ts", ...lockdown, "--sk-profile", "demo", "--sk-local-publisher"]);
+	expect(() => buildAgentArgv({ role: "player", extension: "/player.ts", localPublisher: true })).toThrow("requires dm");
+});
+
+const refused = [
+	"-e", "--extension", "--extension=foreign.ts", "-t", "--tools", "--tools=*", "-a", "--approve", "--approve=true",
+	"--builtin-tools", "--extensions", "--mcp", "--skills", "--skill", "--context-files", "--prompt-templates", "--prompt-template",
+	"--no-approve=false", "--no-builtin-tools=false", "--no-extensions=false", "--no-mcp=false", "--no-skills=false", "--no-context-files=false", "--no-prompt-templates=false",
+	"--sk-local-publisher", "--sk-profile", "--profile", "--api-key=private-value", "--api-key", "--token", "--bearer-token", "--connect-token",
+];
+it.each(refused)("refuses unsafe extra %s even after a nested separator", flag => {
+	expect(() => buildAgentArgv({ role: "player", extension: "/role.ts", extraArgs: ["--", flag] })).toThrow("cannot override");
+});
+
+it.each(["dm", "player"] as const)("resolves the installed %s host package export", role => {
+	expect(resolveAgentExtension(role)).toBe(createRequire(import.meta.url).resolve(`@spellkave/host/pi-tools/${role}`));
+	expect(resolveAgentExtension(role)).toMatch(/\.(ts|js)$/);
+});
+
+function fakeChild() {
+	const child = Object.assign(new EventEmitter(), { kill: vi.fn() });
+	return { child, spawn: vi.fn<NonNullable<AgentLaunchPorts["spawn"]>>(() => child as unknown as ChildProcess) };
+}
+const noPlugins = { entries: [], load: vi.fn() };
+function invoke(args: string[], ports: AgentLaunchPorts, invocation?: Parameters<typeof runAgentCommand>[2]["invocation"]) {
+	const capture = collect();
+	const running = runCli(args, capture.io, undefined, undefined, { plugins: noPlugins, agentLaunch: ports, invocation });
+	return { ...capture, running };
+}
+
+it.each([0, 7, 42])("forwards child exit %s through CLI dispatch with inherited stdio", async code => {
+	vi.stubEnv("SK_PI_BINARY", "/custom/pi");
+	const fake = fakeChild();
+	fake.spawn.mockImplementationOnce((..._args) => { queueMicrotask(() => fake.child.emit("close", code, null)); return fake.child as unknown as ChildProcess; });
+	const capture = invoke(["agent", "dm", "demo", "--local-publisher", "--model", "provider/model", "--", "--thinking", "high"], { spawn: fake.spawn, resolveExtension: () => "/installed/dm.ts" });
+	expect(await capture.running).toBe(code);
+	expect(fake.spawn).toHaveBeenCalledExactlyOnceWith("/custom/pi", ["-e", "/installed/dm.ts", ...lockdown, "--sk-profile", "demo", "--model", "provider/model", "--sk-local-publisher", "--thinking", "high"], { stdio: "inherit" });
+	expect(capture.out).toEqual([]);
+});
+
+it.each(["global", "local", "positional"])("passes the %s profile without reading persona files", async spelling => {
+	vi.stubEnv("SK_PI_BINARY", "pi");
+	const args = spelling === "global" ? ["--profile", "persona", "agent", "player"] : ["agent", "player", ...(spelling === "local" ? ["--profile=persona"] : ["persona"])];
+	const spawn = vi.fn();
+	const capture = invoke([...args, "--print-command"], { spawn, resolveExtension: () => "/role.ts" });
+	expect(await capture.running).toBe(0);
+	expect(capture.out.join("")).toContain("'--sk-profile' 'persona'");
+	expect(spawn).not.toHaveBeenCalled();
+});
+
+it("previews the exact quoted argv, preserves pi help after --, and does not start anything", async () => {
+	vi.stubEnv("SK_PI_BINARY", "/pi bin/pi");
+	vi.stubEnv("SPELLKAVE_CONNECT_TOKEN", "private-environment-value");
+	const spawn = vi.fn(), capture = invoke(["agent", "player", "--print-command", "--", "--help", "a'b", "$(never run)"], { spawn, resolveExtension: () => "/role path/player.ts" });
+	expect(await capture.running).toBe(0);
+	expect(capture.out).toEqual(["'/pi bin/pi' '-e' '/role path/player.ts' " + lockdown.map(s => `'${s}'`).join(" ") + " '--help' 'a'\\''b' '$(never run)'"]);
+	expect(capture.out.join("")).not.toContain("private-environment-value");
+	expect(spawn).not.toHaveBeenCalled();
+});
+
+it.each(["event", "throw"])("reports a fixed missing-pi infrastructure error (%s)", async kind => {
+	vi.stubEnv("SK_PI_BINARY", "");
+	const fake = fakeChild();
+	fake.spawn.mockImplementationOnce(() => {
+		const error = Object.assign(new Error("private spawn detail"), { code: "ENOENT" });
+		if (kind === "throw") throw error;
+		queueMicrotask(() => fake.child.emit("error", error)); return fake.child as unknown as ChildProcess;
+	});
+	const capture = invoke(["--format", "jsonl", "agent", "dm"], { spawn: fake.spawn, resolveExtension: () => "/dm.ts" });
+	expect(await capture.running).toBe(1);
+	expect(fake.spawn.mock.calls[0]?.[0]).toBe("pi");
+	expect(JSON.parse(capture.out[0]!)).toMatchObject({ scope: "infra", message: expect.stringMatching(/Install @earendil-works\/pi-coding-agent or set SK_PI_BINARY/) });
+	expect(capture.out.join("")).not.toContain("private spawn detail");
+});
+
+it.each([
+	["agent"], ["agent", "author"], ["agent", "player", "--local-publisher"],
+	["agent", "dm", "--model"], ["agent", "dm", "one", "two"], ["agent", "dm", "--profile", "one", "two"],
+	["--profile", "one", "agent", "dm", "two"], ["agent", "dm", "--unknown"],
+	...refused.map(flag => ["agent", "player", "--print-command", "--", flag]),
+])("returns usage 1 without resolving or spawning: %j", async args => {
+	const spawn = vi.fn(), resolveExtension = vi.fn(), capture = invoke(["--format", "jsonl", ...args], { spawn, resolveExtension });
+	expect(await capture.running).toBe(1);
+	expect(JSON.parse(capture.out[0]!)).toMatchObject({ scope: "usage" });
+	expect(capture.out.join("")).not.toContain("private-value");
+	expect(spawn).not.toHaveBeenCalled(); expect(resolveExtension).not.toHaveBeenCalled();
+});
+
+it("uses shared interrupt handling and awaits pi without sending a kill", async () => {
+	const fake = fakeChild(), capture = collect(); let interrupt!: () => void;
+	const unsub = vi.fn(), exit = vi.fn();
+	const running = runAgentCommand(["dm"], capture.io, { env: {}, ports: { spawn: fake.spawn, resolveExtension: () => "/dm.ts" }, invocation: { interrupts: { subscribe(listener) { interrupt = listener; return unsub; } }, exit } });
+	await vi.waitFor(() => expect(fake.spawn).toHaveBeenCalledOnce());
+	interrupt(); expect(fake.child.kill).not.toHaveBeenCalled(); expect(unsub).not.toHaveBeenCalled(); expect(exit).not.toHaveBeenCalled();
+	interrupt(); expect(exit).toHaveBeenCalledWith(130);
+	fake.child.emit("close", 130, null);
+	await expect(running).rejects.toMatchObject({ reason: "aborted" });
+	expect(unsub).toHaveBeenCalledOnce(); expect(fake.child.kill).not.toHaveBeenCalled();
+});
+
+it("maps a child signal to the conventional exit code", async () => {
+	const fake = fakeChild(), capture = collect();
+	fake.spawn.mockImplementationOnce(() => { queueMicrotask(() => fake.child.emit("close", null, "SIGTERM")); return fake.child as unknown as ChildProcess; });
+	expect(await runAgentCommand(["player"], capture.io, { env: {}, ports: { spawn: fake.spawn, resolveExtension: () => "/role.ts" } })).toBe(143);
+});
+
+it.each(["agent", "agent dm", "agent player", "agent dm --help"])("exposes generated help for %s without spawning", async topic => {
+	const spawn = vi.fn(), capture = invoke(topic.includes("--help") ? topic.split(" ") : ["help", ...topic.split(" ")], { spawn });
+	expect(await capture.running).toBe(0); expect(capture.out.join("\n")).toContain("SK_PI_BINARY"); expect(spawn).not.toHaveBeenCalled();
+});

@@ -1,4 +1,5 @@
 export { deriveFlags, type FlagKind, type FlagSpec, parseToolArgs, UsageError } from "./args.ts";
+export { buildAgentArgv, resolveAgentExtension, type AgentRole, type AgentArgvOptions } from "./agent.ts";
 export {
 	type InspectResult,
 	inspectBundle,

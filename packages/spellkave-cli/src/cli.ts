@@ -1,5 +1,6 @@
 import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
 import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
+import { AGENT_HELP, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
 import { pluginConfigRegistry, NO_PLUGIN_CONFIG, type PluginConfigRegistry } from "./plugin-config.ts";
 import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } from "./author-operation-dispatch.ts";
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
@@ -1418,6 +1419,11 @@ function renderBuiltinHelp(
 	subcommand?: string,
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
+	if (toolName === "agent") {
+		if (subcommand !== undefined && subcommand !== "dm" && subcommand !== "player") throw new UsageError(AGENT_HELP);
+		io.err(AGENT_HELP);
+		return true;
+	}
 	if (toolName === "config") {
 		io.err("sk config — inspect or change shell defaults");
 		io.err("");
@@ -1643,6 +1649,7 @@ function renderFlags(io: Pick<RecordIo, "err">, schema: TSchema, positionals: re
  * cannot be shadowed by a plugin group without a load error.
  */
 export const CORE_COMMANDS: readonly string[] = [
+	"agent",
 	"list",
 	"tools",
 	"help",
@@ -2932,6 +2939,7 @@ Usage:
   sk [global options] <tool> [--flag value ...]
   sk [global options] <tool> --json '{"param": "value"}'
   sk <file command> <manifest.toml> [...]
+  sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
   sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--target files|live] [--human]
   sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
   sk session list                session-daemon inventory
@@ -2983,6 +2991,7 @@ const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
 /** Static command reference from current help and registries; reads no user config or plugins. */
 export function cliReference() {
 	const variants: Record<string, readonly string[]> = {
+		agent: ["", "dm", "player"],
 		explore: ["", ...EXPLORE_VERBS.map((verb) => verb.name)],
 		session: ["", "list", "stop"],
 		diff: ["", "-k"],
@@ -3125,6 +3134,8 @@ async function runMetadataCommand(output: RecordIo, options: GlobalOptions, extr
 
 /** Test seams for plugin loading and the host every plugin verb receives. */
 export interface CliExtras {
+	/** Interactive pi process boundary; offline tests supply a fake child. */
+	agentLaunch?: AgentLaunchPorts;
 	/** Host-owned local PLAYER request attachment; disposal must leave the daemon alive. */
 	openPlayerSession?: (binding: SessionBinding, signal: AbortSignal) => Promise<PlayerSessionAttachment>;
 	/** Read-only metadata ports; help discovery must never execute a target verb. */
@@ -3409,7 +3420,8 @@ async function runCliDispatch(
 		extras = { ...extras, plugins };
 		options.authorInvocation = extras.authorInvocation;
 		// Help is read-only even when written after a verb's positional arguments/flags.
-		const helpFlag = parsedRest.findIndex((token) => token === "--help" || token === "-h");
+		const piArgsStart = parsedRest[0] === "agent" ? parsedRest.indexOf("--") : -1;
+		const helpFlag = parsedRest.findIndex((token, index) => (piArgsStart < 0 || index < piArgsStart) && (token === "--help" || token === "-h"));
 		const rest =
 			helpFlag < 0 || parsedRest[0] === "help"
 				? parsedRest
@@ -3421,6 +3433,7 @@ async function runCliDispatch(
 		if (command === undefined) return await runMetadataCommand(output, options, extras, loadedPlugins, "quickStart", [], line => io.err(line));
 		if (command === "list" || command === "tools") return await runMetadataCommand(output, options, extras, loadedPlugins, "list", [], line => io.out(line));
 		if (command === "help") return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
+		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
 		if (command === "plugin") {
 			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line));

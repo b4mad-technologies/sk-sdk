@@ -6,24 +6,58 @@ They compose the [caller adapter](../../../packages/spellkave-host/src/pi-tools/
 and the normal `sk` profile/credential readers. No Python, generated extension,
 embedded SDK path, or bearer in a prompt is needed.
 
-Use a prepared SDK checkout (`direnv exec . pnpm install --frozen-lockfile`
-and `direnv exec . pnpm prepare:corpus`), pi, and existing `sk` profiles.
-Run the following from the SDK checkout. Set `MODEL` to the owner's chosen
-`provider/model` ID; both roles may use the same model. Keep model authentication
-in pi's normal credential store or environment.
+## Start with sk agent
+
+Install the Spellkave CLI with its matching host package, and install
+**@earendil-works/pi-coding-agent** with the flags listed below. Keep model
+authentication in pi's normal credential store or environment. Existing normal
+`sk` persona profiles work for local and hosted worlds alike:
 
 ```sh
 MODEL='provider/model'
-PLAYER_EXTENSION="$PWD/packages/spellkave-host/src/pi-tools/player.ts"
-DM_EXTENSION="$PWD/packages/spellkave-host/src/pi-tools/dm.ts"
+sk agent player player --model "$MODEL"
+sk agent dm dm --model "$MODEL"
+# A local world's publish creates a profile named like the world:
+sk agent dm demo --model "$MODEL" --local-publisher
 ```
 
-## Plain pi
+`sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher]
+[--print-command] [-- <extra pi args>]` resolves the extension from the installed
+`@spellkave/host` package. `--profile <name>` is equivalent to the positional
+profile. Omit the profile to keep the extension's normal resolution below;
+omit the model to keep pi's normal model selection.
 
-These are complete interactive launch lines; replace the profile names with
-your normal `sk` persona names:
+`SK_PI_BINARY` selects one pi executable path or name, without arguments;
+otherwise the OS resolves `pi` normally. See the
+[CLI environment reference](../../reference/cli/commands.md#environment).
+`--print-command` prints the exact shell-quoted command without starting pi or
+reading credentials. Extra pi arguments are appended after `--`, for example:
 
 ```sh
+sk agent player player --print-command -- --thinking high
+```
+
+Arguments that add extensions, change tool selection, enable disabled resources
+or trust, override the role/profile, or pass credentials are usage errors (exit 1).
+This includes `-e`/`--extension`, `-t`/`--tools`, `-a`/`--approve`, `--skill`, and
+`--prompt-template`. Keep authentication in managed credential files or the
+environment. Pi inherits the terminal; `sk` returns its exit code. The first
+Ctrl-C reaches pi, with cancellation handled by sk's shared invocation lifetime;
+a second interrupt forces sk to exit 130.
+
+For SDK checkout development, prepare dependencies with
+`direnv exec . pnpm install --frozen-lockfile` and
+`direnv exec . pnpm prepare:corpus`, then prefix commands with `direnv exec .`.
+
+## What it runs: plain pi
+
+These complete interactive lines show the underlying flags. From an SDK checkout,
+resolve the same installed package exports (no source-tree paths are required):
+
+```sh
+MODEL='provider/model'
+PLAYER_EXTENSION="$(direnv exec . pnpm --filter @spellkave/cli exec node -p "require.resolve('@spellkave/host/pi-tools/player')")"
+DM_EXTENSION="$(direnv exec . pnpm --filter @spellkave/cli exec node -p "require.resolve('@spellkave/host/pi-tools/dm')")"
 direnv exec . pi -e "$PLAYER_EXTENSION" --sk-profile player --no-approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-context-files --no-prompt-templates --tools 'spellkave_*' --model "$MODEL"
 direnv exec . pi -e "$DM_EXTENSION" --sk-profile dm --no-approve --no-builtin-tools --no-extensions --no-mcp --no-skills --no-context-files --no-prompt-templates --tools 'spellkave_*' --model "$MODEL"
 ```
@@ -115,6 +149,14 @@ counts, estimated tokens, and failure booleans only. Estimates are sizes divided
 by four, rounded up, not provider billing. See the adapter guide for details.
 
 ## Package and validation
+
+Other launchers can import the pure `buildAgentArgv` from `@spellkave/cli`.
+It accepts a role, resolved extension path, optional profile/model/local publisher
+mode, and extra arguments; it returns pi arguments and applies the same refusal
+rules without reading profiles, credentials, or environment. The companion
+`resolveAgentExtension` resolves host package exports from the CLI installation.
+The builder lives in the CLI package because it defines launcher policy and
+needs no pi runtime dependency or change to the host's browser-safe exports.
 
 The extensions live in the host's existing Node-only `pi-tools` area to reuse
 its connection and authority lifetimes without a new workspace package or pi
