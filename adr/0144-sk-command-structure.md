@@ -789,3 +789,20 @@ operation anchored to the package URL. Existing seed library exports stay usable
 connector/apply cancellation parameters are additive. The last FileCommand.run
 callbacks and FILE_COMMANDS execution table are removed, preserving command names,
 help and ordering. The guide documents the factories, ports and observable timing.
+
+### Step r: native configuration/profile management
+
+Configuration show/path/context/view/set/unset now run as native none operations
+over explicit file/profile services. The services capture the existing resolved
+configuration and plugin registry; operations do not reload or revalidate stored
+plugin values. The proposed set value is validated before modification as before.
+CLI parsing, records, hints, provenance, refusal scopes and exits stay unchanged.
+
+Profile preparation now returns native invocation metadata or a typed local
+collision outcome, replacing the status-returning runProfileCreate source helper.
+Existing author/player operations and provisioning ports stay intact. Neither
+profile creation path selects a context. Injected provisioning errors are sanitized
+at stage boundaries; raw messages/causes never reach either output stream, while
+built-in sanitized typed errors retain their diagnostics. This deliberate safety
+exception to error-message identity is documented in the guide, alongside the
+source signature change and additive configuration factory/service port.

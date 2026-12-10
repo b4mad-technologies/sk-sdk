@@ -156,3 +156,16 @@ it.each(["dev.seed", "dev.backend", "dev.golden"])("requires a plugin declaratio
 	// Unloaded settings stay on disk but are not admitted as CLI config.
 	expect(configValues(loadSkConfig(env, project))[name]).toBeUndefined();
 });
+
+it("validates stored plugin values once per layer and the proposed set value once", async () => {
+	const contract = await import("@spellkave/cli-plugin");
+	const validate = vi.spyOn(contract, "configValueMatchesSchema");
+	writeFileSync(globalPath(), '[sample]\nbackend = "local"\n');
+	writeFileSync(projectPath(), '[sample]\nbackend = "pool"\n');
+	const shown = await invoke(["config", "show"]);
+	expect(shown.code).toBe(0); expect(validate).toHaveBeenCalledTimes(2);
+	expect(shown.json()[0].values).toContainEqual({ key: "sample.backend", value: "pool", source: "project" });
+	validate.mockClear();
+	expect((await invoke(["config", "set", "--project", "sample.backend", "local"])).code).toBe(0);
+	expect(validate).toHaveBeenCalledTimes(3);
+});

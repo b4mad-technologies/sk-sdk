@@ -874,3 +874,49 @@ native descriptors, and `FILE_COMMAND_NAMES` retains its existing values/order.
 The heterogeneous command tree erases acquisition parameter types only at the
 tree boundary, so strongly typed connected verbs can be grouped while constructors
 retain parameter/client/world inference. No operation returns an exit code.
+
+## Native configuration and profile management
+
+`@spellkave/cli` exports `createConfigOperations(services)` and
+`ConfigManagementServices`. The factory provides `none` operations `show`, `path`,
+`contexts`, `useContext`, `currentContext`, `view`, `set` and `unset`. They return
+plain metadata/change values; CLI argument parsing, record kinds, hints and exit
+presentation stay outside the bodies. Read-only operations call no mutation port.
+Only explicit `use-context` selects a context.
+
+The CLI constructs Node services from its existing `ResolvedSkConfig` snapshot and
+plugin registry. It never reloads effective configuration in an operation. Stored
+plugin values are validated once per present layer with the existing precedence;
+set validates the proposed value once before modification. Set/unset keep the
+existing unknown-key rules, TOML preservation, atomic writes and source provenance.
+Profile/context display includes only connection metadata and a credential marker,
+never a bearer value. `CliExtras.configManagement(snapshot)` optionally supplies
+profile/file services for embedded callers and offline tests.
+
+```ts
+import { createConfigOperations, type ConfigManagementServices } from "@spellkave/cli";
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
+export async function inspectConfiguration(services: ConfigManagementServices, context: OperationContext) {
+  return createConfigOperations(services).show.run({}, context);
+}
+```
+
+The source adapter `runProfileCreate(verb, argv, ctx, open?): Promise<number>` is
+removed. `prepareProfileCreate(verb, argv, host, open?): PreparedProfileCreate`
+returns either native descriptor/parsed parameters or an immediate typed local
+collision outcome; it returns no numeric status. The CLI uses the shared native
+runner/projector directly. Collision remains a local refusal with zero provisioning
+calls, without a fake world grant. The existing `createAuthorProfile`,
+`createPlayerProfile` and provisioning exports remain intact. Creating a profile
+never selects or replaces the current context, whether unset or already selected.
+
+Credential safety is an intentional failure-message change: untrusted injected
+provisioning faults at open/lookup/mint/persist/discard/bind/close are converted to
+fixed stage messages, with the original error retained only as an in-memory cause.
+No raw message, stack or cause is rendered. The built-in provider's already
+sanitized typed errors retain their messages. Existing bind recovery, credential
+retention/removal, successful/rejected records, hints and exits are unchanged.
+Acquisition and asynchronous close are awaited, listeners are restored, and
+cancellation cannot publish a success before cleanup. Config operations now use
+the established cooperative interrupt policy (first 1, forced second 130);
+configuration writes already started cannot be rolled back.
