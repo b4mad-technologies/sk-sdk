@@ -1,5 +1,5 @@
 // The root path an applyset apply records (ADR-0145): the root file relative
-// to the git worktree that holds it, which is what `sk dev seed` passes from
+// to the git worktree that holds it, allowing callers to resolve paths from
 // the repo root. `sk apply` must send the same path, or the server refuses
 // the apply as another root taking over the name (MF-APPLY-031).
 

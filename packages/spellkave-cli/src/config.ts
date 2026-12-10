@@ -13,7 +13,6 @@ import { cliEnvironment } from "./program-config.ts";
 const AUTHOR_WORKSPACE_ENV = cliEnvironment.authorWorkspace.name;
 const AUTHOR_TARGET_ENV = cliEnvironment.authorTarget.name;
 const AUTHOR_BUNDLE_ENV = cliEnvironment.authorBundle.name;
-const DEV_SEED_ENV = cliEnvironment.devSeed.name;
 
 export type ConfigSource = "built-in" | "defaults" | "global" | "project" | "environment" | "flag";
 export type ConfigKey =
@@ -21,10 +20,7 @@ export type ConfigKey =
 	| "author.target"
 	| "author.default-bundle"
 	| `author.dependencies.${string}`
-	| "output.format"
-	| "dev.seed"
-	| "dev.backend"
-	| "dev.golden";
+	| "output.format";
 
 export interface SkConfigPaths {
 	global: string;
@@ -49,12 +45,6 @@ export interface ResolvedSkConfig {
 	workspace: ResolvedConfigValue<string>;
 	target: ResolvedConfigValue<string | undefined>;
 	defaultBundle: ResolvedConfigValue<string | undefined>;
-	/** Manifest `sk dev up` seeds when no `--seed` is given (sk-mts: no built-in default). */
-	devSeed: ResolvedConfigValue<string | undefined>;
-	/** Where `sk dev` runs the world: `pool` (leased stdb-pool world) or `local` (this worktree's node). */
-	devBackend: ResolvedConfigValue<"pool" | "local" | undefined>;
-	/** `true`: `sk dev up --seed` keys the world like CI and keeps a local golden (ci-golden-world-cache). */
-	devGolden: ResolvedConfigValue<"true" | "false" | undefined>;
 }
 
 interface SkConfigFile {
@@ -67,11 +57,6 @@ interface SkConfigFile {
 	};
 	output?: {
 		format?: "auto" | "human" | "jsonl" | "toon";
-	};
-	dev?: {
-		seed?: string;
-		backend?: "pool" | "local";
-		golden?: "true" | "false";
 	};
 }
 
@@ -123,7 +108,7 @@ function optionalString(value: unknown, label: string, path: string): string | u
 
 /**
  * Tracked repository defaults: only dependency manifests, relative to the repository
- * root. Personal settings (target, workspace, output, dev) never come from a tracked file.
+ * root. Personal settings (target, workspace, output) never come from a tracked file.
  */
 function readDefaults(path: string): SkConfigFile {
 	const document = readDocument(path);
@@ -169,20 +154,6 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 		}
 		dependencies[id] = value;
 	}
-	const dev = table(parsed.dev, "[dev]", path);
-	const devSeed = optionalString(dev?.seed, "dev.seed", path);
-	const devBackend = optionalString(dev?.backend, "dev.backend", path);
-	if (devBackend !== undefined && devBackend !== "pool" && devBackend !== "local") {
-		throw new UsageError(
-			`${path}: dev.backend must be pool or local; received ${JSON.stringify(devBackend)}.`,
-		);
-	}
-	const devGolden = optionalString(dev?.golden, "dev.golden", path);
-	if (devGolden !== undefined && devGolden !== "true" && devGolden !== "false") {
-		throw new UsageError(
-			`${path}: dev.golden must be true or false; received ${JSON.stringify(devGolden)}.`,
-		);
-	}
 	const workspace = optionalString(author?.workspace, "author.workspace", path);
 	const target = optionalString(author?.target, "author.target", path);
 	const defaultBundle = optionalString(author?.default_bundle, "author.default_bundle", path);
@@ -213,15 +184,6 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 		...(output === undefined || format === undefined
 			? {}
 			: { output: { format: format as "auto" | "human" | "jsonl" | "toon" } }),
-		...(devSeed === undefined && devBackend === undefined && devGolden === undefined
-			? {}
-			: {
-					dev: {
-						...(devSeed === undefined ? {} : { seed: devSeed }),
-						...(devBackend === undefined ? {} : { backend: devBackend as "pool" | "local" }),
-						...(devGolden === undefined ? {} : { golden: devGolden as "true" | "false" }),
-					},
-				}),
 	};
 }
 
@@ -263,23 +225,6 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 		display: "none",
 		source: "built-in",
 	};
-	let devSeed: ResolvedSkConfig["devSeed"] = {
-		value: undefined,
-		display: "none",
-		source: "built-in",
-	};
-	// No built-in value here: `sk dev` picks pool, or local under CI.
-	let devBackend: ResolvedSkConfig["devBackend"] = {
-		value: undefined,
-		display: "none",
-		source: "built-in",
-	};
-	let devGolden: ResolvedSkConfig["devGolden"] = {
-		value: undefined,
-		display: "none",
-		source: "built-in",
-	};
-
 	for (const [source, config] of [
 		["defaults", defaults],
 		["global", global],
@@ -320,19 +265,6 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 				source,
 			};
 		}
-		if (config.dev?.seed !== undefined) {
-			devSeed = {
-				value: configuredPath(config.dev.seed, source, paths),
-				display: config.dev.seed,
-				source,
-			};
-		}
-		if (config.dev?.backend !== undefined) {
-			devBackend = { value: config.dev.backend, display: config.dev.backend, source };
-		}
-		if (config.dev?.golden !== undefined) {
-			devGolden = { value: config.dev.golden, display: config.dev.golden, source };
-		}
 	}
 
 	if (env[AUTHOR_WORKSPACE_ENV]) {
@@ -357,24 +289,6 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 		};
 	}
 
-	if (env[DEV_SEED_ENV]) {
-		devSeed = {
-			value: env[DEV_SEED_ENV],
-			display: env[DEV_SEED_ENV],
-			source: "environment",
-		};
-	}
-
-	const envBackend = env[cliEnvironment.devBackend.name];
-	if (envBackend) {
-		if (envBackend !== "pool" && envBackend !== "local") {
-			throw new UsageError(
-				`SPELLKAVE_DEV_BACKEND must be pool or local; received ${JSON.stringify(envBackend)}.`,
-			);
-		}
-		devBackend = { value: envBackend, display: envBackend, source: "environment" };
-	}
-
 	return {
 		paths, registry, pluginValues,
 		dependencies,
@@ -382,9 +296,6 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 		workspace,
 		target,
 		defaultBundle,
-		devSeed,
-		devBackend,
-		devGolden,
 	};
 }
 
@@ -402,9 +313,6 @@ export function configRows(config: ResolvedSkConfig): Array<{
 			source: config.defaultBundle.source,
 		},
 		{ key: "output.format", value: config.format.display, source: config.format.source },
-		{ key: "dev.seed", value: config.devSeed.display, source: config.devSeed.source },
-		{ key: "dev.backend", value: config.devBackend.display, source: config.devBackend.source },
-		{ key: "dev.golden", value: config.devGolden.display, source: config.devGolden.source },
 		...Object.entries(config.dependencies)
 			.sort(([a], [b]) => a.localeCompare(b))
 			.map(([id, entry]) => ({
@@ -432,9 +340,6 @@ export function configValues(
 			source: config.defaultBundle.source,
 		},
 		"output.format": { value: config.format.value, source: config.format.source },
-		"dev.seed": { value: config.devSeed.value, source: config.devSeed.source },
-		"dev.backend": { value: config.devBackend.value, source: config.devBackend.source },
-		"dev.golden": { value: config.devGolden.value, source: config.devGolden.source },
 		...Object.fromEntries(
 			Object.entries(config.dependencies).map(([id, entry]) => [
 				`author.dependencies.${id}`,
@@ -472,12 +377,6 @@ export function setConfigValue(
 		value !== "toon"
 	) {
 		throw new UsageError("sk config set: output.format must be auto, human, jsonl, or toon.");
-	}
-	if (key === "dev.backend" && value !== "pool" && value !== "local") {
-		throw new UsageError("sk config set: dev.backend must be pool or local.");
-	}
-	if (key === "dev.golden" && value !== "true" && value !== "false") {
-		throw new UsageError("sk config set: dev.golden must be true or false.");
 	}
 
 	const path = scope === "project" ? paths.project : paths.global;

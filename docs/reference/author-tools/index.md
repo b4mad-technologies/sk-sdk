@@ -441,7 +441,7 @@ interface ApplysetPort {
     }>;
     /**
      * The root path the server records for a root file: relative to the
-     * worktree root, as `sk dev seed` passes it.
+     * worktree root containing those fixtures.
      */
     rootPathFor(absoluteRootFile: string): string;
     /** True when the authenticated identity matches the configured publisher. */

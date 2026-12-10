@@ -433,7 +433,7 @@ export function createLocalAuthorTarget(
 				merged[table] = existing;
 			}
 			// A new root is named after its single bundle (ADR-0145 D-1), as every
-			// generator names its root, so `sk dev seed` accepts it (sk-jay0.3.26.8).
+			// generator names its root, so a caller can resolve the fixture paths.
 			// An existing root keeps whatever applyset it has, or none.
 			const applyset = filesystem.exists(rootPath) ? undefined : newRootApplyset(merged);
 			const { rendered, detail } = validateLocal(merged, applyset);

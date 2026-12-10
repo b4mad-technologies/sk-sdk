@@ -221,7 +221,7 @@ describe("can-i command boundary", () => {
 				throw new Error("connection refused");
 			}),
 		).toBe(1);
-		expect(io.out.join("\n")).toContain("sk dev up");
+		expect(io.out.join("\n")).toContain("sk config use-context");
 	});
 
 	it("converts act arguments before calling the generated procedure", async () => {

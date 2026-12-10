@@ -103,7 +103,7 @@ const CONNECT_TOKEN_ENV = "SPELLKAVE_CONNECT_TOKEN";
 
 One explicitly selected author context per git worktree root (change
 `sk-config-contexts`). Same hash and shape as the last-used pointer, but
-only `sk config use-context` and `sk dev up` write it.
+callers select it explicitly, for example with `sk config use-context`.
 
 ```ts
 const CURRENT_CONTEXT_DIR = "current_context/by_worktree";
@@ -400,9 +400,8 @@ function decodeRustSdkCredentialToken(bytes: Uint8Array): string | undefined;
 
 [Source](../../../packages/spellkave-world-client/src/core/paths.ts)
 
-True for a profile `sk dev up` wrote: the `local-<worktree>-<6 hex>` name
-pattern AND a loopback URL. Only such a profile may omit its credential and
-fall back to the local SpacetimeDB client credential (sk-config-contexts D3).
+Recognizes the legacy `local-<worktree>-<6 hex>` name pattern and a loopback
+URL. This utility does not discover a connection or resolve credentials.
 
 ```ts
 function isLocalNodeProfile(name: string, url: string): boolean;
@@ -450,7 +449,7 @@ function loadProfileFromDisk(path: string, io?: ProfileIo): PersonaProfile;
 
 [Source](../../../packages/spellkave-world-client/src/core/paths.ts)
 
-Name of the local-node profile `sk dev up` owns for one worktree:
+Legacy local-node profile naming utility for one worktree:
 `local-<dir name>-<first 6 hex of worktreeScopeKey>`. Profiles are global,
 so the hash keeps two clones with the same directory name apart.
 
