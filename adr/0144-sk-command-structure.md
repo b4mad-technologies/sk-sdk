@@ -825,3 +825,18 @@ remain renderer policy. Ordinary gameplay one-shots retain their daemon. No host
 protocol or version changes, client export removal, or supervision policy changes
 are part of this step. The Node request port adds an optional AbortSignal; fake
 inventory/attachment/socket tests need no server or process signal.
+
+### Step t: native read-only metadata
+
+Tool lists and their alias, plugin lists, explicit/flag help and the bare quick
+start now select native world-none metadata descriptors. Their bodies return
+records/hints/lines over read-only registry and discovery services; the renderer
+owns stream selection and the shared CLI adapter owns exits. Described plugin,
+file and connected operations are never executed by help. The former numeric
+help/list implementations are removed rather than wrapped. Existing metadata
+text, records and stdout/stderr choices remain intact.
+
+Quick-start inventory uses cancellable status ports without acquiring a daemon.
+Static cliReference remains synchronous and independent of user config/plugins;
+documentation generation does not invoke runtime metadata operations. Remaining
+orchestration and final error/finding-policy consolidation follow separately.

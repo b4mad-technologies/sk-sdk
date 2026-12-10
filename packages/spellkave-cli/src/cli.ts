@@ -90,7 +90,7 @@ import {
 // PLAYER receipt). An accepted action with a failed roll stays 0; a tool that
 // THROWS is infra (1).
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,12 +147,9 @@ import {
 	type DaemonCommand,
 	ensureDaemon as defaultEnsureDaemon,
 	socketPath as deriveSessionSocketPath,
-	isOkResponse,
-	probeSocket,
 	runtimeDir,
 	type EnsureDaemon as SessionEnsureDaemon,
 	type Response as SessionResponse,
-	sendSessionRequest,
 	sha256HexNode,
 } from "@spellkave/host/node";
 import {
@@ -161,7 +158,9 @@ import {
 	renderWorldEventLine,
 } from "@spellkave/host/player-tools";
 import { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";
-import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionEventsAttachment } from "./session-operations.ts";
+import { createMetadataOperations, type MetadataServices } from "./metadata-operations.ts";
+import { renderMetadata } from "./metadata-render.ts";
+import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
 import { createNodeSessionServices, openNodeSessionEvents } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
 import { createNodeConfigServices } from "./config-management-services.ts";
@@ -1400,26 +1399,6 @@ function alphabetically<T extends { name: string }>(definitions: readonly T[]): 
 	return [...definitions].sort(byName);
 }
 
-/**
- * One coherent contract for both registries (#1990 follow-up: a listing that
- * hid PLAYER tools would break `sk`'s own "command surface derived from
- * toolDefinitions" claim, #1983). AUTHOR entries precede PLAYER entries and
- * each group is alphabetical for navigation — `facing` is the discriminator,
- * not a second output shape.
- */
-function emitList(io: RecordIo, options: GlobalOptions, plugins: readonly SkPlugin[] = []): number {
-	io.record({
-		kind: "tool_list",
-		tools: [
-			...alphabetically(authorFacingToolDefinitions).map((def) => authorToolSummary(def, options)),
-			...alphabetically(playerFacingToolDefinitions).map((def) => playerToolSummary(def, options)),
-			...pluginVerbSummaries(plugins),
-		],
-	});
-	io.hint("Next: run sk help <tool> to see one tool's purpose and flags.");
-	return EXIT_OK;
-}
-
 /** Native spellings share one registry mapping between invocation and help. */
 function registryCommand(command: string, subcommand?: string): string {
 	if (command === "can-i") return "can_i";
@@ -1435,12 +1414,12 @@ function registryCommand(command: string, subcommand?: string): string {
 }
 
 /** Built-in help shared with reference generation; never loads config or plugins. */
-function emitBuiltinHelp(
+function renderBuiltinHelp(
 	io: Pick<RecordIo, "err">,
 	toolName: string,
 	subcommand?: string,
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
-): number | undefined {
+): boolean {
 	if (toolName === "config") {
 		io.err("sk config — inspect or change shell defaults");
 		io.err("");
@@ -1471,7 +1450,7 @@ function emitBuiltinHelp(
 		io.err("Precedence: flags > environment > project > global > built-in.");
 		io.err("");
 		io.err(CONFIG_COMMON_CHANGES);
-		return EXIT_OK;
+		return true;
 	}
 	if (toolName === "get" || toolName === "describe") {
 		io.err(
@@ -1490,9 +1469,9 @@ function emitBuiltinHelp(
 			"an unknown/out-of-scope key or unavailable reader, 1 on usage or an unreachable world.",
 		);
 		io.err("Does not call r_export_manifest; authored_entities_only remains a reader limit.");
-		return EXIT_OK;
+		return true;
 	}
-	if (toolName === "explore") return emitExploreHelp(io);
+	if (toolName === "explore") { renderExploreHelp(io); return true; }
 	if (toolName === "session") {
 		if (subcommand !== undefined && subcommand !== "list" && subcommand !== "stop")
 			throw new UsageError(`sk session: expected list or stop, got ${JSON.stringify(subcommand)}`);
@@ -1506,12 +1485,12 @@ function emitBuiltinHelp(
 		io.err("Examples:");
 		io.err("  sk session list");
 		if (subcommand !== "list") io.err("  sk session stop <hash>");
-		return EXIT_OK;
+		return true;
 	}
 	if (toolName === "grants" && subcommand === "restore") {
 		io.err("sk grants restore — preview a grant artifact; --apply commits the reviewed restore");
 		io.err("Usage: sk grants restore <artifact.json> [--rebase-expiry] [--apply]");
-		return EXIT_OK;
+		return true;
 	}
 	if (toolName === "events") {
 		io.err("sk events --drain — drain pending world-push events for this binding");
@@ -1523,25 +1502,25 @@ function emitBuiltinHelp(
 			"Every PLAYER invoke already piggybacks pending WorldEvents as extra JSONL lines (kind: push).",
 		);
 		io.err("This command drains the same session-lifetime builder without running a PLAYER tool.");
-		return EXIT_OK;
+		return true;
 	}
 	const fileCommand = FILE_COMMAND_HELP[toolName];
 	if (fileCommand !== undefined) {
 		io.err(`sk ${toolName} — ${fileCommand.summary}`);
 		io.err("");
 		io.err(fileCommand.usage);
-		return EXIT_OK;
+		return true;
 	}
-	return undefined;
+	return false;
 }
 
-function emitHelp(
-	io: RecordIo,
+function renderHelp(
+	io: Pick<RecordIo, "err">,
 	options: GlobalOptions,
 	toolName?: string,
 	plugins: readonly SkPlugin[] = [],
 	subcommand?: string,
-): number {
+): void {
 	if (toolName === undefined) {
 		io.err(USAGE);
 		io.err("Registry tools — derived from canonical role surfaces, never listed here.");
@@ -1593,13 +1572,13 @@ function emitHelp(
 		io.err("Core: sk plugin list · sk tool <registry-name> (explicit form of any registry tool)");
 		io.err("");
 		io.err("Agents: run 'sk skill path' and load that file.");
-		return EXIT_OK;
+		return;
 	}
-	const builtin = emitBuiltinHelp(io, toolName, subcommand, options.config.registry);
-	if (builtin !== undefined) return builtin;
+	const builtin = renderBuiltinHelp(io, toolName, subcommand, options.config.registry);
+	if (builtin) return;
 	const registryName = registryCommand(toolName, subcommand);
 	const def = definitionFor(registryName) ?? playerDefinitionFor(registryName);
-	if (def === undefined) return unknownTool(io, toolName);
+	if (def === undefined) throw new UsageError(unknownToolMessage(toolName));
 	const nativePath =
 		toolName === "grants" && registryName !== "list_grants"
 			? `${toolName} ${subcommand}`
@@ -1628,7 +1607,7 @@ function emitHelp(
 	io.err("");
 	io.err(def.description);
 	io.err("");
-	if (!renderFlags(io, def.parameters as TSchema)) return EXIT_OK;
+	if (!renderFlags(io, def.parameters as TSchema)) return;
 	if (def.cli?.examples !== undefined) {
 		io.err("");
 		io.err("Examples:");
@@ -1636,7 +1615,7 @@ function emitHelp(
 			io.err(`  ${example.command.padEnd(48)} ${example.description}`);
 		}
 	}
-	return EXIT_OK;
+	return;
 }
 
 /** Schema-derived flag help, shared by registry tools and plugin verbs. False when there are no flags. */
@@ -1718,28 +1697,7 @@ function pluginVerbSummaries(plugins: readonly SkPlugin[]) {
 const PLUGIN_LIST_USAGE = "usage: sk plugin list";
 const EXPLICIT_TOOL_USAGE = "usage: sk tool <registry-name> [flags]";
 
-async function runPluginCommand(
-	io: RecordIo,
-	source: PluginSource,
-	argv: string[],
-): Promise<number> {
-	if (argv[0] !== "list" || argv.length > 1) {
-		throw new UsageError(PLUGIN_LIST_USAGE);
-	}
-	for (const plugin of await loadAllPlugins(source)) {
-		io.record({
-			kind: "plugin",
-			package: plugin.package,
-			group: plugin.root.name,
-			description: plugin.root.description,
-			verbs: verbPaths(plugin.root),
-		});
-	}
-	io.hint("Next: run sk help <group> to see one plugin's commands.");
-	return EXIT_OK;
-}
-
-function emitPluginHelp(io: RecordIo, plugin: SkPlugin, tokens: readonly string[]): number {
+function renderPluginHelp(io: Pick<RecordIo, "err">, plugin: SkPlugin, tokens: readonly string[]): void {
 	const { node, path } = resolveNode(plugin.root, tokens);
 	io.err(`sk ${path.join(" ")} — ${node.description}`);
 	io.err(`(plugin ${plugin.package})`);
@@ -1752,13 +1710,13 @@ function emitPluginHelp(io: RecordIo, plugin: SkPlugin, tokens: readonly string[
 		}
 		io.err("");
 		io.err(`Run \`sk help ${path.join(" ")} <command>\` for one command's flags.`);
-		return EXIT_OK;
+		return;
 	}
 	const positionals = (node.positionals ?? []).map((name) => ` [${name}]`).join("");
 	io.err(`Usage: sk ${path.join(" ")}${positionals} [flags]`);
 	io.err("");
 	renderFlags(io, node.parameters as TSchema);
-	return EXIT_OK;
+	return;
 }
 
 async function runPluginVerb(
@@ -2505,11 +2463,14 @@ const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOpe
 const FILE_COMMAND_HELP: Record<string, FileCommandMetadata> = { authoring: PREPARATION_FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...RENDERING_FILE_COMMANDS, ...PREPARATION_FILE_COMMANDS };
 export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMAND_HELP);
 
+function unknownToolMessage(name: string): string {
+	return `unknown tool ${JSON.stringify(name)} — run \`sk help\` to browse commands.`;
+}
 function unknownTool(io: RecordIo, name: string): number {
 	io.record({
 		kind: "error",
 		scope: "usage",
-		message: `unknown tool ${JSON.stringify(name)} — run \`sk help\` to browse commands.`,
+		message: unknownToolMessage(name),
 	});
 	return EXIT_USAGE;
 }
@@ -2807,16 +2768,6 @@ function isWorldEvent(value: unknown): value is WorldEvent {
 	);
 }
 
-function listSocketFiles(): string[] {
-	try {
-		return readdirSync(runtimeDir())
-			.filter((name) => name.endsWith(".sock"))
-			.sort();
-	} catch {
-		return [];
-	}
-}
-
 /** Parse session selectors before running the native management operation. */
 async function runSessionCommand(io: RecordIo, options: GlobalOptions, argv: string[], extras: CliExtras): Promise<number> {
 	const operations = createSessionOperations(extras.sessionManagement ?? createNodeSessionServices());
@@ -3098,10 +3049,10 @@ export function cliReference() {
 		const lines: string[] = [];
 		const io = { err: (line: string) => lines.push(line) };
 		if (name === "explore" && subcommand !== undefined) {
-			emitExploreHelp(io, subcommand);
+			renderExploreHelp(io, subcommand);
 			return { title, lines };
 		}
-		if (emitBuiltinHelp(io, name, subcommand) !== undefined) return { title, lines };
+		if (renderBuiltinHelp(io, name, subcommand)) return { title, lines };
 		const syntax = name === "diff" && subcommand !== "-k" ? undefined : CORE_REFERENCE_USAGE[name];
 		if (syntax) lines.push(syntax);
 		const applyset = name === "apply" || (name === "diff" && subcommand === "-k");
@@ -3147,32 +3098,24 @@ Output:
 
 Run \`sk help\` for the full reference.`;
 
-async function quickStartContext(options: GlobalOptions): Promise<string[]> {
+async function quickStartContext(options: GlobalOptions, services: SessionManagementServices, signal: AbortSignal): Promise<string[]> {
 	const liveSessions: SessionBinding[] = [];
 	let staleSessions = 0;
-	for (const name of listSocketFiles()) {
-		const path = join(runtimeDir(), name);
-		if (!(await probeSocket(path))) {
-			staleSessions += 1;
-			continue;
-		}
+	let inventory: readonly SessionSocket[];
+	try { inventory = await services.inventory(); }
+	catch { if (signal.aborted) throw new OperationError("aborted", "Operation cancelled."); inventory = []; }
+	for (const { socket } of inventory) {
+		if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
 		try {
-			const response = await sendSessionRequest(path, { id: 1, op: "status" });
-			if (!isOkResponse(response)) continue;
+			const response = await services.request(socket, "status", signal);
+			if (response === "stale") { staleSessions += 1; continue; }
+			if (!response.ok) continue;
 			const binding = (response.result as { binding?: unknown }).binding;
-			if (
-				typeof binding === "object" &&
-				binding !== null &&
-				typeof (binding as SessionBinding).actorId === "string" &&
-				typeof (binding as SessionBinding).db === "string" &&
-				typeof (binding as SessionBinding).url === "string"
-			) {
-				liveSessions.push(binding as SessionBinding);
-			}
+			if (typeof binding === "object" && binding !== null && typeof (binding as SessionBinding).actorId === "string"
+				&& typeof (binding as SessionBinding).db === "string" && typeof (binding as SessionBinding).url === "string") liveSessions.push(binding as SessionBinding);
 		} catch {
-			// The full `sk session list` command reports per-socket errors. The
-			// quick start stays an orientation surface and never fails because a
-			// background daemon disappeared while it was being inspected.
+			if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+			// Orientation tolerates vanished daemons; session list reports individual failures.
 		}
 	}
 
@@ -3201,8 +3144,42 @@ async function quickStartContext(options: GlobalOptions): Promise<string[]> {
 	return lines;
 }
 
+/** Capture static help data without executing the described operation. */
+function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkPlugin[], extras: CliExtras): MetadataServices {
+	return {
+		tools: () => [
+			...alphabetically(authorFacingToolDefinitions).map(def => authorToolSummary(def, options)),
+			...alphabetically(playerFacingToolDefinitions).map(def => playerToolSummary(def, options)),
+			...pluginVerbSummaries(plugins),
+		],
+		plugins: () => plugins.map(plugin => ({ kind: "plugin", package: plugin.package, group: plugin.root.name, description: plugin.root.description, verbs: verbPaths(plugin.root) })),
+		help(path) {
+			const lines: string[] = [], output = { err: (line: string) => lines.push(line) };
+			const plugin = plugins.find(candidate => candidate.root.name === path[0]);
+			if (plugin) renderPluginHelp(output, plugin, path);
+			else if (path[0] === "explore" && path[1] !== undefined) renderExploreHelp(output, exploreVerb(path[1]).name);
+			else renderHelp(output, options, path[0], path[0] === undefined ? plugins : [], path[1]);
+			return lines;
+		},
+		async quickStart(signal) { return [...await quickStartContext(options, extras.sessionManagement ?? createNodeSessionServices(), signal), "", QUICK_START]; },
+	};
+}
+
+/** Select metadata descriptors; the shared runner alone maps their outcomes to exits. */
+async function runMetadataCommand(output: RecordIo, options: GlobalOptions, extras: CliExtras, plugins: readonly SkPlugin[], command: "list" | "help" | "pluginList" | "quickStart", path: readonly string[], line: (text: string) => void): Promise<number> {
+	const operation = createMetadataOperations(extras.metadataServices ?? createCliMetadataServices(options, plugins, extras))[command];
+	const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+		config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
+	return runOperationCli(operation, command === "help" ? { path: [...path] } : {}, context, {
+		render(outcome) { if (outcome.kind === "ok") renderMetadata(outcome.value, output, line); },
+		renderError(error) { output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message }); },
+	});
+}
+
 /** Test seams for plugin loading and the host every plugin verb receives. */
 export interface CliExtras {
+	/** Read-only metadata ports; help discovery must never execute a target verb. */
+	metadataServices?: MetadataServices;
 	/** Profile/file services use the resolved config snapshot; no second configuration load. */
 	configManagement?: (config: ResolvedSkConfig) => ConfigManagementServices;
 	/** Read-only inventory and explicit status/shutdown request ports. */
@@ -3369,13 +3346,7 @@ async function runExplore(
 	globals: readonly string[],
 	connectLive: ConnectLive,
 ): Promise<number> {
-	const name = args[0];
-	if (name === undefined || name === "help" || name === "--help" || name === "-h") {
-		return emitExploreHelp(io);
-	}
-	const verb = exploreVerb(name);
-	if (args.slice(1).some((arg) => arg === "--help" || arg === "-h"))
-		return emitExploreHelp(io, verb.name);
+	const verb = exploreVerb(args[0] ?? "");
 	const request = parseExploreArgs(verb, args.slice(1));
 	requireSourceId(request);
 	// No --source: read the current target like `sk get` resolves it. Files when one is set,
@@ -3396,7 +3367,7 @@ async function runExplore(
 	);
 }
 
-function emitExploreHelp(io: Pick<RecordIo, "err">, verbName?: string): number {
+function renderExploreHelp(io: Pick<RecordIo, "err">, verbName?: string): void {
 	const verbs = verbName === undefined ? EXPLORE_VERBS : [exploreVerb(verbName)];
 	io.err("sk explore — find and inspect rows of one world source (read-only)");
 	io.err("");
@@ -3419,7 +3390,7 @@ function emitExploreHelp(io: Pick<RecordIo, "err">, verbName?: string): number {
 		"Every answer prints complete `sk explore ...` commands under `next`; run them as printed.",
 	);
 	io.err("The same call as JSON: sk query --json '{\"explore\":{...}}'.");
-	return EXIT_OK;
+	return;
 }
 
 /**
@@ -3496,7 +3467,8 @@ async function runCliDispatch(
 		// Discover declarations before reading their values. Cached imports also serve help/dispatch.
 		const plugins = cachePluginSource(extras.plugins ?? defaultPluginSource());
 		checkRootCollisions(plugins.entries, rootReservations());
-		const registry = pluginConfigRegistry(await loadAllPlugins(plugins));
+		const loadedPlugins = await loadAllPlugins(plugins);
+		const registry = pluginConfigRegistry(loadedPlugins);
 		const { options, rest: parsedRest } = parseGlobals(argv, loadSkConfig(process.env, process.cwd(), registry));
 		options.authorInvocation = extras.authorInvocation;
 		// Help is read-only even when written after a verb's positional arguments/flags.
@@ -3509,28 +3481,13 @@ async function runCliDispatch(
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];
-		if (command === undefined) {
-			for (const line of await quickStartContext(options)) io.err(line);
-			io.err("");
-			io.err(QUICK_START);
-			return EXIT_OK;
+		if (command === undefined) return runMetadataCommand(output, options, extras, loadedPlugins, "quickStart", [], line => io.err(line));
+		if (command === "list" || command === "tools") return runMetadataCommand(output, options, extras, loadedPlugins, "list", [], line => io.out(line));
+		if (command === "help") return runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
+		if (command === "plugin") {
+			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
+			return runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line));
 		}
-		if (command === "list" || command === "tools") {
-			return emitList(output, options, await loadAllPlugins(plugins));
-		}
-		if (command === "help") {
-			// Explicit help is plain, agent-consumed stdout in every output mode.
-			const helpOutput = { ...output, err: (line: string) => io.out(line) };
-			const helpEntry = pluginEntry(rest[1]);
-			if (helpEntry !== undefined) {
-				return emitPluginHelp(helpOutput, await loadPlugin(plugins, helpEntry), rest.slice(1));
-			}
-			if (rest[1] === "explore" && rest[2] !== undefined)
-				return emitExploreHelp(helpOutput, exploreVerb(rest[2]).name);
-			const loaded = rest[1] === undefined ? await loadAllPlugins(plugins) : [];
-			return emitHelp(helpOutput, options, rest[1], loaded, rest[2]);
-		}
-		if (command === "plugin") return await runPluginCommand(output, plugins, rest.slice(1));
 		if (command === "tool") {
 			const toolName = rest[1];
 			if (toolName === undefined) throw new UsageError(EXPLICIT_TOOL_USAGE);
@@ -3660,6 +3617,7 @@ async function runCliDispatch(
 				: code;
 		}
 		if (command === "explore") {
+			if (rest[1] === undefined || rest[1] === "help") return runMetadataCommand(output, options, extras, loadedPlugins, "help", ["explore"], line => output.err(line));
 			// Global tokens the user passed travel into every printed command line.
 			const globals = argv.slice(0, argv.length - rest.length);
 			return await runExplore(output, options, rest.slice(1), globals, connectLive);

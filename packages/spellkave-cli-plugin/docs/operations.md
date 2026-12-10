@@ -947,3 +947,30 @@ additive `SendSessionRequestOptions.signal` on `@spellkave/host/node`'s
 `sendSessionRequest`; settlement destroys that request socket and removes its
 abort listener. No daemon protocol change or automatic shutdown is involved.
 Ordinary gameplay one-shots keep their existing daemon lifetime.
+
+## Native read-only CLI metadata
+
+`createMetadataOperations(services)` from `@spellkave/cli` provides world-none
+`list`, `pluginList`, `help` and `quickStart` operations. `MetadataServices` reads
+the resolved invocation registry/configuration and returns metadata; it never
+executes the command being described or acquires its world. `MetadataValue`
+contains records, human hints or plain lines. The CLI renderer chooses their
+stream and format after the shared invocation runner has settled. `list`/`tools`
+share one operation, plugin listing retains its records, explicit/flag help
+remains plain stdout in every format, and the bare quick start remains stderr.
+Default bare `explore` help retains its stderr presentation.
+
+Help builders return presentation data or topic-membership booleans, never
+numeric status codes. The metadata runner owns cancellation and uses the shared
+outcome-to-exit boundary. Pre-aborted invocations do no metadata reads. The bare
+quick start inventories existing session sockets through read-only status ports,
+forwards cancellation to an outstanding request and never starts a daemon.
+`CliExtras.metadataServices` supplies offline metadata readers; the existing
+session management ports can independently supply quick-start inventory.
+
+`cliReference()` remains a synchronous static library function over checked-in
+help and registries. It loads neither user configuration nor plugin manifests
+and runs no operation. Runtime plugin discovery and configuration resolution stay
+in the CLI invocation, so documentation generation cannot depend on a user's
+installed plugins or selected world. The final orchestration/error-policy
+consolidation is a separate step.
