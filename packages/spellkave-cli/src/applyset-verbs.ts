@@ -299,6 +299,10 @@ export function finishApplysetVerb(
 		}
 	}
 
+	// The tool names its parameter (`force: true`); on the command line that is --force.
+	if (d.sent === false && d.error?.includes("set force: true") === true) {
+		hints.push("Next: sk apply -k <dir> --force — let the files win, as the refusal above says");
+	}
 	if (d.dry_run === true && d.differences === true && refused.length === 0) {
 		hints.push("Next: sk apply -k <dir> without --dry-run — send these differences");
 	}

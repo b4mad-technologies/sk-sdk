@@ -277,7 +277,7 @@ usage: sk tool <registry-name> [flags]
 
 ```text
 usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...
-Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait until the world accepts or refuses it. Pass dry_run=true first to see the difference without sending anything: the answer lists each changed or drifted row with its class (create, adopt, configure, move or prune), the counts, diagnostics, conflicts and the rows it could not check. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files fail validation, when a row changed in the world since the last apply and force is not set, or when a caller without publisher access has rows whose world state it could not compare. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
+Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait for the world's verdict. Pass dry_run=true first to see the difference without sending anything: the answer lists each row that would change with its class (create, adopt, configure, move or prune), each row the world changed since the last apply (live 'drift', class 'unchanged' when the files leave it alone), the counts, diagnostics, conflicts and the rows it could not check. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. If no verdict arrives in time the answer is ok false with sent true: run dry_run again before retrying. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
 
 Positional parameters: dir
 
@@ -286,13 +286,13 @@ Flags:
       The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together.
       Structured — pass JSON, or supply the whole payload with --json.
   --dep <string-list>
-      Local paths of dependency roots (a root manifest or its directory), read only to validate the root; their rows are never sent. Not allowed with source.
+      Local paths of dependency roots (a root manifest or its directory), read only to validate the root. Leave it empty with source.
   --prune
-      Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, the answer lists those rows per entity in world_added_rows.
+      Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not.
   --dry-run
-      Report the difference and send nothing. Use it before an apply to review rows, conflicts, not_checked and prune_candidates.
+      Report the difference and send nothing. The answer can be ok true when an apply would be refused: ok is false only for diagnostics or, with prune, an entity it cannot inspect. Review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates.
   --force
-      Let the files win over rows changed in the world since the last apply, let this root take over an applyset name recorded under another root path, and prune an entity with world-added or unreadable rows. The answer lists what it overrode in force_used (world_changed, root_takeover, world_added_rows). It cannot replace a comparison the caller could not read.
+      Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. It does not lift the refusal for rows a caller without publisher access could not compare.
 
 sk apply -k ./rules/manifest.toml --dry-run
 show what an apply of the SRD root would send to the current context's world, without sending
@@ -304,7 +304,7 @@ send the changed rows of the SRD root to the current context's world
 ### `sk can-i`
 
 ```text
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.
 
 Positional parameters: action, as, target
 
@@ -878,7 +878,7 @@ Exit: 0 valid, 2 fatal diagnostics present.
 ### `sk spellkave_apply_manifest_delta`
 
 ```text
-Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll.
 
 Flags:
   --toml <string>
@@ -888,7 +888,7 @@ Flags:
 ### `sk spellkave_applyset_apply`
 
 ```text
-Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait until the world accepts or refuses it. Pass dry_run=true first to see the difference without sending anything: the answer lists each changed or drifted row with its class (create, adopt, configure, move or prune), the counts, diagnostics, conflicts and the rows it could not check. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files fail validation, when a row changed in the world since the last apply and force is not set, or when a caller without publisher access has rows whose world state it could not compare. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
+Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait for the world's verdict. Pass dry_run=true first to see the difference without sending anything: the answer lists each row that would change with its class (create, adopt, configure, move or prune), each row the world changed since the last apply (live 'drift', class 'unchanged' when the files leave it alone), the counts, diagnostics, conflicts and the rows it could not check. Drift is reported, not refused; conflicts lists the changed rows the files would overwrite. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files have diagnostics, when conflicts or seal_drift_not_checked is not empty and force is not set, or when a caller without publisher access has rows other than role bindings whose world state it could not compare. If no verdict arrives in time the answer is ok false with sent true: run dry_run again before retrying. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
 
 Positional parameters: dir
 
@@ -899,13 +899,13 @@ Flags:
       The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together.
       Structured — pass JSON, or supply the whole payload with --json.
   --dep <string-list>
-      Local paths of dependency roots (a root manifest or its directory), read only to validate the root; their rows are never sent. Not allowed with source.
+      Local paths of dependency roots (a root manifest or its directory), read only to validate the root. Leave it empty with source.
   --prune
-      Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, the answer lists those rows per entity in world_added_rows.
+      Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, world_added_rows lists those rows per entity, and the answer is ok false with a 'cannot look' error when they cannot be read, force or not.
   --dry-run
-      Report the difference and send nothing. Use it before an apply to review rows, conflicts, not_checked and prune_candidates.
+      Report the difference and send nothing. The answer can be ok true when an apply would be refused: ok is false only for diagnostics or, with prune, an entity it cannot inspect. Review conflicts, not_checked, seal_drift_not_checked, refused_by_extent and prune_candidates.
   --force
-      Let the files win over rows changed in the world since the last apply, let this root take over an applyset name recorded under another root path, and prune an entity with world-added or unreadable rows. The answer lists what it overrode in force_used (world_changed, root_takeover, world_added_rows). It cannot replace a comparison the caller could not read.
+      Write the files' rows over the rows listed in conflicts, re-seal the graphs listed in seal_drift_not_checked, and with prune retract an entity with world-added or unreadable rows. Drift alone needs no force. After a send that used it, force_used names what it overrode: world_changed, world_added_rows, and root_takeover when the applyset was recorded under another root path. It does not lift the refusal for rows a caller without publisher access could not compare.
 
 sk apply -k ./rules/manifest.toml --dry-run
 show what an apply of the SRD root would send to the current context's world, without sending
@@ -967,7 +967,7 @@ Flags:
   --parent-graph-id <string>
       Composition parent place_graph_id (ADR-0029 / Item 25). Empty/omit = root. Nested outdoor graphs project into the parent frame on the world map.
   --origin-cell-res10 <string>
-      Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; res7/res4 parents are derived. Nested graphs omit (origin stays 0).
+      Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; res7/res4 parents are derived. Nested graphs omit (origin stays 0). Each call rewrites the graph row and every node and edge it lists; nodes and edges it does not list stay. To add an origin to an existing graph, pass the graph's other fields again and restate its nodes, anchor first, with their positions, descriptions and extents. A later call without this field, or with '0', sets the origin back to 0.
   --bearing <number>
       Clockwise rotation degrees relative to parent/world frame (ADR-0029). Default 0.
   --metres-per-unit <number>
@@ -1028,7 +1028,7 @@ Flags:
 ### `sk spellkave_can_i`
 
 ```text
-Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.
 
 Positional parameters: action, as, target
 
@@ -1582,7 +1582,7 @@ Flags:
 ### `sk spellkave_describe`
 
 ```text
-Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information.
 
 Positional parameters: key
 
@@ -1737,7 +1737,7 @@ Which roles, affordances and actions use a capability.
 ### `sk spellkave_export`
 
 ```text
-Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.
 
 Positional parameters: bundle
 
@@ -1770,7 +1770,7 @@ Export grants
 ### `sk spellkave_get`
 
 ```text
-Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch.
 
 Positional parameters: kind, key
 
@@ -1836,7 +1836,7 @@ Flags:
 ### `sk spellkave_link_places`
 
 ```text
-Create walkable edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs or the nodes' substrates differ, unless substrate_crossing says otherwise. The new edges carry no affordance of their own and inherit the movement default of their bundle or graph (spellkave_set_movement_default); calling again with the same nodes replaces those edges. The answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance use spellkave_bind_edge_affordance, and to annotate it, for example as a door, use spellkave_set_metadata with target {kind: 'place_edge', ref: <edge key>}.
+Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.
 
 Flags:
   --bundle <string>
@@ -1848,11 +1848,11 @@ Flags:
   --bidirectional
       Also create the edge from to back to from. Defaults to true; pass false for a one-way edge.
   --substrate-crossing
-      Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs or have different substrates.
+      Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs, or when both name a substrate and they differ.
   --description <string>
-      Text stored on each new edge, e.g. 'a drafty doorway'.
+      Text stored on each edge this call writes, e.g. 'a drafty doorway'; omitted, those edges have none.
   --cell-anchor <string>
-      Resolution-10 H3 cell of the crossing as a decimal string, e.g. '622051492129996799'; used only on substrate-crossing edges. Pass the real cell: omitted or '0', the edges get the placeholder 1.
+      H3 cell of the crossing as a decimal string, e.g. '622051492129996799', written as given on substrate-crossing edges only. Pass the real resolution-10 cell: omitted or '0', the edges get the placeholder 1.
 ```
 
 ### `sk spellkave_list_grants`
@@ -2036,7 +2036,7 @@ Revoke role
 ### `sk spellkave_set_metadata`
 
 ```text
-Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key, target 'namespace' registers or updates this bundle's namespace, and target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle, so calling again replaces its value and source. The answer reports ok, rows_added, rows_replaced, diagnostics and the number of updates. To give a place graph its H3 origin, call spellkave_author_place again with origin_cell_res10.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).
 
 Flags:
   --bundle <string>
@@ -2051,11 +2051,11 @@ Flags:
   --source <string>
       Source recorded on the annotation; defaults to 'manifest'.
   --audience <string>
-      Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience.
+      Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience. In updates[], pass it on one update per namespace: a second is refused.
   --description <string>
       Description stored on the namespace this call registers; needs audience.
   --updates <json>
-      Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation.
+      Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation. Top-level source, audience and description are ignored here; put them on the update.
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 

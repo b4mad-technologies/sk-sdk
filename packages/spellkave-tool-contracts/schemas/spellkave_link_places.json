@@ -29,17 +29,17 @@
 		},
 		"substrate_crossing": {
 			"type": "boolean",
-			"description": "Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs or have different substrates.",
+			"description": "Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs, or when both name a substrate and they differ.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "Text stored on each new edge, e.g. 'a drafty doorway'.",
+			"description": "Text stored on each edge this call writes, e.g. 'a drafty doorway'; omitted, those edges have none.",
 			"x-source": "derived"
 		},
 		"cell_anchor": {
 			"type": "string",
-			"description": "Resolution-10 H3 cell of the crossing as a decimal string, e.g. '622051492129996799'; used only on substrate-crossing edges. Pass the real cell: omitted or '0', the edges get the placeholder 1.",
+			"description": "H3 cell of the crossing as a decimal string, e.g. '622051492129996799', written as given on substrate-crossing edges only. Pass the real resolution-10 cell: omitted or '0', the edges get the placeholder 1.",
 			"x-source": "derived"
 		}
 	},

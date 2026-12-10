@@ -23,7 +23,7 @@
 			},
 			"origin_cell_res10": {
 				"type": "string",
-				"description": "Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; res7/res4 parents are derived. Nested graphs omit (origin stays 0)."
+				"description": "Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; res7/res4 parents are derived. Nested graphs omit (origin stays 0). Each call rewrites the graph row and every node and edge it lists; nodes and edges it does not list stay. To add an origin to an existing graph, pass the graph's other fields again and restate its nodes, anchor first, with their positions, descriptions and extents. A later call without this field, or with '0', sets the origin back to 0."
 			},
 			"bearing": {
 				"type": "number",

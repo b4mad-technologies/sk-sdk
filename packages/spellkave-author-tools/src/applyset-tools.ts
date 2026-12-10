@@ -653,7 +653,7 @@ export const applysetApplyToolDef = defineTool<
 				...report,
 				ok: false,
 				sent: false,
-				error: `seal row drift not checked (${uncheckedSeals.join(", ")}); pass --force to re-seal`,
+				error: `seal row drift not checked (${uncheckedSeals.join(", ")}); set force: true to re-seal`,
 			});
 		}
 		if (out.conflicts.length > 0 && params.force !== true) {
@@ -661,7 +661,7 @@ export const applysetApplyToolDef = defineTool<
 				...report,
 				ok: false,
 				sent: false,
-				error: `${out.conflicts.length} row(s) changed in the world since the last apply; pass --force to write the files' rows`,
+				error: `${out.conflicts.length} row(s) changed in the world since the last apply; set force: true to write the files' rows`,
 			});
 		}
 		if (!out.send) {
@@ -690,7 +690,7 @@ export const applysetApplyToolDef = defineTool<
 				...report,
 				ok: false,
 				sent: false,
-				error: "world-added rows on pruned entities; pass --force to retract them",
+				error: "world-added rows on pruned entities; set force: true to retract them",
 				world_added_rows: worldAddedMap(inspected.added),
 			});
 		}

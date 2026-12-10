@@ -296,6 +296,13 @@ describe("spellkave_applyset_apply", () => {
 		expect((await diff({ dir: "fx" })).conflicts).toHaveLength(1);
 		expect(await apply({ dir: "fx" })).toMatchObject({ ok: false, sent: false });
 		expect(world.calls).toHaveLength(0);
+		// A dry run with force still sends nothing, answers ok with the conflict listed,
+		// and names no override.
+		const preview = await apply({ dir: "fx", dry_run: true, force: true });
+		expect(preview).toMatchObject({ ok: true, sent: false, dry_run: true });
+		expect(preview.conflicts).toHaveLength(1);
+		expect(preview.force_used).toBeUndefined();
+		expect(world.calls).toHaveLength(0);
 		const forced = await apply({ dir: "fx", force: true });
 		expect(forced.force_used).toEqual(["world_changed"]);
 		if (!world.calls[0]) throw new Error("expected apply call");
@@ -480,7 +487,7 @@ place_node_id = ""
 			),
 		).toBe(true);
 		expect(world.calls).toHaveLength(1);
-		expect(String(refused.error ?? "")).not.toMatch(/--force/);
+		expect(String(refused.error ?? "")).not.toMatch(/force/);
 	});
 
 	it("dry-run sends nothing", async () => {
@@ -666,7 +673,7 @@ place_node_id = ""
 		const refused = await apply({ dir: "fx", prune: true });
 		expect(refused.ok).toBe(false);
 		expect(refused.sent).toBe(false);
-		expect(String(refused.error)).toMatch(/--force/);
+		expect(String(refused.error)).toMatch(/force: true/);
 		expect(world.calls).toHaveLength(1);
 		const listed = refused.world_added_rows as {
 			"demo/torch": { taken: Array<{ table: string }>; left_behind: Array<{ table: string }> };
@@ -761,7 +768,7 @@ place_node_id = ""
 			ok: false,
 			sent: false,
 			force_used: undefined,
-			error: /--force/,
+			error: /force: true/,
 			headings: true,
 		},
 		{

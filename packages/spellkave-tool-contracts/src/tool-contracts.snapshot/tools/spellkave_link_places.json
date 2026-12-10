@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_link_places",
 	"label": "Link Places",
-	"description": "Create walkable edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs or the nodes' substrates differ, unless substrate_crossing says otherwise. The new edges carry no affordance of their own and inherit the movement default of their bundle or graph (spellkave_set_movement_default); calling again with the same nodes replaces those edges. The answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance use spellkave_bind_edge_affordance, and to annotate it, for example as a door, use spellkave_set_metadata with target {kind: 'place_edge', ref: <edge key>}.",
+	"description": "Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs differ or both nodes name different substrates, unless substrate_crossing says otherwise. The edges carry no affordance of their own and are marked inherit_movement_default (spellkave_set_movement_default sets that default). Calling again rewrites each edge row it names: inherit_movement_default is reset to true and an omitted description is dropped, while affordance and metadata rows stay; a one-way call leaves the reverse edge as it is. On success the answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance, link first and then use spellkave_bind_edge_affordance (pass bidirectional false after a one-way link); after a re-link, bind again to restore an inherit_movement_default the bind set. To mark it as a door, use spellkave_set_metadata with key 'place.door' and target {kind: 'place_edge', ref: <edge key>}, one annotation per direction (spellkave_docs doc=patterns/operable-door); the annotation alone creates neither an affordance nor a lock.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -27,15 +27,15 @@
 			},
 			"substrate_crossing": {
 				"type": "boolean",
-				"description": "Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs or have different substrates."
+				"description": "Mark the edges as crossing between substrates, such as outdoor to indoor. Omit to set it when the two nodes are in different graphs, or when both name a substrate and they differ."
 			},
 			"description": {
 				"type": "string",
-				"description": "Text stored on each new edge, e.g. 'a drafty doorway'."
+				"description": "Text stored on each edge this call writes, e.g. 'a drafty doorway'; omitted, those edges have none."
 			},
 			"cell_anchor": {
 				"type": "string",
-				"description": "Resolution-10 H3 cell of the crossing as a decimal string, e.g. '622051492129996799'; used only on substrate-crossing edges. Pass the real cell: omitted or '0', the edges get the placeholder 1."
+				"description": "H3 cell of the crossing as a decimal string, e.g. '622051492129996799', written as given on substrate-crossing edges only. Pass the real resolution-10 cell: omitted or '0', the edges get the placeholder 1."
 			}
 		},
 		"additionalProperties": false

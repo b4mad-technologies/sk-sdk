@@ -538,8 +538,13 @@ on disk are preserved but do not enter effective config. The core no longer
 reads `SPELLKAVE_DEV_SEED`, `SPELLKAVE_DEV_BACKEND`, `SPELLKAVE_NODE_SEED`,
 `SPACETIME_PORT`, `SPELLKAVE_LOCAL_DIR` or `SPACETIME_DATA_DIR`.
 
-`sk get` and `sk describe` answers include `reads_as_publisher` and
-`connected_identity` from their authenticated session. A true publisher flag selects publisher
+Every `sk` tool answer that ran on a live connection includes
+`reads_as_publisher` and `connected_identity` from its authenticated session;
+`reads_as_publisher` is true when that identity matches the configured
+publisher. These fields come from the CLI: the same tools reached through the
+MCP server or the Pi adapter do not add them. On tools that read placed
+instances, such as `sk get` and `sk describe`, a caller that is not the
+publisher also gets a `note` that scoped reads follow its current role grants. A true publisher flag selects publisher
 inspection through detached HTTP SQL raw-table reads; the tables are read
 separately, without subscriptions or an atomic cross-table snapshot. A false
 flag uses admitted caller-scoped instance projections for `sk get` and
