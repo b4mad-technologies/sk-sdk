@@ -591,3 +591,22 @@ of a tool_error frame. During this host-first interval MCP leaves isError unset
 (effectively false); the next CLI/MCP consumer change must set it true for this
 refusal. This explicitly accepted interval changes classification, not the wire
 schema or framing.
+
+### Step g: shared PLAYER CLI and MCP outcome mapping
+
+PLAYER CLI response handling now delegates exit selection to runOperationCli;
+projectRosterResponse remains the shared daemon/native classifier. MCP uses that
+same roster result projection to set isError:true for rejected/unobserved receipts,
+typed host refusals, explicit ok:false results (including baseline_unavailable)
+and native usage failures. Accepted failed rolls, travelling/quiet receipts and
+failure prose alone remain values. Agent malformed_args self-correction receipts
+retain their content and details.
+
+MCP no longer interprets an error-frame message as a legacy world-refusal result;
+protocol frames remain errors. Complete text/image results, consequences, pushes
+and leading notices survive value failures; malformed-envelope errors retain their
+pushes/notices. Map links appear only on successful results. PLAYER CLI also emits
+leading notice records and retains consequences on typed usage failure. The
+host-first baseline interval above is closed: MCP now sets isError:true for it.
+Protocol schemas, version, host dispatch, telemetry and gateway-only routing stay
+unchanged.

@@ -1,7 +1,9 @@
+import { isRosterToolResult, projectRosterResult, type RosterToolResult } from "@spellkave/tool-contracts/runtime";
+import { OperationError } from "@spellkave/tool-contracts/operation";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import type { WorldActorCausalContext } from "@spellkave/agent-observability";
 import type { Response, SessionDaemonStatus, SessionNotice } from "@spellkave/host/node";
-import { refusalResult, renderWorldEventLine, type WorldEvent } from "@spellkave/host/player-tools";
+import { renderWorldEventLine, type WorldEvent } from "@spellkave/host/player-tools";
 import { TOOL_CONTRACTS } from "@spellkave/tool-contracts";
 import { type FeedbackToolOptions, handleSpellkaveFeedback } from "./feedback.ts";
 import { SPELLKAVE_FEEDBACK_TOOL } from "./feedback-constants.ts";
@@ -61,21 +63,8 @@ export function withMapDeepLink(
 	};
 }
 
-interface PlayerToolTextContent {
-	type: "text";
-	text: string;
-}
-
-interface PlayerToolImageContent {
-	type: "image";
-	data: string;
-	mimeType: string;
-}
-
-export interface PlayerToolResult {
-	content: Array<PlayerToolTextContent | PlayerToolImageContent>;
-	details?: unknown;
-}
+/** Complete daemon result, retaining the existing public text/image delivery shape. */
+export interface PlayerToolResult extends RosterToolResult {}
 
 export interface PlayerSessionClient {
 	invoke(
@@ -104,17 +93,6 @@ const PRIVATE_BINDING_KEYS = new Set([
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isPlayerToolResult(value: unknown): value is PlayerToolResult {
-	if (!isRecord(value) || !Array.isArray(value.content)) return false;
-	return value.content.every((block) => {
-		if (!isRecord(block)) return false;
-		if (block.type === "text") return typeof block.text === "string";
-		return (
-			block.type === "image" && typeof block.data === "string" && typeof block.mimeType === "string"
-		);
-	});
 }
 
 function isWorldEvent(value: unknown): value is WorldEvent {
@@ -326,16 +304,6 @@ export function createSessionToolHandler(
 		}
 
 		if (!response.ok) {
-			const details = refusalResult(new Error(response.error.message));
-			if (details !== undefined) {
-				return withNotices(
-					withWorldEvents(
-						{ content: [{ type: "text", text: JSON.stringify(details) }], structuredContent: details },
-						response.pushes,
-					),
-					response.notices,
-				);
-			}
 			// A tool_error frame carries `pushes` too (protocol.ts) — relay them,
 			// a rejected act must not eat the world events that arrived meanwhile.
 			return withNotices(
@@ -346,18 +314,26 @@ export function createSessionToolHandler(
 				response.notices,
 			);
 		}
-		if (!isPlayerToolResult(response.result)) {
-			return errorResult(
+		if (!isRosterToolResult(response.result)) {
+			return withNotices(withWorldEvents(errorResult(
 				"protocol",
 				"The PLAYER session daemon returned a malformed tool result.",
 				"malformed_tool_result",
-			);
+			), response.pushes), response.notices);
+		}
+		let rejected: boolean;
+		try { rejected = projectRosterResult(response.result).kind === "rejected"; }
+		catch (error) {
+			if (!(error instanceof OperationError)) throw error;
+			// Typed native usage failures remain errors while retaining the complete result.
+			rejected = true;
 		}
 
 		const baseResult = withNotices(
 			withWorldEvents(
 				withConsequences(
 					{
+						...(rejected ? { isError: true } : {}),
 						content: response.result.content,
 						...(response.result.details === undefined
 							? {}
@@ -371,7 +347,7 @@ export function createSessionToolHandler(
 		);
 		// Deep link only when maps URL is configured and the seat's world is known.
 		let worldSlug: string | undefined;
-		if (mapsBaseUrl !== undefined && toolName === SPELLKAVE_MAP_TOOL) {
+		if (baseResult.isError !== true && mapsBaseUrl !== undefined && toolName === SPELLKAVE_MAP_TOOL) {
 			try {
 				worldSlug = (await resolveWorldSlug?.())?.trim() || undefined;
 			} catch {

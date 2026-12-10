@@ -182,6 +182,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | omits extra.roles when the claim is absent (member with no org membership) | [`resource-server.test.ts`](src/__tests__/resource-server.test.ts) | K5: pins the roles claim of gateway-identity's verifier that the Account API's operator check reads; no MCP route reads roles |
 | ignores a malformed roles claim (non-array) instead of throwing | [`resource-server.test.ts`](src/__tests__/resource-server.test.ts) | K5: pins the roles claim of gateway-identity's verifier that the Account API's operator check reads; no MCP route reads roles |
 | leaves a valid token unchanged | [`resource-server.test.ts`](src/__tests__/resource-server.test.ts) | K2: checks the verified subject on the request's auth info, which no offline route answers with |
+| all 5 tests in the file | [`roster-outcome.test.ts`](src/__tests__/roster-outcome.test.ts) | K2: classification/envelope parity through injected ports and pure daemon dispatch |
 | all 10 tests in the file | [`runtime.test.ts`](src/__tests__/runtime.test.ts) | K1: runtime configuration validator rule space |
 | accepts only a non-empty mode-0600 token file | [`runtime.test.ts`](src/__tests__/runtime.test.ts) | K2: needs file modes the offline gateway cannot vary |
 | names attach, subscription loss and re-subscribe as lifecycle rows (sk-0m4.120.12) | [`runtime.test.ts`](src/__tests__/runtime.test.ts) | K2: injected session clients lose and regain the subscription |

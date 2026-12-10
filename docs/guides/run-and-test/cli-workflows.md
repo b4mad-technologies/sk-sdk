@@ -78,6 +78,10 @@ including unknown refusal codes, except `code: usage` exits `1`.
 The first AUTHOR interrupt requests cancellation and awaits cleanup (exit `1`).
 A second interrupt warns on stderr and forces exit `130`; cleanup may be incomplete.
 Final AUTHOR records follow cleanup; progress is on stderr in every format.
+
+PLAYER session notices lead the response as structured notice records. Tool
+results/errors follow, then any available consequence and push records; rejected
+values and native usage failures retain their event metadata.
 An accepted action whose roll or resolution fails remains success (`0`); the
 action result describes that gameplay outcome. An unobserved receipt uses `2`
 to avoid claiming confirmed success, without claiming a confirmed world refusal.

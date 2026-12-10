@@ -421,7 +421,7 @@ termination flags. A native AUTHOR usage error retains its original result for
 agent delivery. `playerArgumentRefusal` shares the existing classified-act
 malformed_args receipt translation; other typed schema errors stay thrown. The
 daemon's bad_request validation guard, response frames and protocol version stay
-unchanged. CLI/MCP result classification is the next consumer migration.
+unchanged. CLI/MCP consumers now use the same roster classification.
 
 Existing createCallerSessionTools and host player-tool factories remain on bound
 delivery until their hosts migrate (host cutover slice); descriptor and result
@@ -435,9 +435,45 @@ and HTTP ports directly. The portable operation entry and browser bundles never
 import this Node-only subpath. No synchronous process implementation is used by
 the native host.
 
-During the host-first migration, structured baseline_unavailable exceptions now
-return a native refusal ToolResult through an ok:true daemon response, rather than
-a tool_error frame. Its details.ok remains false. Until the separate CLI/MCP
-consumer migration, MCP forwards this native result without isError:true (the
-flag is unset, hence treated as false). The next consumer change must classify
-this refusal and set isError:true. No operation outcome wrapper enters the wire.
+Structured baseline_unavailable exceptions return a native refused ToolResult
+through an ok:true daemon response, with details.ok:false. CLI and MCP now
+classify that result as a refusal: CLI exits 2 and MCP sets isError:true. The
+host-first interval in which MCP left this flag unset is closed. No operation
+outcome wrapper enters the wire.
+
+## PLAYER CLI and MCP classification
+
+PLAYER CLI response handling uses runOperationCli for the shared exit ladder and
+projectRosterResponse for native/daemon outcome parity. Rendering keeps the
+existing tool_result records and hints. Daemon error frames remain exit 1; rejected
+and unobserved values exit 2. Invalid text/image envelopes become typed
+infrastructure errors. Session notices now lead CLI output as notice records on
+both success and error. Available consequences and pushes remain separate records,
+including consequences on typed usage failure.
+
+MCP validates the same text/image envelope with isRosterToolResult and applies
+projectRosterResult to complete returned values. It adds isError:true for:
+
+- rejected or unobserved action receipts, even with outer details.ok:true;
+- typed local HostCode refusals, including unknown local codes on explicit refusals;
+- flat rejected/unobserved status or outcome, or explicit details.ok:false (unknown
+  refusal codes and baseline_unavailable included);
+- native code:usage failures, retaining their original text/images/details.
+
+Classified-act malformed_args receipts remain complete self-correction receipts;
+only their MCP error flag changes. Accepted failed rolls, accepted quiet or
+travelling receipts, unknown future outcomes and failure prose alone stay values
+without isError:true. Advisory findings and differences alone remain successful.
+
+Protocol error frames always produce MCP errors. Their messages are no longer
+decoded as older-daemon world refusal receipts; bad_request, unknown_tool,
+tool_error and unknown frame codes cannot become successful world results.
+Gateway-only identity checks, feedback, transport redaction, communicate timeout
+receipts, causal observation and transcript recording remain at the MCP boundary.
+
+MCP preserves original text/image blocks and structured details on both accepted
+and refused results, then relays consequences, world events and leading notices.
+Malformed-envelope errors now retain valid piggybacked pushes and notices too.
+Rejected map results carry no interactive map link and do not resolve a seat slug;
+only successful map delivery adds the optional link. Wire schemas and protocol
+version remain unchanged.

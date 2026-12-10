@@ -9,6 +9,23 @@ function text(value: unknown): string | undefined {
 	return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
+/** Minimal complete text/image envelope accepted at daemon delivery boundaries. */
+export interface RosterToolResult {
+	content: Array<{ type: "text"; text: string } | { type: "image"; data: string; mimeType: string }>;
+	details?: unknown;
+}
+
+/** Validate an untrusted daemon result without cloning content, details or metadata. */
+export function isRosterToolResult(value: unknown): value is RosterToolResult {
+	const envelope = record(value);
+	if (!envelope || !Array.isArray(envelope.content)) return false;
+	return envelope.content.every(value => {
+		const block = record(value);
+		return block?.type === "text" ? typeof block.text === "string" :
+			block?.type === "image" && typeof block.data === "string" && typeof block.mimeType === "string";
+	});
+}
+
 /**
  * Project a complete roster result without cloning or mutating it. Explicit rejected action
  * receipts override an outer details.ok:true flag. An accepted action with

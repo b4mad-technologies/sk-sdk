@@ -122,11 +122,11 @@ describe("PLAYER session daemon MCP handler", () => {
 		);
 	});
 
-	it("decodes refusals from older daemon error frames", async () => {
+	it("keeps error frames as errors even when their message contains refusal prose", async () => {
 		const handler = createSessionToolHandler({ invoke: async () => ({ id: 1, ok: false, error: { code: "tool_error", message: refusalError("SEAT-PIN-001", { message: "broken pin" }).message } }) });
 		const result = await handler("spellkave_offer_control", { identity: "caller" });
-		expect(result.isError).not.toBe(true);
-		expect(result.structuredContent).toMatchObject({ status: "rejected", refusal_code: "SEAT-PIN-001", reason: "broken pin" });
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({ error: { category: "domain", code: "tool_error", message: expect.stringContaining("broken pin") } });
 	});
 
 	it("maps daemon domain failures to compliant MCP tool errors", async () => {

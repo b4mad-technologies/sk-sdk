@@ -98,6 +98,7 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 // `sk lint --strict` only — findings are advisory by contract, so it is opt-in.
 import {
 	createNodeHost,
+	runOperationCli,
 	EXIT_IN_WORLD,
 	EXIT_LINT,
 	EXIT_OK,
@@ -193,8 +194,8 @@ import {
 	LocalAuthorTargetDirectoryError,
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
-import type { WorldEvent } from "@spellkave/tool-contracts/runtime";
-import { ToolArgumentValidationError, projectRosterResponse } from "@spellkave/tool-contracts/runtime";
+import type { WorldEvent, RosterOperationOutcome } from "@spellkave/tool-contracts/runtime";
+import { ToolArgumentValidationError, projectRosterResponse, isRosterToolResult } from "@spellkave/tool-contracts/runtime";
 import { OperationError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
@@ -2772,50 +2773,27 @@ async function runPlayerTool(
 		rememberProfile(profile.name);
 	}
 	const response = await client.invoke<AgentToolResult<unknown>>(def.name, params);
-	return emitPlayerResponse(io, def, response);
-}
-
-/**
- * Same `tool_result` JSONL shape `runTool` emits for AUTHOR tools — the
- * output contract does not change with the dispatch path. A protocol-level
- * error remains infrastructure/usage exit 1. The shared roster projector
- * distinguishes explicit action refusals from accepted actions with failed
- * resolutions, preserving the complete result and its world events.
- */
-function emitPlayerResponse(
-	io: RecordIo,
-	def: PlayerFacingToolDefinition,
-	response: SessionResponse,
-): number {
-	try {
-		const outcome = projectRosterResponse(response as SessionResponse<AgentToolResult<unknown>>);
-		const result = outcome.kind === "ok" ? outcome.value : outcome.result;
-		const rejected = outcome.kind === "rejected";
-		io.record({
-			kind: "tool_result",
-			tool: def.name,
-			ok: !rejected,
-			text: resultText(result),
-			details: result.details,
-		});
-		emitConsequences(io, result.details);
-		emitPushes(io, response.pushes);
-		if (!rejected && def.cli?.examples !== undefined) {
-			io.hint(
-				[
-					"Next:",
-					...def.cli.examples.map((example) => `  ${example.command} — ${example.description}`),
-				].join("\n"),
-			);
-		}
-		return rejected ? EXIT_IN_WORLD : EXIT_OK;
-	} catch (error) {
-		if (!(error instanceof OperationError)) throw error;
-		const scope = error.reason === "configuration" ? "usage" : "infra";
-		io.record({ kind: "error", scope, tool: def.name, message: error.message });
-		emitPushes(io, response.pushes);
-		return EXIT_USAGE;
-	}
+	for (const notice of response.notices ?? []) io.record({ kind: "notice", notice, text: notice.text });
+	return runOperationCli(def, { out: io }, async () => {
+		if (response.ok && !isRosterToolResult(response.result)) throw new OperationError("connection", "The PLAYER session daemon returned a malformed tool result.");
+		return projectRosterResponse(response);
+	}, {
+		render(outcome) {
+			const roster = outcome as RosterOperationOutcome<AgentToolResult<unknown>>;
+			const result = roster.kind === "ok" ? roster.value : roster.result;
+			io.record({ kind: "tool_result", tool: def.name, ok: outcome.kind === "ok", text: resultText(result), details: result.details });
+			emitConsequences(io, result.details);
+			emitPushes(io, response.pushes);
+			if (outcome.kind === "ok" && def.cli?.examples !== undefined) io.hint(
+				["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
+		},
+		renderError(error) {
+			const scope = error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra";
+			io.record({ kind: "error", scope, tool: def.name, message: error.message });
+			if (response.ok && isRosterToolResult(response.result)) emitConsequences(io, response.result.details);
+			emitPushes(io, response.pushes);
+		},
+	});
 }
 
 /** sk-0m4.22: each pending WorldEvent is its own JSONL line (`kind: "push"`),

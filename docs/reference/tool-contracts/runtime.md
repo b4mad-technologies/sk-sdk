@@ -27,6 +27,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`RosterOperation`](#export-rosteroperation)
 - [`RosterOperationCode`](#export-rosteroperationcode)
 - [`RosterOperationOutcome`](#export-rosteroperationoutcome)
+- [`RosterToolResult`](#export-rostertoolresult)
 - [`SelfConditionChangedEvent`](#export-selfconditionchangedevent)
 - [`SelfHitEvent`](#export-selfhitevent)
 - [`SelfResourceSpentEvent`](#export-selfresourcespentevent)
@@ -72,6 +73,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`createWorldEventFanout`](#export-createworldeventfanout)
 - [`defineTool`](#export-definetool)
 - [`isCausedByActor`](#export-iscausedbyactor)
+- [`isRosterToolResult`](#export-isrostertoolresult)
 - [`operationFromTool`](#export-operationfromtool)
 - [`projectRosterFailure`](#export-projectrosterfailure)
 - [`projectRosterResponse`](#export-projectrosterresponse)
@@ -461,6 +463,28 @@ type RosterOperationOutcome<V> = Extract<OperationOutcome<V>, {
     readonly failure_kind?: string;
     readonly refusal_code?: string;
 };
+```
+
+<a id="export-rostertoolresult"></a>
+
+### `RosterToolResult`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/result-projection.ts)
+
+Minimal complete text/image envelope accepted at daemon delivery boundaries.
+
+```ts
+interface RosterToolResult {
+    content: Array<{
+        type: "text";
+        text: string;
+    } | {
+        type: "image";
+        data: string;
+        mimeType: string;
+    }>;
+    details?: unknown;
+}
 ```
 
 <a id="export-selfconditionchangedevent"></a>
@@ -1264,6 +1288,18 @@ heard speech and other ambient observations.
 
 ```ts
 function isCausedByActor(event: WorldEvent, actorEntityId: string, tick: number): boolean;
+```
+
+<a id="export-isrostertoolresult"></a>
+
+### `isRosterToolResult`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/result-projection.ts)
+
+Validate an untrusted daemon result without cloning content, details or metadata.
+
+```ts
+function isRosterToolResult(value: unknown): value is RosterToolResult;
 ```
 
 <a id="export-operationfromtool"></a>
