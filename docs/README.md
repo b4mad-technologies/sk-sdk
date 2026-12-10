@@ -13,6 +13,7 @@ world authoring.
 ## Start here
 
 - [Open a world and attempt a move](sdk/get-started.md) uses an authenticated session binding.
+- [Pi tool adapter](../packages/spellkave-host/src/pi-tools/README.md) exposes caller-scoped author/player tools in an isolated agent session.
 - [Concepts](concepts.md) explains world targets, credentials, seats, bodies and actions.
 - [World compatibility](sdk/versions.md) points to binding evidence and operator prerequisites.
 

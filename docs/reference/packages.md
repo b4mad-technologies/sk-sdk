@@ -74,7 +74,7 @@ flowchart BT
 | [`@spellkave/author-tools`](../../packages/spellkave-author-tools/README.md) | [yes](author-tools.md) | — | `agent-observability`, `tool-contracts`, `world-manifest`, `world-map`, `world-model` | `cli`, `host` | `world-client` | — | 1 |
 | [`@spellkave/cli`](../../packages/spellkave-cli/README.md) | [yes](cli.md) | indirect | `author-tools`, `cli-plugin`, `host`, `tool-contracts`, `world-client`, `world-manifest`, `world-map`, `world-model` | — | `live-test-kit`, `scenario-kit` | `sk` | 3 |
 | [`@spellkave/cli-plugin`](../../packages/spellkave-cli-plugin/README.md) | [yes](cli-plugin.md) | — | `tool-contracts` | `cli` | — | — | 1 |
-| [`@spellkave/host`](../../packages/spellkave-host/README.md) | [yes](host.md) | indirect | `agent-observability`, `author-tools`, `play-tools`, `tool-contracts`, `world-client`, `world-manifest`, `world-map`, `world-model` | `cli`, `player-mcp` | `live-test-kit` | — | 0 |
+| [`@spellkave/host`](../../packages/spellkave-host/README.md) | [yes](host.md) | indirect | `agent-observability`, `author-tools`, `play-tools`, `tool-contracts`, `world-client`, `world-manifest`, `world-map`, `world-model` | `cli`, `player-mcp` | `live-test-kit` | — | 1 |
 | [`@spellkave/live-test-kit`](../../packages/spellkave-live-test-kit/README.md) | [yes](live-test-kit.md) | indirect | `world-client` | — | — | — | 0 |
 | `@spellkave/play-tools` | [yes](play-tools.md) | indirect | `tool-contracts`, `world-client`, `world-map`, `world-model` | `host` | `live-test-kit` | — | 0 |
 | [`@spellkave/player-mcp`](../../packages/spellkave-player-mcp/README.md) | [yes](player-mcp.md) | indirect | `agent-observability`, `host`, `tool-contracts`, `world-client`, `world-map` | — | `author-tools`, `live-test-kit`, `scenario-kit`, `world-manifest` | `spellkave-player-mcp`, `spellkave-player-mcp-health`, `spellkave-player-mcp-local` | 7 |
@@ -93,7 +93,7 @@ flowchart BT
 | `@spellkave/author-tools` | `.`, `./browser`, `./node`, `./node/authoring` |
 | `@spellkave/cli` | `.` |
 | `@spellkave/cli-plugin` | `.` |
-| `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain` |
+| `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain`, `./pi-tools` |
 | `@spellkave/live-test-kit` | `.`, `./environment-ownership-fixture`, `./seal-break-evidence`, `./seal-break-fixture`, `./lanes`, `./live`, `./sql-snapshot` |
 | `@spellkave/play-tools` | `.` |
 | `@spellkave/player-mcp` | `.`, `./identity` |

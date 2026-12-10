@@ -13,3 +13,4 @@
 - [`@spellkave/host/authoring`](host/authoring.md)
 - [`@spellkave/host/public-docs`](host/public-docs.md)
 - [`@spellkave/host/brain`](host/brain.md)
+- [`@spellkave/host/pi-tools`](host/pi-tools.md)

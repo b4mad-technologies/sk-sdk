@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from "vitest";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
+import type { WorldBinding } from "../../world-binding.ts";
+import { createLocalPublisherPiTools, type PiToolDefinition } from "../index.ts";
+
+function fixture(url = "http://127.0.0.1:14385") {
+	let publisher = true;
+	const world = { binding: { url, db: "empty" }, signal: new AbortController().signal,
+		assertOpen: vi.fn(), session: { get readsAsPublisher() { return publisher; } },
+		run: async <T>(work: () => Promise<T>) => work() } as unknown as WorldBinding;
+	const tools = new Map<string, PiToolDefinition>();
+	const pi = { registerTool: (tool: PiToolDefinition) => { tools.set(tool.name, tool); }, setActiveTools: vi.fn() };
+	let scratch: string | null = null;
+	const author = { workspace: { readToml: () => scratch, writeToml: (text: string) => { scratch = text; return "memory"; } } };
+	const invocation = { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal };
+	return { world, pi, tools, author, invocation, revoke: () => { publisher = false; } };
+}
+
+describe("explicit local publisher mode", () => {
+	it.each(["https://example.com", "http://example.com", "http://127.0.0.1.evil.test", "http://user:pass@localhost", "http://localhost/proxy", "https://localhost"])("refuses nonlocal or proxied target %s", url => {
+		const f = fixture(url);
+		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: true })).toThrow("local_publisher_only");
+		expect(f.tools.size).toBe(0);
+	});
+	it("requires opt-in and authenticated publisher status", () => {
+		const f = fixture();
+		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: false as never })).toThrow("local_publisher_disabled");
+		f.revoke();
+		expect(() => createLocalPublisherPiTools(f.pi, { ...f, enabled: true })).toThrow("publisher_required");
+	});
+	it("runs canonical author schemas and denies a cached definition after revocation", async () => {
+		const f = fixture(); const adapter = createLocalPublisherPiTools(f.pi, { ...f, enabled: true });
+		const names = adapter.refresh(); expect(names).toContain("spellkave_define_bundle"); expect(names).not.toContain("spellkave_move");
+		const tool = f.tools.get("spellkave_define_bundle")!;
+		const result = await tool.execute("one", { bundle_id: "genesis", display_name: "Genesis", version: "1.0.0", depends_on: [] });
+		expect(result.content.length).toBeGreaterThan(0);
+		expect(f.author.workspace.readToml()).toContain("genesis");
+		f.revoke();
+		await expect(tool.execute("two", {})).rejects.toThrow("publisher_required");
+	});
+});
