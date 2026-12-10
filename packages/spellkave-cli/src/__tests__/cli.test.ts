@@ -189,7 +189,7 @@ describe("sk exit codes", () => {
 	it("names the refused field when a value breaks the schema", async () => {
 		const io = collect();
 		const code = await runCli(
-			["--workspace", workspace, "place_entity", "--kind", "item", "--at", "x/y/z", "--count", "0"],
+			["--workspace", workspace, "place", "--as", "entity", "--kind", "item", "--at", "x/y/z", "--count", "0"],
 			io.io,
 		);
 

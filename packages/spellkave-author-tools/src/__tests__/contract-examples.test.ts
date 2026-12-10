@@ -51,26 +51,23 @@ async function placementWorkspace() {
 const examples = (name: string): readonly ToolExample[] => TOOL_CONTRACTS.find((tool) => tool.name === name)?.examples ?? [];
 
 // The keys each placement example's description promises, in placement order.
-const PLACED_KEYS: Record<string, readonly (readonly string[])[]> = {
-	spellkave_place_entity: [
-		["aoe_blast/torch_1", "aoe_blast/torch_2"],
-		["aoe_blast/lever", "aoe_blast/stone_1", "aoe_blast/stone_2"],
-	],
-	spellkave_place_actor: [
-		["aoe_blast/mage"],
-		["aoe_blast/target_1", "aoe_blast/target_2", "aoe_blast/target_3"],
-	],
-};
+const PLACED_KEYS: readonly (readonly string[])[] = [
+	["aoe_blast/caster_1", "aoe_blast/caster_2"],
+	["aoe_blast/lever"],
+];
 
-async function runPlacementExample(name: string, example: ToolExample, index: number) {
-	const keys = PLACED_KEYS[name]![index]!;
+async function runPlacementExample(example: ToolExample, index: number) {
+	const keys = PLACED_KEYS[index]!;
 	const { tools, toml } = await placementWorkspace();
-	const result = await tools.find((tool) => tool.name === name)!.execute(`example-${index}`, example.args as never);
+	const result = await tools.find((tool) => tool.name === "spellkave_place")!.execute(`example-${index}`, example.args as never);
 	const details = result.details as { ok?: boolean; entity_keys?: string[] };
 	expect(details, JSON.stringify(details)).toMatchObject({ ok: true, entity_keys: keys });
-	for (const key of keys) expect(example.description).toContain(key.split("/").pop());
-	// Display names the description quotes, such as 'Torch 1', are written as given.
+	for (const key of keys) expect(example.description).toContain(key);
+	// Display names the description quotes, such as 'Caster 1', are written as given.
 	for (const [, displayName] of example.description.matchAll(/'([^']+)'/g)) expect(toml()).toContain(`"${displayName}"`);
+	// Actor rows exist exactly when the example places actors.
+	const actorRows = (toml().match(/^\[\[actors\]\]$/gm) ?? []).length;
+	expect(actorRows).toBe(example.args.as === "actor" ? keys.length : 0);
 }
 
 /**
@@ -79,8 +76,7 @@ async function runPlacementExample(name: string, example: ToolExample, index: nu
  * example reaches a model without being executed.
  */
 const RUNNERS: Record<string, (example: ToolExample, index: number) => Promise<void>> = {
-	spellkave_place_entity: (example, index) => runPlacementExample("spellkave_place_entity", example, index),
-	spellkave_place_actor: (example, index) => runPlacementExample("spellkave_place_actor", example, index),
+	spellkave_place: runPlacementExample,
 	spellkave_explain: async (example, index) => {
 		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());
 		const result = await tools.find((tool) => tool.name === "spellkave_explain")!.execute(`example-${index}`, example.args as never);

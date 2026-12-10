@@ -37,7 +37,7 @@ part of this corpus — see
 | [`damage-type-routing`](./damage-type-routing.md) | Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags. |
 | [`dm-oversight`](./dm-oversight.md) | Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover. |
 | [`find-an-authoring-pattern`](./find-an-authoring-pattern.md) | Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof. |
-| [`getting-started-with-verbs`](./getting-started-with-verbs.md) | AUTHOR verb deep-dive (4-call fireball) linked from onramp — not a rival start-here door. |
+| [`getting-started-with-verbs`](./getting-started-with-verbs.md) | AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door. |
 | [`grants`](./grants.md) | Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery. |
 | [`hosted-authoring-workflow`](./hosted-authoring-workflow.md) | Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files. |
 | [`lingering-hazard-zones`](./lingering-hazard-zones.md) | Author a self-pulsing hazard zone (Cloudkill, Stinking Cloud) that damages occupants each round, then fades. |

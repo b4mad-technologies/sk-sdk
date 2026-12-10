@@ -346,7 +346,8 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 				edges: [],
 			});
 			for (const key of ["cellar/chest", "cellar/potion"])
-				await run("spellkave_place_entity", {
+				await run("spellkave_place", {
+					as: "entity",
 					kind: "item",
 					at: "cellar/rooms/vault",
 					entity_key: key,

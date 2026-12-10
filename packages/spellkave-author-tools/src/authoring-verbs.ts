@@ -7,7 +7,7 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 //
 // PROOF OF CONCEPT — do not read this file as the final architecture. Its one
 // job is to test TOOL ERGONOMICS: can a handful of verb calls (`spellkave_
-// author_place` → `spellkave_define_resource` → `spellkave_place_actor` →
+// author_place` → `spellkave_define_resource` → `spellkave_place` →
 // `spellkave_define_behavior` → the existing `spellkave_apply_manifest_delta`)
 // reproduce a hand-authored 259-line example manifest (`packages/spellkave-
 // world-manifest/docs/examples/aoe-damage-spell.toml`) as cleanly as the doc's
@@ -23,11 +23,9 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 // `description` a first-class column on the row kinds themselves, so there is
 // no target-kind gap left to widen. Any FUTURE metadata-attachment widening is
 // #1764's separate arbitrary-namespaced-key surface, not this one):
-//   ① actor placement gained `placements` — an alternative array shape that
-//      spawns the SAME entity_def split across MULTIPLE place_nodes in one call
-//      (mutually exclusive with the flat `at`/`count`/`resources`), so a scene
-//      like "3 targets at the blast center + 1 bystander at the fringe" no
-//      longer needs a second call.
+//   ① actor placement once gained a multi-node `placements` array; it was
+//      removed again when the two placement tools merged into spellkave_place,
+//      which places at one node per call.
 //   ② EVERY write verb now self-scaffolds a `[[bundles]]` header the first time
 //      it sees a new `bundle` (idempotent, `depends_on: ["core"]`) — a truly
 //      EMPTY workspace needs no `spellkave_write_manifest_toml` pre-seed call
@@ -152,11 +150,9 @@ import {
 	LINK_PLACES_TOOL,
 	MAP_GRAPH_PARAMS,
 	MAP_GRAPH_TOOL,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
 	PLACE_PARAMS,
 	PLACE_SUBSTRATE_DEFAULT,
-	type PLACEMENT_PARAMS,
+	PLACE_TOOL,
 	QUERY_PARAMS,
 	QUERY_TOOL,
 	SET_METADATA_PARAMS,
@@ -2770,8 +2766,8 @@ export const authorPlaceToolDef = defineTool({
 
 /*
  * sk-9ll.7: one instance-level `entity_tag` per string, mirroring
- * `resources`'s clear-and-reseed idempotency exactly (see `placements[].tags`
- * / top-level `tags` below). NOT the same axis as a `spellkave_define_*`
+ * `resources`'s clear-and-reseed idempotency exactly (see spellkave_place's `tags`
+ * below). NOT the same axis as a `spellkave_define_*`
  * verb's own `tags` param (entity_definition_tag et al, DEFINITION-level) —
  * this is INSTANCE-level `entity_tag`; the server reads the UNION of both
  * (`collect_entity_tags`) for `has_tag(...)` predicates and
@@ -2842,21 +2838,6 @@ function resolveAt(
 				`${target ? ` or the active ${target.kind} target` : ""}) — the offending param is \`at\`.`,
 		);
 	}
-}
-
-/**
- * #1968 workspace idempotency: the next 1-based ordinal for an EXPLICIT
- * `key_prefix` — ALWAYS restarts at 1 for this prefix on every call (never
- * derived from what already exists in the workspace), so a re-run with the
- * SAME `key_prefix` reproduces the SAME keys deterministically and upserts.
- * `counters` is scoped to one placement-tool call (shared across placements
- * so two placements reusing the same literal prefix never collide within
- * that one call).
- */
-function nextNamedIndex(counters: Map<string, number>, prefix: string): number {
-	const next = (counters.get(prefix) ?? 0) + 1;
-	counters.set(prefix, next);
-	return next;
 }
 
 /**
@@ -2969,263 +2950,183 @@ function resolvePlacementSlug(
 	return short;
 }
 
-function placementToolDef(toolName: string, withActor: boolean) {
-	return defineTool({
-		contract: toolName,
-		schema: PLACE_PARAMS,
-		exampleParams: withActor
-			? {
-					bundle: "aoe_blast",
-					kind: "npc",
-					placements: [
-						{ at: "aoe_blast/arena/center", count: 3, key_prefix: "caster" },
-						{ at: "aoe_blast/arena/fringe", count: 1, key_prefix: "bystander" },
-					],
-					description:
-						"Fireball proof cast: caster_1 is the mage; caster_2/caster_3 are targets; bystander_1 is the control.",
-				}
-			: {
-					bundle: "aoe_blast",
-					kind: "item",
-					at: "aoe_blast/arena/center",
-					key_prefix: "lever",
-					description: "A fixed brass lever set into the arena wall.",
-				},
-		run: async (context: AuthorToolContext, params: Static<typeof PLACE_PARAMS>) => {
-			const bundle = resolveBundle(context, params.bundle, toolName);
-			const manifest = requireManifest(context);
-			let rowsAdded = ensureBundleScaffold(manifest, bundle);
-			let rowsReplaced = 0;
-			const db = currentDb(context);
-			if (params.kind.trim().length === 0) {
-				throw new Error(`${toolName}: \`kind\` must not be empty.`);
-			}
-
-			const flatGiven =
-				params.at !== undefined ||
-				params.count !== undefined ||
-				params.resources !== undefined ||
-				params.tags !== undefined ||
-				params.key_prefix !== undefined ||
-				params.entity_key !== undefined;
-			const placementsGiven = params.placements !== undefined;
-			if (flatGiven && placementsGiven) {
-				throw new Error(
-					`${toolName}: \`at\`/\`count\`/\`resources\`/\`tags\`/\`key_prefix\`/\`entity_key\` and \`placements\` are ` +
-						"mutually exclusive — pass ONE shape, never both. The offending params are `at`, `count`, " +
-						"`resources`, `tags`, `key_prefix`, `entity_key`, `placements`. (`description`/`name`/`name_prefix`/`quantity` are " +
-						"shared defaults across EVERY placement in either shape — not part of this mutual exclusivity.)",
-				);
-			}
-			if (!flatGiven && !placementsGiven) {
-				throw new Error(
-					`${toolName}: either \`at\` (+ optional count/resources/tags/key_prefix/entity_key) or \`placements\` is ` +
-						"required — the offending param is `at`.",
-				);
-			}
-			const placements: Static<typeof PLACEMENT_PARAMS>[] = placementsGiven
-				? (params.placements as Static<typeof PLACEMENT_PARAMS>[])
-				: [
-						{
-							at: params.at as string,
-							count: params.count,
-							resources: params.resources,
-							tags: params.tags,
-							key_prefix: params.key_prefix,
-							entity_key: params.entity_key,
-							name: params.name,
-							name_prefix: params.name_prefix,
-							quantity: params.quantity,
-						},
-					];
-			if (placements.length === 0) {
-				throw new Error(`${toolName}: \`placements\` must include at least one entry.`);
-			}
-			if (withActor) {
-				const quantityOnActor =
-					params.quantity !== undefined || placements.some((p) => p.quantity !== undefined);
-				if (quantityOnActor) {
-					throw new Error(
-						`${toolName}: \`quantity\` is not supported here — actors carry no stack (only ` +
-							`${PLACE_ENTITY_TOOL}'s own entities row does). Use ${PLACE_ENTITY_TOOL} for a stackable ` +
-							"item instance instead. The offending param is `quantity`.",
-					);
-				}
-			}
-			for (const placement of placements) {
-				if (placement.entity_key !== undefined && placement.key_prefix !== undefined) {
-					throw new Error(
-						`${toolName}: \`entity_key\` and \`key_prefix\` are mutually exclusive — pass ONE, never both. ` +
-							"The offending params are `entity_key`, `key_prefix`.",
-					);
-				}
-				if (
-					placement.entity_key !== undefined &&
-					placement.count !== undefined &&
-					placement.count > 1
-				) {
-					throw new Error(
-						`${toolName}: \`entity_key\` is an explicit LITERAL key and only legal for a single instance — ` +
-							"omit `count` or set it to 1. The offending params are `entity_key`, `count`.",
-					);
-				}
-			}
-
-			const target = resolveAuthorTarget(context.target);
-			const entityDefId = resolveEntityDef(manifest, db, params.entity_def, toolName, target);
-			for (const placement of placements) resolveAt(manifest, db, placement.at, toolName, target);
-
-			const entityKeys: string[] = [];
-			const tagCapabilityGrantDiagnostics: Array<{
-				entity_key: string;
-				tag: string;
-				capability_id: string;
-			}> = [];
-			const namedCounters = new Map<string, number>();
-			const anonymousCounters = new Map<string, number>();
-			const identitySource = params.entity_def ?? params.kind;
-			const slug = resolvePlacementSlug(manifest, target, bundle, identitySource, entityDefId);
-			for (const placement of placements) {
-				const count = placement.count ?? 1;
-				for (let i = 0; i < count; i++) {
-					let entityKey: string;
-					let ordinalLabel: number | undefined;
-					if (placement.entity_key !== undefined) {
-						entityKey = placement.entity_key;
-					} else if (placement.key_prefix !== undefined) {
-						ordinalLabel = nextNamedIndex(namedCounters, placement.key_prefix);
-						entityKey = `${bundle}/${placement.key_prefix}_${ordinalLabel}`;
-					} else {
-						ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug);
-						entityKey = `${bundle}/${slug}_${ordinalLabel}`;
-					}
-					entityKeys.push(entityKey);
-					// #1968 workspace idempotency: `add-entity`/`add-actor` ALREADY upsert
-					// by entity_key internally (patch.ts) — a repeated `key_prefix` call
-					// therefore replaces those two kinds for FREE. `existed` (peeked BEFORE
-					// either call) is only for honest `rows_replaced` accounting.
-					const existed = stringRows(manifest, "entities").some((r) => r.entity_key === entityKey);
-					// sk-ntz.1: an explicit `name` (per-placement, else flat) is used VERBATIM — no ordinal suffix
-					// — the escape hatch that lets this verb reproduce a fixture's own custom display name (the
-					// entity/actor name-cosmetic diff the sk-ntz.1 fold's own fixture regeneration surfaced).
-					const explicitName = placement.name ?? params.name;
-					const namePrefix = placement.name_prefix ?? params.name_prefix;
-					if (explicitName !== undefined && namePrefix !== undefined) {
-						throw new Error(
-							`${toolName}: \`name\` and \`name_prefix\` are mutually exclusive — pass ONE, never both. ` +
-								"The offending params are `name`, `name_prefix`.",
-						);
-					}
-					if (namePrefix !== undefined && namePrefix.trim().length === 0) {
-						throw new Error(
-							`${toolName}: \`name_prefix\` must not be empty. The offending param is \`name_prefix\`.`,
-						);
-					}
-					if (namePrefix !== undefined && ordinalLabel === undefined) {
-						throw new Error(
-							`${toolName}: \`name_prefix\` keeps the ordinal suffix and is not legal with \`entity_key\` ` +
-								"(no ordinal is minted). Use `name` for a verbatim single-instance display name. " +
-								"The offending params are `name_prefix`, `entity_key`.",
-						);
-					}
-					const name =
-						explicitName !== undefined
-							? explicitName
-							: ordinalLabel !== undefined
-								? `${namePrefix ?? titleCase(identitySource)} ${ordinalLabel}`
-								: titleCase(identitySource);
-					// sk-ntz.1: an explicit `quantity` (per-placement, else flat) is entities-only — `withActor`
-					// already rejected it above for spellkave_place_actor, so it is safe to forward here unconditionally.
-					const quantity = placement.quantity ?? params.quantity;
-					patchManifest(manifest, "add-entity", {
-						entity_key: entityKey,
-						bundle_id: bundle,
-						name,
-						kind: params.kind,
-						place_node_id: placement.at,
-						...(entityDefId !== undefined ? { entity_def_id: entityDefId } : {}),
-						...(params.description !== undefined ? { description: params.description } : {}),
-						...(quantity !== undefined ? { quantity } : {}),
-					});
-					rowsAdded += 1;
-					if (existed) rowsReplaced += 1;
-					if (withActor) {
-						patchManifest(manifest, "add-actor", {
-							entity_key: entityKey,
-							bundle_id: bundle,
-							name,
-							place_node_id: placement.at,
-						});
-						rowsAdded += 2; // add-actor also emits the actor_spatial_locations sidecar.
-						if (existed) rowsReplaced += 2;
-					} else {
-						rowsReplaced += clearRowsByKey(manifest, "actors", "entity_key", entityKey);
-						rowsReplaced += clearRowsByKey(
-							manifest,
-							"actor_spatial_locations",
-							"entity_key",
-							entityKey,
-						);
-					}
-
-					// object_state is placement's OWN satellite (not a patchManifest op) — clear
-					// wholesale, scoped to this entity_key, mirroring add-actor's cascade to
-					// its actor_spatial_locations sidecar (a re-run with FEWER `resources`
-					// must not leave a stale seed behind).
-					rowsReplaced += clearRowsByKey(manifest, "object_state", "entity_key", entityKey);
-					for (const seed of placement.resources ?? []) {
-						rowArray(manifest, "object_state").push({
-							entity_key: entityKey,
-							state_id: seed.resource,
-							value_int: seed.value,
-							source_template_id: "manifest",
-							bundle_id: bundle,
-						});
-						rowsAdded += 1;
-					}
-
-					// sk-9ll.7: instance entity_tag is placement's OWN satellite too — same
-					// clear-and-reseed idempotency as object_state above (a re-run with
-					// FEWER `tags` must not leave a stale one behind). Tag-grammar
-					// membership (MF-VAL-300) is enforced by the shared validator at
-					// `commitOrReport` time below, never re-validated here.
-					rowsReplaced += clearRowsByKey(manifest, "entity_tag", "entity_key", entityKey);
-					const tagGroup = tagRows("entity_key", entityKey, bundle, placement.tags);
-					rowArray(manifest, "entity_tag").push(...tagGroup);
-					rowsAdded += tagGroup.length;
-					for (const tagRow of tagGroup) {
-						const tag = tagRow.tag as string;
-						for (const capabilityId of tagCapabilityGrants(manifest, db, tag, target)) {
-							tagCapabilityGrantDiagnostics.push({
-								entity_key: entityKey,
-								tag,
-								capability_id: capabilityId,
-							});
-						}
-					}
-				}
-			}
-
-			return commitOrReport(
-				context,
-				manifest,
-				rowsAdded,
-				rowsReplaced,
-				toolName,
-				(d) => (entityKeys.some((k) => d.path.includes(k)) ? "entity_def/at" : undefined),
-				{
-					entity_keys: entityKeys,
-					...(tagCapabilityGrantDiagnostics.length > 0
-						? { tag_capability_grants: tagCapabilityGrantDiagnostics }
-						: {}),
-				},
+export const placeToolDef = defineTool({
+	contract: PLACE_TOOL,
+	schema: PLACE_PARAMS,
+	run: async (context: AuthorToolContext, params: Static<typeof PLACE_PARAMS>) => {
+		const toolName = PLACE_TOOL;
+		const withActor = params.as === "actor";
+		const bundle = resolveBundle(context, params.bundle, toolName);
+		const manifest = requireManifest(context);
+		let rowsAdded = ensureBundleScaffold(manifest, bundle);
+		let rowsReplaced = 0;
+		const db = currentDb(context);
+		if (params.kind.trim().length === 0) {
+			throw new Error(`${toolName}: \`kind\` must not be empty.`);
+		}
+		if (withActor && params.quantity !== undefined) {
+			throw new Error(
+				`${toolName}: \`quantity\` is not supported with \`as: "actor"\` — actors carry no stack. ` +
+					'Place a stackable item instance with `as: "entity"` instead. The offending param is `quantity`.',
 			);
-		},
-	});
-}
+		}
+		if (params.entity_key !== undefined && params.key_prefix !== undefined) {
+			throw new Error(
+				`${toolName}: \`entity_key\` and \`key_prefix\` are mutually exclusive — pass ONE, never both. ` +
+					"The offending params are `entity_key`, `key_prefix`.",
+			);
+		}
+		if (params.entity_key !== undefined && params.count !== undefined && params.count > 1) {
+			throw new Error(
+				`${toolName}: \`entity_key\` is an explicit LITERAL key and only legal for a single instance — ` +
+					"omit `count` or set it to 1. The offending params are `entity_key`, `count`.",
+			);
+		}
+		if (params.name !== undefined && params.name_prefix !== undefined) {
+			throw new Error(
+				`${toolName}: \`name\` and \`name_prefix\` are mutually exclusive — pass ONE, never both. ` +
+					"The offending params are `name`, `name_prefix`.",
+			);
+		}
+		if (params.name_prefix !== undefined && params.name_prefix.trim().length === 0) {
+			throw new Error(
+				`${toolName}: \`name_prefix\` must not be empty. The offending param is \`name_prefix\`.`,
+			);
+		}
+		if (params.name_prefix !== undefined && params.entity_key !== undefined) {
+			throw new Error(
+				`${toolName}: \`name_prefix\` keeps the ordinal suffix and is not legal with \`entity_key\` ` +
+					"(no ordinal is minted). Use `name` for a verbatim single-instance display name. " +
+					"The offending params are `name_prefix`, `entity_key`.",
+			);
+		}
 
-export const placeEntityToolDef = placementToolDef(PLACE_ENTITY_TOOL, false);
-export const placeActorToolDef = placementToolDef(PLACE_ACTOR_TOOL, true);
+		const target = resolveAuthorTarget(context.target);
+		const entityDefId = resolveEntityDef(manifest, db, params.entity_def, toolName, target);
+		resolveAt(manifest, db, params.at, toolName, target);
+
+		const entityKeys: string[] = [];
+		const tagCapabilityGrantDiagnostics: Array<{
+			entity_key: string;
+			tag: string;
+			capability_id: string;
+		}> = [];
+		const anonymousCounters = new Map<string, number>();
+		const identitySource = params.entity_def ?? params.kind;
+		const slug = resolvePlacementSlug(manifest, target, bundle, identitySource, entityDefId);
+		const count = params.count ?? 1;
+		for (let i = 0; i < count; i++) {
+			let entityKey: string;
+			let ordinalLabel: number | undefined;
+			if (params.entity_key !== undefined) {
+				entityKey = params.entity_key;
+			} else if (params.key_prefix !== undefined) {
+				// #1968 workspace idempotency: an explicit `key_prefix` restarts at 1 on every
+				// call, so a re-run with the same prefix reproduces the same keys and upserts.
+				ordinalLabel = i + 1;
+				entityKey = `${bundle}/${params.key_prefix}_${ordinalLabel}`;
+			} else {
+				ordinalLabel = nextAnonymousIndex(manifest, anonymousCounters, bundle, slug);
+				entityKey = `${bundle}/${slug}_${ordinalLabel}`;
+			}
+			entityKeys.push(entityKey);
+			// #1968 workspace idempotency: `add-entity`/`add-actor` ALREADY upsert
+			// by entity_key internally (patch.ts) — a repeated `key_prefix` call
+			// therefore replaces those two kinds for FREE. `existed` (peeked BEFORE
+			// either call) is only for honest `rows_replaced` accounting.
+			const existed = stringRows(manifest, "entities").some((r) => r.entity_key === entityKey);
+			// An explicit `name` is used VERBATIM — no ordinal suffix — so this verb can
+			// reproduce a fixture's own custom display name.
+			const name =
+				params.name !== undefined
+					? params.name
+					: ordinalLabel !== undefined
+						? `${params.name_prefix ?? titleCase(identitySource)} ${ordinalLabel}`
+						: titleCase(identitySource);
+			patchManifest(manifest, "add-entity", {
+				entity_key: entityKey,
+				bundle_id: bundle,
+				name,
+				kind: params.kind,
+				place_node_id: params.at,
+				...(entityDefId !== undefined ? { entity_def_id: entityDefId } : {}),
+				...(params.description !== undefined ? { description: params.description } : {}),
+				...(params.quantity !== undefined ? { quantity: params.quantity } : {}),
+			});
+			rowsAdded += 1;
+			if (existed) rowsReplaced += 1;
+			if (withActor) {
+				patchManifest(manifest, "add-actor", {
+					entity_key: entityKey,
+					bundle_id: bundle,
+					name,
+					place_node_id: params.at,
+				});
+				rowsAdded += 2; // add-actor also emits the actor_spatial_locations sidecar.
+				if (existed) rowsReplaced += 2;
+			} else {
+				rowsReplaced += clearRowsByKey(manifest, "actors", "entity_key", entityKey);
+				rowsReplaced += clearRowsByKey(
+					manifest,
+					"actor_spatial_locations",
+					"entity_key",
+					entityKey,
+				);
+			}
+
+			// object_state is placement's OWN satellite (not a patchManifest op) — clear
+			// wholesale, scoped to this entity_key, mirroring add-actor's cascade to
+			// its actor_spatial_locations sidecar (a re-run with FEWER `resources`
+			// must not leave a stale seed behind).
+			rowsReplaced += clearRowsByKey(manifest, "object_state", "entity_key", entityKey);
+			for (const seed of params.resources ?? []) {
+				rowArray(manifest, "object_state").push({
+					entity_key: entityKey,
+					state_id: seed.resource,
+					value_int: seed.value,
+					source_template_id: "manifest",
+					bundle_id: bundle,
+				});
+				rowsAdded += 1;
+			}
+
+			// Instance entity_tag is placement's OWN satellite too — same
+			// clear-and-reseed idempotency as object_state above (a re-run with
+			// FEWER `tags` must not leave a stale one behind). Tag-grammar
+			// membership (MF-VAL-300) is enforced by the shared validator at
+			// `commitOrReport` time below, never re-validated here.
+			rowsReplaced += clearRowsByKey(manifest, "entity_tag", "entity_key", entityKey);
+			const tagGroup = tagRows("entity_key", entityKey, bundle, params.tags);
+			rowArray(manifest, "entity_tag").push(...tagGroup);
+			rowsAdded += tagGroup.length;
+			for (const tagRow of tagGroup) {
+				const tag = tagRow.tag as string;
+				for (const capabilityId of tagCapabilityGrants(manifest, db, tag, target)) {
+					tagCapabilityGrantDiagnostics.push({
+						entity_key: entityKey,
+						tag,
+						capability_id: capabilityId,
+					});
+				}
+			}
+		}
+
+		return commitOrReport(
+			context,
+			manifest,
+			rowsAdded,
+			rowsReplaced,
+			toolName,
+			(d) => (entityKeys.some((k) => d.path.includes(k)) ? "entity_def/at" : undefined),
+			{
+				entity_keys: entityKeys,
+				...(tagCapabilityGrantDiagnostics.length > 0
+					? { tag_capability_grants: tagCapabilityGrantDiagnostics }
+					: {}),
+			},
+		);
+	},
+});
 
 export const linkPlacesToolDef = defineTool({
 	contract: LINK_PLACES_TOOL,
@@ -3992,7 +3893,7 @@ function ensureWorkspaceEntityForLiveActor(
 		`${toolName}: ${paramName} '${entityKey}' has no entities row in the workspace ` +
 			`(looked for entity_key '${entityKey}'; live actor_spatial_location is id-keyed by entity_id ` +
 			`and entity_containment apply cannot resolve a live-only container). Include the actor's ` +
-			`entities row in this delta or place it first, e.g. via ${PLACE_ACTOR_TOOL} — the offending param is \`${paramName}\`.`,
+			`entities row in this delta or place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`${paramName}\`.`,
 	);
 }
 
@@ -4021,7 +3922,7 @@ export const bindActorToolDef = defineTool({
 			throw new Error(
 				`${BIND_ACTOR_TOOL}: entity_key '${params.entity_key}' has no actor_spatial_locations row in the ` +
 					`workspace${db ? " or live world" : ""}${target ? ` or the active ${target.kind} target` : ""} ` +
-					`(place it first, e.g. via ${PLACE_ACTOR_TOOL}) — the offending param is \`entity_key\`.`,
+					`(place it first, e.g. via ${PLACE_TOOL} with as "actor") — the offending param is \`entity_key\`.`,
 			);
 		}
 
@@ -4090,7 +3991,7 @@ export const tagEntityToolDef = defineTool({
 			throw new Error(
 				`${TAG_ENTITY_TOOL}: entity_key '${params.entity_key}' does not resolve to any authored entities ` +
 					`row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, e.g. via ` +
-					`${PLACE_ENTITY_TOOL} or ${PLACE_ACTOR_TOOL} — the offending param is \`entity_key\`.`,
+					`${PLACE_TOOL} — the offending param is \`entity_key\`.`,
 			);
 		}
 
@@ -4203,7 +4104,7 @@ export const equipItemToolDef = defineTool({
 	exampleParams: {
 		bundle: "aoe_blast",
 		actor_entity_key: "aoe_blast/caster_1",
-		item_entity_key: "aoe_blast/lever_1",
+		item_entity_key: "aoe_blast/lever",
 		slot_id: "aoe_blast/slot/main_hand",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof EQUIP_ITEM_PARAMS>) => {
@@ -4218,7 +4119,7 @@ export const equipItemToolDef = defineTool({
 			throw new Error(
 				`${EQUIP_ITEM_TOOL}: actor_entity_key '${params.actor_entity_key}' has no actor_spatial_locations row ` +
 					`in the workspace${db ? " or live world" : ""}${target ? ` or the active ${target.kind} target` : ""} ` +
-					`(place it first, e.g. via ${PLACE_ACTOR_TOOL}) — the offending param is \`actor_entity_key\`.`,
+					`(place it first, e.g. via ${PLACE_TOOL} with as "actor") — the offending param is \`actor_entity_key\`.`,
 			);
 		}
 
@@ -4226,7 +4127,7 @@ export const equipItemToolDef = defineTool({
 			throw new Error(
 				`${EQUIP_ITEM_TOOL}: item_entity_key '${params.item_entity_key}' does not resolve to any authored ` +
 					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_ENTITY_TOOL} — the offending param is \`item_entity_key\`.`,
+					`e.g. via ${PLACE_TOOL} — the offending param is \`item_entity_key\`.`,
 			);
 		}
 
@@ -4291,7 +4192,7 @@ export const stowItemToolDef = defineTool({
 	exampleParams: {
 		bundle: "aoe_blast",
 		actor_entity_key: "aoe_blast/caster_1",
-		item_entity_key: "aoe_blast/lever_1",
+		item_entity_key: "aoe_blast/lever",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof STOW_ITEM_PARAMS>) => {
 		const bundle = resolveBundle(context, params.bundle, STOW_ITEM_TOOL);
@@ -4316,7 +4217,7 @@ export const stowItemToolDef = defineTool({
 					`${STOW_ITEM_TOOL}: actor_entity_key '${actorEntityKey}' has no actor_spatial_locations row ` +
 						`in the workspace${db ? " or live world" : ""}${target ? ` or the active ${target.kind} target` : ""} ` +
 						`(looked for entity_key '${actorEntityKey}'; live actor_spatial_location is id-keyed by entity_id). ` +
-						`Place it first, e.g. via ${PLACE_ACTOR_TOOL} — the offending param is \`actor_entity_key\`.`,
+						`Place it first, e.g. via ${PLACE_TOOL} with as "actor" — the offending param is \`actor_entity_key\`.`,
 				);
 			}
 			rowsAdded += ensureWorkspaceEntityForLiveActor(
@@ -4333,7 +4234,7 @@ export const stowItemToolDef = defineTool({
 			throw new Error(
 				`${STOW_ITEM_TOOL}: item_entity_key '${params.item_entity_key}' does not resolve to any authored ` +
 					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_ENTITY_TOOL} — the offending param is \`item_entity_key\`.`,
+					`e.g. via ${PLACE_TOOL} — the offending param is \`item_entity_key\`.`,
 			);
 		}
 
@@ -4345,7 +4246,7 @@ export const stowItemToolDef = defineTool({
 			throw new Error(
 				`${STOW_ITEM_TOOL}: container_entity_key '${containerEntityKey}' does not resolve to any authored ` +
 					`entities row (workspace${target ? ` or the active ${target.kind} target` : ""}) — place it first, ` +
-					`e.g. via ${PLACE_ENTITY_TOOL} — the offending param is \`container_entity_key\`.`,
+					`e.g. via ${PLACE_TOOL} — the offending param is \`container_entity_key\`.`,
 			);
 		}
 
@@ -4640,7 +4541,7 @@ function resolveCasterNode(
 	}
 	throw new Error(
 		`${DEFINE_BEHAVIOR_TOOL}: grant_to '${grantTo}' has no actor_spatial_locations row in the workspace` +
-			`${target ? ` or the active ${target.kind} target` : ""} (place it first, e.g. via ${PLACE_ACTOR_TOOL}) — ` +
+			`${target ? ` or the active ${target.kind} target` : ""} (place it first, e.g. via ${PLACE_TOOL} with as "actor") — ` +
 			"the offending param is `grant_to`.",
 	);
 }
@@ -7782,8 +7683,7 @@ export {
 	LINK_PLACES_TOOL,
 	MAP_GRAPH_TOOL,
 	NOTE_DOC_GAP_TOOL,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
+	PLACE_TOOL,
 	QUERY_TOOL,
 	SET_METADATA_TOOL,
 	SET_MOVEMENT_DEFAULT_TOOL,

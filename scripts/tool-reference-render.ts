@@ -143,10 +143,10 @@ export type ToolExampleRender =
 	| { kind: "executed"; params: unknown; result: unknown }
 	| { kind: "requires_connection" };
 
-function renderExample(example: ToolExampleRender | undefined, headingLevel: number): string[] {
+function renderExample(example: ToolExampleRender | undefined, headingLevel: number, title = "Example"): string[] {
 	if (example === undefined) return [];
 	const heading = "#".repeat(Math.min(headingLevel, 6));
-	const lines: string[] = [`${heading} Example`, ""];
+	const lines: string[] = [`${heading} ${title}`, ""];
 	if (example.kind === "requires_connection") {
 		lines.push(
 			"_Requires an active connection — no offline example; this tool cannot be demonstrated without a live/local target wired._",
@@ -169,8 +169,11 @@ function renderExample(example: ToolExampleRender | undefined, headingLevel: num
 	return lines;
 }
 
-/** One `## \`tool_name\`` section: label + execution mode, description, param walk, optional example. */
-export function toolSection(def: RenderableToolDef, example?: ToolExampleRender): string {
+/** One `## \`tool_name\`` section: label + execution mode, description, param walk, optional examples. */
+export function toolSection(
+	def: RenderableToolDef,
+	example?: ToolExampleRender | readonly ToolExampleRender[],
+): string {
 	const lines: string[] = [];
 	lines.push(`## \`${def.name}\``);
 	lines.push("");
@@ -179,7 +182,10 @@ export function toolSection(def: RenderableToolDef, example?: ToolExampleRender)
 	lines.push(stripIssueRefs(def.description));
 	lines.push("");
 	renderObjectSchema(def.parameters, 3, "", 0, lines);
-	lines.push(...renderExample(example, 3));
+	const examples = example === undefined ? [] : Array.isArray(example) ? example : [example as ToolExampleRender];
+	examples.forEach((one, index) => {
+		lines.push(...renderExample(one, 3, examples.length > 1 ? `Example ${index + 1}` : "Example"));
+	});
 	return lines.join("\n");
 }
 

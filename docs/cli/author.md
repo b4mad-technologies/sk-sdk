@@ -11,7 +11,7 @@ List current tools and inspect a tool's schema-derived flags before invoking it:
 
 ```sh
 sk list
-sk help place_entity
+sk help place
 sk help define_condition
 sk help apply_manifest_delta
 ```

@@ -16,7 +16,7 @@
 			},
 			"actor_entity_key": {
 				"type": "string",
-				"description": "actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place_actor."
+				"description": "actor_equipment_slots.actor_entity_key — must already carry an actor_spatial_locations row (workspace, live, or the active target); place it first via spellkave_place."
 			},
 			"item_entity_key": {
 				"type": "string",

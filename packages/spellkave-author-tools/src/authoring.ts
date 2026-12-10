@@ -137,10 +137,8 @@ import {
 	linkPlacesToolDef,
 	MAP_GRAPH_TOOL,
 	mapGraphToolDef,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
-	placeActorToolDef,
-	placeEntityToolDef,
+	PLACE_TOOL,
+	placeToolDef,
 	QUERY_TOOL,
 	queryToolDef,
 	SET_METADATA_TOOL,
@@ -201,8 +199,7 @@ export {
 	MAP_GRAPH_TOOL,
 	QUERY_TOOL,
 	EVAL_TOOL,
-	PLACE_ACTOR_TOOL,
-	PLACE_ENTITY_TOOL,
+	PLACE_TOOL,
 	SET_MOVEMENT_DEFAULT_TOOL,
 	SET_METADATA_TOOL,
 	STOW_ITEM_TOOL,
@@ -1123,7 +1120,7 @@ const applyManifestDeltaToolDef = defineTool<
 			if (scratch === null || scratch.trim().length === 0) {
 				throw new Error(
 					`${APPLY_MANIFEST_DELTA_TOOL}: workspace scratch is empty — author with write verbs ` +
-						`(e.g. ${AUTHOR_PLACE_TOOL}, ${PLACE_ENTITY_TOOL}, ${PLACE_ACTOR_TOOL}, ${WRITE_ROWS_TOOL}) first, or pass toml for an external delta.`,
+						`(e.g. ${AUTHOR_PLACE_TOOL}, ${PLACE_TOOL}, ${WRITE_ROWS_TOOL}) first, or pass toml for an external delta.`,
 				);
 			}
 			toml = scratch;
@@ -1155,7 +1152,7 @@ const applyManifestDeltaToolDef = defineTool<
 			throw new Error(
 				`${APPLY_MANIFEST_DELTA_TOOL}: not connected — offline authoring has no live port/target. Wire ` +
 					"context.target (#1968 connection-level target) or context.applyDelta (the legacy live-only " +
-					`port) or use a write verb (e.g. ${PLACE_ENTITY_TOOL}, ${PLACE_ACTOR_TOOL}, ${AUTHOR_PLACE_TOOL}, ${WRITE_ROWS_TOOL}) to author into the scratch bundle instead.`,
+					`port) or use a write verb (e.g. ${PLACE_TOOL}, ${AUTHOR_PLACE_TOOL}, ${WRITE_ROWS_TOOL}) to author into the scratch bundle instead.`,
 			);
 		}
 		if (context.applyset?.readsAsPublisher?.() === false) {
@@ -1382,8 +1379,7 @@ const legacyAuthorFacingToolDefinitions = [
 	attachMapLayerToolDef,
 	annotatePlaceToolDef,
 	defineResourceToolDef,
-	placeEntityToolDef,
-	placeActorToolDef,
+	placeToolDef,
 	bindActorToolDef,
 	tagEntityToolDef,
 	equipItemToolDef,

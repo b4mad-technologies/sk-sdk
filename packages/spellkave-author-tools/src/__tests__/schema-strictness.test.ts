@@ -39,17 +39,17 @@ async function refusal(promise: Promise<unknown>): Promise<string[]> {
 describe("unknown fields are refused, naming the field", () => {
 	it("refuses a top-level stray field and still accepts the call without it", async () => {
 		const { call } = await setup();
-		const args = { bundle: "w", kind: "item", at: "w/yard/a", entity_key: "w/torch" };
-		expect(await refusal(call("spellkave_place_entity", { ...args, display_name: "Torch" })))
+		const args = { as: "entity", bundle: "w", kind: "item", at: "w/yard/a", entity_key: "w/torch" };
+		expect(await refusal(call("spellkave_place", { ...args, display_name: "Torch" })))
 			.toEqual(["/display_name is not a parameter of this tool"]);
-		const placed = await call("spellkave_place_entity", args);
+		const placed = await call("spellkave_place", args);
 		expect(placed.details).toMatchObject({ ok: true, entity_keys: ["w/torch"] });
 	});
 
 	it("refuses a stray field inside an array item", async () => {
 		const { call } = await setup();
-		const issues = await refusal(call("spellkave_place_entity", {
-			bundle: "w", kind: "item", at: "w/yard/a", resources: [{ resource: "w/hp", value: 5, amount: 5 }],
+		const issues = await refusal(call("spellkave_place", {
+			as: "entity", bundle: "w", kind: "item", at: "w/yard/a", resources: [{ resource: "w/hp", value: 5, amount: 5 }],
 		}));
 		expect(issues).toEqual(["/resources/0/amount is not a parameter of this tool"]);
 	});
@@ -104,24 +104,41 @@ describe("removed fields are refused", () => {
 describe("numbers and closed sets the tools enforce", () => {
 	it("refuses a fractional, zero or negative placement count instead of normalising it", async () => {
 		const { call } = await setup();
-		const base = { bundle: "w", kind: "item", at: "w/yard/a", key_prefix: "stone" };
-		expect(await refusal(call("spellkave_place_entity", { ...base, count: 2.5 })))
+		const base = { as: "entity", bundle: "w", kind: "item", at: "w/yard/a", key_prefix: "stone" };
+		expect(await refusal(call("spellkave_place", { ...base, count: 2.5 })))
 			.toEqual(["/count must be integer"]);
-		expect(await refusal(call("spellkave_place_entity", { ...base, count: 0 })))
+		expect(await refusal(call("spellkave_place", { ...base, count: 0 })))
 			.toEqual(["/count must be >= 1"]);
-		expect(await refusal(call("spellkave_place_actor", {
-			bundle: "w", kind: "npc", placements: [{ at: "w/yard/a", count: -1 }],
-		}))).toEqual(["/placements/0/count must be >= 1"]);
-		const placed = await call("spellkave_place_entity", { ...base, count: 2 });
+		expect(await refusal(call("spellkave_place", { ...base, as: "actor", count: -1 })))
+			.toEqual(["/count must be >= 1"]);
+		const placed = await call("spellkave_place", { ...base, count: 2 });
 		expect(placed.details).toMatchObject({ ok: true, entity_keys: ["w/stone_1", "w/stone_2"] });
+	});
+
+	it("requires the place `as` switch, writes actor rows only for actors and refuses `quantity` on actors", async () => {
+		const { call, toml } = await setup();
+		const base = { bundle: "w", kind: "npc", at: "w/yard/a" };
+		expect(await refusal(call("spellkave_place", { ...base, entity_key: "w/x" }))).toEqual([" must have required properties as"]);
+		expect(await refusal(call("spellkave_place", { ...base, as: "npc", entity_key: "w/x" }))).not.toEqual([]);
+		await expect(call("spellkave_place", { ...base, as: "actor", entity_key: "w/x", quantity: 3 }))
+			.rejects.toThrow(/The offending param is `quantity`/);
+		expect(toml()).not.toContain("w/x");
+		const actor = await call("spellkave_place", { ...base, as: "actor", entity_key: "w/guard" });
+		expect(actor.details, JSON.stringify(actor.details)).toMatchObject({ ok: true, entity_keys: ["w/guard"] });
+		expect(toml()).toMatch(/\[\[actors\]\]\n[^[]*entity_key = "w\/guard"/);
+		const coins = await call("spellkave_place", { ...base, as: "entity", kind: "item", entity_key: "w/coins", quantity: 1 });
+		expect(coins.details, JSON.stringify(coins.details)).toMatchObject({ ok: true, entity_keys: ["w/coins"] });
+		// Re-placing the actor's key as an entity removes its actor rows from the scratch workspace.
+		await call("spellkave_place", { ...base, as: "entity", entity_key: "w/guard" });
+		expect(toml()).not.toContain("[[actors]]");
 	});
 
 	it("refuses fractional integer-column values that the manifest parser would refuse later", async () => {
 		const { call } = await setup();
 		expect(await refusal(call("spellkave_define_resource", { bundle: "w", id: "mana", min_value: 0.5, max_value: 10 })))
 			.toEqual(["/min_value must be integer"]);
-		expect(await refusal(call("spellkave_place_entity", {
-			bundle: "w", kind: "item", at: "w/yard/a", resources: [{ resource: "w/hp", value: 1.5 }],
+		expect(await refusal(call("spellkave_place", {
+			as: "entity", bundle: "w", kind: "item", at: "w/yard/a", resources: [{ resource: "w/hp", value: 1.5 }],
 		}))).toEqual(["/resources/0/value must be integer"]);
 		expect(await refusal(call("spellkave_define_trace_kind", { bundle: "w", id: "scuff", perceptible_for_ticks: -3 })))
 			.toEqual(["/perceptible_for_ticks must be >= 0"]);
@@ -150,7 +167,7 @@ describe("numbers and closed sets the tools enforce", () => {
 		const { call } = await setup();
 		expect(await refusal(call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "dm" })))
 			.toEqual(["/role must be equal to constant", "/role must be equal to constant", "/role must match a schema in anyOf"]);
-		await call("spellkave_place_actor", { bundle: "w", kind: "npc", at: "w/yard/a", entity_key: "w/hero" });
+		await call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/yard/a", entity_key: "w/hero" });
 		const bound = await call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "co-pilot" });
 		expect(bound.details, JSON.stringify(bound.details)).toMatchObject({ ok: true });
 	});

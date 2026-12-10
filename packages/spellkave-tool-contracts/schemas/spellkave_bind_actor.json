@@ -13,7 +13,7 @@
 		},
 		"entity_key": {
 			"type": "string",
-			"description": "entity_key of an already-placed actor (e.g. via spellkave_place_actor) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one.",
+			"description": "entity_key of an already-placed actor (e.g. via spellkave_place) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one.",
 			"x-source": "derived"
 		},
 		"identity": {

@@ -756,11 +756,12 @@
 | `tags` | `derived` |
 | `tags[]` | `derived` |
 
-### spellkave_place_entity
+### spellkave_place
 
 | Field | Source |
 | --- | --- |
 | `bundle` | `derived` |
+| `as` | `derived` |
 | `kind` | `derived` |
 | `entity_def` | `derived` |
 | `at` | `derived` |
@@ -771,21 +772,6 @@
 | `resources[].value` | `derived` |
 | `tags` | `derived` |
 | `tags[]` | `derived` |
-| `placements` | `derived` |
-| `placements[]` | `derived` |
-| `placements[].at` | `derived` |
-| `placements[].count` | `derived` |
-| `placements[].resources` | `derived` |
-| `placements[].resources[]` | `derived` |
-| `placements[].resources[].resource` | `derived` |
-| `placements[].resources[].value` | `derived` |
-| `placements[].key_prefix` | `derived` |
-| `placements[].entity_key` | `derived` |
-| `placements[].name` | `derived` |
-| `placements[].name_prefix` | `derived` |
-| `placements[].quantity` | `derived` |
-| `placements[].tags` | `derived` |
-| `placements[].tags[]` | `derived` |
 | `description` | `derived` |
 | `key_prefix` | `derived` |
 | `entity_key` | `derived` |
@@ -798,43 +784,6 @@
 | Field | Source |
 | --- | --- |
 | `entity_key` | `derived` |
-
-### spellkave_place_actor
-
-| Field | Source |
-| --- | --- |
-| `bundle` | `derived` |
-| `kind` | `derived` |
-| `entity_def` | `derived` |
-| `at` | `derived` |
-| `count` | `derived` |
-| `resources` | `derived` |
-| `resources[]` | `derived` |
-| `resources[].resource` | `derived` |
-| `resources[].value` | `derived` |
-| `tags` | `derived` |
-| `tags[]` | `derived` |
-| `placements` | `derived` |
-| `placements[]` | `derived` |
-| `placements[].at` | `derived` |
-| `placements[].count` | `derived` |
-| `placements[].resources` | `derived` |
-| `placements[].resources[]` | `derived` |
-| `placements[].resources[].resource` | `derived` |
-| `placements[].resources[].value` | `derived` |
-| `placements[].key_prefix` | `derived` |
-| `placements[].entity_key` | `derived` |
-| `placements[].name` | `derived` |
-| `placements[].name_prefix` | `derived` |
-| `placements[].quantity` | `derived` |
-| `placements[].tags` | `derived` |
-| `placements[].tags[]` | `derived` |
-| `description` | `derived` |
-| `key_prefix` | `derived` |
-| `entity_key` | `derived` |
-| `name` | `derived` |
-| `name_prefix` | `derived` |
-| `quantity` | `derived` |
 
 ### spellkave_bind_actor
 

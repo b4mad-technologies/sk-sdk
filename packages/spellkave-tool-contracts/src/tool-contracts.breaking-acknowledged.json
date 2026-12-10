@@ -1563,154 +1563,6 @@
 			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
 		},
 		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.count.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.count.minimum",
-			"to": 1,
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.resources.items.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.resources.items.properties.value.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.placements.items.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.placements.items.properties.count.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.placements.items.properties.count.minimum",
-			"to": 1,
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.placements.items.properties.resources.items.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_entity",
-			"field": "parameters.properties.placements.items.properties.resources.items.properties.value.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.count.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.count.minimum",
-			"to": 1,
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.resources.items.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.resources.items.properties.value.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.placements.items.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.placements.items.properties.count.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.placements.items.properties.count.minimum",
-			"to": 1,
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.placements.items.properties.resources.items.additionalProperties",
-			"to": false,
-			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
-			"tool": "spellkave_place_actor",
-			"field": "parameters.properties.placements.items.properties.resources.items.properties.value.type",
-			"from": "number",
-			"to": "integer",
-			"reason": "AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.",
-			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
-		},
-		{
 			"tool": "spellkave_bind_actor",
 			"field": "parameters.additionalProperties",
 			"to": false,
@@ -2466,6 +2318,34 @@
 			"to": false,
 			"reason": "AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.",
 			"acknowledgedAt": "2026-12-10T20:54:06.524Z"
+		},
+		{
+			"tool": "spellkave_place_entity",
+			"field": "<tool>",
+			"from": "spellkave_place_entity",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
+		},
+		{
+			"tool": "spellkave_place_actor",
+			"field": "<tool>",
+			"from": "spellkave_place_actor",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
+		},
+		{
+			"tool": "spellkave_place_entity",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
+		},
+		{
+			"tool": "spellkave_place_actor",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_place_entity and spellkave_place_actor are merged into spellkave_place: call spellkave_place with as \"entity\" or as \"actor\"; the placements array is gone, place at several nodes with one call per node.",
+			"acknowledgedAt": "2026-12-10T21:15:19.214Z"
 		}
 	]
 }
