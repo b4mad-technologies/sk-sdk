@@ -2,7 +2,7 @@ import type { TSchema } from "typebox";
 import { admitsTool } from "./admission";
 
 import { RAW_TOOL_CONTRACT_DATA, type ToolContractData, type ToolRole } from "./contract-data";
-import { getToolParameters } from "./schema-registry";
+import { TOOL_DECLARATIONS } from "./tool-declarations";
 
 export {
 	TOOL_EXECUTION_MODES,
@@ -21,9 +21,7 @@ export interface ToolContract extends Omit<ToolContractData, "parameters"> {
 /**
  * Canonical descriptor list joined to each tool’s actual TypeBox parameter schema.
  */
-export const TOOL_CONTRACTS: readonly ToolContract[] = RAW_TOOL_CONTRACT_DATA.tools.map(
-	(contract) => ({ ...contract, parameters: getToolParameters(contract.name) }),
-);
+export const TOOL_CONTRACTS: readonly ToolContract[] = TOOL_DECLARATIONS;
 
 /** Ordered host-presentation rosters captured before the package cut. */
 export const TOOL_ROLE_ROSTERS = RAW_TOOL_CONTRACT_DATA.rosters;

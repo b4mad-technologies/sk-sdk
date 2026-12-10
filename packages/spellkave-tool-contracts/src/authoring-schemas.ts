@@ -1,5 +1,6 @@
 import { type Static, Type } from "typebox";
 import { EXPLORE_PARAMS } from "./exploration";
+import { declareTool } from "./declare-tool";
 
 export const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 
@@ -56,11 +57,78 @@ export const DOCS_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_docs",
+	label: "Modding Docs",
+	description: "Orient on the packaged authoring corpus (DOCS-ONLY). Index (`shape: \"index\"`): id/title/kind/summary/has_example. Query (`shape: \"hits\"`): ranked summary+excerpt only (not full bodies). Doc (`shape: \"doc\"`): one id — oversized docs default to outline (headings); pass `section` for one heading or `full` for the entire body. Narrow hits with `doc_paths`; `limit` default 3. Reads ONLY the packaged corpus.",
+	executionMode: "parallel",
+	promptSnippet: "Query the packaged Spellkave authoring corpus or list its bounded index",
+	promptGuidelines: [
+		"Use spellkave_docs to pull the smallest relevant authoring-doc slice before guessing a manifest row or DSL form.",
+		"spellkave_docs: index = summaries; query hits = summary+short excerpt only — never assume hit.body is the full doc.",
+		"spellkave_docs: tool-reference defaults to a verb index; open one tool with sk docs tool-reference <name>. Other large docs default to outline + --section.",
+		"spellkave_docs: start at onramp for AUTHOR + PLAYER tools.",
+	],
+	cli: {
+		positionals: ["doc", "section"],
+		examples: [
+			{ command: "sk docs onramp", description: "open the start-here guide" },
+			{
+				command: "sk docs --query \"how do I author a spell?\"",
+				description: "search by authoring question",
+			},
+			{
+				command: "sk docs manifest-format",
+				description: "open one exact reference",
+			},
+			{
+				command: "sk docs --doc onramp --section \"AUTHOR path\"",
+				description: "open one section of a doc",
+			},
+			{
+				command: "sk docs --query has_item",
+				description: "find a troubleshooting repair by symptom",
+			},
+			{
+				command: "sk docs tool-reference",
+				description: "AUTHOR verb index (name + label + summary)",
+			},
+			{
+				command: "sk docs tool-reference spellkave_define_session",
+				description: "one verb's full parameter reference",
+			},
+			{
+				command: "sk docs --doc tool-reference --full",
+				description: "force the complete tool-reference body",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: [],
+	},
+	parameters: DOCS_PARAMS,
+});
+
 export const INEXPRESSIBLE_PARAMS = Type.Object({
 	reason: Type.String({
 		description:
 			"Precisely why no documented row kind / DSL form can express this intent within the validator's surface.",
 	}),
+});
+
+declareTool({
+	name: "spellkave_declare_inexpressible",
+	label: "Declare Inexpressible",
+	description: "Declare that no documented row kind / DSL form can express this intent within the validator's surface — a runtime/schema gap surfaced through authoring. A well-justified 'I cannot express this' is a SUCCESSFUL finding, not a failure.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: [],
+	},
+	parameters: INEXPRESSIBLE_PARAMS,
 });
 
 export const DOC_GAP_PARAMS = Type.Object({
@@ -69,6 +137,19 @@ export const DOC_GAP_PARAMS = Type.Object({
 	}),
 	expected: Type.String({ description: "What the doc led you to expect." }),
 	actual: Type.String({ description: "What the validator actually did — the discrepancy." }),
+});
+
+declareTool({
+	name: "spellkave_note_doc_gap",
+	label: "Note Doc Gap",
+	description: "Record a discrepancy between what the modding docs implied and what the validator actually accepted. Does NOT end your run — keep authoring. Sharpens the docs shipped to other authors.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: [],
+	},
+	parameters: DOC_GAP_PARAMS,
 });
 
 export const EXPORT_MANIFEST_PARAMS = Type.Object({
@@ -87,6 +168,35 @@ export const EXPORT_MANIFEST_PARAMS = Type.Object({
 			description: "Write <slug>.toml into this directory (slug from --actor, else the bundle id).",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_export",
+	label: "Export Manifest",
+	description: "Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.",
+	executionMode: "sequential",
+	promptSnippet: "Export a live bundle (optionally one actor) to TOML via r_export_manifest",
+	promptGuidelines: [
+		"spellkave_export: call with bundle= and out= (or out_dir=) after --live is wired.",
+		"spellkave_export: pass actor= to keep only that hero and hanging items/tags/state.",
+	],
+	cli: {
+		positionals: ["bundle"],
+		examples: [
+			{
+				command: "sk --live export kavemouth --actor kavemouth/adventure/hero_1 --out hero.toml",
+				description: "export the staged hero as a standalone TOML save",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "publisher" }],
+		ports: ["exportManifest", "node"],
+		inputModes: ["local"],
+		limitations: ["Publisher whole-world export; unavailable on hosted user routes."],
+	},
+	parameters: EXPORT_MANIFEST_PARAMS,
 });
 
 export const GET_PARAMS = Type.Object({
@@ -115,6 +225,38 @@ export const GET_PARAMS = Type.Object({
 	limit: Type.Optional(Type.Integer({ minimum: 0, description: "Listing cap (default 50)." })),
 });
 
+declareTool({
+	name: "spellkave_get",
+	label: "Get",
+	description: "Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch.",
+	executionMode: "sequential",
+	promptSnippet: "Read instance rows from the running world by kind and authored key",
+	cli: {
+		positionals: ["kind", "key"],
+		examples: [
+			{
+				command: "sk get entities kavemouth/adventure/item/loft_chest_1",
+				description: "read the loft chest by authored key",
+			},
+			{
+				command: "sk get entities --bundle kavemouth",
+				description: "list authored entities in the bundle",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.read_hidden"] },
+			{ kind: "all", capabilities: ["frontier.read_internal"] },
+			{ kind: "publisher" },
+		],
+		ports: ["readInstance"],
+		limitations: ["Only scoped comparable instance kinds; explicit incomplete coverage."],
+	},
+	parameters: GET_PARAMS,
+});
+
 export const DESCRIBE_PARAMS = Type.Object({
 	kind: Type.String({ description: "Must be entities." }),
 	key: Type.String({
@@ -124,6 +266,34 @@ export const DESCRIBE_PARAMS = Type.Object({
 	limit: Type.Optional(
 		Type.Integer({ minimum: 0, description: "Belonging-list cap (default 50)." }),
 	),
+});
+
+declareTool({
+	name: "spellkave_describe",
+	label: "Describe",
+	description: "Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information.",
+	executionMode: "sequential",
+	promptSnippet: "Describe one placed authored entity and what belongs to it",
+	cli: {
+		positionals: ["kind", "key"],
+		examples: [
+			{
+				command: "sk describe entities kavemouth/adventure/item/loft_chest_1",
+				description: "describe the loft chest and its contents",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.read_hidden"] },
+			{ kind: "all", capabilities: ["frontier.read_internal"] },
+			{ kind: "publisher" },
+		],
+		ports: ["readInstance"],
+		limitations: ["Only scoped comparable instance kinds; explicit incomplete coverage."],
+	},
+	parameters: DESCRIBE_PARAMS,
 });
 
 export const CAN_I_PARAMS = Type.Object({
@@ -162,6 +332,33 @@ export const CAN_I_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_can_i",
+	label: "Can I",
+	description: "Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.",
+	executionMode: "sequential",
+	promptSnippet: "Ask the world whether this actor may perform this action, and which check decides",
+	cli: {
+		positionals: ["action", "as", "target"],
+		examples: [
+			{
+				command: "sk can-i core/cast_mark --as core/hero --target core/mark",
+				description: "ask whether the hero may cast mark",
+			},
+			{
+				command: "sk can-i core/cast_mark --as core/bystander --target core/mark --expect refused",
+				description: "closed-door: expect a refusal",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: ["canI"],
+	},
+	parameters: CAN_I_PARAMS,
+});
+
 export const DIFF_MANIFEST_PARAMS = Type.Object({
 	left: Type.String({
 		description: "Reference manifest TOML (only-left rows are gaps).",
@@ -192,6 +389,34 @@ export const DIFF_MANIFEST_PARAMS = Type.Object({
 				"Repeatable from=to key-prefix maps (sk-0m4.54). Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_diff",
+	label: "Diff Manifests",
+	description: "Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.",
+	executionMode: "parallel",
+	promptSnippet: "Diff two manifest TOML files by row identity (order-insensitive)",
+	promptGuidelines: [
+		"spellkave_diff: pass two TOML paths; left is the reference (gaps), right is the export (snapshot/play).",
+		"spellkave_diff: a non-empty report is information, not failure — do not retry or treat it as invalid.",
+		"spellkave_diff: --map-key from=to (repeatable) rewrites entity/actor keys and reference fields before compare.",
+	],
+	cli: {
+		positionals: ["left", "right"],
+		examples: [
+			{
+				command: "sk diff packages/spellkave-adventure-kavemouth/fixtures/reference/renn.toml packages/spellkave-srd-cc/saves/<name>/kavemouth-adventure-candidate_1.toml --map-key kavemouth/adventure/candidate_1=kavemouth/adventure/hero_1",
+				description: "compare a created candidate export to Renn without key-prefix noise",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: ["node"],
+	},
+	parameters: DIFF_MANIFEST_PARAMS,
 });
 
 const APPLYSET_DIR = Type.String({
@@ -233,6 +458,47 @@ export const APPLYSET_DIFF_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_applyset_diff",
+	label: "Diff Applyset",
+	description: "Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection.",
+	executionMode: "sequential",
+	promptSnippet: "Show what sk apply would change: files vs the world's applyset memory",
+	promptGuidelines: [
+		"spellkave_applyset_diff: pass dir= the applyset root (the directory with manifest.toml); it needs a live connection.",
+		"spellkave_applyset_diff: differences are information, not failure; a drift warning never changes what spellkave_applyset_apply sends.",
+	],
+	cli: {
+		positionals: ["dir"],
+		examples: [
+			{
+				command: "sk diff -k ./rules/manifest.toml",
+				description: "show what sk apply would send to the current context's world",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+			{ kind: "prefix", prefix: "frontier.bind." },
+			{ kind: "role-capabilities" },
+			{ kind: "all", capabilities: ["frontier.escalate"] },
+		],
+		ports: ["applyset"],
+		inputModes: ["source", "local dir"],
+		limitations: [
+			"Scoped prospective writes require complete comparison; entity prune requires publisher closure.",
+		],
+		argumentGates: [
+			"Binding-only payloads retain D-6 server admission; mixed writes require readable prospective state.",
+			"Role widening still checks all-contained capabilities or frontier.escalate on the server; unsupported comparison kinds refuse.",
+		],
+	},
+	parameters: APPLYSET_DIFF_PARAMS,
+});
+
 export const APPLYSET_APPLY_PARAMS = Type.Object({
 	dir: Type.Optional(APPLYSET_DIR),
 	source: Type.Optional(PORTABLE_SOURCE_PARAMS),
@@ -256,6 +522,48 @@ export const APPLYSET_APPLY_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_applyset_apply",
+	label: "Apply Applyset",
+	description: "Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection.",
+	executionMode: "sequential",
+	promptSnippet: "Apply only the difference between an applyset root and the world",
+	promptGuidelines: [
+		"spellkave_applyset_apply: pass dir= the applyset root; it sends only changed rows and waits for the seal.",
+		"spellkave_applyset_apply: rows the files dropped stay on the world unless prune=true; run spellkave_applyset_diff first to see them.",
+		"spellkave_applyset_apply: a stale-generation refusal (MF-APPLY-030) means another apply landed first: diff again, then apply.",
+	],
+	cli: {
+		positionals: ["dir"],
+		examples: [
+			{
+				command: "sk apply -k ./rules/manifest.toml",
+				description: "send the changed rows of the SRD root to the current context's world",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+			{ kind: "prefix", prefix: "frontier.bind." },
+			{ kind: "role-capabilities" },
+			{ kind: "all", capabilities: ["frontier.escalate"] },
+		],
+		ports: ["applyset"],
+		inputModes: ["source", "local dir"],
+		limitations: [
+			"Scoped prospective writes require complete comparison; entity prune requires publisher closure.",
+		],
+		argumentGates: [
+			"Binding-only payloads retain D-6 server admission; mixed writes require readable prospective state.",
+			"Role widening still checks all-contained capabilities or frontier.escalate on the server; unsupported comparison kinds refuse.",
+		],
+	},
+	parameters: APPLYSET_APPLY_PARAMS,
+});
+
 export const APPLY_MANIFEST_DELTA_PARAMS = Type.Object({
 	toml: Type.Optional(
 		Type.String({
@@ -266,6 +574,39 @@ export const APPLY_MANIFEST_DELTA_PARAMS = Type.Object({
 				"that is not the scratch pad.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_apply_manifest_delta",
+	label: "Apply Manifest Delta",
+	description: "Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll.",
+	executionMode: "sequential",
+	promptSnippet: "Commit the workspace scratch (or an optional toml escape hatch) to the active live/local authoring target",
+	promptGuidelines: [
+		"After write verbs have built the scratch you want live, call spellkave_apply_manifest_delta with NO args to commit that scratch — do not re-read or paste the TOML.",
+		"spellkave_apply_manifest_delta: pass `toml` only for an external/ad-hoc delta that is not the workspace scratch.",
+		"spellkave_apply_manifest_delta: requires an active connection-level target or legacy applyDelta port.",
+		"spellkave_apply_manifest_delta: live apply blocks until a digest seal or a failure outcome is pushed; ok means sealed, not merely enqueued.",
+		"spellkave_apply_manifest_delta: a mid-write drain crash rolls the world back (one transaction) but may not push a failure row — a long watchdog then means no outcome, not still applying.",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+			{ kind: "prefix", prefix: "frontier.bind." },
+			{ kind: "role-capabilities" },
+			{ kind: "all", capabilities: ["frontier.escalate"] },
+		],
+		ports: ["applyDelta"],
+		inputModes: ["inline TOML", "workspace"],
+		limitations: ["Scoped prospective-write preflight; binding-only D-6 lane remains separate."],
+		argumentGates: [
+			"Binding-only payloads retain D-6 server admission; mixed writes require readable prospective state.",
+			"Role widening still checks all-contained capabilities or frontier.escalate on the server; unsupported comparison kinds refuse.",
+		],
+	},
+	parameters: APPLY_MANIFEST_DELTA_PARAMS,
 });
 
 export const QUERY_PARAMS = Type.Object({
@@ -356,6 +697,25 @@ export const QUERY_PARAMS = Type.Object({
 				"row kind's shape is the same everywhere, so no source is consulted.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_query",
+	label: "Query Manifest / Definitions",
+	description: "Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).",
+	executionMode: "parallel",
+	promptSnippet: "Inspect authored/live rows and definitions by kind and id, or list what exists",
+	promptGuidelines: [
+		"Use spellkave_query before spellkave_write_rows or a define_* verb to confirm an id doesn't already exist, or to check whether a referenced niche_id/capability_id/entity_def is already authored.",
+		"Call spellkave_query with kind+id to fetch one row's full detail and inbound/outbound references — chase a reference by re-calling spellkave_query with the ref's own {kind, id}.",
+		"Place graph + who-is-where: spellkave_map_graph, then spellkave_query kind=entities fields=preferred (group by place_node_id). Default list is ids-only — request fields when you need columns. Deeper playbook: spellkave_docs doc=place-graph-occupancy (only if needed).",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: [],
+	},
+	parameters: QUERY_PARAMS,
 });
 
 export const MAP_GRAPH_PARAMS = Type.Object({
@@ -451,6 +811,28 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 				"Same read-only source override as spellkave_query (`workspace` | `local` | `live`). Omit for the default workspace+configured-target union.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_map_graph",
+	label: "Map Graph",
+	description: "Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.",
+	executionMode: "parallel",
+	promptSnippet: "Draw the place-graph from existing query sources",
+	promptGuidelines: [
+		"Prefer spellkave_map_graph when you need a picture of place connectivity; badges are occupancy counts only.",
+		"Indoor/multi-floor: pass graph= and slice=elevation_band with z= (default auto z=0), or slice=all_floors_offset for side-by-side floors; topology_only when nodes lack positions.",
+		"Place graph + people: after spellkave_map_graph, call spellkave_query kind=entities fields=preferred and group by place_node_id (usually two calls). Optional third: place_nodes fields=preferred for labels.",
+		"Pass graph=<place_graph_id> to draw one graph; omit to compose every outdoor positioned graph (H3 plane when cell_res10 present). Deeper playbook only if needed: spellkave_docs doc=place-graph-occupancy.",
+		"Outdoor world: omit graph (or slice=h3_world) so CLI/agent map_graph matches web outdoor H3 placement methodology.",
+		"output_type=jpg to save a map-art file instead of an inline picture; utf8/ascii/braille/inventory are cheaper text-only reads when you don't need a picture at all.",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: ["node"],
+	},
+	parameters: MAP_GRAPH_PARAMS,
 });
 
 export const PLACE_NODE_PARAMS = Type.Object({
@@ -578,6 +960,30 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 				"load-bearing authoring field, not a metadata_attachments row).",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_author_place",
+	label: "Author Place (verb PoC)",
+	description: "PoC (#1968): author ONE place_graph + its place_nodes (+ optional place_edges) in a single call, wrapping the existing patchManifest place ops. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). Nodes get metric positions (explicit x/y or auto circle/line) and optional elevation. substrate defaults to outdoor; pass substrate:'indoor' for buildings. PoC boundary: one place_graph per call. map_graph draws outdoor world-compose by default; pass graph=<id> to draw an indoor plan. Top-level `description` sets the GRAPH's own description; each `nodes[].description` sets that ONE node's own arrival prose instead (T5 follow-up) — author both when a node deserves its own sensory detail beyond the graph-level blurb.",
+	executionMode: "sequential",
+	promptSnippet: "Author one place_graph with nodes and edges (outdoor or indoor)",
+	promptGuidelines: [
+		"Use spellkave_author_place for topology (nodes+edges); pass nodes[].x/y for layout or omit for auto circle; nodes[].elevation for floors.",
+		"Houses/interiors: substrate:'indoor'. Outdoor regions: omit or substrate:'outdoor'.",
+		"Author nodes[].description for a node's own 1-2 sentence arrival prose; it wins over the graph-level description on that node's own moves.",
+		"After authoring, spellkave_map_graph shows the picture (pass graph= for indoor); for live worlds call spellkave_apply_manifest_delta with no args to commit the scratch.",
+		"Deeper spatial playbook: spellkave_docs doc=place-graph-occupancy (read path) or spatial-minimal-cell (row shape).",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: AUTHOR_PLACE_PARAMS,
 });
 
 export const RESOURCE_SEED_PARAMS = Type.Object({
@@ -776,6 +1182,38 @@ export const PLACE_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_place_entity",
+	label: "Place entity",
+	description: "Declaratively place authored world instances at build time. Emits an entity (+ optional object_state) without actor rows; use it for authored instances that are not steerable actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. sk-9ll.6: pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. sk-9ll.7: pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). sk-ntz.1: pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: PLACE_PARAMS,
+});
+
+declareTool({
+	name: "spellkave_place_actor",
+	label: "Place actor",
+	description: "Declaratively place authored world instances at build time. Emits an entity plus actor and actor_spatial_location rows; use it only for world participants that can be steered as actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. sk-9ll.6: pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. sk-9ll.7: pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). sk-ntz.1: pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: PLACE_PARAMS,
+});
+
 export const LINK_PLACES_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -842,6 +1280,30 @@ export const LINK_PLACES_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_link_places",
+	label: "Link Places",
+	description: "Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id \"\" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.",
+	executionMode: "sequential",
+	promptSnippet: "Link two place nodes with a walkable portal (cross-graph OK)",
+	promptGuidelines: [
+		"Both from/to node ids must already exist (author_place first).",
+		"Cross-graph links leave place_graph_id empty; outdoor↔indoor sets substrate_crossing=true.",
+		"door:true only stamps metadata — no lock/secret mechanics yet (E prep).",
+		"ADR-0101: ordinary walking needs NO affordance row here — author one spellkave_set_movement_default per bundle/graph instead, once.",
+		"portal:true is the exception path — a special per-edge affordance right at creation time (e.g. a template that differs from the bundle default). For an edge that already exists, prefer spellkave_bind_edge_affordance (FK-validated).",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: LINK_PLACES_PARAMS,
+});
+
 export const BIND_EDGE_AFFORDANCE_PARAMS = Type.Object({
 	from: Type.String({
 		description:
@@ -899,6 +1361,30 @@ export const BIND_EDGE_AFFORDANCE_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_bind_edge_affordance",
+	label: "Bind Edge Affordance",
+	description: "Attach a place_edge_affordance to an edge that ALREADY exists (author it first via spellkave_link_places / spellkave_author_place) — closes the write_rows-only gap where a raw place_edge_affordance write validated nothing against edge_key (sk-9ll.2). Derives edge_key(s) exactly as spellkave_link_places does (from->to), validates the edge AND the affordance_template_id both already resolve (workspace, live, or the active target), then upserts by (edge_key, affordance_template_id, mode_id) — re-authoring the SAME triple REPLACES bindings_json rather than duplicating (mirrors the Rust add-place-edge-affordance patch op; ADR-0101 widened the key with mode_id). Optionally also REPLACES the edge's own inherit_movement_default flag (requires the edge already authored in THIS workspace).",
+	executionMode: "sequential",
+	promptSnippet: "Attach a place_edge_affordance to an existing edge (edge + template both FK-validated)",
+	promptGuidelines: [
+		"from/to must already form an edge (author_place / link_places first) — this call never creates one.",
+		"bidirectional:true (default) attaches to both from->to and to->from; pass false for a one-way gate.",
+		"Idempotent: re-calling with the same (from, to, affordance_template_id, mode_id) replaces bindings_json in place.",
+		"mode_id groups AND-joined rows on one edge; a distinct mode_id on the same edge is an alternative (OR) the kernel picks the cheapest passing one from.",
+		"inherit_movement_default:false detaches the edge from the bundle/graph movement_default — pair it with an explicit mode_id-tagged row (e.g. a fly-only chasm).",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: BIND_EDGE_AFFORDANCE_PARAMS,
+});
+
 export const SET_MOVEMENT_DEFAULT_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -938,6 +1424,29 @@ export const SET_MOVEMENT_DEFAULT_PARAMS = Type.Object({
 				'"srd/speed-walk","long_running_move_session":"srd/long_running_move"}\' for srd Step.',
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_set_movement_default",
+	label: "Set Movement Default",
+	description: "Author a bundle- or graph-scoped default traversal mode (ADR-0101) — the primitive that makes ordinary walking need ZERO per-edge place_edge_affordance rows (A-1). Validates affordance_template_id (and place_graph_id, when given) both already resolve, then upserts by (bundle_id, place_graph_id, mode_id, affordance_template_id) — re-authoring the SAME scope+mode+template REPLACES bindings_json; a second template in the same scope+mode is a sibling row (AND-join); a distinct mode_id is a third alternative (OR, cheapest-mode charges).",
+	executionMode: "sequential",
+	promptSnippet: "Author a bundle/graph-wide default traversal mode (no per-edge rows needed)",
+	promptGuidelines: [
+		"Author ONE bundle-scoped default (omit place_graph_id) up front for ordinary walking — every edge inherits it unless its own inherit_movement_default is false.",
+		"place_graph_id scopes to one graph and wins over a bundle default there (edge > graph > bundle).",
+		"mode_id groups AND-joined rows in one mode; give a fly/swim alternative its own mode_id so the kernel treats it as an OR-alternative, not a conflicting AND-join.",
+		"Idempotent: re-calling with the same (bundle, place_graph_id, mode_id, affordance_template_id) replaces bindings_json in place.",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: SET_MOVEMENT_DEFAULT_PARAMS,
 });
 
 export const ATTACH_MAP_LAYER_PARAMS = Type.Object({
@@ -993,6 +1502,28 @@ export const ATTACH_MAP_LAYER_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_attach_map_layer",
+	label: "Attach Map Layer",
+	description: "Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the image — asset_path resolves at map_graph time via SPELLKAVE_MAP_ASSETS_ROOT/<asset_module> or FVTT_DATA_ROOT. The caller names asset_module, source_kind and posture; nothing is assumed. Optionally stamps provenance metadata on the graph. When the file is present, image_width/height are filled from PNG IHDR if unset.",
+	executionMode: "sequential",
+	promptSnippet: "Attach an out-of-repo map image layer to a place_graph",
+	promptGuidelines: [
+		"Use after author_place. Pass asset_module + asset_path maps/<file>, plus source_kind and posture.",
+		"Images never go in git; map_graph overlays them when SPELLKAVE_MAP_ASSETS_ROOT/<asset_module> resolves.",
+		"just map-font-check is unrelated — this is bitmap backdrops, not terminal fonts.",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: ["node"],
+	},
+	parameters: ATTACH_MAP_LAYER_PARAMS,
+});
+
 export const ANNOTATE_PLACE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String()),
 	target_kind: Type.Union(
@@ -1022,6 +1553,27 @@ export const ANNOTATE_PLACE_PARAMS = Type.Object({
 				"The server derives node cells from the projected positions.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_annotate_place",
+	label: "Annotate Place",
+	description: "Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).",
+	executionMode: "sequential",
+	promptSnippet: "Stamp terrain tags or H3 origin on place rows",
+	promptGuidelines: [
+		"terrain tags are metadata only until a niche/affordance reads them.",
+		"h3_origin_res10 is a safe-int demo stamp — not a full H3 library encode.",
+	],
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: ANNOTATE_PLACE_PARAMS,
 });
 
 export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
@@ -1086,6 +1638,22 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_bind_actor",
+	label: "Bind Actor (verb)",
+	description: "#1968 verb-UX round 6: bind an already-placed actor's identity (actor_identities, upsert-by-entity_key) and, optionally, grant it one or more capabilities (actor_capabilities) in a single call — folds the genesis-window self-grant idiom (an identity bind + a `frontier.apply_manifest` grant, the `srd/regdar`/`phandelver/hero` pattern every ad-hoc live-authored actor bundle needs post-core/player-retirement) from 2 spellkave_write_rows calls into 1. `entity_key` must already carry an actor_spatial_locations row (workspace, live, or the active target) — place it first via spellkave_place_actor (mirrors spellkave_define_behavior's own `grant_to` precondition). #1968 workspace idempotency: re-authoring the SAME entity_key's identity bind REPLACES it (never duplicates — the server itself upserts on (actor_id, identity), and every corpus fixture binds one entity_key to exactly one identity); each capabilities[] grant upserts by (actor_entity_key, capability_id, source), mirroring add-capability-grant.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: BIND_ACTOR_PARAMS,
+});
+
 export const TAG_ENTITY_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -1126,6 +1694,22 @@ export const TAG_ENTITY_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_tag_entity",
+	label: "Tag Entity (verb)",
+	description: "sk-ntz.2: retag an already-placed entity's INSTANCE-level entity_tag rows from a call/file OTHER than the one that placed it (e.g. crypt-fight.ts tagging a hero placed by hero.ts) — the narrow post-placement counterpart to spellkave_place_entity/spellkave_place_actor's own `tags` param, for exactly the case those verbs cannot cover: an entity_key placed elsewhere. `entity_key` must already carry an entities row (workspace or the active target) — place it first via spellkave_place_entity/spellkave_place_actor (mirrors spellkave_bind_actor's own precondition). Default `mode: 'add'` upserts the listed tags and leaves every OTHER tag on the entity untouched (idempotent); `mode: 'replace'` clears every existing entity_tag row for `entity_key` first, then reseeds exactly `tags` — use `replace` only when THIS call owns the entity's complete tag set, since it WOULD clobber tags authored by the entity's own placement call otherwise. Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking).",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: TAG_ENTITY_PARAMS,
+});
+
 export const EQUIP_ITEM_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -1147,6 +1731,22 @@ export const EQUIP_ITEM_PARAMS = Type.Object({
 		description:
 			"actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row.",
 	}),
+});
+
+declareTool({
+	name: "spellkave_equip_item",
+	label: "Equip Item (verb)",
+	description: "sk-9ll.3: equip an already-placed, already-stowed item into a named equipment slot on an actor (actor_equipment_slots, upsert-by-(actor_entity_key, slot_id)) — folds the 'give the hero a starter weapon' idiom's raw actor_equipment_slots write into one checked call. `slot_id` existence and `item_entity_key`'s existence/placeability are enforced by the SAME validator the linter and manifest admission use (no bespoke re-check here); THIS call's own precondition is the one thing only it can see across separate tool calls — a slot already occupied by a DIFFERENT item is a hard rejection (matches the runtime EquipItem affordance's SlotAlreadyOccupied check), while re-equipping the SAME item into the SAME slot is idempotent.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: EQUIP_ITEM_PARAMS,
 });
 
 export const STOW_ITEM_PARAMS = Type.Object({
@@ -1192,6 +1792,22 @@ export const STOW_ITEM_PARAMS = Type.Object({
 				"entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage).",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_stow_item",
+	label: "Stow Item (verb)",
+	description: "sk-9ll.3: place an already-authored entity inside a container (entity_containment, upsert-by-entity_key — a re-authored containment MOVES the entity, mirroring add-entity-containment's own upsert semantics). Folds the 'starter pack straight into the hero' / 'item straight onto its holder' idiom (container_entity_key omitted, defaults to actor_entity_key) AND the nested-container idiom (container_entity_key explicit, e.g. a torch into an already-stowed field kit) into one checked call, replacing a raw spellkave_write_rows entity_containment call.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: STOW_ITEM_PARAMS,
 });
 
 export const DEFINE_RESOURCE_PARAMS = Type.Object({
@@ -1257,6 +1873,22 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 				"spellkave_write_rows call).",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_define_resource",
+	label: "Define Resource (verb PoC)",
+	description: "PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_RESOURCE_PARAMS,
 });
 
 export const COST_PARAMS = Type.Object({
@@ -1983,6 +2615,22 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_behavior",
+	label: "Define Behavior (verb PoC)",
+	description: "PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_BEHAVIOR_PARAMS,
+});
+
 export const INITIAL_STATE_PARAMS = Type.Object({
 	state: Type.String({
 		description:
@@ -2180,6 +2828,22 @@ export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_entity_type",
+	label: "Define Entity Type (verb)",
+	description: "Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the #1968 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_ENTITY_TYPE_PARAMS,
+});
+
 export const ROLL_TABLE_ENTRY_PARAMS = Type.Object({
 	result_ref: Type.String({
 		description: "roll_table_entries.result_ref — the drawn value/reference text for this entry.",
@@ -2227,6 +2891,22 @@ export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
 			"('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching " +
 			"the corpus convention verbatim — never hand-specified.",
 	}),
+});
+
+declareTool({
+	name: "spellkave_define_roll_table",
+	label: "Define Roll Table (verb)",
+	description: "Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_ROLL_TABLE_PARAMS,
 });
 
 export const CONDITION_HOOK_PARAMS = Type.Object({
@@ -2308,6 +2988,22 @@ export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
 				"Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_define_modifier_target",
+	label: "Define Modifier Target (verb)",
+	description: "Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_MODIFIER_TARGET_PARAMS,
 });
 
 export const MODIFIER_PARAMS = Type.Object({
@@ -2442,6 +3138,22 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_condition",
+	label: "Define Condition (verb)",
+	description: "Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_CONDITION_PARAMS,
+});
+
 export const NICHE_ATTACHMENT_PARAMS = Type.Object({
 	node: Type.Optional(
 		Type.String({
@@ -2507,6 +3219,22 @@ export const DEFINE_NICHE_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_niche",
+	label: "Define Niche (verb)",
+	description: "Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_NICHE_PARAMS,
+});
+
 export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -2570,6 +3298,22 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_affordance",
+	label: "Define Affordance (verb)",
+	description: "#1968 verb-UX round 6: author ONE niche-triggered ENVIRONMENTAL affordance — an outcome_templates row + an affordance_templates row referencing an ALREADY-authored `niche_id`/`capability_id` — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds a capability to a `grant_to` caster). The US5-7 live-dungeon pressure-plate trap shape: 'any actor holding an existing capability (e.g. core/walk) that steps onto an existing niche triggers this'. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES both rows wholesale.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_AFFORDANCE_PARAMS,
+});
+
 export const DEFINE_CAPABILITY_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -2617,6 +3361,22 @@ export const DEFINE_CAPABILITY_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_capability",
+	label: "Define Capability (verb)",
+	description: "Author ONE capability_definitions row (+ capability_definition_tag satellites) in a single call — the #1968 verb-UX round's named missing bare-vocabulary verb. Self-scaffolds the [[bundles]] header if `bundle` has none yet. capability_definitions is referenced from MANY affordance_templates/action_definitions rows (not satellite-owned by a single parent) — those stay on spellkave_write_rows/spellkave_define_behavior, whichever fits the calling context. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_CAPABILITY_PARAMS,
+});
+
 export const DEFINE_CONSEQUENCE_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -2654,6 +3414,22 @@ export const DEFINE_CONSEQUENCE_PARAMS = Type.Object({
 			},
 		),
 	),
+});
+
+declareTool({
+	name: "spellkave_define_consequence",
+	label: "Define Consequence (verb)",
+	description: "Author ONE consequence_templates row (+ its consequence_frame_writes satellites, in authored order) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated consequence to a `grant_to` caster's action cluster). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + every consequence_frame_writes row wholesale (fewer frame_writes on a re-run means the stale ones are gone, not left behind).",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_CONSEQUENCE_PARAMS,
 });
 
 export const DEFINE_ACTION_PARAMS = Type.Object({
@@ -2781,6 +3557,22 @@ export const DEFINE_ACTION_PARAMS = Type.Object({
 	tags: Type.Optional(
 		Type.Array(Type.String(), { description: "One action_definition_tag row per tag." }),
 	),
+});
+
+declareTool({
+	name: "spellkave_define_action",
+	label: "Define Action (verb)",
+	description: "Author ONE action_definitions row (+ action_definition_tag satellites) in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated action to a `grant_to` caster). `required_capability` must already resolve (workspace, live, or the active target) — this verb never auto-creates it (use spellkave_define_capability first). Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + its tag satellite wholesale.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_ACTION_PARAMS,
 });
 
 export const DEFINE_SESSION_PARAMS = Type.Object({
@@ -2926,6 +3718,22 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 	description: Type.Optional(
 		Type.String({ description: "session_definitions.description (#1968 first-class column)." }),
 	),
+});
+
+declareTool({
+	name: "spellkave_define_session",
+	label: "Define Session (verb)",
+	description: "Author ONE session_definitions row in a single call — the first-class shape for #2022 sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_SESSION_PARAMS,
 });
 
 export const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS = Type.Object({
@@ -3196,6 +4004,22 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_action_verb",
+	label: "Define Action Verb (verb)",
+	description: "Author ONE action-verb chain — action_definitions + outcome_templates + affordance_templates + consequence_templates (+ optional consequence_frame_writes) — in a single call, with NO actor grant (contrast spellkave_define_behavior, which always binds its generated cluster to a `grant_to` caster). The composite fold for the action/affordance/outcome/consequence chain (executable finding #40): `required_capability`/`niche_id` must already resolve (workspace, live, or the active target) — this verb never auto-creates either (use spellkave_define_capability first; `niche_id` needs no niche_definitions row at all for the two common synthetic-niche shapes, see this verb's own file-header note). Omit `consequence.frame_writes` entirely for MF-VAL-222's own no-op consequence shape. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES all four rows + every satellite wholesale.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_ACTION_VERB_PARAMS,
+});
+
 export const WRITE_ROWS_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
@@ -3221,6 +4045,27 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 			"row is merged as-is into the scratch bundle and re-validated with everything else already authored — " +
 			"nothing is persisted unless the WHOLE merged manifest is clean.",
 	}),
+});
+
+declareTool({
+	name: "spellkave_write_rows",
+	label: "Write Rows (generic escape hatch)",
+	description: "The generic long-tail authoring verb (#1968): write one or more rows of ANY Manifest row kind not covered by the narrower verbs — kernel/substrate content (extent kinds, conditions, modifiers, niches, roll tables, action-economy scheduling, metadata namespaces, ...) has no narrative-authoring shape a spell/place/spawn verb was ever meant to fit. `kind` is validated against the ACTUAL schema surface at call time (never a hand-maintained list) — an unsupported kind fails loudly naming the valid set. Rows are merged into the scratch bundle and re-validated whole (merge → validate → persist-only-if-clean, the SAME safety net every other write verb uses) — never a partial/poisoned write. #1968 workspace idempotency: when `kind` has its OWN single-column natural key (`ROW_KIND_NATURAL_KEY` — the same table `commit.rs`'s ADR-0085 upsert/collision discipline is keyed against, e.g. entity_def_id/action_id/capability_id/roll_table_id/...), a row whose key already exists in the workspace REPLACES it instead of duplicating (closing MF-VAL-272 on a re-run). ADR-0146 (sk-jay0.7.174.30) extended the same upsert discipline to kinds with a WIDER ordered composite identity (`ROW_KIND_STORAGE_KEY` — junction/satellite rows such as `*_tag`, `entity_definition_initial_*`, `roll_table_entry_tag`, `spatial_niche_attachments`, `actor_capabilities`, `object_state`, `entity_containment`, `metadata_attachments`, and more): a row whose FULL key tuple already matches an existing row REPLACES it; a row that omits any of that kind's key fields can only ever append, never accidentally collide with an unrelated row that also omits the same field. The one kind absent from BOTH key tables is `consequence_frame_writes` — a Class-β 'set-level' kind (design.md D3) whose identity is the WHOLE ordered list per `template_id`, not a per-row key — so it stays APPEND-ONLY through THIS verb; author it via spellkave_define_behavior/spellkave_define_action_verb's own consequence-authoring path instead, which replaces the set wholesale. For a WHOLESALE reseed of a satellite set (not just avoiding a duplicate), the parent folding verb remains the better tool even though the composite-key upsert now prevents duplicates here too: DEFINITION-level `*_tag` (e.g. entity_definition_tag, resource_definition_tag, condition_definition_tag) via spellkave_define_entity_type/_resource/_condition/_niche/_capability's own `tags` param; INSTANCE-level entity_tag AND object_state via spellkave_place_entity/spellkave_place_actor's own `tags`/`resources` params (sk-9ll.7 — the parent verb here IS the placement verb, not a `define_*` verb). `turn_scheduler` and `combat_grid_blueprints` are DOCUMENTED-INTENTIONAL raw kinds (sk-9ll.4): each is a narrow one-off definition row with its own natural key (upserted here like any other kind), and spellkave_define_session's own FK columns (`turn_scheduler_id`, `combat_grid_blueprint_id`) deliberately never create or ref-check them — that verb's cross-row validation happens at validate/apply, not at authoring time — so this escape hatch is the sole author-facing path for either row kind today; no narrower verb is planned.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+			{ kind: "all", capabilities: ["frontier.escalate"] },
+			{ kind: "role-capabilities" },
+		],
+		ports: [],
+		argumentGates: [
+			"Role widening still checks all-contained capabilities or frontier.escalate on the server; unsupported comparison kinds refuse.",
+		],
+	},
+	parameters: WRITE_ROWS_PARAMS,
 });
 
 const OPEN_METADATA_OBJECT = Type.Record(Type.String(), Type.Unknown(), {
@@ -3369,6 +4214,22 @@ export const SET_METADATA_PARAMS = Type.Object(
 	{ additionalProperties: false },
 );
 
+declareTool({
+	name: "spellkave_set_metadata",
+	label: "Set Metadata",
+	description: "Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: SET_METADATA_PARAMS,
+});
+
 export type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
 
 export const DEFINE_BUNDLE_PARAMS = Type.Object({
@@ -3414,6 +4275,22 @@ export const DEFINE_BUNDLE_PARAMS = Type.Object({
 				"'{\"extent_m\": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_define_bundle",
+	label: "Define Bundle (deliberate [[bundles]] header)",
+	description: "Author (or upsert) the workspace's own `[[bundles]]` header row DELIBERATELY — the first-class alternative to every other write verb's silent `depends_on: [\"core\"]` auto-scaffold, named by srd-cc executable finding #8 (ledger/findings.md). `depends_on` is REQUIRED and explicit (pass [] for a foundational bundle) — there is no default, unlike the casual auto-scaffold. #1968 workspace idempotency: re-authoring the SAME `bundle_id` REPLACES the header row (changed params land; an unchanged re-run is a no-op). Does NOT touch `context.defaultBundle` — combine this verb with a host-side `context.defaultBundle` set to the same id so later calls omit `bundle`. The generic spellkave_write_rows escape hatch (kind: \"bundles\") remains available for raw row access.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_BUNDLE_PARAMS,
 });
 
 export const DEFINE_TRACE_KIND_PLACE_PARAMS = Type.Object({
@@ -3475,6 +4352,22 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_define_trace_kind",
+	label: "Define Trace Kind (verb)",
+	description: "Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit (sk-9ll.8): an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: [],
+	},
+	parameters: DEFINE_TRACE_KIND_PARAMS,
+});
+
 export const EVAL_PARAMS = Type.Object(
 	{
 		expression: Type.String({
@@ -3499,6 +4392,37 @@ export const EVAL_PARAMS = Type.Object(
 	{ additionalProperties: false },
 );
 
+declareTool({
+	name: "spellkave_eval",
+	label: "Evaluate DSL Expression",
+	description: "Evaluate a Spellkave DSL expression offline using the wasm-compiled resolution evaluator. Accepts expression source, kind (predicate, int, or text), author-supplied facts grouped by subject or pool, and die faces in draw order. Returns the result value with its type, draws used, and evaluation trace, or a named rejection naming the cause.",
+	executionMode: "parallel",
+	promptSnippet: "Evaluate a DSL expression offline with traced execution and fixed dice",
+	promptGuidelines: [
+		"spellkave_eval: evaluate offline; no running node or connection needed.",
+		"spellkave_eval: false predicate returns ok=true with value={type:'Bool', value:false}; check errors and bounds reject with ok=false.",
+	],
+	cli: {
+		positionals: ["expression"],
+		examples: [
+			{
+				command: "sk eval \"1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')\" --kind predicate --facts '{\"actor\":{\"stat\":{\"demo/bonus\":3}},\"target\":{\"stat\":{\"demo/threshold\":15}}}' --dice 12",
+				description: "evaluate an attack roll offline against supplied stats",
+			},
+			{
+				command: "sk eval \"1d8 + 3\" --kind int --dice 6",
+				description: "evaluate a damage roll offline with fixed dice",
+			},
+		],
+	},
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: [],
+	},
+	parameters: EVAL_PARAMS,
+});
+
 export const EXPLAIN_PARAMS = Type.Object({
 	kind: Type.Union([
 		Type.Literal("verb"),
@@ -3513,6 +4437,20 @@ export const EXPLAIN_PARAMS = Type.Object({
 	target: Type.Optional(Type.Union([Type.Literal("files"), Type.Literal("live")])),
 });
 
+declareTool({
+	name: "spellkave_explain",
+	label: "Spellkave Explain",
+	description: "Read authored role, binding, capability or extent-kind vocabulary. Files read the workspace closure (world epoch 3 seeds no roles or capabilities, so vocabulary comes from authored bundles such as the core fixture); live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.",
+	executionMode: "parallel",
+	roles: ["AUTHOR"],
+	cli: { positionals: ["kind", "id"] },
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
+		ports: [],
+	},
+	parameters: EXPLAIN_PARAMS,
+});
+
 export const REMOVE_ENTITY_PARAMS = Type.Object(
 	{
 		entity_key: Type.String({
@@ -3523,3 +4461,20 @@ export const REMOVE_ENTITY_PARAMS = Type.Object(
 	},
 	{ additionalProperties: false },
 );
+
+declareTool({
+	name: "spellkave_remove_entity",
+	label: "Remove Entity",
+	description: "Remove a placed entity and its dependent instance rows from the active local root file, and clean matching staged scratch rows so a later flush cannot recreate it. Requires a local target; live targets are refused. Root headers, definitions and unrelated rows remain. Include-owned rows and surviving containment/ownership references are refused with recovery guidance before writes. Reports removed row counts. Does not change the running world: use diff/apply with prune separately.",
+	executionMode: "sequential",
+	roles: ["AUTHOR"],
+	admission: {
+		anyOf: [
+			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
+			{ kind: "publisher" },
+		],
+		ports: ["node"],
+	},
+	parameters: REMOVE_ENTITY_PARAMS,
+});
+

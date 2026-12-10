@@ -30,7 +30,7 @@ function playerToolsPage(schemas) {
   const roles = ["PLAYER", "DM"];
   return [
     "# Player and DM tool reference", "",
-    generated(`${toolDirectory}/src/contracts-metadata.json and ${schemaSources}`), "",
+    generated(`the tool declarations beside the parameter schemas in ${toolDirectory}/src and ${schemaSources}`), "",
     "[Contract field sources](contract-fields.md#tool-parameters) traces tool parameters to their definitions.", "",
     ...roles.flatMap((role) => [
       `## ${role}`, "",

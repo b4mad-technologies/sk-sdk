@@ -35,8 +35,7 @@ describe("committed contract snapshot tracks the live contracts (VISIBLE drift)"
 		expect(files.sort()).toEqual([...contractSnapshotFiles(live).keys()].sort());
 	});
 
-	// Guards the untyped JSON cast in contract-data.ts: a stray field on a raw
-	// contract object would pass `as ToolContractDataFile` silently.
+	// A stray field on a tool declaration would otherwise reach every host.
 	it("keeps every contract to known descriptor fields", () => {
 		const offenders = TOOL_CONTRACTS.filter(
 			(contract) => unknownContractFields(contract).length > 0,
