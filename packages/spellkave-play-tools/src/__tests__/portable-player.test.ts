@@ -72,7 +72,7 @@ describe("portable PLAYER and DM ownership", () => {
 			}),
 			act: { actorId: "actor:browser" },
 		} as SpellkaveToolContext;
-		await expect(bindPlayerTool("spellkave_map", context).execute("browser-map", {})).resolves.toMatchObject({
+		await expect(bindPlayerTool("spellkave_map", singleInvocation(context)).execute("browser-map", {})).resolves.toMatchObject({
 			details: { has_layout: false },
 		});
 		await expect(createPlayerFacingToolMap(sessionInvocation(context)).orient.execute("browser-orient", {})).resolves.toMatchObject({
@@ -325,3 +325,5 @@ function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 }
 
 function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }
+
+function singleInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

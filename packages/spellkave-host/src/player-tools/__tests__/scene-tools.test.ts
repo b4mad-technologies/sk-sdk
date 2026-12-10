@@ -213,7 +213,7 @@ const conditionDetailContext = { db: conditionDetailDb, act: { actorId: "1" } };
 
 describe("spellkave_scene_detail surfaces actor description + conditions (U4)", () => {
 	it("surfaces an authored description and a visible condition for an actor that carries them", async () => {
-		const listed = await bindPlayerTool("spellkave_scene", conditionDetailContext).execute("u4-detail-list", {
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(conditionDetailContext)).execute("u4-detail-list", {
 			kind: "actor",
 		});
 		const { items } = listed.details as {
@@ -221,7 +221,7 @@ describe("spellkave_scene_detail surfaces actor description + conditions (U4)", 
 		};
 		// biome-ignore lint/style/noNonNullAssertion: fixture guarantees this target
 		const target = items.find((item) => item.id === "2")!;
-		const detail = await bindPlayerTool("spellkave_scene_detail", conditionDetailContext).execute("u4-detail-marked", {
+		const detail = await bindPlayerTool("spellkave_scene_detail", singleInvocation(conditionDetailContext)).execute("u4-detail-marked", {
 			rev: target.rev,
 			handle: target.handle,
 		});
@@ -241,7 +241,7 @@ describe("spellkave_scene_detail surfaces actor description + conditions (U4)", 
 	});
 
 	it("gracefully shows empty description/conditions for an actor with neither authored", async () => {
-		const listed = await bindPlayerTool("spellkave_scene", conditionDetailContext).execute("u4-detail-list-plain", {
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(conditionDetailContext)).execute("u4-detail-list-plain", {
 			kind: "actor",
 		});
 		const { items } = listed.details as {
@@ -249,7 +249,7 @@ describe("spellkave_scene_detail surfaces actor description + conditions (U4)", 
 		};
 		// biome-ignore lint/style/noNonNullAssertion: fixture guarantees this target
 		const target = items.find((item) => item.id === "3")!;
-		const detail = await bindPlayerTool("spellkave_scene_detail", conditionDetailContext).execute("u4-detail-plain", {
+		const detail = await bindPlayerTool("spellkave_scene_detail", singleInvocation(conditionDetailContext)).execute("u4-detail-plain", {
 			rev: target.rev,
 			handle: target.handle,
 		});
@@ -262,7 +262,7 @@ describe("spellkave_scene_detail surfaces actor description + conditions (U4)", 
 
 describe("dual-shape scene tool (#1931 merge)", () => {
 	it("orients on the implicit current scene without a remote node argument (complete branch)", async () => {
-		const tool = bindPlayerTool("spellkave_scene", context);
+		const tool = bindPlayerTool("spellkave_scene", singleInvocation(context));
 		expect((tool.parameters as { properties?: object }).properties).not.toHaveProperty("node_id");
 		const result = await tool.execute("scene", {});
 		expect(result.details).toMatchObject({
@@ -280,14 +280,14 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	});
 
 	it("returns listing:'complete' for a 13-40 target scene — proves the cutoff is 40, not 12", async () => {
-		const result = await bindPlayerTool("spellkave_scene", manyContext).execute("scene-many", {});
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(manyContext)).execute("scene-many", {});
 		expect(result.details).toMatchObject({ listing: "complete", node_id: "market" });
 		const items = (result.details as { items: unknown[] }).items;
 		expect(items).toHaveLength(MANY_TARGET_COUNT);
 	});
 
 	it("falls back to the paginated envelope when the bound is exceeded, carrying the same node prose", async () => {
-		const first = await bindPlayerTool("spellkave_scene", context).execute("targets", { limit: 2 });
+		const first = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("targets", { limit: 2 });
 		expect(first.details).toMatchObject({
 			listing: "paginated",
 			shown: 2,
@@ -300,7 +300,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 			next_cursor: string;
 			items: { handle: string; rev: string }[];
 		};
-		const detail = await bindPlayerTool("spellkave_scene_detail", context).execute("detail", {
+		const detail = await bindPlayerTool("spellkave_scene_detail", singleInvocation(context)).execute("detail", {
 			rev: details.items[0]?.rev ?? "",
 			handle: details.items[0]?.handle ?? "",
 		});
@@ -308,7 +308,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 			status: "ok",
 			target: { kind: "actor", label: "Innkeeper" },
 		});
-		const second = await bindPlayerTool("spellkave_scene", context).execute("targets-2", {
+		const second = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("targets-2", {
 			limit: 2,
 			cursor: details.next_cursor,
 		});
@@ -321,13 +321,13 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	});
 
 	it("forces the paginated envelope on a kind filter even under the bound", async () => {
-		const result = await bindPlayerTool("spellkave_scene", context).execute("targets-kind", { kind: "exit" });
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("targets-kind", { kind: "exit" });
 		expect(result.details).toMatchObject({ listing: "paginated", matched: 1 });
 	});
 
 	it("rejects stale and cross-domain handles", async () => {
-		const detail = bindPlayerTool("spellkave_scene_detail", context);
-		const targets = await bindPlayerTool("spellkave_scene", context).execute("targets", {});
+		const detail = bindPlayerTool("spellkave_scene_detail", singleInvocation(context));
+		const targets = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("targets", {});
 		const { items } = targets.details as { items: { handle: string; rev: string }[] };
 		// biome-ignore lint/style/noNonNullAssertion: fixture guarantees at least one target
 		const first = items[0]!;
@@ -352,7 +352,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	// indistinguishable empty-but-"complete" page.
 	it("surfaces a scene_resolved:false signal and reason when no current scene resolves", async () => {
 		const unplacedContext = { db, act: { actorId: "99" } }; // entity 99 has no spatial location row
-		const result = await bindPlayerTool("spellkave_scene", unplacedContext).execute("no-scene", {});
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(unplacedContext)).execute("no-scene", {});
 		expect(result.details).toMatchObject({
 			listing: "complete",
 			node_id: null,
@@ -365,7 +365,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	// canonical contract is rejected before the execution body sees it.
 	it("rejects a kind outside the canonical contract", async () => {
 		await expect(
-			bindPlayerTool("spellkave_scene", context).execute("kind-miss", { kind: "item" as never }),
+			bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("kind-miss", { kind: "item" as never }),
 		).rejects.toMatchObject({
 			name: "ToolArgumentValidationError",
 			toolName: "spellkave_scene",
@@ -387,9 +387,9 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 				},
 			},
 		};
-		const listed = await bindPlayerTool("spellkave_scene", actionContext).execute("exits", { kind: "exit" });
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(actionContext)).execute("exits", { kind: "exit" });
 		const details = listed.details as { items: { handle: string; rev: string }[] };
-		const acted = await bindPlayerTool("spellkave_move", actionContext).execute("act", {
+		const acted = await bindPlayerTool("spellkave_move", singleInvocation(actionContext)).execute("act", {
 			rev: details.items[0]?.rev ?? "",
 			handle: details.items[0]?.handle ?? "",
 		});
@@ -414,13 +414,13 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 				},
 			},
 		};
-		const listed = await bindPlayerTool("spellkave_scene", rejectingContext).execute("exits", {
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(rejectingContext)).execute("exits", {
 			kind: "exit",
 		});
 		const details = listed.details as { items: { handle: string; rev: string }[] };
 		const handle = details.items[0]?.handle ?? "";
 		const rev = details.items[0]?.rev ?? "";
-		const tool = bindPlayerTool("spellkave_move", rejectingContext);
+		const tool = bindPlayerTool("spellkave_move", singleInvocation(rejectingContext));
 		expect((await tool.execute("stale", { rev: "old", handle })).details).toMatchObject({
 			status: "stale_handle",
 		});
@@ -442,10 +442,10 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 
 	// #1932 (audit row 36): resolving a non-exit handle used to have no reason.
 	it("names the correct follow-up tool when the resolved handle is not an exit", async () => {
-		const listed = await bindPlayerTool("spellkave_scene", context).execute("non-exit", { kind: "actor" });
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("non-exit", { kind: "actor" });
 		const details = listed.details as { items: { handle: string; rev: string }[] };
 		const handle = details.items[0]?.handle ?? "";
-		const result = await bindPlayerTool("spellkave_move", context).execute("wrong-kind", {
+		const result = await bindPlayerTool("spellkave_move", singleInvocation(context)).execute("wrong-kind", {
 			rev: details.items[0]?.rev ?? "",
 			handle,
 		});
@@ -460,7 +460,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	// stale" signal at all. #1968 B2's zero-exit-count problem is moot: exits
 	// are always read from raw place-graph geometry, unconditionally.
 	it("lists an ungated exit with no cache opinion needed (ADR-0091)", async () => {
-		const result = await bindPlayerTool("spellkave_scene", ungatedExitContext).execute("ungated-exit", {});
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(ungatedExitContext)).execute("ungated-exit", {});
 		expect(result.details).toMatchObject({
 			scene_resolved: true,
 			counts: { exit: 1 },
@@ -480,7 +480,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	// cannot pass: client-side, a failed predicate and an unbuilt palette are
 	// the same absence, so the stale heuristic stays deliberately approximate.
 	it("lists a gated exit as blocked and names the gate (#1987)", async () => {
-		const result = await bindPlayerTool("spellkave_scene", gatedExitContext).execute("gated-exit", {});
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(gatedExitContext)).execute("gated-exit", {});
 		const details = result.details as {
 			counts: { exit: number };
 			items: { kind: string; traversal_gates?: { template_id: string; mode_id: string }[] }[];
@@ -519,14 +519,14 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 				},
 			},
 		};
-		const listed = await bindPlayerTool("spellkave_scene", actionContext).execute("gated-exit", {});
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(actionContext)).execute("gated-exit", {});
 		const { items } = listed.details as {
 			items: { kind: string; handle: string; rev: string }[];
 		};
 		// biome-ignore lint/style/noNonNullAssertion: fixture guarantees the exit
 		const exit = items.find((item) => item.kind === "exit")!;
 
-		const result = await bindPlayerTool("spellkave_move", actionContext).execute("act-gated", {
+		const result = await bindPlayerTool("spellkave_move", singleInvocation(actionContext)).execute("act-gated", {
 			rev: exit.rev,
 			handle: exit.handle,
 		});
@@ -567,14 +567,14 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 				},
 			},
 		};
-		const listed = await bindPlayerTool("spellkave_scene", actionContext).execute("ungated-exit-act", {
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(actionContext)).execute("ungated-exit-act", {
 			kind: "exit",
 		});
 		const { items } = listed.details as { items: { handle: string; rev: string }[] };
 		const handle = items[0]?.handle ?? "";
 		const rev = items[0]?.rev ?? "";
 
-		const result = await bindPlayerTool("spellkave_move", actionContext).execute("act-ungated", { rev, handle });
+		const result = await bindPlayerTool("spellkave_move", singleInvocation(actionContext)).execute("act-ungated", { rev, handle });
 		expect(calls).toEqual(["9"]);
 		expect(result.details).toMatchObject({
 			receipt: { status: "dispatched", verb_class: "movement", outcome: "accepted" },
@@ -587,14 +587,14 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	// destination inline so an agent no longer has to round-trip through
 	// spellkave_scene_detail per exit candidate just to learn to_node_id.
 	it("an exit row carries `to` with its destination node id", async () => {
-		const result = await bindPlayerTool("spellkave_scene", context).execute("scene-to", {});
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("scene-to", {});
 		const items = (result.details as { items: { kind: string; to?: string }[] }).items;
 		const exit = items.find((item) => item.kind === "exit");
 		expect(exit?.to).toBe("road");
 	});
 
 	it("non-exit rows carry no `to` field", async () => {
-		const result = await bindPlayerTool("spellkave_scene", context).execute("scene-to-non-exit", {});
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("scene-to-non-exit", {});
 		const items = (result.details as { items: { kind: string; to?: string }[] }).items;
 		for (const item of items.filter((i) => i.kind !== "exit")) {
 			expect(item).not.toHaveProperty("to");
@@ -602,14 +602,14 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	});
 
 	it("the paginated shape carries the same `to` field on exit rows", async () => {
-		const result = await bindPlayerTool("spellkave_scene", context).execute("scene-to-paginated", { kind: "exit" });
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(context)).execute("scene-to-paginated", { kind: "exit" });
 		expect(result.details).toMatchObject({ listing: "paginated" });
 		const items = (result.details as { items: { kind: string; to?: string }[] }).items;
 		expect(items[0]?.to).toBe("road");
 	});
 
 	it("truncates `to` by the leading path segment shared with the current node", async () => {
-		const result = await bindPlayerTool("spellkave_scene", truncationContext).execute("scene-to-truncate", {
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(truncationContext)).execute("scene-to-truncate", {
 			kind: "exit",
 		});
 		const items = (result.details as { items: { id: string; to?: string }[] }).items;
@@ -618,7 +618,7 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	});
 
 	it("keeps the full path when the destination belongs to a different graph", async () => {
-		const result = await bindPlayerTool("spellkave_scene", truncationContext).execute("scene-to-cross-graph", {
+		const result = await bindPlayerTool("spellkave_scene", singleInvocation(truncationContext)).execute("scene-to-cross-graph", {
 			kind: "exit",
 		});
 		const items = (result.details as { items: { id: string; to?: string }[] }).items;
@@ -627,14 +627,14 @@ describe("dual-shape scene tool (#1931 merge)", () => {
 	});
 
 	it("spellkave_scene_detail keeps the canonical, untruncated to_node_id", async () => {
-		const listed = await bindPlayerTool("spellkave_scene", truncationContext).execute("scene-detail-to", {
+		const listed = await bindPlayerTool("spellkave_scene", singleInvocation(truncationContext)).execute("scene-detail-to", {
 			kind: "exit",
 		});
 		const { items } = listed.details as {
 			items: { handle: string; rev: string; id: string }[];
 		};
 		const found = items.find((item) => item.id === "1");
-		const detail = await bindPlayerTool("spellkave_scene_detail", truncationContext).execute("detail-to", {
+		const detail = await bindPlayerTool("spellkave_scene_detail", singleInvocation(truncationContext)).execute("detail-to", {
 			rev: found?.rev ?? "",
 			handle: found?.handle ?? "",
 		});
@@ -692,7 +692,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 				},
 			},
 		};
-		const tool = bindPlayerTool("spellkave_move", context);
+		const tool = bindPlayerTool("spellkave_move", singleInvocation(context));
 		const result = await tool.execute("mv", { edge_id: "7" });
 		expect(moveCalls).toEqual(["7"]);
 		expect(snapshotPathCalled).toBe(false);
@@ -726,7 +726,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 				},
 			},
 		};
-		const tool = bindPlayerTool("spellkave_move", context);
+		const tool = bindPlayerTool("spellkave_move", singleInvocation(context));
 		const pending = tool.execute("mv", { edge_id: edgeId });
 		await gate.started;
 		actorRow.placeNodeId = "square";
@@ -741,7 +741,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 
 	it("rejects a call that gives both addressing modes at once", async () => {
 		const context: SpellkaveToolContext = { db: actorDb(), act: { actorId: "11" } };
-		const result = await bindPlayerTool("spellkave_move", context).execute("both", {
+		const result = await bindPlayerTool("spellkave_move", singleInvocation(context)).execute("both", {
 			rev: "r0",
 			handle: "s0",
 			edge_id: "7",
@@ -751,7 +751,7 @@ describe("spellkave_move raw edge_id compatibility mode (T7)", () => {
 
 	it("rejects a call that gives neither addressing mode", async () => {
 		const context: SpellkaveToolContext = { db: actorDb(), act: { actorId: "11" } };
-		const result = await bindPlayerTool("spellkave_move", context).execute("neither", {});
+		const result = await bindPlayerTool("spellkave_move", singleInvocation(context)).execute("neither", {});
 		expect(result.details).toMatchObject({ status: "invalid_move_params" });
 	});
 });
@@ -851,7 +851,7 @@ describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 			db: twoGraphDb({ placeNodeId: "town/inn" }),
 			act: { actorId: "1" },
 		};
-		const tool = bindPlayerTool("spellkave_scene", context);
+		const tool = bindPlayerTool("spellkave_scene", singleInvocation(context));
 		const first = await tool.execute("scene-1", {});
 		const second = await tool.execute("scene-2", {});
 		expect(first.details).toMatchObject({
@@ -864,3 +864,5 @@ describe("spellkave_scene graph_description suppression (T5 extension)", () => {
 });
 
 function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }
+
+function singleInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

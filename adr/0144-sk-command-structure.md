@@ -693,3 +693,19 @@ classified acts retain malformed_args self-correction receipts. This invalid-inp
 tightening is an observable break; valid results and underlying bodies are unchanged.
 The operations guide lists all changed calls. Standalone bindPlayerTool conversion
 follows separately, keeping that low-level API unchanged in this slice.
+
+### Step m: standalone native binding and shared roster delivery
+
+bindPlayerTool now takes a session OperationContext instead of a bare context;
+its validateArguments bypass is removed. It uses the same native prepared-operation
+constructor as role factories, with a bare prepared tool rather than the role result
+decorators. The standalone contract therefore adds no world-delta, scene-suppression
+or session-termination decorations. Native validation and cancellation apply, while
+classified malformed_args receipts and original result envelopes remain intact.
+
+AUTHOR and PLAYER/DM delivery now share bindRosterOperations in tool-contracts/runtime.
+It accepts none/per-call/session invocation grants, assigns distinct call IDs/signals,
+returns original ok/rejected/usage envelopes and never owns the borrowed world client.
+The play-tools bindSessionOperations export and source module are removed without an
+alias. AUTHOR and role factory signatures are otherwise unchanged; the migration
+table names the standalone signature break and shared-helper replacement.
