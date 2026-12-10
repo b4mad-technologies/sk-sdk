@@ -2,13 +2,12 @@
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { type SkGroup, type SkNode, type SkPlugin, validatePlugin } from "@spellkave/cli-plugin";
 
 import { UsageError } from "./args.ts";
-import { cliEnvironment } from "./program-config.ts";
+import { resolvePluginManifest, type ResolvedConfigValue } from "./config.ts";
 
 export interface PluginEntry {
 	readonly package: string;
@@ -18,6 +17,7 @@ export interface PluginEntry {
 /** Where plugin entries and modules come from. Tests inject their own. */
 export interface PluginSource {
 	readonly entries: readonly PluginEntry[];
+	readonly manifest?: ResolvedConfigValue<string>;
 	load(packageName: string): Promise<unknown>;
 }
 
@@ -42,28 +42,28 @@ export function readPluginEntries(packageJsonText: string): PluginEntry[] {
 	});
 }
 
-const OWN_PACKAGE_JSON = new URL("../package.json", import.meta.url);
-
-export function defaultPluginSource(): PluginSource {
-	const manifest = process.env[cliEnvironment.pluginManifest.name];
-	if (!manifest) {
-		return {
-			entries: readPluginEntries(readFileSync(OWN_PACKAGE_JSON, "utf8")),
-			load: (packageName) => import(packageName),
-		};
+export function defaultPluginSource(env = process.env, cwd = process.cwd()): PluginSource {
+	const manifest = resolvePluginManifest(env, cwd);
+	let entries: PluginEntry[];
+	try {
+		entries = readPluginEntries(readFileSync(manifest.value, "utf8"));
+	} catch (error) {
+		if (manifest.source === "project" || manifest.source === "global") {
+			throw new UsageError(
+				`plugins.manifest from ${manifest.source} config: cannot read manifest ${manifest.value}: ${error instanceof Error ? error.message : String(error)}`,
+			);
+		}
+		throw error;
 	}
-	const path = resolve(manifest);
-	const require = createRequire(path);
-	return {
-		entries: readPluginEntries(readFileSync(path, "utf8")),
-		load: (packageName) => import(pathToFileURL(require.resolve(packageName)).href),
-	};
+	if (manifest.source === "built-in") return { manifest, entries, load: (packageName) => import(packageName) };
+	const require = createRequire(manifest.value);
+	return { manifest, entries, load: (packageName) => import(pathToFileURL(require.resolve(packageName)).href) };
 }
 
 /** One module load promise per package for this invocation, including failed imports. */
 export function cachePluginSource(source: PluginSource): PluginSource {
 	const pending = new Map<string, Promise<unknown>>();
-	return { entries: source.entries, load(packageName) {
+	return { manifest: source.manifest, entries: source.entries, load(packageName) {
 		let imported = pending.get(packageName);
 		if (!imported) { imported = Promise.resolve().then(() => source.load(packageName)); pending.set(packageName, imported); }
 		return imported;

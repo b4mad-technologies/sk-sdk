@@ -107,6 +107,7 @@ describe("sk configuration", () => {
 		const config = loadSkConfig({ SPELLKAVE_HOME: join(root, "home") }, root);
 
 		expect(configRows(config)).toEqual([
+			{ key: "plugins.manifest", value: config.manifest.value, source: "built-in" },
 			{ key: "author.workspace", value: ".local/sk-author-scratch", source: "built-in" },
 			{ key: "author.target", value: "none", source: "built-in" },
 			{ key: "author.default-bundle", value: "none", source: "built-in" },

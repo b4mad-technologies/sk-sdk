@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, parse as parsePath, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { appConfigFile } from "@spellkave/world-client";
 import { resolveCliPaths } from "@spellkave/world-client/node";
@@ -20,7 +21,8 @@ export type ConfigKey =
 	| "author.target"
 	| "author.default-bundle"
 	| `author.dependencies.${string}`
-	| "output.format";
+	| "output.format"
+	| "plugins.manifest";
 
 export interface SkConfigPaths {
 	global: string;
@@ -37,6 +39,7 @@ export interface ResolvedConfigValue<T> {
 }
 
 export interface ResolvedSkConfig {
+	manifest: ResolvedConfigValue<string>;
 	registry: PluginConfigRegistry;
 	pluginValues: Record<string, ResolvedConfigValue<string | undefined>>;
 	paths: SkConfigPaths;
@@ -48,6 +51,7 @@ export interface ResolvedSkConfig {
 }
 
 interface SkConfigFile {
+	plugins?: { manifest?: string };
 	pluginValues?: Record<string, string>;
 	author?: {
 		workspace?: string;
@@ -145,6 +149,8 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 	const parsed = readDocument(path);
 	const author = table(parsed.author, "[author]", path);
 	const output = table(parsed.output, "[output]", path);
+	const plugins = table(parsed.plugins, "[plugins]", path);
+	const manifest = optionalString(plugins?.manifest, "plugins.manifest", path);
 	const dependencyTable = table(author?.dependencies, "author.dependencies", path);
 	const dependencies: Record<string, string> = Object.create(null);
 	for (const [id, value] of Object.entries(dependencyTable ?? {})) {
@@ -170,6 +176,7 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 		);
 	}
 	return {
+		plugins: { manifest },
 		pluginValues: readPluginValues(parsed, registry, path),
 		...(author === undefined
 			? {}
@@ -191,6 +198,41 @@ function configuredPath(value: string, source: ConfigSource, paths: SkConfigPath
 	if (isAbsolute(value)) return value;
 	if (source === "project") return resolve(paths.projectRoot, value);
 	return value;
+}
+
+/** The manifest is resolved before plugin declarations are imported. */
+function manifestValue(
+	env: NodeJS.ProcessEnv,
+	cwd: string,
+	paths: SkConfigPaths,
+	global: SkConfigFile,
+	project: SkConfigFile,
+): ResolvedConfigValue<string> {
+	const override = env[cliEnvironment.pluginManifest.name];
+	if (override) {
+		const value = resolve(cwd, override);
+		return { value, display: value, source: "environment" };
+	}
+	for (const [source, config] of [["project", project], ["global", global]] as const) {
+		const path = config.plugins?.manifest;
+		if (path === undefined) continue;
+		if (path.startsWith("~")) {
+			throw new UsageError(
+				`${source} config ${paths[source]}: plugins.manifest ${JSON.stringify(path)}: literal ~ paths are not expanded; use an absolute path instead.`,
+			);
+		}
+		const value = resolve(source === "project" ? paths.projectRoot : dirname(paths.global), path);
+		return { value, display: value, source };
+	}
+	const value = fileURLToPath(new URL("../package.json", import.meta.url));
+	return { value, display: value, source: "built-in" };
+}
+
+export function resolvePluginManifest(env = process.env, cwd = process.cwd()): ResolvedConfigValue<string> {
+	const paths = resolveSkConfigPaths(cwd, env);
+	// The historical environment override bypasses configured manifest selection.
+	if (env[cliEnvironment.pluginManifest.name]) return manifestValue(env, cwd, paths, {}, {});
+	return manifestValue(env, cwd, paths, readConfig(paths.global), readConfig(paths.project));
 }
 
 export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: PluginConfigRegistry = NO_PLUGIN_CONFIG): ResolvedSkConfig {
@@ -291,6 +333,7 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 
 	return {
 		paths, registry, pluginValues,
+		manifest: manifestValue(env, cwd, paths, global, project),
 		dependencies,
 		format,
 		workspace,
@@ -305,6 +348,7 @@ export function configRows(config: ResolvedSkConfig): Array<{
 	source: ConfigSource;
 }> {
 	return [
+		{ key: "plugins.manifest", value: config.manifest.value, source: config.manifest.source },
 		{ key: "author.workspace", value: config.workspace.display, source: config.workspace.source },
 		{ key: "author.target", value: config.target.display, source: config.target.source },
 		{
@@ -333,6 +377,7 @@ export function configValues(
 	config: ResolvedSkConfig,
 ): Record<string, { value: string | undefined; source: ConfigSource }> {
 	return {
+		"plugins.manifest": { value: config.manifest.value, source: config.manifest.source },
 		"author.workspace": { value: config.workspace.value, source: config.workspace.source },
 		"author.target": { value: config.target.value, source: config.target.source },
 		"author.default-bundle": {
@@ -380,7 +425,7 @@ export function setConfigValue(
 	}
 
 	const path = scope === "project" ? paths.project : paths.global;
-	if (dependencyId(key) !== undefined && value.startsWith("~")) {
+	if ((dependencyId(key) !== undefined || key === "plugins.manifest") && value.startsWith("~")) {
 		throw new UsageError(`${key}: literal ~ paths are not expanded; use an absolute path instead.`);
 	}
 	const document = existsSync(path) ? parse(readFileSync(path, "utf8")) : {};
