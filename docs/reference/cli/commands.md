@@ -172,6 +172,7 @@ Usage:
   sk config use-context <profile>
   sk config current-context
   sk config view
+sk config create-player <name> --body <bundle/key> --operator-profile <name> [--credential-file <path>]
 sk config create-player <name> --url <url> --db <db> --body <bundle/key> --operator-credential-file <path> [--credential-file <path>]
 sk config create-author <name> --url <url> --db <db> --credential-file <path>
 Creates a persona profile without selecting a context. Existing destinations are refused.
@@ -200,6 +201,14 @@ Common changes:
 
   Find the files:
     sk config path
+```
+
+### `sk player create`
+
+```text
+sk player create <name> --body <bundle/key> [--operator-profile <name>] [--credential-file <path>]
+Uses the selected AUTHOR context when --operator-profile is omitted; announces it on stderr.
+Alias of sk config create-player. Never prints bearer credentials.
 ```
 
 ### `sk session`

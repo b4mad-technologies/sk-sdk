@@ -110,6 +110,8 @@ Entry point: `packages/spellkave-host/src/node/index.ts`
 - [`parseRunEventsMaxBytes`](#export-parseruneventsmaxbytes)
 - [`parseRunEventsMode`](#export-parseruneventsmode)
 - [`parseRunEventsRootMaxBytes`](#export-parseruneventsrootmaxbytes)
+- [`playerOperatorContext`](#export-playeroperatorcontext)
+- [`playerOperatorProfile`](#export-playeroperatorprofile)
 - [`playerProfileCollision`](#export-playerprofilecollision)
 - [`playerProfileDestinations`](#export-playerprofiledestinations)
 - [`playerProfileParameters`](#export-playerprofileparameters-2)
@@ -817,15 +819,22 @@ interface PlayerProvisioningClient {
 
 [Source](../../../packages/spellkave-host/src/node/player-provisioning.ts)
 
-Explicit target, operator bearer-file reference and setup cancellation.
+Explicit target, private operator credential source and setup cancellation.
 
 ```ts
-interface PlayerProvisioningOptions {
+type PlayerProvisioningOptions = {
     readonly url: string;
     readonly db: string;
-    readonly operatorCredentialFile: string;
     readonly signal: AbortSignal;
+} & ({
+    readonly operatorCredentialFile: string;
+    readonly resolveOperatorCredential?: never;
 }
+/** Resolve an existing profile credential privately, outside operation parameters. */
+ | {
+    readonly operatorCredentialFile?: never;
+    readonly resolveOperatorCredential: () => string;
+});
 ```
 
 <a id="export-playerrunobserver"></a>
@@ -1922,6 +1931,34 @@ refuses to start rather than silently running unbounded.
 
 ```ts
 function parseRunEventsRootMaxBytes(env?: NodeJS.ProcessEnv): number | undefined;
+```
+
+<a id="export-playeroperatorcontext"></a>
+
+### `playerOperatorContext`
+
+[Source](../../../packages/spellkave-host/src/node/operator-profile.ts)
+
+Read the selected author context for this host's worktree, without last-used or environment fallback.
+
+```ts
+function playerOperatorContext(host: OperationHost): string | undefined;
+```
+
+<a id="export-playeroperatorprofile"></a>
+
+### `playerOperatorProfile`
+
+[Source](../../../packages/spellkave-host/src/node/operator-profile.ts)
+
+Resolve a provisioning target and a private credential reader from an existing operator profile.
+
+```ts
+function playerOperatorProfile(name: string, host: OperationHost, requireAuthor?: boolean): {
+    url: string;
+    db: string;
+    resolveOperatorCredential: () => string;
+};
 ```
 
 <a id="export-playerprofilecollision"></a>

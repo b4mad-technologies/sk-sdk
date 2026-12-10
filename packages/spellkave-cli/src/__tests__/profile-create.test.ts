@@ -3,14 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { createNodeOperationHost } from "@spellkave/cli-plugin";
-import { parsePersonaProfile } from "@spellkave/world-client";
-import type { PlayerLookup, PlayerProvisioningClient } from "@spellkave/host/node";
+import { parsePersonaProfile, serializePersonaProfile, type CredentialRef } from "@spellkave/world-client";
+import type { PlayerLookup, PlayerProvisioningClient, PlayerProvisioningOptions } from "@spellkave/host/node";
 import { runCli, resolveLiveConnection } from "../cli.ts";
 
 const roots: string[] = [];
 afterEach(() => { vi.unstubAllEnvs(); for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
 const secret = "synthetic-player-bearer";
-function setup() {
+function setup(env: NodeJS.ProcessEnv = {}) {
 	const root = mkdtempSync(join(tmpdir(), "sk-persona-")); roots.push(root);
 	vi.stubEnv("SPELLKAVE_HOME", root);
 	const tokenPath = join(root, "state/personas/ada/credential.token");
@@ -28,8 +28,8 @@ function setup() {
 		return "bound";
 	});
 	const close = vi.fn(() => { calls.push("close"); });
-	const open = vi.fn(async () => { calls.push("open"); return { client: { lookup, mint, bind }, close }; });
-	const host = createNodeOperationHost({ SPELLKAVE_HOME: root }, root);
+	const open = vi.fn(async (_options: PlayerProvisioningOptions) => { calls.push("open"); return { client: { lookup, mint, bind }, close }; });
+	const host = createNodeOperationHost({ SPELLKAVE_HOME: root, HOME: root, ...env }, root);
 	const git = vi.spyOn(host, "run");
 	const lines: string[] = [];
 	const invoke = (args: string[] = [], name = "ada", format: "human" | "jsonl" | "toon" = "jsonl") => runCli([
@@ -234,4 +234,113 @@ it("refuses unavailable operator credentials before any world can be opened", as
 		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host })).toBe(1);
 	expect(h.lines.map(line => JSON.parse(line))).toEqual([{ kind: "error", scope: "usage", command: "create-player", message: "Cannot read an operator bearer from the explicit credential file.", reason: "configuration" }]);
 	expect(existsSync(h.profilePath)).toBe(false); expect(existsSync(join(h.root, "state/current_context"))).toBe(false);
+});
+
+
+function operatorProfile(h: ReturnType<typeof setup>, credential: CredentialRef | undefined, role = "author", url = "https://hosted.invalid") {
+	const path = join(h.root, "config/profiles/operator.toml");
+	mkdirSync(join(path, ".."), { recursive: true });
+	writeFileSync(path, serializePersonaProfile({ connection: { url, db: "operator-world", env: "operator-only-metadata" },
+		identity: { role, in_world_self: "0", ...(credential === undefined ? {} : { credential }) }, defaults: {} }));
+	return path;
+}
+function fromOperator(h: ReturnType<typeof setup>, args: string[] = [], command = ["player", "create"]) {
+	return runCli(["--format", "jsonl", ...command, "ada", "--body", "fixture/hero", ...args],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host, openPlayerProvisioning: h.open });
+}
+
+it.each(["file", "env_var", "inline", "login"] as const)("resolves an operator %s credential privately through either spelling", async kind => {
+	const bearer = "synthetic-operator-private-token", h = setup({ TEST_OPERATOR_TOKEN: bearer });
+	const credential = join(h.root, "operator.token"); writeFileSync(credential, `  ${bearer}  \nignored-second-line`);
+	const refs = { file: { kind: "file", path: credential }, env_var: { kind: "env_var", name: "TEST_OPERATOR_TOKEN" }, inline: { kind: "inline", value: bearer } } as const;
+	// Host-owned sources deliberately differ from the ambient process environment.
+	mkdirSync(join(h.root, ".config/spacetime"), { recursive: true });
+	writeFileSync(join(h.root, ".config/spacetime/cli.toml"), `spacetimedb_token = "${bearer}"`);
+	operatorProfile(h, kind === "login" ? undefined : refs[kind]);
+	h.open.mockImplementation(async options => {
+		expect(options).toMatchObject({ url: "https://hosted.invalid", db: "operator-world" });
+		expect(options.operatorCredentialFile).toBeUndefined();
+		expect(options.resolveOperatorCredential!()).toBe(bearer);
+		expect(JSON.stringify(options)).not.toContain(bearer);
+		return { client: { lookup: h.lookup, mint: h.mint, bind: h.bind }, close: h.close };
+	});
+	const { prepareProfileCreate } = await import("../profile-create.ts");
+	const prepared = prepareProfileCreate("create-player", ["ada", "--body", "fixture/hero", "--operator-profile", "operator"], h.host, h.open);
+	expect(JSON.stringify(prepared)).not.toContain(bearer);
+	expect(JSON.stringify(prepared)).not.toContain("operator.token");
+	expect(await fromOperator(h, ["--operator-profile", "operator"], kind === "file" ? ["config", "create-player"] : ["player", "create"])).toBe(0);
+	const profile = readFileSync(h.profilePath, "utf8");
+	expect(parsePersonaProfile(profile)).toMatchObject({ connection: { url: "https://hosted.invalid", db: "operator-world" },
+		identity: { role: "player", credential: { kind: "file", path: h.tokenPath } } });
+	for (const text of [profile, h.lines.join("\n")]) {
+		expect(text).not.toContain(bearer); expect(text).not.toContain("TEST_OPERATOR_TOKEN"); expect(text).not.toContain(secret);
+	}
+});
+
+it.each(["--url", "--db", "--operator-credential-file"])("rejects --operator-profile with %s before provisioning", async flag => {
+	const h = setup();
+	expect(await fromOperator(h, ["--operator-profile", "operator", flag, "conflict"])).toBe(1);
+	expect(h.open).not.toHaveBeenCalled(); expect(h.lines.join("\n")).toContain("mutually exclusive");
+});
+
+it("uses only the selected AUTHOR context and announces its name on stderr", async () => {
+	const h = setup(); mkdirSync(join(h.root, ".git"));
+	operatorProfile(h, { kind: "inline", value: "synthetic-operator" }, "author", "http://127.0.0.1:3000");
+	const { writeCurrentContext, resolveCliPaths } = await import("@spellkave/world-client/node");
+	const context = writeCurrentContext(resolveCliPaths({ env: h.host.env }), "operator", h.root);
+	vi.stubEnv("SPELLKAVE_URL", "https://unrelated.invalid");
+	const out: string[] = [], err: string[] = [];
+	expect(await runCli(["--format", "jsonl", "player", "create", "ada", "--body", "fixture/hero"],
+		{ out: s => out.push(s), err: s => err.push(s) }, undefined, undefined, { host: h.host, openPlayerProvisioning: h.open })).toBe(0);
+	expect(err).toEqual(["Using AUTHOR context operator profile 'operator'."]);
+	expect(out.join("\n")).not.toContain("Using AUTHOR");
+	expect(h.open.mock.calls[0]![0]).toMatchObject({ url: "http://127.0.0.1:3000", db: "operator-world" });
+	expect(readFileSync(context, "utf8")).toBe("operator\n");
+});
+
+it.each(["none", "missing", "player"])("refuses %s AUTHOR context without falling back to environment", async kind => {
+	const h = setup(); mkdirSync(join(h.root, ".git"));
+	const { writeCurrentContext, resolveCliPaths } = await import("@spellkave/world-client/node");
+	const paths = resolveCliPaths({ env: h.host.env });
+	if (kind !== "none") writeCurrentContext(paths, "operator", h.root);
+	if (kind === "player") operatorProfile(h, { kind: "inline", value: "synthetic-operator" }, "player");
+	vi.stubEnv("SPELLKAVE_URL", "https://unrelated.invalid");
+	expect(await fromOperator(h)).toBe(1); expect(h.open).not.toHaveBeenCalled(); expect(h.lines.join("\n")).toContain(kind === "missing" ? "Cannot load the operator profile" : "AUTHOR");
+});
+
+it.each(["body_not_found", "bind_rejected", "bind_unobserved", "destination_exists"])("preserves operator-profile refusal behavior: %s", async refusal => {
+	const h = setup(); operatorProfile(h, { kind: "inline", value: "synthetic-operator" });
+	if (refusal === "body_not_found") h.lookup.mockResolvedValue({ rejected: "body_not_found" });
+	if (refusal === "bind_rejected") h.bind.mockResolvedValue("rejected");
+	if (refusal === "bind_unobserved") h.bind.mockResolvedValue("unobserved");
+	if (refusal === "destination_exists") { mkdirSync(join(h.tokenPath, ".."), { recursive: true }); writeFileSync(h.tokenPath, "keep"); }
+	expect(await fromOperator(h, ["--operator-profile", "operator"])).toBe(refusal === "bind_unobserved" ? 1 : 2);
+	expect(existsSync(h.profilePath)).toBe(false);
+	if (refusal === "destination_exists") { expect(h.open).not.toHaveBeenCalled(); expect(readFileSync(h.tokenPath, "utf8")).toBe("keep"); }
+	else expect(existsSync(h.tokenPath)).toBe(refusal === "bind_unobserved");
+	expect(h.lines.join("\n")).not.toContain(secret); expect(h.lines.join("\n")).not.toContain("synthetic-operator");
+});
+
+it.each(["missing", "malformed", "credential"])("safely refuses %s operator profile with the default provisioning port", async kind => {
+	const h = setup();
+	if (kind === "malformed") { const path = operatorProfile(h, undefined); writeFileSync(path, "synthetic-secret-invalid-TOML"); }
+	if (kind === "credential") operatorProfile(h, { kind: "file", path: join(h.root, "missing.token") });
+	expect(await runCli(["--format", "jsonl", "player", "create", "ada", "--body", "fixture/hero", "--operator-profile", "operator"],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host })).toBe(1);
+	expect(h.lines.join("\n")).not.toContain("synthetic-secret"); expect(existsSync(h.profilePath)).toBe(false);
+});
+
+
+it("uses an explicit operator profile ahead of a dangling context and last-used profile", async () => {
+	const h = setup(); mkdirSync(join(h.root, ".git"));
+	operatorProfile(h, { kind: "inline", value: "synthetic-operator" });
+	const { writeCurrentContext, resolveCliPaths } = await import("@spellkave/world-client/node");
+	const { scopedLastUsedProfileFile } = await import("@spellkave/world-client");
+	const paths = resolveCliPaths({ env: h.host.env });
+	writeCurrentContext(paths, "missing-context", h.root);
+	const lastUsed = scopedLastUsedProfileFile(paths, h.root);
+	mkdirSync(join(lastUsed, ".."), { recursive: true }); writeFileSync(lastUsed, "missing-player\n");
+	expect(await fromOperator(h, ["--operator-profile", "operator"])).toBe(0);
+	expect(h.lines.join("\n")).not.toContain("Using AUTHOR");
+	expect(readFileSync(lastUsed, "utf8")).toBe("missing-player\n");
 });
