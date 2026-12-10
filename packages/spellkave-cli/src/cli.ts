@@ -161,6 +161,9 @@ import {
 	renderWorldEventLine,
 } from "@spellkave/host/player-tools";
 import { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";
+import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionEventsAttachment } from "./session-operations.ts";
+import { createNodeSessionServices, openNodeSessionEvents } from "./session-services.ts";
+import { renderSessionManagement } from "./session-render.ts";
 import { createNodeConfigServices } from "./config-management-services.ts";
 import { PROFILE_CREATE_HELP, prepareProfileCreate } from "./profile-create.ts";
 import type { PlayerProvisioningOptions, PlayerProvisioning } from "@spellkave/host/node";
@@ -2804,16 +2807,6 @@ function isWorldEvent(value: unknown): value is WorldEvent {
 	);
 }
 
-// --- `sk session`: manage the daemons `runPlayerTool` above attaches to.
-// Minimal surface for this slice — `list` and `stop`, no `attach`, no named
-// aliases (a binding IS the identity; naming is future sugar per #1990's own
-// design note). Both emit `kind: "session"` JSONL lines (ADR-0002 spirit),
-// never a registry tool name — nothing here is a tool. ---
-
-function socketHash(fileName: string): string {
-	return fileName.slice("session-".length, -".sock".length);
-}
-
 function listSocketFiles(): string[] {
 	try {
 		return readdirSync(runtimeDir())
@@ -2824,156 +2817,53 @@ function listSocketFiles(): string[] {
 	}
 }
 
-/** Connect-probe every socket in the run dir, reporting a `status` frame for each live one. Never throws on a dead socket — that IS a reportable state, not a failure. */
-async function sessionList(io: RecordIo): Promise<number> {
-	const socketFiles = listSocketFiles();
-	if (socketFiles.length === 0) {
-		const starter = playerFacingToolDefinitions
-			.flatMap((definition) => definition.cli?.examples ?? [])
-			.at(0);
-		io.hint(
-			[
-				"No player sessions are running.",
-				"A session starts automatically with the first connected player command.",
-				...(starter === undefined
-					? ["Next: run sk list to browse PLAYER commands."]
-					: [`Next: ${starter.command} — ${starter.description}`]),
-			].join("\n"),
-		);
-		return EXIT_OK;
-	}
-	for (const name of socketFiles) {
-		const path = join(runtimeDir(), name);
-		const hash = socketHash(name);
-		if (!(await probeSocket(path))) {
-			io.record({ kind: "session", status: "stale", hash, socket: path });
-			continue;
-		}
-		try {
-			const response = await sendSessionRequest(path, { id: 1, op: "status" });
-			if (isOkResponse(response)) {
-				io.record({
-					kind: "session",
-					status: "live",
-					hash,
-					socket: path,
-					...(response.result as Record<string, unknown>),
-				});
-			} else {
-				io.record({
-					kind: "session",
-					status: "error",
-					hash,
-					socket: path,
-					error: response.error,
-				});
-			}
-		} catch (err) {
-			io.record({
-				kind: "session",
-				status: "error",
-				hash,
-				socket: path,
-				message: err instanceof Error ? err.message : String(err),
-			});
-		}
-	}
-	io.hint("Next: run sk session stop <hash> to stop one listed session.");
-	return EXIT_OK;
-}
-
-/**
- * `sk session stop [--all | <hash-or-socket-path>]`. With no selector, stops
- * the ONE daemon the current global options (`--url`/`--db` via env,
- * `--actor`) would themselves attach to — the same binding a PLAYER tool
- * invocation resolves, so `sk --actor hero-1 session stop` stops exactly the
- * daemon `sk --actor hero-1 scene` would have used. A selector is the `hash`
- * `sk session list` reports (or a raw socket path) — how `sk session list`'s
- * own output becomes an argument here.
- */
-async function sessionStop(io: RecordIo, options: GlobalOptions, args: string[]): Promise<number> {
-	if (args.includes("--all")) {
-		for (const name of listSocketFiles()) {
-			await stopOneSession(io, join(runtimeDir(), name));
-		}
-		io.hint("Next: run sk session list to confirm no player sessions remain.");
-		return EXIT_OK;
-	}
-	const selector = args[0];
-	const path =
-		selector === undefined
-			? deriveSessionSocketPath(resolveBinding(options, "sk session stop").binding)
-			: selector.includes("/")
-				? selector
-				: join(runtimeDir(), `session-${selector}.sock`);
-	const result = await stopOneSession(io, path);
-	io.hint("Next: run sk session list to review the remaining player sessions.");
-	return result;
-}
-
-/** A socket with nobody listening is nothing to stop, not a failure — mirrors `ensureDaemon`'s own stale-socket tolerance (`@spellkave/host/node`'s `spawn.ts`). */
-async function stopOneSession(io: RecordIo, path: string): Promise<number> {
-	try {
-		const response = await sendSessionRequest(path, { id: 1, op: "shutdown" });
-		const stopped = isOkResponse(response);
-		io.record({ kind: "session", status: stopped ? "stopped" : "error", socket: path });
-		return stopped ? EXIT_OK : EXIT_USAGE;
-	} catch {
-		io.record({ kind: "session", status: "stale", socket: path });
-		return EXIT_OK;
-	}
-}
-
-async function runSessionCommand(
-	io: RecordIo,
-	options: GlobalOptions,
-	argv: string[],
-): Promise<number> {
+/** Parse session selectors before running the native management operation. */
+async function runSessionCommand(io: RecordIo, options: GlobalOptions, argv: string[], extras: CliExtras): Promise<number> {
+	const operations = createSessionOperations(extras.sessionManagement ?? createNodeSessionServices());
+	const context: SkContext = { ...extras.invocation, out: io, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+		config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
 	const sub = argv[0];
-	if (sub === "list") return await sessionList(io);
-	if (sub === "stop") return await sessionStop(io, options, argv.slice(1));
-	throw new UsageError(
-		`sk session: unknown subcommand ${JSON.stringify(sub ?? "")} — expected \`list\` or \`stop\`.`,
-	);
+	if (sub === "list") return runOperationCli(operations.list, {}, context, {
+		render(outcome) { if (outcome.kind === "ok") renderSessionManagement(io, outcome.value, "list"); },
+		renderError(error) {
+			if (error instanceof SessionManagementError) renderSessionManagement(io, error.result, "list");
+			else io.record({ kind: "error", scope: "infra", message: error.message });
+		},
+	});
+	if (sub !== "stop") throw new UsageError(`sk session: unknown subcommand ${JSON.stringify(sub ?? "")} — expected \`list\` or \`stop\`.`);
+	const args = argv.slice(1), all = args.includes("--all"), selector = args[0];
+	const sockets = all ? undefined : [selector === undefined ? deriveSessionSocketPath(resolveBinding(options, "sk session stop").binding)
+		: selector.includes("/") ? selector : join(runtimeDir(), `session-${selector}.sock`)];
+	const action = all ? "stop-all" : "stop";
+	return runOperationCli(operations.stop, { sockets }, context, {
+		render(outcome) { if (outcome.kind === "ok") renderSessionManagement(io, outcome.value, action); },
+		renderError(error) {
+			if (error instanceof SessionManagementError) renderSessionManagement(io, error.result, action);
+			else io.record({ kind: "error", scope: "infra", message: error.message });
+		},
+	});
 }
 
-/** `sk events --drain`: attach to THIS invocation's binding and drain the
- * daemon's pending WorldEvents without running a PLAYER tool. Piggyback on
- * invoke already covers the common case; this is the explicit on-demand
- * drain for a host that wants to poll between acts (sk-0m4.22 bonus). */
-async function runEventsCommand(
-	io: RecordIo,
-	options: GlobalOptions,
-	argv: string[],
-	ensureDaemonFn: EnsureDaemon,
-): Promise<number> {
-	if (argv[0] !== "--drain" || argv.length !== 1) {
-		throw new UsageError("sk events: expected `--drain` (no other arguments).");
-	}
+/** Drain a host-acquired attachment; disposal leaves the daemon and held PLAYER seat alive. */
+async function runEventsCommand(io: RecordIo, options: GlobalOptions, argv: string[], ensureDaemonFn: EnsureDaemon, extras: CliExtras): Promise<number> {
+	if (argv[0] !== "--drain" || argv.length !== 1) throw new UsageError("sk events: expected `--drain` (no other arguments).");
 	const { binding, token, profile } = resolveBinding(options, "sk events --drain");
-	if (profile !== undefined && profile.source === "last_used") {
-		io.err(`sk: using profile '${profile.name}' (last used)`);
-	}
-	const client = await attachSessionDaemon(binding, {
-		ensureDaemonFn,
-		token: validateLocalCredential(token),
-		leaseExpiresAt: localCredentialLeaseDeadline(token),
-		command: sessionDaemonCommand(),
+	if (profile?.source === "last_used") io.err(`sk: using profile '${profile.name}' (last used)`);
+	const context: SkContext = { ...extras.invocation, out: io, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+		config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
+	return runOperationCli(drainSessionEvents, {}, context, {
+		async acquire(_params, _context, signal) {
+			const attachment = await (extras.openSessionEvents?.(binding, signal) ?? openNodeSessionEvents(binding, {
+				ensureDaemonFn, token: validateLocalCredential(token), leaseExpiresAt: localCredentialLeaseDeadline(token), command: sessionDaemonCommand(),
+			}, signal));
+			// If persistence fails after acquisition, close the attachment before propagating it.
+			try { if (profile?.source === "flag") rememberProfile(profile.name); }
+			catch (error) { await attachment.close(); throw error; }
+			return { world: { kind: "session", connection: { url: binding.url, db: binding.db, profile: profile?.name }, client: attachment.client }, close: () => attachment.close() };
+		},
+		render(outcome) { if (outcome.kind === "ok") emitPushes(io, outcome.value.pushes); },
+		renderError(error) { io.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message }); },
 	});
-	if (profile !== undefined && profile.source === "flag") {
-		rememberProfile(profile.name);
-	}
-	const response = await client.drainPushes();
-	if (!isOkResponse(response)) {
-		io.record({
-			kind: "error",
-			scope: response.error.code === "tool_error" ? "infra" : "usage",
-			message: response.error.message,
-		});
-		return EXIT_USAGE;
-	}
-	emitPushes(io, response.pushes);
-	return EXIT_OK;
 }
 
 const CONFIG_COMMON_CHANGES = `Common changes:
@@ -3315,6 +3205,10 @@ async function quickStartContext(options: GlobalOptions): Promise<string[]> {
 export interface CliExtras {
 	/** Profile/file services use the resolved config snapshot; no second configuration load. */
 	configManagement?: (config: ResolvedSkConfig) => ConfigManagementServices;
+	/** Read-only inventory and explicit status/shutdown request ports. */
+	sessionManagement?: SessionManagementServices;
+	/** Acquire a local events attachment; closing it must leave the daemon alive. */
+	openSessionEvents?: (binding: SessionBinding, signal: AbortSignal) => Promise<SessionEventsAttachment>;
 	/** Explicit file/validator effects; defaults to the Node services. */
 	fileServices?: ValidationFileServices;
 	/** Seed preflight/apply effects; acquisition remains host-owned. */
@@ -3736,9 +3630,9 @@ async function runCliDispatch(
 				},
 			});
 		}
-		if (command === "session") return await runSessionCommand(output, options, rest.slice(1));
+		if (command === "session") return await runSessionCommand(output, options, rest.slice(1), extras);
 		if (command === "events") {
-			return await runEventsCommand(output, options, rest.slice(1), ensureDaemonFn);
+			return await runEventsCommand(output, options, rest.slice(1), ensureDaemonFn, extras);
 		}
 		if (command === "explain") {
 			const explainArgs = rest.slice(1).filter((arg) => arg !== "--human");

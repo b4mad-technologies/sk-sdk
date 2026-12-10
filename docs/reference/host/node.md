@@ -1022,10 +1022,12 @@ const SESSION_RUN_DRIVER = "sk-daemon";
 
 [Source](../../../packages/spellkave-host/src/node/client.ts)
 
-Overrides the response timeout for one daemon socket request.
+Overrides the response timeout and supplies cancellation for one daemon socket request.
 
 ```ts
 interface SendSessionRequestOptions {
+    /** Cancels only this request socket; the daemon and its held session stay alive. */
+    signal?: AbortSignal;
     timeoutMs?: number;
 }
 ```

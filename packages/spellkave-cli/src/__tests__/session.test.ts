@@ -2,8 +2,9 @@
 // commands start, and `sk session stop` ends one or all of them. These tests
 // start real daemon sockets (fake tool registry) in a temp
 // XDG_RUNTIME_DIR, the same place `sk` looks, and check listing, stale
-// sockets, and each way to choose what to stop. No node.
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+// paths, and each way to choose what to stop. Deterministic stale/error
+// classification is covered by session-services.test.ts. No node.
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 import type { SessionBinding } from "@spellkave/host";
@@ -84,7 +85,7 @@ describe("sk session", () => {
 			expect(text).toContain("sk --profile PLAYER_PROFILE scene");
 		});
 
-		it("reports a live daemon's status and a stale socket file separately", async () => {
+		it("reports a live daemon's status", async () => {
 			const binding: SessionBinding = {
 				url: "http://127.0.0.1:4001",
 				db: "spellkave-test",
@@ -93,10 +94,6 @@ describe("sk session", () => {
 			};
 			const livePath = socketPath(binding);
 			const handle = await serveDaemon({ binding, tools: [], socketPath: livePath });
-			// A socket FILE with nobody listening — a crashed daemon's leftover.
-			const staleBinding: SessionBinding = { ...binding, actorId: "hero-2" };
-			const stalePath = socketPath(staleBinding);
-			writeFileSync(stalePath, "");
 
 			try {
 				const io = collect();
@@ -104,15 +101,13 @@ describe("sk session", () => {
 
 				expect(code).toBe(EXIT_OK);
 				const lines = parseAll(io.out);
-				expect(lines).toHaveLength(2);
+				expect(lines).toHaveLength(1);
 
 				const live = lines.find((l) => l.socket === livePath);
 				expect(live).toMatchObject({ kind: "session", status: "live", socket: livePath, binding });
 				expect(typeof live?.uptimeMs).toBe("number");
 				expect(live?.subscribed).toBe(true);
 
-				const stale = lines.find((l) => l.socket === stalePath);
-				expect(stale).toMatchObject({ kind: "session", status: "stale", socket: stalePath });
 			} finally {
 				await handle.close();
 			}

@@ -53,3 +53,5 @@ export { createSeedOperations, prepareSeedRoots, closeSeedInvocation, type SeedS
 export { createPreparationOperations, type PreparationServices } from "./preparation-operations.ts";
 export { prepareAuthoring, type AuthoringPreparationPorts, type AuthoringPreparationResult, type AuthoringDiagnostic } from "./authoring-prepare.ts";
 export { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";
+
+export { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionReply, type SessionSocket, type SessionManagementServices, type SessionManagementResult, type SessionEventsClient, type SessionEventsAttachment } from "./session-operations.ts";
