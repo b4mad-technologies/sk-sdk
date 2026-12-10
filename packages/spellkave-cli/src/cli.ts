@@ -197,7 +197,7 @@ import {
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent, RosterOperationOutcome } from "@spellkave/tool-contracts/runtime";
 import { ToolArgumentValidationError, projectRosterResponse, isRosterToolResult } from "@spellkave/tool-contracts/runtime";
-import { OperationError, type OperationHost } from "@spellkave/tool-contracts/operation";
+import { OperationError, type OperationHost, type OperationOutcome, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
 	readPublisherSnapshot,
@@ -215,14 +215,16 @@ import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
 import { APPLYSET_APPLY_USAGE, APPLYSET_DIFF_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
 import { deriveFlags, parseToolArgs, UsageError } from "./args.ts";
 import {
-	applySeedRoots,
 	type ConnectSeed,
 	connectSeedTarget,
-	flattenSeedRoot,
 	parseSeedArgs,
 	SEED_USAGE,
 } from "./seed.ts";
-import { prepareAuthoring } from "./authoring-prepare.ts";
+import type { AuthoringPreparationPorts, AuthoringPreparationResult } from "./authoring-prepare.ts";
+import { nodeAuthoringPreparation } from "./authoring-prepare-node.ts";
+import { createPreparationOperations } from "./preparation-operations.ts";
+import { createSeedOperations, prepareSeedRoots, closeSeedInvocation, seedInvocationError, type SeedServices, type SeedOperationValue, type SeedInvocation } from "./seed-operations.ts";
+import { nodeSeedServices } from "./preparation-services.ts";
 import { createLiveCanIPort } from "./can-i-port";
 import {
 	configRows,
@@ -1815,16 +1817,9 @@ async function runPluginVerb(
 // as a distinct group and `__tests__/registry-parity.test.ts` can assert that
 // no name here ever shadows a registry tool. ---
 
-interface FileCommand {
+interface FileCommandMetadata {
 	summary: string;
 	usage: string;
-	run: (
-		io: RecordIo,
-		argv: string[],
-		options: GlobalOptions,
-		connectLive: ConnectLive,
-		extras: CliExtras,
-	) => Promise<number>;
 }
 
 /**
@@ -1950,10 +1945,8 @@ function bundleFollowup(
 	return `sk ${command} ${args.join(" ")}`;
 }
 
-interface NativeFileCommand<Operations> {
-	summary: string;
-	usage: string;
-	prepare(argv: string[], options: GlobalOptions, operations: Operations, presentation: typeof presentSpatialGraphOnTerminal): {
+interface NativeFileCommand<Operations> extends FileCommandMetadata {
+	prepare(argv: string[], options: GlobalOptions, operations: Operations, presentation: typeof presentSpatialGraphOnTerminal, extras: CliExtras): {
 		params: unknown; verb: Extract<SkNode, { kind: "verb" }>;
 	};
 }
@@ -2429,84 +2422,64 @@ const RENDERING_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeo
 	},
 };
 
-const FILE_COMMANDS: Record<string, FileCommand> = {
+type PreparationOperations = ReturnType<typeof createPreparationOperations> & ReturnType<typeof createSeedOperations>;
+const PREPARATION_FILE_COMMANDS: Record<string, NativeFileCommand<PreparationOperations>> = {
 	authoring: {
 		summary: "Prepare the SDK authoring corpus",
 		usage:
 			"sk authoring prepare\n\n" +
 			"In an sk-sdk source checkout with dependencies installed, regenerate the authoring " +
 			"corpus and verify its reviewed diagnostics using the installed validator. No world connection is required.",
-		run: async (io, argv) => {
-			if (argv.length !== 1 || argv[0] !== "prepare") {
-				throw new UsageError("usage: sk authoring prepare");
-			}
-			return prepareAuthoring(io);
+		prepare(argv, _options, operations) {
+			if (argv.length !== 1 || argv[0] !== "prepare") throw new UsageError("usage: sk authoring prepare");
+			return { params: {}, verb: operationVerb(operations.authoring, {
+				render(outcome, { out }) { if (outcome.kind === "ok") { const { diagnostics: _diagnostics, ...record } = outcome.value; out.record(record); } },
+				renderError(error, { out }) {
+					const cause = error.cause;
+					if (error instanceof OperationError && error.reason === "process" && typeof cause === "object" && cause !== null && "kind" in cause && cause.kind === "authoring_step") {
+						const { diagnostics: _diagnostics, ...record } = cause as AuthoringPreparationResult; out.record(record);
+					} else out.record({ kind: "error", scope: "infra", message: error.message });
+				},
+			}) };
 		},
 	},
-	// Takes manifest paths like its siblings, and is the one file command that
-	// connects: it sends what it read to a running world (`./seed.ts`).
 	seed: {
 		summary: "Load compiled world manifests into a running world over websocket",
 		usage: SEED_USAGE,
-		run: async (io, argv, options, _connectLive, extras) => {
-			const args = parseSeedArgs(argv);
-			// Read every root before connecting: a broken later root must not
-			// leave a half-seeded world.
-			const roots = [];
-			for (const root of args.roots) roots.push(await flattenSeedRoot(root));
-			if (args.dryRun) {
-				const planned = roots.map((flat) => ({
-					kind: "seed_root",
-					root: flat.root,
-					includes: flat.includes.length,
-					bytes: flat.bytes,
-					sha256: flat.sha256,
-					status: "planned",
-				}));
-				for (const record of planned) io.record(record);
-				io.record({ kind: "seed_result", ok: true, dry_run: true, roots: planned.length });
-				return EXIT_OK;
-			}
-			const resolved = resolveLiveConnection(options.profileName);
-			announceAuthorConnection(io, resolved, "sk seed");
-			const target = await (extras.connectSeed ?? connectSeedTarget)({
-				url: resolved.url,
-				db: resolved.db,
-				...(resolved.token === undefined ? {} : { token: resolved.token }),
-			});
-			try {
-				const result = await applySeedRoots(target, roots, {
-					tolerateApplied: args.tolerateApplied,
-					onRoot: (record) => io.record({ ...record }),
-				});
-				io.record({
-					kind: "seed_result",
-					ok: result.ok,
-					db: resolved.db,
-					roots: roots.length,
-					applied: result.roots.filter((root) => root.status === "applied").length,
-					already_applied: result.roots.filter((root) => root.status === "already_applied")
-						.length,
-				});
-				if (!result.ok) {
-					io.hint(
-						"Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +
-							"  sk seed <roots...> --tolerate-applied — rerun after a fix; sealed roots are skipped",
-					);
-					return EXIT_IN_WORLD;
-				}
-				return EXIT_OK;
-			} finally {
-				await target.close();
-			}
+		prepare(argv, options, operations, _presentation, extras) {
+			const args = parseSeedArgs(argv), params = { roots: args.roots, tolerateApplied: args.tolerateApplied };
+			let acquired: { client: SeedInvocation; signal: AbortSignal } | undefined;
+			const render = (outcome: OperationOutcome<SeedOperationValue, "seed_refused">, { out: io }: SkContext) => {
+				const result = fileOperationResult(outcome);
+				for (const record of result.roots) io.record({ ...record });
+				if (result.dryRun) { io.record({ kind: "seed_result", ok: true, dry_run: true, roots: result.total }); return; }
+				io.record({ kind: "seed_result", ok: result.ok, db: result.db, roots: result.total,
+					applied: result.roots.filter(root => root.status === "applied").length,
+					already_applied: result.roots.filter(root => root.status === "already_applied").length });
+				if (!result.ok) io.hint("Next:\n  sk validate <root> --bundle --dep <dependency>... — check the refused root offline\n" +
+					"  sk seed <roots...> --tolerate-applied — rerun after a fix; sealed roots are skipped");
+			};
+			const renderError = (error: OperationError | ToolArgumentValidationError | ToolCapabilityUnavailableError, { out }: SkContext) => {
+				// Cancellation may arrive after domain cleanup but before the generic runner settles.
+				if (acquired && error instanceof OperationError && error.reason === "aborted") error = seedInvocationError(error, acquired.client, acquired.signal);
+				out.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message });
+			};
+			if (args.dryRun) return { params, verb: operationVerb(operations.dryRun, { render, renderError }) };
+			return { params, verb: operationVerb(operations.seed, { render, renderError,
+				async acquire(params, context, signal) {
+					const roots = await prepareSeedRoots(extras.seedServices ?? nodeSeedServices, params.roots, signal);
+					const resolved = resolveLiveConnection(options.profileName);
+					announceAuthorConnection(context.out as RecordIo, resolved, "sk seed");
+					const target = await (extras.connectSeed ?? connectSeedTarget)({ url: resolved.url, db: resolved.db,
+						...(resolved.token === undefined ? {} : { token: resolved.token }) }, { signal });
+					const client: SeedInvocation = { target, roots, records: [], db: resolved.db };
+					acquired = { client, signal };
+					return { world: { kind: "per-call", connection: { url: resolved.url, db: resolved.db, profile: resolved.profile }, client },
+						close: () => closeSeedInvocation(client, signal) };
+				},
+			}) };
 		},
 	},
-	// Host metadata, not a manifest-path command like its siblings above — kept
-	// in this table anyway (rather than a fourth dispatch group) because the
-	// property that matters is the same one every file command shares: it is
-	// NOT a registry tool, so it must never collide with one (the
-	// "shadows no registry tool name" test in `__tests__/file-commands.test.ts`
-	// covers this entry too, for free).
 	skill: {
 		summary: "Print the absolute path to sk's own packaged SKILL.md",
 		usage:
@@ -2516,19 +2489,20 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"inside or outside the Spellkave monorepo). Agents: run this once per session, then\n" +
 			"read the file at the printed path before authoring or taking connected-mode actions.\n\n" +
 			"Exit: 0.",
-		run: async (io, argv) => {
-			if (argv[0] !== "path") {
-				throw new UsageError("sk skill: requires a subcommand — run `sk skill path`.");
-			}
-			io.record({ kind: "skill_path", path: PACKAGED_SKILL_MD_PATH });
-			io.hint(`Next: read ${shellArg(PACKAGED_SKILL_MD_PATH)} before using sk as an agent.`);
-			return EXIT_OK;
+		prepare(argv, _options, operations) {
+			if (argv[0] !== "path") throw new UsageError("sk skill: requires a subcommand — run `sk skill path`.");
+			return { params: {}, verb: operationVerb(operations.skill, {
+				render(outcome, { out }) { if (outcome.kind === "ok") {
+					out.record({ kind: "skill_path", path: outcome.value.path });
+					out.hint(`Next: read ${shellArg(outcome.value.path)} before using sk as an agent.`);
+				} },
+			}) };
 		},
 	},
 };
 
-// Retain the public command-name order while execution migrates in separate slices.
-const FILE_COMMAND_HELP: Record<string, Pick<FileCommand, "summary" | "usage">> = { authoring: FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...RENDERING_FILE_COMMANDS, ...FILE_COMMANDS };
+// Retain the public file-command names and order across native operation families.
+const FILE_COMMAND_HELP: Record<string, FileCommandMetadata> = { authoring: PREPARATION_FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...RENDERING_FILE_COMMANDS, ...PREPARATION_FILE_COMMANDS };
 export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMAND_HELP);
 
 function unknownTool(io: RecordIo, name: string): number {
@@ -3425,6 +3399,10 @@ async function quickStartContext(options: GlobalOptions): Promise<string[]> {
 export interface CliExtras {
 	/** Explicit file/validator effects; defaults to the Node services. */
 	fileServices?: ValidationFileServices;
+	/** Seed preflight/apply effects; acquisition remains host-owned. */
+	seedServices?: SeedServices;
+	/** Corpus generator ports; offline callers supply captured diagnostics. */
+	authoringPreparation?: AuthoringPreparationPorts;
 	/** Manifest/map effects, separate from terminal presentation. */
 	renderServices?: RenderingFileServices;
 	/** Renderer-only terminal image seam; defaults to the existing presentation helper. */
@@ -3872,23 +3850,23 @@ async function runCliDispatch(
 		if (command === "inspect" && hasInspectQueryArgs(rest.slice(1))) {
 			return await runInspectQuery(output, rest.slice(1), options, connectLive);
 		}
-		const nativeFile = VALIDATION_FILE_COMMANDS[command], renderingFile = RENDERING_FILE_COMMANDS[command];
+		const nativeFile = VALIDATION_FILE_COMMANDS[command], renderingFile = RENDERING_FILE_COMMANDS[command], preparationFile = PREPARATION_FILE_COMMANDS[command];
 		const presentation = extras.filePresentation ?? presentSpatialGraphOnTerminal;
 		const prepared = nativeFile
-			? nativeFile.prepare(rest.slice(1), options, createValidationFileOperations(extras.fileServices ?? nodeValidationFileServices), presentation)
-			: renderingFile?.prepare(rest.slice(1), options, createRenderingFileOperations(extras.renderServices ?? nodeRenderingFileServices), presentation);
+			? nativeFile.prepare(rest.slice(1), options, createValidationFileOperations(extras.fileServices ?? nodeValidationFileServices), presentation, extras)
+			: renderingFile ? renderingFile.prepare(rest.slice(1), options, createRenderingFileOperations(extras.renderServices ?? nodeRenderingFileServices), presentation, extras)
+			: preparationFile?.prepare(rest.slice(1), options, {
+				...createSeedOperations(extras.seedServices ?? nodeSeedServices),
+				...createPreparationOperations({ authoring: extras.authoringPreparation ?? nodeAuthoringPreparation, skillPath: () => PACKAGED_SKILL_MD_PATH }),
+			}, presentation, extras);
 		if (prepared !== undefined) {
 			const context: SkContext = { ...extras.invocation, out: output,
 				host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
 				config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
 			return await runOperationCli(prepared.verb.operation, prepared.params, context, { ...prepared.verb,
 				// Preserve the existing file-command infrastructure record shape.
-				renderError(error) { output.record({ kind: "error", scope: "infra", message: error.message }); },
+				renderError: prepared.verb.renderError ?? (error => { output.record({ kind: "error", scope: "infra", message: error.message }); }),
 			});
-		}
-		const fileCommand = FILE_COMMANDS[command];
-		if (fileCommand !== undefined) {
-			return await fileCommand.run(output, rest.slice(1), options, connectLive, extras);
 		}
 		// AUTHOR-vs-PLAYER routing is registry membership, never a name
 		// literal: `definitionFor` searches `authorFacingToolDefinitions`,

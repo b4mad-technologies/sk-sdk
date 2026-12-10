@@ -7,7 +7,7 @@
 // receive SkContext explicitly.
 
 import type { TSchema } from "typebox";
-import type { OperationCliOptions } from "./operation.ts";
+import type { OperationCliOptions, AcquiredOperation } from "./operation.ts";
 import type { OperationInterruptSource } from "./invocation.ts";
 import { assertPluginConfigKeys } from "./config.ts";
 export { configValueMatchesSchema } from "./config.ts";
@@ -123,9 +123,10 @@ export interface SkGroup {
  * Group or schema-parameterized verb in a plugin’s command tree.
  */
 // biome-ignore lint/suspicious/noExplicitAny: a node list holds verbs of many parameter schemas
-export type SkNode = SkGroup | (Omit<SkVerb<any, any, any, any, any>, "render"> & {
-	// The tree erases heterogeneous value/rejection types; constructors keep renderer inference.
+export type SkNode = SkGroup | (Omit<SkVerb<any, any, any, any, any>, "render" | "acquire"> & {
+	// The tree erases heterogeneous parameters/results; constructors retain inference.
 	readonly render?: (outcome: any, ctx: SkContext) => void | Promise<void>;
+	readonly acquire?: (params: any, ctx: SkContext, signal: AbortSignal) => AcquiredOperation<any, any> | Promise<AcquiredOperation<any, any>>;
 });
 
 /**

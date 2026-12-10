@@ -810,3 +810,67 @@ write. Completed records, SVG policy, hints and exits are unchanged. The new
 native file-effect paths share first-interrupt cancellation (await settlement,
 exit 1) and second-interrupt forced exit 130. The existing query alias remains
 on its AUTHOR invocation path.
+
+## Native seed, preparation and skill metadata
+
+`@spellkave/cli` exports `createSeedOperations(services)` and `SeedServices`.
+The factory's `dryRun` operation declares world `none`; it flattens every input
+and returns all planned root records without a connector or grant. Its `seed`
+operation declares `per-call`. The host calls `prepareSeedRoots` before opening
+any world, then supplies a fresh `SeedInvocation` containing the target, flattened
+roots, database and an empty per-invocation record ledger. The body never opens
+or closes its world. `closeSeedInvocation` awaits host cleanup and preserves
+partial-write diagnostics if cancellation or close failure occurs.
+
+`SeedServices.flatten(root, signal)` returns a `FlattenedSeedRoot`; its `apply`
+port uses the `applySeedRoots` signature. Custom apply services must call `onRoot`
+as each verdict is observed so progress and partial-failure diagnostics retain
+all known writes, including when a later call throws.
+
+`SeedOperationValue` retains the full `SeedRunResult`, requested `total`, optional
+`db` and dry-run marker. The specialized `SeedOperation` retains this value in
+both success and its declared `seed_refused` rejection. A server refusal after
+earlier roots applied therefore returns exit 2 with every observed record,
+including the refused root. Already-applied handling and final summary fields
+are unchanged. Existing seed root/result/connector exports remain usable;
+`ConnectSeed`, apply options and `applySeedRoots` accept optional cancellation
+without changing previous calls.
+
+Seed stdout timing changes deliberately: durable `seed_root` records and the final
+`seed_result` are now rendered in order **after body and cleanup settle**. As each
+root lands, a message-only `OperationProgress` update reaches stderr in every
+format. Structured root records never travel through progress. Cancellation and
+transport/cleanup failures remain exit 1. If roots were applied, the typed error
+names their count and paths explicitly and carries the complete partial
+`SeedOperationValue` as its cause; stderr progress also retains evidence of each
+observed apply. Cancellation cannot roll back a completed apply. The generic
+invocation helper and exit policy are unchanged.
+
+`createPreparationOperations(services)` and `PreparationServices` provide `none`
+operations `authoring` and `skill`. The CLI injects `AuthoringPreparationPorts`
+(availability and generator execution) and an installed-package skill path.
+`prepareAuthoring(ports, signal, progress?)` returns an `AuthoringPreparationResult`
+with captured `AuthoringDiagnostic` stream/message pairs, without an output sink
+or numeric status. This replaces the source helper's old `(io) => Promise<number>`
+signature; there is no legacy overload. The generator's diagnostics continue to
+stream immediately on stderr. A nonzero generator result becomes a typed process
+error with the full result as cause, while the CLI preserves the existing
+`authoring_step` record and exit 1. The Node adapter awaits child close even when
+an abort/spawn error arrives first. Tests supply ports and never execute a command.
+
+```ts
+import { createPreparationOperations, type PreparationServices } from "@spellkave/cli";
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
+export async function locateInstalledSkill(services: PreparationServices, context: OperationContext) {
+  return createPreparationOperations(services).skill.run({}, context);
+}
+```
+
+`CliExtras.seedServices` and `CliExtras.authoringPreparation` inject offline effects;
+`connectSeed` remains the host connector. Skill metadata is anchored to the
+installed package's URL, independently of invocation cwd. The remaining
+`FileCommand.run`/`FILE_COMMANDS` execution model is removed; all file commands use
+native descriptors, and `FILE_COMMAND_NAMES` retains its existing values/order.
+The heterogeneous command tree erases acquisition parameter types only at the
+tree boundary, so strongly typed connected verbs can be grouped while constructors
+retain parameter/client/world inference. No operation returns an exit code.
