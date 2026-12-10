@@ -10,7 +10,7 @@ sk --profile workshop-player scene
 The existing operator profile supplies the world URL, database, and operator
 credential. This works for local and hosted worlds. Publishing a local world
 creates an operator profile named like the world, so `--operator-profile workshop`
-uses the profile created by publishing `workshop`.
+uses the profile created by publishing the workshop world.
 
 If an AUTHOR profile is selected with `sk config use-context`, the short form can
 omit `--operator-profile`:
