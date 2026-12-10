@@ -68,6 +68,8 @@
 		"test:drift": "vitest run src/__tests__/contract-drift.test.ts",
 		"test:browser-gate": "node scripts/check-browser-resolution.mjs",
 		"test:forbidden-imports": "vitest run forbidden-imports.test.ts",
+		"test:tool-text": "vitest run src/__tests__/tool-text-gate.test.ts",
+		"tool-text:update": "tsx scripts/update-tool-text-exceptions.ts",
 		"capture-contracts": "tsx scripts/capture-contracts.ts",
 		"check-compat": "tsx scripts/check-contract-compat.ts"
 	},
