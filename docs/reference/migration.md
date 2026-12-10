@@ -65,7 +65,7 @@
 | `spellkave_tag_entity` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_equip_item` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_stow_item` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
-| `spellkave_define_behavior` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `cost.amount`. Use `array` for `grant_to`. spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused. Use `offered_when.range_m` ≥ `0`. Use a nonempty `action_class`. Use `cost.amount` ≥ `1`. Accept `primitive: "ModifyResource"` or `primitive: "Spawn"` or `primitive: "Inscribe"` or `primitive: "ApplyStatus"` or `primitive: "RemoveCondition"` or `primitive: "EnvState"` or `primitive: "OutcomeGraph"` or `primitive: "ScheduledZone"` or `primitive: "Clock"` for `effect`. |
+| `spellkave_define_behavior` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `cost.amount`. Use `array` for `grant_to`. spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused. Use `offered_when.range_m` ≥ `0`. Use `cost.amount` ≥ `1`. Accept `primitive: "ModifyResource"` or `primitive: "Spawn"` or `primitive: "Inscribe"` or `primitive: "ApplyStatus"` or `primitive: "RemoveCondition"` or `primitive: "EnvState"` or `primitive: "OutcomeGraph"` or `primitive: "ScheduledZone"` or `primitive: "Clock"` for `effect`. spellkave_define_behavior action_class must contain a non-space character; the pattern replaces minLength 1, which accepted a whitespace-only tag. A whitespace-only action_class wrote a meaningless action tag; the pattern requiring a non-space character replaces the minimum length. |
 | `spellkave_define_entity_type` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `initial_states[].value_int`. Use `integer` instead of `number` for `initial_conditions[].duration_ticks`. Use `initial_conditions[].duration_ticks` ≥ `0`. Use `integer` instead of `number` for `initial_containment[].quantity`. Use `initial_containment[].quantity` ≥ `0`. |
 | `spellkave_define_roll_table` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `entries[].weight`. Use `entries[].weight` ≥ `0`. AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced. |
 | `spellkave_define_modifier_target` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
@@ -3217,17 +3217,6 @@ spellkave_define_behavior takes one shape per effect primitive: effect is a unio
 </details>
 
 <details>
-<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.action_class.minLength</code></summary>
-
-**Before** Absent.
-
-**After** `1`
-
-spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused
-
-</details>
-
-<details>
 <summary><code>spellkave_define_behavior</code> · <code>parameters.properties.cost.properties.amount.minimum</code></summary>
 
 **Before** Absent.
@@ -3357,5 +3346,27 @@ spellkave_define_behavior takes one shape per effect primitive: effect is a unio
 **After** Absent.
 
 spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.action_class.pattern</code></summary>
+
+**Before** Absent.
+
+**After** `"\\S"`
+
+spellkave_define_behavior action_class must contain a non-space character; the pattern replaces minLength 1, which accepted a whitespace-only tag
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.action_class.minLength</code></summary>
+
+**Before** `1`
+
+**After** Absent.
+
+A whitespace-only action_class wrote a meaningless action tag; the pattern requiring a non-space character replaces the minimum length.
 
 </details>

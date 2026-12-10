@@ -2088,13 +2088,6 @@
 		},
 		{
 			"tool": "spellkave_define_behavior",
-			"field": "parameters.properties.action_class.minLength",
-			"to": 1,
-			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
-			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
-		},
-		{
-			"tool": "spellkave_define_behavior",
 			"field": "parameters.properties.cost.properties.amount.minimum",
 			"to": 1,
 			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
@@ -2198,6 +2191,20 @@
 			},
 			"reason": "spellkave_define_behavior takes one shape per effect primitive: effect is a union on primitive with the former effect.write fields at its top level, grant_to is an array, offered_when.reach and the ForEachActorInRadius wrapper are gone, and numbers the rows cannot hold are refused",
 			"acknowledgedAt": "2026-12-10T21:47:02.501Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.action_class.pattern",
+			"to": "\\S",
+			"reason": "spellkave_define_behavior action_class must contain a non-space character; the pattern replaces minLength 1, which accepted a whitespace-only tag",
+			"acknowledgedAt": "2026-12-10T22:15:08.291Z"
+		},
+		{
+			"tool": "spellkave_define_behavior",
+			"field": "parameters.properties.action_class.minLength",
+			"from": 1,
+			"reason": "A whitespace-only action_class wrote a meaningless action tag; the pattern requiring a non-space character replaces the minimum length.",
+			"acknowledgedAt": "2026-12-10T22:38:38.998Z"
 		}
 	]
 }

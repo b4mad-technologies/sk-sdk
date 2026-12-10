@@ -215,7 +215,7 @@ describe("define_behavior takes one shape per effect primitive", () => {
 		expect(await refusal(run("spellkave_define_behavior", { ...call, grant_to: [], effect: hit })))
 			.toEqual(["/grant_to must not have fewer than 1 items"]);
 		expect(await refusal(run("spellkave_define_behavior", { ...call, action_class: "", effect: hit })))
-			.toEqual(["/action_class must not have fewer than 1 characters"]);
+			.toEqual(['/action_class must match pattern "\\S"']);
 	});
 
 	it("refuses fractional or out-of-range numbers the generated rows cannot hold", async () => {
@@ -235,6 +235,30 @@ describe("define_behavior takes one shape per effect primitive", () => {
 		}
 		expect(await refusal(run("spellkave_define_behavior", { ...call, cost: { pool: "w/slot", amount: 0 }, effect: hit })))
 			.toEqual(["/cost/amount must be >= 1"]);
+	});
+
+	it("refuses a whitespace-only action_class instead of writing a blank tag", async () => {
+		const { call: run } = await withCaster();
+		expect(await refusal(run("spellkave_define_behavior", { ...call, action_class: "  ", effect: hit })))
+			.toEqual(['/action_class must match pattern "\\S"']);
+	});
+
+	it("enforces the ModifyResource and Clock field rules the schema cannot state", async () => {
+		const { call: run, toml } = await withCaster();
+		await run("spellkave_define_condition", { bundle: "w", id: "down" });
+		const before = toml();
+		await expect(run("spellkave_define_behavior", { ...call, effect: { primitive: "ModifyResource", delta: "0 - 1" } }))
+			.rejects.toThrow(/the offending param is `effect\.resource`/);
+		await expect(run("spellkave_define_behavior", { ...call, effect: { primitive: "ModifyResource", resource: "w/hp" } }))
+			.rejects.toThrow(/the offending param is `effect\.delta`/);
+		await expect(run("spellkave_define_behavior", {
+			...call, effect: { primitive: "ModifyResource", attacks: [{ delta: "0 - 1d6" }], delta: "0 - 1" },
+		})).rejects.toThrow(/effect\.delta does not combine with effect\.attacks — the offending param is `effect\.delta`/);
+		await expect(run("spellkave_define_behavior", {
+			...call, offered_when: { target: "self" },
+			effect: { primitive: "Clock", tallies: [{ resource: "w/hp" }], thresholds: [{ when: "1 == 1", apply_status: "w/down" }] },
+		})).rejects.toThrow(/needs `predicate` or `delta` — the offending param is `effect\.tallies`/);
+		expect(toml()).toBe(before);
 	});
 
 	it("refuses attacks together with resource or delta instead of ignoring them", async () => {

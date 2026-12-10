@@ -153,28 +153,55 @@ starting point.
 ## Choosing an effect primitive
 
 `spellkave_define_behavior` writes one capability, action, affordance,
-outcome and consequence cluster through `clusterRows`. The `effect` object
-says what the consequence does; `effect.primitive` selects one shape, and
-the schema refuses a field that belongs to another primitive.
+outcome and consequence cluster through `clusterRows`; with
+`emit_capability: false` it reuses an existing capability instead of
+writing one. The `effect` object says what a successful use does;
+`effect.primitive` selects one shape, and the schema refuses a field that
+belongs to another primitive.
 
-| `effect.primitive` | What the success consequence writes | Targeting |
+| `effect.primitive` | What the call writes for the effect | `offered_when.target` |
 | --- | --- | --- |
-| `ModifyResource` | One delta on the target's `resource`. With `shape`, a `ForEachActorInRadius` body applies it to every actor in the area, each gated by `per_target_gate`. With `attacks`, one `srd/hp` write per attack. | A target actor; `'self'` lets the caster pick itself. |
-| `ApplyStatus` / `RemoveCondition` | Adds or removes `condition` on the target. | A target actor. |
-| `Spawn` | No frame write; the consequence references a `Spawn` effect definition that instantiates `entity_def` at the caster's location. | `'self'` (needs `cost`) or `'place'`. |
+| `ModifyResource` | One write of `delta` to the target's `resource`. With `shape`, a `ForEachActorInRadius` write over the area whose per-actor predicate is `per_target_gate`. With `attacks`, one `srd/hp` write per attack. | Omit, or `'self'`. |
+| `ApplyStatus` / `RemoveCondition` | Adds or removes `condition` on the target. | Omit, or `'self'`. |
+| `Spawn` | A `Spawn` effect definition that instantiates `entity_def` at the caster's location; the success consequence has no frame write of its own. | `'self'` (needs `cost`) or `'place'`. |
 | `Inscribe` | One `Inscribe` trace of `trace_kind` with `content` at the caster's location. | `'self'` (needs `cost`) or `'place'`. |
-| `EnvState` | A bool marker on the caster's or the target's location; the call also creates the `spatial_state_definitions` row. A separate affordance reads it with `target.state(...)`. | A target actor. |
-| `OutcomeGraph` | No success consequence of its own; each branch has its own outcome and consequence, and the first branch whose `guard` holds runs. A miss can still deal damage. | A target actor. |
-| `ScheduledZone` | An int marker for the zone plus a `ScheduleAutonomyJob` that re-fires a separate pulse consequence over the zone's occupants; see [lingering hazard zones](./lingering-hazard-zones.md). | A target actor. |
-| `Clock` | One `ModifyResource` on the caster per tally, then one status change per threshold whose `when` holds. `per_target_gate` gates the affordance. | `'self'` only. |
+| `EnvState` | A bool marker on the caster's or the target's location, and its `spatial_state_definitions` row. No affordance that reads it. | Omit, or `'self'`. |
+| `OutcomeGraph` | An outcome graph with one edge per branch, guarded by the branch's `guard` in array order, and one outcome and consequence per branch. The action's own success consequence has no frame write. | Omit, or `'self'`. |
+| `ScheduledZone` | An int marker for the zone, a `ScheduleAutonomyJob` effect definition, and a separate pulse consequence over the zone's occupants whose per-actor predicate is `per_target_gate`; see [lingering hazard zones](./lingering-hazard-zones.md). | Omit, or `'self'`. |
+| `Clock` | One `ModifyResource` on the caster per tally, then one status change per threshold, guarded by its `when`. `per_target_gate` goes to the affordance's predicate. | `'self'` only. |
 
-A self-targeted action needs a `ModifyResource` in its success chain
-(MF-VAL-263). `ModifyResource` and `Clock` supply one; for `Spawn` and
-`Inscribe` only the `cost` debit does, so they need `cost` with `'self'`.
-A `per_target_gate` without `shape` is written to the affordance's
-`predicate_source`, not to the consequence. A die roll there is treated as
-satisfied when the offer is built, so it decides no hit; keep that gate
-deterministic, such as a status or resource test.
+With `cost`, the call also adds `pool >= amount` to the affordance's
+predicate and a debit of `amount` to the success consequence, for every
+primitive. The tool refuses `'self'` with `Spawn` or `Inscribe` unless
+`cost` is set; the validator's own budget rule (MF-VAL-263) applies only to
+self-eligible reactions.
+
+**Gates and rolls.** For `ModifyResource` without `shape`, and for
+`ApplyStatus`, `RemoveCondition` and `Clock`, `per_target_gate` is written
+to the affordance's predicate, not to the effect; it is no per-use roll.
+For a single-target hit roll, fold the roll into `delta`, such as
+`cond(d20 >= 13, 0 - 1d8, 0)` as `attacks` entries do, or use
+`OutcomeGraph`. With `shape`, and for `ScheduledZone`, the gate is checked
+for each actor the write reaches.
+
+**srd/hp.** `attacks`, a `ScheduledZone` damage pulse, and an
+`OutcomeGraph` branch without `resource` write `srd/hp`. The calling
+bundle must be `srd` or depend on it; otherwise validation reports
+MF-VAL-217 or MF-VAL-214 and, without a target, nothing is saved.
+
+**Callers.** Every `grant_to` actor needs an `actor_spatial_locations` row
+with a nonblank place node; a workspace row wins over the active target.
+`action_class` is required and must contain a non-space character, even
+when `tags` replaces the tag it gives.
+
+**Re-running a call.** A second call with the same `bundle` and `id`
+replaces the rows the first call wrote, as long as `action_prefix`,
+`capability_id`, `bind_to_definition`, `def_instance.entity_key` and
+`effect.primitive` stay the same. Changing one of them leaves the earlier
+rows in the scratch workspace: the old action, an old binding or instance,
+or the old outcome graph or pulse rows when the primitive changes away
+from `OutcomeGraph` or `ScheduledZone`. With `emit_capability: false`, a
+second call duplicates the grant (WA-CAP-001), so make that call once.
 
 ## Smart defaults
 
