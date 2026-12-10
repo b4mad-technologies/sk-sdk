@@ -57,7 +57,7 @@
 | `spellkave_map_graph` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_declare_inexpressible` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_note_doc_gap` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
-| `spellkave_link_places` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_link_places` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Remove `portal`, `affordance_template_id`, `bindings_json`, `door`. |
 | `spellkave_bind_edge_affordance` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_set_movement_default` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_define_resource` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `min_value`. Use `integer` instead of `number` for `max_value`. Use `integer` instead of `number` for `initial_value`. |
@@ -3390,5 +3390,73 @@ spellkave_applyset_apply with dry_run: true returns the same difference and, wit
 **After** Absent.
 
 spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_link_places</code> · <code>parameters.properties.portal</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "boolean"
+}
+```
+
+**After** Absent.
+
+link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_link_places</code> · <code>parameters.properties.affordance_template_id</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string"
+}
+```
+
+**After** Absent.
+
+link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_link_places</code> · <code>parameters.properties.bindings_json</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string"
+}
+```
+
+**After** Absent.
+
+link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_link_places</code> · <code>parameters.properties.door</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "boolean"
+}
+```
+
+**After** Absent.
+
+link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.
 
 </details>

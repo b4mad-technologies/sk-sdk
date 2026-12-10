@@ -670,10 +670,6 @@
 | `to` | `derived` |
 | `bidirectional` | `derived` |
 | `substrate_crossing` | `derived` |
-| `portal` | `derived` |
-| `affordance_template_id` | `derived` |
-| `bindings_json` | `derived` |
-| `door` | `derived` |
 | `description` | `derived` |
 | `cell_anchor` | `derived` |
 

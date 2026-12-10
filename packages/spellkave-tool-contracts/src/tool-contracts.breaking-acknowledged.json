@@ -2219,6 +2219,42 @@
 			"from": "AUTHOR",
 			"reason": "spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.",
 			"acknowledgedAt": "2026-12-10T22:27:27.303Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.portal",
+			"from": {
+				"type": "boolean"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.affordance_template_id",
+			"from": {
+				"type": "string"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.bindings_json",
+			"from": {
+				"type": "string"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_link_places",
+			"field": "parameters.properties.door",
+			"from": {
+				"type": "boolean"
+			},
+			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
 		}
 	]
 }
