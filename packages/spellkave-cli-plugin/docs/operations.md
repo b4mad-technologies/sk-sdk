@@ -763,3 +763,50 @@ participate in cooperative interrupt cancellation: first interrupt waits for
 settlement and returns 1, second warns and forces 130. Patch checks cancellation
 before writing; delta git subprocesses receive the signal. Cancellation cannot
 roll back a write that has already started.
+
+## Native render and inspect file commands
+
+`@spellkave/cli` also exports `createRenderingFileOperations(services)` and
+`RenderingFileServices`, reusing the lossless `FileOperation` outcome. Its four
+`none` operations are:
+
+| Operation | Parameters | Result |
+| --- | --- | --- |
+| `render` | `input`, `output`, `noValidate` | Write result; declared `validation_refused` retains diagnostics and makes no write |
+| `inspect` | `path`, `deps`, `bundle` | Existing `InspectResult` overview |
+| `mapInspect` | `path`, `deps`, `bundle`, optional `graphId` | Existing map report, including plain SVG/inventory data |
+| `mapRender` | Map parameters plus `output`, `format`, optional `assetRoot` | Existing SVG/HTML file-export report |
+
+The CLI wires its Node helpers through separate effect services. It keeps argument
+parsing, configured targets, dependency includes, graph/image aliases, output-file
+selection and hints outside operation bodies. `map-render` without `--out` uses
+the native map-inspection result and a terminal renderer. `inspect --kind/--id/
+--pattern/--schema` retains its existing delegation to the native AUTHOR query
+path, including detail records, inbound-reference hints and errors; it does not
+wrap a numeric status as an outcome or acquire another invocation.
+
+Terminal image bytes belong exclusively to presentation. JSONL map records retain
+the SVG; human and TOON map summaries omit it as before. Human image success emits
+the image and compact map hint, while fallback emits the same inventory, summary
+and next steps. Rendering is awaited, and a presentation failure yields exit 1
+without a preceding success record or a retained invocation listener.
+`CliExtras.renderServices` injects manifest/map effects; `CliExtras.filePresentation`
+optionally replaces the terminal image backend for embedded callers and offline
+tests. Neither port grants output or terminal bytes to an operation body.
+
+```ts
+import { createRenderingFileOperations, type RenderingFileServices } from "@spellkave/cli";
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
+export async function inspectMap(services: RenderingFileServices, context: OperationContext) {
+  const operation = createRenderingFileOperations(services).mapInspect;
+  return operation.run({ path: "manifest.toml", deps: [], bundle: true, graphId: "region" }, context);
+}
+```
+
+Existing root exports `inspectBundle`, `mapInspect`, `renderAuthorMap` and their
+results remain usable. Render/map file helpers accept an optional signal and
+check cancellation before writing; there is no rollback of an already-started
+write. Completed records, SVG policy, hints and exits are unchanged. The new
+native file-effect paths share first-interrupt cancellation (await settlement,
+exit 1) and second-interrupt forced exit 130. The existing query alias remains
+on its AUTHOR invocation path.

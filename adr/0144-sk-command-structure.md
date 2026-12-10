@@ -752,3 +752,21 @@ Patch checks cancellation before writes and delta git receives the invocation
 signal. Completed records, hints, command-name order, usage and exit semantics are
 unchanged; these file commands now honor the shared interrupt policy. The operations
 guide documents the additive factory, result types and optional runCli service port.
+
+### Step p: native render/map/inspect file commands
+
+Render, map inspection, map file export and bundle inspection now use the same
+injected-service native FileOperation pattern as validation. Render refusal keeps
+its complete result and diagnostics. Node effects stay in services; operations
+return plain data and never emit terminal bytes. CLI renderers retain the existing
+JSONL SVG, human/TOON filtering, image/fallback ordering and next-step hints.
+The detail forms of inspect still delegate to the native AUTHOR query path without
+an extra invocation or a numeric-result wrapper. Namespace/help metadata and public
+command-name order stay intact.
+
+The additive rendering factory/services and renderer-only image port are documented
+in the operations guide; existing inspect/map library exports remain usable. File
+write helpers accept optional cancellation and check it before writing. Native
+file effects now use the shared interrupt policy; completed records/hints/exits
+remain unchanged. Presentation failures cannot leave invocation listeners behind
+or emit a preceding successful command record.

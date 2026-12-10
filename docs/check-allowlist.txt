@@ -12,8 +12,6 @@ docs/guides/run-and-test/cli-workflows.md:counts_by_kind # TOON output from the 
 docs/guides/run-and-test/cli-workflows.md:examined_row_bound # Exploration coverage reason, not a request field.
 docs/guides/run-and-test/cli-workflows.md:no_live_projection # Exploration coverage reason, not a request field.
 docs/guides/run-and-test/cli-workflows.md:timg # External image renderer used by the CLI.
-docs/guides/run-and-test/cli-workflows.md:inspect # CLI file command defined in cli.ts.
-docs/cli/commands.md:inspect # CLI file command defined in cli.ts.
 docs/cli/commands.md:source_unreadable # CLI error for an unreadable authoring input.
 docs/cli/output.md:tool_list # CLI JSONL record discriminator.
 docs/cli/author.md:world_added_rows # Applyset inspection report field emitted by tool-authoring/src/applyset-tools.ts.

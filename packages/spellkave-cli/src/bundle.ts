@@ -541,7 +541,8 @@ export async function renderManifestFile(
 	inputPath: string,
 	outputPath: string,
 	noValidate: boolean,
+	signal?: AbortSignal,
 ): Promise<{ result: WriteTomlResult; ok: boolean }> {
 	const toml = renderSchemaManifestJson(await readFile(inputPath, "utf8"));
-	return writeValidatedToml(outputPath, toml, noValidate);
+	return writeValidatedToml(outputPath, toml, noValidate, signal);
 }

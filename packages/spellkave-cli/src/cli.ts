@@ -223,10 +223,6 @@ import {
 	SEED_USAGE,
 } from "./seed.ts";
 import { prepareAuthoring } from "./authoring-prepare.ts";
-import {
-	inspectBundle,
-	renderManifestFile,
-} from "./bundle.ts";
 import { createLiveCanIPort } from "./can-i-port";
 import {
 	configRows,
@@ -236,8 +232,8 @@ import {
 	setConfigValue,
 	unsetConfigValue,
 } from "./config.ts";
-import { createValidationFileOperations, type ValidationFileServices } from "./file-operations.ts";
-import { nodeValidationFileServices } from "./file-operation-services.ts";
+import { createValidationFileOperations, createRenderingFileOperations, type ValidationFileServices, type RenderingFileServices } from "./file-operations.ts";
+import { nodeValidationFileServices, nodeRenderingFileServices } from "./file-operation-services.ts";
 import { fileOperationResult } from "./file-operation-render.ts";
 import {
 	EXPLORE_VERBS,
@@ -249,7 +245,6 @@ import {
 } from "./explore-verbs.ts";
 import { recordLiveDelta, resolveLiveDeltaJournalDir } from "./live-delta-journal.ts";
 import { liveAuthorProgress } from "./live-progress.ts";
-import { mapInspect, renderAuthorMap } from "./map.ts";
 import { createRecordIo, isOutputFormat, type OutputFormat, type RecordIo } from "./output.ts";
 import {
 	checkRootCollisions,
@@ -1955,15 +1950,15 @@ function bundleFollowup(
 	return `sk ${command} ${args.join(" ")}`;
 }
 
-interface NativeFileCommand {
+interface NativeFileCommand<Operations> {
 	summary: string;
 	usage: string;
-	prepare(argv: string[], options: GlobalOptions, operations: ReturnType<typeof createValidationFileOperations>): {
+	prepare(argv: string[], options: GlobalOptions, operations: Operations, presentation: typeof presentSpatialGraphOnTerminal): {
 		params: unknown; verb: Extract<SkNode, { kind: "verb" }>;
 	};
 }
 
-const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand> = {
+const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeof createValidationFileOperations>>> = {
 	delta: {
 		summary:
 			"Inspect a delta offline: dependency validation, preservation risks and regression obligations",
@@ -2113,20 +2108,78 @@ const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand> = {
 	},
 };
 
-const FILE_COMMANDS: Record<string, FileCommand> = {
-	authoring: {
-		summary: "Prepare the SDK authoring corpus",
-		usage:
-			"sk authoring prepare\n\n" +
-			"In an sk-sdk source checkout with dependencies installed, regenerate the authoring " +
-			"corpus and verify its reviewed diagnostics using the installed validator. No world connection is required.",
-		run: async (io, argv) => {
-			if (argv.length !== 1 || argv[0] !== "prepare") {
-				throw new UsageError("usage: sk authoring prepare");
+function hasInspectQueryArgs(argv: readonly string[]): boolean {
+	return argv.some(token => ["--kind", "--id", "--pattern", "--schema"].includes(token));
+}
+
+// This alias uses the existing native AUTHOR query lifetime and renderer.
+async function runInspectQuery(io: RecordIo, argv: string[], options: GlobalOptions, connectLive: ConnectLive): Promise<number> {
+	const valueFlags = new Set([
+		"--kind",
+		"--id",
+		"--pattern",
+		"--bundle",
+		"--refs",
+		"--target",
+	]);
+	for (let index = 0; index < argv.length; index += 1) {
+		const token = argv[index] as string;
+		if (valueFlags.has(token)) {
+			index += 1;
+		} else if (token !== "--schema" && !token.startsWith("--")) {
+			throw new UsageError(
+				"sk inspect: a manifest path cannot be combined with --kind/--id/--pattern/--schema; " +
+					"use the configured author.target or pass `--target <bundle-dir>` before `inspect`.",
+			);
+		}
+	}
+	let queryDetails: Record<string, unknown> | undefined;
+	const code = await runTool(
+		io,
+		options,
+		"query",
+		argv,
+		connectLive,
+		false,
+		"inspect_result",
+		(details) => {
+			if (typeof details === "object" && details !== null && !Array.isArray(details)) {
+				queryDetails = details as Record<string, unknown>;
 			}
-			return prepareAuthoring(io);
 		},
-	},
+	);
+	if (code !== EXIT_OK) return code;
+	const valueAfter = (flag: string): string | undefined => {
+		const index = argv.indexOf(flag);
+		return index < 0 ? undefined : argv[index + 1];
+	};
+	const kind = valueAfter("--kind");
+	const id = valueAfter("--id");
+	if (kind !== undefined) {
+		const firstItem =
+			Array.isArray(queryDetails?.items) &&
+			typeof (queryDetails.items[0] as { id?: unknown } | undefined)?.id === "string"
+				? ((queryDetails.items[0] as { id: string }).id ?? undefined)
+				: undefined;
+		const firstInbound =
+			Array.isArray(queryDetails?.inbound_refs) &&
+			typeof (queryDetails.inbound_refs[0] as { kind?: unknown } | undefined)?.kind ===
+				"string" &&
+			typeof (queryDetails.inbound_refs[0] as { id?: unknown } | undefined)?.id === "string"
+				? (queryDetails.inbound_refs[0] as { kind: string; id: string })
+				: undefined;
+		io.hint(
+			id === undefined
+				? firstItem === undefined
+					? `No rows of this kind are authored.\nNext: sk inspect — return to the bundle overview.`
+					: `Next:\n  sk inspect --kind ${shellArg(kind)} --id ${shellArg(firstItem)} — inspect the first listed row and its references\n  sk inspect — return to the bundle overview`
+				: `Next:\n${firstInbound === undefined ? "" : `  sk inspect --kind ${shellArg(firstInbound.kind)} --id ${shellArg(firstInbound.id)} — follow the first inbound reference\n`}  sk inspect --kind ${shellArg(kind)} — return to all rows of this kind\n  sk inspect — return to the bundle overview`,
+		);
+	}
+	return code;
+}
+
+const RENDERING_FILE_COMMANDS: Record<string, NativeFileCommand<ReturnType<typeof createRenderingFileOperations>>> = {
 	render: {
 		summary: "Render a schema-shaped JSON manifest to TOML",
 		usage:
@@ -2135,7 +2188,7 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"it in a single call (the Rust renderer fills defaults and validates) rather than looping\n" +
 			"a patch op per row.\n\n" +
 			"Nothing is written when validation fails. Exit: 0 written, 2 diagnostics (no write).",
-		run: async (io, argv) => {
+		prepare: (argv, _options, operations) => {
 			// `--input` stands in for the positional path every other file
 			// command takes, so this one is parsed directly.
 			const values = new Map<string, string>();
@@ -2156,14 +2209,17 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			const output = values.get("--output");
 			if (input === undefined) throw new UsageError("sk render: requires --input <json>.");
 			if (output === undefined) throw new UsageError("sk render: requires --output <toml>.");
-			const { result, ok } = await renderManifestFile(input, output, noValidate);
-			io.record({ kind: "render_result", ...result });
-			io.hint(
-				ok
-					? `Next:\n  sk validate ${shellArg(output)} — check the rendered manifest\n  sk inspect ${shellArg(output)} — review its populated row kinds`
-					: 'Next:\n  sk docs --query "manifest validation" — understand why nothing was written\n  Fix the reported input fields, then run this render command again.',
-			);
-			return ok ? EXIT_OK : EXIT_IN_WORLD;
+			return { params: { input, output, noValidate }, verb: operationVerb(operations.render, {
+				render(outcome, { out: io }) {
+					const result = fileOperationResult(outcome), ok = outcome.kind === "ok";
+					io.record({ kind: "render_result", ...result });
+					io.hint(
+						ok
+							? `Next:\n  sk validate ${shellArg(output)} — check the rendered manifest\n  sk inspect ${shellArg(output)} — review its populated row kinds`
+							: 'Next:\n  sk docs --query "manifest validation" — understand why nothing was written\n  Fix the reported input fields, then run this render command again.',
+					);
+				},
+			}) };
 		},
 	},
 	"map-inspect": {
@@ -2178,7 +2234,7 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"(best over herdr --remote); kitty|iterm2 use graphics protocols; auto tries kitty\n" +
 			"then falls back to quarter when timg is installed.\n\n" +
 			"Exit: 0.",
-		run: async (io, argv, options) => {
+		prepare: (argv, options, operations, presentation) => {
 			// valueFlags must match parseBundleArgs so `--graph region` is not
 			// mistaken for a bare path token when no manifest path is given.
 			const mapInspectFlags = ["--graph", "--images"];
@@ -2191,63 +2247,66 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			);
 			const graphId = values.get("--graph");
 			const imagesMode = requireImagesMode(values.get("--images"));
-			const result = await mapInspect(path, deps, bundle, { graphId });
-			const svg = typeof result.svg === "string" ? result.svg : null;
-			const inventory =
-				typeof result.inventory === "string"
-					? result.inventory
-					: "Spatial graph: empty (no outdoor positioned place_nodes).";
-			// Human path: SVG → PNG → Kitty/iTerm2 inline image (Ghostty uses Kitty).
-			let showedImage = false;
-			if (io.format === "human") {
-				const presented = await presentSpatialGraphOnTerminal({
-					svg,
-					inventory,
-					maxWidthCells: Math.max(40, process.stdout.columns ?? 100),
-					imagesMode,
-				});
-				emitSpatialGraphPresentation(io, presented);
-				showedImage = presented.showedImage;
-			}
-			// JSONL keeps additive svg/inventory; human summary omits the large svg blob.
-			// When an inline image was shown, skip the Markdown wall (it scrolls/
-			// obscures the picture — timg only emits graphics + one newline).
-			const { svg: _svg, ...summary } = result;
-			if (io.format === "jsonl") {
-				io.record({ kind: "map_inspect_result", ...result });
-			} else if (!showedImage) {
-				io.record({ kind: "map_inspect_result", ...summary });
-			} else {
-				io.hint(
-					`${Number(result.places)} places · ${Number(result.routes)} routes` +
-						(graphId ? ` · graph ${graphId}` : "") +
-						`  ·  sk map-render --out map.svg to save`,
-				);
-			}
-			if (!showedImage) {
-				const sourceArgs = [shellArg(path)];
-				if (bundle) sourceArgs.push("--bundle");
-				for (const dep of deps) sourceArgs.push("--dep", shellArg(dep));
-				if (graphId !== undefined) sourceArgs.push("--graph", shellArg(graphId));
-				const inspect = bundleFollowup("inspect", path, deps, bundle, resolved.configuredTarget);
-				const available = Array.isArray(result.availableGraphIds)
-					? result.availableGraphIds.filter((id): id is string => typeof id === "string")
-					: [];
-				const chooseGraph = available
-					.map(
-						(id) =>
-							`  ${bundleFollowup("map-inspect", path, deps, bundle, resolved.configuredTarget)} --graph ${shellArg(id)}`,
-					)
-					.join("\n");
-				io.hint(
-					Number(result.graphs) > 0 || Number(result.places) > 0
-						? `Next:\n  sk map-render ${sourceArgs.join(" ")} --out map.svg — write the SVG file\n  ${inspect} — review the rest of the bundle`
-						: available.length > 0
-							? `No positioned places in this view. Authored graphs are available.\nNext:\n${chooseGraph}`
-							: `No place graph is authored yet.\nNext:\n  sk docs --query "place graph" — learn the map authoring shape\n  ${inspect} — review what the bundle already contains`,
-				);
-			}
-			return EXIT_OK;
+			return { params: { path, deps, bundle, ...(graphId === undefined ? {} : { graphId }) }, verb: operationVerb(operations.mapInspect, {
+				async render(outcome, { out }) {
+					const io = out as RecordIo, result = fileOperationResult(outcome);
+					const svg = typeof result.svg === "string" ? result.svg : null;
+					const inventory =
+						typeof result.inventory === "string"
+							? result.inventory
+							: "Spatial graph: empty (no outdoor positioned place_nodes).";
+					// Human path: SVG → PNG → Kitty/iTerm2 inline image (Ghostty uses Kitty).
+					let showedImage = false;
+					if (io.format === "human") {
+						const presented = await presentation({
+							svg,
+							inventory,
+							maxWidthCells: Math.max(40, process.stdout.columns ?? 100),
+							imagesMode,
+						});
+						emitSpatialGraphPresentation(io, presented);
+						showedImage = presented.showedImage;
+					}
+					// JSONL keeps additive svg/inventory; human summary omits the large svg blob.
+					// When an inline image was shown, skip the Markdown wall (it scrolls/
+					// obscures the picture — timg only emits graphics + one newline).
+					const { svg: _svg, ...summary } = result;
+					if (io.format === "jsonl") {
+						io.record({ kind: "map_inspect_result", ...result });
+					} else if (!showedImage) {
+						io.record({ kind: "map_inspect_result", ...summary });
+					} else {
+						io.hint(
+							`${Number(result.places)} places · ${Number(result.routes)} routes` +
+								(graphId ? ` · graph ${graphId}` : "") +
+								`  ·  sk map-render --out map.svg to save`,
+						);
+					}
+					if (!showedImage) {
+						const sourceArgs = [shellArg(path)];
+						if (bundle) sourceArgs.push("--bundle");
+						for (const dep of deps) sourceArgs.push("--dep", shellArg(dep));
+						if (graphId !== undefined) sourceArgs.push("--graph", shellArg(graphId));
+						const inspect = bundleFollowup("inspect", path, deps, bundle, resolved.configuredTarget);
+						const available = Array.isArray(result.availableGraphIds)
+							? result.availableGraphIds.filter((id): id is string => typeof id === "string")
+							: [];
+						const chooseGraph = available
+							.map(
+								(id) =>
+									`  ${bundleFollowup("map-inspect", path, deps, bundle, resolved.configuredTarget)} --graph ${shellArg(id)}`,
+							)
+							.join("\n");
+						io.hint(
+							Number(result.graphs) > 0 || Number(result.places) > 0
+								? `Next:\n  sk map-render ${sourceArgs.join(" ")} --out map.svg — write the SVG file\n  ${inspect} — review the rest of the bundle`
+								: available.length > 0
+									? `No positioned places in this view. Authored graphs are available.\nNext:\n${chooseGraph}`
+									: `No place graph is authored yet.\nNext:\n  sk docs --query "place graph" — learn the map authoring shape\n  ${inspect} — review what the bundle already contains`,
+						);
+					}
+				},
+			}) };
 		},
 	},
 	"map-render": {
@@ -2264,7 +2323,7 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"--asset-root resolves backdrop images (a path or a URL prefix); without it, a map with\n" +
 			"backdrops still renders, just without them.\n\n" +
 			"Exit: 0.",
-		run: async (io, argv, options) => {
+		prepare: (argv, options, operations, presentation) => {
 			const mapRenderValueFlags = ["--out", "--graph", "--format", "--asset-root", "--images"];
 			const resolved = resolveReadManifestArgs(argv, options, "map-render", mapRenderValueFlags);
 			const { path, deps, bundle, values } = parseBundleArgs(
@@ -2276,68 +2335,67 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			const out = values.get("--out");
 			const graphId = values.get("--graph");
 			const imagesMode = requireImagesMode(values.get("--images"));
+			const params = { path, deps, bundle, ...(graphId === undefined ? {} : { graphId }) };
 			if (out === undefined) {
-				// Terminal-only path: same SVG as file export, painted inline when capable.
-				const inspected = await mapInspect(path, deps, bundle, { graphId });
-				const svg = typeof inspected.svg === "string" ? inspected.svg : null;
-				const inventory =
-					typeof inspected.inventory === "string"
-						? inspected.inventory
-						: "Spatial graph: empty (no outdoor positioned place_nodes).";
-				let showedImage = false;
-				if (io.format === "human") {
-					const presented = await presentSpatialGraphOnTerminal({
-						svg,
-						inventory,
-						maxWidthCells: Math.max(40, process.stdout.columns ?? 100),
-						imagesMode,
-					});
-					emitSpatialGraphPresentation(io, presented);
-					showedImage = presented.showedImage;
-				}
-				const { svg: _svg, ...summary } = inspected;
-				if (io.format === "jsonl") {
-					io.record({
-						kind: "map_render_result",
-						output: null,
-						format: "terminal",
-						graph: graphId ?? "all",
-						...inspected,
-					});
-				} else if (!showedImage) {
-					io.record({
-						kind: "map_render_result",
-						output: null,
-						format: "terminal",
-						graph: graphId ?? "all",
-						...summary,
-					});
-					io.hint(
-						`Next: sk map-render ${shellArg(path)}${bundle ? " --bundle" : ""} --out map.svg — write the SVG file`,
-					);
-				} else {
-					io.hint(
-						`${Number(inspected.places)} places · ${Number(inspected.routes)} routes` +
-							(graphId ? ` · graph ${graphId}` : "") +
-							`  ·  sk map-render --out map.svg to save`,
-					);
-				}
-				return EXIT_OK;
+				return { params, verb: operationVerb(operations.mapInspect, {
+					async render(outcome, { out }) {
+						const io = out as RecordIo, inspected = fileOperationResult(outcome);
+						const svg = typeof inspected.svg === "string" ? inspected.svg : null;
+						const inventory =
+							typeof inspected.inventory === "string"
+								? inspected.inventory
+								: "Spatial graph: empty (no outdoor positioned place_nodes).";
+						let showedImage = false;
+						if (io.format === "human") {
+							const presented = await presentation({
+								svg,
+								inventory,
+								maxWidthCells: Math.max(40, process.stdout.columns ?? 100),
+								imagesMode,
+							});
+							emitSpatialGraphPresentation(io, presented);
+							showedImage = presented.showedImage;
+						}
+						const { svg: _svg, ...summary } = inspected;
+						if (io.format === "jsonl") {
+							io.record({
+								kind: "map_render_result",
+								output: null,
+								format: "terminal",
+								graph: graphId ?? "all",
+								...inspected,
+							});
+						} else if (!showedImage) {
+							io.record({
+								kind: "map_render_result",
+								output: null,
+								format: "terminal",
+								graph: graphId ?? "all",
+								...summary,
+							});
+							io.hint(
+								`Next: sk map-render ${shellArg(path)}${bundle ? " --bundle" : ""} --out map.svg — write the SVG file`,
+							);
+						} else {
+							io.hint(
+								`${Number(inspected.places)} places · ${Number(inspected.routes)} routes` +
+									(graphId ? ` · graph ${graphId}` : "") +
+									`  ·  sk map-render --out map.svg to save`,
+							);
+						}
+					},
+				}) };
 			}
-			const result = await renderAuthorMap(
-				path,
-				deps,
-				bundle,
-				out,
-				values.get("--format") ?? "svg",
-				graphId,
-				values.get("--asset-root"),
-			);
-			io.record({ kind: "map_render_result", ...result });
-			io.hint(
-				`Rendered map: ${out}\nNext: ${bundleFollowup("map-inspect", path, deps, bundle, false)} — check reachability.`,
-			);
-			return EXIT_OK;
+			return { params: { ...params, output: out, format: values.get("--format") ?? "svg",
+				...(values.has("--asset-root") ? { assetRoot: values.get("--asset-root")! } : {}) }, verb: operationVerb(operations.mapRender, {
+				render(outcome, { out: io }) {
+					const result = fileOperationResult(outcome);
+					io.record({ kind: "map_render_result", ...result });
+					io.hint(
+						`Rendered map: ${out}\nNext: ${bundleFollowup("map-inspect", path, deps, bundle, false)} — check reachability.`,
+					);
+				},
+			}) };
 		},
 	},
 	inspect: {
@@ -2351,85 +2409,38 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"registry's query tool over the configured workspace/target. `sk query` remains its\n" +
 			"direct, machine-oriented name. An explicit manifest path supports only the overview.\n\n" +
 			"Exit: 0.",
-		run: async (io, argv, options, connectLive) => {
-			const queryFlags = ["--kind", "--id", "--pattern", "--schema"];
-			if (argv.some((token) => queryFlags.includes(token))) {
-				const valueFlags = new Set([
-					"--kind",
-					"--id",
-					"--pattern",
-					"--bundle",
-					"--refs",
-					"--target",
-				]);
-				for (let index = 0; index < argv.length; index += 1) {
-					const token = argv[index] as string;
-					if (valueFlags.has(token)) {
-						index += 1;
-					} else if (token !== "--schema" && !token.startsWith("--")) {
-						throw new UsageError(
-							"sk inspect: a manifest path cannot be combined with --kind/--id/--pattern/--schema; " +
-								"use the configured author.target or pass `--target <bundle-dir>` before `inspect`.",
-						);
-					}
-				}
-				let queryDetails: Record<string, unknown> | undefined;
-				const code = await runTool(
-					io,
-					options,
-					"query",
-					argv,
-					connectLive,
-					false,
-					"inspect_result",
-					(details) => {
-						if (typeof details === "object" && details !== null && !Array.isArray(details)) {
-							queryDetails = details as Record<string, unknown>;
-						}
-					},
-				);
-				if (code !== EXIT_OK) return code;
-				const valueAfter = (flag: string): string | undefined => {
-					const index = argv.indexOf(flag);
-					return index < 0 ? undefined : argv[index + 1];
-				};
-				const kind = valueAfter("--kind");
-				const id = valueAfter("--id");
-				if (kind !== undefined) {
-					const firstItem =
-						Array.isArray(queryDetails?.items) &&
-						typeof (queryDetails.items[0] as { id?: unknown } | undefined)?.id === "string"
-							? ((queryDetails.items[0] as { id: string }).id ?? undefined)
-							: undefined;
-					const firstInbound =
-						Array.isArray(queryDetails?.inbound_refs) &&
-						typeof (queryDetails.inbound_refs[0] as { kind?: unknown } | undefined)?.kind ===
-							"string" &&
-						typeof (queryDetails.inbound_refs[0] as { id?: unknown } | undefined)?.id === "string"
-							? (queryDetails.inbound_refs[0] as { kind: string; id: string })
-							: undefined;
-					io.hint(
-						id === undefined
-							? firstItem === undefined
-								? `No rows of this kind are authored.\nNext: sk inspect — return to the bundle overview.`
-								: `Next:\n  sk inspect --kind ${shellArg(kind)} --id ${shellArg(firstItem)} — inspect the first listed row and its references\n  sk inspect — return to the bundle overview`
-							: `Next:\n${firstInbound === undefined ? "" : `  sk inspect --kind ${shellArg(firstInbound.kind)} --id ${shellArg(firstInbound.id)} — follow the first inbound reference\n`}  sk inspect --kind ${shellArg(kind)} — return to all rows of this kind\n  sk inspect — return to the bundle overview`,
-					);
-				}
-				return code;
-			}
+		prepare: (argv, options, operations) => {
 			const resolved = resolveReadManifestArgs(argv, options, "inspect");
 			const { path, deps, bundle } = parseBundleArgs(resolved.argv, "inspect");
-			const result = await inspectBundle(path, deps, bundle);
-			io.record({ kind: "inspect_result", ...result });
-			const next = [
-				"Next:",
-				"  sk inspect --kind ROW_KIND — browse rows using an exact kind shown above",
-				`  ${bundleFollowup("validate", path, deps, bundle, resolved.configuredTarget)} — check fatal manifest problems`,
-				`  ${bundleFollowup("lint", path, deps, bundle, resolved.configuredTarget)} — check non-fatal authoring problems`,
-			];
-			io.hint(next.join("\n"));
-			return EXIT_OK;
+			return { params: { path, deps, bundle }, verb: operationVerb(operations.inspect, {
+				render(outcome, { out: io }) {
+					const result = fileOperationResult(outcome);
+					io.record({ kind: "inspect_result", ...result });
+					const next = [
+						"Next:",
+						"  sk inspect --kind ROW_KIND — browse rows using an exact kind shown above",
+						`  ${bundleFollowup("validate", path, deps, bundle, resolved.configuredTarget)} — check fatal manifest problems`,
+						`  ${bundleFollowup("lint", path, deps, bundle, resolved.configuredTarget)} — check non-fatal authoring problems`,
+					];
+					io.hint(next.join("\n"));
+				},
+			}) };
+		},
+	},
+};
+
+const FILE_COMMANDS: Record<string, FileCommand> = {
+	authoring: {
+		summary: "Prepare the SDK authoring corpus",
+		usage:
+			"sk authoring prepare\n\n" +
+			"In an sk-sdk source checkout with dependencies installed, regenerate the authoring " +
+			"corpus and verify its reviewed diagnostics using the installed validator. No world connection is required.",
+		run: async (io, argv) => {
+			if (argv.length !== 1 || argv[0] !== "prepare") {
+				throw new UsageError("usage: sk authoring prepare");
+			}
+			return prepareAuthoring(io);
 		},
 	},
 	// Takes manifest paths like its siblings, and is the one file command that
@@ -2517,7 +2528,7 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 };
 
 // Retain the public command-name order while execution migrates in separate slices.
-const FILE_COMMAND_HELP: Record<string, Pick<FileCommand, "summary" | "usage">> = { authoring: FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...FILE_COMMANDS };
+const FILE_COMMAND_HELP: Record<string, Pick<FileCommand, "summary" | "usage">> = { authoring: FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...RENDERING_FILE_COMMANDS, ...FILE_COMMANDS };
 export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMAND_HELP);
 
 function unknownTool(io: RecordIo, name: string): number {
@@ -3414,6 +3425,10 @@ async function quickStartContext(options: GlobalOptions): Promise<string[]> {
 export interface CliExtras {
 	/** Explicit file/validator effects; defaults to the Node services. */
 	fileServices?: ValidationFileServices;
+	/** Manifest/map effects, separate from terminal presentation. */
+	renderServices?: RenderingFileServices;
+	/** Renderer-only terminal image seam; defaults to the existing presentation helper. */
+	filePresentation?: typeof presentSpatialGraphOnTerminal;
 	/** Native AUTHOR invocation ports for embedded callers and offline tests. */
 	authorInvocation?: AuthorInvocationPorts;
 	plugins?: PluginSource;
@@ -3854,10 +3869,15 @@ async function runCliDispatch(
 		if (command === "describe") {
 			return await runInstanceRead(output, options, "describe", rest.slice(1), connectLive);
 		}
-		const nativeFile = VALIDATION_FILE_COMMANDS[command];
-		if (nativeFile !== undefined) {
-			const prepared = nativeFile.prepare(rest.slice(1), options,
-				createValidationFileOperations(extras.fileServices ?? nodeValidationFileServices));
+		if (command === "inspect" && hasInspectQueryArgs(rest.slice(1))) {
+			return await runInspectQuery(output, rest.slice(1), options, connectLive);
+		}
+		const nativeFile = VALIDATION_FILE_COMMANDS[command], renderingFile = RENDERING_FILE_COMMANDS[command];
+		const presentation = extras.filePresentation ?? presentSpatialGraphOnTerminal;
+		const prepared = nativeFile
+			? nativeFile.prepare(rest.slice(1), options, createValidationFileOperations(extras.fileServices ?? nodeValidationFileServices), presentation)
+			: renderingFile?.prepare(rest.slice(1), options, createRenderingFileOperations(extras.renderServices ?? nodeRenderingFileServices), presentation);
+		if (prepared !== undefined) {
 			const context: SkContext = { ...extras.invocation, out: output,
 				host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
 				config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
