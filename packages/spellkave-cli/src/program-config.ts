@@ -27,6 +27,7 @@ function setting<const Name extends string>(name: Name, description: string) {
 
 /** Environment inputs read by the CLI and its connected session runtime. */
 export const cliEnvironment = {
+	piBinary: setting("SK_PI_BINARY", "Executable for `sk agent dm|player`. Unset/empty spawns `pi` by name using OS executable resolution. Set to a single executable path/name, without arguments; authentication stays in pi's credential store or environment."),
 	worldUrl: setting("SPELLKAVE_URL", "World URL. An explicit `--profile` wins; on the AUTHOR path this overrides the current context with a warning. PLAYER can use the plain URL/actor chain without profile reads."),
 	database: setting("SPELLKAVE_DB", `Database for the environment connection. Defaults to \`${CLI_DEFAULT_DATABASE}\`; a selected profile supplies its own database.`),
 	actor: setting("SPELLKAVE_ACTOR", "PLAYER actor on the plain environment chain. An explicit `--actor` or selected profile takes precedence."),
