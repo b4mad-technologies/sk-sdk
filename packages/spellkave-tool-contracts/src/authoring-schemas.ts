@@ -4,13 +4,15 @@ import { declareTool } from "./declare-tool";
 
 export const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 
+// Used only by the placement tools (flat `tags` and `placements[].tags`).
+// Tag grammar is checked by the shared manifest validator when the call is
+// saved, not by the tool itself.
 export const TAGS_PARAM = Type.Array(Type.String(), {
 	description:
-		"One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an " +
-		"entity_definition_tag. Tag-grammar membership (MF-VAL-300) and dedup are enforced by the shared " +
-		"validator at commit; an unknown-grammar tag is reported as a diagnostic, not persisted. When a tag " +
-		"has authored tag_capability_grant rows (workspace/live), the result surfaces 'tag X grants " +
-		"capability Y' so the author sees the consequence — informational, never blocking.",
+		"Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type " +
+		"tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. " +
+		"A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed " +
+		"under `tag_capability_grants`.",
 });
 
 export const DOCS_PARAMS = Type.Object({
@@ -988,87 +990,82 @@ declareTool({
 
 export const RESOURCE_SEED_PARAMS = Type.Object({
 	resource: Type.String({
-		description: "A resource_definition_id (or any object_state state_id).",
+		description:
+			"resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'.",
 	}),
-	value: Type.Number({ description: "The per-instance value_int override." }),
+	value: Type.Number({
+		description: "Starting value written to object_state.value_int; use a whole number, e.g. 20.",
+	}),
 });
+
+// spellkave_place_entity and spellkave_place_actor share PLACE_PARAMS and one
+// implementation (placementToolDef in @spellkave/author-tools); they differ only
+// in whether actor rows are written and whether `quantity` is accepted. The
+// texts below are shared so the two tools cannot drift apart.
+//
+// Background (#1968): the `placements` multi-node shape and the self-scaffolded
+// `[[bundles]]` header came from the verb-UX work on that issue, as did the
+// key_prefix/anonymous identity rules; `entity_key`, `name`, `name_prefix` and
+// `quantity` were added so placement calls could reproduce exact keys, display
+// names and stack sizes that previously needed raw spellkave_write_rows chains.
+//
+// Suspected defects the texts steer around instead of describing (reported,
+// not fixed here): `count` accepts any number and silently normalises zero,
+// negatives and fractions; anonymous numbering counts scratch rows only, never
+// the target; two groups may repeat one literal `entity_key`;
+// `resources[].value` is a number but lands in the integer value_int column.
+
+const PLACE_KEY_PREFIX_TEXT =
+	"Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 " +
+	"on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` " +
+	"leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in " +
+	"the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.";
+
+const PLACE_ENTITY_KEY_TEXT =
+	"Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its " +
+	"rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with " +
+	"`key_prefix` or `name_prefix`.";
+
+const PLACE_FLAT_ONLY = (field: string) =>
+	`Flat shape only; with \`placements\` set \`placements[].${field}\` instead. `;
+
+const PLACE_NAME_TEXT =
+	"Display name written as given to every instance's `entities.name` (and `actors.name` with " +
+	"spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; " +
+	"never combined with `name_prefix` (see there). Default: the " +
+	"title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` " +
+	"is set.";
+
+const PLACE_NAME_PREFIX_TEXT =
+	"Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. " +
+	"A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from " +
+	"either level, is refused. Not with `entity_key`; not empty.";
+
+const PLACE_QUANTITY_TEXT =
+	"Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means " +
+	"1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor " +
+	"rejects it because actors have no stack. A group value overrides the flat one.";
 
 export const PLACEMENT_PARAMS = Type.Object({
 	at: Type.String({
 		description:
-			"An already-authored place_node id (e.g. from spellkave_author_place) every instance in THIS " +
-			"placement is placed at.",
+			"Id of an existing place node for this group, e.g. 'aoe_blast/arena/fringe' from spellkave_author_place.",
 	}),
 	count: Type.Optional(
-		Type.Number({ description: "How many identical instances at this placement (default 1)." }),
+		Type.Number({ description: "Number of instances in this group; use a positive whole number (default 1)." }),
 	),
 	resources: Type.Optional(
 		Type.Array(RESOURCE_SEED_PARAMS, {
 			description:
-				"Per-instance object_state overrides seeded on EVERY instance in THIS placement.",
+				"Starting values seeded as object_state rows on every instance of this group; same form as the flat " +
+				"`resources`.",
 		}),
 	),
-	key_prefix: Type.Optional(
-		Type.String({
-			description:
-				"#1968 workspace idempotency: THIS placement's own explicit identity stem — keys become " +
-				"'<bundle>/<key_prefix>_<n>' (n restarts at 1 for this placement's own prefix, EVERY call — never " +
-				"derived from what already exists in the workspace). A re-run with the SAME key_prefix therefore " +
-				"reproduces the SAME keys and UPSERTS the rows owned by the selected placement tool. Omit for an " +
-				"anonymous, additive placement (default " +
-				"'<bundle>/<slugified entity_def>_<n>', numbered onward from whatever already exists in the " +
-				"workspace so repeated calls never collide) — name placements for idempotent scripts. Mutually " +
-				"exclusive with `entity_key`.",
-		}),
-	),
-	entity_key: Type.Optional(
-		Type.String({
-			description:
-				"sk-9ll.6: THIS placement's own explicit, LITERAL entity_key, used verbatim — NO bundle prefix and " +
-				"NO ordinal suffix minted (contrast `key_prefix`'s derived '<bundle>/<key_prefix>_<n>'). For a " +
-				"pre-known exact key a script/fixture depends on (e.g. 'fastlane/hero') that does not follow the " +
-				"'<bundle>/<stem>_<n>' convention — the escape hatch that let raw write_rows chains mint exact keys " +
-				"this verb previously could not reproduce. Re-running with the SAME entity_key upserts its owned " +
-				"rows, same as `key_prefix`. Mutually exclusive with `key_prefix`; only legal for a single instance " +
-				"— omit `count` or set it to 1.",
-		}),
-	),
-	name: Type.Optional(
-		Type.String({
-			description:
-				"sk-ntz.1: THIS placement's own explicit, VERBATIM `entities.name`/`actors.name` override — used AS-IS " +
-				"on every instance in THIS placement, no ordinal suffix appended (contrast the default title-cased " +
-				"`kind`/`entity_def` naming, which DOES append an ordinal for multi-instance placements). Overrides " +
-				"the flat `name` when both are set (THIS placement's own `name` wins) — the escape hatch that let raw " +
-				"write_rows chains author a custom display name this verb previously could not reproduce (the fold " +
-				"this verb was widened for, sk-ntz.1, otherwise had no way to keep a fixture's own 'Fast-lane Hero' " +
-				"style name). Mutually exclusive with `name_prefix`. Omit for the existing default: title-cased " +
-				"`kind`/`entity_def`, ordinal-suffixed for multi-instance placements — unchanged.",
-		}),
-	),
-	name_prefix: Type.Optional(
-		Type.String({
-			description:
-				"sk-jay0.7.15.3: THIS placement's own display-name STEM — replaces only the title-cased `kind`/" +
-				"`entity_def` half of the derived name and KEEPS the ordinal (`'<name_prefix> <n>'`). The group-" +
-				"placement counterpart to verbatim `name` (which is used AS-IS with no ordinal, so a count>1 batch " +
-				"would otherwise share one identical name). Overrides the flat `name_prefix` when both are set (THIS " +
-				"placement's own `name_prefix` wins). Mutually exclusive with `name`. Illegal with `entity_key` " +
-				"(no ordinal is minted — use `name` for a single literal key). Omit for the existing default — " +
-				"unchanged.",
-		}),
-	),
-	quantity: Type.Optional(
-		Type.Integer({
-			minimum: 1,
-			description:
-				"sk-ntz.1: THIS placement's own explicit `entities.quantity` (stack size) override for every instance " +
-				"in THIS placement — spellkave_place_entity ONLY (a stackable item's own on-instance count, e.g. a " +
-				"10-credit purse); spellkave_place_actor rejects a set `quantity` outright (actors carry no stack — " +
-				"use spellkave_place_entity instead). Overrides the flat `quantity` when both are set (THIS " +
-				"placement's own `quantity` wins). Omit for the schema default (1) — unchanged.",
-		}),
-	),
+	key_prefix: Type.Optional(Type.String({ description: PLACE_KEY_PREFIX_TEXT })),
+	entity_key: Type.Optional(Type.String({ description: PLACE_ENTITY_KEY_TEXT })),
+	name: Type.Optional(Type.String({ description: PLACE_NAME_TEXT })),
+	name_prefix: Type.Optional(Type.String({ description: PLACE_NAME_PREFIX_TEXT })),
+	quantity: Type.Optional(Type.Integer({ minimum: 1, description: PLACE_QUANTITY_TEXT })),
 	tags: Type.Optional(TAGS_PARAM),
 });
 
@@ -1076,116 +1073,106 @@ export const PLACE_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
 			description:
-				"bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+				"bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; " +
+				"the call fails if there is none. A missing `[[bundles]]` header for it is added.",
 		}),
 	),
+	// The open-vocabulary migration of `kind` is tracked by #2066.
 	kind: Type.Union(
 		[Type.Literal("player"), Type.Literal("npc"), Type.Literal("item"), Type.Literal("place")],
 		{
 			description:
-				"Manifest entity kind accepted by the current authoritative schema. The placement tool controls " +
-				"whether actor steering rows exist; `kind` does not. The open-vocabulary migration is tracked by #2066.",
+				"Entity kind written to `entities.kind`. It does not decide whether actor rows are written; the tool " +
+				"does. Without `entity_def` it also names keys and display names, e.g. 'npc' gives 'npc_1' and 'Npc 1'.",
 		},
 	),
 	entity_def: Type.Optional(
 		Type.String({
 			description:
-				"Optional fully-qualified catalog entity_def_id (contains '/', e.g. 'srd/monster/goblin') that " +
-				"must already resolve in the workspace or live world. `kind` remains explicit and independent.",
+				"Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the " +
+				"workspace or the active target (local folder or live world). Default keys use its last segment " +
+				"('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no " +
+				"entity_def already uses that stem.",
 		}),
 	),
 	at: Type.Optional(
 		Type.String({
 			description:
-				"FLAT single-location shape: an already-authored place_node id every instance is placed at. " +
-				"Mutually exclusive with `placements` (FIX①, #1968) — set `at` (+ `count`/`resources`) for ONE " +
-				"location, or `placements` to split a batch across MULTIPLE locations in one call, never both.",
+				"Flat shape: id of an existing place node for every instance, e.g. 'aoe_blast/arena/center'. Use " +
+				"either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or " +
+				"`placements`, not both; one of the two is required.",
 		}),
 	),
 	count: Type.Optional(
 		Type.Number({
-			description: "FLAT shape only: how many identical instances to place (default 1).",
+			description: "Flat shape: number of instances to place; use a positive whole number (default 1).",
 		}),
 	),
 	resources: Type.Optional(
 		Type.Array(RESOURCE_SEED_PARAMS, {
 			description:
-				"FLAT shape only: per-instance object_state overrides seeded on EVERY placed entity in this " +
-				"call (e.g. a non-default starting pool value). Does NOT declare the resource_definitions row " +
-				"itself (use spellkave_define_resource first).",
+				"Flat shape: starting values seeded as object_state rows on every instance, e.g. " +
+				"[{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource " +
+				"for that. A re-run of the same key replaces the earlier seeds.",
 		}),
 	),
 	tags: Type.Optional(TAGS_PARAM),
 	placements: Type.Optional(
 		Type.Array(PLACEMENT_PARAMS, {
 			description:
-				"MULTI-LOCATION shape (FIX①, #1968): one or more {at, count?, resources?, tags?} groups placing the " +
-				"SAME kind/entity_def split across DIFFERENT place_nodes in a single call (e.g. 3 targets at the " +
-				"blast center + 1 bystander at the fringe). Mutually exclusive with the flat `at`/`count`/" +
-				"`resources`/`tags` — set ONE shape or the other, never both.",
+				"Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and " +
+				"name fields, e.g. [{at: 'aoe_blast/arena/center', count: 3}, {at: 'aoe_blast/arena/fringe'}]. Groups " +
+				"may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; " +
+				"the flat `name`, `name_prefix` and `quantity` act as defaults for every group.",
 		}),
 	),
 	description: Type.Optional(
 		Type.String({
 			description:
-				"Sets EVERY placed entity's own `description` column (across every placement) — e.g. 'the guard " +
-				"with the limp' (#1968 — a first-class, never load-bearing authoring field, not a " +
-				"metadata_attachments row).",
+				"Text written to the `description` column of every placed instance in every group, e.g. 'the guard " +
+				"with the limp'.",
 		}),
 	),
 	key_prefix: Type.Optional(
-		Type.String({
-			description:
-				"FLAT shape only (mutually exclusive with `placements` — set `placements[].key_prefix` there " +
-				"instead). #1968 workspace idempotency: see `placements[].key_prefix`'s description for the full " +
-				"semantics — this is the same field, for the single-location flat shape. Mutually exclusive with " +
-				"`entity_key`.",
-		}),
+		Type.String({ description: PLACE_FLAT_ONLY("key_prefix") + PLACE_KEY_PREFIX_TEXT }),
 	),
 	entity_key: Type.Optional(
-		Type.String({
-			description:
-				"FLAT shape only (mutually exclusive with `placements` — set `placements[].entity_key` there " +
-				"instead). sk-9ll.6: see `placements[].entity_key`'s description for the full semantics — this is " +
-				"the same field, for the single-location flat shape.",
-		}),
+		Type.String({ description: PLACE_FLAT_ONLY("entity_key") + PLACE_ENTITY_KEY_TEXT }),
 	),
-	name: Type.Optional(
-		Type.String({
-			description:
-				"sk-ntz.1: FLAT shape (also `placements[].name`, which wins when both are set): sets EVERY placed " +
-				"entity's own `entities.name`/`actors.name` verbatim (no ordinal suffix), instead of the default " +
-				"title-cased `kind`/`entity_def` naming. A first-class, never load-bearing authoring field, mirrors " +
-				"`description`'s own shared-across-every-placement convention. Mutually exclusive with `name_prefix`. " +
-				"Omit for the existing default — unchanged.",
-		}),
-	),
-	name_prefix: Type.Optional(
-		Type.String({
-			description:
-				"sk-jay0.7.15.3: FLAT shape (also `placements[].name_prefix`, which wins when both are set): replaces " +
-				"only the title-cased `kind`/`entity_def` half of the derived name and KEEPS the ordinal " +
-				"(`'<name_prefix> <n>'`) across every placed instance. The group-placement counterpart to verbatim " +
-				"`name`. Mutually exclusive with `name`. Illegal with `entity_key`. Omit for the existing default — " +
-				"unchanged.",
-		}),
-	),
-	quantity: Type.Optional(
-		Type.Integer({
-			minimum: 1,
-			description:
-				"sk-ntz.1: FLAT shape (also `placements[].quantity`, which wins when both are set): sets EVERY placed " +
-				"entity's own `entities.quantity` (stack size) — spellkave_place_entity ONLY; spellkave_place_actor " +
-				"rejects a set `quantity` (actors carry no stack — use spellkave_place_entity for a stackable item " +
-				"instance instead). Omit for the schema default (1) — unchanged.",
-		}),
-	),
+	name: Type.Optional(Type.String({ description: PLACE_NAME_TEXT })),
+	name_prefix: Type.Optional(Type.String({ description: PLACE_NAME_PREFIX_TEXT })),
+	quantity: Type.Optional(Type.Integer({ minimum: 1, description: PLACE_QUANTITY_TEXT })),
 });
+
+/** Builds both placement descriptions; only the first two sentences and the follow-up tools differ. */
+function placementDescription(own: { places: string; instead: string; nextTools: string }): string {
+	return [
+		own.places,
+		own.instead,
+		"Use the flat `at` for one node or `placements` for one or more groups; a given `entity_def` and every " +
+			"`at` must already exist, or the call fails naming the field.",
+		`On success returns \`entity_keys\` in placement order for later calls such as ${own.nextTools}.`,
+		"Re-placing a key replaces its rows and clears the `resources` and `tags` the call omits; without " +
+			"`key_prefix` or `entity_key`, new keys are numbered after the scratch workspace only, so name keys when " +
+			"the target may already hold instances.",
+		"Rows are saved to the scratch workspace only; without a target any diagnostic blocks the save, with one " +
+			"only fatal diagnostics do, and spellkave_apply_manifest_delta later writes the scratch to the target.",
+	].join(" ");
+}
 
 declareTool({
 	name: "spellkave_place_entity",
 	label: "Place entity",
-	description: "Declaratively place authored world instances at build time. Emits an entity (+ optional object_state) without actor rows; use it for authored instances that are not steerable actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. sk-9ll.6: pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. sk-9ll.7: pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). sk-ntz.1: pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.",
+	description: placementDescription({
+		places:
+			"Place instances that are never steered, such as items or fixed props, at existing place nodes: one " +
+			"entities row per instance, plus object_state and entity_tag rows from `resources` and `tags`.",
+		instead:
+			"For a body that acts or is steered use spellkave_place_actor, which also writes actors and " +
+			"actor_spatial_locations rows; placing a key here removes its actor rows from the scratch workspace, not " +
+			"from the target.",
+		nextTools: "spellkave_tag_entity or spellkave_stow_item",
+	}),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -1201,7 +1188,18 @@ declareTool({
 declareTool({
 	name: "spellkave_place_actor",
 	label: "Place actor",
-	description: "Declaratively place authored world instances at build time. Emits an entity plus actor and actor_spatial_location rows; use it only for world participants that can be steered as actors. Place them all at ONE node with the flat `at`/`count`/`resources`/`tags`, or split them across MULTIPLE nodes in the SAME call with `placements`; the two shapes are mutually exclusive. Self-scaffolds the `[[bundles]]` header if `bundle` has none yet (FIX②b). `kind` is explicit; optional `entity_def` is a separate fully-qualified catalog reference. Resolves `entity_def`/every `at` against the workspace, the active connection-level `target` when wired (#1968), and (legacy) live world when `context.db` is set directly — fails loudly on a dangling ref rather than authoring a broken instance. Returns the generated `entity_keys` (in placement order) for a later spellkave_define_behavior `grant_to`. #1968 workspace idempotency: pass `key_prefix` (flat shape) / `placements[].key_prefix` (placements shape) to give a placement an EXPLICIT, reproducible identity — a re-run with the SAME key_prefix upserts its owned rows. Anonymous placements are ADDITIVE — every call adds genuinely NEW instances, named '<bundle>/<short entity_def slug>_<n>' by default (falling back to the fully-qualified slug only on a short-slug collision across different entity_defs, #1968 addendum); name placements for idempotent scripts. sk-9ll.6: pass `entity_key` (flat) / `placements[].entity_key` (placements shape) instead of `key_prefix` for an explicit, LITERAL key with NO ordinal minted at all (e.g. a fixture-mandated 'bundle/hero') — mutually exclusive with `key_prefix`, only legal for a single instance. sk-9ll.7: pass `tags` (flat) / `placements[].tags` (placements shape) for INSTANCE-level `entity_tag` rows seeded on every instance in that shape — clear-and-reseed idempotent exactly like `resources` (a re-run with FEWER tags drops the stale ones). Tag-grammar membership (MF-VAL-300) is enforced by the shared validator at commit, not re-validated here; when a tag carries an authored tag_capability_grant, the result's `tag_capability_grants` reports the capability it live-grants (informational, never blocking). sk-ntz.1: pass `name` (flat) / `placements[].name` (placements shape) for a VERBATIM `entities.name`/`actors.name` override (no ordinal suffix appended) instead of the default title-cased `kind`/`entity_def` naming — the per-placement value wins when both flat `name` and a placement's own `name` are set. Pass `quantity` (flat) / `placements[].quantity` (placements shape) for an explicit `entities.quantity` (stack size) override instead of the schema default (1) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` outright (actors carry no stack) — the per-placement value wins here too. This authors manifest rows; runtime creation belongs to future DM spawn tools.",
+	description: placementDescription({
+		places:
+			"Place actors, such as player characters or NPCs, at existing place nodes: per instance an entities row " +
+			"plus actors and actor_spatial_locations rows, and object_state and entity_tag rows from `resources` and " +
+			"`tags`; an identity is bound separately with spellkave_bind_actor.",
+		instead:
+			"For items and other bodies that are never steered use spellkave_place_entity, which writes no actor " +
+			"rows and is the only one that accepts `quantity`.",
+		nextTools:
+			"spellkave_bind_actor, spellkave_stow_item then spellkave_equip_item, or spellkave_define_behavior " +
+			"`grant_to`",
+	}),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -4424,23 +4422,47 @@ declareTool({
 });
 
 export const EXPLAIN_PARAMS = Type.Object({
-	kind: Type.Union([
-		Type.Literal("verb"),
-		Type.Literal("persona"),
-		Type.Literal("role"),
-		Type.Literal("binding"),
-		Type.Literal("capability"),
-		Type.Literal("extent-kind"),
-		Type.Literal("place"),
-	]),
-	id: Type.String(),
-	target: Type.Optional(Type.Union([Type.Literal("files"), Type.Literal("live")])),
+	kind: Type.Union(
+		[
+			Type.Literal("verb"),
+			Type.Literal("persona"),
+			Type.Literal("role"),
+			Type.Literal("binding"),
+			Type.Literal("capability"),
+			Type.Literal("extent-kind"),
+			Type.Literal("place"),
+		],
+		{
+			description:
+				"What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. " +
+				"binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. " +
+				"capability answers list the roles, affordance_templates and action_definitions that use it; " +
+				"place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles.",
+		},
+	),
+	id: Type.String({
+		description:
+			"Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), " +
+			"'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without " +
+			"'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).",
+	}),
+	target: Type.Optional(
+		Type.Union([Type.Literal("files"), Type.Literal("live")], {
+			description:
+				"Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; " +
+				"'live' reads the connected world and needs an active live target. Ignored for verb and persona.",
+		}),
+	),
 });
 
+// Since world epoch 3 the kernel bootstrap seeds no roles or capabilities, so
+// a files answer finds them only where an authored bundle (such as the core
+// fixture) defines them. An unknown `verb` id currently throws instead of
+// returning ok false; the text asks for an existing tool name instead.
 declareTool({
 	name: "spellkave_explain",
 	label: "Spellkave Explain",
-	description: "Read authored role, binding, capability or extent-kind vocabulary. Files read the workspace closure (world epoch 3 seeds no roles or capabilities, so vocabulary comes from authored bundles such as the core fixture); live reads the connected world. Role answers include merged capabilities, contributing bundles and bound-to rows. Binding answers inspect the exact binding ID, its state, scope and derived elevation; identity details are self-only unless the publisher reads them. This grants no authority.",
+	description: "Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `target: \"live\"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
 	executionMode: "parallel",
 	roles: ["AUTHOR"],
 	cli: { positionals: ["kind", "id"] },

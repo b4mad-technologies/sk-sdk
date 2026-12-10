@@ -8,7 +8,7 @@
 	"properties": {
 		"bundle": {
 			"type": "string",
-			"description": "bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).",
+			"description": "bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added.",
 			"x-source": "derived"
 		},
 		"kind": {
@@ -30,22 +30,22 @@
 					"const": "place"
 				}
 			],
-			"description": "Manifest entity kind accepted by the current authoritative schema. The placement tool controls whether actor steering rows exist; `kind` does not. The open-vocabulary migration is tracked by #2066.",
+			"description": "Entity kind written to `entities.kind`. It does not decide whether actor rows are written; the tool does. Without `entity_def` it also names keys and display names, e.g. 'npc' gives 'npc_1' and 'Npc 1'.",
 			"x-source": "derived"
 		},
 		"entity_def": {
 			"type": "string",
-			"description": "Optional fully-qualified catalog entity_def_id (contains '/', e.g. 'srd/monster/goblin') that must already resolve in the workspace or live world. `kind` remains explicit and independent.",
+			"description": "Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem.",
 			"x-source": "derived"
 		},
 		"at": {
 			"type": "string",
-			"description": "FLAT single-location shape: an already-authored place_node id every instance is placed at. Mutually exclusive with `placements` (FIX①, #1968) — set `at` (+ `count`/`resources`) for ONE location, or `placements` to split a batch across MULTIPLE locations in one call, never both.",
+			"description": "Flat shape: id of an existing place node for every instance, e.g. 'aoe_blast/arena/center'. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.",
 			"x-source": "derived"
 		},
 		"count": {
 			"type": "number",
-			"description": "FLAT shape only: how many identical instances to place (default 1).",
+			"description": "Flat shape: number of instances to place; use a positive whole number (default 1).",
 			"x-source": "derived"
 		},
 		"resources": {
@@ -59,18 +59,18 @@
 				"properties": {
 					"resource": {
 						"type": "string",
-						"description": "A resource_definition_id (or any object_state state_id).",
+						"description": "resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'.",
 						"x-source": "derived"
 					},
 					"value": {
 						"type": "number",
-						"description": "The per-instance value_int override.",
+						"description": "Starting value written to object_state.value_int; use a whole number, e.g. 20.",
 						"x-source": "derived"
 					}
 				},
 				"x-source": "derived"
 			},
-			"description": "FLAT shape only: per-instance object_state overrides seeded on EVERY placed entity in this call (e.g. a non-default starting pool value). Does NOT declare the resource_definitions row itself (use spellkave_define_resource first).",
+			"description": "Flat shape: starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds.",
 			"x-source": "derived"
 		},
 		"tags": {
@@ -79,7 +79,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an entity_definition_tag. Tag-grammar membership (MF-VAL-300) and dedup are enforced by the shared validator at commit; an unknown-grammar tag is reported as a diagnostic, not persisted. When a tag has authored tag_capability_grant rows (workspace/live), the result surfaces 'tag X grants capability Y' so the author sees the consequence — informational, never blocking.",
+			"description": "Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`.",
 			"x-source": "derived"
 		},
 		"placements": {
@@ -92,12 +92,12 @@
 				"properties": {
 					"at": {
 						"type": "string",
-						"description": "An already-authored place_node id (e.g. from spellkave_author_place) every instance in THIS placement is placed at.",
+						"description": "Id of an existing place node for this group, e.g. 'aoe_blast/arena/fringe' from spellkave_author_place.",
 						"x-source": "derived"
 					},
 					"count": {
 						"type": "number",
-						"description": "How many identical instances at this placement (default 1).",
+						"description": "Number of instances in this group; use a positive whole number (default 1).",
 						"x-source": "derived"
 					},
 					"resources": {
@@ -111,44 +111,44 @@
 							"properties": {
 								"resource": {
 									"type": "string",
-									"description": "A resource_definition_id (or any object_state state_id).",
+									"description": "resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'.",
 									"x-source": "derived"
 								},
 								"value": {
 									"type": "number",
-									"description": "The per-instance value_int override.",
+									"description": "Starting value written to object_state.value_int; use a whole number, e.g. 20.",
 									"x-source": "derived"
 								}
 							},
 							"x-source": "derived"
 						},
-						"description": "Per-instance object_state overrides seeded on EVERY instance in THIS placement.",
+						"description": "Starting values seeded as object_state rows on every instance of this group; same form as the flat `resources`.",
 						"x-source": "derived"
 					},
 					"key_prefix": {
 						"type": "string",
-						"description": "#1968 workspace idempotency: THIS placement's own explicit identity stem — keys become '<bundle>/<key_prefix>_<n>' (n restarts at 1 for this placement's own prefix, EVERY call — never derived from what already exists in the workspace). A re-run with the SAME key_prefix therefore reproduces the SAME keys and UPSERTS the rows owned by the selected placement tool. Omit for an anonymous, additive placement (default '<bundle>/<slugified entity_def>_<n>', numbered onward from whatever already exists in the workspace so repeated calls never collide) — name placements for idempotent scripts. Mutually exclusive with `entity_key`.",
+						"description": "Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.",
 						"x-source": "derived"
 					},
 					"entity_key": {
 						"type": "string",
-						"description": "THIS placement's own explicit, LITERAL entity_key, used verbatim — NO bundle prefix and NO ordinal suffix minted (contrast `key_prefix`'s derived '<bundle>/<key_prefix>_<n>'). For a pre-known exact key a script/fixture depends on (e.g. 'fastlane/hero') that does not follow the '<bundle>/<stem>_<n>' convention — the escape hatch that let raw write_rows chains mint exact keys this verb previously could not reproduce. Re-running with the SAME entity_key upserts its owned rows, same as `key_prefix`. Mutually exclusive with `key_prefix`; only legal for a single instance — omit `count` or set it to 1.",
+						"description": "Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.",
 						"x-source": "derived"
 					},
 					"name": {
 						"type": "string",
-						"description": "THIS placement's own explicit, VERBATIM `entities.name`/`actors.name` override — used AS-IS on every instance in THIS placement, no ordinal suffix appended (contrast the default title-cased `kind`/`entity_def` naming, which DOES append an ordinal for multi-instance placements). Overrides the flat `name` when both are set (THIS placement's own `name` wins) — the escape hatch that let raw write_rows chains author a custom display name this verb previously could not reproduce (the fold this verb was widened for, otherwise had no way to keep a fixture's own 'Fast-lane Hero' style name). Mutually exclusive with `name_prefix`. Omit for the existing default: title-cased `kind`/`entity_def`, ordinal-suffixed for multi-instance placements — unchanged.",
+						"description": "Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.",
 						"x-source": "derived"
 					},
 					"name_prefix": {
 						"type": "string",
-						"description": "THIS placement's own display-name STEM — replaces only the title-cased `kind`/`entity_def` half of the derived name and KEEPS the ordinal (`'<name_prefix> <n>'`). The group-placement counterpart to verbatim `name` (which is used AS-IS with no ordinal, so a count>1 batch would otherwise share one identical name). Overrides the flat `name_prefix` when both are set (THIS placement's own `name_prefix` wins). Mutually exclusive with `name`. Illegal with `entity_key` (no ordinal is minted — use `name` for a single literal key). Omit for the existing default — unchanged.",
+						"description": "Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.",
 						"x-source": "derived"
 					},
 					"quantity": {
 						"type": "integer",
 						"minimum": 1,
-						"description": "THIS placement's own explicit `entities.quantity` (stack size) override for every instance in THIS placement — spellkave_place_entity ONLY (a stackable item's own on-instance count, e.g. a 10-credit purse); spellkave_place_actor rejects a set `quantity` outright (actors carry no stack — use spellkave_place_entity instead). Overrides the flat `quantity` when both are set (THIS placement's own `quantity` wins). Omit for the schema default (1) — unchanged.",
+						"description": "Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one.",
 						"x-source": "derived"
 					},
 					"tags": {
@@ -157,44 +157,44 @@
 							"type": "string",
 							"x-source": "derived"
 						},
-						"description": "One INSTANCE-level entity_tag row per tag ('this goblin is the leader / faction X') — NOT an entity_definition_tag. Tag-grammar membership (MF-VAL-300) and dedup are enforced by the shared validator at commit; an unknown-grammar tag is reported as a diagnostic, not persisted. When a tag has authored tag_capability_grant rows (workspace/live), the result surfaces 'tag X grants capability Y' so the author sees the consequence — informational, never blocking.",
+						"description": "Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`.",
 						"x-source": "derived"
 					}
 				},
 				"x-source": "derived"
 			},
-			"description": "MULTI-LOCATION shape (FIX①, #1968): one or more {at, count?, resources?, tags?} groups placing the SAME kind/entity_def split across DIFFERENT place_nodes in a single call (e.g. 3 targets at the blast center + 1 bystander at the fringe). Mutually exclusive with the flat `at`/`count`/`resources`/`tags` — set ONE shape or the other, never both.",
+			"description": "Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields, e.g. [{at: 'aoe_blast/arena/center', count: 3}, {at: 'aoe_blast/arena/fringe'}]. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "Sets EVERY placed entity's own `description` column (across every placement) — e.g. 'the guard with the limp' (#1968 — a first-class, never load-bearing authoring field, not a metadata_attachments row).",
+			"description": "Text written to the `description` column of every placed instance in every group, e.g. 'the guard with the limp'.",
 			"x-source": "derived"
 		},
 		"key_prefix": {
 			"type": "string",
-			"description": "FLAT shape only (mutually exclusive with `placements` — set `placements[].key_prefix` there instead). #1968 workspace idempotency: see `placements[].key_prefix`'s description for the full semantics — this is the same field, for the single-location flat shape. Mutually exclusive with `entity_key`.",
+			"description": "Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.",
 			"x-source": "derived"
 		},
 		"entity_key": {
 			"type": "string",
-			"description": "FLAT shape only (mutually exclusive with `placements` — set `placements[].entity_key` there instead). see `placements[].entity_key`'s description for the full semantics — this is the same field, for the single-location flat shape.",
+			"description": "Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.",
 			"x-source": "derived"
 		},
 		"name": {
 			"type": "string",
-			"description": "FLAT shape (also `placements[].name`, which wins when both are set): sets EVERY placed entity's own `entities.name`/`actors.name` verbatim (no ordinal suffix), instead of the default title-cased `kind`/`entity_def` naming. A first-class, never load-bearing authoring field, mirrors `description`'s own shared-across-every-placement convention. Mutually exclusive with `name_prefix`. Omit for the existing default — unchanged.",
+			"description": "Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.",
 			"x-source": "derived"
 		},
 		"name_prefix": {
 			"type": "string",
-			"description": "FLAT shape (also `placements[].name_prefix`, which wins when both are set): replaces only the title-cased `kind`/`entity_def` half of the derived name and KEEPS the ordinal (`'<name_prefix> <n>'`) across every placed instance. The group-placement counterpart to verbatim `name`. Mutually exclusive with `name`. Illegal with `entity_key`. Omit for the existing default — unchanged.",
+			"description": "Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.",
 			"x-source": "derived"
 		},
 		"quantity": {
 			"type": "integer",
 			"minimum": 1,
-			"description": "FLAT shape (also `placements[].quantity`, which wins when both are set): sets EVERY placed entity's own `entities.quantity` (stack size) — spellkave_place_entity ONLY; spellkave_place_actor rejects a set `quantity` (actors carry no stack — use spellkave_place_entity for a stackable item instance instead). Omit for the schema default (1) — unchanged.",
+			"description": "Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one.",
 			"x-source": "derived"
 		}
 	},

@@ -26,7 +26,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 53 | 194,487 | 194,487 | 39,188 | 106,641 | 40,583 | 8,075 | ≈ 77.8k | 338 |
+| [AUTHOR](author.md) | 53 | 189,725 | 189,725 | 36,066 | 104,950 | 40,634 | 8,075 | ≈ 75.9k | 295 |
 
 ## Open findings
 
@@ -36,9 +36,9 @@ The [tool-text rules](../../maintainers/tool-descriptions.md) explain each rule.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 15 | 1 | 4 | 6 | 0 | 26 |
 | [DM](dm.md) | 15 | 2 | 0 | 0 | 6 | 23 |
-| [AUTHOR](author.md) | 91 | 191 | 27 | 28 | 1 | 338 |
+| [AUTHOR](author.md) | 88 | 159 | 27 | 20 | 1 | 295 |
 | In no roster | 3 | 0 | 0 | 0 | 0 | 3 |
-| **All tools** | 124 | 194 | 31 | 34 | 7 | 390 |
+| **All tools** | 121 | 162 | 31 | 26 | 7 | 347 |
 
 Tools in no roster: `spellkave_pace_time`, `spellkave_acting_context`.
 
@@ -54,9 +54,9 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [`spellkave_define_behavior`](author.md#spellkave_define_behavior) | AUTHOR | 31,636 | ≈ 12.7k | 1,583 | 25,137 | 4,916 | 0 | 6 | 31 |  | 8 |  |
 | [`spellkave_define_action_verb`](author.md#spellkave_define_action_verb) | AUTHOR | 12,472 | ≈ 5.0k | 961 | 9,290 | 2,221 | 0 | 1 | 15 |  | 5 |  |
-| [`spellkave_place_actor`](author.md#spellkave_place_actor) | AUTHOR | 12,336 | ≈ 4.9k | 2,895 | 7,764 | 1,677 | 0 |  | 16 |  | 4 |  |
-| [`spellkave_place_entity`](author.md#spellkave_place_entity) | AUTHOR | 12,333 | ≈ 4.9k | 2,892 | 7,764 | 1,677 | 0 |  | 16 |  | 4 |  |
 | [`spellkave_query`](author.md#spellkave_query) | AUTHOR | 9,359 | ≈ 3.7k | 1,178 | 5,052 | 2,413 | 716 | 18 | 3 |  | 2 |  |
+| [`spellkave_place_actor`](author.md#spellkave_place_actor) | AUTHOR | 9,337 | ≈ 3.7k | 1,218 | 6,442 | 1,677 | 0 |  |  |  |  |  |
+| [`spellkave_place_entity`](author.md#spellkave_place_entity) | AUTHOR | 9,253 | ≈ 3.7k | 1,134 | 6,442 | 1,677 | 0 |  |  |  |  |  |
 | [`spellkave_define_entity_type`](author.md#spellkave_define_entity_type) | AUTHOR | 7,761 | ≈ 3.1k | 937 | 4,745 | 2,079 | 0 |  | 5 |  |  |  |
 | [`spellkave_define_condition`](author.md#spellkave_define_condition) | AUTHOR | 7,554 | ≈ 3.0k | 1,196 | 3,832 | 2,526 | 0 | 2 | 8 |  |  |  |
 | [`spellkave_author_place`](author.md#spellkave_author_place) | AUTHOR | 5,549 | ≈ 2.2k | 738 | 3,004 | 1,104 | 703 |  | 10 | 4 |  |  |
@@ -87,6 +87,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_define_capability`](author.md#spellkave_define_capability) | AUTHOR | 2,494 | ≈ 1000 | 637 | 1,426 | 431 | 0 |  | 7 |  |  |  |
 | [`spellkave_attach_map_layer`](author.md#spellkave_attach_map_layer) | AUTHOR | 2,425 | ≈ 970 | 397 | 648 | 1,046 | 334 | 12 |  | 3 |  |  |
 | [`spellkave_applyset_diff`](author.md#spellkave_applyset_diff) | AUTHOR | 2,301 | ≈ 920 | 853 | 574 | 556 | 318 | 5 | 3 |  |  |  |
+| [`spellkave_explain`](author.md#spellkave_explain) | AUTHOR | 2,260 | ≈ 900 | 818 | 953 | 489 | 0 |  |  |  |  |  |
 | [`spellkave_react_option`](player.md#spellkave_react_option) | PLAYER | 2,208 | ≈ 880 | 1,216 | 636 | 356 | 0 |  |  |  |  |  |
 | [`spellkave_stow_item`](author.md#spellkave_stow_item) | AUTHOR | 2,164 | ≈ 870 | 551 | 1,249 | 364 | 0 |  | 2 |  |  |  |
 | [`spellkave_apply_manifest_delta`](author.md#spellkave_apply_manifest_delta) | AUTHOR | 2,055 | ≈ 820 | 918 | 257 | 74 | 806 |  | 1 |  |  |  |
@@ -111,7 +112,6 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_end_turn`](player.md#spellkave_end_turn) | PLAYER | 1,021 | ≈ 410 | 959 | 0 | 62 | 0 |  |  |  |  |  |
 | [`spellkave_render_scene`](author.md#spellkave_render_scene) | AUTHOR | 1,001 | ≈ 400 | 368 | 199 | 434 | 0 | 3 |  |  |  |  |
 | [`spellkave_entity`](dm.md#spellkave_entity) | DM | 976 | ≈ 390 | 484 | 374 | 118 | 0 |  |  |  |  |  |
-| [`spellkave_explain`](author.md#spellkave_explain) | AUTHOR | 943 | ≈ 380 | 505 | 0 | 438 | 0 | 3 |  |  |  |  |
 | [`spellkave_intervention_windows`](player.md#spellkave_intervention_windows) | PLAYER | 932 | ≈ 370 | 705 | 53 | 174 | 0 |  |  |  |  |  |
 | [`spellkave_session_status`](player.md#spellkave_session_status) | PLAYER | 924 | ≈ 370 | 259 | 362 | 303 | 0 |  |  |  |  |  |
 | [`spellkave_hand_over_role`](author.md#spellkave_hand_over_role) | AUTHOR | 893 | ≈ 360 | 266 | 0 | 627 | 0 | 8 |  |  |  |  |

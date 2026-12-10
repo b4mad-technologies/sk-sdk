@@ -38,10 +38,12 @@
 					"const": "place"
 				}
 			],
+			"description": "What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. capability answers list the roles, affordance_templates and action_definitions that use it; place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles.",
 			"x-source": "derived"
 		},
 		"id": {
 			"type": "string",
+			"description": "Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).",
 			"x-source": "derived"
 		},
 		"target": {
@@ -55,6 +57,7 @@
 					"const": "live"
 				}
 			],
+			"description": "Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona.",
 			"x-source": "derived"
 		}
 	},
