@@ -1,0 +1,70 @@
+import { createLocalPiMetricsSink, type CallerPiApi } from "./index.ts";
+import { openPiConnection, type PiConnection, type PiConnectionOptions } from "./connection.ts";
+import { resolvePiProfile, SeatUnavailable, type PiRole } from "./profile.ts";
+
+type Handler = (event: { toolName?: string }, context: unknown) => unknown;
+/** Structural Pi extension port; no Pi runtime dependency or bundled tools. */
+export interface SpellkavePiApi extends CallerPiApi {
+	on(event: "tool_result", handler: Parameters<NonNullable<CallerPiApi["on"]>>[1]): unknown;
+	on(event: "session_start" | "before_agent_start" | "session_shutdown" | "tool_call", handler: Handler): unknown;
+	getActiveTools(): string[];
+	registerFlag(name: string, options: { description: string; type: "string" | "boolean"; default?: boolean }): void;
+	getFlag(name: string): string | boolean | undefined;
+	sendMessage(message: { customType: string; content: string; display: boolean }): void;
+}
+
+/** Install a fixed role. Flags are owner configuration, never tool arguments. */
+export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencies = {
+	resolve: resolvePiProfile,
+	open: openPiConnection,
+}) {
+	pi.registerFlag("sk-profile", { description: "Select a normal sk persona profile", type: "string" });
+	pi.registerFlag("sk-metrics", { description: "Opt-in private sizes-only metrics JSONL destination", type: "string" });
+	if (role === "AUTHOR") pi.registerFlag("sk-local-publisher", { description: "Opt in to publisher tools on loopback HTTP only", type: "boolean", default: false });
+	const lifetime = new AbortController();
+	let connection: PiConnection | undefined;
+	let allowed: string[] = [];
+	let pending: Promise<string | undefined> | undefined;
+	let lastStatus: string | undefined;
+	const stringFlag = (name: string) => { const value = pi.getFlag(name); return typeof value === "string" ? value : undefined; };
+	async function refresh(): Promise<string | undefined> {
+		pi.setActiveTools([]);
+		allowed = [];
+		if (lifetime.signal.aborted) return "Spellkave session closed.";
+		try {
+			if (!connection) {
+				const profile = dependencies.resolve(role, stringFlag("sk-profile"));
+				const metrics = stringFlag("sk-metrics");
+				const options: PiConnectionOptions = { role, profile, signal: lifetime.signal,
+					localPublisher: role === "AUTHOR" && pi.getFlag("sk-local-publisher") === true,
+					measure: metrics ? createLocalPiMetricsSink(metrics) : undefined };
+				connection = await dependencies.open(pi, options);
+				if (lifetime.signal.aborted) { connection.close(); connection = undefined; return "Spellkave session closed."; }
+			}
+			allowed = connection.refresh();
+			const active = pi.getActiveTools();
+			if (active.length !== allowed.length || active.some(name => !allowed.includes(name))) throw new Error("Unsafe tool roster.");
+			return allowed.length ? undefined : "No caller-authorized Spellkave tools are available. Ask the owner to check the seat and grants, then send another message.";
+		} catch (error) {
+			connection?.close(); connection = undefined;
+			allowed = []; pi.setActiveTools([]);
+			// SDK/transport errors can contain private config: never forward their text.
+			return error instanceof SeatUnavailable ? error.message
+				: "Spellkave tools unavailable. Ask the owner to check the selected sk profile, credential, body and world connection, then send another message. Local publisher mode requires loopback HTTP and publisher authority.";
+		}
+	}
+	const verify = () => pending ??= refresh().finally(() => { pending = undefined; });
+	pi.on("session_start", async () => {
+		const status = await verify();
+		if (status && status !== lastStatus) pi.sendMessage({ customType: "spellkave-status", content: status, display: true });
+		lastStatus = status;
+	});
+	pi.on("before_agent_start", async () => {
+		const status = await verify();
+		lastStatus = status;
+		if (status) return { message: { customType: "spellkave-status", content: status, display: true } };
+	});
+	pi.on("tool_call", event => allowed.includes(event.toolName ?? "") && !lifetime.signal.aborted ? undefined
+		: { block: true, reason: "Only the selected caller-authorized Spellkave tools are available." });
+	pi.on("session_shutdown", () => { lifetime.abort(); allowed = []; pi.setActiveTools([]); connection?.close(); connection = undefined; });
+}

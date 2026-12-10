@@ -1,5 +1,9 @@
 # Caller tools for Pi
 
+For ready-to-load `player.ts` and `dm.ts` entry points, normal sk profile
+configuration, and complete plain pi / headed vega launch lines, see
+[Start a player or DM in pi](../../../../docs/guides/run-and-test/pi-roles.md).
+
 `@spellkave/host/pi-tools` is a Node-side, dependency-free Pi adapter inside
 host: it borrows the existing caller binding, canonical schemas, result envelopes,
 and per-invocation authority checks. A separate package would add workspace and

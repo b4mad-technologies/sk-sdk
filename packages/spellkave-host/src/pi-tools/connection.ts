@@ -1,0 +1,81 @@
+/** Concrete lifecycle composition; canonical tool logic stays in the host adapters. */
+import { liveReducerPorts, snapshotDb } from "@spellkave/world-client";
+import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
+import { createOwnerInstanceRead, readPublisherSnapshot } from "@spellkave/world-manifest";
+import { openSession } from "../session.ts";
+import { openWorldAuthorBinding, createWorldAuthorManifestPort } from "../world-author-ports.ts";
+import { observeWorldManifestApply } from "../world-manifest.ts";
+import { createWorldPublisherSqlReader } from "../world-publisher.ts";
+import { createLiveAuthorTarget } from "../authoring/live-author-target.ts";
+import { createLiveExplorationPort } from "../authoring/live-exploration-port.ts";
+import { createLiveCanIPort } from "../authoring/live-can-i-port.ts";
+import { localCredentialLeaseDeadline } from "../node/local-credential.ts";
+import { createCallerPiTools, createLocalPublisherPiTools, type CallerPiApi, type CallerPiOptions } from "./index.ts";
+import { assertLocalPublisherTarget, type PiProfile, type PiRole, SeatUnavailable } from "./profile.ts";
+
+export interface PiConnectionOptions {
+	role: PiRole;
+	profile: PiProfile;
+	localPublisher: boolean;
+	signal: AbortSignal;
+	measure?: CallerPiOptions["measure"];
+}
+export interface PiConnection { refresh(): string[]; close(): void; }
+
+export async function openPiConnection(pi: CallerPiApi, options: PiConnectionOptions): Promise<PiConnection> {
+	const { profile, signal, role, measure } = options;
+	const target = { url: profile.url, db: profile.db };
+	const invocation = { host: createNodeOperationHost(process.env, process.cwd()), config: {}, signal };
+	const deps = { token: profile.token, leaseExpiresAt: localCredentialLeaseDeadline(profile.token), readyTimeoutMs: 20_000 };
+	if (options.localPublisher) {
+		if (role !== "AUTHOR") throw new Error("Publisher mode is only available to dm.");
+		assertLocalPublisherTarget(profile.url);
+		const world = await openWorldAuthorBinding(target, deps);
+		let exploration: ReturnType<typeof createLiveExplorationPort> | undefined;
+		const abort = () => world.close();
+		signal.addEventListener("abort", abort, { once: true });
+		try {
+			signal.throwIfAborted();
+			await observeWorldManifestApply(world);
+			const ports = createWorldAuthorManifestPort(world);
+			const sql = createWorldPublisherSqlReader(world, { ...target, token: profile.token });
+			let snapshot = await readPublisherSnapshot(sql);
+			const refresh = async () => { snapshot = await readPublisherSnapshot(sql); };
+			const read = createOwnerInstanceRead({ snapshot: () => snapshot, worldTick: () => world.session.currentWorldTick(), readsAsPublisher: true });
+			exploration = createLiveExplorationPort({ session: () => world.session, world: target, publisher: { snapshot: () => snapshot, query: sql } });
+			let scratch: string | null = null;
+			const adapter = createLocalPublisherPiTools(pi, { enabled: true, world, invocation, measure, author: {
+				workspace: { readToml: () => scratch, writeToml: text => { scratch = text; return "session-scratch"; } },
+				target: createLiveAuthorTarget({ db: () => world.snapshot(), readsAsPublisher: () => world.session.readsAsPublisher,
+					applyDelta: async toml => { const result = await ports.applyDelta(toml); await refresh(); return result; } }),
+				db: () => world.snapshot(), exportManifest: ports.exportManifest,
+				readInstance: { get: async input => { await refresh(); return read.get(input); }, describe: async input => { await refresh(); return read.describe(input); } },
+				exploration, canI: createLiveCanIPort({ conn: world.session.conn as never, db: () => world.snapshot() }),
+			} });
+			return { refresh: adapter.refresh, close() { adapter.close(); exploration?.close(); signal.removeEventListener("abort", abort); world.close(); } };
+		} catch (error) { exploration?.close(); signal.removeEventListener("abort", abort); world.close(); throw error; }
+	}
+	if (!profile.actorId || profile.actorId === "0") {
+		if (role === "PLAYER") throw new SeatUnavailable();
+		throw new Error("Caller dm needs an existing author presence.");
+	}
+	const live = await openSession({ ...target, actorId: profile.actorId, identity: "pi-caller" }, {
+		...deps, authorityTools: true, factualContextTimeoutMs: 20_000,
+	}).catch(error => {
+		if (role === "PLAYER" && error instanceof Error && "phase" in error && error.phase === "resolve_actor")
+			throw new SeatUnavailable();
+		throw error;
+	});
+	const abort = () => live.close();
+	signal.addEventListener("abort", abort, { once: true });
+	try {
+		signal.throwIfAborted();
+		const adapter = createCallerPiTools(pi, { live, role, invocation, measure, playerContext: {
+			controlReducers: liveReducerPorts(live.session.conn), db: () => snapshotDb(live.session),
+			act: { actorId: () => live.actorId, actorClient: () => live.actorClient },
+			worldEvents: { builder: live.session.worldEvents, replyDelivery: "bundled", replyWindowCapMs: 8_000,
+				onUpdate: fn => live.onUpdate(fn), replySignal: signal, estimator: live.session.estimator },
+		} });
+		return { refresh: adapter.refresh, close() { adapter.close(); signal.removeEventListener("abort", abort); live.close(); } };
+	} catch (error) { signal.removeEventListener("abort", abort); live.close(); throw error; }
+}
