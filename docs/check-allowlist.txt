@@ -66,5 +66,8 @@ docs/maintainers/player-scoped-map-view.md:mkdtempSync # Node filesystem helper 
 docs/maintainers/player-scoped-map-view.md:mapJpegStep # Historical test helper discussed in the design.
 docs/maintainers/player-scoped-map-view.md:mapStep # Historical test helper discussed in the design.
 
+# Manifest vocabulary outside the workspace API
+docs/sdk/typescript-sdk.md:ForEachActorInRadius # Frame-write op of the manifest format; world events explain how its body rebinds Actor.
+
 # Snapshot subpath migration
 docs/sdk/typescript-sdk.md:@spellkave/world-client/replay # Retired subpath named only to direct existing snapshot imports to @spellkave/world-client/snapshot.

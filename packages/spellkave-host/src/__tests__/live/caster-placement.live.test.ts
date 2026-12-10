@@ -139,23 +139,19 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 				tool("spellkave_define_behavior").execute("claimed-player-graph", {
 					bundle: mine.prefix,
 					id: "graph-placement",
-					grant_to: caster,
+					grant_to: [caster],
 					action_class: "probe",
-					offered_when: { reach: "same_node" },
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "OutcomeGraph",
-							branches: [
-								{
-									node: "observed",
-									guard: "1 == 1",
-									subject: "TargetActor",
-									resource: `${mine.prefix}/observed`,
-									delta: "1",
-								},
-							],
-						},
+						primitive: "OutcomeGraph",
+						branches: [
+							{
+								node: "observed",
+								guard: "1 == 1",
+								subject: "TargetActor",
+								resource: `${mine.prefix}/observed`,
+								delta: "1",
+							},
+						],
 					},
 				}),
 		};

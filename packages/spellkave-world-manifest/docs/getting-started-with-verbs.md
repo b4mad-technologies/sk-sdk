@@ -74,7 +74,7 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
 2. **`spellkave_define_resource`** — author the resource pool the spell will
    drain (a `resource_definitions` row + tag satellites). Write verbs never
    fabricate bounds for a pool they didn't create, so if `spellkave_define_behavior`'s
-   `effect.write.resource` needs a pool that doesn't exist yet, define it
+   `effect.resource` needs a pool that doesn't exist yet, define it
    first.
 
    ```jsonc
@@ -107,7 +107,7 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
 4. **`spellkave_define_behavior`** — author the spell itself: a capability +
    action + outcome + consequence chain, driven by the SAME `clusterRows`
    builder the SRD content drivers use. `grant_to` binds the capability to
-   the caster (the first placed actor key); `effect.write.resource` must
+   the caster (the first placed actor key); `effect.resource` must
    already resolve (step 2 authored it) — no verb auto-creates a pool it
    didn't itself define.
 
@@ -115,17 +115,20 @@ so its place graph is `aoe_blast`, not the example's `aoe_blast/arena`.
    {
      "bundle": "aoe_blast",
      "id": "firebloom",
-     "grant_to": "aoe_blast/npc_1",
-     "offered_when": { "reach": "same_node" },
+     "grant_to": ["aoe_blast/npc_1"],
      "action_class": "spell",
      "effect": {
-       "primitive": "ForEachActorInRadius",
+       "primitive": "ModifyResource",
+       "resource": "aoe_blast/hp",
+       "delta": "-d6",
        "shape": { "id": "core/area/node_ball", "radius": 0 },
-       "per_target_gate": "d20 < 13",
-       "write": { "primitive": "ModifyResource", "resource": "aoe_blast/hp", "delta": "-d6" }
+       "per_target_gate": "d20 < 13"
      }
    }
    ```
+
+   `effect.primitive` picks the effect, and each primitive takes its own
+   fields; see [Choosing an effect primitive](#choosing-an-effect-primitive).
 
 5. **`spellkave_apply_manifest_delta`** — **commit** the finished workspace
    scratch to the active connection-level [target](#the-target-model-stage-then-commit).
@@ -146,6 +149,32 @@ None of the write calls needed a `spellkave_write_manifest_toml`-style
 pre-seed: every write verb self-scaffolds its own `[[bundles]]` header the
 first time it sees a new `bundle` — a genuinely EMPTY workspace is a valid
 starting point.
+
+## Choosing an effect primitive
+
+`spellkave_define_behavior` writes one capability, action, affordance,
+outcome and consequence cluster through `clusterRows`. The `effect` object
+says what the consequence does; `effect.primitive` selects one shape, and
+the schema refuses a field that belongs to another primitive.
+
+| `effect.primitive` | What the success consequence writes | Targeting |
+| --- | --- | --- |
+| `ModifyResource` | One delta on the target's `resource`. With `shape`, a `ForEachActorInRadius` body applies it to every actor in the area, each gated by `per_target_gate`. With `attacks`, one `srd/hp` write per attack. | A target actor; `'self'` lets the caster pick itself. |
+| `ApplyStatus` / `RemoveCondition` | Adds or removes `condition` on the target. | A target actor. |
+| `Spawn` | No frame write; the consequence references a `Spawn` effect definition that instantiates `entity_def` at the caster's location. | `'self'` (needs `cost`) or `'place'`. |
+| `Inscribe` | One `Inscribe` trace of `trace_kind` with `content` at the caster's location. | `'self'` (needs `cost`) or `'place'`. |
+| `EnvState` | A bool marker on the caster's or the target's location; the call also creates the `spatial_state_definitions` row. A separate affordance reads it with `target.state(...)`. | A target actor. |
+| `OutcomeGraph` | No success consequence of its own; each branch has its own outcome and consequence, and the first branch whose `guard` holds runs. A miss can still deal damage. | A target actor. |
+| `ScheduledZone` | An int marker for the zone plus a `ScheduleAutonomyJob` that re-fires a separate pulse consequence over the zone's occupants; see [lingering hazard zones](./lingering-hazard-zones.md). | A target actor. |
+| `Clock` | One `ModifyResource` on the caster per tally, then one status change per threshold whose `when` holds. `per_target_gate` gates the affordance. | `'self'` only. |
+
+A self-targeted action needs a `ModifyResource` in its success chain
+(MF-VAL-263). `ModifyResource` and `Clock` supply one; for `Spawn` and
+`Inscribe` only the `cost` debit does, so they need `cost` with `'self'`.
+A `per_target_gate` without `shape` is written to the affordance's
+`predicate_source`, not to the consequence. A die roll there is treated as
+satisfied when the offer is built, so it decides no hit; keep that gate
+deterministic, such as a status or resource test.
 
 ## Smart defaults
 

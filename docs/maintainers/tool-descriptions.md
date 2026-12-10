@@ -139,7 +139,7 @@ items or arms themselves, and not a property with a single constant value
 `packages/spellkave-tool-contracts/tool-text-exceptions.txt` lists findings not
 fixed yet, one per line: rule, tool, location (`description`, `promptSnippet`,
 `promptGuidelines[n]`, `examples[n]`, `cli.examples[n]`, `parameters`, or a
-field path such as `parameters.effect.write.primitive`). The list may only
+field path such as `parameters.offered_when.target`). The list may only
 shrink: a new finding fails the test, and so does a listed finding that no longer occurs.
 Never add a line to make the test pass.
 

@@ -71,12 +71,43 @@ async function runPlacementExample(example: ToolExample, index: number) {
 }
 
 /**
+ * Runs a define_behavior example after the first placement example, which places the caster
+ * `aoe_blast/caster_1` the behavior examples grant to.
+ */
+async function runBehaviorExample(example: ToolExample, index: number) {
+	const { tools, toml } = await placementWorkspace();
+	const run = (name: string, args: object, id: string) => tools.find((tool) => tool.name === name)!.execute(id, args as never);
+	await run("spellkave_place", examples("spellkave_place")[0]!.args, "setup-caster");
+	const result = await run("spellkave_define_behavior", example.args, `example-${index}`);
+	expect(result.details, JSON.stringify(result.details)).toMatchObject({ ok: true });
+	const actionId = /action (\S+\/cast_\w+)/.exec(example.description)?.[1];
+	expect(actionId, "the description names the generated action").toBeDefined();
+	expect(toml()).toContain(`action_id = "${actionId}"`);
+	expect(toml()).toMatch(/actor_capabilities\]\]\n[^[]*entity_key = "aoe_blast\/caster_1"/);
+	const effect = example.args.effect as { primitive: string };
+	if (index === 0) {
+		// The slot cost creates its pool; each actor in the node-ball area gets its own save.
+		expect(toml()).toContain('resource_definition_id = "aoe_blast/slot"');
+		expect(toml()).toContain("ForEachActorInRadius");
+		expect(toml()).toContain('shape_params_json = \'{"ball_radius": 0}\'');
+		expect(toml()).toContain('predicate_source = "d20 < 13"');
+	} else {
+		// One outcome per branch; the miss branch still deals damage.
+		expect(effect.primitive).toBe("OutcomeGraph");
+		expect(toml()).toContain('guard_predicate_source = "d20 >= 13"');
+		expect(toml()).toContain('guard_predicate_source = "1 == 1"');
+		expect(toml()).toContain("0 - 2d4");
+	}
+}
+
+/**
  * One runner per tool that declares examples: it calls the real tool offline and checks what
  * the example's description says. A declared example without a runner fails below, so no
  * example reaches a model without being executed.
  */
 const RUNNERS: Record<string, (example: ToolExample, index: number) => Promise<void>> = {
 	spellkave_place: runPlacementExample,
+	spellkave_define_behavior: runBehaviorExample,
 	spellkave_explain: async (example, index) => {
 		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());
 		const result = await tools.find((tool) => tool.name === "spellkave_explain")!.execute(`example-${index}`, example.args as never);

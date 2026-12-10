@@ -918,7 +918,7 @@ const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an action nobody is granted, spellkave_define_affordance for an effect a place triggers, and spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and entity definitions the effect names must already exist; only `cost.pool` and the place states of EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.
 
 ```ts
 const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
@@ -1014,7 +1014,7 @@ const DEFINE_NICHE_TOOL = "spellkave_define_niche";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
 
 ```ts
 const DEFINE_RESOURCE_TOOL = "spellkave_define_resource";
@@ -2907,76 +2907,100 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     observation: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     communication_speech_act_id: import("typebox").TOptional<import("typebox").TString>;
-    grant_to: import("typebox").TUnion<[import("typebox").TString, import("typebox").TArray<import("typebox").TString>]>;
-    offered_when: import("typebox").TObject<{
-        reach: import("typebox").TUnion<[import("typebox").TLiteral<"same_node">]>;
+    grant_to: import("typebox").TArray<import("typebox").TString>;
+    offered_when: import("typebox").TOptional<import("typebox").TObject<{
         range_m: import("typebox").TOptional<import("typebox").TNumber>;
         target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"self">, import("typebox").TLiteral<"place">]>>;
-    }>;
+    }>>;
     action_class: import("typebox").TString;
     cost: import("typebox").TOptional<import("typebox").TObject<{
         pool: import("typebox").TString;
         amount: import("typebox").TInteger;
     }>>;
-    effect: import("typebox").TObject<{
-        primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ForEachActorInRadius">]>;
-        shape: import("typebox").TOptional<import("typebox").TObject<{
-            id: import("typebox").TUnion<[import("typebox").TLiteral<"core/area/node_ball">, import("typebox").TLiteral<"core/area/sphere">]>;
+    effect: import("typebox").TUnion<[import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ModifyResource">;
+        resource: import("typebox").TOptional<import("typebox").TString>;
+        delta: import("typebox").TOptional<import("typebox").TString>;
+        attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+        }>>>;
+        shape: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/node_ball">;
+            radius: import("typebox").TInteger;
+        }>, import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/sphere">;
             radius: import("typebox").TNumber;
-        }>>;
+        }>]>>;
         per_target_gate: import("typebox").TOptional<import("typebox").TString>;
-        write: import("typebox").TObject<{
-            primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"Spawn">, import("typebox").TLiteral<"Inscribe">, import("typebox").TLiteral<"ApplyStatus">, import("typebox").TLiteral<"RemoveCondition">, import("typebox").TLiteral<"EnvState">, import("typebox").TLiteral<"OutcomeGraph">, import("typebox").TLiteral<"ScheduledZone">, import("typebox").TLiteral<"Clock">]>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Spawn">;
+        entity_def: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Inscribe">;
+        trace_kind: import("typebox").TString;
+        content: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ApplyStatus">;
+        condition: import("typebox").TString;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"RemoveCondition">;
+        condition: import("typebox").TString;
+        remove_source: import("typebox").TOptional<import("typebox").TString>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"EnvState">;
+        env_state_id: import("typebox").TString;
+        env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
+        env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"OutcomeGraph">;
+        branches: import("typebox").TArray<import("typebox").TObject<{
+            node: import("typebox").TString;
+            guard: import("typebox").TString;
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+            subject: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"TargetActor">, import("typebox").TLiteral<"Actor">]>>;
             resource: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ScheduledZone">;
+        zone_state_id: import("typebox").TString;
+        zone_intensity: import("typebox").TOptional<import("typebox").TInteger>;
+        zone_visibility: import("typebox").TOptional<import("typebox").TString>;
+        zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+        schedule: import("typebox").TOptional<import("typebox").TObject<{
+            repeats: import("typebox").TOptional<import("typebox").TInteger>;
+            frequency_ms: import("typebox").TOptional<import("typebox").TInteger>;
+            requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
+            source: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+        pulse: import("typebox").TUnion<[import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ModifyResource">;
+            delta: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ApplyStatus">;
+            condition: import("typebox").TString;
+        }>]>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Clock">;
+        tallies: import("typebox").TArray<import("typebox").TObject<{
+            resource: import("typebox").TString;
+            predicate: import("typebox").TOptional<import("typebox").TString>;
             delta: import("typebox").TOptional<import("typebox").TString>;
-            attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            entity_def: import("typebox").TOptional<import("typebox").TString>;
-            trace_kind: import("typebox").TOptional<import("typebox").TString>;
-            content: import("typebox").TOptional<import("typebox").TString>;
-            condition: import("typebox").TOptional<import("typebox").TString>;
-            remove_source: import("typebox").TOptional<import("typebox").TString>;
-            env_state_id: import("typebox").TOptional<import("typebox").TString>;
-            env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
-            env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            branches: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                node: import("typebox").TString;
-                guard: import("typebox").TString;
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-                subject: import("typebox").TOptional<import("typebox").TString>;
-                resource: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            zone_state_id: import("typebox").TOptional<import("typebox").TString>;
-            zone_intensity: import("typebox").TOptional<import("typebox").TNumber>;
-            zone_visibility: import("typebox").TOptional<import("typebox").TString>;
-            zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            schedule: import("typebox").TOptional<import("typebox").TObject<{
-                repeats: import("typebox").TOptional<import("typebox").TNumber>;
-                frequency_ms: import("typebox").TOptional<import("typebox").TNumber>;
-                requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
-                source: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            pulse: import("typebox").TOptional<import("typebox").TObject<{
-                primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"ApplyStatus">]>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-                condition: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            tallies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                resource: import("typebox").TString;
-                predicate: import("typebox").TOptional<import("typebox").TString>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            thresholds: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                when: import("typebox").TString;
-                apply_status: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-        }>;
-    }>;
+        }>>;
+        thresholds: import("typebox").TArray<import("typebox").TUnion<[import("typebox").TObject<{
+            when: import("typebox").TString;
+            apply_status: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            when: import("typebox").TString;
+            remove_condition: import("typebox").TString;
+            remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
+        }>]>>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>]>;
     bind_to_definition: import("typebox").TOptional<import("typebox").TString>;
     def_instance: import("typebox").TOptional<import("typebox").TObject<{
         entity_key: import("typebox").TString;
@@ -3617,76 +3641,100 @@ const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
     observation: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     communication_speech_act_id: import("typebox").TOptional<import("typebox").TString>;
-    grant_to: import("typebox").TUnion<[import("typebox").TString, import("typebox").TArray<import("typebox").TString>]>;
-    offered_when: import("typebox").TObject<{
-        reach: import("typebox").TUnion<[import("typebox").TLiteral<"same_node">]>;
+    grant_to: import("typebox").TArray<import("typebox").TString>;
+    offered_when: import("typebox").TOptional<import("typebox").TObject<{
         range_m: import("typebox").TOptional<import("typebox").TNumber>;
         target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"self">, import("typebox").TLiteral<"place">]>>;
-    }>;
+    }>>;
     action_class: import("typebox").TString;
     cost: import("typebox").TOptional<import("typebox").TObject<{
         pool: import("typebox").TString;
         amount: import("typebox").TInteger;
     }>>;
-    effect: import("typebox").TObject<{
-        primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ForEachActorInRadius">]>;
-        shape: import("typebox").TOptional<import("typebox").TObject<{
-            id: import("typebox").TUnion<[import("typebox").TLiteral<"core/area/node_ball">, import("typebox").TLiteral<"core/area/sphere">]>;
+    effect: import("typebox").TUnion<[import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ModifyResource">;
+        resource: import("typebox").TOptional<import("typebox").TString>;
+        delta: import("typebox").TOptional<import("typebox").TString>;
+        attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+        }>>>;
+        shape: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/node_ball">;
+            radius: import("typebox").TInteger;
+        }>, import("typebox").TObject<{
+            id: import("typebox").TLiteral<"core/area/sphere">;
             radius: import("typebox").TNumber;
-        }>>;
+        }>]>>;
         per_target_gate: import("typebox").TOptional<import("typebox").TString>;
-        write: import("typebox").TObject<{
-            primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"Spawn">, import("typebox").TLiteral<"Inscribe">, import("typebox").TLiteral<"ApplyStatus">, import("typebox").TLiteral<"RemoveCondition">, import("typebox").TLiteral<"EnvState">, import("typebox").TLiteral<"OutcomeGraph">, import("typebox").TLiteral<"ScheduledZone">, import("typebox").TLiteral<"Clock">]>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Spawn">;
+        entity_def: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Inscribe">;
+        trace_kind: import("typebox").TString;
+        content: import("typebox").TString;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ApplyStatus">;
+        condition: import("typebox").TString;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"RemoveCondition">;
+        condition: import("typebox").TString;
+        remove_source: import("typebox").TOptional<import("typebox").TString>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"EnvState">;
+        env_state_id: import("typebox").TString;
+        env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
+        env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"OutcomeGraph">;
+        branches: import("typebox").TArray<import("typebox").TObject<{
+            node: import("typebox").TString;
+            guard: import("typebox").TString;
+            delta: import("typebox").TString;
+            label: import("typebox").TOptional<import("typebox").TString>;
+            subject: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"TargetActor">, import("typebox").TLiteral<"Actor">]>>;
             resource: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"ScheduledZone">;
+        zone_state_id: import("typebox").TString;
+        zone_intensity: import("typebox").TOptional<import("typebox").TInteger>;
+        zone_visibility: import("typebox").TOptional<import("typebox").TString>;
+        zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
+        schedule: import("typebox").TOptional<import("typebox").TObject<{
+            repeats: import("typebox").TOptional<import("typebox").TInteger>;
+            frequency_ms: import("typebox").TOptional<import("typebox").TInteger>;
+            requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
+            source: import("typebox").TOptional<import("typebox").TString>;
+        }>>;
+        pulse: import("typebox").TUnion<[import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ModifyResource">;
+            delta: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            primitive: import("typebox").TLiteral<"ApplyStatus">;
+            condition: import("typebox").TString;
+        }>]>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>, import("typebox").TObject<{
+        primitive: import("typebox").TLiteral<"Clock">;
+        tallies: import("typebox").TArray<import("typebox").TObject<{
+            resource: import("typebox").TString;
+            predicate: import("typebox").TOptional<import("typebox").TString>;
             delta: import("typebox").TOptional<import("typebox").TString>;
-            attacks: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            entity_def: import("typebox").TOptional<import("typebox").TString>;
-            trace_kind: import("typebox").TOptional<import("typebox").TString>;
-            content: import("typebox").TOptional<import("typebox").TString>;
-            condition: import("typebox").TOptional<import("typebox").TString>;
-            remove_source: import("typebox").TOptional<import("typebox").TString>;
-            env_state_id: import("typebox").TOptional<import("typebox").TString>;
-            env_state_value: import("typebox").TOptional<import("typebox").TBoolean>;
-            env_state_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            branches: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                node: import("typebox").TString;
-                guard: import("typebox").TString;
-                delta: import("typebox").TString;
-                label: import("typebox").TOptional<import("typebox").TString>;
-                subject: import("typebox").TOptional<import("typebox").TString>;
-                resource: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            zone_state_id: import("typebox").TOptional<import("typebox").TString>;
-            zone_intensity: import("typebox").TOptional<import("typebox").TNumber>;
-            zone_visibility: import("typebox").TOptional<import("typebox").TString>;
-            zone_center: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"actor">, import("typebox").TLiteral<"target">]>>;
-            schedule: import("typebox").TOptional<import("typebox").TObject<{
-                repeats: import("typebox").TOptional<import("typebox").TNumber>;
-                frequency_ms: import("typebox").TOptional<import("typebox").TNumber>;
-                requires_subject_alive: import("typebox").TOptional<import("typebox").TBoolean>;
-                source: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            pulse: import("typebox").TOptional<import("typebox").TObject<{
-                primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ModifyResource">, import("typebox").TLiteral<"ApplyStatus">]>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-                condition: import("typebox").TOptional<import("typebox").TString>;
-            }>>;
-            tallies: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                resource: import("typebox").TString;
-                predicate: import("typebox").TOptional<import("typebox").TString>;
-                delta: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-            thresholds: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-                when: import("typebox").TString;
-                apply_status: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition: import("typebox").TOptional<import("typebox").TString>;
-                remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
-            }>>>;
-        }>;
-    }>;
+        }>>;
+        thresholds: import("typebox").TArray<import("typebox").TUnion<[import("typebox").TObject<{
+            when: import("typebox").TString;
+            apply_status: import("typebox").TString;
+        }>, import("typebox").TObject<{
+            when: import("typebox").TString;
+            remove_condition: import("typebox").TString;
+            remove_condition_source: import("typebox").TOptional<import("typebox").TString>;
+        }>]>>;
+        per_target_gate: import("typebox").TOptional<import("typebox").TString>;
+    }>]>;
     bind_to_definition: import("typebox").TOptional<import("typebox").TString>;
     def_instance: import("typebox").TOptional<import("typebox").TObject<{
         entity_key: import("typebox").TString;

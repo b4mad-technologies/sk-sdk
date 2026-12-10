@@ -45,7 +45,7 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_tag_entity`](#spellkave_tag_entity) — Tag Entity (verb)
 - [`spellkave_equip_item`](#spellkave_equip_item) — Equip Item (verb)
 - [`spellkave_stow_item`](#spellkave_stow_item) — Stow Item (verb)
-- [`spellkave_define_behavior`](#spellkave_define_behavior) — Define Behavior (verb PoC)
+- [`spellkave_define_behavior`](#spellkave_define_behavior) — Define Behavior
 - [`spellkave_define_entity_type`](#spellkave_define_entity_type) — Define Entity Type (verb)
 - [`spellkave_define_roll_table`](#spellkave_define_roll_table) — Define Roll Table (verb)
 - [`spellkave_define_modifier_target`](#spellkave_define_modifier_target) — Define Modifier Target (verb)
@@ -2771,7 +2771,7 @@ Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or p
 
 **Define Resource (verb PoC)** — execution mode `sequential`.
 
-PoC (FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+PoC (FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -3066,148 +3066,230 @@ Result:
 
 ## `spellkave_define_behavior`
 
-**Define Behavior (verb PoC)** — execution mode `sequential`.
+**Define Behavior** — execution mode `sequential`.
 
-PoC : author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an action nobody is granted, spellkave_define_affordance for an effect a place triggers, and spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and entity definitions the effect names must already exist; only `cost.pool` and the place states of EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `action_class` | yes | string |  | action_definition_tag applied to the generated action (e.g. 'spell'). REQUIRED — has no default (finding A1): omitting it throws a named-param error rather than silently authoring a corrupt row. Overridden (not supplemented) by `tags` when that param is set. |
-| `action_prefix` | no | string |  | srd-migration round: override the derived action id's prefix — the full action id is '<bundle>/<action_prefix><id>' (default 'cast_', e.g. id='fireball' -> '<bundle>/cast_fireball'). Pass '' to derive a BARE '<bundle>/<id>' action id (e.g. the Hex/Bless/Bardic-Inspiration condition-modified-roll family's WRITER/CONSUMER pair, whose action ids are '<bundle>/<key>', not '<bundle>/cast_<key>') — mirrors compose.ts's BehaviorConfig.actionPrefix verbatim; outcome/affordance/success ids all derive from the SAME action id, so this affects all four. |
-| `bind_to_definition` | no | string |  | An already-authored entity_definitions catalog id (workspace, live, or the active target — same 3-way resolution as the placement tools' `entity_def`) that inherits this call's capability at instance birth via entity_definition_initial_capability. This PoC does not auto-create the definition (use spellkave_define_entity_type first). |
-| `bundle` | no | string |  | bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `capability_id` | no | string |  | verb-UX round 2: override the derived '<bundle>/spell/<id>' capability_id — e.g. for a CATALOG spell whose entity_definitions.entity_def_id already exists under a different id shape (mirrors compose.ts's ActorBehavior.capabilityId — for a catalog spell this MUST equal the catalog entity_def_id so the capability IS the catalog identity). `action_id` is never touched by this — only the capability's own id changes. |
-| `communication_speech_act_id` | no | string |  | verb-UX round 4 (SPEECH-ACT lens, Searle) — when set, the generated action's outcome_templates row carries this `communication_speech_act_id`, so the affordance SURFACES as a communication speech act while r_manipulate still EXECUTES the gated consequence normally via `manipulation_action_id` (mirrors compose.ts's ActorBehavior.communicationSpeechActId — the Persuasion 'directive' worked example). Omit for the legacy default: no speech-act framing. |
-| `cost` | no | object |  |  |
-| `def_instance` | no | object |  |  |
-| `description` | no | string |  | Sets the generated capability_definitions row's own `description` column — the capability is this behavior's natural authoring-identity anchor, so that is where the description lands (NOT the affordance/action/outcome/consequence/resource rows this verb also generates). |
-| `display_name` | no | string |  | verb-UX round 2: overrides the derived 'Cast <TitleCase id>' display name stamped onto every generated row that carries one (capability/action/affordance/outcome). Omit for the smart default — naive per-word title-casing mangles a multi-word id containing a preposition (e.g. 'circle_of_death' -> 'Cast Circle Of Death' instead of 'Cast Circle of Death'). |
-| `effect` | yes | object |  |  |
-| `emit_capability` | no | boolean |  | srd-migration round: whether this call authors a capability_definitions row for `capability_id`/the derived id. Default true. Pass false when the capability ALREADY exists (authored by ANOTHER call/fragment, e.g. a feat grant that already created it) and this call should REUSE it — `required_capability`/`actor_capabilities`/the niche all still key on `capability_id` (which then MUST be set — omitting it AND setting false derives an id no prior call could have authored), but no duplicate capability_definitions row is emitted (mirrors compose.ts's ActorBehavior.emitCapability, a required field there, made an optional smart default here since every prior verb caller wanted true). |
-| `grant_to` | yes | string \\| array<string> |  | entity_key of the caster (already placed via spellkave_place) granted the capability — or an ARRAY of entity_keys to grant the SAME capability to several actors in one call (finding B4: 'author once, grant twice' — e.g. two mechanically-identical monsters sharing one scimitar). The capability/action/affordance/outcome/consequence cluster is authored exactly ONCE regardless (keyed off the FIRST entry, which also becomes `defaultCaster` for any `[[actors]]`/entities the shape itself emits, e.g. Spawn's `def_instance`) — every entry gets its OWN `actor_capabilities` grant + `spatial_niche_attachments` row (attached to ITS OWN node, resolved independently per entity_key, exactly like the single-actor case). Each caster needs a nonblank place_node_id, resolved from the workspace before the active target. If a live AUTHOR cannot read the caster's placement, the call fails before writing scratch; supply its known current actor_spatial_locations workspace row. workspace idempotency: re-authoring the SAME bundle+id REPLACES the WHOLE grant set — an entity_key dropped from the array on a later call has its grant and attachment rows cleared, not left behind (mirrors every other satellite this verb folds). |
-| `id` | yes | string |  | Behavior key stem — derives capability_id '<bundle>/spell/<id>' and action_id '<bundle>/cast_<id>' (+ its outcome/affordance/consequence siblings), unless overridden by `capability_id`. |
-| `observation` | no | string |  | B-9: authored PLAYER-facing prose for what a player perceives on a successful manipulate or sensing outcome — distinct from `description` above, which stays operator-only on capability_definitions. Sets the generated outcome_templates row's own `description` column (its actual authoring/read home — see outcome_template.rs's doc comment for why that table, not action_definitions/consequence_templates). May reference ONLY the frozen placeholders `{target_name}`, `{actor_name}`, `{place_name}` (resolved from data the player already sees, never a raw id) — a state-dereferencing value (HP, a resource, a condition) belongs in the DSL outcome expression, not here, and an unknown placeholder or a description over 500 chars is rejected at validation. Omit for the existing default: the tool result carries an honest `observation: null` + `observation_gap`, byte-identical to today. |
-| `offered_when` | yes | object |  |  |
-| `tags` | no | array<string> |  | verb-UX round 2: the FULL capability_definition_tag AND action_definition_tag row set — when set, REPLACES the single `action_class` tag as the authoritative list for BOTH satellites (include `action_class`'s own value in `tags` too, if wanted — it is not auto-prepended). Omit for the legacy default: `action_class` alone becomes the one action tag, no capability tags — `action_class` itself is REQUIRED either way (no default of its own, finding A1): this param only controls what ELSE joins it, never whether it is needed. |
+| `action_class` | yes | string |  | Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. `tags` replaces it. |
+| `action_prefix` | no | string |  | Prefix in the action id '<bundle>/<action_prefix><id>', default 'cast_'; '' gives '<bundle>/<id>'. The outcome, affordance and consequence ids follow the action id. |
+| `bind_to_definition` | no | string |  | Existing entity definition whose instances also get the capability, through an entity_definition_initial_capability row, e.g. 'srd/monster/polar-bear'. |
+| `bundle` | no | string |  | Bundle of every generated row and prefix of the derived ids. Omit to use the session's default bundle; without one the call fails. |
+| `capability_id` | no | string |  | Capability id to use instead of '<bundle>/spell/<id>'; the action ids still follow `id`. |
+| `communication_speech_act_id` | no | string |  | Speech act the generated outcome is marked with, e.g. 'directive'; the effect still applies. |
+| `cost` | no | object |  | What the caster spends per use: the action is offered only while the caster's `pool` is at least `amount`, and each use subtracts `amount`. |
+| `def_instance` | no | object |  | Places one actor of `bind_to_definition` without its own grant, to check that the definition passes the capability on; requires `bind_to_definition`. |
+| `description` | no | string |  | Description of the generated capability row only; text for players goes in `observation`. |
+| `display_name` | no | string |  | Display name of the generated capability, action and affordance, default 'Cast ' plus the id in title case, e.g. 'Cast Circle Of Death' for circle_of_death. |
+| `effect` | yes | object by `primitive` |  | What a successful use does. `primitive` chooses the effect, and each primitive takes only its own fields. |
+| `emit_capability` | no | boolean |  | Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id. |
+| `grant_to` | yes | array<string> |  | Entity keys of placed actors that get the capability, each at its own place node; the first is the caster every generated row refers to. Each needs an actor_spatial_locations row in the scratch workspace or the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant. |
+| `id` | yes | string |  | Key stem of the generated ids: capability '<bundle>/spell/<id>', action '<bundle>/cast_<id>' and the outcome, affordance and consequence ids under the action id. |
+| `observation` | no | string |  | What a player is told after a successful use, written to the generated outcome. Up to 500 characters; the only placeholders are {target_name}, {actor_name} and {place_name}. |
+| `offered_when` | no | object |  | Reach and target of the action. Omit for the defaults. |
+| `tags` | no | array<string> |  | Full tag list for both the capability and the action, replacing the single action tag `action_class` gives; repeat that tag here to keep it. |
 
 #### `cost`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `amount` | yes | integer |  | How much to debit per cast. |
-| `pool` | yes | string |  | resource_definition_id debited on cast (e.g. a spell-slot pool). |
+| `amount` | yes | integer |  | Amount spent per use. |
+| `pool` | yes | string |  | Resource spent, e.g. a spell-slot pool. If it does not exist yet, the call creates it in the scratch workspace as an integer resource from 0 to 100, starting at 100, recovered on a long rest. |
 
 #### `def_instance`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `entity_key` | yes | string |  | The proof instance's fully-qualified entity_key, e.g. 'srd/actor/polar-bear-def'. |
-| `name` | yes | string |  | entities.name / actors.name for the proof instance. |
-| `node` | no | string |  | An already-authored place_node id the proof instance is placed at. Omit to default to the resolved caster node (`grant_to`'s own node) — the niche this behavior's capability attaches is already anchored there. |
+| `entity_key` | yes | string |  | Key of the instance, e.g. 'srd/actor/polar-bear-def'. |
+| `name` | yes | string |  | Name of the instance. |
+| `node` | no | string |  | Place node of the instance; default the first `grant_to` actor's node. |
 
-#### `effect`
+#### `effect` (primitive "ModifyResource")
 
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `per_target_gate` | no | string |  | Authored Bool DSL expression gating the write, e.g. 'd20 < 13' (a failed save) or 'd20 >= 13' (a hit). Omit for an ungated write. aoe (effect.shape set): gates the body PER SELECTED ACTOR. single-target (effect.shape omitted): gates the AFFORDANCE itself (a miss/failed-check skips the whole consequence — the attack-roll seam). ModifyResource only — MUST be omitted for 'Spawn'/'Inscribe'. |
-| `primitive` | yes | "ForEachActorInRadius" |  | Closed PoC enum — only 'ForEachActorInRadius' is wired. |
-| `shape` | no | object |  |  |
-| `write` | yes | object |  |  |
-
-##### `effect.shape`
+Changes a resource by `delta` on every actor in `shape`, or on one target without `shape`: damage, healing or any counter.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `id` | yes | "core/area/node_ball" \\| "core/area/sphere" |  | Closed PoC enum: 'core/area/node_ball' (topological — radius = ball_radius graph-edge hops, 0 = same node) or 'core/area/sphere' (metric — radius = radius_m). Other area shapes need direct authoring. |
-| `radius` | yes | number |  | node_ball: integer edge-hop radius. sphere: metric radius_m. |
+| `attacks` | no | array<object> |  | Several attacks in one action, each changing srd/hp of the one target by its own `delta`. Do not combine with `resource`, `delta`, `shape` or `per_target_gate`. |
+| `delta` | no | string |  | Int DSL expression added to `resource`, e.g. '0 - 2d6' for damage or '1d8' for healing. Required unless `attacks` is set. |
+| `per_target_gate` | no | string |  | Bool DSL expression. With `shape` it decides for each actor in the area whether the write applies, e.g. the save 'd20 < 13'. Without `shape` it is written to the affordance's predicate, which decides when the action is offered; a die roll there decides no hit. |
+| `primitive` | yes | "ModifyResource" |  |  |
+| `resource` | no | string |  | Resource the write changes; it must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_resource). Required unless `attacks` is set. |
+| `shape` | no | object by `id` |  | Area around the caster: every actor inside gets the write. Omit for one target. Other area shapes need spellkave_write_rows. |
 
-##### `effect.write`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `attacks` | no | array<object> |  | One entry per sub-attack (2+ for an SRD Multiattack, but generalises to any N) — see this field's own top-level description for the full shape. |
-| `branches` | no | array<object> |  | OutcomeGraph only: one entry per branch arm (2+ — see this field's own top-level description). Required, and must be non-empty, when effect.write.primitive is 'OutcomeGraph'. |
-| `condition` | no | string |  | ApplyStatus/RemoveCondition only: the condition_definitions condition_definition_id landed on (ApplyStatus) or deleted from (RemoveCondition) the single TargetActor — must already resolve (workspace, live, or the active target); this PoC does not auto-create the condition (use spellkave_define_condition first). |
-| `content` | no | string |  | Inscribe only: the trace's `payload_json` content — a JSON-encodable string describing the mark (e.g. '{"action":"relieve"}'). |
-| `delta` | no | string |  | ModifyResource only: authored Int DSL expression evaluated per target, e.g. '-d6'. aoe: applied to every selected actor. single-target: applied once, to the ONE TargetActor. Ignored (may be omitted) when `attacks` is set. |
-| `entity_def` | no | string |  | Spawn only: the entity_definitions catalog id to instantiate at the actor's own node (e.g. 'srd/monster/cat', mirroring srd/cast_find_familiar) — must already resolve (workspace or live); this PoC does not auto-create the blueprint. |
-| `env_state_center` | no | "actor" \\| "target" |  | EnvState only: 'actor' (default) writes the CASTER'S OWN cell (ActorSpatialRef — follows the caster, a Darkness-shaped ambient cast). 'target' anchors on the cast's TARGET cell (TargetSpatialRef) instead. |
-| `env_state_id` | no | string |  | EnvState only: the spatial_state_definitions id this write flips (e.g. 'srd/darkness') — auto-created by this call as a BOOL state def with writer_policy 'world_interaction' (so the apply path may write it at cast time) and a long freshness, mirroring `cost.pool`'s auto-create; this PoC never requires it pre-authored. A separately-authored consumer affordance reads target.state(env_state_id) — this call does not author the consumer. |
-| `env_state_value` | no | boolean |  | EnvState only: the bool value the marker Inscribe writes. Default true ('on'). |
-| `primitive` | yes | "ModifyResource" \\| "Spawn" \\| "Inscribe" \\| "ApplyStatus" \\| "RemoveCondition" \\| "EnvState" \\| "OutcomeGraph" \\| "ScheduledZone" \\| "Clock" |  | Closed PoC enum — the REAL kernel primitive names (US9/srd-migration round, never invented; verified against world-fixtures/srd/base/summon.toml + world-fixtures/core/base/affordances.toml + world-fixtures/srd/base/hold-monster.toml + world-fixtures/srd/base/lesser-restoration.toml + world-fixtures/srd/base/darkness.toml + world-fixtures/srd/base/acid-arrow.toml + world-fixtures/srd/base/moonbeam.toml + world-fixtures/srd/base/death-saves.toml): 'ModifyResource' (a resource/state delta — the original fireball-wired primitive), 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node, the find_familiar shape; requires `offered_when.target`), 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom core/mark/core/pickup/core/drop use — a durable typed footprint, NO ModifyResource delta and NO companion definition row; requires `offered_when.target`), 'ApplyStatus' (lands a condition on the single TargetActor — the B9 Hold-Person/Hold-Monster/Bless-family shape; single-target only, no `offered_when.target`), 'RemoveCondition' (the INVERSE — deletes a matching target_condition row, the Lesser-Restoration cleanse shape; single-target only, no `offered_when.target`), 'EnvState' (verb-UX round 4 — the Darkness/Silence/Fog AMBIENT-EFFECT shape, compose.ts's 'env-state': the cast's ONLY write is an Inscribe{kind:'spatial_environment_state'} bool marker on the caster's cell (or the target cell — see `env_state_center`); this call auto-creates the backing spatial_state_definitions row, mirroring `cost.pool`'s auto-create; a SEPARATELY-authored consumer affordance reads target.state(env_state_id); single-target only, no `offered_when.target`), 'OutcomeGraph' (verb-UX round 4 — the branch-on-outcome shape, compose.ts's 'outcome-graph': the action's outcome invokes a graph whose `branches` (see that field) each carry their OWN ModifyResource(TargetActor, srd/hp,...) consequence, selected by the first true edge guard in array order — unlike a gated single-target write, EVERY branch can apply an effect (a Melf's Acid Arrow miss still deals half damage); single-target only, no `offered_when.target`), 'ScheduledZone' (verb-UX round 5 — the TRUE LINGERING hazard shape, compose.ts's 'scheduled-zone' (ADR-0054): the cast's ONLY direct write is the SAME Inscribe{kind:'spatial_environment_state'} marker EnvState uses (auto-creates the backing spatial_state_definitions row, `zone_state_id`/`zone_intensity`/ `zone_visibility`/`zone_center` — see those fields); it ALSO schedules a subject-bound ScheduleAutonomyJob (`schedule` — repeats/frequency/liveness/source) that re-fires a SEPARATE, self-contained pulse consequence each round — a node-local ForEachActorInRadius (fixed radius, ball_radius 0) wrapping `effect.write.pulse`, which REUSES this same closed enum's two autonomy-clock-eligible bodies ('ModifyResource' damage/heal via `pulse.delta`, or 'ApplyStatus' condition via `pulse.condition`) rather than inventing a third write vocabulary; `effect.per_target_gate` (if set) gates the PULSE body per occupant (the save-negate seam — Stinking Cloud), not the affordance; single-target-only, no `offered_when.target`), 'Clock' (finding C2 — the SELF-TARGETED multi-ordinal clock shape, compose.ts's 'clock' (the death-saves death-and-dying pattern): unlike every OTHER primitive above (each writes a TargetActor or a radius-selected OTHER actor), a clock's every write targets the ACTING subject alone. `tallies` (see that field) — N bare ModifyResource(actor='Actor',...) ordinals, authored first, array order = ordinal order — followed by `thresholds` (see that field) — M ForEachActorInRadius(node_ball, ball_radius 0) ordinals wrapping an ApplyStatus/RemoveCondition on 'Actor', reading the tallies' just-written state; requires `offered_when.target: 'self'` (a clock is inherently self-only — there is no 'hit others' reading of it) and needs no separate `cost` (the tallies themselves satisfy MF-VAL-263's on_success ModifyResource requirement); single-target-topology-only, no `effect.shape`/`effect.per_target_gate` (each threshold carries its OWN `when` instead of one shared per-target gate — `effect.per_target_gate`, if set, becomes the AFFORDANCE's own eligibility gate instead, e.g. "actor.status('dying') == true &&...", the same seam single-target's attack-roll gate reuses)). 'Spawn'/'Inscribe' are NOT FrameWriteOp arms nestable inside a ForEachActorInRadius body — they never combine with `effect.shape`/`effect.per_target_gate` (PoC boundary: only 'ModifyResource' selects actors in a radius). 'ApplyStatus'/'RemoveCondition'/'EnvState'/'OutcomeGraph'/'ScheduledZone'/'Clock' are single-target-only too (PoC boundary: no aoe condition/env-state/outcome-graph/scheduled-zone-CAST/clock pulse is wired — the scheduled-zone shape's OWN pulse is always the fixed node_ball-0 radius, never `effect.shape`) — they never combine with `effect.shape` either ('ScheduledZone' reuses `effect.per_target_gate` for its pulse's per-occupant gate instead, 'Clock' reuses it for the affordance's eligibility gate instead, see above). |
-| `pulse` | no | object |  | ScheduledZone only: the pulse's own write. Required when effect.write.primitive is 'ScheduledZone' — a zone with no pulse body would schedule a job that fires nothing. |
-| `remove_source` | no | string |  | RemoveCondition only: an exact source key to match (FrameWriteOp::RemoveCondition's `source_match: Exact`). Omit for the default 'Any' — source-agnostic removal (matches ANY target_condition row for `condition`, regardless of what applied it). |
-| `resource` | no | string |  | ModifyResource only: must already resolve to an authored resource_definitions row (workspace, live, or the active target) — this PoC does not auto-create write-target resources (only `cost.pool` auto-creates, see the tool description). aoe (effect.shape set): the resource every selected actor's body write targets. single-target (effect.shape omitted, verb-UX round 2): the resource the ONE TargetActor write targets — defaults to 'srd/hp'-shaped combat use but any already-authored resource/state works (e.g. a non-HP disposition state). |
-| `schedule` | no | object |  | ScheduledZone only: the ADR-0054 autonomy-pulse cadence + provenance. Every field optional — omit the whole object for compose.ts's defaults (repeats 10, frequency_ms 6000, requires_subject_alive false, source 'srd/<id>'). |
-| `tallies` | no | array<object> |  | Clock only: one entry per self-targeted tally ordinal, authored FIRST (array order = ordinal order, before every `thresholds` entry) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'. |
-| `thresholds` | no | array<object> |  | Clock only: one entry per self-targeted threshold ordinal, authored AFTER every `tallies` entry (array order = ordinal order) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'. |
-| `trace_kind` | no | string |  | Inscribe only: the trace's `kind` discriminant (e.g. 'puddle_mark') — an arbitrary authored string; unlike `resource`, this is NEVER ref-checked against a definitions row (core/mark's own 'scrape_marks' has none either — FrameWriteOp::Inscribe's own doc: 'a durable typed footprint without a resource delta'). |
-| `zone_center` | no | "actor" \\| "target" |  | ScheduledZone only: 'actor' (default) anchors the marker AND every pulse on the CASTER'S CURRENT cell each fire (ActorSpatialRef — a mobile aura that follows the caster). 'target' anchors on the cast's TARGET cell instead (TargetSpatialRef — the captured anchor_place_node_id stays FIXED even if the caster moves; the faithful 'dropped at range' hazard every shipped scheduled-zone spell today uses — Cloudkill/Moonbeam/Stinking Cloud/the scheduled-damage-zone batch). Mirrors EnvState's `env_state_center` — same two-value anchor concept, kept as its own field because it is scoped to a different write primitive. |
-| `zone_intensity` | no | number |  | ScheduledZone only: the documentary int value the marker Inscribe stamps (e.g. the spell's damage magnitude — Cloudkill's 5d8 stamps 5). Default 0. Never read by the pulse itself (the pulse's own damage/condition comes from `pulse.delta`/`pulse.condition`) — purely an observable marker value. |
-| `zone_state_id` | no | string |  | ScheduledZone only: the spatial_state_definitions id the marker Inscribe (and every pulse) reads/writes (e.g. 'srd/hazard/cloudkill') — auto-created by this call as an INT state def with writer_policy 'world_interaction' and a long freshness, mirroring EnvState's `env_state_id` auto-create (and `cost.pool`'s). Required when effect.write.primitive is 'ScheduledZone'. |
-| `zone_visibility` | no | string |  | ScheduledZone only: the marker Inscribe's visibility class. Default 'Public'. |
-
-###### `effect.write.attacks[]`
+##### `effect.attacks[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `delta` | yes | string |  | This sub-attack's authored Int DSL expression, self-gating its OWN attack roll (e.g. 'cond(d20 >= 11, 0 - (1d8 + 5), 0)') — a miss on THIS roll must resolve to 0, not skip the whole action (unlike the single-attack affordance-gated shape). |
-| `label` | no | string |  | Human tag for this sub-attack (e.g. 'Rend'), report-only. |
+| `delta` | yes | string |  | This attack's Int DSL expression with its own roll folded in, e.g. 'cond(d20 >= 11, 0 - (1d8 + 5), 0)'; a miss should come out as 0. |
+| `label` | no | string |  | Name of the attack, e.g. 'Rend'; written to no row. |
 
-###### `effect.write.branches[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `delta` | yes | string |  | This branch's authored Int DSL expression — the ModifyResource delta its terminal node's consequence applies when selected (e.g. '0 - 4d4'), written against `subject`'s `resource`. |
-| `guard` | yes | string |  | This branch's edge guard predicate, evaluated root→node in array order — the FIRST true guard wins (e.g. 'd20 >= 13'); the LAST branch should carry a '1 == 1' fallthrough so some branch always selects. |
-| `label` | no | string |  | Human tag for this branch, report-only. |
-| `node` | yes | string |  | This branch's outcome_graph node id (e.g. 'hit'/'miss'; also the outcome/consequence id stem). |
-| `resource` | no | string |  | This branch's own write resource — must already resolve to an authored resource_definitions row, same rule as the top-level `resource` field. Defaults to 'srd/hp'. Omit to keep today's byte-identical shape. |
-| `subject` | no | string |  | This branch's own write subject — a kernel symbolic actor ref: 'TargetActor' (default, the damage-against-target shape every prior branch authored) or 'Actor' (the CASTER, e.g. a defeat-consequence XP credit back to the attacker — playable-fighter-l1-20 D-1). Omit to keep today's byte-identical shape. |
-
-###### `effect.write.pulse`
+##### `effect.shape` (id "core/area/node_ball")
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `condition` | no | string |  | pulse.primitive 'ApplyStatus' only: the condition_definitions id landed on every occupant whose `effect.per_target_gate` passes (e.g. 'srd/poisoned') — must already resolve (workspace, live, or the active target); this PoC does not auto-create it (use spellkave_define_condition first). Required when pulse.primitive is 'ApplyStatus'. |
-| `delta` | no | string |  | pulse.primitive 'ModifyResource' only: the authored Int DSL expression applied to EVERY occupant's srd/hp each pulse (e.g. 'cond(d20 >= 13, 0 - (5d8 / 2), 0 - 5d8)' for save-for-half — fold the save into the delta the same way single-target/aoe do). Required when pulse.primitive is 'ModifyResource'. |
-| `primitive` | yes | "ModifyResource" \\| "ApplyStatus" |  | The scheduled pulse's OWN per-round frame_write body (wrapped in a fixed node-local ForEachActorInRadius, ball_radius 0, by clusterRows — never `effect.shape`) — REUSES this tool's two autonomy-clock-eligible write shapes rather than a new vocabulary: 'ModifyResource' (a damage/heal delta on 'srd/hp', the Cloudkill/Moonbeam/scheduled-damage-zone-batch shape) or 'ApplyStatus' (lands a condition on each occupant, the Stinking Cloud save-or-condition shape — admits ApplyStatus to the subject-bound autonomy fence). |
+| `id` | yes | "core/area/node_ball" |  |  |
+| `radius` | yes | integer |  | Place-graph hops from the caster's node; 0 is the caster's node only. |
 
-###### `effect.write.schedule`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `frequency_ms` | no | number |  | Fiction-millisecond period between pulses. Default 6000 (fires every round). |
-| `repeats` | no | number |  | How many rounds the pulse re-fires — bounds the duration (a subject-bound actor-reaching autonomy job MUST be bounded, server fence + MF-VAL-249). Default 10 (SRD's common 'concentration up to 1 minute' → 10 one-tick rounds). |
-| `requires_subject_alive` | no | boolean |  | Whether the zone dissipates if the caster's entity is removed. Default false (the zone lingers its full duration regardless — the SRD Cloudkill/Moonbeam behaviour). Set true for a concentration-style hazard that ends with its caster. |
-| `source` | no | string |  | The cancel-by-source/provenance key stamped on the runtime autonomy_job — author with the {Actor}/{ResponsibleSubject}/{tick} placeholders (ADR-0055 D-3), e.g. '<bundle>/<id>/{Actor}/{tick}', so the scheduler interpolates a PER-CAST-UNIQUE job_id at cast time (two concurrent casts never collide on the autonomy_job PK). Omit for the compose.ts legacy default ('srd/<id>', UNqualified by `bundle` — pass this explicitly for any non-'srd' bundle). |
-
-###### `effect.write.tallies[]`
+##### `effect.shape` (id "core/area/sphere")
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `delta` | no | string |  | Clock only: with `predicate` set, the increment amount (default '1') — the expression becomes 'cond(<predicate>, <delta>, 0)'. With `predicate` OMITTED, this is the WHOLE raw delta_source expression verbatim (the scratch-cell-capture idiom — see `predicate`'s own doc). Required when `predicate` is omitted. |
-| `predicate` | no | string |  | Clock only: an authored Bool DSL expression — when set, this ordinal's delta_source becomes 'cond(<predicate>, <delta ?? "1">, 0)', the increment-on-condition idiom every tally-split ordinal needs (e.g. "actor.stat('death_save_last_roll') >= 10" to tally a success). Omit for a raw (non-conditional) `delta` expression instead — the scratch-cell-capture idiom a clock's FIRST ordinal often needs (e.g. "d20 - actor.stat('death_save_last_roll')", a set-via-delta that lands exactly on a fresh roll). Exactly one of `predicate`/`delta` must convey the real expression: set `predicate` alone for a plain +1-on-condition tally, `delta` alone for a raw capture, or both when the increment amount is not 1. |
-| `resource` | yes | string |  | Clock only: the resource_definitions id this tally ordinal's bare ModifyResource(actor='Actor',...) reads/writes — must already resolve (workspace, live, or the active target); this PoC does not auto-create tally resources (use spellkave_define_resource first, same posture as effect.write.resource). |
+| `id` | yes | "core/area/sphere" |  |  |
+| `radius` | yes | number |  | Radius in metres around the caster. |
 
-###### `effect.write.thresholds[]`
+#### `effect` (primitive "Spawn")
+
+Creates an instance of `entity_def` at the caster's location, e.g. a summoned familiar.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `apply_status` | no | string |  | Clock only: the condition_definitions id this threshold lands on 'Actor' when `when` is true — must already resolve (workspace, live, or the active target); this PoC does not auto-create it (use spellkave_define_condition first). Exactly one of `apply_status`/`remove_condition` must be set per threshold entry. |
-| `remove_condition` | no | string |  | Clock only: the condition_definitions id this threshold REMOVES from 'Actor' when `when` is true (the inverse of `apply_status`) — must already resolve. Exactly one of `apply_status`/`remove_condition` must be set per threshold entry. |
-| `remove_condition_source` | no | string |  | Clock + `remove_condition` only: an exact source key to match (RemoveCondition's `source_match: Exact`). Omit for the default 'Any' — source-agnostic removal. |
-| `when` | yes | string |  | Clock only: this threshold ordinal's own ForEachActorInRadius(node_ball, ball_radius 0) predicate_source, evaluated against the POST-tally state (this ordinal runs after every `tallies` entry) — e.g. "actor.stat('death_save_failures') >= 3", or an OR-branched short-circuit like a nat-20 immediate-stabilize check. A bare ApplyStatus/RemoveCondition carries no delta/predicate of its own to fold a `cond(..)` into, so this wrapper's own predicate_source is the only way to gate one — safe here specifically because every `tallies` ordinal already wrote 'Actor' alone (never a co-located bystander). |
+| `entity_def` | yes | string |  | Entity definition to instantiate, e.g. 'srd/monster/cat'. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_entity_type). |
+| `primitive` | yes | "Spawn" |  |  |
+
+#### `effect` (primitive "Inscribe")
+
+Leaves a trace at the caster's location, such as a mark or footprint, and changes no resource.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `content` | yes | string |  | Trace payload as a JSON string, e.g. '{"action":"relieve"}'. |
+| `primitive` | yes | "Inscribe" |  |  |
+| `trace_kind` | yes | string |  | Kind of the trace, any string, e.g. 'puddle_mark'; it needs no definition row. |
+
+#### `effect` (primitive "ApplyStatus")
+
+Puts a condition on one target, e.g. a hold or a curse.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `condition` | yes | string |  | Condition put on the target. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. "actor.status('srd/dying') == true". |
+| `primitive` | yes | "ApplyStatus" |  |  |
+
+#### `effect` (primitive "RemoveCondition")
+
+Removes a condition from one target, e.g. a cure.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `condition` | yes | string |  | Condition removed from the target. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. "actor.status('srd/dying') == true". |
+| `primitive` | yes | "RemoveCondition" |  |  |
+| `remove_source` | no | string |  | Remove only the instance applied by this source key; omit to remove it whatever applied it. |
+
+#### `effect` (primitive "EnvState")
+
+Sets a boolean place state on a cell, for ambient effects such as darkness or fog.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `env_state_center` | no | "actor" \\| "target" |  | 'actor' (default) sets the state on the caster's cell, 'target' on the targeted cell. |
+| `env_state_id` | yes | string |  | Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state; nothing reads it until another affordance checks it with target.state(..). |
+| `env_state_value` | no | boolean |  | Value written; default true. |
+| `primitive` | yes | "EnvState" |  |  |
+
+#### `effect` (primitive "OutcomeGraph")
+
+Gives the action one outcome per branch, so that a miss can still do something, e.g. half damage.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `branches` | yes | array<object> |  | Branches in evaluation order: the first whose `guard` is true applies, so end with a '1 == 1' fallback. |
+| `primitive` | yes | "OutcomeGraph" |  |  |
+
+##### `effect.branches[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `delta` | yes | string |  | Int DSL expression this branch adds to `resource` of `subject`, e.g. '0 - 4d4'. |
+| `guard` | yes | string |  | Bool DSL condition for this branch, e.g. 'd20 >= 13'. |
+| `label` | no | string |  | Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'. |
+| `node` | yes | string |  | Branch id, also part of the generated outcome and consequence ids, e.g. 'hit'. |
+| `resource` | no | string |  | Resource this branch changes; default 'srd/hp'. |
+| `subject` | no | "TargetActor" \\| "Actor" |  | Whose resource changes: 'TargetActor' (default) or 'Actor', the caster, e.g. to credit the attacker. |
+
+#### `effect` (primitive "ScheduledZone")
+
+Marks a zone with a place state and applies `pulse` to each actor at the zone's place node at every pulse, for lingering hazards.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `per_target_gate` | no | string |  | Bool DSL expression checked for each actor on every pulse, e.g. the save 'd20 < 13'. |
+| `primitive` | yes | "ScheduledZone" |  |  |
+| `pulse` | yes | object by `primitive` |  | What every pulse does to each actor at the zone's place node. |
+| `schedule` | no | object |  | How often and how long the zone pulses. |
+| `zone_center` | no | "actor" \\| "target" |  | 'actor' (default): the zone follows the caster's current cell on every pulse. 'target': it stays on the targeted cell. |
+| `zone_intensity` | no | integer |  | Value stored in the zone state, default 0; pulses do not read it. |
+| `zone_state_id` | yes | string |  | Integer place state that marks the zone, e.g. 'srd/hazard/cloudkill'; the call writes its definition. |
+| `zone_visibility` | no | string |  | Visibility of the zone state, default 'Public'. |
+
+##### `effect.pulse` (primitive "ModifyResource")
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `delta` | yes | string |  | Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'. |
+| `primitive` | yes | "ModifyResource" |  |  |
+
+##### `effect.pulse` (primitive "ApplyStatus")
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `condition` | yes | string |  | Condition put on each actor on every pulse. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `primitive` | yes | "ApplyStatus" |  |  |
+
+##### `effect.schedule`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `frequency_ms` | no | integer |  | Game milliseconds between pulses, default 6000. |
+| `repeats` | no | integer |  | Number of pulses, default 10. |
+| `requires_subject_alive` | no | boolean |  | true ends the zone when the caster's entity is removed; default false. |
+| `source` | no | string |  | Key of the scheduled job. The default is 'srd/<id>' in every bundle, so set your own, e.g. '<bundle>/<id>/{Actor}/{tick}'; placeholders are in spellkave_docs doc=lingering-hazard-zones. |
+
+#### `effect` (primitive "Clock")
+
+A track on the caster itself, such as death saves: `tallies` update the caster's resources, then `thresholds` add or remove conditions.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. "actor.status('srd/dying') == true". |
+| `primitive` | yes | "Clock" |  |  |
+| `tallies` | yes | array<object> |  | Changes to the caster's resources, applied in order before `thresholds`. |
+| `thresholds` | yes | array<one of 2 objects> |  | Checks applied in order after all tallies; each puts on or removes a condition on the caster. |
+
+##### `effect.tallies[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `delta` | no | string |  | Int DSL expression. Required without `predicate`, then it is the whole change, e.g. "d20 - actor.stat('srd/death_save_last_roll')" to store a fresh roll. |
+| `predicate` | no | string |  | Bool DSL expression; when set, the tally adds `delta` (default '1') only while it is true. |
+| `resource` | yes | string |  | Resource changed on the caster. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_resource). |
+
+##### `effect.thresholds[]` (shape 1 of 2)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `apply_status` | yes | string |  | Condition put on the caster. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `when` | yes | string |  | Bool DSL expression read after the tallies, e.g. "actor.stat('srd/death_save_failures') >= 3". |
+
+##### `effect.thresholds[]` (shape 2 of 2)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `remove_condition` | yes | string |  | Condition removed from the caster. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
+| `remove_condition_source` | no | string |  | Remove only the instance applied by this source key; omit to remove it whatever applied it. |
+| `when` | yes | string |  | Bool DSL expression read after the tallies. |
 
 #### `offered_when`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `range_m` | no | number |  | Affordance range_m (metres, ADR-0053 metric embedding) — author via the ft feet→metric helper (e.g. ft(5) for standard 5-ft melee reach), never a raw metre literal. Omit for the default range_m=0 (touch/same-node only). |
-| `reach` | yes | "same_node" |  | Closed PoC enum — only 'same_node' is wired (its own range_m default, see `range_m`). |
-| `target` | no | "self" \\| "place" |  | US9 — a target concept beyond 'ForEachActorInRadius hits others in a radius'. Omit for the legacy default (`effect.write.primitive` must be 'ModifyResource', wrapped in `effect.shape`'s ForEachActorInRadius — unaffected by this param). 'self': the acting actor targets ITSELF (action_definitions.self_eligible=true, mirrors srd/cast_find_familiar's self_eligible=true) — MF-VAL-263 then requires SOME ModifyResource in the on_success chain; `effect.write.primitive: 'ModifyResource'` satisfies it on its own, but 'Spawn'/'Inscribe' need an explicit `cost` (else this tool errors BEFORE validation with a hint). 'place': the write lands at the actor's OWN place_node with NO target-actor selection and NO self-targeting at all (self_eligible stays false — MF-VAL-263 never engages, so no `cost` pool is required or accepted); only 'Spawn'/'Inscribe' support 'place' (no fixture idiom modifies a resource with neither an actor nor a self target). |
+| `range_m` | no | number |  | Reach in metres, default 0 (the caster's own place); e.g. 1.524 for 5 feet. |
+| `target` | no | "self" \\| "place" |  | 'self' lets the caster target itself. 'place' acts on the caster's place node with no target and works only with Spawn and Inscribe. Spawn and Inscribe need one of the two, and 'self' with them needs `cost`; Clock needs 'self'. |
 
-### Example
+### Example 1
 
 Call:
 
@@ -3215,25 +3297,24 @@ Call:
 {
   "bundle": "aoe_blast",
   "id": "firebloom",
-  "grant_to": "aoe_blast/caster_1",
-  "offered_when": {
-    "reach": "same_node"
-  },
+  "grant_to": [
+    "aoe_blast/caster_1"
+  ],
   "action_class": "spell",
+  "cost": {
+    "pool": "aoe_blast/slot",
+    "amount": 1
+  },
   "effect": {
-    "primitive": "ForEachActorInRadius",
+    "primitive": "ModifyResource",
+    "resource": "aoe_blast/hp",
+    "delta": "0 - 1d6",
     "shape": {
       "id": "core/area/node_ball",
       "radius": 0
     },
-    "per_target_gate": "d20 < 13",
-    "write": {
-      "primitive": "ModifyResource",
-      "resource": "aoe_blast/hp",
-      "delta": "-d6"
-    }
-  },
-  "description": "Firebloom: AoE blast, flat DEX save DC13 negates, 1d6 damage on a failed save."
+    "per_target_gate": "d20 < 13"
+  }
 }
 ```
 
@@ -3242,7 +3323,49 @@ Result:
 ```json
 {
   "ok": true,
-  "rows_added": 10,
+  "rows_added": 12,
+  "diagnostics": []
+}
+```
+
+### Example 2
+
+Call:
+
+```json
+{
+  "bundle": "aoe_blast",
+  "id": "acid_arrow",
+  "grant_to": [
+    "aoe_blast/caster_1"
+  ],
+  "action_class": "spell",
+  "effect": {
+    "primitive": "OutcomeGraph",
+    "branches": [
+      {
+        "node": "hit",
+        "guard": "d20 >= 13",
+        "resource": "aoe_blast/hp",
+        "delta": "0 - 4d4"
+      },
+      {
+        "node": "miss",
+        "guard": "1 == 1",
+        "resource": "aoe_blast/hp",
+        "delta": "0 - 2d4"
+      }
+    ]
+  }
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 22,
   "diagnostics": []
 }
 ```
@@ -4423,8 +4546,50 @@ Set open metadata with one flat target/key/value update or an explicit atomic up
 | `key` | no | string |  | Singleton form: the top-level [metadata] key, or the metadata namespace for a registration or attachment. |
 | `source` | no | string |  | Attachment source for the singleton attachment form; defaults to 'manifest'. |
 | `target` | no | "manifest" \\| "namespace" \\| object |  | Singleton form: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to attach metadata to an admitted target. Omit when passing updates[]. |
-| `updates` | no | array<object \\| object \\| object> |  | Explicit atomic batch. Do not combine with singleton target/key/value fields; every update is validated before anything persists. |
+| `updates` | no | array<one of 3 objects> |  | Explicit atomic batch. Do not combine with singleton target/key/value fields; every update is validated before anything persists. |
 | `value` | no | value |  | Singleton form: a JSON-compatible scalar, array, or object for target 'manifest'; {audience, description?} for target 'namespace'; an open metadata object for an attachment target. |
+
+#### `updates[]` (shape 1 of 3)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `key` | yes | string |  | Top-level [metadata] key to replace. |
+| `target` | yes | "manifest" |  |  |
+| `value` | yes | value |  | A JSON-compatible scalar, array, or object. Open metadata has no shared docs/UI schema. |
+
+#### `updates[]` (shape 2 of 3)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `key` | yes | string |  | Namespace to register, e.g. 'mymod.hints'. |
+| `target` | yes | "namespace" |  |  |
+| `value` | yes | object |  |  |
+
+##### `updates[].value`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `audience` | yes | string |  | Explicit namespace audience; no implicit default. |
+| `description` | no | string |  |  |
+| `on_demand` | no | boolean |  | ADR-0130: reference content (rules text, creation data, docs) delivered only to a client that subscribes public_reference_metadata, never to a play session on connect. Defaults to false (kernel default) when omitted. |
+
+#### `updates[]` (shape 3 of 3)
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `audience` | no | string |  | Registers an absent namespace in this atomic call; never defaults. |
+| `description` | no | string |  | Optional description when this call registers the namespace. |
+| `key` | yes | string |  | Registered metadata namespace for this annotation. |
+| `source` | no | string |  | Attachment source; defaults to 'manifest'. |
+| `target` | yes | object |  |  |
+| `value` | yes | object |  | An open JSON-compatible metadata object. Values are authored unchanged: this shared tool does not reserve a docs, UI, or ruleset schema. |
+
+##### `updates[].target`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `kind` | yes | string |  | An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit. |
+| `ref` | yes | string |  | The admitted target's stable id/ref. |
 
 ## `spellkave_write_rows`
 

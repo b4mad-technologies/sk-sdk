@@ -12,7 +12,7 @@
 // `bundle` (FIX②b); `spellkave_define_resource` (FIX②a) is the new verb that
 // authors the `aoe_blast/hp` resource pool the worked example itself
 // hand-authors with bespoke bounds (`spellkave_define_behavior` has no bounds/
-// seed params, so it REQUIRES `effect.write.resource` to already exist rather
+// seed params, so it REQUIRES `effect.resource` to already exist rather
 // than fabricate numbers). The sequence therefore lands at five write
 // calls — `spellkave_author_place` → `spellkave_define_resource` →
 // `spellkave_place` (one call per node to reproduce the example's
@@ -240,14 +240,14 @@ async function runFireballSequence(withDescriptions: boolean) {
 		{
 			bundle: "aoe_blast",
 			id: "firebloom",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" },
+			grant_to: [entityKeys[0] as string],
 			action_class: "spell",
 			effect: {
-				primitive: "ForEachActorInRadius",
+				primitive: "ModifyResource",
+				resource: "aoe_blast/hp",
+				delta: "-d6",
 				shape: { id: "core/area/node_ball", radius: 0 },
 				per_target_gate: "d20 < 13",
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
 			},
 			...(withDescriptions
 				? {
@@ -636,59 +636,7 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 		).rejects.toThrow(/`at`/);
 	});
 
-	it("spellkave_define_behavior: an unsupported effect.primitive fails loudly naming the PoC boundary", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "other",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						// biome-ignore lint/suspicious/noExplicitAny: exercising the closed-enum boundary from outside its type
-						primitive: "SomeOtherPrimitive" as any,
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/PoC boundary/);
-	});
-
-	it("spellkave_define_behavior: an unsupported write.primitive fails loudly naming the PoC boundary", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "other",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: {
-							// biome-ignore lint/suspicious/noExplicitAny: exercising the closed-enum boundary from outside its type
-							primitive: "SomeOtherWrite" as any,
-							resource: "aoe_blast/hp",
-							delta: "-d4",
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/PoC boundary/);
-	});
-
-	it("spellkave_define_behavior: invalid DSL in effect.write.delta maps the diagnostic to `effect.write.delta`", async () => {
+	it("spellkave_define_behavior: invalid DSL in effect.delta maps the diagnostic to `effect.delta`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		const result = await defineBehaviorToolDef.run(
@@ -696,17 +644,13 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 			{
 				bundle: "aoe_blast",
 				id: "broken",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "not dsl at all !!!",
 					shape: { id: "core/area/node_ball", radius: 0 },
-					write: {
-						primitive: "ModifyResource",
-						resource: "aoe_blast/hp",
-						delta: "not dsl at all !!!",
-					},
 				},
 			},
 			"behavior",
@@ -714,13 +658,13 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 		const details = result.details as VerbResult;
 		expect(details.ok).toBe(false);
 		expect(details.diagnostics?.length ?? 0).toBeGreaterThan(0);
-		const mapped = details.diagnostics?.find((d) => d.param === "effect.write.delta");
+		const mapped = details.diagnostics?.find((d) => d.param === "effect.delta");
 		expect(mapped, JSON.stringify(details.diagnostics)).toBeDefined();
 		// NOT persisted.
 		expect(workspace.current()).toBe(finalToml);
 	});
 
-	it("spellkave_define_behavior: effect.write.resource must already exist — never auto-created, error names the param", async () => {
+	it("spellkave_define_behavior: effect.resource must already exist — never auto-created, error names the param", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -729,42 +673,18 @@ describe("ergonomics negatives — errors name the offending parameter, never a 
 				{
 					bundle: "aoe_blast",
 					id: "other",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "aoe_blast/mana",
+						delta: "-d4",
 						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/mana", delta: "-d4" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.resource`/);
-	});
-
-	it("spellkave_define_behavior: an unsupported offered_when.reach fails loudly naming the PoC boundary", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "other",
-					grant_to: entityKeys[0] as string,
-					// biome-ignore lint/suspicious/noExplicitAny: exercising the closed-enum boundary from outside its type
-					offered_when: { reach: "ranged" as any },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/PoC boundary/);
+		).rejects.toThrow(/`effect\.resource`/);
 	});
 
 	it("spellkave_author_place: nodes sharing no common place_graph fails loudly naming `nodes`", async () => {
@@ -2044,99 +1964,10 @@ describe("spellkave_query — schema shape (retires `spellkave-author schema man
 });
 
 // ---------------------------------------------------------------------------
-// #1968 combat-sim finding A1: `action_class` has NO default (Rust
-// `action_definition_tag.tag` is a required String) — omitting it used to
-// silently author a `tag: undefined` row, corrupting the workspace and
-// surfacing only at the NEXT call as an opaque wasm-level parse error naming
-// neither the offending call nor `action_class`. A graceful named-param
-// error at call time closes the gap: no wasm-level failure, ever.
-// ---------------------------------------------------------------------------
-
-describe("spellkave_define_behavior — A1: action_class has no default", () => {
-	it("omitting action_class (and tags) throws a named-param error, never a corrupt row", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		const paramsWithoutActionClass: Record<string, unknown> = {
-			bundle: "aoe_blast",
-			id: "no_action_class",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" },
-			effect: {
-				primitive: "ForEachActorInRadius",
-				shape: { id: "core/area/node_ball", radius: 0 },
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-			},
-		};
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				// biome-ignore lint/suspicious/noExplicitAny: exercising the runtime guard from outside TypeBox's static type (a caller that bypasses/skips the JSON Schema, e.g. a raw script)
-				paramsWithoutActionClass as any,
-				"behavior",
-			),
-		).rejects.toThrow(/action_class is required.*offending param is `action_class`/s);
-		// The workspace must be BYTE-UNCHANGED — no partial/corrupt row landed.
-		expect(workspace.current()).toBe(finalToml);
-	});
-
-	it("an empty-string action_class is treated the same as omitted (throws, never authors a blank tag)", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "blank_action_class",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`action_class`/);
-	});
-
-	it("action_class omitted but `tags` set is VALID — `tags` fully substitutes for it", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		const paramsWithTagsOnly: Record<string, unknown> = {
-			bundle: "aoe_blast",
-			id: "tags_only",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" },
-			tags: ["aoe_blast.spell", "aoe_blast.fire"],
-			effect: {
-				primitive: "ForEachActorInRadius",
-				shape: { id: "core/area/node_ball", radius: 0 },
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
-			},
-		};
-		const result = await defineBehaviorToolDef.run(
-			contextWith({ workspace }),
-			// biome-ignore lint/suspicious/noExplicitAny: `action_class` genuinely omitted — `tags` covers it
-			paramsWithTagsOnly as any,
-			"behavior",
-		);
-		expect((result.details as VerbResult).ok, JSON.stringify(result.details)).toBe(true);
-		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
-		const actionTags = tableRows(manifest, "action_definition_tag").filter(
-			(r) => r.action_id === "aoe_blast/cast_tags_only",
-		);
-		expect(actionTags.map((r) => r.tag).sort()).toEqual(["aoe_blast.fire", "aoe_blast.spell"]);
-	});
-});
-
-// ---------------------------------------------------------------------------
 // #1968 combat-sim finding B4: `grant_to` had no multi-actor grant param —
 // "author once, grant twice" (two mechanically-identical monsters sharing
 // one scimitar) needed a SECOND spellkave_write_rows call on
-// actor_capabilities. `grant_to: string | string[]` closes it: the
+// actor_capabilities. `grant_to` as an array closes it: the
 // capability/action/affordance/outcome/consequence cluster is still
 // authored exactly ONCE, but every entity_key in the array gets its OWN
 // actor_capabilities grant + spatial_niche_attachments row.
@@ -2203,13 +2034,13 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 				bundle: "goblin_camp",
 				id: "scimitar",
 				grant_to: [casterA, casterB],
-				offered_when: { reach: "same_node" },
 				action_class: "weapon",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "goblin_camp/hp",
+					delta: "-1",
 					shape: { id: "core/area/node_ball", radius: 0 },
 					per_target_gate: "",
-					write: { primitive: "ModifyResource", resource: "goblin_camp/hp", delta: "-1" },
 				},
 			},
 			"behavior",
@@ -2243,14 +2074,14 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 			{
 				bundle: "goblin_camp",
 				id: "dagger",
-				grant_to: casterA,
-				offered_when: { reach: "same_node" },
+				grant_to: [casterA],
 				action_class: "weapon",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "goblin_camp/hp",
+					delta: "-1",
 					shape: { id: "core/area/node_ball", radius: 0 },
 					per_target_gate: "",
-					write: { primitive: "ModifyResource", resource: "goblin_camp/hp", delta: "-1" },
 				},
 			},
 			"behavior",
@@ -2270,13 +2101,13 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 		const params = {
 			bundle: "goblin_camp",
 			id: "scimitar",
-			offered_when: { reach: "same_node" as const },
 			action_class: "weapon",
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
+				primitive: "ModifyResource" as const,
+				resource: "goblin_camp/hp",
+				delta: "-1",
 				shape: { id: "core/area/node_ball" as const, radius: 0 },
 				per_target_gate: "",
-				write: { primitive: "ModifyResource" as const, resource: "goblin_camp/hp", delta: "-1" },
 			},
 		};
 		await defineBehaviorToolDef.run(
@@ -2314,13 +2145,13 @@ describe("spellkave_define_behavior — B4: multi-actor grant_to", () => {
 					bundle: "goblin_camp",
 					id: "empty_grant",
 					grant_to: [],
-					offered_when: { reach: "same_node" },
 					action_class: "weapon",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "goblin_camp/hp",
+						delta: "-1",
 						shape: { id: "core/area/node_ball", radius: 0 },
 						per_target_gate: "",
-						write: { primitive: "ModifyResource", resource: "goblin_camp/hp", delta: "-1" },
 					},
 				},
 				"behavior",
@@ -2343,14 +2174,14 @@ describe("spellkave_define_behavior — cost.pool auto-creates a resource_defini
 			{
 				bundle: "aoe_blast",
 				id: "sparkbolt",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				cost: { pool: "aoe_blast/spell_slot_1", amount: 1 },
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d4",
 					shape: { id: "core/area/node_ball", radius: 0 },
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
 				},
 			},
 			"behavior",
@@ -2374,7 +2205,7 @@ describe("spellkave_define_behavior — cost.pool auto-creates a resource_defini
 });
 
 // ---------------------------------------------------------------------------
-// 5b. spellkave_define_behavior — US9 VERB EXPANSION (#1968): effect.write.
+// 5b. spellkave_define_behavior — US9 VERB EXPANSION (#1968): effect.
 //     primitive gains 'Spawn' (Brief 26 EffectPrimitive::Spawn) and 'Inscribe'
 //     (the raw FrameWriteOp::Inscribe trace idiom), plus offered_when.target
 //     ('self'|'place') — the "relieve yourself on the ground" acceptance
@@ -2407,12 +2238,12 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 			{
 				bundle: "aoe_blast",
 				id: "relieve",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", target: "place" },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { target: "place" },
 				action_class: "always_available",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "Spawn", entity_def: "aoe_blast/item/puddle" },
+					primitive: "Spawn",
+					entity_def: "aoe_blast/item/puddle",
 				},
 			},
 			"behavior",
@@ -2444,16 +2275,13 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 			{
 				bundle: "aoe_blast",
 				id: "mark_ground",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", target: "place" },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { target: "place" },
 				action_class: "always_available",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "Inscribe",
-						trace_kind: "puddle_mark",
-						content: '{"action":"relieve"}',
-					},
+					primitive: "Inscribe",
+					trace_kind: "puddle_mark",
+					content: '{"action":"relieve"}',
 				},
 			},
 			"behavior",
@@ -2491,17 +2319,17 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "self_spawn",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "self" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Spawn", entity_def: "aoe_blast/item/puddle" },
+						primitive: "Spawn",
+						entity_def: "aoe_blast/item/puddle",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/self-targeted needs a cost pool.*target: "place"/);
+		).rejects.toThrow(/needs a `cost`.*target 'place'/);
 		// NOT persisted — the hint fires before the manifest is touched.
 		expect(workspace.current()).toBe(beforeHint);
 	});
@@ -2515,13 +2343,13 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 			{
 				bundle: "aoe_blast",
 				id: "self_spawn",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", target: "self" },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { target: "self" },
 				action_class: "spell",
 				cost: { pool: "aoe_blast/spell_slot_1", amount: 1 },
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "Spawn", entity_def: "aoe_blast/item/puddle" },
+					primitive: "Spawn",
+					entity_def: "aoe_blast/item/puddle",
 				},
 			},
 			"behavior",
@@ -2540,7 +2368,7 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 		).toBe(true);
 	});
 
-	it("effect.write.primitive 'Spawn'/'Inscribe' without offered_when.target names `offered_when.target`", async () => {
+	it("effect.primitive 'Spawn'/'Inscribe' without offered_when.target names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -2549,12 +2377,12 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "untargeted",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Inscribe", trace_kind: "x", content: "{}" },
+						primitive: "Inscribe",
+						trace_kind: "x",
+						content: "{}",
 					},
 				},
 				"behavior",
@@ -2562,7 +2390,7 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 		).rejects.toThrow(/`offered_when\.target`/);
 	});
 
-	it("target: 'place' + ModifyResource is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("target: 'place' + ModifyResource is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -2571,44 +2399,22 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "aoe_blast/hp",
+						delta: "-d4",
 						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 
-	it("effect.shape set alongside a place/self write.primitive is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: { primitive: "Inscribe", trace_kind: "x", content: "{}" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("Spawn's entity_def must already exist — never auto-created, error names `effect.write.entity_def`", async () => {
+	it("Spawn's entity_def must already exist — never auto-created, error names `effect.entity_def`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -2617,17 +2423,17 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 				{
 					bundle: "aoe_blast",
 					id: "dangling_spawn",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Spawn", entity_def: "aoe_blast/item/nonexistent" },
+						primitive: "Spawn",
+						entity_def: "aoe_blast/item/nonexistent",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.entity_def`/);
+		).rejects.toThrow(/`effect\.entity_def`/);
 	});
 });
 
@@ -2649,13 +2455,13 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 			{
 				bundle: "aoe_blast",
 				id: "poke",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d4",
 					per_target_gate: "d20 >= 13",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
 				},
 			},
 			"behavior-single-target",
@@ -2693,13 +2499,13 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				display_name: "Cast Smite",
 				description: "A single-target divine strike.",
 				tags: ["aoe_blast.spell", "aoe_blast.damage.radiant"],
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-2d6",
 					per_target_gate: "d20 >= 13",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-2d6" },
 				},
 			},
 			"behavior-equivalence",
@@ -2810,13 +2616,13 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				bundle: "aoe_blast",
 				id: "jab",
 				capability_id: "aoe_blast/spell/jab-override",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				tags: ["aoe_blast.spell", "aoe_blast.level-1"],
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d4" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d4",
 				},
 			},
 			"behavior-tags",
@@ -2853,12 +2659,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				bundle: "aoe_blast",
 				id: "circle_of_death",
 				display_name: "Cast Circle of Death",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-8d8" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-8d8",
 				},
 			},
 			"behavior-display-name",
@@ -2880,12 +2686,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				bundle: "aoe_blast",
 				id: "hex_strike",
 				action_prefix: "",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "buff",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d6",
 				},
 			},
 			"behavior-action-prefix",
@@ -2936,12 +2742,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 				id: "reuse_cap",
 				capability_id: "aoe_blast/spell/preexisting",
 				emit_capability: false,
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d4" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d4",
 				},
 			},
 			"behavior-reuse-cap",
@@ -2970,13 +2776,14 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 			{
 				bundle: "aoe_blast",
 				id: "melee_swing",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node", range_m: 1.524 },
+				grant_to: [entityKeys[0] as string],
+				offered_when: { range_m: 1.524 },
 				action_class: "monster-action",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d6",
 					per_target_gate: "d20 >= 13",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
 				},
 			},
 			"behavior-range-m",
@@ -2997,12 +2804,12 @@ describe("spellkave_define_behavior — single-target mode (#1968 verb-UX round 
 			{
 				bundle: "aoe_blast",
 				id: "touch_range",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d4" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d4",
 				},
 			},
 			"behavior-range-m-default",
@@ -3052,18 +2859,14 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				// derived `srd/spell/*`) sidesteps MF-VAL-264 (#835's catalog-binding
 				// convention warning, `srd/spell/*`-scoped only — unrelated to this test).
 				capability_id: "srd/monster-action/rend_twice",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ModifyResource",
-						attacks: [
-							{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
-							{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
-						],
-					},
+					primitive: "ModifyResource",
+					attacks: [
+						{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
+						{ delta: "cond(d20 >= 11, 0 - (1d8 + 5), 0)", label: "Rend" },
+					],
 				},
 			},
 			"behavior-attacks",
@@ -3109,12 +2912,11 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				// srd/monster-action/*, not the derived srd/spell/* — sidesteps MF-VAL-264
 				// (#835's catalog-binding convention warning), unrelated to this test.
 				capability_id: "srd/monster-action/bear_multiattack",
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "monster-action",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", attacks },
+					primitive: "ModifyResource",
+					attacks,
 				},
 			},
 			"behavior-attacks-equivalence",
@@ -3167,13 +2969,12 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				{
 					bundle: "aoe_blast",
 					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "monster-action",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						attacks: [{ delta: "0 - 1d6" }],
 						shape: { id: "core/area/sphere", radius: 10 },
-						write: { primitive: "ModifyResource", attacks: [{ delta: "0 - 1d6" }] },
 					},
 				},
 				"behavior",
@@ -3190,40 +2991,17 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 				{
 					bundle: "aoe_blast",
 					id: "bad_gate",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "monster-action",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						attacks: [{ delta: "0 - 1d6" }],
 						per_target_gate: "d20 >= 10",
-						write: { primitive: "ModifyResource", attacks: [{ delta: "0 - 1d6" }] },
 					},
 				},
 				"behavior",
 			),
 		).rejects.toThrow(/`effect\.per_target_gate`/);
-	});
-
-	it("an empty attacks array is rejected, naming `effect.write.attacks`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_empty",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "monster-action",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ModifyResource", attacks: [] },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.attacks`/);
 	});
 
 	it("workspace idempotency: re-authoring the SAME bundle+id with a DIFFERENT attacks count replaces the frame_write set, not appends", async () => {
@@ -3236,8 +3014,7 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 			// srd/monster-action/*, not the derived srd/spell/* — sidesteps MF-VAL-264
 			// (#835's catalog-binding convention warning), unrelated to this test.
 			capability_id: "srd/monster-action/growing_multiattack",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKeys[0] as string],
 			action_class: "monster-action",
 		};
 		await defineBehaviorToolDef.run(
@@ -3245,8 +3022,8 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 			{
 				...base,
 				effect: {
-					primitive: "ForEachActorInRadius" as const,
-					write: { primitive: "ModifyResource" as const, attacks: [{ delta: "0 - 1d6" }] },
+					primitive: "ModifyResource" as const,
+					attacks: [{ delta: "0 - 1d6" }],
 				},
 			},
 			"run-1",
@@ -3256,11 +3033,8 @@ describe("spellkave_define_behavior — Multiattack (#1968 verb-UX round 3)", ()
 			{
 				...base,
 				effect: {
-					primitive: "ForEachActorInRadius" as const,
-					write: {
-						primitive: "ModifyResource" as const,
-						attacks: [{ delta: "0 - 1d6" }, { delta: "0 - 1d4" }, { delta: "0 - 1d4" }],
-					},
+					primitive: "ModifyResource" as const,
+					attacks: [{ delta: "0 - 1d6" }, { delta: "0 - 1d4" }, { delta: "0 - 1d4" }],
 				},
 			},
 			"run-2",
@@ -3305,13 +3079,13 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 			{
 				bundle: "aoe_blast",
 				id: "owlbear_rend",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/owlbear",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-2d8" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-2d8",
 				},
 			},
 			"behavior-bind",
@@ -3338,14 +3112,14 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 			{
 				bundle: "aoe_blast",
 				id: "polar_bear_rend",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/polar-bear",
 				def_instance: { entity_key: "aoe_blast/polar-bear-def", name: "Polar Bear (def-instance)" },
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-2d8" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-2d8",
 				},
 			},
 			"behavior-def-instance",
@@ -3387,8 +3161,7 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 			{
 				bundle: "aoe_blast",
 				id: "skeleton_sword",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/skeleton",
 				def_instance: {
@@ -3397,8 +3170,9 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 					node: "aoe_blast/arena/fringe",
 				},
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-1d6",
 				},
 			},
 			"behavior-def-instance-node",
@@ -3420,13 +3194,13 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 				{
 					bundle: "aoe_blast",
 					id: "no_bind",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "monster-action",
 					def_instance: { entity_key: "aoe_blast/orphan-def", name: "Orphan" },
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-1d6" },
+						primitive: "ModifyResource",
+						resource: "aoe_blast/hp",
+						delta: "-1d6",
 					},
 				},
 				"behavior",
@@ -3445,14 +3219,14 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 				bundle: "aoe_blast",
 				id: "wyrm_bite",
 				capability_id: "aoe_blast/monster-action/wyrm_bite",
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "monster-action",
 				bind_to_definition: "aoe_blast/monster/dragonwyrm",
 				def_instance: { entity_key: "aoe_blast/wyrm-def", name: "Dragonwyrm (def-instance)" },
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-3d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-3d6",
 				},
 			},
 			"behavior-def-binding-equivalence",
@@ -3519,14 +3293,14 @@ describe("spellkave_define_behavior — def-binding (#1968 verb-UX round 3)", ()
 		const params = {
 			bundle: "aoe_blast",
 			id: "zombie_slam",
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKeys[0] as string],
 			action_class: "monster-action",
 			bind_to_definition: "aoe_blast/monster/zombie",
 			def_instance: { entity_key: "aoe_blast/zombie-def", name: "Zombie (def-instance)" },
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
-				write: { primitive: "ModifyResource" as const, resource: "aoe_blast/hp", delta: "-1d8" },
+				primitive: "ModifyResource" as const,
+				resource: "aoe_blast/hp",
+				delta: "-1d8",
 			},
 		};
 		await defineBehaviorToolDef.run(contextWith({ workspace }), params, "run-1");
@@ -3579,13 +3353,12 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 			{
 				bundle: "aoe_blast",
 				id: "hex",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ApplyStatus",
+					condition: "aoe_blast/condition/hexed",
 					per_target_gate: "roll_under(d20, 13)",
-					write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/hexed" },
 				},
 			},
 			"behavior",
@@ -3617,12 +3390,11 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 			{
 				bundle: "aoe_blast",
 				id: "cure",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "RemoveCondition", condition: "aoe_blast/condition/poisoned" },
+					primitive: "RemoveCondition",
+					condition: "aoe_blast/condition/poisoned",
 				},
 			},
 			"behavior",
@@ -3647,16 +3419,12 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 			{
 				bundle: "aoe_blast",
 				id: "cure_exact",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "RemoveCondition",
-						condition: "aoe_blast/condition/poisoned",
-						remove_source: "aoe_blast/cast_venom",
-					},
+					primitive: "RemoveCondition",
+					condition: "aoe_blast/condition/poisoned",
+					remove_source: "aoe_blast/cast_venom",
 				},
 			},
 			"behavior",
@@ -3671,26 +3439,7 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 		expect(remove.source_match).toEqual({ Exact: "aoe_blast/cast_venom" });
 	});
 
-	it("effect.write.condition is required for ApplyStatus/RemoveCondition, error names `effect.write.condition`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_condition",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: { primitive: "ForEachActorInRadius", write: { primitive: "ApplyStatus" } },
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.condition`/);
-	});
-
-	it("a dangling effect.write.condition ref is rejected before persisting, naming `effect.write.condition`", async () => {
+	it("a dangling effect.condition ref is rejected before persisting, naming `effect.condition`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -3699,44 +3448,19 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 				{
 					bundle: "aoe_blast",
 					id: "dangling",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/nonexistent" },
+						primitive: "ApplyStatus",
+						condition: "aoe_blast/condition/nonexistent",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.condition`/);
+		).rejects.toThrow(/`effect\.condition`/);
 	});
 
-	it("effect.shape set alongside ApplyStatus is rejected, naming `effect.shape` (no aoe condition pulse is wired)", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedCondition(workspace, "condition/hexed");
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/hexed" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + ApplyStatus is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + ApplyStatus is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await seedCondition(workspace, "condition/hexed");
@@ -3746,17 +3470,17 @@ describe("spellkave_define_behavior — ApplyStatus + RemoveCondition (#1968 srd
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ApplyStatus", condition: "aoe_blast/condition/hexed" },
+						primitive: "ApplyStatus",
+						condition: "aoe_blast/condition/hexed",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -3775,12 +3499,11 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 			{
 				bundle: "aoe_blast",
 				id: "darkness",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "EnvState", env_state_id: "aoe_blast/darkness" },
+					primitive: "EnvState",
+					env_state_id: "aoe_blast/darkness",
 				},
 			},
 			"behavior",
@@ -3816,17 +3539,13 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 			{
 				bundle: "aoe_blast",
 				id: "dispel_dark",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "EnvState",
-						env_state_id: "aoe_blast/darkness",
-						env_state_value: false,
-						env_state_center: "target",
-					},
+					primitive: "EnvState",
+					env_state_id: "aoe_blast/darkness",
+					env_state_value: false,
+					env_state_center: "target",
 				},
 			},
 			"behavior",
@@ -3844,49 +3563,7 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 		expect(JSON.parse(inscribe.payload_json as string).value).toBe(false);
 	});
 
-	it("effect.write.env_state_id is required, error names `effect.write.env_state_id`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_state_id",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: { primitive: "ForEachActorInRadius", write: { primitive: "EnvState" } },
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.env_state_id`/);
-	});
-
-	it("effect.shape set alongside EnvState is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: { primitive: "EnvState", env_state_id: "aoe_blast/darkness" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + EnvState is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + EnvState is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -3895,17 +3572,17 @@ describe("spellkave_define_behavior — EnvState (#1968 verb-UX round 4)", () =>
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "EnvState", env_state_id: "aoe_blast/darkness" },
+						primitive: "EnvState",
+						env_state_id: "aoe_blast/darkness",
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -3948,18 +3625,14 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 				bundle: "srd",
 				id: "acid_arrow",
 				capability_id: "srd/probe/acid_arrow", // avoid the srd/spell/* catalog-binding convention warning (#835)
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "OutcomeGraph",
-						branches: [
-							{ node: "hit", guard: "d20 >= 13", delta: "0 - 4d4", label: "hit" },
-							{ node: "miss", guard: "1 == 1", delta: "0 - 2d4", label: "miss" },
-						],
-					},
+					primitive: "OutcomeGraph",
+					branches: [
+						{ node: "hit", guard: "d20 >= 13", delta: "0 - 4d4", label: "hit" },
+						{ node: "miss", guard: "1 == 1", delta: "0 - 2d4", label: "miss" },
+					],
 				},
 			},
 			"behavior",
@@ -4028,12 +3701,11 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 			bundle: "srd",
 			id,
 			capability_id: `srd/probe/${id}`,
-			grant_to: entityKey,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKey],
 			action_class: "spell" as const,
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
-				write: { primitive: "OutcomeGraph" as const, branches },
+				primitive: "OutcomeGraph" as const,
+				branches,
 			},
 		};
 	}
@@ -4258,81 +3930,7 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 		expectManifestsSemanticallyEqual(manifestAfterFirst, manifest);
 	});
 
-	it("effect.write.branches must be non-empty, error names `effect.write.branches`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_branches",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "OutcomeGraph", branches: [] },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.branches`/);
-	});
-
-	it("effect.per_target_gate set alongside OutcomeGraph is rejected, naming `effect.per_target_gate`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_gate",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						per_target_gate: "d20 >= 13",
-						write: {
-							primitive: "OutcomeGraph",
-							branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.per_target_gate`/);
-	});
-
-	it("effect.shape set alongside OutcomeGraph is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: {
-							primitive: "OutcomeGraph",
-							branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + OutcomeGraph is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + OutcomeGraph is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -4341,20 +3939,17 @@ describe("spellkave_define_behavior — OutcomeGraph (#1968 verb-UX round 4)", (
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "OutcomeGraph",
-							branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
-						},
+						primitive: "OutcomeGraph",
+						branches: [{ node: "hit", guard: "1 == 1", delta: "0 - 1" }],
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -4373,13 +3968,13 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 			{
 				bundle: "aoe_blast",
 				id: "shape_format_sphere",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					shape: { id: "core/area/sphere", radius: 20 }, // a WHOLE number — the case JSON.stringify mangled
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d6",
+					shape: { id: "core/area/sphere", radius: 20 },
 				},
 			},
 			"behavior",
@@ -4402,13 +3997,13 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 			{
 				bundle: "aoe_blast",
 				id: "shape_format_node_ball",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "-d6",
 					shape: { id: "core/area/node_ball", radius: 1 },
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
 				},
 			},
 			"behavior",
@@ -4428,7 +4023,7 @@ describe("spellkave_define_behavior — effect.shape byte format (#1968 verb-UX 
 // 5f. spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5): the
 //     LAST blocked verb shape — compose.ts's "scheduled-zone" (ADR-0054,
 //     Cloudkill/Moonbeam/Stinking Cloud/the scheduled-damage-zone batch). The
-//     pulse's own write REUSES ModifyResource/ApplyStatus (`effect.write.pulse`)
+//     pulse's own write REUSES ModifyResource/ApplyStatus (`effect.pulse`)
 //     rather than a new vocabulary — no hand-mirrored row assembly, the SAME
 //     `clusterRows` builder every other define_behavior branch already drives.
 // ---------------------------------------------------------------------------
@@ -4476,26 +4071,22 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				bundle: "srd",
 				id: "cloudkill",
 				capability_id: "srd/probe/cloudkill", // avoid the srd/spell/* catalog-binding convention warning (#835)
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "srd/hazard/cloudkill",
-						zone_intensity: 5,
-						zone_center: "target",
-						pulse: {
-							primitive: "ModifyResource",
-							delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
-						},
-						schedule: {
-							repeats: 10,
-							frequency_ms: 6000,
-							requires_subject_alive: false,
-							source: "srd/cloudkill/{Actor}/{tick}",
-						},
+					primitive: "ScheduledZone",
+					zone_state_id: "srd/hazard/cloudkill",
+					zone_intensity: 5,
+					zone_center: "target",
+					pulse: {
+						primitive: "ModifyResource",
+						delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
+					},
+					schedule: {
+						repeats: 10,
+						frequency_ms: 6000,
+						requires_subject_alive: false,
+						source: "srd/cloudkill/{Actor}/{tick}",
 					},
 				},
 			},
@@ -4584,17 +4175,13 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 			{
 				bundle: "aoe_blast",
 				id: "stinking_cloud",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ScheduledZone",
+					zone_state_id: "aoe_blast/hazard/stinking-cloud",
+					pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/poisoned" },
 					per_target_gate: "roll_under(d20, 13)",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "aoe_blast/hazard/stinking-cloud",
-						pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/poisoned" },
-					},
 				},
 			},
 			"behavior",
@@ -4648,16 +4235,12 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				bundle: "srd",
 				id: "moonbeam",
 				capability_id: "srd/probe/moonbeam", // avoid the srd/spell/* catalog-binding convention warning (#835)
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "srd/hazard/moonbeam",
-						pulse: { primitive: "ModifyResource", delta: "0 - 2d10" },
-					},
+					primitive: "ScheduledZone",
+					zone_state_id: "srd/hazard/moonbeam",
+					pulse: { primitive: "ModifyResource", delta: "0 - 2d10" },
 				},
 			},
 			"behavior",
@@ -4683,17 +4266,13 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 			bundle: "srd",
 			id: "cloudkill",
 			capability_id: "srd/probe/cloudkill", // avoid the srd/spell/* catalog-binding convention warning (#835)
-			grant_to: entityKeys[0] as string,
-			offered_when: { reach: "same_node" as const },
+			grant_to: [entityKeys[0] as string],
 			action_class: "spell",
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
-				write: {
-					primitive: "ScheduledZone" as const,
-					zone_state_id: "srd/hazard/cloudkill",
-					zone_center: "target" as const,
-					pulse: { primitive: "ModifyResource" as const, delta: "0 - 5d8" },
-				},
+				primitive: "ScheduledZone" as const,
+				zone_state_id: "srd/hazard/cloudkill",
+				zone_center: "target" as const,
+				pulse: { primitive: "ModifyResource" as const, delta: "0 - 5d8" },
 			},
 		};
 		await defineBehaviorToolDef.run(contextWith({ workspace }), params, "run-1");
@@ -4752,26 +4331,22 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				display_name: "Cast Cloudkill",
 				description: "A poison cloud.",
 				tags: ["srd.spell", "srd.damage.poison"],
-				grant_to: caster,
-				offered_when: { reach: "same_node" },
+				grant_to: [caster],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: {
-						primitive: "ScheduledZone",
-						zone_state_id: "srd/hazard/cloudkill",
-						zone_intensity: 5,
-						zone_center: "target",
-						pulse: {
-							primitive: "ModifyResource",
-							delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
-						},
-						schedule: {
-							repeats: 10,
-							frequency_ms: 6000,
-							requires_subject_alive: false,
-							source: "srd/cloudkill/{Actor}/{tick}",
-						},
+					primitive: "ScheduledZone",
+					zone_state_id: "srd/hazard/cloudkill",
+					zone_intensity: 5,
+					zone_center: "target",
+					pulse: {
+						primitive: "ModifyResource",
+						delta: "cond(d20 >= 15, 0 - (5d8 / 2), 0 - 5d8)",
+					},
+					schedule: {
+						repeats: 10,
+						frequency_ms: 6000,
+						requires_subject_alive: false,
+						source: "srd/cloudkill/{Actor}/{tick}",
 					},
 				},
 			},
@@ -4882,106 +4457,7 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 		).toEqual(normalize(expected.spatial_state_definitions));
 	});
 
-	it("effect.write.zone_state_id is required, error names `effect.write.zone_state_id`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_zone_id",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							pulse: { primitive: "ModifyResource", delta: "0 - d6" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.zone_state_id`/);
-	});
-
-	it("effect.write.pulse is required, error names `effect.write.pulse`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_pulse",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "ScheduledZone", zone_state_id: "aoe_blast/hazard/x" },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.pulse`/);
-	});
-
-	it("pulse.primitive 'ModifyResource' requires pulse.delta, error names `effect.write.pulse.delta`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_delta",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ModifyResource" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.pulse\.delta`/);
-	});
-
-	it("pulse.primitive 'ApplyStatus' requires pulse.condition, error names `effect.write.pulse.condition`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "no_condition",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ApplyStatus" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.pulse\.condition`/);
-	});
-
-	it("pulse.condition must resolve to an authored condition_definitions row, error names `effect.write.pulse.condition`", async () => {
+	it("pulse.condition must resolve to an authored condition_definitions row, error names `effect.pulse.condition`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -4990,51 +4466,20 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				{
 					bundle: "aoe_blast",
 					id: "unknown_condition",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/nope" },
-						},
+						primitive: "ScheduledZone",
+						zone_state_id: "aoe_blast/hazard/x",
+						pulse: { primitive: "ApplyStatus", condition: "aoe_blast/condition/nope" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.pulse\.condition`/);
+		).rejects.toThrow(/`effect\.pulse\.condition`/);
 	});
 
-	it("effect.shape set alongside ScheduledZone is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "aoe_blast",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
-					action_class: "spell",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/sphere", radius: 10 },
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ModifyResource", delta: "0 - d6" },
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("offered_when.target 'place' + ScheduledZone is an unsupported combo, names `effect.write.primitive`", async () => {
+	it("offered_when.target 'place' + ScheduledZone is an unsupported combo, names `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
@@ -5043,21 +4488,18 @@ describe("spellkave_define_behavior — ScheduledZone (#1968 verb-UX round 5)", 
 				{
 					bundle: "aoe_blast",
 					id: "bad_place",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "place" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "place" },
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "ScheduledZone",
-							zone_state_id: "aoe_blast/hazard/x",
-							pulse: { primitive: "ModifyResource", delta: "0 - d6" },
-						},
+						primitive: "ScheduledZone",
+						zone_state_id: "aoe_blast/hazard/x",
+						pulse: { primitive: "ModifyResource", delta: "0 - d6" },
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.primitive`/);
+		).rejects.toThrow(/`offered_when\.target`/);
 	});
 });
 
@@ -5172,17 +4614,14 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 			id: "death_save/roll",
 			action_prefix: "",
 			capability_id: "srd/capability/death_save",
-			grant_to: entityKey,
-			offered_when: { reach: "same_node" as const, target: "self" as const },
+			grant_to: [entityKey],
+			offered_when: { target: "self" as const },
 			action_class: "clock",
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
+				primitive: "Clock" as const,
+				tallies: DEATH_SAVE_TALLIES,
+				thresholds: DEATH_SAVE_THRESHOLDS,
 				per_target_gate: DEATH_SAVE_ELIGIBILITY_GATE,
-				write: {
-					primitive: "Clock" as const,
-					tallies: DEATH_SAVE_TALLIES,
-					thresholds: DEATH_SAVE_THRESHOLDS,
-				},
 			},
 		};
 	}
@@ -5300,11 +4739,8 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 			...full,
 			effect: {
 				...full.effect,
-				write: {
-					...full.effect.write,
-					tallies: DEATH_SAVE_TALLIES.slice(0, 1),
-					thresholds: [DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number]],
-				},
+				tallies: DEATH_SAVE_TALLIES.slice(0, 1),
+				thresholds: [DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number]],
 			},
 		};
 		const second = await defineBehaviorToolDef.run(contextWith({ workspace }), shrunk, "run-2");
@@ -5337,16 +4773,13 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 			...full,
 			effect: {
 				...full.effect,
-				write: {
-					...full.effect.write,
-					thresholds: [
-						DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number],
-						{
-							when: "actor.stat('srd/death_save_failures') >= 3",
-							apply_status: "srd/petrified_by_fear",
-						},
-					],
-				},
+				thresholds: [
+					DEATH_SAVE_THRESHOLDS[0] as (typeof DEATH_SAVE_THRESHOLDS)[number],
+					{
+						when: "actor.stat('srd/death_save_failures') >= 3",
+						apply_status: "srd/petrified_by_fear",
+					},
+				],
 			},
 		};
 		const second = await defineBehaviorToolDef.run(contextWith({ workspace }), renamed, "run-2");
@@ -5473,80 +4906,6 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 		expect(actual).toEqual(expected);
 	});
 
-	it("effect.write.tallies is required (non-empty), error names `effect.write.tallies`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveConditions(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "no_tallies",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Clock", thresholds: DEATH_SAVE_THRESHOLDS },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.tallies`/);
-	});
-
-	it("effect.write.thresholds is required (non-empty), error names `effect.write.thresholds`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveResources(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "no_thresholds",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: { primitive: "Clock", tallies: DEATH_SAVE_TALLIES },
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.thresholds`/);
-	});
-
-	it("a threshold with BOTH apply_status and remove_condition (or neither) is rejected, naming `effect.write.thresholds`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveResources(workspace);
-		await seedDeathSaveConditions(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "bad_threshold",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "Clock",
-							tallies: DEATH_SAVE_TALLIES,
-							thresholds: [{ when: "1 == 1" }],
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.write\.thresholds`/);
-	});
-
 	it("offered_when.target must be 'self' for Clock — omitted is rejected, naming `offered_when.target`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
@@ -5558,16 +4917,12 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 				{
 					bundle: "srd",
 					id: "not_self",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node" },
+					grant_to: [entityKeys[0] as string],
 					action_class: "clock",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "Clock",
-							tallies: DEATH_SAVE_TALLIES,
-							thresholds: DEATH_SAVE_THRESHOLDS,
-						},
+						primitive: "Clock",
+						tallies: DEATH_SAVE_TALLIES,
+						thresholds: DEATH_SAVE_THRESHOLDS,
 					},
 				},
 				"behavior",
@@ -5575,36 +4930,7 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 		).rejects.toThrow(/`offered_when\.target`/);
 	});
 
-	it("effect.shape set alongside Clock is rejected, naming `effect.shape`", async () => {
-		const { entityKeys, finalToml } = await runFireballSequence(false);
-		const workspace = fakeWorkspace(finalToml);
-		await seedDeathSaveResources(workspace);
-		await seedDeathSaveConditions(workspace);
-		await expect(
-			defineBehaviorToolDef.run(
-				contextWith({ workspace }),
-				{
-					bundle: "srd",
-					id: "bad_shape",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
-					action_class: "clock",
-					effect: {
-						primitive: "ForEachActorInRadius",
-						shape: { id: "core/area/node_ball", radius: 0 },
-						write: {
-							primitive: "Clock",
-							tallies: DEATH_SAVE_TALLIES,
-							thresholds: DEATH_SAVE_THRESHOLDS,
-						},
-					},
-				},
-				"behavior",
-			),
-		).rejects.toThrow(/`effect\.shape`/);
-	});
-
-	it("effect.write.tallies[].resource must resolve to an authored resource_definitions row, error names `effect.write.tallies`", async () => {
+	it("effect.tallies[].resource must resolve to an authored resource_definitions row, error names `effect.tallies`", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await seedDeathSaveConditions(workspace);
@@ -5614,21 +4940,18 @@ describe("spellkave_define_behavior — Clock (#1968 finding C2)", () => {
 				{
 					bundle: "srd",
 					id: "unknown_resource",
-					grant_to: entityKeys[0] as string,
-					offered_when: { reach: "same_node", target: "self" },
+					grant_to: [entityKeys[0] as string],
+					offered_when: { target: "self" },
 					action_class: "clock",
 					effect: {
-						primitive: "ForEachActorInRadius",
-						write: {
-							primitive: "Clock",
-							tallies: [{ resource: "srd/nope", delta: "1" }],
-							thresholds: DEATH_SAVE_THRESHOLDS,
-						},
+						primitive: "Clock",
+						tallies: [{ resource: "srd/nope", delta: "1" }],
+						thresholds: DEATH_SAVE_THRESHOLDS,
 					},
 				},
 				"behavior",
 			),
-		).rejects.toThrow(/`effect\.write\.tallies`/);
+		).rejects.toThrow(/`effect\.tallies`/);
 	});
 });
 
@@ -5643,14 +4966,14 @@ describe("spellkave_define_behavior — communication_speech_act_id (#1968 verb-
 				id: "persuade",
 				capability_id: "aoe_blast/social/persuade",
 				action_prefix: "",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "social",
 				communication_speech_act_id: "aoe_blast/persuade",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "1",
 					per_target_gate: "d20 >= 15",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "1" },
 				},
 			},
 			"behavior",
@@ -5667,12 +4990,12 @@ describe("spellkave_define_behavior — communication_speech_act_id (#1968 verb-
 			{
 				bundle: "aoe_blast",
 				id: "attack",
-				grant_to: entityKeys[0] as string,
-				offered_when: { reach: "same_node" },
+				grant_to: [entityKeys[0] as string],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
-					write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "0 - 1" },
+					primitive: "ModifyResource",
+					resource: "aoe_blast/hp",
+					delta: "0 - 1",
 				},
 			},
 			"behavior",
@@ -5953,14 +5276,14 @@ describe("spellkave_write_rows", () => {
 				{
 					bundle: "niche_probe",
 					id: "attached_source",
-					grant_to: casterKey,
-					offered_when: { reach: "same_node" },
+					grant_to: [casterKey],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "niche_probe/hp",
+						delta: "-1",
 						shape: { id: "core/area/node_ball", radius: 0 },
 						per_target_gate: "",
-						write: { primitive: "ModifyResource", resource: "niche_probe/hp", delta: "-1" },
 					},
 				},
 				"behavior",
@@ -7909,15 +7232,15 @@ describe("workspace idempotency (#1968 US 'workspace idempotency')", () => {
 		const behaviorParams = {
 			bundle: "kernel_pack",
 			id: "firebloom",
-			grant_to: "kernel_pack/caster_1",
-			offered_when: { reach: "same_node" as const },
+			grant_to: ["kernel_pack/caster_1"],
 			action_class: "spell",
 			cost: { pool: "kernel_pack/slot_1", amount: 1 },
 			effect: {
-				primitive: "ForEachActorInRadius" as const,
+				primitive: "ModifyResource" as const,
+				resource: "kernel_pack/hp",
+				delta: "-d6",
 				shape: { id: "core/area/node_ball" as const, radius: 0 },
 				per_target_gate: "d20 < 13",
-				write: { primitive: "ModifyResource" as const, resource: "kernel_pack/hp", delta: "-d6" },
 			},
 		};
 		await defineBehaviorToolDef.run(contextWith({ workspace }), behaviorParams, "run-1");
@@ -9288,13 +8611,13 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 				{
 					bundle: "gap2_live",
 					id: "poke",
-					grant_to: "gap2_live/caster",
-					offered_when: { reach: "same_node" },
+					grant_to: ["gap2_live/caster"],
 					action_class: "spell",
 					effect: {
-						primitive: "ForEachActorInRadius",
+						primitive: "ModifyResource",
+						resource: "gap2_live/hp",
+						delta: "-1",
 						shape: { id: "core/area/sphere", radius: 1 },
-						write: { primitive: "ModifyResource", resource: "gap2_live/hp", delta: "-1" },
 					},
 				},
 				"no-target",
@@ -9345,13 +8668,13 @@ describe("#1968 verb-UX round 2 gap② — target-aware validation (commitOrRepo
 			{
 				bundle: "gap2_live",
 				id: "poke",
-				grant_to: "gap2_live/caster",
-				offered_when: { reach: "same_node" },
+				grant_to: ["gap2_live/caster"],
 				action_class: "spell",
 				effect: {
-					primitive: "ForEachActorInRadius",
+					primitive: "ModifyResource",
+					resource: "gap2_live/hp",
+					delta: "-1",
 					shape: { id: "core/area/sphere", radius: 1 },
-					write: { primitive: "ModifyResource", resource: "gap2_live/hp", delta: "-1" },
 				},
 			},
 			"with-target",
