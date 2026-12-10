@@ -361,8 +361,8 @@ Does not call r_export_manifest; authored_entities_only remains a reader limit.
 ### `sk explain`
 
 ```text
-Add --human to show human output. Use --target live to resolve against the connected world.
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `target: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Add --human to show human output. Use --source live to resolve against the connected world.
+Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
@@ -371,7 +371,7 @@ Flags:
       What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. capability answers list the roles, affordance_templates and action_definitions that use it; place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles.
   --id <string>  (required)
       Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).
-  --target <files|live>
+  --source <files|live>
       Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona.
 
 sk explain role dm
@@ -1715,7 +1715,7 @@ evaluate a damage roll offline with fixed dice
 ### `sk spellkave_explain`
 
 ```text
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `target: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 Positional parameters: kind, id
 
@@ -1724,7 +1724,7 @@ Flags:
       What `id` names. role answers list merged capability_ids, capabilities, contributing bundles and bound_to bindings. binding answers give state (planned in files, inert or realised live), capability_ids and derived_elevation_class. capability answers list the roles, affordance_templates and action_definitions that use it; place reports seal_state; verb returns a tool's description and admission; persona returns its documented roles.
   --id <string>  (required)
       Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).
-  --target <files|live>
+  --source <files|live>
       Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona.
 
 sk explain role dm
@@ -1872,7 +1872,7 @@ List grants
 ### `sk spellkave_map_graph`
 
 ```text
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Render the authored place-graph as the shared spatial-graph view. Reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the same sources as spellkave_query, set by the same `source` parameter. output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
 
 Flags:
   --graph <string>
@@ -1891,8 +1891,8 @@ Flags:
       output_type='jpg' only; ignored otherwise. Directory to write the map-art JPEG into — absolute, or RELATIVE to the host process's own cwd. Optional: omit for a fresh temp directory (mkdtemp). Resolves this graph's authored [[map_layers]] backdrop (unmasked — same drawn-in-full contract every backdrop render in this package follows), rasterizes via resvg then encodes JPEG in-process, skipping the rewrite when an unchanged render already sits there (deterministic churn guard).
   --output-name <string>
       output_type='jpg' only; ignored otherwise. Base filename (no extension) for the JPEG written under output_dir. Optional: omit for a name derived from graph, or 'map' when graph itself is also omitted (a world-compose call).
-  --target <workspace|local|live>
-      Same read-only source override as spellkave_query (`workspace` | `local` | `live`). Omit for the default workspace+configured-target union.
+  --source <workspace|local|live>
+      Where to read: 'workspace' only the scratch workspace; 'local' adds the local folder target and 'live' the connected world, each refused when unavailable. Omit for the scratch workspace plus the configured target; the answer's source field says which.
 ```
 
 ### `sk spellkave_note_doc_gap`
@@ -1967,7 +1967,7 @@ Flags:
 ### `sk spellkave_query`
 
 ```text
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `source` overrides the source for THIS call only (read-only — write verbs offer no such override).
 
 Flags:
   --explore <json>
@@ -1986,10 +1986,10 @@ Flags:
       Structured — pass JSON, or supply the whole payload with --json.
   --refs <none|outbound|both>
       Detail shape only (`kind`+`id`; ignored otherwise). 'outbound': fields on this row pointing elsewhere (already-computed string-ref heuristic). 'both' additionally computes inbound_refs — every OTHER row anywhere in the resolved source whose own outbound ref points AT this row, grouped by referencing kind — so a caller traverses a chain (e.g. capability -> affordance -> action -> outcome) by re-calling spellkave_query with a ref's own {kind, id}, no separate traversal tool needed. Default: 'both' when `id` is set.
-  --target <workspace|local|live>
-      #1968 connection-level target override (READ-only — no write verb offers this): 'workspace' reads ONLY the workspace scratch manifest, ignoring any connection-level target/live db this call would otherwise consult. 'local' reads ONLY the active local folder target — errors if none is configured. 'live' reads ONLY the active live target (or the legacy live db when no target is wired at all) — errors if neither is available. Omit for the default union: workspace + whatever is configured (result.source says which).
+  --source <workspace|local|live>
+      Where to read: 'workspace' only the scratch workspace; 'local' adds the local folder target and 'live' the connected world, each refused when unavailable. Omit for the scratch workspace plus the configured target; the answer's source field says which.
   --schema
-      Ask what a row of `kind` may CONTAIN instead of which rows exist (#1983): with `kind`, that row kind's required fields, field types, and natural/composite key; without `kind`, the row-kind vocabulary itself (every kind the manifest schema defines, flagged for whether this tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 `id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite kinds and `tag_capability_grant` with a two-field composite key (finding #9; sk-bwd). Ignores `id`/`pattern`/`bundle`/`target`: a row kind's shape is the same everywhere, so no source is consulted.
+      Ask what a row of `kind` may CONTAIN instead of which rows exist (#1983): with `kind`, that row kind's required fields, field types, and natural/composite key; without `kind`, the row-kind vocabulary itself (every kind the manifest schema defines, flagged for whether this tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 `id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite kinds and `tag_capability_grant` with a two-field composite key (finding #9; sk-bwd). Ignores `id`/`pattern`/`bundle`/`source`: a row kind's shape is the same everywhere, so no source is consulted.
 ```
 
 ### `sk spellkave_remove_entity`

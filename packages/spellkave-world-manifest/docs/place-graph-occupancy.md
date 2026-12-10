@@ -5,7 +5,7 @@ optional third call, fixture quirks. The default path is already on the tools:
 
 | Goal | Call |
 |---|---|
-| Picture + density badges + scale | `spellkave_map_graph` (`target` if needed) |
+| Picture + density badges + scale | `spellkave_map_graph` (`source` if needed) |
 | Who sits on which node | `spellkave_query` `{ kind: "entities", fields: "preferred" }` |
 
 Then **group** entities by `place_node_id` and match to map places. That is
@@ -24,7 +24,7 @@ Skip if node ids / map inventory already suffice.
 ## Prerequisites
 
 - Authored/local: `author.target` (or `spellkave_config` `author.target`) on the
-  manifest or directory you care about; pass `target: "local"` when you must
+  manifest or directory you care about; pass `source: "local"` when you must
   force that source.
 - For `sk` local registry calls, configure `author.dependencies.<bundle-id>` with
   `sk config set --project author.dependencies.<bundle-id> <manifest-path>` when
@@ -36,7 +36,7 @@ Skip if node ids / map inventory already suffice.
   global config directory. An explicit `--fixtures-root` overrides the mappings
   for that call with a stderr warning. The real-CLI configure-once regression is
   `packages/spellkave-cli/behaviour/exploration/configured-world.feature`.
-- Live world: connect first; same tools with `target: "live"` when available.
+- Live world: connect first; same tools with `source: "live"` when available.
 - Empty map: configure a source — map_graph guidance text says how.
 
 ### Terminal font (UTF-8 / braille maps)

@@ -53,8 +53,8 @@
 | `spellkave_grant_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_hand_over_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `world-client` | Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. Live actor-location rows copy actor_spatial_location.place_node_id; use place_node_id instead of node_id. Place-node graph rows still use node_id. No alias. Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias. Read from_node_id instead of from_node for the copied place_edge.from_node_id origin. No alias. |
-| `spellkave_query` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
-| `spellkave_map_graph` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_query` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Remove `target`. |
+| `spellkave_map_graph` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Remove `target`. |
 | `spellkave_declare_inexpressible` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_note_doc_gap` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_link_places` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Remove `portal`, `affordance_template_id`, `bindings_json`, `door`. |
@@ -84,7 +84,7 @@
 | `spellkave_applyset_diff` | Stop calling this removed tool. |
 | `spellkave_applyset_apply` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_can_i` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
-| `spellkave_explain` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_explain` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Remove `target`. |
 | `spellkave_revoke_role` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_list_grants` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_export_grants` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
@@ -3480,5 +3480,91 @@ spellkave_set_metadata with target {kind, ref}, the namespace as key and audienc
 **After** Absent.
 
 spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_query</code> · <code>parameters.properties.target</code></summary>
+
+**Before**
+
+```json
+{
+  "anyOf": [
+    {
+      "type": "string",
+      "const": "workspace"
+    },
+    {
+      "type": "string",
+      "const": "local"
+    },
+    {
+      "type": "string",
+      "const": "live"
+    }
+  ]
+}
+```
+
+**After** Absent.
+
+Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.
+
+</details>
+
+<details>
+<summary><code>spellkave_map_graph</code> · <code>parameters.properties.target</code></summary>
+
+**Before**
+
+```json
+{
+  "anyOf": [
+    {
+      "type": "string",
+      "const": "workspace"
+    },
+    {
+      "type": "string",
+      "const": "local"
+    },
+    {
+      "type": "string",
+      "const": "live"
+    }
+  ]
+}
+```
+
+**After** Absent.
+
+Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.
+
+</details>
+
+<details>
+<summary><code>spellkave_explain</code> · <code>parameters.properties.target</code></summary>
+
+**Before**
+
+```json
+{
+  "anyOf": [
+    {
+      "type": "string",
+      "const": "files"
+    },
+    {
+      "type": "string",
+      "const": "live"
+    }
+  ]
+}
+```
+
+**After** Absent.
+
+Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.
 
 </details>

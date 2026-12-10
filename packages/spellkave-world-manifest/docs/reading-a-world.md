@@ -15,7 +15,7 @@ manifest export.
 |---|---|
 | Authored instance rows of one kind | `sk get <kind> [key]` (compact listings; keyed get returns the whole admitted row) |
 | One placed entity, admitted place or containment chain and belonging | `sk describe <key>` |
-| Definitions / workspace | `sk query --target live` |
+| Definitions / workspace | `sk query --source live` |
 | Files | `sk inspect` |
 
 The supported instance kinds are `entities`, `actors`,

@@ -172,7 +172,7 @@ private hints are transitional under `sk-jay0.3.24.132`.
 Writing a privileged template requires holder-or-escalate authority over its
 bundle at both enqueue and cursor recheck (`MF-APPLY-039`). Offline `MF-VAL-375`
 is advisory; `MF-VAL-380` fatally rejects a forged `role_binding:` grant source,
-even for the publisher. `sk explain capability <id> --target live` marks its
+even for the publisher. `sk explain capability <id> --source live` marks its
 templates with `privileged`. Doctor's `privileged_template_unheld` audit reads
 private applyset provenance and reports lost applier authority without retracting
 anything. Missing ownership/provenance evidence is reported as unknown; run as

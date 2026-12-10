@@ -32,11 +32,11 @@ describe("DM act references to genesis vocabulary", () => {
 	it.each([
 		undefined,
 		"local",
-	] as const)("resolves the genesis capability authored in file targets (%s)", async (target) => {
+	] as const)("resolves the genesis capability authored in file targets (%s)", async (source) => {
 		const result = await query("local", [AFFLICT]).execute("genesis", {
 			kind: "capability_definitions",
 			id: "frontier.afflict",
-			...(target === undefined ? {} : { target }),
+			...(source === undefined ? {} : { source }),
 		});
 		expect(result.details).toMatchObject({
 			shape: "detail",
@@ -62,7 +62,7 @@ describe("DM act references to genesis vocabulary", () => {
 		const result = await query("local").execute("workspace", {
 			kind: "capability_definitions",
 			id: "frontier.afflict",
-			target: "workspace",
+			source: "workspace",
 		});
 		expect(result.details).toMatchObject({ found: false });
 	});

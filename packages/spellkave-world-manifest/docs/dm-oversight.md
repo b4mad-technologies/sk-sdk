@@ -74,7 +74,7 @@ affordance capability requirements so they do not acquire act reach.
 3. Author one `role_bindings` row per desired scope, using an identity hex,
    `$sender`, or an unambiguous non-playable NPC entity key as `subject`.
 4. Apply with an admitted author and sufficient D6 authority to realise it.
-5. Inspect the exact row with `sk explain binding <binding_id> --target live`.
+5. Inspect the exact row with `sk explain binding <binding_id> --source live`.
    An inert row has no presence body or grants; a realised row has both.
 
 The `spellkave_write_rows` tool accepts `kind = "role_bindings"`; the frozen

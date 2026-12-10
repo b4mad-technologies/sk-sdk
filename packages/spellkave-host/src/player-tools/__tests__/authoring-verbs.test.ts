@@ -1203,7 +1203,7 @@ describe("spellkave_query — kind+id detail shape (#1968 definition-lookup gap,
 			{
 				kind: "affordance_templates",
 				id: "core/inspect/affordance",
-				target: "live",
+				source: "live",
 				refs: "outbound",
 			},
 			"query",
@@ -1623,11 +1623,11 @@ describe("spellkave_query — no-`kind` summary shape (former spellkave_manifest
 		expect(list.guidance).toContain("sk config set --project author.target");
 	});
 
-	it('does not include guidance for explicit `target: "workspace"`, even when empty', async () => {
+	it('does not include guidance for explicit `source: "workspace"`, even when empty', async () => {
 		const workspace = fakeWorkspace(null);
 		const result = await queryToolDef.run(
 			contextWith({ workspace }),
-			{ target: "workspace", kind: "resource_definitions" },
+			{ source: "workspace", kind: "resource_definitions" },
 			"query",
 		);
 		const list = result.details as QueryListResult;
@@ -1653,11 +1653,11 @@ describe("spellkave_query — no-`kind` summary shape (former spellkave_manifest
 		expect(details.inventory).toContain(".spellkave/config.toml");
 	});
 
-	it('map_graph does not add guidance for explicit `target: "workspace"`', async () => {
+	it('map_graph does not add guidance for explicit `source: "workspace"`', async () => {
 		const workspace = fakeWorkspace(null);
 		const result = await mapGraphToolDef.run(
 			contextWith({ workspace }),
-			{ target: "workspace" },
+			{ source: "workspace" },
 			"map-graph",
 			{ node: nodeToolCapability },
 		);
@@ -1955,10 +1955,10 @@ describe("spellkave_query — schema shape (retires `spellkave-author schema man
 		// No workspace content, no target, no db: still answers in full.
 		const result = await queryToolDef.run(
 			emptyContext(),
-			{ schema: true, kind: "capability_definitions", target: "live" },
+			{ schema: true, kind: "capability_definitions", source: "live" },
 			"query",
 		);
-		// `target: "live"` would throw on any row-reading shape (nothing is wired).
+		// `source: "live"` would throw on any row-reading shape (nothing is wired).
 		expect((result.details as QuerySchemaKindResult).found).toBe(true);
 	});
 });
@@ -8106,7 +8106,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		expect(result.details).toMatchObject({ ok: true, target: "live", source: "scratch" });
 	});
 
-	it("spellkave_query: target: 'workspace' override ignores a configured target entirely", async () => {
+	it("spellkave_query: source: 'workspace' override ignores a configured target entirely", async () => {
 		const { finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		const target = fakeTarget({
@@ -8121,7 +8121,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		});
 		const result = await queryToolDef.run(
 			contextWith({ workspace, target }),
-			{ kind: "resource_definitions", target: "workspace" },
+			{ kind: "resource_definitions", source: "workspace" },
 			"query",
 		);
 		const details = result.details as QueryListResult;
@@ -8157,19 +8157,19 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		expect(details.items.some((i) => i.id === "other_bundle/mana")).toBe(true);
 	});
 
-	it("spellkave_query: target: 'local' requested but none configured errors naming the offending param", async () => {
+	it("spellkave_query: source: 'local' requested but none configured errors naming the offending param", async () => {
 		const { finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		await expect(
 			queryToolDef.run(
 				contextWith({ workspace }),
-				{ kind: "resource_definitions", target: "local" },
+				{ kind: "resource_definitions", source: "local" },
 				"query",
 			),
-		).rejects.toThrow(/`target`/);
+		).rejects.toThrow(/`source`/);
 	});
 
-	it("spellkave_query: target: 'live' falls back to the legacy context.db when no target is wired", async () => {
+	it("spellkave_query: source: 'live' falls back to the legacy context.db when no target is wired", async () => {
 		const { finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
 		const fakeDb = {
@@ -8187,7 +8187,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		};
 		const result = await queryToolDef.run(
 			contextWith({ workspace, db: () => fakeDb as never }),
-			{ kind: "resource_definitions", target: "live" },
+			{ kind: "resource_definitions", source: "live" },
 			"query",
 		);
 		const details = result.details as QueryListResult;
@@ -8197,7 +8197,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 });
 
 describe("spellkave_query — kind+id detail shape across targets (local/live ref-graph walk, #1968 §3)", () => {
-	it("target: 'local', kind+id resolves a row the workspace doesn't have, sourced 'local'", async () => {
+	it("source: 'local', kind+id resolves a row the workspace doesn't have, sourced 'local'", async () => {
 		const workspace = fakeWorkspace(null);
 		const target = fakeTarget({
 			kind: "local",

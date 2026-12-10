@@ -2096,7 +2096,7 @@ async function runInspectQuery(io: RecordIo, argv: string[], options: GlobalOpti
 		"--pattern",
 		"--bundle",
 		"--refs",
-		"--target",
+		"--source",
 	]);
 	for (let index = 0; index < argv.length; index += 1) {
 		const token = argv[index] as string;
@@ -2960,7 +2960,7 @@ Usage:
   sk [global options] <tool> --json '{"param": "value"}'
   sk <file command> <manifest.toml> [...]
   sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
-  sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--target files|live] [--human]
+  sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--source files|live] [--human]
   sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
   sk session list                session-daemon inventory
   sk session stop [--all | <hash-or-socket>]   stop one or every session daemon
@@ -3004,7 +3004,7 @@ const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
 	plugin: PLUGIN_LIST_USAGE,
 	tool: EXPLICIT_TOOL_USAGE,
 	apply: APPLYSET_APPLY_USAGE,
-	explain: "Add --human to show human output. Use --target live to resolve against the connected world.",
+	explain: "Add --human to show human output. Use --source live to resolve against the connected world.",
 };
 
 /** Static command reference from current help and registries; reads no user config or plugins. */
@@ -3558,7 +3558,7 @@ async function runCliDispatch(
 			const explainArgs = rest.slice(1).filter((arg) => arg !== "--human");
 			const useLive = explainArgs.some(
 				(arg, i) =>
-					arg === "--target=live" || (arg === "--target" && explainArgs[i + 1] === "live"),
+					arg === "--source=live" || (arg === "--source" && explainArgs[i + 1] === "live"),
 			);
 			return await runTool(output, { ...options, live: useLive }, "explain",
 				rest.includes("--human") ? [...explainArgs, "--format", "human"] : explainArgs, connectLive, false, "explain_result");

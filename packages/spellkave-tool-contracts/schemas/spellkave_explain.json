@@ -46,7 +46,7 @@
 			"description": "Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).",
 			"x-source": "derived"
 		},
-		"target": {
+		"source": {
 			"anyOf": [
 				{
 					"type": "string",

@@ -1416,7 +1416,7 @@ export interface QuerySummaryResult {
 	row_kinds: Record<string, number>;
 	/**
 	 * Optional guidance when neither a live db nor a local target is available and no
-	 * explicit `target: "workspace"` override was requested.
+	 * explicit `source: "workspace"` override was requested.
 	 */
 	guidance?: string;
 }
@@ -1430,7 +1430,7 @@ export interface QueryListResult {
 	fields?: "preferred" | string[];
 	/**
 	 * Optional guidance when neither a live db nor a local target is available and no
-	 * explicit `target: "workspace"` override was requested.
+	 * explicit `source: "workspace"` override was requested.
 	 */
 	guidance?: string;
 }
@@ -1560,7 +1560,7 @@ function parseCompositeQueryId(id: string, compositeFields: readonly string[]): 
 	return parts;
 }
 
-type QueryTargetOverride = Static<typeof QUERY_PARAMS>["target"];
+type QueryReadSource = Static<typeof QUERY_PARAMS>["source"];
 
 /** Every single-natural-key row kind `spellkave_query`'s target-aware full-manifest-ref-graph walk (`fullManifestFrom`) can probe (mirrors `local`'s own generic-over-any-keyed-kind lookup; a target's non-keyed/junction rows are outside this generic walk's reach, same bound `LIVE_TABLE_ACCESSORS` documents). Deliberately excludes `ROW_KIND_COMPOSITE_KEY` kinds (finding #9's `*_tag` satellites) — a composite-keyed row is never itself a ref TARGET (nothing points at a `*_tag` row by natural key), so the generic ref-graph walk has no reason to carry the satellite tables themselves; `resolveQuerySummary`'s own target-row-count merge, below, is NOT scoped to this list — see `summaryAugmentableRowKinds` (executable finding #42). */
 function allKnownRowKinds(): string[] {
@@ -1656,16 +1656,16 @@ function readOnlyGuidance(): string {
 }
 
 function shouldAttachGuide(
-	paramsTarget: QueryTargetOverride,
+	paramsSource: QueryReadSource,
 	hasExtraSource: boolean,
 	hasWorkspaceRows: boolean,
 ): boolean {
-	return paramsTarget !== "workspace" && !hasExtraSource && !hasWorkspaceRows;
+	return paramsSource !== "workspace" && !hasExtraSource && !hasWorkspaceRows;
 }
 
 /**
  * Resolve which extra-rows source (beyond the workspace) THIS call reads,
- * honoring `params.target` (#1968 connection-level target override — READ
+ * honoring `params.source` (#1968 connection-level target override — READ
  * tools only). Default (no override): `context.target` when wired, else
  * (back-compat, unchanged) the legacy `context.db`-based live read — the
  * SAME resolution `spellkave_lookup` used before this merge.
@@ -1673,7 +1673,7 @@ function shouldAttachGuide(
 function resolveQueryExtraSource(
 	context: AuthorToolContext,
 	db: AuthorSnapshotDb | undefined,
-	requested: QueryTargetOverride,
+	requested: QueryReadSource,
 ): QueryExtraSource | undefined {
 	if (requested === "workspace") return undefined;
 	const target = resolveAuthorTarget(context.target);
@@ -1683,7 +1683,7 @@ function resolveQueryExtraSource(
 		const local = target?.kind === "local" ? target : resolveAuthorTarget(context.localTarget);
 		if (local?.kind !== "local") {
 			throw new Error(
-				`${QUERY_TOOL}: target: "local" requested but no local target is configured — the offending param is \`target\`.`,
+				`${QUERY_TOOL}: source: "local" requested but no local target is configured — the offending param is \`source\`.`,
 			);
 		}
 		return queryTargetSource(local);
@@ -1697,7 +1697,7 @@ function resolveQueryExtraSource(
 			return { label: "live", rows, fullManifest: () => fullManifestFrom(rows) };
 		}
 		throw new Error(
-			`${QUERY_TOOL}: target: "live" requested but not connected — the offending param is \`target\`.`,
+			`${QUERY_TOOL}: source: "live" requested but not connected — the offending param is \`source\`.`,
 		);
 	}
 	if (target !== undefined) {
@@ -2163,11 +2163,11 @@ export const queryToolDef = defineTool({
 		const manifest =
 			toml === null ? {} : (inspectManifest(toml).manifest as Record<string, unknown>);
 		const db = currentDb(context);
-		const extra = resolveQueryExtraSource(context, db, params.target);
+		const extra = resolveQueryExtraSource(context, db, params.source);
 
 		if (params.kind === undefined) {
 			const summary = resolveQuerySummary(manifest, extra, params.bundle);
-			if (shouldAttachGuide(params.target, extra !== undefined, workspaceHasRows(manifest))) {
+			if (shouldAttachGuide(params.source, extra !== undefined, workspaceHasRows(manifest))) {
 				summary.guidance = readOnlyGuidance();
 			}
 			return toolResult(summary);
@@ -2185,7 +2185,7 @@ export const queryToolDef = defineTool({
 			params.pattern,
 			params.fields,
 		);
-		if (shouldAttachGuide(params.target, extra !== undefined, workspaceHasRows(manifest))) {
+		if (shouldAttachGuide(params.source, extra !== undefined, workspaceHasRows(manifest))) {
 			list.guidance = readOnlyGuidance();
 		}
 		return toolResult(list);
@@ -2282,7 +2282,7 @@ const SPATIAL_ROW_KINDS = [
 /** Collect full tool-shaped rows for spatial kinds via the same sources as spellkave_query. */
 function collectSpatialToolRows(
 	context: AuthorToolContext,
-	target: QueryTargetOverride,
+	source: QueryReadSource,
 ): {
 	rows: {
 		place_graphs: Record<string, unknown>[];
@@ -2297,7 +2297,7 @@ function collectSpatialToolRows(
 	const toml = context.workspace.readToml();
 	const manifest = toml === null ? {} : (inspectManifest(toml).manifest as Record<string, unknown>);
 	const db = currentDb(context);
-	const extra = resolveQueryExtraSource(context, db, target);
+	const extra = resolveQueryExtraSource(context, db, source);
 	const collected: Record<(typeof SPATIAL_ROW_KINDS)[number], Record<string, unknown>[]> = {
 		place_graphs: [],
 		place_nodes: [],
@@ -2382,7 +2382,7 @@ export const mapGraphToolDef = defineTool<
 		);
 		const { rows, source, hasExtraSource, workspaceHasRows } = collectSpatialToolRows(
 			context,
-			params.target,
+			params.source,
 		);
 		// Optional out-of-repo bitmap overlay from [[map_layers]] (asset modules / FVTT).
 		const toml = context.workspace.readToml();
@@ -2418,7 +2418,7 @@ export const mapGraphToolDef = defineTool<
 		});
 		const actors = view.model.actorClusters.reduce((sum, cluster) => sum + cluster.count, 0);
 		const placeCount = countMapPlaces(view.model);
-		const guidance = shouldAttachGuide(params.target, hasExtraSource, workspaceHasRows)
+		const guidance = shouldAttachGuide(params.source, hasExtraSource, workspaceHasRows)
 			? readOnlyGuidance()
 			: undefined;
 		const inventory = `${view.inventory}${guidance ? `\n\n${guidance}` : ""}`;

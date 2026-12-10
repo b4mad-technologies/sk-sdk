@@ -2,7 +2,7 @@ import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/t
 // A world author runs `sk explain role dm` (or a capability, an extent kind,
 // a binding) to see what the authored content grants and which bundle
 // contributed it. The answer must match the `spellkave_explain` tool, an
-// unknown id must exit 2 with the nearest ids, and `--target live` must read
+// unknown id must exit 2 with the nearest ids, and `--source live` must read
 // with the caller's ordinary credentials, never the owner's. A fake
 // connection stands in for the live world; no node.
 import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
@@ -62,7 +62,7 @@ capability_ids = []
 		expect(await runCli(["--no-target", "explain", "role", "dmm"], io)).toBe(2);
 		expect(out.join("\n")).toContain('"nearest_ids":[]');
 	});
-	it("target live connects once with ordinary credentials and never uses an owner read", async () => {
+	it("source live connects once with ordinary credentials and never uses an owner read", async () => {
 		vi.stubEnv("SPELLKAVE_URL", "http://127.0.0.1:1");
 		vi.stubEnv("SPELLKAVE_DB", "explain-test");
 		const close = vi.fn();
@@ -83,7 +83,7 @@ capability_ids = []
 			}),
 		);
 		const { io, out } = collect();
-		expect(await runCli(["explain", "role", "dm", "--target", "live"], io, connect)).toBe(2);
+		expect(await runCli(["explain", "role", "dm", "--source", "live"], io, connect)).toBe(2);
 		expect(connect).toHaveBeenCalledTimes(1);
 		expect(close).toHaveBeenCalledTimes(1);
 		expect(lookup).toHaveBeenCalledWith("role_definitions");
@@ -132,7 +132,7 @@ capability_ids = []
 		);
 		const { io, out } = collect();
 		expect(
-			await runCli(["explain", "binding", "house/chosen", "--target", "live"], io, connect),
+			await runCli(["explain", "binding", "house/chosen", "--source", "live"], io, connect),
 		).toBe(0);
 		expect(
 			JSON.parse(out.find((line) => JSON.parse(line).kind === "explain_result")!),

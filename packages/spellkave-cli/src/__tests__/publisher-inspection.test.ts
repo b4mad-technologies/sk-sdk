@@ -95,14 +95,14 @@ describe("optional publisher HTTP inspection in the production connector", () =>
 
 	it("reports unavailable identity inspection when explaining a realised binding", async () => {
 		const captured = collect();
-		await runCli(["--format", "jsonl", "explain", "binding", "test/binding", "--target", "live"], captured.io);
+		await runCli(["--format", "jsonl", "explain", "binding", "test/binding", "--source", "live"], captured.io);
 		expect(captured.out.join("\n")).toContain("publisher inspection unavailable:");
 		expect(warnings).toHaveBeenCalledTimes(1);
 	});
 
 	it("does not attempt private SQL or warn for a vocabulary-only publisher command", async () => {
 		const captured = collect();
-		expect(await runCli(["--format", "jsonl", "explain", "role", "dm", "--target", "live"], captured.io)).toBe(0);
+		expect(await runCli(["--format", "jsonl", "explain", "role", "dm", "--source", "live"], captured.io)).toBe(0);
 		expect(sqlFetch).not.toHaveBeenCalled();
 		expect(warnings).not.toHaveBeenCalled();
 		expect(subscribeLiveManifestApplyWait).not.toHaveBeenCalled();

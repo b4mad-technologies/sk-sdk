@@ -2269,6 +2269,68 @@
 			"from": "AUTHOR",
 			"reason": "spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.",
 			"acknowledgedAt": "2026-12-10T22:46:36.596Z"
+		},
+		{
+			"tool": "spellkave_query",
+			"field": "parameters.properties.target",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "workspace"
+					},
+					{
+						"type": "string",
+						"const": "local"
+					},
+					{
+						"type": "string",
+						"const": "live"
+					}
+				]
+			},
+			"reason": "Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.",
+			"acknowledgedAt": "2026-12-10T22:54:14.513Z"
+		},
+		{
+			"tool": "spellkave_map_graph",
+			"field": "parameters.properties.target",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "workspace"
+					},
+					{
+						"type": "string",
+						"const": "local"
+					},
+					{
+						"type": "string",
+						"const": "live"
+					}
+				]
+			},
+			"reason": "Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.",
+			"acknowledgedAt": "2026-12-10T22:54:14.513Z"
+		},
+		{
+			"tool": "spellkave_explain",
+			"field": "parameters.properties.target",
+			"from": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "files"
+					},
+					{
+						"type": "string",
+						"const": "live"
+					}
+				]
+			},
+			"reason": "Read tools name their read source 'source': spellkave_query, spellkave_map_graph and spellkave_explain rename 'target' to 'source' with the same values.",
+			"acknowledgedAt": "2026-12-10T22:54:14.513Z"
 		}
 	]
 }

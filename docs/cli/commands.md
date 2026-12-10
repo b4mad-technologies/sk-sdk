@@ -192,7 +192,7 @@ sk [global options] <tool> [--flag value ...]
 sk [global options] <tool> --json '{"param": "value"}'
 sk <file command> <manifest.toml> [...]
 sk explain role dm             authored role capabilities and bundle contributions
-sk explain capability frontier.pace_time --target live
+sk explain capability frontier.pace_time --source live
 sk explain extent-kind place_graph --human
 sk eval <expr> [--kind predicate|int|text] [--facts <json>] [--dice <faces...>]
 sk session list                session-daemon inventory

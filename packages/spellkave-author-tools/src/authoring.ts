@@ -1003,7 +1003,7 @@ export interface AuthorToolContext {
 	/**
 	 * Optional configured local-folder target, independent of {@link target}.
 	 * When a PLAYER/live connection is active, hosts often wire `target` to
-	 * `live` — `spellkave_query`/`map_graph` with `target: "local"` still need
+	 * `live` — `spellkave_query`/`map_graph` with `source: "local"` still need
 	 * the configured author.target directory. Absent = local override unavailable.
 	 */
 	localTarget?: AuthorTargetRef;
