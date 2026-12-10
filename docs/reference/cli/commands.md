@@ -24,7 +24,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 | `SPELLKAVE_PLUGIN_MANIFEST` | Package manifest supplying `sk.plugins` and plugin resolution. Overrides project/global `plugins.manifest`, then this CLI package’s manifest; a relative override is resolved from the working directory. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL` | Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` | Live delta journal directory, resolved from the working directory. Unset/empty defaults to `.local/live-deltas`. |
-| `SK_EXTERNAL_DIFF` | Program for `sk diff -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff. |
+| `SK_EXTERNAL_DIFF` | Program for `sk apply -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff. |
 | `SPELLKAVE_HOME` | Spellkave config/state/cache root override: `<root>/{config,state,cache}`. Otherwise the SDK uses XDG roots and the host home directory. |
 | `SPELLKAVE_RUN_EVENTS` | Session-daemon run-event mode: `off`, `jsonl`, `otlp`, `jsonl+otlp`. Unset/empty defaults to `jsonl`. Captured at daemon spawn; stop and respawn to change it. |
 | `SPELLKAVE_AGENT_OBS_OTLP_ENDPOINT` | OTLP logs endpoint for the session daemon’s `otlp` and `jsonl+otlp` run-event modes. Captured at daemon spawn. |
@@ -74,7 +74,7 @@ Global options (must precede the tool name):
 | `0` | Success. |
 | `1` | Usage or infrastructure error, such as invalid arguments, an unreachable world, or cooperative AUTHOR cancellation. |
 | `2` | A world operation or validation rejected the request, including any explicit AUTHOR get/describe refusal except usage, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true). |
-| `3` | Strict lint found findings, or applyset diff or dry-run found differences. |
+| `3` | Strict lint found findings, or an applyset dry run found differences. |
 
 ## Plugins
 
@@ -181,7 +181,7 @@ sk config create-author <name> --url <url> --db <db> --credential-file <path>
 Creates a persona profile without selecting a context. Existing destinations are refused.
 
 Contexts are persona profiles (profiles/<name>.toml); the current context is
-remembered per git worktree. Author path (--live, diff, apply) precedence:
+remembered per git worktree. Author path (--live, apply) precedence:
   --profile > SPELLKAVE_URL/SPELLKAVE_DB > current context. When the environment
   overrides a context naming another world, sk warns once on stderr.
 
@@ -273,70 +273,29 @@ usage: sk plugin list
 usage: sk tool <registry-name> [flags]
 ```
 
-### `sk diff`
-
-```text
-Compare two manifest TOML files semantically: rows matched by natural/composite identity, line order ignored. only-left = gaps (in the reference, missing from the export); only-right = snapshot/play; changed = same key, field-level diffs. Offline. Default ignore list drops snapshot/enrichment noise (elevation_class, visibility, expires_at_tick, place_node_id on entities/locations, object_state.bundle_id, value_bool beside value_int/value_text). Repeatable --map-key from=to rewrites entity/actor key prefixes (and fields that carry them) before compare.
-
-Positional parameters: left, right
-
-Flags:
-  --left <string>  (required)
-      Reference manifest TOML (only-left rows are gaps).
-  --right <string>  (required)
-      Compared manifest TOML (only-right rows are snapshot/play).
-  --ignore-fields <string>
-      Comma-separated extra field names to ignore on every kind (merged with the default snapshot/enrichment list).
-  --kinds <string>
-      Comma-separated row kinds to compare (default: every array-valued kind).
-  --only <gaps|snapshot|changed>
-      Restrict the report: gaps = only-left, snapshot = only-right, changed = same key with field diffs.
-  --map-key <string-list>
-      Repeatable from=to key-prefix maps. Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1.
-
-sk diff packages/spellkave-adventure-kavemouth/fixtures/reference/renn.toml packages/spellkave-srd-cc/saves/<name>/kavemouth-adventure-candidate_1.toml --map-key kavemouth/adventure/candidate_1=kavemouth/adventure/hero_1
-compare a created candidate export to Renn without key-prefix noise
-```
-
-### `sk diff -k`
-
-```text
-usage: sk diff -k <dir> [--dep <manifest>]...
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
-
-Positional parameters: dir
-
-Flags:
-  --source <json>
-      Structured — pass JSON, or supply the whole payload with --json.
-  --dep <string-list>
-      Repeatable dependency root manifests (or their directories), loaded for validation only and never sent.
-  --prune
-      Preview an apply with pruning: inspect world-added rows on each removed entity, without writing. Requires publisher closure to inspect entity contents; an unreadable candidate is reported as a refusal. Off by default.
-
-sk diff -k ./rules/manifest.toml
-show what sk apply would send to the current context's world
-```
-
 ### `sk apply`
 
 ```text
 usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait until the world accepts or refuses it. Pass dry_run=true first to see the difference without sending anything: the answer lists each changed or drifted row with its class (create, adopt, configure, move or prune), the counts, diagnostics, conflicts and the rows it could not check. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files fail validation, when a row changed in the world since the last apply and force is not set, or when a caller without publisher access has rows whose world state it could not compare. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
 
 Positional parameters: dir
 
 Flags:
   --source <json>
+      The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together.
       Structured — pass JSON, or supply the whole payload with --json.
   --dep <string-list>
-      Repeatable dependency root manifests (or their directories), loaded for validation only and never sent.
+      Local paths of dependency roots (a root manifest or its directory), read only to validate the root; their rows are never sent. Not allowed with source.
   --prune
-      Also retract rows the applyset applied before and the files no longer name. Retracting an entity covers its authored containment, state, resource bound, equipment (the wearer side), actor, position, identity, and capability rows (those kinds cannot be removed alone); tag rows stay. Pruning an equipped item together with its slot row while the wearer stays is refused. A containment row the files replace with another containment for the same contained entity needs no retraction. Retracting an entity on which the world holds rows beyond what the files put there, or any entity prune when those rows cannot be read, is refused unless --force. Off by default.
+      Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, the answer lists those rows per entity in world_added_rows.
   --dry-run
-      Compute and report the difference; send nothing (same as diff).
+      Report the difference and send nothing. Use it before an apply to review rows, conflicts, not_checked and prune_candidates.
   --force
-      Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows.
+      Let the files win over rows changed in the world since the last apply, let this root take over an applyset name recorded under another root path, and prune an entity with world-added or unreadable rows. The answer lists what it overrode in force_used (world_changed, root_takeover, world_added_rows). It cannot replace a comparison the caller could not read.
+
+sk apply -k ./rules/manifest.toml --dry-run
+show what an apply of the SRD root would send to the current context's world, without sending
 
 sk apply -k ./rules/manifest.toml
 send the changed rows of the SRD root to the current context's world
@@ -950,47 +909,30 @@ Flags:
 ### `sk spellkave_applyset_apply`
 
 ```text
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait until the world accepts or refuses it. Pass dry_run=true first to see the difference without sending anything: the answer lists each changed or drifted row with its class (create, adopt, configure, move or prune), the counts, diagnostics, conflicts and the rows it could not check. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files fail validation, when a row changed in the world since the last apply and force is not set, or when a caller without publisher access has rows whose world state it could not compare. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
 
 Positional parameters: dir
 
 Flags:
   --dir <string>
-      The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent.
+      Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files.
   --source <json>
+      The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together.
       Structured — pass JSON, or supply the whole payload with --json.
   --dep <string-list>
-      Repeatable dependency root manifests (or their directories), loaded for validation only and never sent.
+      Local paths of dependency roots (a root manifest or its directory), read only to validate the root; their rows are never sent. Not allowed with source.
   --prune
-      Also retract rows the applyset applied before and the files no longer name. Retracting an entity covers its authored containment, state, resource bound, equipment (the wearer side), actor, position, identity, and capability rows (those kinds cannot be removed alone); tag rows stay. Pruning an equipped item together with its slot row while the wearer stays is refused. A containment row the files replace with another containment for the same contained entity needs no retraction. Retracting an entity on which the world holds rows beyond what the files put there, or any entity prune when those rows cannot be read, is refused unless --force. Off by default.
+      Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, the answer lists those rows per entity in world_added_rows.
   --dry-run
-      Compute and report the difference; send nothing (same as diff).
+      Report the difference and send nothing. Use it before an apply to review rows, conflicts, not_checked and prune_candidates.
   --force
-      Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows.
+      Let the files win over rows changed in the world since the last apply, let this root take over an applyset name recorded under another root path, and prune an entity with world-added or unreadable rows. The answer lists what it overrode in force_used (world_changed, root_takeover, world_added_rows). It cannot replace a comparison the caller could not read.
+
+sk apply -k ./rules/manifest.toml --dry-run
+show what an apply of the SRD root would send to the current context's world, without sending
 
 sk apply -k ./rules/manifest.toml
 send the changed rows of the SRD root to the current context's world
-```
-
-### `sk spellkave_applyset_diff`
-
-```text
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
-
-Positional parameters: dir
-
-Flags:
-  --dir <string>
-      The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent.
-  --source <json>
-      Structured — pass JSON, or supply the whole payload with --json.
-  --dep <string-list>
-      Repeatable dependency root manifests (or their directories), loaded for validation only and never sent.
-  --prune
-      Preview an apply with pruning: inspect world-added rows on each removed entity, without writing. Requires publisher closure to inspect entity contents; an unreadable candidate is reported as a refusal. Off by default.
-
-sk diff -k ./rules/manifest.toml
-show what sk apply would send to the current context's world
 ```
 
 ### `sk spellkave_attach_map_layer`

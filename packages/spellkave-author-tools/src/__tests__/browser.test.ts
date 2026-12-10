@@ -14,7 +14,6 @@ describe("browser AUTHOR capability policy", () => {
 				(name) =>
 					name !== "spellkave_apply_manifest_delta" &&
 					name !== "spellkave_can_i" &&
-					name !== "spellkave_applyset_diff" &&
 					name !== "spellkave_applyset_apply",
 			),
 		);
@@ -41,10 +40,9 @@ describe("browser AUTHOR capability policy", () => {
 		}, authorInvocation());
 		expect(tools.map((tool) => tool.name)).toContain("spellkave_can_i");
 	});
-	it("offers portable applyset tools only with their world port and refuses browser-local paths", async () => {
+	it("offers the portable applyset tool only with its world port and refuses browser-local paths", async () => {
 		const workspace = { readToml: () => null, writeToml: () => "browser-memory" };
 		const absent = createBrowserAuthorFacingBoundTools({ workspace }, authorInvocation());
-		expect(absent.map((tool) => tool.name)).not.toContain("spellkave_applyset_diff");
 		expect(absent.map((tool) => tool.name)).not.toContain("spellkave_applyset_apply");
 		const readApplyset = vi.fn(async () => null);
 		const applyBundle = vi.fn(async () => ({ ok: true as const }));
@@ -56,10 +54,10 @@ describe("browser AUTHOR capability policy", () => {
 				rootPathFor: (path) => path,
 			},
 		}, authorInvocation());
-		for (const name of ["spellkave_applyset_diff", "spellkave_applyset_apply"]) {
-			const tool = present.find((tool) => tool.name === name);
-			expect(tool).toBeDefined();
-			await expect(tool!.execute("browser-path", { dir: "gateway/manifest.toml" })).rejects.toThrow(
+		const tool = present.find((tool) => tool.name === "spellkave_applyset_apply");
+		expect(tool).toBeDefined();
+		for (const dry_run of [true, false]) {
+			await expect(tool!.execute("browser-path", { dir: "gateway/manifest.toml", dry_run })).rejects.toThrow(
 				"hosted authoring requires source",
 			);
 		}

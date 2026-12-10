@@ -180,7 +180,6 @@ import {
 import {
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_TOOL,
 	CAN_I_TOOL,
 	DESCRIBE_TOOL,
 	DOCS_TOOL,
@@ -213,7 +212,7 @@ import {
 } from "@spellkave/world-model/instance-read";
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck } from "typebox/value";
-import { APPLYSET_APPLY_USAGE, APPLYSET_DIFF_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
+import { APPLYSET_APPLY_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
 import { deriveFlags, exampleCommand, parseToolArgs, UsageError } from "./args.ts";
 import {
 	type ConnectSeed,
@@ -577,7 +576,7 @@ function isAvailable(name: string, options: GlobalOptions): boolean {
 		name === EXPORT_GRANTS_TOOL
 	)
 		return options.live;
-	if (name === APPLYSET_DIFF_TOOL || name === APPLYSET_APPLY_TOOL || name === STAGE_SCENE_TOOL)
+	if (name === APPLYSET_APPLY_TOOL || name === STAGE_SCENE_TOOL)
 		return options.live;
 	if (name === CAN_I_TOOL || name === GET_TOOL || name === DESCRIBE_TOOL) return options.live;
 	if (AUTHOR_CONNECTED_TOOL_NAMES.includes(name)) return options.live;
@@ -592,8 +591,8 @@ function unavailableReason(name: string): string {
 	if (name === EXPORT_MANIFEST_TOOL) {
 		return `${name} needs --live against a running node (r_export_manifest).`;
 	}
-	if (name === APPLYSET_DIFF_TOOL || name === APPLYSET_APPLY_TOOL) {
-		return `${name} needs --live against a running node (it reads the applyset memory); \`sk diff -k\` / \`sk apply -k\` connect on their own.`;
+	if (name === APPLYSET_APPLY_TOOL) {
+		return `${name} needs --live against a running node (it reads the applyset memory); \`sk apply -k\` connects on its own.`;
 	}
 	return (
 		`${name} needs a flush destination: pass \`--target <bundle-dir>\` (e.g. ` +
@@ -1461,7 +1460,7 @@ function renderBuiltinHelp(
 		io.err(PROFILE_CREATE_HELP);
 		io.err("");
 		io.err("Contexts are persona profiles (profiles/<name>.toml); the current context is");
-		io.err("remembered per git worktree. Author path (--live, diff, apply) precedence:");
+		io.err("remembered per git worktree. Author path (--live, apply) precedence:");
 		io.err("  --profile > SPELLKAVE_URL/SPELLKAVE_DB > current context. When the environment");
 		io.err("  overrides a context naming another world, sk warns once on stderr.");
 		io.err("");
@@ -1572,7 +1571,7 @@ function renderHelp(
 		io.err("    config path              global and project config file locations");
 		io.err("    config set               write one explicit project or global value");
 		io.err("    config get-contexts      profiles you can author against; marks the current one");
-		io.err("    config use-context       select this worktree's world for --live / diff / apply");
+		io.err("    config use-context       select this worktree's world for --live / apply");
 		io.err("    config view              the world connection the author path uses now, and why");
 		io.err("");
 		// Listed apart because they ARE different in kind, not merely in
@@ -1681,7 +1680,6 @@ export const CORE_COMMANDS: readonly string[] = [
 	"events",
 	"plugin",
 	"tool",
-	"diff",
 	"apply",
 	"can-i",
 	"get",
@@ -2971,7 +2969,7 @@ Usage:
   sk config path                project and global config locations
   sk config set --project <key> <value>
   sk config get-contexts        profiles to author against; use-context <name> selects one
-  sk config view                the world --live / diff / apply would use, and why
+  sk config view                the world --live / apply would use, and why
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags
 
@@ -2996,7 +2994,7 @@ const CLI_EXIT_CODES = [
 	[EXIT_OK, "Success."],
 	[EXIT_USAGE, "Usage or infrastructure error, such as invalid arguments, an unreachable world, or cooperative AUTHOR cancellation."],
 	[EXIT_IN_WORLD, "A world operation or validation rejected the request, including any explicit AUTHOR get/describe refusal except usage, or a PLAYER action receipt was rejected or unobserved (even with outer ok: true)."],
-	[EXIT_LINT, "Strict lint found findings, or applyset diff or dry-run found differences."],
+	[EXIT_LINT, "Strict lint found findings, or an applyset dry run found differences."],
 ] as const;
 
 const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
@@ -3005,7 +3003,6 @@ const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
 	help: "sk help [<tool|command>] — show command groups or one topic's help.",
 	plugin: PLUGIN_LIST_USAGE,
 	tool: EXPLICIT_TOOL_USAGE,
-	diff: APPLYSET_DIFF_USAGE,
 	apply: APPLYSET_APPLY_USAGE,
 	explain: "Add --human to show human output. Use --target live to resolve against the connected world.",
 };
@@ -3017,7 +3014,6 @@ export function cliReference() {
 		explore: ["", ...EXPLORE_VERBS.map((verb) => verb.name)],
 		player: ["create"],
 		session: ["", "list", "stop"],
-		diff: ["", "-k"],
 		grants: ["", "prepare-hand-over", "hand-over", "export", "restore"],
 	};
 	const topic = (name: string, subcommand?: string) => {
@@ -3029,10 +3025,10 @@ export function cliReference() {
 			return { title, lines };
 		}
 		if (renderBuiltinHelp(io, name, subcommand)) return { title, lines };
-		const syntax = name === "diff" && subcommand !== "-k" ? undefined : CORE_REFERENCE_USAGE[name];
+		const syntax = CORE_REFERENCE_USAGE[name];
 		if (syntax) lines.push(syntax);
-		const applyset = name === "apply" || (name === "diff" && subcommand === "-k");
-		const registryName = applyset ? (name === "apply" ? APPLYSET_APPLY_TOOL : APPLYSET_DIFF_TOOL) : registryCommand(name, subcommand);
+		const applyset = name === "apply";
+		const registryName = applyset ? APPLYSET_APPLY_TOOL : registryCommand(name, subcommand);
 		const def = definitionFor(registryName) ?? playerDefinitionFor(registryName);
 		if (def !== undefined) {
 			lines.push(def.description, "");
@@ -3378,7 +3374,7 @@ function renderExploreHelp(io: Pick<RecordIo, "err">, verbName?: string): void {
 }
 
 /**
- * Without an explicit `--dep`, give `sk diff -k` / `sk apply -k` the root's
+ * Without an explicit `--dep`, give `sk apply -k` the root's
  * dependency closure from the configured `author.dependencies`, as the
  * `--target` verbs and `sk explore` resolve it (sk-jay0.3.26.28). A closure
  * the map cannot resolve leaves the argv unchanged, so the tool reports the
@@ -3526,11 +3522,10 @@ async function runCliDispatch(
 			const plugin = await loadPlugin(plugins, groupEntry, message => io.err(`Warning: ${message}`));
 			return await runPluginVerb(output, options, plugin, rest, extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
-		if (command === "diff" || command === "apply") {
-			// `sk diff -k` / `sk apply -k` (ADR-0144 D-2); plain `sk diff a b`
-			// stays the two-file registry tool below.
-			const verb = applysetVerbArgs(command, rest.slice(1));
-			if (verb !== undefined) return await runApplysetVerb(output, options, verb, connectLive);
+		if (command === "apply") {
+			// `sk apply -k` (ADR-0144 D-2); `sk diff a b` is the two-file
+			// registry tool below.
+			return await runApplysetVerb(output, options, applysetVerbArgs(rest.slice(1)), connectLive);
 		}
 		if (command === "config" || command === "player") {
 			const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),

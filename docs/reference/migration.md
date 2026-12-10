@@ -81,7 +81,7 @@
 | `spellkave_apply_manifest_delta` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_export` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_diff` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
-| `spellkave_applyset_diff` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_applyset_diff` | Stop calling this removed tool. |
 | `spellkave_applyset_apply` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_can_i` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `spellkave_explain` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
@@ -3368,5 +3368,27 @@ spellkave_define_behavior action_class must contain a non-space character; the p
 **After** Absent.
 
 A whitespace-only action_class wrote a meaningless action tag; the pattern requiring a non-space character replaces the minimum length.
+
+</details>
+
+<details>
+<summary><code>spellkave_applyset_diff</code> · <code>&lt;tool&gt;</code></summary>
+
+**Before** `"spellkave_applyset_diff"`
+
+**After** Absent.
+
+spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.
+
+</details>
+
+<details>
+<summary><code>spellkave_applyset_diff</code> · <code>roles.AUTHOR</code></summary>
+
+**Before** `"AUTHOR"`
+
+**After** Absent.
+
+spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.
 
 </details>

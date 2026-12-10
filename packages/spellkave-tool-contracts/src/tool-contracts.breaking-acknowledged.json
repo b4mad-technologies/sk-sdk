@@ -2205,6 +2205,20 @@
 			"from": 1,
 			"reason": "A whitespace-only action_class wrote a meaningless action tag; the pattern requiring a non-space character replaces the minimum length.",
 			"acknowledgedAt": "2026-12-10T22:38:38.998Z"
+		},
+		{
+			"tool": "spellkave_applyset_diff",
+			"field": "<tool>",
+			"from": "spellkave_applyset_diff",
+			"reason": "spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:27:27.303Z"
+		},
+		{
+			"tool": "spellkave_applyset_diff",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_applyset_apply with dry_run: true returns the same difference and, with prune, the same world-added-row preview; call it instead of spellkave_applyset_diff. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:27:27.303Z"
 		}
 	]
 }

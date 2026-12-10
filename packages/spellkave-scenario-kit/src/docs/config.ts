@@ -51,7 +51,7 @@ export interface DocsConfig {
 	/** The package script that regenerates this guide, for the guide's last line; default `guide`. */
 	readonly guideScript?: string;
 	/**
-	 * Exit codes that are an answer, not a refusal (`sk diff -k` exits 3 when it
+	 * Exit codes that are an answer, not a refusal (`sk apply -k --dry-run` exits 3 when it
 	 * finds differences): the guide quotes the answer record, not stderr.
 	 */
 	readonly answerExits?: readonly number[];

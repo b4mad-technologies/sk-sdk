@@ -89,7 +89,6 @@
 - [`spellkave_apply_manifest_delta`](../../packages/spellkave-tool-contracts/schemas/spellkave_apply_manifest_delta.json)
 - [`spellkave_export`](../../packages/spellkave-tool-contracts/schemas/spellkave_export.json)
 - [`spellkave_diff`](../../packages/spellkave-tool-contracts/schemas/spellkave_diff.json)
-- [`spellkave_applyset_diff`](../../packages/spellkave-tool-contracts/schemas/spellkave_applyset_diff.json)
 - [`spellkave_applyset_apply`](../../packages/spellkave-tool-contracts/schemas/spellkave_applyset_apply.json)
 - [`spellkave_can_i`](../../packages/spellkave-tool-contracts/schemas/spellkave_can_i.json)
 - [`spellkave_explain`](../../packages/spellkave-tool-contracts/schemas/spellkave_explain.json)

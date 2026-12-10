@@ -33,10 +33,6 @@ guideline-names-tool spellkave_set_movement_default promptGuidelines[1]
 guideline-names-tool spellkave_set_movement_default promptGuidelines[2]
 guideline-names-tool spellkave_set_movement_default promptGuidelines[3]
 history-marker spellkave_apply_manifest_delta description
-history-marker spellkave_applyset_apply parameters.dir
-history-marker spellkave_applyset_diff description
-history-marker spellkave_applyset_diff parameters.dir
-history-marker spellkave_applyset_diff promptGuidelines[0]
 history-marker spellkave_author_place description
 history-marker spellkave_author_place parameters.bearing
 history-marker spellkave_author_place parameters.bundle
@@ -166,16 +162,6 @@ history-marker spellkave_write_rows parameters.bundle
 missing-description spellkave_annotate_place parameters.bundle
 missing-description spellkave_annotate_place parameters.payload
 missing-description spellkave_annotate_place parameters.payload{^.*$}
-missing-description spellkave_applyset_apply parameters.source
-missing-description spellkave_applyset_apply parameters.source.fragments
-missing-description spellkave_applyset_apply parameters.source.fragments[].path
-missing-description spellkave_applyset_apply parameters.source.fragments[].toml
-missing-description spellkave_applyset_apply parameters.source.root_toml
-missing-description spellkave_applyset_diff parameters.source
-missing-description spellkave_applyset_diff parameters.source.fragments
-missing-description spellkave_applyset_diff parameters.source.fragments[].path
-missing-description spellkave_applyset_diff parameters.source.fragments[].toml
-missing-description spellkave_applyset_diff parameters.source.root_toml
 missing-description spellkave_attach_map_layer parameters.bundle
 missing-description spellkave_attach_map_layer parameters.display_name
 missing-description spellkave_attach_map_layer parameters.grid_distance_m
@@ -278,8 +264,6 @@ missing-description spellkave_take_npc_control parameters.reason
 missing-description spellkave_take_npc_control parameters.request_id
 missing-description spellkave_take_npc_control parameters.world_instance_id
 missing-description spellkave_write_rows parameters.rows[]{^.*$}
-too-long spellkave_applyset_apply description
-too-long spellkave_applyset_apply parameters.prune
 too-long spellkave_bind_edge_affordance parameters.inherit_movement_default
 too-long spellkave_communicate parameters.args_json
 too-long spellkave_define_action_verb parameters.affordance_capability_id

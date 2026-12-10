@@ -52,7 +52,7 @@ See the [map guide](../authoring/world-map.md) and current
 
 Use the generated [exit-code table](../reference/cli/commands.md#exit-codes) as the
 reference for success, infrastructure/usage errors, refusal, strict lint findings
-and differences. `sk diff -k` and apply dry-run can report differences without
+and differences. `sk apply -k --dry-run` can report differences without
 sending a mutation. A refused operation is distinct from a transport failure.
 
 `sk eval` exits `0` for an evaluated predicate even when false, `2` for missing

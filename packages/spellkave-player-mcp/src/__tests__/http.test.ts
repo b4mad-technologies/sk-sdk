@@ -328,12 +328,12 @@ describe("PLAYER MCP HTTP service", () => {
 		const endpoint = createPlayerMcpHttpService({
 			client: {
 				invoke,
-				toolNames: async () => ({ id: 1, ok: true, result: ["spellkave_applyset_diff"] }),
+				toolNames: async () => ({ id: 1, ok: true, result: ["spellkave_applyset_apply"] }),
 			},
 		});
 		service = endpoint;
 		const body = JSON.stringify(
-			rpc("tools/call", { name: "spellkave_applyset_diff", arguments: { source } }),
+			rpc("tools/call", { name: "spellkave_applyset_apply", arguments: { source, dry_run: true } }),
 		).padEnd(DEFAULT_MCP_MAX_BODY_BYTES, " ");
 		const server = createServer(createPlayerMcpNodeHandler(endpoint));
 		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

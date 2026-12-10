@@ -88,7 +88,6 @@ versioned live evidence is linked from the implementing change.
 | spellkave_apply_manifest_delta | AUTHOR | frontier.apply_manifest OR publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities OR frontier.escalate | applyDelta | current authority and ports |
 | spellkave_export | AUTHOR | publisher | exportManifest, node | local host only |
 | spellkave_diff | AUTHOR | frontier.* (argument-specific server checks) OR publisher | node | local host only |
-| spellkave_applyset_diff | AUTHOR | frontier.apply_manifest OR publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities OR frontier.escalate | applyset | current authority and ports |
 | spellkave_applyset_apply | AUTHOR | frontier.apply_manifest OR publisher OR frontier.bind.* (argument-specific server checks) OR role-capabilities OR frontier.escalate | applyset | current authority and ports |
 | spellkave_can_i | AUTHOR | frontier.* (argument-specific server checks) OR publisher | canI | current authority and ports |
 | spellkave_explain | AUTHOR | frontier.* (argument-specific server checks) OR publisher | portable | current authority and ports |

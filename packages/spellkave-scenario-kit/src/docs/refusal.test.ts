@@ -9,7 +9,7 @@ import { refusalOf } from "./guide.ts";
 // keep-file(K1): rule cases of one pure function over a transcript
 
 const run = (stdout: string[], stderr: string[], exit: number) =>
-	["$ sk diff -k world", ...stdout, "[stderr]", ...stderr, `[exit ${exit}]`].join("\n");
+	["$ sk apply -k world --dry-run", ...stdout, "[stderr]", ...stderr, `[exit ${exit}]`].join("\n");
 
 it("quotes the message of an error record on stdout", () => {
 	expect(refusalOf(run(['{"kind":"error","message":"usage: sk apply -k <dir>"}'], [], 1))).toBe(

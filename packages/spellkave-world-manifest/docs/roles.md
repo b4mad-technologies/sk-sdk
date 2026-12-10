@@ -184,7 +184,7 @@ not confer ownership of every body inside it. PlaceGraph and Party grants
 admit placed edits but cannot claim a placeless definition or an applyset root.
 See [extent-scoped apply](./getting-started-with-verbs.md#extent-scoped-apply)
 for the row rules and compatibility boundary. Captured local author examples (internal record, not in this repository)
-record an admitted `sk apply -k` edit, a refused `sk diff -k` takeover and
+record an admitted `sk apply -k` edit, a refused `sk apply -k --dry-run` takeover and
 independent live postconditions for AUTH-36-01/02. The captures identify the
 proved revision and publisher bootstrap; hosted MCP delivery and packaged
 persona guidance remain with `.45` and `.56`.

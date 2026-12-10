@@ -14,8 +14,6 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`ANNOTATE_PLACE_TOOL`](#export-annotate_place_tool)
 - [`APPLYSET_APPLY_PARAMS`](#export-applyset_apply_params)
 - [`APPLYSET_APPLY_TOOL`](#export-applyset_apply_tool)
-- [`APPLYSET_DIFF_PARAMS`](#export-applyset_diff_params)
-- [`APPLYSET_DIFF_TOOL`](#export-applyset_diff_tool)
 - [`APPLY_MANIFEST_DELTA_PARAMS`](#export-apply_manifest_delta_params)
 - [`APPLY_MANIFEST_DELTA_TOOL`](#export-apply_manifest_delta_tool)
 - [`ATTACH_MAP_LAYER_PARAMS`](#export-attach_map_layer_params)
@@ -347,7 +345,7 @@ const ANNOTATE_PLACE_TOOL = "spellkave_annotate_place";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait until the world accepts or refuses it. Pass dry_run=true first to see the difference without sending anything: the answer lists each changed or drifted row with its class (create, adopt, configure, move or prune), the counts, diagnostics, conflicts and the rows it could not check. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files fail validation, when a row changed in the world since the last apply and force is not set, or when a caller without publisher access has rows whose world state it could not compare. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
 
 ```ts
 const APPLYSET_APPLY_PARAMS: Type.TObject<{
@@ -373,46 +371,10 @@ const APPLYSET_APPLY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait until the world accepts or refuses it. Pass dry_run=true first to see the difference without sending anything: the answer lists each changed or drifted row with its class (create, adopt, configure, move or prune), the counts, diagnostics, conflicts and the rows it could not check. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files fail validation, when a row changed in the world since the last apply and force is not set, or when a caller without publisher access has rows whose world state it could not compare. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
 
 ```ts
 const APPLYSET_APPLY_TOOL = "spellkave_applyset_apply";
-```
-
-<a id="export-applyset_diff_params"></a>
-
-### `APPLYSET_DIFF_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
-
-```ts
-const APPLYSET_DIFF_PARAMS: Type.TObject<{
-    dir: Type.TOptional<Type.TString>;
-    source: Type.TOptional<Type.TObject<{
-        root_path: Type.TString;
-        root_toml: Type.TString;
-        fragments: Type.TArray<Type.TObject<{
-            path: Type.TString;
-            toml: Type.TString;
-        }>>;
-    }>>;
-    dep: Type.TOptional<Type.TArray<Type.TString>>;
-    prune: Type.TOptional<Type.TBoolean>;
-}>;
-```
-
-<a id="export-applyset_diff_tool"></a>
-
-### `APPLYSET_DIFF_TOOL`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
-
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
-
-```ts
-const APPLYSET_DIFF_TOOL = "spellkave_applyset_diff";
 ```
 
 <a id="export-apply_manifest_delta_params"></a>
