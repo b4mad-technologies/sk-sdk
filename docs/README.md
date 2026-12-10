@@ -26,6 +26,7 @@ world authoring.
 - [Contract field sources](reference/contract-fields.md) traces fields back to their definitions.
 - [Contract schemas](reference/contracts.md) links tool parameters, tool result rows, world events, and action results.
 - [Player and DM tools](reference/player-tools.md) lists tools by role and links their parameter schemas.
+- [What the model sees](reference/model-view/index.md) shows each tool's description, field descriptions and prompt text verbatim, with sizes.
 - [Terms](reference/terms.md) shows where contract fields come from and where they are used.
 - [Bindings versions](reference/bindings.md) shows declared and resolved bindings versions.
 - [Migration](reference/migration.md) lists changed import paths and tool contracts.
