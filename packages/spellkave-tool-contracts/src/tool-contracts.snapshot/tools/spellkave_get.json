@@ -36,7 +36,8 @@
 				"minimum": 0,
 				"description": "Listing cap (default 50)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Read instance rows from the running world by kind and authored key",

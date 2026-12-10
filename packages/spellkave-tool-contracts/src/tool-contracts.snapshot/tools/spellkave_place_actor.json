@@ -42,8 +42,9 @@
 				"description": "Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required."
 			},
 			"count": {
-				"type": "number",
-				"description": "Flat shape: number of instances to place; use a positive whole number (default 1)."
+				"type": "integer",
+				"minimum": 1,
+				"description": "Flat shape: number of instances to place (default 1)."
 			},
 			"resources": {
 				"type": "array",
@@ -59,10 +60,11 @@
 							"description": "resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'."
 						},
 						"value": {
-							"type": "number",
-							"description": "Starting value written to object_state.value_int; use a whole number, e.g. 20."
+							"type": "integer",
+							"description": "Starting value written to object_state.value_int, e.g. 20."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "Flat shape: starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds."
 			},
@@ -86,8 +88,9 @@
 							"description": "Id of an existing place node for this group, from spellkave_author_place."
 						},
 						"count": {
-							"type": "number",
-							"description": "Number of instances in this group; use a positive whole number (default 1)."
+							"type": "integer",
+							"minimum": 1,
+							"description": "Number of instances in this group (default 1)."
 						},
 						"resources": {
 							"type": "array",
@@ -103,10 +106,11 @@
 										"description": "resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'."
 									},
 									"value": {
-										"type": "number",
-										"description": "Starting value written to object_state.value_int; use a whole number, e.g. 20."
+										"type": "integer",
+										"description": "Starting value written to object_state.value_int, e.g. 20."
 									}
-								}
+								},
+								"additionalProperties": false
 							},
 							"description": "Starting values seeded as object_state rows on every instance of this group; same form as the flat `resources`."
 						},
@@ -138,7 +142,8 @@
 							},
 							"description": "Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group."
 			},
@@ -167,7 +172,8 @@
 				"minimum": 1,
 				"description": "Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"examples": [

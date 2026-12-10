@@ -126,7 +126,7 @@ export const INEXPRESSIBLE_PARAMS = Type.Object({
 		description:
 			"Precisely why no documented row kind / DSL form can express this intent within the validator's surface.",
 	}),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_declare_inexpressible",
@@ -147,7 +147,7 @@ export const DOC_GAP_PARAMS = Type.Object({
 	}),
 	expected: Type.String({ description: "What the doc led you to expect." }),
 	actual: Type.String({ description: "What the validator actually did — the discrepancy." }),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_note_doc_gap",
@@ -178,7 +178,7 @@ export const EXPORT_MANIFEST_PARAMS = Type.Object({
 			description: "Write <slug>.toml into this directory (slug from --actor, else the bundle id).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_export",
@@ -233,7 +233,7 @@ export const GET_PARAMS = Type.Object({
 		}),
 	),
 	limit: Type.Optional(Type.Integer({ minimum: 0, description: "Listing cap (default 50)." })),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_get",
@@ -268,7 +268,6 @@ declareTool({
 });
 
 export const DESCRIBE_PARAMS = Type.Object({
-	kind: Type.String({ description: "Must be entities." }),
 	key: Type.String({
 		description: "Authored entity_key or numeric id of an authored entity.",
 	}),
@@ -276,7 +275,7 @@ export const DESCRIBE_PARAMS = Type.Object({
 	limit: Type.Optional(
 		Type.Integer({ minimum: 0, description: "Belonging-list cap (default 50)." }),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_describe",
@@ -285,10 +284,10 @@ declareTool({
 	executionMode: "sequential",
 	promptSnippet: "Describe one placed authored entity and what belongs to it",
 	cli: {
-		positionals: ["kind", "key"],
+		positionals: ["key"],
 		examples: [
 			{
-				command: "sk describe entities kavemouth/adventure/item/loft_chest_1",
+				command: "sk describe kavemouth/adventure/item/loft_chest_1",
 				description: "describe the loft chest and its contents",
 			},
 		],
@@ -323,7 +322,7 @@ export const CAN_I_PARAMS = Type.Object({
 					Type.Literal("world"),
 				]),
 				id: Type.Optional(Type.String()),
-			}),
+			}, { additionalProperties: false }),
 		],
 		{
 			description: "The target of the attempt, as an authored key, entity id, or target reference.",
@@ -340,7 +339,7 @@ export const CAN_I_PARAMS = Type.Object({
 			description: "Closed-door expectation. A differing answer is a rejection.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_can_i",
@@ -399,7 +398,7 @@ export const DIFF_MANIFEST_PARAMS = Type.Object({
 				"Repeatable from=to key-prefix maps (sk-0m4.54). Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_diff",
@@ -466,7 +465,7 @@ export const APPLYSET_DIFF_PARAMS = Type.Object({
 				"Preview an apply with pruning: inspect world-added rows on each removed entity, without writing. Requires publisher closure to inspect entity contents; an unreadable candidate is reported as a refusal. Off by default.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_applyset_diff",
@@ -530,7 +529,7 @@ export const APPLYSET_APPLY_PARAMS = Type.Object({
 				"Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_applyset_apply",
@@ -584,7 +583,7 @@ export const APPLY_MANIFEST_DELTA_PARAMS = Type.Object({
 				"that is not the scratch pad.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_apply_manifest_delta",
@@ -707,7 +706,7 @@ export const QUERY_PARAMS = Type.Object({
 				"row kind's shape is the same everywhere, so no source is consulted.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_query",
@@ -821,7 +820,7 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 				"Same read-only source override as spellkave_query (`workspace` | `local` | `live`). Omit for the default workspace+configured-target union.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_map_graph",
@@ -855,14 +854,14 @@ export const PLACE_NODE_PARAMS = Type.Object({
 		Type.String({ description: "display_name; defaults to a title-cased local id." }),
 	),
 	x: Type.Optional(
-		Type.Number({
+		Type.Integer({
 			description:
 				"Optional metric graph-local pos_x (integer graph units). When any node omits x/y, " +
 				"author_place auto-layouts all nodes on a circle (n>=3) or a line (n=1..2).",
 		}),
 	),
 	y: Type.Optional(
-		Type.Number({
+		Type.Integer({
 			description: "Optional metric graph-local pos_y (integer graph units). See `x`.",
 		}),
 	),
@@ -871,14 +870,6 @@ export const PLACE_NODE_PARAMS = Type.Object({
 			description:
 				"Optional graph-local pose_elevation (metres-ish via graph metres_per_unit). Use for floors/cellars " +
 				"(e.g. 0 ground, -3 cellar). Omit for 0 with pose_elevation_present=true.",
-		}),
-	),
-	cell_res10: Type.Optional(
-		Type.String({
-			maxLength: 0,
-			description:
-				"Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph " +
-				"and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres.",
 		}),
 	),
 	description: Type.Optional(
@@ -907,7 +898,7 @@ export const PLACE_NODE_PARAMS = Type.Object({
 				"'{\"radius_m\": 2.5}' for core/area/sphere). Only meaningful alongside `extent_shape_id`.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const AUTHOR_PLACE_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -945,6 +936,7 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	),
 	metres_per_unit: Type.Optional(
 		Type.Number({
+			exclusiveMinimum: 0,
 			description: "Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1.",
 		}),
 	),
@@ -970,7 +962,7 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 				"load-bearing authoring field, not a metadata_attachments row).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_author_place",
@@ -1001,10 +993,10 @@ export const RESOURCE_SEED_PARAMS = Type.Object({
 		description:
 			"resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'.",
 	}),
-	value: Type.Number({
-		description: "Starting value written to object_state.value_int; use a whole number, e.g. 20.",
+	value: Type.Integer({
+		description: "Starting value written to object_state.value_int, e.g. 20.",
 	}),
-});
+}, { additionalProperties: false });
 
 // spellkave_place_entity and spellkave_place_actor share PLACE_PARAMS and one
 // implementation (placementToolDef in @spellkave/author-tools); they differ only
@@ -1018,10 +1010,8 @@ export const RESOURCE_SEED_PARAMS = Type.Object({
 // names and stack sizes that previously needed raw spellkave_write_rows chains.
 //
 // Suspected defects the texts steer around instead of describing (reported,
-// not fixed here): `count` accepts any number and silently normalises zero,
-// negatives and fractions; anonymous numbering counts scratch rows only, never
-// the target; two groups may repeat one literal `entity_key`;
-// `resources[].value` is a number but lands in the integer value_int column.
+// not fixed here): anonymous numbering counts scratch rows only, never the
+// target; two groups may repeat one literal `entity_key`.
 
 const PLACE_KEY_PREFIX_TEXT =
 	"Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 " +
@@ -1060,7 +1050,7 @@ export const PLACEMENT_PARAMS = Type.Object({
 			"Id of an existing place node for this group, from spellkave_author_place.",
 	}),
 	count: Type.Optional(
-		Type.Number({ description: "Number of instances in this group; use a positive whole number (default 1)." }),
+		Type.Integer({ minimum: 1, description: "Number of instances in this group (default 1)." }),
 	),
 	resources: Type.Optional(
 		Type.Array(RESOURCE_SEED_PARAMS, {
@@ -1075,7 +1065,7 @@ export const PLACEMENT_PARAMS = Type.Object({
 	name_prefix: Type.Optional(Type.String({ description: PLACE_NAME_PREFIX_TEXT })),
 	quantity: Type.Optional(Type.Integer({ minimum: 1, description: PLACE_QUANTITY_TEXT })),
 	tags: Type.Optional(TAGS_PARAM),
-});
+}, { additionalProperties: false });
 
 export const PLACE_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -1112,8 +1102,9 @@ export const PLACE_PARAMS = Type.Object({
 		}),
 	),
 	count: Type.Optional(
-		Type.Number({
-			description: "Flat shape: number of instances to place; use a positive whole number (default 1).",
+		Type.Integer({
+			minimum: 1,
+			description: "Flat shape: number of instances to place (default 1).",
 		}),
 	),
 	resources: Type.Optional(
@@ -1150,7 +1141,7 @@ export const PLACE_PARAMS = Type.Object({
 	name: Type.Optional(Type.String({ description: PLACE_NAME_TEXT })),
 	name_prefix: Type.Optional(Type.String({ description: PLACE_NAME_PREFIX_TEXT })),
 	quantity: Type.Optional(Type.Integer({ minimum: 1, description: PLACE_QUANTITY_TEXT })),
-});
+}, { additionalProperties: false });
 
 /** Builds both placement descriptions; only the first two sentences and the follow-up tools differ. */
 function placementDescription(own: { places: string; instead: string; nextTools: string }): string {
@@ -1330,7 +1321,7 @@ export const LINK_PLACES_PARAMS = Type.Object({
 				"Omit to use dummy 1 (legacy); outdoor portals should pass a real cell.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_link_places",
@@ -1411,7 +1402,7 @@ export const BIND_EDGE_AFFORDANCE_PARAMS = Type.Object({
 				"columns already in hand to avoid silently dropping them.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_bind_edge_affordance",
@@ -1476,7 +1467,7 @@ export const SET_MOVEMENT_DEFAULT_PARAMS = Type.Object({
 				'"srd/speed-walk","long_running_move_session":"srd/long_running_move"}\' for srd Step.',
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_set_movement_default",
@@ -1552,7 +1543,7 @@ export const ATTACH_MAP_LAYER_PARAMS = Type.Object({
 	source_url: Type.Optional(
 		Type.String({ description: "Source page URL for the provenance payload. No default." }),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_attach_map_layer",
@@ -1605,7 +1596,7 @@ export const ANNOTATE_PLACE_PARAMS = Type.Object({
 				"The server derives node cells from the projected positions.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_annotate_place",
@@ -1653,7 +1644,7 @@ export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
 	extent_kind_ref: Type.Optional(
 		Type.String({ description: "actor_capabilities.extent_kind_ref." }),
 	),
-});
+}, { additionalProperties: false });
 
 export const BIND_ACTOR_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -1675,7 +1666,7 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 		}),
 	),
 	role: Type.Optional(
-		Type.String({
+		Type.Union([Type.Literal("primary"), Type.Literal("co-pilot")], {
 			description:
 				"actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone.",
 		}),
@@ -1688,7 +1679,7 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 				"frontier.* capability requests are refused with a pointer to spellkave_grant_role.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_bind_actor",
@@ -1744,7 +1735,7 @@ export const TAG_ENTITY_PARAMS = Type.Object({
 				"the stale ones, mirroring spellkave_place_entity/spellkave_place_actor's own clear-and-reseed).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_tag_entity",
@@ -1783,7 +1774,7 @@ export const EQUIP_ITEM_PARAMS = Type.Object({
 		description:
 			"actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row.",
 	}),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_equip_item",
@@ -1844,7 +1835,7 @@ export const STOW_ITEM_PARAMS = Type.Object({
 				"entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_stow_item",
@@ -1880,10 +1871,10 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 				"resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
 		}),
 	),
-	min_value: Type.Number({ description: "resource_definitions.min_value." }),
-	max_value: Type.Number({ description: "resource_definitions.max_value." }),
+	min_value: Type.Integer({ description: "resource_definitions.min_value." }),
+	max_value: Type.Integer({ description: "resource_definitions.max_value." }),
 	initial_value: Type.Optional(
-		Type.Number({
+		Type.Integer({
 			description:
 				"resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit " +
 				"to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an " +
@@ -1925,7 +1916,7 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 				"spellkave_write_rows call).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_resource",
@@ -1947,8 +1938,8 @@ export const COST_PARAMS = Type.Object({
 	pool: Type.String({
 		description: "resource_definition_id debited on cast (e.g. a spell-slot pool).",
 	}),
-	amount: Type.Number({ description: "How much to debit per cast." }),
-});
+	amount: Type.Integer({ description: "How much to debit per cast." }),
+}, { additionalProperties: false });
 
 export const SHAPE_PARAMS = Type.Object({
 	id: Type.Union([Type.Literal("core/area/node_ball"), Type.Literal("core/area/sphere")], {
@@ -1959,7 +1950,7 @@ export const SHAPE_PARAMS = Type.Object({
 	radius: Type.Number({
 		description: "node_ball: integer edge-hop radius. sphere: metric radius_m.",
 	}),
-});
+}, { additionalProperties: false });
 
 export const WRITE_PARAMS = Type.Object({
 	// This union deliberately spans two tiers: kernel write primitives
@@ -2085,7 +2076,7 @@ export const WRITE_PARAMS = Type.Object({
 				label: Type.Optional(
 					Type.String({ description: "Human tag for this sub-attack (e.g. 'Rend'), report-only." }),
 				),
-			}),
+			}, { additionalProperties: false }),
 			{
 				description:
 					"One entry per sub-attack (2+ for an SRD Multiattack, but generalises to any N) — see this " +
@@ -2201,7 +2192,7 @@ export const WRITE_PARAMS = Type.Object({
 							"byte-identical shape.",
 					}),
 				),
-			}),
+			}, { additionalProperties: false }),
 			{
 				description:
 					"OutcomeGraph only: one entry per branch arm (2+ — see this field's own top-level description). " +
@@ -2286,7 +2277,7 @@ export const WRITE_PARAMS = Type.Object({
 					}),
 				),
 			},
-			{
+			{ additionalProperties: false,
 				description:
 					"ScheduledZone only: the ADR-0054 autonomy-pulse cadence + provenance. Every field optional — " +
 					"omit the whole object for compose.ts's defaults (repeats 10, frequency_ms 6000, " +
@@ -2325,7 +2316,7 @@ export const WRITE_PARAMS = Type.Object({
 					}),
 				),
 			},
-			{
+			{ additionalProperties: false,
 				description:
 					"ScheduledZone only: the pulse's own write. Required when effect.write.primitive is " +
 					"'ScheduledZone' — a zone with no pulse body would schedule a job that fires nothing.",
@@ -2367,7 +2358,7 @@ export const WRITE_PARAMS = Type.Object({
 							"when `predicate` is omitted.",
 					}),
 				),
-			}),
+			}, { additionalProperties: false }),
 			{
 				description:
 					"Clock only: one entry per self-targeted tally ordinal, authored FIRST (array order = ordinal " +
@@ -2413,7 +2404,7 @@ export const WRITE_PARAMS = Type.Object({
 							"`source_match: Exact`). Omit for the default 'Any' — source-agnostic removal.",
 					}),
 				),
-			}),
+			}, { additionalProperties: false }),
 			{
 				description:
 					"Clock only: one entry per self-targeted threshold ordinal, authored AFTER every `tallies` entry " +
@@ -2422,7 +2413,7 @@ export const WRITE_PARAMS = Type.Object({
 			},
 		),
 	),
-});
+}, { additionalProperties: false });
 
 export const EFFECT_PARAMS = Type.Object({
 	primitive: Type.Union([Type.Literal("ForEachActorInRadius")], {
@@ -2449,7 +2440,7 @@ export const EFFECT_PARAMS = Type.Object({
 		}),
 	),
 	write: WRITE_PARAMS,
-});
+}, { additionalProperties: false });
 
 export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -2604,7 +2595,7 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 					"resource with neither an actor nor a self target).",
 			}),
 		),
-	}),
+	}, { additionalProperties: false }),
 	action_class: Type.String({
 		description:
 			"action_definition_tag applied to the generated action (e.g. 'spell'). REQUIRED — has no default " +
@@ -2663,9 +2654,9 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 						"attaches is already anchored there.",
 				}),
 			),
-		}),
+		}, { additionalProperties: false }),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_behavior",
@@ -2700,14 +2691,14 @@ export const INITIAL_STATE_PARAMS = Type.Object({
 		}),
 	),
 	value_int: Type.Optional(
-		Type.Number({ description: "Int carrier — highest commit precedence." }),
+		Type.Integer({ description: "Int carrier — highest commit precedence." }),
 	),
 	value_text: Type.Optional(
 		Type.String({
 			description: "Text carrier — commit precedence between value_int and value_bool.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const INITIAL_CAPABILITY_PARAMS = Type.Object({
 	capability: Type.String({
@@ -2727,7 +2718,7 @@ export const INITIAL_CAPABILITY_PARAMS = Type.Object({
 				"Extent reference paired with extent_kind_ref, copied to every spawned instance's innate capability grant.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const INITIAL_CONDITION_PARAMS = Type.Object({
 	condition: Type.String({
@@ -2735,11 +2726,12 @@ export const INITIAL_CONDITION_PARAMS = Type.Object({
 			"condition_definitions condition_definition_id seeded onto every placed instance of this entity_def.",
 	}),
 	duration_ticks: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description: "Ticks until auto-expiry; 0 or omitted = permanent (schema default 0).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const INITIAL_CONTAINMENT_PARAMS = Type.Object({
 	contained_entity_def_id: Type.String({
@@ -2750,14 +2742,15 @@ export const INITIAL_CONTAINMENT_PARAMS = Type.Object({
 			"(recursion). The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission.",
 	}),
 	quantity: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"Stack-vs-instance-count rule (ADR-0028 D-6): when the contained definition is stackable, ONE " +
 				"instance is spawned carrying this as its stack count; otherwise this many separate instances " +
 				"are spawned. Default 1.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const INITIAL_EQUIPMENT_PARAMS = Type.Object({
 	equipped_entity_def_id: Type.String({
@@ -2771,7 +2764,7 @@ export const INITIAL_EQUIPMENT_PARAMS = Type.Object({
 	slot_id: Type.String({
 		description: "equipment_slot_definitions slot_id the spawned child is equipped into.",
 	}),
-});
+}, { additionalProperties: false });
 
 export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -2878,7 +2871,7 @@ export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 				"cycle-checked server-side at admission (not duplicated here).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_entity_type",
@@ -2900,13 +2893,15 @@ export const ROLL_TABLE_ENTRY_PARAMS = Type.Object({
 	result_ref: Type.String({
 		description: "roll_table_entries.result_ref — the drawn value/reference text for this entry.",
 	}),
-	weight: Type.Optional(Type.Number({ description: "roll_table_entries.weight (default 1)." })),
+	weight: Type.Optional(
+		Type.Integer({ minimum: 0, maximum: 4294967295, description: "roll_table_entries.weight (default 1)." }),
+	),
 	tags: Type.Optional(
 		Type.Array(Type.String(), {
 			description: "One roll_table_entry_tag row per tag, for THIS entry.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -2943,7 +2938,7 @@ export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
 			"('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching " +
 			"the corpus convention verbatim — never hand-specified.",
 	}),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_roll_table",
@@ -2978,7 +2973,7 @@ export const CONDITION_HOOK_PARAMS = Type.Object({
 				"Inline-DSL Int sub-expression evaluated when the hook fires. Passed through verbatim.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const REMOVE_POLICY_PARAMS = Type.Object({
 	id: Type.String({
@@ -2996,7 +2991,7 @@ export const REMOVE_POLICY_PARAMS = Type.Object({
 		description:
 			"DSL Bool expression; the removal path evaluates this instead of branching on the policy id.",
 	}),
-});
+}, { additionalProperties: false });
 
 export const STACKING_PARAMS = Type.Object({
 	id: Type.String({
@@ -3017,7 +3012,7 @@ export const STACKING_PARAMS = Type.Object({
 	expires_at_tick_outcome_source: Type.String({
 		description: "Int-valued DSL expression; -1 means 'leave the existing expiry unchanged'.",
 	}),
-});
+}, { additionalProperties: false });
 
 export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -3040,7 +3035,7 @@ export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
 				"Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_modifier_target",
@@ -3077,7 +3072,13 @@ export const MODIFIER_PARAMS = Type.Object({
 	predicate_source: Type.Optional(
 		Type.String({ description: "DSL Bool gate; '' (default) means always-active." }),
 	),
-	priority: Type.Optional(Type.Number({ description: "modifier_templates.priority (default 0)." })),
+	priority: Type.Optional(
+		Type.Integer({
+			minimum: -2147483648,
+			maximum: 2147483647,
+			description: "modifier_templates.priority (default 0).",
+		}),
+	),
 	delta_kind: Type.Optional(
 		Type.Union(
 			[
@@ -3106,7 +3107,7 @@ export const MODIFIER_PARAMS = Type.Object({
 			description: "One modifier_template_tag row per tag, for THIS modifier.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const DEFINE_CONDITION_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -3188,7 +3189,7 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 				"modifier_templates rows (+ their modifier_template_tag satellites) authored in this call.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_condition",
@@ -3215,7 +3216,8 @@ export const NICHE_ATTACHMENT_PARAMS = Type.Object({
 		}),
 	),
 	edge: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every " +
 				"edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`.",
@@ -3232,7 +3234,7 @@ export const NICHE_ATTACHMENT_PARAMS = Type.Object({
 			description: "spatial_niche_attachments.ecological_invariant (default false).",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 export const DEFINE_NICHE_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -3269,7 +3271,7 @@ export const DEFINE_NICHE_PARAMS = Type.Object({
 			description: "spatial_niche_attachments rows binding this niche to place nodes/edges.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_niche",
@@ -3348,7 +3350,7 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 				"ONE of `outcome_expression_source`/`manipulation_action_id` is required.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_affordance",
@@ -3411,7 +3413,7 @@ export const DEFINE_CAPABILITY_PARAMS = Type.Object({
 	tags: Type.Optional(
 		Type.Array(Type.String(), { description: "One capability_definition_tag row per tag." }),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_capability",
@@ -3466,7 +3468,7 @@ export const DEFINE_CONSEQUENCE_PARAMS = Type.Object({
 			},
 		),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_consequence",
@@ -3521,7 +3523,8 @@ export const DEFINE_ACTION_PARAMS = Type.Object({
 		}),
 	),
 	cost_time_ms: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered.",
 		}),
@@ -3590,7 +3593,8 @@ export const DEFINE_ACTION_PARAMS = Type.Object({
 		}),
 	),
 	reaction_window_ms: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"action_definitions.reaction_window_ms. Omit for an implementation default when " +
 				"`reaction_eligibility` is set.",
@@ -3609,7 +3613,7 @@ export const DEFINE_ACTION_PARAMS = Type.Object({
 	tags: Type.Optional(
 		Type.Array(Type.String(), { description: "One action_definition_tag row per tag." }),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_action",
@@ -3648,7 +3652,8 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 		}),
 	),
 	round_duration_ms: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = " +
 				"unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every " +
@@ -3745,18 +3750,6 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 				"default: empty).",
 		}),
 	),
-	grid_edge_affordance_template_id: Type.Optional(
-		Type.String({
-			description:
-				"Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused.",
-		}),
-	),
-	grid_edge_affordance_bindings_json: Type.Optional(
-		Type.String({
-			description:
-				"Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused.",
-		}),
-	),
 	turn_eligibility_pred: Type.Optional(
 		Type.String({
 			description:
@@ -3770,7 +3763,7 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 	description: Type.Optional(
 		Type.String({ description: "session_definitions.description (#1968 first-class column)." }),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_session",
@@ -3814,7 +3807,7 @@ export const DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS = Type.Object({
 			},
 		),
 	),
-});
+}, { additionalProperties: false });
 
 export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -3902,7 +3895,8 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 		}),
 	),
 	cost_time_ms: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered.",
 		}),
@@ -3987,7 +3981,8 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 		}),
 	),
 	reaction_window_ms: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"action_definitions.reaction_window_ms. Omit for an implementation default when " +
 				"`reaction_eligibility` is set.",
@@ -4054,7 +4049,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 				"legacy default: no speech-act framing.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_action_verb",
@@ -4097,7 +4092,7 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 			"row is merged as-is into the scratch bundle and re-validated with everything else already authored — " +
 			"nothing is persisted unless the WHOLE merged manifest is clean.",
 	}),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_write_rows",
@@ -4327,7 +4322,7 @@ export const DEFINE_BUNDLE_PARAMS = Type.Object({
 				"'{\"extent_m\": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_bundle",
@@ -4352,7 +4347,7 @@ export const DEFINE_TRACE_KIND_PLACE_PARAMS = Type.Object({
 			"target) this call never creates. Rejected at commit if it does not resolve to a place_node " +
 			"(sk-9ll.8: no more silent fallback to bundle 'core').",
 	}),
-});
+}, { additionalProperties: false });
 
 export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 	bundle: Type.Optional(
@@ -4387,7 +4382,8 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 		}),
 	),
 	perceptible_for_ticks: Type.Optional(
-		Type.Number({
+		Type.Integer({
+			minimum: 0,
 			description:
 				"trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind " +
 				"stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing " +
@@ -4402,7 +4398,7 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 				"ambient trace. Omit to author only the vocabulary.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_trace_kind",
@@ -4507,7 +4503,7 @@ export const EXPLAIN_PARAMS = Type.Object({
 				"'live' reads the connected world and needs an active live target. Ignored for verb and persona.",
 		}),
 	),
-});
+}, { additionalProperties: false });
 
 // Since world epoch 3 the kernel bootstrap seeds no roles or capabilities, so
 // a files answer finds them only where an authored bundle (such as the core

@@ -22,7 +22,16 @@
 			"x-source": "derived"
 		},
 		"role": {
-			"type": "string",
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "primary"
+				},
+				{
+					"type": "string",
+					"const": "co-pilot"
+				}
+			],
 			"description": "actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone.",
 			"x-source": "derived"
 		},
@@ -60,11 +69,13 @@
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

@@ -59,7 +59,8 @@
 				],
 				"description": "Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"cli": {

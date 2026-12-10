@@ -56,7 +56,9 @@
 						"x-source": "derived"
 					},
 					"weight": {
-						"type": "number",
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 4294967295,
 						"description": "roll_table_entries.weight (default 1).",
 						"x-source": "derived"
 					},
@@ -70,11 +72,13 @@
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "One row per entry, in AUTHORED order. `authored_order` (1-based) and `roll_table_entry_id` ('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching the corpus convention verbatim — never hand-specified.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

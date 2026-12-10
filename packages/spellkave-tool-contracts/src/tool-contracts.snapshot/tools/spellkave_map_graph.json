@@ -111,7 +111,8 @@
 				],
 				"description": "Same read-only source override as spellkave_query (`workspace` | `local` | `live`). Omit for the default workspace+configured-target union."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"promptSnippet": "Draw the place-graph from existing query sources",

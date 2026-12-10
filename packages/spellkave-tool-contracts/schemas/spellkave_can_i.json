@@ -59,7 +59,8 @@
 							"type": "string",
 							"x-source": "derived"
 						}
-					}
+					},
+					"additionalProperties": false
 				}
 			],
 			"description": "The target of the attempt, as an authored key, entity id, or target reference.",
@@ -90,5 +91,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

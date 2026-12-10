@@ -5,14 +5,9 @@
 	"parameters": {
 		"type": "object",
 		"required": [
-			"kind",
 			"key"
 		],
 		"properties": {
-			"kind": {
-				"type": "string",
-				"description": "Must be entities."
-			},
 			"key": {
 				"type": "string",
 				"description": "Authored entity_key or numeric id of an authored entity."
@@ -26,18 +21,18 @@
 				"minimum": 0,
 				"description": "Belonging-list cap (default 50)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Describe one placed authored entity and what belongs to it",
 	"cli": {
 		"positionals": [
-			"kind",
 			"key"
 		],
 		"examples": [
 			{
-				"command": "sk describe entities kavemouth/adventure/item/loft_chest_1",
+				"command": "sk describe kavemouth/adventure/item/loft_chest_1",
 				"description": "describe the loft chest and its contents"
 			}
 		]

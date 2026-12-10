@@ -1,6 +1,6 @@
 # Example — communicate with a co-located actor
 
-Teaching: `sk describe entities <herald>` shows the placed actor the speech affordance targets; `sk inspect` shows this example file.
+Teaching: `sk describe <herald>` shows the placed actor the speech affordance targets; `sk inspect` shows this example file.
 
 How to make the player able to **address another actor** with a speech act
 (the core `core/assert` communicate primitive). The complete manifest form is

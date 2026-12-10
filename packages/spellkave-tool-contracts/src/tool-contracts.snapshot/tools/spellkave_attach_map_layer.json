@@ -91,7 +91,8 @@
 				"type": "string",
 				"description": "Source page URL for the provenance payload. No default."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Attach an out-of-repo map image layer to a place_graph",

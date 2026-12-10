@@ -32,7 +32,8 @@
 				"type": "string",
 				"description": "entity_containment.direction — machine-port direction ('in'/'out'). Default '' (loose carriage)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

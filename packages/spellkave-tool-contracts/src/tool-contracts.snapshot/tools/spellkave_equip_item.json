@@ -26,7 +26,8 @@
 				"type": "string",
 				"description": "actor_equipment_slots.slot_id — must already resolve to an authored equipment_slot_definitions row."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

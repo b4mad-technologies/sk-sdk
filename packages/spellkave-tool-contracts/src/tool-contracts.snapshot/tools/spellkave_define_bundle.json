@@ -44,7 +44,8 @@
 				"type": "string",
 				"description": "bundles.default_extent_params_json — the params_json paired with default_extent_shape_id (e.g. '{\"extent_m\": 9}' for core/area/cube). Only meaningful alongside default_extent_shape_id."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

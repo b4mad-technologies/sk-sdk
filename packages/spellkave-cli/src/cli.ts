@@ -197,7 +197,7 @@ import {
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent, RosterOperationOutcome } from "@spellkave/tool-contracts/runtime";
-import { ToolArgumentValidationError, isRosterToolResult } from "@spellkave/tool-contracts/runtime";
+import { ToolArgumentValidationError, isRosterToolResult, toolArgumentIssues } from "@spellkave/tool-contracts/runtime";
 import { OperationError, type OperationHost, type OperationOutcome, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
@@ -212,7 +212,7 @@ import {
 	type OwnerGetInput,
 } from "@spellkave/world-model/instance-read";
 import type { TSchema } from "typebox";
-import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
+import { Check as typeboxCheck } from "typebox/value";
 import { APPLYSET_APPLY_USAGE, APPLYSET_DIFF_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
 import { deriveFlags, exampleCommand, parseToolArgs, UsageError } from "./args.ts";
 import {
@@ -1486,7 +1486,7 @@ function renderBuiltinHelp(
 		io.err("");
 		io.err("Usage:");
 		io.err("  sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]");
-		io.err("  sk describe entities <key> [--bundle <id>]");
+		io.err("  sk describe <key> [--bundle <id>]");
 		io.err("");
 		io.err("Connects on the author path (no --live), using publisher closure when admitted");
 		io.err("or the caller's scoped reader with coverage. Exit 0 on a row or listing, 2 on");
@@ -1776,14 +1776,13 @@ async function runPluginVerb(
 	const schema = node.parameters as TSchema;
 	const params = parseToolArgs(deriveFlags(schema), argv.slice(consumed), node.positionals);
 	if (!typeboxCheck(schema, params)) {
-		const errors = [...typeboxErrors(schema, params)];
-		const failure = new ToolArgumentValidationError(node.name,
-			errors.map(e => ({ path: e.instancePath, message: e.message })));
+		const errors = toolArgumentIssues(schema, params);
+		const failure = new ToolArgumentValidationError(node.name, errors);
 		return projectOperationCli(node.operation, { out: output }, Promise.reject(failure), {
 			renderError() {
 				output.record({
 					kind: "error", scope: "usage", command: path.join(" "),
-					message: `invalid parameters: ${errors.map(e => `${e.instancePath || "/"} ${e.message}`).join("; ")}`,
+					message: `invalid parameters: ${errors.map(e => `${e.path || "/"} ${e.message}`).join("; ")}`,
 				});
 			},
 		});
@@ -2565,7 +2564,7 @@ async function runTool(
 
 	const params = parseToolArgs(deriveFlags(schema), toolArgv, def.cli?.positionals);
 	if (!typeboxCheck(schema, params)) throw new ToolArgumentValidationError(def.name,
-		[...typeboxErrors(schema, params)].map(issue => ({ path: issue.instancePath, message: issue.message })));
+		toolArgumentIssues(schema, params));
 
 	let live: LiveConnection | undefined;
 	let liveBinding: ExploreLiveTarget | undefined;
@@ -3212,7 +3211,7 @@ export async function runCli(
 function parseInstanceReadArgs(
 	verb: "get" | "describe",
 	argv: string[],
-): OwnerGetInput | OwnerDescribeInput {
+): OwnerGetInput | Omit<OwnerDescribeInput, "kind"> {
 	const flags =
 		verb === "describe"
 			? new Set(["--bundle", "--limit"])
@@ -3250,27 +3249,28 @@ function parseInstanceReadArgs(
 			positionals.push(token);
 		}
 	}
+	if (verb === "describe") {
+		// spellkave_describe reads entities only, so it takes no kind.
+		if (positionals.length > 1) {
+			throw new UsageError(`sk describe: unexpected argument ${positionals[1]}`);
+		}
+		if (positionals[0] === undefined || positionals[0] === "") {
+			throw new UsageError("usage: sk describe <key> [--bundle <id>] [--limit n]");
+		}
+		return {
+			key: positionals[0],
+			...(bundle === undefined ? {} : { bundle }),
+			...(limit === undefined ? {} : { limit }),
+		};
+	}
 	if (positionals.length > 2) {
 		throw new UsageError(`sk ${verb}: unexpected argument ${positionals[2]}`);
 	}
 	const kind = positionals[0];
 	if (kind === undefined || kind === "") {
 		throw new UsageError(
-			verb === "get"
-				? "usage: sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]"
-				: "usage: sk describe entities <key> [--bundle <id>] [--limit n]",
+			"usage: sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]",
 		);
-	}
-	if (verb === "describe") {
-		if (positionals[1] === undefined || positionals[1] === "") {
-			throw new UsageError("usage: sk describe entities <key> [--bundle <id>] [--limit n]");
-		}
-		return {
-			kind,
-			key: positionals[1],
-			...(bundle === undefined ? {} : { bundle }),
-			...(limit === undefined ? {} : { limit }),
-		};
 	}
 	return {
 		kind,

@@ -1,8 +1,8 @@
 import type { Static, TSchema } from "typebox";
-import { Check, Errors } from "typebox/value";
-import { OperationError, ToolArgumentValidationError } from "./operation-errors.ts";
+import { Check } from "typebox/value";
+import { OperationError, ToolArgumentValidationError, toolArgumentIssues } from "./operation-errors.ts";
 
-export { OperationError, ToolArgumentValidationError } from "./operation-errors.ts";
+export { OperationError, ToolArgumentValidationError, toolArgumentIssues } from "./operation-errors.ts";
 import { ToolCapabilityUnavailableError } from "./capability-error.ts";
 export { ToolCapabilityUnavailableError } from "./capability-error.ts";
 
@@ -118,7 +118,7 @@ export function defineOperation<P extends TSchema, V, W extends OperationWorldNe
 			throw new ToolCapabilityUnavailableError(operation.name, "world");
 		}
 		if (!Check(operation.parameters, params)) {
-			throw new ToolArgumentValidationError(operation.name, [...Errors(operation.parameters, params)].map(issue => ({ path: issue.instancePath, message: issue.message })));
+			throw new ToolArgumentValidationError(operation.name, toolArgumentIssues(operation.parameters, params));
 		}
 		// Project only declared grants; passing a connected host to a file operation cannot leak it.
 		const { host, signal, config, progress } = ctx;

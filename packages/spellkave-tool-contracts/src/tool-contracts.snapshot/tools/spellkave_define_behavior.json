@@ -101,7 +101,8 @@
 						],
 						"description": "#1968 US9 — a target concept beyond 'ForEachActorInRadius hits others in a radius'. Omit for the legacy default (`effect.write.primitive` must be 'ModifyResource', wrapped in `effect.shape`'s ForEachActorInRadius — unaffected by this param). 'self': the acting actor targets ITSELF (action_definitions.self_eligible=true, mirrors srd/cast_find_familiar's self_eligible=true) — MF-VAL-263 then requires SOME ModifyResource in the on_success chain; `effect.write.primitive: 'ModifyResource'` satisfies it on its own, but 'Spawn'/'Inscribe' need an explicit `cost` (else this tool errors BEFORE validation with a hint). 'place': the write lands at the actor's OWN place_node with NO target-actor selection and NO self-targeting at all (self_eligible stays false — MF-VAL-263 never engages, so no `cost` pool is required or accepted); only 'Spawn'/'Inscribe' support 'place' (no fixture idiom modifies a resource with neither an actor nor a self target)."
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"action_class": {
 				"type": "string",
@@ -119,10 +120,11 @@
 						"description": "resource_definition_id debited on cast (e.g. a spell-slot pool)."
 					},
 					"amount": {
-						"type": "number",
+						"type": "integer",
 						"description": "How much to debit per cast."
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"effect": {
 				"type": "object",
@@ -164,7 +166,8 @@
 								"type": "number",
 								"description": "node_ball: integer edge-hop radius. sphere: metric radius_m."
 							}
-						}
+						},
+						"additionalProperties": false
 					},
 					"per_target_gate": {
 						"type": "string",
@@ -241,7 +244,8 @@
 											"type": "string",
 											"description": "Human tag for this sub-attack (e.g. 'Rend'), report-only."
 										}
-									}
+									},
+									"additionalProperties": false
 								},
 								"description": "One entry per sub-attack (2+ for an SRD Multiattack, but generalises to any N) — see this field's own top-level description for the full shape."
 							},
@@ -320,7 +324,8 @@
 											"type": "string",
 											"description": "This branch's own write resource — must already resolve to an authored resource_definitions row, same rule as the top-level `resource` field. Defaults to 'srd/hp'. Omit to keep today's byte-identical shape."
 										}
-									}
+									},
+									"additionalProperties": false
 								},
 								"description": "OutcomeGraph only: one entry per branch arm (2+ — see this field's own top-level description). Required, and must be non-empty, when effect.write.primitive is 'OutcomeGraph'."
 							},
@@ -369,6 +374,7 @@
 										"description": "The cancel-by-source/provenance key stamped on the runtime autonomy_job — author with the {Actor}/{ResponsibleSubject}/{tick} placeholders (ADR-0055 D-3), e.g. '<bundle>/<id>/{Actor}/{tick}', so the scheduler interpolates a PER-CAST-UNIQUE job_id at cast time (two concurrent casts never collide on the autonomy_job PK). Omit for the compose.ts legacy default ('srd/<id>', UNqualified by `bundle` — pass this explicitly for any non-'srd' bundle)."
 									}
 								},
+								"additionalProperties": false,
 								"description": "ScheduledZone only: the ADR-0054 autonomy-pulse cadence + provenance. Every field optional — omit the whole object for compose.ts's defaults (repeats 10, frequency_ms 6000, requires_subject_alive false, source 'srd/<id>')."
 							},
 							"pulse": {
@@ -399,6 +405,7 @@
 										"description": "pulse.primitive 'ApplyStatus' only: the condition_definitions id landed on every occupant whose `effect.per_target_gate` passes (e.g. 'srd/poisoned') — must already resolve (workspace, live, or the active target); this PoC does not auto-create it (use spellkave_define_condition first). Required when pulse.primitive is 'ApplyStatus'."
 									}
 								},
+								"additionalProperties": false,
 								"description": "ScheduledZone only: the pulse's own write. Required when effect.write.primitive is 'ScheduledZone' — a zone with no pulse body would schedule a job that fires nothing."
 							},
 							"tallies": {
@@ -421,7 +428,8 @@
 											"type": "string",
 											"description": "Clock only: with `predicate` set, the increment amount (default '1') — the expression becomes 'cond(<predicate>, <delta>, 0)'. With `predicate` OMITTED, this is the WHOLE raw delta_source expression verbatim (the scratch-cell-capture idiom — see `predicate`'s own doc). Required when `predicate` is omitted."
 										}
-									}
+									},
+									"additionalProperties": false
 								},
 								"description": "Clock only: one entry per self-targeted tally ordinal, authored FIRST (array order = ordinal order, before every `thresholds` entry) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'."
 							},
@@ -449,13 +457,16 @@
 											"type": "string",
 											"description": "Clock + `remove_condition` only: an exact source key to match (RemoveCondition's `source_match: Exact`). Omit for the default 'Any' — source-agnostic removal."
 										}
-									}
+									},
+									"additionalProperties": false
 								},
 								"description": "Clock only: one entry per self-targeted threshold ordinal, authored AFTER every `tallies` entry (array order = ordinal order) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'."
 							}
-						}
+						},
+						"additionalProperties": false
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"bind_to_definition": {
 				"type": "string",
@@ -480,9 +491,11 @@
 						"type": "string",
 						"description": "An already-authored place_node id the proof instance is placed at. Omit to default to the resolved caster node (`grant_to`'s own node) — the niche this behavior's capability attaches is already anchored there."
 					}
-				}
+				},
+				"additionalProperties": false
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

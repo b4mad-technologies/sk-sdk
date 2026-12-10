@@ -133,7 +133,7 @@ fallback for a *named, unresolved* question — never the default first move.
 | Failure symptom | `sk docs --query "<error or DSL name>"` (repair sheets) | scrolling onramp gotchas |
 | Current world/bundle state | `sk inspect <root> --bundle` | reading whole fixture files by hand |
 | Find a place, definition or placed instance by name, then follow it | `sk --target <manifest> explore search "<text>"`, then run the printed `next` commands as printed (`explore detail`, `neighbors`, `references`, `field`) | guessing row ids, or hand-writing a `sk query --json '{"explore":...}'` request |
-| Authored instance on the live world | `sk get <kind> [<key>]` / `sk describe entities <key>` | export or `sk query --kind entities` without a live author connection |
+| Authored instance on the live world | `sk get <kind> [<key>]` / `sk describe <key>` | export or `sk query --kind entities` without a live author connection |
 | A question the queries can't resolve | `sk docs <id>` for the named doc, targeted | a full-corpus read |
 | May this actor do this, and why not | `sk can-i <action> --as <body> --target <target>` | performing the act, or recomputing the checks offline |
 

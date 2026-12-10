@@ -65,7 +65,8 @@
 				"type": "boolean",
 				"description": "Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Apply only the difference between an applyset root and the world",

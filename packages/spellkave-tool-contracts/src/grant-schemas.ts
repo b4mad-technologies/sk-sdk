@@ -13,7 +13,7 @@ export const GRANT_ROLE_PARAMS = Type.Object({
 	expires_at_tick: Type.Optional(Type.String({ pattern: DECIMAL_ID_PATTERN })),
 	description: Type.Optional(Type.String()),
 	bundle: Type.Optional(Type.String()),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_grant_role",
@@ -40,7 +40,7 @@ declareTool({
 	parameters: GRANT_ROLE_PARAMS,
 });
 
-export const REVOKE_ROLE_PARAMS = Type.Object({ binding_id: Type.String() });
+export const REVOKE_ROLE_PARAMS = Type.Object({ binding_id: Type.String() }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_revoke_role",
@@ -71,7 +71,7 @@ export const LIST_GRANTS_PARAMS = Type.Object({
 	subject: Type.Optional(Type.String()),
 	role: Type.Optional(Type.String()),
 	extent: Type.Optional(Type.String()),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_list_grants",
@@ -98,7 +98,7 @@ declareTool({
 	parameters: LIST_GRANTS_PARAMS,
 });
 
-export const EXPORT_GRANTS_PARAMS = Type.Object({ out: Type.Optional(Type.String()) });
+export const EXPORT_GRANTS_PARAMS = Type.Object({ out: Type.Optional(Type.String()) }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_export_grants",
@@ -130,7 +130,7 @@ export const HAND_OVER_ROLE_TOOL = "spellkave_hand_over_role";
 export const PREPARE_HAND_OVER_PARAMS = Type.Object({
 	binding_id: Type.String(),
 	subject: Type.String(),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_prepare_hand_over",
@@ -166,7 +166,7 @@ export const HAND_OVER_ROLE_PARAMS = Type.Object({
 	expected_revision: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 	request_id: Type.String({ format: "uuid" }),
 	reason: Type.String({ minLength: 1, maxLength: 1024 }),
-});
+}, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_hand_over_role",

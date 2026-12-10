@@ -1,7 +1,7 @@
 import type { Static, TSchema } from "typebox";
-import { Check, Errors } from "typebox/value";
+import { Check } from "typebox/value";
 import {
-	OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError,
+	OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, toolArgumentIssues,
 	type Operation, type OperationContext, type OperationOutcome, type OperationWorld, type OperationWorldNeed,
 } from "@spellkave/tool-contracts/operation";
 import {
@@ -54,7 +54,7 @@ export async function runOperationCli<P extends TSchema, V, W extends OperationW
 		stderr: line => ctx.out.err(line),
 		async open(signal) {
 			if (!Check(operation.parameters, params)) throw new ToolArgumentValidationError(operation.name,
-				[...Errors(operation.parameters, params)].map(issue => ({ path: issue.instancePath, message: issue.message })));
+				toolArgumentIssues(operation.parameters, params));
 			if (operation.world === "none") return { close() {} };
 			if (!options.acquire) throw new OperationError("configuration", `Operation '${operation.name}' requires host acquisition.`);
 			return options.acquire(params, ctx, signal);

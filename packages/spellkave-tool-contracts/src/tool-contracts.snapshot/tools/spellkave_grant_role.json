@@ -34,7 +34,8 @@
 			"bundle": {
 				"type": "string"
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"cli": {

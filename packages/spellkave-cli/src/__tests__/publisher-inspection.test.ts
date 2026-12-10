@@ -64,7 +64,7 @@ describe("optional publisher HTTP inspection in the production connector", () =>
 		expect(captured.out.join("\n")).not.toContain("untrusted transport details");
 	});
 
-	it.each([["get", "entities"], ["describe", "entities", "test/item"]])("reports unavailable inspection at instance use: %s", async (...args) => {
+	it.each([["get", "entities"], ["describe", "test/item"]])("reports unavailable inspection at instance use: %s", async (...args) => {
 		const captured = collect();
 		expect(await runCli(["--format", "jsonl", ...args], captured.io)).toBe(2);
 		expect(captured.out.join("\n")).toContain("reader_unavailable");

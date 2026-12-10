@@ -24,7 +24,8 @@
 				"type": "string",
 				"description": "Write <slug>.toml into this directory (slug from --actor, else the bundle id)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Export a live bundle (optionally one actor) to TOML via r_export_manifest",

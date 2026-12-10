@@ -186,6 +186,17 @@ describe("sk exit codes", () => {
 		expect(parseOnly(io.out).scope).toBe("usage");
 	});
 
+	it("names the refused field when a value breaks the schema", async () => {
+		const io = collect();
+		const code = await runCli(
+			["--workspace", workspace, "place_entity", "--kind", "item", "--at", "x/y/z", "--count", "0"],
+			io.io,
+		);
+
+		expect(code).toBe(EXIT_USAGE);
+		expect(parseOnly(io.out).message).toContain("/count must be >= 1");
+	});
+
 	it("reports an unwired connected tool as usage, naming the remedy", async () => {
 		const io = collect();
 		const code = await runCli(

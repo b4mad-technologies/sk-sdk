@@ -50,7 +50,8 @@
 				"description": "affordance_templates.accepts_global_storm — modder opt-in acknowledging this template's predicate classifies as Global. Default false."
 			},
 			"cost_time_ms": {
-				"type": "number",
+				"type": "integer",
+				"minimum": 0,
 				"description": "action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered."
 			},
 			"on_failure": {
@@ -111,7 +112,8 @@
 				"description": "action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent)."
 			},
 			"reaction_window_ms": {
-				"type": "number",
+				"type": "integer",
+				"minimum": 0,
 				"description": "action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set."
 			},
 			"reaction_trigger": {
@@ -154,7 +156,8 @@
 						},
 						"description": "consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal, mirroring spellkave_define_consequence's own `frame_writes` param verbatim. Omit entirely for MF-VAL-222's own documented no-op shape: a manipulation-dispatchable action needs a non-empty `on_success`, and a consequence_templates row with NO frame_writes at all is the validator-sanctioned way to satisfy that with no actual effect (both this verb's grounding call sites use exactly this shape for most of their generated checks)."
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"outcome_id_suffix": {
 				"type": "string",
@@ -192,7 +195,8 @@
 				"type": "string",
 				"description": "sk-9ll.6: outcome_templates.communication_speech_act_id — when set, the generated outcome surfaces as a communication speech act (mirrors spellkave_define_behavior's own identical pass-through) while r_manipulate still EXECUTES the gated consequence normally. Omit for the legacy default: no speech-act framing."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

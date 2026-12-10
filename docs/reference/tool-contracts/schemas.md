@@ -461,10 +461,9 @@ const AUTHOR_PLACE_PARAMS: Type.TObject<{
     nodes: Type.TArray<Type.TObject<{
         id: Type.TString;
         name: Type.TOptional<Type.TString>;
-        x: Type.TOptional<Type.TNumber>;
-        y: Type.TOptional<Type.TNumber>;
+        x: Type.TOptional<Type.TInteger>;
+        y: Type.TOptional<Type.TInteger>;
         elevation: Type.TOptional<Type.TNumber>;
-        cell_res10: Type.TOptional<Type.TString>;
         description: Type.TOptional<Type.TString>;
         extent_shape_id: Type.TOptional<Type.TString>;
         extent_params_json: Type.TOptional<Type.TString>;
@@ -515,7 +514,7 @@ const BIND_ACTOR_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     entity_key: Type.TString;
     identity: Type.TOptional<Type.TString>;
-    role: Type.TOptional<Type.TString>;
+    role: Type.TOptional<Type.TUnion<[Type.TLiteral<"primary">, Type.TLiteral<"co-pilot">]>>;
     capabilities: Type.TOptional<Type.TArray<Type.TObject<{
         capability_id: Type.TString;
         source: Type.TOptional<Type.TString>;
@@ -659,7 +658,7 @@ const CONTROL_TOKEN_PARAMS: Type.TObject<{
 ```ts
 const COST_PARAMS: Type.TObject<{
     pool: Type.TString;
-    amount: Type.TNumber;
+    amount: Type.TInteger;
 }>;
 ```
 
@@ -691,7 +690,7 @@ const DEFINE_ACTION_PARAMS: Type.TObject<{
     on_success: Type.TString;
     on_failure: Type.TOptional<Type.TString>;
     display_name: Type.TOptional<Type.TString>;
-    cost_time_ms: Type.TOptional<Type.TNumber>;
+    cost_time_ms: Type.TOptional<Type.TInteger>;
     resolution_mode: Type.TOptional<Type.TUnion<[Type.TLiteral<"Deterministic">, Type.TLiteral<"Stochastic">, Type.TLiteral<"Deferred">]>>;
     resolution_predicate_source: Type.TOptional<Type.TString>;
     resolution_scope: Type.TOptional<Type.TString>;
@@ -702,7 +701,7 @@ const DEFINE_ACTION_PARAMS: Type.TObject<{
     self_only: Type.TOptional<Type.TBoolean>;
     spends_channel: Type.TOptional<Type.TString>;
     reaction_eligibility: Type.TOptional<Type.TString>;
-    reaction_window_ms: Type.TOptional<Type.TNumber>;
+    reaction_window_ms: Type.TOptional<Type.TInteger>;
     reaction_trigger: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
@@ -755,7 +754,7 @@ const DEFINE_ACTION_VERB_PARAMS: Type.TObject<{
     predicate_source: Type.TOptional<Type.TString>;
     range_m: Type.TOptional<Type.TNumber>;
     accepts_global_storm: Type.TOptional<Type.TBoolean>;
-    cost_time_ms: Type.TOptional<Type.TNumber>;
+    cost_time_ms: Type.TOptional<Type.TInteger>;
     on_failure: Type.TOptional<Type.TString>;
     outcome_expression_source: Type.TOptional<Type.TString>;
     resolution_mode: Type.TOptional<Type.TUnion<[Type.TLiteral<"Deterministic">, Type.TLiteral<"Stochastic">, Type.TLiteral<"Deferred">]>>;
@@ -767,7 +766,7 @@ const DEFINE_ACTION_VERB_PARAMS: Type.TObject<{
     self_only: Type.TOptional<Type.TBoolean>;
     spends_channel: Type.TOptional<Type.TString>;
     reaction_eligibility: Type.TOptional<Type.TString>;
-    reaction_window_ms: Type.TOptional<Type.TNumber>;
+    reaction_window_ms: Type.TOptional<Type.TInteger>;
     reaction_trigger: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     consequence: Type.TOptional<Type.TObject<{
@@ -858,7 +857,7 @@ const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
     action_class: Type.TString;
     cost: Type.TOptional<Type.TObject<{
         pool: Type.TString;
-        amount: Type.TNumber;
+        amount: Type.TInteger;
     }>>;
     effect: Type.TObject<{
         primitive: Type.TUnion<[Type.TLiteral<"ForEachActorInRadius">]>;
@@ -1050,7 +1049,7 @@ const DEFINE_CONDITION_PARAMS: Type.TObject<{
         applies_to: Type.TString;
         modifier_expression_source: Type.TString;
         predicate_source: Type.TOptional<Type.TString>;
-        priority: Type.TOptional<Type.TNumber>;
+        priority: Type.TOptional<Type.TInteger>;
         delta_kind: Type.TOptional<Type.TUnion<[Type.TLiteral<"Advantage">, Type.TLiteral<"Disadvantage">, Type.TLiteral<"Plus">, Type.TLiteral<"Times">, Type.TLiteral<"FlatSet">, Type.TLiteral<"Replace">]>>;
         replace_template_id: Type.TOptional<Type.TString>;
         tags: Type.TOptional<Type.TArray<Type.TString>>;
@@ -1126,7 +1125,7 @@ const DEFINE_ENTITY_TYPE_PARAMS: Type.TObject<{
     initial_states: Type.TOptional<Type.TArray<Type.TObject<{
         state: Type.TString;
         value_bool: Type.TOptional<Type.TBoolean>;
-        value_int: Type.TOptional<Type.TNumber>;
+        value_int: Type.TOptional<Type.TInteger>;
         value_text: Type.TOptional<Type.TString>;
     }>>>;
     initial_capabilities: Type.TOptional<Type.TArray<Type.TObject<{
@@ -1136,11 +1135,11 @@ const DEFINE_ENTITY_TYPE_PARAMS: Type.TObject<{
     }>>>;
     initial_conditions: Type.TOptional<Type.TArray<Type.TObject<{
         condition: Type.TString;
-        duration_ticks: Type.TOptional<Type.TNumber>;
+        duration_ticks: Type.TOptional<Type.TInteger>;
     }>>>;
     initial_containment: Type.TOptional<Type.TArray<Type.TObject<{
         contained_entity_def_id: Type.TString;
-        quantity: Type.TOptional<Type.TNumber>;
+        quantity: Type.TOptional<Type.TInteger>;
     }>>>;
     initial_equipment: Type.TOptional<Type.TArray<Type.TObject<{
         equipped_entity_def_id: Type.TString;
@@ -1209,7 +1208,7 @@ const DEFINE_NICHE_PARAMS: Type.TObject<{
     predicate_source: Type.TOptional<Type.TString>;
     attachments: Type.TOptional<Type.TArray<Type.TObject<{
         node: Type.TOptional<Type.TString>;
-        edge: Type.TOptional<Type.TNumber>;
+        edge: Type.TOptional<Type.TInteger>;
         visibility: Type.TOptional<Type.TString>;
         condition_bool: Type.TOptional<Type.TBoolean>;
         ecological_invariant: Type.TOptional<Type.TBoolean>;
@@ -1242,9 +1241,9 @@ const DEFINE_RESOURCE_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     id: Type.TString;
     display_name: Type.TOptional<Type.TString>;
-    min_value: Type.TNumber;
-    max_value: Type.TNumber;
-    initial_value: Type.TOptional<Type.TNumber>;
+    min_value: Type.TInteger;
+    max_value: Type.TInteger;
+    initial_value: Type.TOptional<Type.TInteger>;
     recovery_rule: Type.TOptional<Type.TUnion<[Type.TLiteral<"none">, Type.TLiteral<"persistent">, Type.TLiteral<"long_rest">, Type.TLiteral<"short_rest_partial_long_rest_full">]>>;
     value_kind: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
@@ -1282,7 +1281,7 @@ const DEFINE_ROLL_TABLE_PARAMS: Type.TObject<{
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     entries: Type.TArray<Type.TObject<{
         result_ref: Type.TString;
-        weight: Type.TOptional<Type.TNumber>;
+        weight: Type.TOptional<Type.TInteger>;
         tags: Type.TOptional<Type.TArray<Type.TString>>;
     }>>;
 }>;
@@ -1313,7 +1312,7 @@ const DEFINE_SESSION_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     id: Type.TString;
     turn_rule: Type.TOptional<Type.TString>;
-    round_duration_ms: Type.TOptional<Type.TNumber>;
+    round_duration_ms: Type.TOptional<Type.TInteger>;
     termination_pred: Type.TOptional<Type.TString>;
     winner_predicate: Type.TOptional<Type.TString>;
     on_terminate: Type.TOptional<Type.TString>;
@@ -1327,8 +1326,6 @@ const DEFINE_SESSION_PARAMS: Type.TObject<{
     turn_scheduler_id: Type.TOptional<Type.TString>;
     auto_join_on_targeting: Type.TOptional<Type.TBoolean>;
     combat_grid_blueprint_id: Type.TOptional<Type.TString>;
-    grid_edge_affordance_template_id: Type.TOptional<Type.TString>;
-    grid_edge_affordance_bindings_json: Type.TOptional<Type.TString>;
     turn_eligibility_pred: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
 }>;
@@ -1361,7 +1358,7 @@ const DEFINE_TRACE_KIND_PARAMS: Type.TObject<{
     location_kinds: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
     schema_json: Type.TOptional<Type.TString>;
-    perceptible_for_ticks: Type.TOptional<Type.TNumber>;
+    perceptible_for_ticks: Type.TOptional<Type.TInteger>;
     places: Type.TOptional<Type.TArray<Type.TObject<{
         node: Type.TString;
     }>>>;
@@ -1402,7 +1399,6 @@ Read one admitted authored entity, its place or containment chain and admitted c
 
 ```ts
 const DESCRIBE_PARAMS: Type.TObject<{
-    kind: Type.TString;
     key: Type.TString;
     bundle: Type.TOptional<Type.TString>;
     limit: Type.TOptional<Type.TInteger>;
@@ -1910,7 +1906,7 @@ const INITIAL_CAPABILITY_PARAMS: Type.TObject<{
 ```ts
 const INITIAL_CONDITION_PARAMS: Type.TObject<{
     condition: Type.TString;
-    duration_ticks: Type.TOptional<Type.TNumber>;
+    duration_ticks: Type.TOptional<Type.TInteger>;
 }>;
 ```
 
@@ -1923,7 +1919,7 @@ const INITIAL_CONDITION_PARAMS: Type.TObject<{
 ```ts
 const INITIAL_CONTAINMENT_PARAMS: Type.TObject<{
     contained_entity_def_id: Type.TString;
-    quantity: Type.TOptional<Type.TNumber>;
+    quantity: Type.TOptional<Type.TInteger>;
 }>;
 ```
 
@@ -1950,7 +1946,7 @@ const INITIAL_EQUIPMENT_PARAMS: Type.TObject<{
 const INITIAL_STATE_PARAMS: Type.TObject<{
     state: Type.TString;
     value_bool: Type.TOptional<Type.TBoolean>;
-    value_int: Type.TOptional<Type.TNumber>;
+    value_int: Type.TOptional<Type.TInteger>;
     value_text: Type.TOptional<Type.TString>;
 }>;
 ```
@@ -2178,7 +2174,7 @@ const MODIFIER_PARAMS: Type.TObject<{
     applies_to: Type.TString;
     modifier_expression_source: Type.TString;
     predicate_source: Type.TOptional<Type.TString>;
-    priority: Type.TOptional<Type.TNumber>;
+    priority: Type.TOptional<Type.TInteger>;
     delta_kind: Type.TOptional<Type.TUnion<[Type.TLiteral<"Advantage">, Type.TLiteral<"Disadvantage">, Type.TLiteral<"Plus">, Type.TLiteral<"Times">, Type.TLiteral<"FlatSet">, Type.TLiteral<"Replace">]>>;
     replace_template_id: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
@@ -2218,7 +2214,7 @@ const MOVE_PARAMS: Type.TObject<{
 ```ts
 const NICHE_ATTACHMENT_PARAMS: Type.TObject<{
     node: Type.TOptional<Type.TString>;
-    edge: Type.TOptional<Type.TNumber>;
+    edge: Type.TOptional<Type.TInteger>;
     visibility: Type.TOptional<Type.TString>;
     condition_bool: Type.TOptional<Type.TBoolean>;
     ecological_invariant: Type.TOptional<Type.TBoolean>;
@@ -2333,10 +2329,10 @@ const PACE_TIME_PARAMS: Type.TObject<{
 ```ts
 const PLACEMENT_PARAMS: Type.TObject<{
     at: Type.TString;
-    count: Type.TOptional<Type.TNumber>;
+    count: Type.TOptional<Type.TInteger>;
     resources: Type.TOptional<Type.TArray<Type.TObject<{
         resource: Type.TString;
-        value: Type.TNumber;
+        value: Type.TInteger;
     }>>>;
     key_prefix: Type.TOptional<Type.TString>;
     entity_key: Type.TOptional<Type.TString>;
@@ -2381,10 +2377,9 @@ const PLACE_ENTITY_TOOL = "spellkave_place_entity";
 const PLACE_NODE_PARAMS: Type.TObject<{
     id: Type.TString;
     name: Type.TOptional<Type.TString>;
-    x: Type.TOptional<Type.TNumber>;
-    y: Type.TOptional<Type.TNumber>;
+    x: Type.TOptional<Type.TInteger>;
+    y: Type.TOptional<Type.TInteger>;
     elevation: Type.TOptional<Type.TNumber>;
-    cell_res10: Type.TOptional<Type.TString>;
     description: Type.TOptional<Type.TString>;
     extent_shape_id: Type.TOptional<Type.TString>;
     extent_params_json: Type.TOptional<Type.TString>;
@@ -2406,18 +2401,18 @@ const PLACE_PARAMS: Type.TObject<{
     kind: Type.TUnion<[Type.TLiteral<"player">, Type.TLiteral<"npc">, Type.TLiteral<"item">, Type.TLiteral<"place">]>;
     entity_def: Type.TOptional<Type.TString>;
     at: Type.TOptional<Type.TString>;
-    count: Type.TOptional<Type.TNumber>;
+    count: Type.TOptional<Type.TInteger>;
     resources: Type.TOptional<Type.TArray<Type.TObject<{
         resource: Type.TString;
-        value: Type.TNumber;
+        value: Type.TInteger;
     }>>>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     placements: Type.TOptional<Type.TArray<Type.TObject<{
         at: Type.TString;
-        count: Type.TOptional<Type.TNumber>;
+        count: Type.TOptional<Type.TInteger>;
         resources: Type.TOptional<Type.TArray<Type.TObject<{
             resource: Type.TString;
-            value: Type.TNumber;
+            value: Type.TInteger;
         }>>>;
         key_prefix: Type.TOptional<Type.TString>;
         entity_key: Type.TOptional<Type.TString>;
@@ -2684,7 +2679,7 @@ const RENDER_SCENE_TOOL = "spellkave_render_scene";
 ```ts
 const RESOURCE_SEED_PARAMS: Type.TObject<{
     resource: Type.TString;
-    value: Type.TNumber;
+    value: Type.TInteger;
 }>;
 ```
 
@@ -2741,7 +2736,7 @@ const REVOKE_ROLE_TOOL = "spellkave_revoke_role";
 ```ts
 const ROLL_TABLE_ENTRY_PARAMS: Type.TObject<{
     result_ref: Type.TString;
-    weight: Type.TOptional<Type.TNumber>;
+    weight: Type.TOptional<Type.TInteger>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
 }>;
 ```

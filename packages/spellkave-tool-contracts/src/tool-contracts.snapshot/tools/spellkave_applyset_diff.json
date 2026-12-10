@@ -57,7 +57,8 @@
 				"type": "boolean",
 				"description": "Preview an apply with pruning: inspect world-added rows on each removed entity, without writing. Requires publisher closure to inspect entity contents; an unreadable candidate is reported as a refusal. Off by default."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Show what sk apply would change: files vs the world's applyset memory",

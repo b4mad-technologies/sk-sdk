@@ -28,7 +28,8 @@
 				"type": "string",
 				"description": "movement_defaults.bindings_json (default \"\"). e.g. '{\"movement_reach_resource\":\"srd/speed-walk\",\"long_running_move_session\":\"srd/long_running_move\"}' for srd Step."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Author a bundle/graph-wide default traversal mode (no per-edge rows needed)",

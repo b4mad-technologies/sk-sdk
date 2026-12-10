@@ -11,7 +11,8 @@
 			"binding_id": {
 				"type": "string"
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"cli": {

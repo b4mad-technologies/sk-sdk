@@ -22,7 +22,8 @@
 			"x-source": "derived"
 		},
 		"round_duration_ms": {
-			"type": "number",
+			"type": "integer",
+			"minimum": 0,
 			"description": "session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape).",
 			"x-source": "derived"
 		},
@@ -91,16 +92,6 @@
 			"description": "session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty).",
 			"x-source": "derived"
 		},
-		"grid_edge_affordance_template_id": {
-			"type": "string",
-			"description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused.",
-			"x-source": "derived"
-		},
-		"grid_edge_affordance_bindings_json": {
-			"type": "string",
-			"description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused.",
-			"x-source": "derived"
-		},
 		"turn_eligibility_pred": {
 			"type": "string",
 			"description": "session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. \"actor.status('<condition_id>') == false\" or a Bool macro. Omit to hand every participant the turn.",
@@ -112,5 +103,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

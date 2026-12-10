@@ -15,7 +15,8 @@
 			"subject": {
 				"type": "string"
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"cli": {

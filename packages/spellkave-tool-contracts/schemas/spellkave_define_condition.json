@@ -96,6 +96,7 @@
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "condition_definitions.hooks[].",
@@ -129,6 +130,7 @@
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		},
 		"stacking_rule": {
@@ -165,6 +167,7 @@
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		},
 		"modifier_template_id": {
@@ -208,7 +211,9 @@
 						"x-source": "derived"
 					},
 					"priority": {
-						"type": "number",
+						"type": "integer",
+						"minimum": -2147483648,
+						"maximum": 2147483647,
 						"description": "modifier_templates.priority (default 0).",
 						"x-source": "derived"
 					},
@@ -257,11 +262,13 @@
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "modifier_templates rows (+ their modifier_template_tag satellites) authored in this call.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

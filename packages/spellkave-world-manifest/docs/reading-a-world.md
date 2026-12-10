@@ -14,7 +14,7 @@ manifest export.
 | You want | Run |
 |---|---|
 | Authored instance rows of one kind | `sk get <kind> [key]` (compact listings; keyed get returns the whole admitted row) |
-| One placed entity, admitted place or containment chain and belonging | `sk describe entities <key>` |
+| One placed entity, admitted place or containment chain and belonging | `sk describe <key>` |
 | Definitions / workspace | `sk query --target live` |
 | Files | `sk inspect` |
 

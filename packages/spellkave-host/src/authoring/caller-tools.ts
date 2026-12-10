@@ -16,8 +16,8 @@ import {
 } from "@spellkave/play-tools";
 import type { BoundTool } from "@spellkave/tool-contracts/runtime";
 import type { TSchema } from "typebox";
-import { Check, Errors } from "typebox/value";
-import { OperationError, ToolArgumentValidationError, type OperationContextBase } from "@spellkave/tool-contracts/operation";
+import { Check } from "typebox/value";
+import { OperationError, ToolArgumentValidationError, toolArgumentIssues, type OperationContextBase } from "@spellkave/tool-contracts/operation";
 import { bindCallerOperations, type CallerOperationPorts } from "./session-operation-tools.ts";
 import { createScopedInstanceRead } from "@spellkave/world-manifest";
 import {
@@ -248,7 +248,7 @@ export function createCallerSessionOperationTools(
 		// Validate before acting-body selection reads arguments. The daemon's
 		// existing bad_request frame guard remains outside this delivery API.
 		if (!Check(tool.parameters, args)) throw new ToolArgumentValidationError(tool.name,
-			[...Errors(tool.parameters, args)].map(issue => ({ path: issue.instancePath, message: issue.message })));
+			toolArgumentIssues(tool.parameters, args));
 	});
 	return {
 		close() { lifetime.abort(); binding.close(); },

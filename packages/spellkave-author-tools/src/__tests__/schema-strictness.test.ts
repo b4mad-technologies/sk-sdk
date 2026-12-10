@@ -1,0 +1,157 @@
+// AUTHOR parameter schemas state what the tools enforce: unknown fields, removed
+// fields and values the manifest parser or validator would refuse are refused at
+// the schema boundary, naming the field. Every call goes through the bound tools,
+// so it meets the same argument check as every host. Offline: in-memory workspace.
+import { ToolArgumentValidationError } from "@spellkave/tool-contracts/operation";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
+import { describe, expect, it } from "vitest";
+import type { AuthorToolContext } from "../authoring";
+import { createAuthorFacingBoundTools } from "./helpers/authoring";
+
+const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
+
+function memoryWorkspace(): AuthorToolContext["workspace"] {
+	let toml: string | null = null;
+	return { readToml: () => toml, writeToml: (next) => { toml = next; return "<memory>"; } };
+}
+
+async function setup() {
+	const workspace = memoryWorkspace();
+	const tools = createAuthorFacingBoundTools({ workspace }, invocation());
+	const call = (name: string, args: object) =>
+		tools.find((tool) => tool.name === name)!.execute(`call-${name}`, args as never);
+	await call("spellkave_author_place", {
+		bundle: "w",
+		nodes: [{ id: "w/yard/a", name: "A" }, { id: "w/yard/b", name: "B" }],
+		edges: [],
+	});
+	await call("spellkave_define_resource", { bundle: "w", id: "hp", min_value: 0, max_value: 30 });
+	return { call, toml: () => workspace.readToml() ?? "" };
+}
+
+/** The refused call's issues, as `path message` lines. */
+async function refusal(promise: Promise<unknown>): Promise<string[]> {
+	const error = await promise.then(() => undefined, (caught: unknown) => caught);
+	expect(error).toBeInstanceOf(ToolArgumentValidationError);
+	return (error as ToolArgumentValidationError).issues.map((issue) => `${issue.path} ${issue.message}`);
+}
+
+describe("unknown fields are refused, naming the field", () => {
+	it("refuses a top-level stray field and still accepts the call without it", async () => {
+		const { call } = await setup();
+		const args = { bundle: "w", kind: "item", at: "w/yard/a", entity_key: "w/torch" };
+		expect(await refusal(call("spellkave_place_entity", { ...args, display_name: "Torch" })))
+			.toEqual(["/display_name is not a parameter of this tool"]);
+		const placed = await call("spellkave_place_entity", args);
+		expect(placed.details).toMatchObject({ ok: true, entity_keys: ["w/torch"] });
+	});
+
+	it("refuses a stray field inside an array item", async () => {
+		const { call } = await setup();
+		const issues = await refusal(call("spellkave_place_entity", {
+			bundle: "w", kind: "item", at: "w/yard/a", resources: [{ resource: "w/hp", value: 5, amount: 5 }],
+		}));
+		expect(issues).toEqual(["/resources/0/amount is not a parameter of this tool"]);
+	});
+
+	it("refuses a field that belongs to a neighbouring tool", async () => {
+		const { call } = await setup();
+		const issues = await refusal(call("spellkave_equip_item", {
+			bundle: "w", actor_entity_key: "w/hero", item_entity_key: "w/sword", slot_id: "hand", entity_key: "w/sword",
+		}));
+		expect(issues).toEqual(["/entity_key is not a parameter of this tool"]);
+	});
+
+	it("keeps write_rows row objects open: their columns come from the manifest schema", async () => {
+		const { call, toml } = await setup();
+		const written = await call("spellkave_write_rows", {
+			bundle: "w", kind: "roll_tables",
+			rows: [{ roll_table_id: "w/loot", bundle_id: "w", display_name: "Loot", result_kind: "item" }],
+		});
+		expect(written.details, JSON.stringify(written.details)).toMatchObject({ ok: true });
+		expect(toml()).toContain('roll_table_id = "w/loot"');
+	});
+});
+
+describe("removed fields are refused", () => {
+	it("refuses describe kind; describe reads entities without it", async () => {
+		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace() }, invocation());
+		const describeTool = tools.find((tool) => tool.name === "spellkave_describe")!;
+		expect(await refusal(describeTool.execute("d", { kind: "entities", key: "w/x" } as never)))
+			.toEqual(["/kind is not a parameter of this tool"]);
+		const answer = await describeTool.execute("d", { key: "w/x" } as never);
+		expect(answer.details).toMatchObject({ ok: false, code: "not_publisher" });
+	});
+
+	it("refuses the retired define_session grid edge fields, even when empty", async () => {
+		const { call } = await setup();
+		for (const field of ["grid_edge_affordance_template_id", "grid_edge_affordance_bindings_json"]) {
+			expect(await refusal(call("spellkave_define_session", { bundle: "w", id: "duel", [field]: "" })))
+				.toEqual([`/${field} is not a parameter of this tool`]);
+		}
+		const defined = await call("spellkave_define_session", { bundle: "w", id: "duel" });
+		expect(defined.details, JSON.stringify(defined.details)).toMatchObject({ ok: true });
+	});
+
+	it("refuses author_place nodes[].cell_res10", async () => {
+		const { call } = await setup();
+		expect(await refusal(call("spellkave_author_place", {
+			bundle: "w", nodes: [{ id: "w/field/a", cell_res10: "622051492129996799" }], edges: [],
+		}))).toEqual(["/nodes/0/cell_res10 is not a parameter of this tool"]);
+	});
+});
+
+describe("numbers and closed sets the tools enforce", () => {
+	it("refuses a fractional, zero or negative placement count instead of normalising it", async () => {
+		const { call } = await setup();
+		const base = { bundle: "w", kind: "item", at: "w/yard/a", key_prefix: "stone" };
+		expect(await refusal(call("spellkave_place_entity", { ...base, count: 2.5 })))
+			.toEqual(["/count must be integer"]);
+		expect(await refusal(call("spellkave_place_entity", { ...base, count: 0 })))
+			.toEqual(["/count must be >= 1"]);
+		expect(await refusal(call("spellkave_place_actor", {
+			bundle: "w", kind: "npc", placements: [{ at: "w/yard/a", count: -1 }],
+		}))).toEqual(["/placements/0/count must be >= 1"]);
+		const placed = await call("spellkave_place_entity", { ...base, count: 2 });
+		expect(placed.details).toMatchObject({ ok: true, entity_keys: ["w/stone_1", "w/stone_2"] });
+	});
+
+	it("refuses fractional integer-column values that the manifest parser would refuse later", async () => {
+		const { call } = await setup();
+		expect(await refusal(call("spellkave_define_resource", { bundle: "w", id: "mana", min_value: 0.5, max_value: 10 })))
+			.toEqual(["/min_value must be integer"]);
+		expect(await refusal(call("spellkave_place_entity", {
+			bundle: "w", kind: "item", at: "w/yard/a", resources: [{ resource: "w/hp", value: 1.5 }],
+		}))).toEqual(["/resources/0/value must be integer"]);
+		expect(await refusal(call("spellkave_define_trace_kind", { bundle: "w", id: "scuff", perceptible_for_ticks: -3 })))
+			.toEqual(["/perceptible_for_ticks must be >= 0"]);
+		expect(await refusal(call("spellkave_define_roll_table", {
+			bundle: "w", id: "loot", result_kind: "item", entries: [{ result_ref: "w/coin", weight: 1.5 }],
+		}))).toEqual(["/entries/0/weight must be integer"]);
+	});
+
+	it("refuses fractional author_place coordinates instead of rounding them, and keeps whole ones", async () => {
+		const { call, toml } = await setup();
+		expect(await refusal(call("spellkave_author_place", {
+			bundle: "w", nodes: [{ id: "w/hill/a", x: 1.5, y: 2 }], edges: [],
+		}))).toEqual(["/nodes/0/x must be integer"]);
+		expect(await refusal(call("spellkave_author_place", {
+			bundle: "w", nodes: [{ id: "w/hill/a" }], edges: [], metres_per_unit: 0,
+		}))).toEqual(["/metres_per_unit must be > 0"]);
+		const placed = await call("spellkave_author_place", {
+			bundle: "w", nodes: [{ id: "w/hill/a", x: 3, y: -4 }], edges: [], metres_per_unit: 2.5,
+		});
+		expect(placed.details, JSON.stringify(placed.details)).toMatchObject({ ok: true });
+		expect(toml()).toMatch(/pos_x = 3\npos_y = -4/);
+		expect(toml()).toContain("metres_per_unit = 2.5");
+	});
+
+	it("accepts only the seat kinds the validator accepts for bind_actor role", async () => {
+		const { call } = await setup();
+		expect(await refusal(call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "dm" })))
+			.toEqual(["/role must be equal to constant", "/role must be equal to constant", "/role must match a schema in anyOf"]);
+		await call("spellkave_place_actor", { bundle: "w", kind: "npc", at: "w/yard/a", entity_key: "w/hero" });
+		const bound = await call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "co-pilot" });
+		expect(bound.details, JSON.stringify(bound.details)).toMatchObject({ ok: true });
+	});
+});

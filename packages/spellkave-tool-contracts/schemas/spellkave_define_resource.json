@@ -24,17 +24,17 @@
 			"x-source": "derived"
 		},
 		"min_value": {
-			"type": "number",
+			"type": "integer",
 			"description": "resource_definitions.min_value.",
 			"x-source": "derived"
 		},
 		"max_value": {
-			"type": "number",
+			"type": "integer",
 			"description": "resource_definitions.max_value.",
 			"x-source": "derived"
 		},
 		"initial_value": {
-			"type": "number",
+			"type": "integer",
 			"description": "resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full.",
 			"x-source": "derived"
 		},
@@ -80,5 +80,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

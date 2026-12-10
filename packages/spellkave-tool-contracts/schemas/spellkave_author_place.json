@@ -34,6 +34,7 @@
 		},
 		"metres_per_unit": {
 			"type": "number",
+			"exclusiveMinimum": 0,
 			"description": "Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1.",
 			"x-source": "derived"
 		},
@@ -61,24 +62,18 @@
 						"x-source": "derived"
 					},
 					"x": {
-						"type": "number",
+						"type": "integer",
 						"description": "Optional metric graph-local pos_x (integer graph units). When any node omits x/y, author_place auto-layouts all nodes on a circle (n>=3) or a line (n=1..2).",
 						"x-source": "derived"
 					},
 					"y": {
-						"type": "number",
+						"type": "integer",
 						"description": "Optional metric graph-local pos_y (integer graph units). See `x`.",
 						"x-source": "derived"
 					},
 					"elevation": {
 						"type": "number",
 						"description": "Optional graph-local pose_elevation (metres-ish via graph metres_per_unit). Use for floors/cellars (e.g. 0 ground, -3 cellar). Omit for 0 with pose_elevation_present=true.",
-						"x-source": "derived"
-					},
-					"cell_res10": {
-						"type": "string",
-						"maxLength": 0,
-						"description": "Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres.",
 						"x-source": "derived"
 					},
 					"description": {
@@ -97,6 +92,7 @@
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "One or more place nodes. Every id must share ONE common parent path (one place_graph per call — a PoC boundary); the FIRST node becomes the place_graph's anchor_node_id.",
@@ -123,5 +119,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

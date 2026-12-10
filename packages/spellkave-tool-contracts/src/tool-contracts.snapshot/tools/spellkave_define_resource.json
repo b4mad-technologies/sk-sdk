@@ -23,15 +23,15 @@
 				"description": "resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
 			},
 			"min_value": {
-				"type": "number",
+				"type": "integer",
 				"description": "resource_definitions.min_value."
 			},
 			"max_value": {
-				"type": "number",
+				"type": "integer",
 				"description": "resource_definitions.max_value."
 			},
 			"initial_value": {
-				"type": "number",
+				"type": "integer",
 				"description": "resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full."
 			},
 			"recovery_rule": {
@@ -70,7 +70,8 @@
 				},
 				"description": "One resource_definition_tag row per tag (#1968 verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [
