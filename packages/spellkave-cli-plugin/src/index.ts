@@ -1,30 +1,26 @@
 // The `sk` plugin contract (ADR-0144 D-3, D-8).
 //
-// A plugin is a workspace package whose default export is an `SkPlugin`: one
-// root group mounted at `sk <root.name>`, holding groups and verbs. A verb has
-// exactly the shape an author-facing registry tool has — a typebox
-// `parameters` schema plus a function — so `@spellkave/cli` derives its flags,
-// validation and help through the same path it uses for registry tools, and
-// the verb body is typed by `Static<typeof parameters>`.
-//
-// This package depends on nothing in `@spellkave/cli`. The CLI depends on
-// every plugin it lists, so a plugin importing the CLI would be a cycle; the
-// pieces a verb needs from the CLI (output, host, config, connection) arrive
-// through `SkContext` instead.
+// A plugin exports a command tree. Each verb holds a native operation and CLI
+// metadata; the host derives flags/help and owns invocation, progress, rendering
+// and exit status. Operations receive native ports, never SkContext or OutputSink.
+// This package depends on no CLI implementation; host-only acquisition/renderers
+// receive SkContext explicitly.
 
-import type { Static, TSchema } from "typebox";
+import type { TSchema } from "typebox";
+import type { OperationCliOptions } from "./operation.ts";
+import type { OperationInterruptSource } from "./invocation.ts";
 import { assertPluginConfigKeys } from "./config.ts";
 export { configValueMatchesSchema } from "./config.ts";
-import type { OperationConfigKey, OperationHost } from "@spellkave/tool-contracts/operation";
+import type { OperationConfigKey, OperationHost, Operation, OperationWorldNeed, OperationProgress } from "@spellkave/tool-contracts/operation";
 
 export { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
-export { operationVerb, runOperationCli } from "./operation.ts";
+export { operationVerb, runOperationCli, projectOperationCli, type OperationCliOptions, type CliRenderOptions, type AcquiredOperation } from "./operation.ts";
 export { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 
 // --- Exit codes: one ladder for the core and every plugin. ---
 
 /**
- * Shared successful-command exit status returned by plugin verbs.
+ * Shared successful-command exit status returned by CLI adapters.
  */
 export const EXIT_OK = 0;
 /**
@@ -39,7 +35,7 @@ export const EXIT_IN_WORLD = 2;
 export const EXIT_LINT = 3;
 
 /**
- * Shared command exit-status union used by the CLI and plugin verb return values.
+ * Shared command exit-status union used by CLI invocation and result adapters.
  */
 export type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD | typeof EXIT_LINT;
 
@@ -76,11 +72,16 @@ export interface ConfigValue {
 	readonly source: string;
 }
 
-/**
- * Output, host I/O, effective configuration and connection resolution explicitly supplied to a
- * plugin verb.
- */
-export interface SkContext {
+/** Host-owned cancellation, progress and interrupt controls for one CLI invocation. */
+export interface CliInvocationPorts {
+	readonly signal?: AbortSignal;
+	readonly progress?: (event: OperationProgress) => void;
+	readonly interrupts?: OperationInterruptSource;
+	readonly exit?: (status: 130) => void;
+}
+
+/** CLI output, resolution and explicit native ports; never supplied to operation bodies. */
+export interface SkContext extends CliInvocationPorts {
 	readonly out: OutputSink;
 	/** File/process/clock ports shared with operations. Captured runs require a signal and are awaited. */
 	readonly host: OperationHost;
@@ -92,19 +93,15 @@ export interface SkContext {
 
 // --- The tree. ---
 
-/**
- * Schema-typed asynchronous command leaf with optional positional argument order and a shared
- * CLI exit status.
- */
-export interface SkVerb<P extends TSchema = TSchema> {
-	readonly kind: "verb";
-	readonly name: string;
-	readonly description: string;
-	readonly parameters: P;
-	/** Parameter names that may also be given positionally, in order. */
-	readonly positionals?: readonly string[];
-	run(params: Static<P>, ctx: SkContext): Promise<ExitCode>;
-}
+/** Operation descriptor and CLI metadata; a verb has no execution/status-returning method. */
+export type SkVerb<P extends TSchema = TSchema, V = unknown, W extends OperationWorldNeed = OperationWorldNeed, Client = unknown, Code extends string = string> =
+	OperationCliOptions<P, V, W, Client, Code> & {
+		readonly kind: "verb";
+		readonly name: string;
+		readonly description: string;
+		readonly parameters: P;
+		readonly operation: Operation<P, V, W, Client, Code>;
+	};
 
 /**
  * Named command group containing child groups/verbs and an optional default child verb.
@@ -126,7 +123,10 @@ export interface SkGroup {
  * Group or schema-parameterized verb in a plugin’s command tree.
  */
 // biome-ignore lint/suspicious/noExplicitAny: a node list holds verbs of many parameter schemas
-export type SkNode = SkGroup | SkVerb<any>;
+export type SkNode = SkGroup | (Omit<SkVerb<any, any, any, any, any>, "render"> & {
+	// The tree erases heterogeneous value/rejection types; constructors keep renderer inference.
+	readonly render?: (outcome: any, ctx: SkContext) => void | Promise<void>;
+});
 
 /**
  * Package-identified command tree mounted beneath the root group’s name.
@@ -140,9 +140,11 @@ export interface SkPlugin {
 	readonly root: SkGroup;
 }
 
-/** Typed constructor for a verb: `params` in `run` is `Static<P>`. */
-export function defineVerb<P extends TSchema>(verb: Omit<SkVerb<P>, "kind">): SkVerb<P> {
-	return { kind: "verb", ...verb };
+/** Construct a command descriptor from a native operation and CLI metadata. */
+export function defineVerb<P extends TSchema, V, W extends OperationWorldNeed, Client, Code extends string = never>(
+	verb: { readonly operation: Operation<P, V, W, Client, Code> } & NoInfer<OperationCliOptions<P, V, W, Client, Code>>,
+): SkVerb<P, V, W, Client, Code> {
+	return { ...verb, kind: "verb", name: verb.operation.name, description: verb.operation.description, parameters: verb.operation.parameters } as SkVerb<P, V, W, Client, Code>;
 }
 
 /**
@@ -189,15 +191,18 @@ function checkNode(packageName: string, node: unknown, path: string): void {
 		throw new PluginContractError(packageName, `${path} ${name}: description is required`);
 	}
 	if (node.kind === "verb") {
-		if (!isRecord(node.parameters)) {
-			throw new PluginContractError(
-				packageName,
-				`${path} ${name}: parameters must be a schema object`,
-			);
-		}
-		if (typeof node.run !== "function") {
-			throw new PluginContractError(packageName, `${path} ${name}: run must be a function`);
-		}
+		if ("run" in node || !isRecord(node.operation)) throw new PluginContractError(packageName,
+			`${path} ${name}: exit-returning verbs are no longer supported; use operationVerb(defineOperation(...), { positionals }) instead of run.`);
+		if ("context" in node) throw new PluginContractError(packageName,
+			`${path} ${name}: operationVerb context was removed; supply invocation SkContext and connected acquire options.`);
+		const operation = node.operation;
+		if (typeof operation.run !== "function" || !isRecord(operation.parameters) || !["none", "per-call", "session"].includes(String(operation.world)))
+			throw new PluginContractError(packageName, `${path} ${name}: operation must declare parameters, world and native run.`);
+		if (!isRecord(node.parameters)) throw new PluginContractError(packageName, `${path} ${name}: parameters must be a schema object`);
+		if (operation.world === "none" && node.acquire !== undefined) throw new PluginContractError(packageName,
+			`${path} ${name}: a none operation cannot acquire a world.`);
+		if (operation.world !== "none" && typeof node.acquire !== "function") throw new PluginContractError(packageName,
+			`${path} ${name}: ${operation.world} operation requires acquire in operationVerb options; the host must supply its world grant and cleanup.`);
 		return;
 	}
 	if (node.kind !== "group") {

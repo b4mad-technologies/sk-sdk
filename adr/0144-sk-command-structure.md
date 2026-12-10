@@ -593,7 +593,7 @@ schema or framing.
 
 ### Step g: shared PLAYER CLI and MCP outcome mapping
 
-PLAYER CLI response handling now delegates exit selection to runOperationCli;
+PLAYER CLI response handling now delegates exit selection to projectOperationCli;
 projectRosterResponse remains the shared daemon/native classifier. MCP uses that
 same roster result projection to set isError:true for rejected/unobserved receipts,
 typed host refusals, explicit ok:false results (including baseline_unavailable)
@@ -709,3 +709,28 @@ returns original ok/rejected/usage envelopes and never owns the borrowed world c
 The play-tools bindSessionOperations export and source module are removed without an
 alias. AUTHOR and role factory signatures are otherwise unchanged; the migration
 table names the standalone signature break and shared-helper replacement.
+
+
+### Step n: operation-backed plugin dispatch
+
+SkVerb is now an operation descriptor with CLI metadata and no status-returning
+run method. defineVerb takes an operation; operationVerb is its pure convenience
+constructor. runPluginVerb parses/validates arguments and delegates invocation to
+runOperationCli(operation, params, SkContext, options), never node.run. The runner
+owns none/per-call/session acquisition, cancellation, progress and awaited cleanup;
+connected options return a matching world grant and close function. Session cleanup
+releases the acquired lease. Operations do not acquire connections themselves.
+
+projectOperationCli is the single outcome/error-to-exit mapper. It accepts a
+promise, not an execution callback; core AUTHOR/PLAYER owners project their owned
+outcomes without creating a second lifecycle. The profile connected runner uses
+the same native invocation path as plugins. Output and exit semantics are retained.
+First interrupt cancels and awaits cleanup, returning 1; second interrupt warns
+and forces 130. Progress goes to stderr in every format before final stdout.
+
+This breaks SkVerb's generic shape and run method, defineVerb's callback input,
+operationVerb's context option and executable return, and runOperationCli's old
+name/context/callback signature. There is no legacy overload. Old-shape plugins
+receive package-specific migration errors. Plugins already using definePlugin,
+defineGroup and operationVerb(defineOperation(...), { positionals }) with configKeys
+remain source-compatible. The operations guide names each replacement.
