@@ -1,5 +1,5 @@
 import { Type, type Static, type TSchema } from "typebox";
-import { defineOperation, OperationError } from "@spellkave/tool-contracts/operation";
+import { defineOperation, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
 import { UsageError } from "./args.ts";
 import type { configRows } from "./config.ts";
 
@@ -21,7 +21,7 @@ function configOperation<P extends TSchema, V>(name: string, parameters: P, run:
 		async run(params) {
 			try { return { kind: "ok", value: await run(params) }; }
 			catch (error) {
-				if (error instanceof OperationError) throw error;
+				if (error instanceof OperationError || error instanceof ToolArgumentValidationError || error instanceof ToolCapabilityUnavailableError) throw error;
 				throw new OperationError(error instanceof UsageError ? "configuration" : "filesystem", error instanceof Error ? error.message : String(error), { cause: error });
 			}
 		} });

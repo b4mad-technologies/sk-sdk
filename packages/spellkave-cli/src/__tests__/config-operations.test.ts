@@ -77,3 +77,15 @@ it("preserves usage refusal and prevents the mutation service on invalid input",
 	await expect(operations.set.run({ scope: "invalid", key: "bad", value: "x" } as never, context)).rejects.toMatchObject({ toolName: "config-set" });
 	expect(source.set).not.toHaveBeenCalled();
 });
+
+
+it("retains canonical typed service errors for native callers", async () => {
+	const { ToolArgumentValidationError, ToolCapabilityUnavailableError } = await import("@spellkave/tool-contracts/operation");
+	for (const error of [new ToolArgumentValidationError("config-set", [{ path: "/value", message: "invalid" }]), new ToolCapabilityUnavailableError("config-set", "files")]) {
+		const source = services(); vi.mocked(source.set).mockImplementation(() => { throw error; });
+		await expect(createConfigOperations(source).set.run({ scope: "project", key: "x", value: "y" }, context)).rejects.toBe(error);
+		const io = collect();
+		expect(await runCli(["config", "set", "--project", "x", "y"], io.io, undefined, undefined, { configManagement: () => source })).toBe(1);
+		expect(JSON.parse(io.out[0]!)).toMatchObject({ kind: "error", scope: error instanceof ToolArgumentValidationError ? "usage" : "infra" });
+	}
+});

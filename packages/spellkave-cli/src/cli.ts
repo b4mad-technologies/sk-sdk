@@ -3730,7 +3730,10 @@ async function runCliDispatch(
 			const services = extras.configManagement?.(options.config) ?? createNodeConfigServices(options.config, () => resolveLiveConnection(options.profileName));
 			const prepared = prepareConfigCommand(rest.slice(1), createConfigOperations(services));
 			return await runOperationCli(prepared.verb.operation, prepared.params, context, { ...prepared.verb,
-				renderError(error) { output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message }); },
+				renderError(error) {
+					if (error instanceof ToolArgumentValidationError) renderAuthorError(output, error);
+					else output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message });
+				},
 			});
 		}
 		if (command === "session") return await runSessionCommand(output, options, rest.slice(1));
