@@ -1,4 +1,4 @@
-// Player prose uses stable refusal codes; failure detail remains diagnostic log text.
+// Player prose uses stable refusal codes; move diagnostics can refine the cause.
 
 const UNKNOWN_REFUSAL = "That did not work.";
 
@@ -110,4 +110,20 @@ export function refusalCodeFromActResult(result: {
 	if (fromDetail !== undefined) return fromDetail;
 	if (result.reason !== undefined && result.reason !== "") return result.reason;
 	return undefined;
+}
+
+/** Refine only documented movement diagnostics; never interpret predicate DSL as a remedy. */
+export function describeMoveRefusal(reason: string, detail: string | undefined): string {
+	if (reason === "predicate_rejected" || reason === "predicate_no_longer_holds") {
+		const fields = detail?.split(";") ?? [];
+		if (fields.includes("missing_traversal_affordance")) {
+			return "This exit has no traversal action available, so you cannot move through it.";
+		}
+		const template = fields.find((field) => field.startsWith("affordance_template="))
+			?.slice("affordance_template=".length);
+		if (template && fields.includes("predicate_value=false")) {
+			return `You cannot move through this exit because the traversal requirement “${template}” is not satisfied.`;
+		}
+	}
+	return describeRefusal(reason);
 }

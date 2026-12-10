@@ -16,6 +16,7 @@
 import { isUnobservedActStatus, UNCONFIRMED_OUTCOME_MESSAGE } from "./act-uncertainty";
 import {
 	describeRefusal,
+	describeMoveRefusal,
 	describeRefusalToolHint,
 	refusalCodeFromActResult,
 } from "./refusal-prose";
@@ -254,7 +255,9 @@ export function slimMoveResultForPlayer<
 		: (provenance?.provenance_id ?? provenance?.id);
 	const failureKind =
 		result.status === "rejected" && provenance?.failure_kind ? provenance.failure_kind : undefined;
-	const playerMessage = failureKind ?? result.refusal_code;
+	const playerMessage = result.status === "rejected"
+		? failureKind ?? result.refusal_code
+		: undefined;
 	return {
 		...rest,
 		...(provenanceId !== undefined ? { provenance_id: provenanceId } : {}),
@@ -262,6 +265,6 @@ export function slimMoveResultForPlayer<
 		...(failureKind === undefined
 			? {}
 			: { failure_kind: failureKind }),
-		...(playerMessage === undefined ? {} : { player_message: describeRefusal(playerMessage) }),
+		...(playerMessage === undefined ? {} : { player_message: describeMoveRefusal(playerMessage, failureDetail) }),
 	};
 }
