@@ -89,8 +89,9 @@ sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] 
 
 Start pi with the installed host role extension and the full role lock-down flags.
 The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
-Omit it to use the extension's normal profile resolution. A published local world
-has a profile with the world's name, for example: sk agent dm demo.
+Omit it to use the extension's normal profile resolution. Publishing a local world
+creates an AUTHOR profile; use the name reported by your world plugin. List profiles
+with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
@@ -108,8 +109,9 @@ sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] 
 
 Start pi with the installed host role extension and the full role lock-down flags.
 The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
-Omit it to use the extension's normal profile resolution. A published local world
-has a profile with the world's name, for example: sk agent dm demo.
+Omit it to use the extension's normal profile resolution. Publishing a local world
+creates an AUTHOR profile; use the name reported by your world plugin. List profiles
+with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
@@ -127,8 +129,9 @@ sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] 
 
 Start pi with the installed host role extension and the full role lock-down flags.
 The profile is a normal sk persona name; --profile <name> is an equivalent spelling.
-Omit it to use the extension's normal profile resolution. A published local world
-has a profile with the world's name, for example: sk agent dm demo.
+Omit it to use the extension's normal profile resolution. Publishing a local world
+creates an AUTHOR profile; use the name reported by your world plugin. List profiles
+with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.

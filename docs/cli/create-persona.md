@@ -3,20 +3,20 @@
 Once the DM has authored an actor body, create its PLAYER persona in one command:
 
 ```sh
-sk player create workshop-player --body workshop/hero --operator-profile workshop
+sk player create workshop-player --body workshop/hero --operator-profile <author-profile>
 sk --profile workshop-player scene
 ```
 
 The existing operator profile supplies the world URL, database, and operator
 credential. This works for local and hosted worlds. Publishing a local world
-creates an operator profile named like the world, so `--operator-profile workshop`
-uses the profile created by publishing the workshop world.
+creates an AUTHOR profile. Use the profile name reported by your world plugin in
+place of `<author-profile>`; list profiles with `sk config get-contexts`.
 
 If an AUTHOR profile is selected with `sk config use-context`, the short form can
 omit `--operator-profile`:
 
 ```sh
-sk config use-context workshop
+sk config use-context <author-profile>
 sk player create workshop-player --body workshop/hero
 ```
 
@@ -27,7 +27,7 @@ the last-used player profile. An explicit `--operator-profile` takes precedence.
 `sk config create-player` is another spelling of the same operation:
 
 ```sh
-sk config create-player workshop-player --body workshop/hero --operator-profile workshop
+sk config create-player workshop-player --body workshop/hero --operator-profile <author-profile>
 ```
 
 Operator profiles support the normal credential references: file, environment
