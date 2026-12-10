@@ -2,9 +2,15 @@
 // parameter schema with its field descriptions, and the optional prompt
 // snippet and guidelines. Rendered from the canonical role rosters so that
 // tool documentation can be reviewed and rewritten tool by tool.
+import { readFileSync } from "node:fs";
+import { TOOL_CONTRACTS } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
 import {
   AUTHOR_TOOL_CONTRACTS, DM_TOOL_CONTRACTS, PLAYER_TOOL_CONTRACTS,
 } from "../../packages/spellkave-tool-contracts/src/roster.ts";
+import {
+  HISTORY_MARKER_PATTERNS, TOOL_TEXT_CEILINGS_FILE, TOOL_TEXT_EXCEPTIONS_FILE, TOOL_TEXT_LIMITS, TOOL_TEXT_RULES,
+  TOOL_TEXT_UPDATE_COMMAND, toolTextFields, toolTextFindings, toolTextSize,
+} from "../../packages/spellkave-tool-contracts/src/tool-text-rules.ts";
 import { generated } from "./docs-reference.mjs";
 
 const directory = "docs/reference/model-view/";
@@ -17,21 +23,13 @@ const rosters = [
 // on a first DM call. Token figures on the generated pages are estimates.
 const charsPerToken = 2.5;
 
-// History noise: text that records how a contract came about rather than
-// telling the model how to use the tool. Keep every pattern here.
-export const noisePatterns = [
-  { label: "#NNNN", pattern: /(?<![\w&])#\d{2,}\b/ },
-  { label: "bead", pattern: /\b(?:bead\b|sk-(?!sdk\b)[a-z0-9]{3,5}(?:\.\d+)*(?![\w-]))/i },
-  { label: "ADR", pattern: /\bADR[- ]?\d{2,}\b/i },
-  { label: "file ref", pattern: /\b[\w./-]+\.(?:ts|rs|toml)\b/ },
-  { label: "round N", pattern: /\bround \d+\b/i },
-  { label: "mirrors", pattern: /\bmirror(?:s|ed|ing)?\b/i },
-  { label: "brief/finding", pattern: /\b(?:Brief \d+|finding [A-Z]\d+|US\d+)\b/ },
-];
+const rulesPage = "../../maintainers/tool-descriptions.md";
 
-function noise(text) {
-  return noisePatterns.filter(({ pattern }) => pattern.test(text ?? "")).map(({ label }) => label);
-}
+// Open findings of the tool-text rules, as the gate test computes them.
+// Details are shown where they add something to the rule name.
+const withDetail = new Set(["history-marker", "too-long", "too-short"]);
+const findingText = (findings) => findings
+  .map(({ rule, detail }) => withDetail.has(rule) ? `${rule}: ${detail}` : rule).join("; ");
 
 // Markdown and Vue safe inline text. Code spans stay code spans; everything
 // else is entity-escaped so that pipes, angle brackets, emphasis markers and
@@ -87,73 +85,14 @@ function enumValues(node) {
   return values?.map((value) => JSON.stringify(value)) ?? [];
 }
 
-// A union arm with object properties gets its own path segment, named by its
-// discriminating constant where it has one.
-function armLabel(arm, index, count) {
-  const discriminator = Object.entries(arm.properties ?? {}).find(([, field]) => field.const !== undefined);
-  return discriminator
-    ? `⟨${discriminator[0]}=${JSON.stringify(discriminator[1].const)}⟩`
-    : `⟨arm ${index + 1}/${count}⟩`;
-}
-
-// Every named field is listed, described or not, so gaps are visible.
-// Array items and union arms are listed only when they carry a description.
+// Rows of the field table: every named field, plus the root, array items and
+// union arms that carry their own description (see toolTextFields).
 function fields(schema) {
-  const rows = [];
-  if (schema.description !== undefined) {
-    rows.push({ path: "(parameters)", type: typeOf(schema), required: "—", node: schema });
-  }
-  function visit(node, path, row) {
-    if (!node || typeof node !== "object") return;
-    if (row) rows.push({ path, ...row, node });
-    const required = new Set(node.required ?? []);
-    for (const [name, field] of Object.entries(node.properties ?? {})) {
-      visit(field, path ? `${path}.${name}` : name, { type: typeOf(field), required: required.has(name) ? "yes" : "no" });
-    }
-    for (const [pattern, field] of Object.entries(node.patternProperties ?? {})) {
-      visit(field, `${path}{${pattern}}`, { type: typeOf(field), required: "no" });
-    }
-    if (node.additionalProperties && typeof node.additionalProperties === "object") {
-      visit(node.additionalProperties, `${path}{*}`, { type: typeOf(node.additionalProperties), required: "no" });
-    }
-    if (node.items && typeof node.items === "object") {
-      const items = node.items;
-      visit(items, `${path}[]`, items.description !== undefined ? { type: typeOf(items), required: "—" } : undefined);
-    }
-    const arms = node.anyOf ?? node.oneOf ?? [];
-    arms.forEach((arm, index) => {
-      const structured = arm.properties || arm.items || arm.anyOf || arm.oneOf;
-      if (!structured && arm.description === undefined) return;
-      const armPath = structured ? `${path}${armLabel(arm, index, arms.length)}` : path;
-      visit(arm, armPath, arm.description !== undefined
-        ? { type: `union arm ${index + 1}/${arms.length}: ${typeOf(arm)}`, required: "—" } : undefined);
-    });
-  }
-  visit(schema, "", undefined);
-  return rows;
-}
-
-function withoutDescriptions(node) {
-  if (Array.isArray(node)) return node.map(withoutDescriptions);
-  if (!node || typeof node !== "object") return node;
-  return Object.fromEntries(Object.entries(node).map(([key, value]) =>
-    [key, key === "description" && typeof value === "string" ? "" : withoutDescriptions(value)]));
-}
-
-function describedTextLength(node) {
-  if (Array.isArray(node)) return node.reduce((sum, item) => sum + describedTextLength(item), 0);
-  if (!node || typeof node !== "object") return 0;
-  return Object.entries(node).reduce((sum, [key, value]) =>
-    sum + (key === "description" && typeof value === "string" ? value.length : describedTextLength(value)), 0);
-}
-
-function measure(tool) {
-  const description = tool.description.length;
-  const fieldDescriptions = describedTextLength(tool.parameters);
-  const shape = JSON.stringify(withoutDescriptions(tool.parameters)).length;
-  const prompt = (tool.promptSnippet?.length ?? 0) +
-    (tool.promptGuidelines ?? []).reduce((sum, rule) => sum + rule.length, 0);
-  return { description, fieldDescriptions, shape, prompt, total: description + fieldDescriptions + shape + prompt };
+  return toolTextFields(schema).map((row) => ({
+    ...row,
+    path: row.kind === "parameters" ? "(parameters)" : row.path,
+    type: row.arm ? `union arm ${row.arm.index + 1}/${row.arm.count}: ${typeOf(row.node)}` : typeOf(row.node),
+  }));
 }
 
 const number = (value) => value.toLocaleString("en-US");
@@ -166,7 +105,8 @@ function catalogue() {
   const tools = new Map();
   for (const { role, file, tools: roster } of rosters) {
     for (const tool of roster) {
-      const entry = tools.get(tool.name) ?? { tool, roles: [], file, sizes: measure(tool), fields: fields(tool.parameters) };
+      const entry = tools.get(tool.name) ??
+        { tool, roles: [], file, sizes: toolTextSize(tool), fields: fields(tool.parameters), findings: toolTextFindings(tool) };
       entry.roles.push(role);
       tools.set(tool.name, entry);
     }
@@ -194,30 +134,55 @@ function legend() {
     "- **Snippet + guidelines**: `promptSnippet` and `promptGuidelines`, when present.", "",
     "Text in backticks is shown as code; the model receives the backticks themselves.", "",
     "Field paths use `.` for properties, `[]` for array items, `{*}` or `{pattern}` for map values, and `⟨kind=\"…\"⟩` or `⟨arm n/m⟩` for a union arm with its own fields. Every named field is listed, including fields without a description, so gaps are visible.", "",
-    "### History noise", "",
-    "The **Noise** column flags text that matches one of these patterns. A match is a hint for review, not a verdict.", "",
-    "| Flag | Pattern |", "| --- | --- |",
-    ...noisePatterns.map(({ label, pattern }) => `| ${label} | ${code(String(pattern))} |`), "",
+    "### Findings", "",
+    `Findings are the open violations of the [tool-text rules](${rulesPage}). Each one is listed in \`${TOOL_TEXT_EXCEPTIONS_FILE}\`; a test fails on any finding missing from that list and on any listed finding that no longer occurs, so the list only shrinks.`, "",
+    "| Rule | Column | Finds |", "| --- | --- | --- |",
+    "| `missing-description` | Missing | a tool or named field without a description |",
+    "| `history-marker` | History | development history in model-visible text, by the patterns below |",
+    "| `guideline-names-tool` | Guideline | a prompt guideline that does not contain its tool's name |",
+    `| \`too-long\` | Long | a field description over ${number(TOOL_TEXT_LIMITS.fieldDescriptionMaxChars)} or a tool description over ${number(TOOL_TEXT_LIMITS.toolDescriptionMaxChars)} characters |`,
+    `| \`too-short\` | Short | a tool description under ${TOOL_TEXT_LIMITS.toolDescriptionMinSentences} sentences or ${TOOL_TEXT_LIMITS.toolDescriptionMinChars} characters |`, "",
+    "History markers:", "",
+    "| Marker | Pattern |", "| --- | --- |",
+    ...HISTORY_MARKER_PATTERNS.map(({ label, pattern }) => `| ${label} | ${code(String(pattern))} |`), "",
   ];
 }
+
+const ruleColumns = ["Missing", "History", "Guideline", "Long", "Short"];
+const ruleCounts = (findings) => TOOL_TEXT_RULES.map((rule) => findings.filter((finding) => finding.rule === rule).length);
+const countCells = (findings) => ruleCounts(findings).map((count) => count || "").join(" | ");
+const ceilings = JSON.parse(readFileSync(new URL(`../../${TOOL_TEXT_CEILINGS_FILE}`, import.meta.url), "utf8"));
 
 function roleSummary(entries) {
   const rows = rosters.map(({ role, file, tools }) => {
     const sizes = tools.map(({ name }) => entries.get(name).sizes);
     const sum = (key) => sizes.reduce((total, size) => total + size[key], 0);
-    return `| [${role}](${file}) | ${tools.length} | ${number(sum("total"))} | ${number(sum("description"))} | ${number(sum("fieldDescriptions"))} | ${number(sum("shape"))} | ${number(sum("prompt"))} | ${tokens(sum("total"))} |`;
+    const findings = tools.reduce((total, { name }) => total + entries.get(name).findings.length, 0);
+    return `| [${role}](${file}) | ${tools.length} | ${number(sum("total"))} | ${number(ceilings[role])} | ${number(sum("description"))} | ${number(sum("fieldDescriptions"))} | ${number(sum("shape"))} | ${number(sum("prompt"))} | ${tokens(sum("total"))} | ${findings} |`;
   });
   return [
-    "| Role | Tools | Total | Descriptions | Field descriptions | Schema shape | Snippet + guidelines | Est. tokens |",
-    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "| Role | Tools | Total | Ceiling | Descriptions | Field descriptions | Schema shape | Snippet + guidelines | Est. tokens | Findings |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...rows,
   ];
 }
 
-function flaggedCount(entry) {
-  const texts = [entry.tool.description, entry.tool.promptSnippet, ...(entry.tool.promptGuidelines ?? []),
-    ...entry.fields.map(({ node }) => node.description)];
-  return texts.filter((text) => noise(text).length).length;
+// Findings per roster and rule. Tools outside every roster are checked too
+// but have no page, so their findings are listed here.
+function findingSummary(entries) {
+  const unrostered = TOOL_CONTRACTS.filter(({ name }) => !entries.has(name));
+  const outside = unrostered.flatMap(toolTextFindings);
+  const all = TOOL_CONTRACTS.flatMap(toolTextFindings);
+  const row = (label, findings) => `| ${label} | ${ruleCounts(findings).join(" | ")} | ${findings.length} |`;
+  return [
+    "| Roster | " + ruleColumns.join(" | ") + " | All |",
+    "| --- |" + " ---: |".repeat(ruleColumns.length + 1),
+    ...rosters.map(({ role, file, tools }) => row(`[${role}](${file})`, tools.flatMap(({ name }) => entries.get(name).findings))),
+    row("In no roster", outside),
+    row("**All tools**", all), "",
+    `Tools in no roster: ${unrostered.map(({ name }) => code(name, false)).join(", ") || "none"}.`,
+    ...(outside.length ? ["", ...outside.map((finding) => `- ${code(finding.tool, false)} ${code(finding.location, false)}: ${inline(findingText([finding]), false)}`)] : []),
+  ];
 }
 
 function indexPage(entries) {
@@ -225,54 +190,70 @@ function indexPage(entries) {
   return [
     "# What the model sees", "",
     generated("the PLAYER, DM and AUTHOR tool contracts in packages/spellkave-tool-contracts/src/roster.ts, rendered by scripts/lib/docs-model-view.mjs"), "",
-    "This page shows the text a model is given for each Spellkave tool, verbatim, with its size. Use it to review and rewrite tool documentation tool by tool.", "",
+    "This page shows the text a model is given for each Spellkave tool, verbatim, with its size and its open findings. Use it to review and rewrite tool documentation tool by tool.", "",
     ...placement, "",
     "## Pages", "",
     ...rosters.map(({ role, file, tools }) => `- [${role} tools](${file}) (${tools.length} tools, in roster order)`), "",
     "## Roles", "",
+    `Ceiling is the most characters the roster may total; it is stored in \`${TOOL_TEXT_CEILINGS_FILE}\` and lowered by \`${TOOL_TEXT_UPDATE_COMMAND}\`.`, "",
     ...roleSummary(entries), "",
+    "## Open findings", "",
+    `The [tool-text rules](${rulesPage}) explain each rule. Fix a finding in the text, then remove its line with \`${TOOL_TEXT_UPDATE_COMMAND}\`.`, "",
+    ...findingSummary(entries), "",
     "## All tools by size", "",
-    "Noise counts the texts (description, snippet, guidelines, field descriptions) with at least one history-noise flag.", "",
-    "| Tool | Roles | Total | Est. tokens | Description | Field descriptions | Schema shape | Snippet + guidelines | Noise |",
-    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "The last five columns count open findings per rule (see [Findings](#findings)).", "",
+    "| Tool | Roles | Total | Est. tokens | Description | Field descriptions | Schema shape | Snippet + guidelines | " + ruleColumns.join(" | ") + " |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |" + " ---: |".repeat(ruleColumns.length),
     ...sorted.map((entry) => {
-      const { tool, roles, file, sizes } = entry;
-      return `| [${code(tool.name)}](${file}#${tool.name}) | ${roles.join(", ")} | ${number(sizes.total)} | ${tokens(sizes.total)} | ${number(sizes.description)} | ${number(sizes.fieldDescriptions)} | ${number(sizes.shape)} | ${number(sizes.prompt)} | ${flaggedCount(entry) || ""} |`;
+      const { tool, roles, file, sizes, findings } = entry;
+      return `| [${code(tool.name)}](${file}#${tool.name}) | ${roles.join(", ")} | ${number(sizes.total)} | ${tokens(sizes.total)} | ${number(sizes.description)} | ${number(sizes.fieldDescriptions)} | ${number(sizes.shape)} | ${number(sizes.prompt)} | ${countCells(findings)} |`;
     }), "",
     ...legend(),
   ].join("\n");
 }
 
-const flags = (text) => noise(text).join(", ");
-const flagNote = (text) => noise(text).length ? ` · Noise: ${flags(text)}` : "";
-
 function toolSection(entry) {
-  const { tool, roles, sizes, fields: rows } = entry;
+  const { tool, roles, sizes, fields: rows, findings } = entry;
+  const at = (location) => findings.filter((finding) => finding.location === location);
+  const note = (location) => at(location).length ? ` · Findings: ${inline(findingText(at(location)), false)}` : "";
+  const summary = TOOL_TEXT_RULES.map((rule, index) => [rule, ruleCounts(findings)[index]])
+    .filter(([, count]) => count).map(([rule, count]) => `${rule} ${count}`).join(", ");
   const lines = [
     `## ${tool.name}`, "",
     `Roles: ${roles.join(", ")} · Total ${number(sizes.total)} chars (${tokens(sizes.total)} tokens) · Description ${number(sizes.description)} · Field descriptions ${number(sizes.fieldDescriptions)} · Schema shape ${number(sizes.shape)} · Snippet + guidelines ${number(sizes.prompt)}`, "",
-    `**Description** (${number(sizes.description)} chars, tool definition${flagNote(tool.description)})`, "",
+    `Open findings: ${summary || "none"}`, "",
+    `**Description** (${number(sizes.description)} chars, tool definition${note("description")})`, "",
     `> ${inline(tool.description, false)}`, "",
   ];
   if (tool.promptSnippet !== undefined) {
-    lines.push(`**promptSnippet** (${number(tool.promptSnippet.length)} chars, Pi system prompt \`<tools>\`${flagNote(tool.promptSnippet)})`, "",
+    lines.push(`**promptSnippet** (${number(tool.promptSnippet.length)} chars, Pi system prompt \`<tools>\`${note("promptSnippet")})`, "",
       `> ${inline(tool.promptSnippet, false)}`, "");
   }
   if (tool.promptGuidelines?.length) {
     const length = tool.promptGuidelines.reduce((sum, rule) => sum + rule.length, 0);
     lines.push(`**promptGuidelines** (${number(length)} chars, Pi system prompt \`<rules>\`)`, "",
-      ...tool.promptGuidelines.map((rule) => `- ${inline(rule, false)}${noise(rule).length ? ` *(noise: ${flags(rule)})*` : ""}`), "");
+      ...tool.promptGuidelines.map((rule, index) => {
+        const found = at(`promptGuidelines[${index}]`);
+        return `- ${inline(rule, false)}${found.length ? ` *(findings: ${inline(findingText(found), false)})*` : ""}`;
+      }), "");
   }
   if (rows.length) {
     const missing = rows.filter(({ node }) => !node.description).length;
     lines.push(`**Fields** (${rows.length} listed${missing ? `, ${missing} without description` : ""})`, "",
-      "| Field | Type | Required | Enum | Chars | Noise | Description |",
+      "| Field | Type | Required | Enum | Chars | Findings | Description |",
       "| --- | --- | --- | --- | ---: | --- | --- |",
-      ...rows.map(({ path, type, required, node }) =>
-        `| ${code(path)} | ${escapeText(type)} | ${required} | ${enumValues(node).map((value) => code(value)).join(", ")} | ${node.description?.length ?? 0} | ${flags(node.description)} | ${inline(node.description)} |`),
+      ...rows.map(({ path, location, type, required, node }) =>
+        `| ${code(path)} | ${escapeText(type)} | ${required} | ${enumValues(node).map((value) => code(value)).join(", ")} | ${node.description?.length ?? 0} | ${inline(findingText(at(location)))} | ${inline(node.description)} |`),
       "");
   } else {
     lines.push("No parameters.", "");
+  }
+  // Findings in text this page does not show, such as CLI example descriptions.
+  const shown = new Set(["description", "promptSnippet", ...(tool.promptGuidelines ?? []).map((_, index) => `promptGuidelines[${index}]`),
+    ...rows.map(({ location }) => location)]);
+  const other = findings.filter(({ location }) => !shown.has(location));
+  if (other.length) {
+    lines.push("**Other findings**", "", ...other.map((finding) => `- ${code(finding.location, false)}: ${inline(findingText([finding]), false)}`), "");
   }
   return lines;
 }
@@ -280,10 +261,11 @@ function toolSection(entry) {
 function rolePage(entries, { role, tools }) {
   const sizes = tools.map(({ name }) => entries.get(name).sizes);
   const total = sizes.reduce((sum, size) => sum + size.total, 0);
+  const findings = tools.reduce((sum, { name }) => sum + entries.get(name).findings.length, 0);
   return [
     `# What the model sees: ${role} tools`, "",
     generated(`the ${role} tool contracts in packages/spellkave-tool-contracts/src/roster.ts, rendered by scripts/lib/docs-model-view.mjs`), "",
-    `${tools.length} tools in roster order, ${number(total)} characters in all (${tokens(total)} tokens). [The overview](index.md) explains the columns, where each piece lands, and the history-noise flags, and lists all tools by size.`, "",
+    `${tools.length} tools in roster order, ${number(total)} characters in all (${tokens(total)} tokens; ceiling ${number(ceilings[role])}), ${findings} open findings. [The overview](index.md) explains the columns, where each piece lands, and the [tool-text rules](${rulesPage}) behind the findings, and lists all tools by size.`, "",
     ...tools.flatMap(({ name }) => toolSection(entries.get(name))),
   ].join("\n");
 }
