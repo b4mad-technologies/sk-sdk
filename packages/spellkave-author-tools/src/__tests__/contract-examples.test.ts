@@ -91,12 +91,16 @@ async function runBehaviorExample(example: ToolExample, index: number) {
 		expect(toml()).toContain("ForEachActorInRadius");
 		expect(toml()).toContain('shape_params_json = \'{"ball_radius": 0}\'');
 		expect(toml()).toContain('predicate_source = "d20 < 13"');
+		expect(toml()).toContain("0 - 1d6");
 	} else {
-		// One outcome per branch; the miss branch still deals damage.
+		// One outcome per branch, each with its own guard and resource change.
 		expect(effect.primitive).toBe("OutcomeGraph");
 		expect(toml()).toContain('guard_predicate_source = "d20 >= 13"');
 		expect(toml()).toContain('guard_predicate_source = "1 == 1"');
+		expect(toml()).toContain("0 - 4d4");
 		expect(toml()).toContain("0 - 2d4");
+		expect(toml()).toContain('outcome_template_id = "aoe_blast/cast_acid_arrow/graph/hit"');
+		expect(toml()).toContain('outcome_template_id = "aoe_blast/cast_acid_arrow/graph/miss"');
 	}
 }
 

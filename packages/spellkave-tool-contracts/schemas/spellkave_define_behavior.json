@@ -31,7 +31,7 @@
 		},
 		"emit_capability": {
 			"type": "boolean",
-			"description": "Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id.",
+			"description": "Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id and call once, as a second call duplicates the grant.",
 			"x-source": "derived"
 		},
 		"display_name": {
@@ -70,7 +70,7 @@
 				"x-source": "derived"
 			},
 			"minItems": 1,
-			"description": "Entity keys of placed actors that get the capability, each at its own place node; the first is the caster every generated row refers to. Each needs an actor_spatial_locations row in the scratch workspace or the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant.",
+			"description": "Entity keys of placed actors that get the capability, each at its own place node; the action is built for the first. Each needs an actor_spatial_locations row with a place node, read from the scratch workspace before the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant.",
 			"x-source": "derived"
 		},
 		"offered_when": {
@@ -93,7 +93,7 @@
 							"const": "place"
 						}
 					],
-					"description": "'self' lets the caster target itself. 'place' acts on the caster's place node with no target and works only with Spawn and Inscribe. Spawn and Inscribe need one of the two, and 'self' with them needs `cost`; Clock needs 'self'.",
+					"description": "'self' lets the caster target itself. 'place' is accepted only with Spawn and Inscribe, which act at the caster's location, and does not let the caster target itself. Spawn and Inscribe need one of the two, and 'self' with them needs `cost`; Clock needs 'self'.",
 					"x-source": "derived"
 				}
 			},
@@ -103,8 +103,8 @@
 		},
 		"action_class": {
 			"type": "string",
-			"minLength": 1,
-			"description": "Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. `tags` replaces it.",
+			"pattern": "\\S",
+			"description": "Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. Required even when `tags` is set, which replaces it.",
 			"x-source": "derived"
 		},
 		"cost": {
@@ -127,7 +127,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"description": "What the caster spends per use: the action is offered only while the caster's `pool` is at least `amount`, and each use subtracts `amount`.",
+			"description": "What the caster spends: the call adds `pool` >= `amount` to the affordance's predicate and subtracts `amount` in the success consequence.",
 			"x-source": "derived"
 		},
 		"effect": {
@@ -168,7 +168,7 @@
 									},
 									"label": {
 										"type": "string",
-										"description": "Name of the attack, e.g. 'Rend'; written to no row.",
+										"description": "Name of the attack, e.g. 'Rend'; the generated rows do not use it.",
 										"x-source": "derived"
 									}
 								},
@@ -176,7 +176,7 @@
 								"x-source": "derived"
 							},
 							"minItems": 1,
-							"description": "Several attacks in one action, each changing srd/hp of the one target by its own `delta`. Do not combine with `resource`, `delta`, `shape` or `per_target_gate`.",
+							"description": "Several attacks in one action, each changing srd/hp of the one target by its own `delta`, so the bundle must be srd or depend on it. Do not combine with `resource`, `delta`, `shape` or `per_target_gate`.",
 							"x-source": "derived"
 						},
 						"shape": {
@@ -224,17 +224,17 @@
 									"additionalProperties": false
 								}
 							],
-							"description": "Area around the caster: every actor inside gets the write. Omit for one target. Other area shapes need spellkave_write_rows.",
+							"description": "Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one target. Other area shapes need spellkave_write_rows.",
 							"x-source": "derived"
 						},
 						"per_target_gate": {
 							"type": "string",
-							"description": "Bool DSL expression. With `shape` it decides for each actor in the area whether the write applies, e.g. the save 'd20 < 13'. Without `shape` it is written to the affordance's predicate, which decides when the action is offered; a die roll there decides no hit.",
+							"description": "Bool DSL expression. With `shape` it is each actor's gate for the write, e.g. the save 'd20 < 13'. Without `shape` it goes to the affordance's predicate, not the write; for a hit roll fold it into `delta`, e.g. 'cond(d20 >= 13, 0 - 1d8, 0)', or use OutcomeGraph.",
 							"x-source": "derived"
 						}
 					},
 					"additionalProperties": false,
-					"description": "Changes a resource by `delta` on every actor in `shape`, or on one target without `shape`: damage, healing or any counter."
+					"description": "Changes `resource` by `delta` on one target or on every actor in `shape`, or srd/hp once per entry of `attacks`: damage, healing or any counter."
 				},
 				{
 					"type": "object",
@@ -272,7 +272,7 @@
 						},
 						"trace_kind": {
 							"type": "string",
-							"description": "Kind of the trace, any string, e.g. 'puddle_mark'; it needs no definition row.",
+							"description": "Kind of the trace, e.g. 'puddle_mark'; it needs no definition row.",
 							"x-source": "derived"
 						},
 						"content": {
@@ -282,7 +282,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"description": "Leaves a trace at the caster's location, such as a mark or footprint, and changes no resource."
+					"description": "Leaves a trace at the caster's location, such as a mark or footprint."
 				},
 				{
 					"type": "object",
@@ -303,7 +303,7 @@
 						},
 						"per_target_gate": {
 							"type": "string",
-							"description": "Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. \"actor.status('srd/dying') == true\".",
+							"description": "Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. \"actor.status('srd/dying') == true\"; it is no per-use roll.",
 							"x-source": "derived"
 						}
 					},
@@ -334,7 +334,7 @@
 						},
 						"per_target_gate": {
 							"type": "string",
-							"description": "Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. \"actor.status('srd/dying') == true\".",
+							"description": "Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. \"actor.status('srd/dying') == true\"; it is no per-use roll.",
 							"x-source": "derived"
 						}
 					},
@@ -355,7 +355,7 @@
 						},
 						"env_state_id": {
 							"type": "string",
-							"description": "Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state; nothing reads it until another affordance checks it with target.state(...).",
+							"description": "Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state but no affordance that reads it.",
 							"x-source": "derived"
 						},
 						"env_state_value": {
@@ -420,7 +420,7 @@
 									},
 									"label": {
 										"type": "string",
-										"description": "Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'.",
+										"description": "Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'; default `node`.",
 										"x-source": "derived"
 									},
 									"subject": {
@@ -439,7 +439,7 @@
 									},
 									"resource": {
 										"type": "string",
-										"description": "Resource this branch changes; default 'srd/hp'.",
+										"description": "Resource this branch changes; default 'srd/hp', which needs a bundle that is srd or depends on it.",
 										"x-source": "derived"
 									}
 								},
@@ -447,12 +447,12 @@
 								"x-source": "derived"
 							},
 							"minItems": 1,
-							"description": "Branches in evaluation order: the first whose `guard` is true applies, so end with a '1 == 1' fallback.",
+							"description": "Branches in array order, each a graph edge with `guard` as its condition; end with a '1 == 1' fallback.",
 							"x-source": "derived"
 						}
 					},
 					"additionalProperties": false,
-					"description": "Gives the action one outcome per branch, so that a miss can still do something, e.g. half damage."
+					"description": "Gives the action one outcome and one resource change per branch, e.g. full damage on a hit and half on a miss."
 				},
 				{
 					"type": "object",
@@ -493,7 +493,7 @@
 									"const": "target"
 								}
 							],
-							"description": "'actor' (default): the zone follows the caster's current cell on every pulse. 'target': it stays on the targeted cell.",
+							"description": "'actor' (default) writes the marker on the caster's cell and centres every pulse on the caster; 'target' uses the targeted cell for both.",
 							"x-source": "derived"
 						},
 						"schedule": {
@@ -513,12 +513,12 @@
 								},
 								"requires_subject_alive": {
 									"type": "boolean",
-									"description": "true ends the zone when the caster's entity is removed; default false.",
+									"description": "Sets the job's requires_subject_alive flag, the subject being the caster; default false.",
 									"x-source": "derived"
 								},
 								"source": {
 									"type": "string",
-									"description": "Key of the scheduled job. The default is 'srd/<id>' in every bundle, so set your own, e.g. '<bundle>/<id>/{Actor}/{tick}'; placeholders are in spellkave_docs doc=lingering-hazard-zones.",
+									"description": "Cancel and provenance key of the scheduled job. The default is 'srd/<id>' in every bundle, so set your own, e.g. '<bundle>/<id>/{Actor}/{tick}'; placeholders are in spellkave_docs doc=lingering-hazard-zones.",
 									"x-source": "derived"
 								}
 							},
@@ -542,7 +542,7 @@
 										},
 										"delta": {
 											"type": "string",
-											"description": "Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'.",
+											"description": "Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'; the bundle must be srd or depend on it.",
 											"x-source": "derived"
 										}
 									},
@@ -569,7 +569,7 @@
 									"additionalProperties": false
 								}
 							],
-							"description": "What every pulse does to each actor at the zone's place node.",
+							"description": "What every pulse does to each actor at the zone's place node that passes `per_target_gate`.",
 							"x-source": "derived"
 						},
 						"per_target_gate": {
@@ -678,12 +678,12 @@
 								"x-source": "derived"
 							},
 							"minItems": 1,
-							"description": "Checks applied in order after all tallies; each puts on or removes a condition on the caster.",
+							"description": "Checks applied in order after all tallies; each whose `when` is true puts on or removes a condition on the caster.",
 							"x-source": "derived"
 						},
 						"per_target_gate": {
 							"type": "string",
-							"description": "Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. \"actor.status('srd/dying') == true\".",
+							"description": "Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. \"actor.status('srd/dying') == true\"; it is no per-use roll.",
 							"x-source": "derived"
 						}
 					},

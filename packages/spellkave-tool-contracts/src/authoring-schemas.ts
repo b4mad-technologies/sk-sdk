@@ -1860,8 +1860,8 @@ export const COST_PARAMS = Type.Object({
 }, {
 	additionalProperties: false,
 	description:
-		"What the caster spends per use: the action is offered only while the caster's `pool` is at least " +
-		"`amount`, and each use subtracts `amount`.",
+		"What the caster spends: the call adds `pool` >= `amount` to the affordance's predicate and subtracts " +
+		"`amount` in the success consequence.",
 });
 
 // `effect` is one object shape per primitive. The literals are not kernel arms
@@ -1871,8 +1871,8 @@ export const COST_PARAMS = Type.Object({
 
 // Shared by the arms whose gate lands on the generated affordance.
 const AFFORDANCE_GATE_TEXT =
-	"Bool DSL expression written to the generated affordance's predicate, which decides when the action is " +
-	"offered, e.g. \"actor.status('srd/dying') == true\".";
+	"Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. " +
+	"\"actor.status('srd/dying') == true\"; it is no per-use roll.";
 const EXISTING_CONDITION_TEXT =
 	"It must already exist in the scratch workspace, the live world or the active target (create it with " +
 	"spellkave_define_condition).";
@@ -1894,8 +1894,8 @@ export const SHAPE_PARAMS = Type.Union([
 	}, { additionalProperties: false }),
 ], {
 	description:
-		"Area around the caster: every actor inside gets the write. Omit for one target. Other area shapes " +
-		"need spellkave_write_rows.",
+		"Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one " +
+		"target. Other area shapes need spellkave_write_rows.",
 });
 
 const MODIFY_RESOURCE_EFFECT = Type.Object({
@@ -1920,27 +1920,28 @@ const MODIFY_RESOURCE_EFFECT = Type.Object({
 					"This attack's Int DSL expression with its own roll folded in, e.g. " +
 					"'cond(d20 >= 11, 0 - (1d8 + 5), 0)'; a miss should come out as 0.",
 			}),
-			label: Type.Optional(Type.String({ description: "Name of the attack, e.g. 'Rend'; written to no row." })),
+			label: Type.Optional(Type.String({ description: "Name of the attack, e.g. 'Rend'; the generated rows do not use it." })),
 		}, { additionalProperties: false }),
 		{
 			minItems: 1,
 			description:
-				"Several attacks in one action, each changing srd/hp of the one target by its own `delta`. Do not " +
-				"combine with `resource`, `delta`, `shape` or `per_target_gate`.",
+				"Several attacks in one action, each changing srd/hp of the one target by its own `delta`, so the " +
+				"bundle must be srd or depend on it. Do not combine with `resource`, `delta`, `shape` or " +
+				"`per_target_gate`.",
 		},
 	)),
 	shape: Type.Optional(SHAPE_PARAMS),
 	per_target_gate: Type.Optional(Type.String({
 		description:
-			"Bool DSL expression. With `shape` it decides for each actor in the area whether the write applies, " +
-			"e.g. the save 'd20 < 13'. Without `shape` it is written to the affordance's predicate, which decides " +
-			"when the action is offered; a die roll there decides no hit.",
+			"Bool DSL expression. With `shape` it is each actor's gate for the write, e.g. the save 'd20 < 13'. " +
+			"Without `shape` it goes to the affordance's predicate, not the write; for a hit roll fold it into " +
+			"`delta`, e.g. 'cond(d20 >= 13, 0 - 1d8, 0)', or use OutcomeGraph.",
 	})),
 }, {
 	additionalProperties: false,
 	description:
-		"Changes a resource by `delta` on every actor in `shape`, or on one target without `shape`: damage, " +
-		"healing or any counter.",
+		"Changes `resource` by `delta` on one target or on every actor in `shape`, or srd/hp once per entry " +
+		"of `attacks`: damage, healing or any counter.",
 });
 
 const SPAWN_EFFECT = Type.Object({
@@ -1957,11 +1958,11 @@ const SPAWN_EFFECT = Type.Object({
 
 const INSCRIBE_EFFECT = Type.Object({
 	primitive: Type.Literal("Inscribe"),
-	trace_kind: Type.String({ description: "Kind of the trace, any string, e.g. 'puddle_mark'; it needs no definition row." }),
+	trace_kind: Type.String({ description: "Kind of the trace, e.g. 'puddle_mark'; it needs no definition row." }),
 	content: Type.String({ description: "Trace payload as a JSON string, e.g. '{\"action\":\"relieve\"}'." }),
 }, {
 	additionalProperties: false,
-	description: "Leaves a trace at the caster's location, such as a mark or footprint, and changes no resource.",
+	description: "Leaves a trace at the caster's location, such as a mark or footprint.",
 });
 
 const APPLY_STATUS_EFFECT = Type.Object({
@@ -1987,8 +1988,8 @@ const ENV_STATE_EFFECT = Type.Object({
 	primitive: Type.Literal("EnvState"),
 	env_state_id: Type.String({
 		description:
-			"Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state; " +
-			"nothing reads it until another affordance checks it with target.state(...).",
+			"Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state " +
+			"but no affordance that reads it.",
 	}),
 	env_state_value: Type.Optional(Type.Boolean({ description: "Value written; default true." })),
 	env_state_center: Type.Optional(Type.Union([Type.Literal("actor"), Type.Literal("target")], {
@@ -2006,30 +2007,33 @@ const OUTCOME_GRAPH_EFFECT = Type.Object({
 			node: Type.String({ description: "Branch id, also part of the generated outcome and consequence ids, e.g. 'hit'." }),
 			guard: Type.String({ description: "Bool DSL condition for this branch, e.g. 'd20 >= 13'." }),
 			delta: Type.String({ description: "Int DSL expression this branch adds to `resource` of `subject`, e.g. '0 - 4d4'." }),
-			label: Type.Optional(Type.String({ description: "Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'." })),
+			label: Type.Optional(Type.String({ description: "Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'; default `node`." })),
 			subject: Type.Optional(Type.Union([Type.Literal("TargetActor"), Type.Literal("Actor")], {
 				description: "Whose resource changes: 'TargetActor' (default) or 'Actor', the caster, e.g. to credit the attacker.",
 			})),
-			resource: Type.Optional(Type.String({ description: "Resource this branch changes; default 'srd/hp'." })),
+			resource: Type.Optional(Type.String({ description: "Resource this branch changes; default 'srd/hp', which needs a bundle that is srd or depends on it." })),
 		}, { additionalProperties: false }),
 		{
 			minItems: 1,
 			description:
-				"Branches in evaluation order: the first whose `guard` is true applies, so end with a '1 == 1' " +
+				"Branches in array order, each a graph edge with `guard` as its condition; end with a '1 == 1' " +
 				"fallback.",
 		},
 	),
 }, {
 	additionalProperties: false,
 	description:
-		"Gives the action one outcome per branch, so that a miss can still do something, e.g. half damage.",
+		"Gives the action one outcome and one resource change per branch, e.g. full damage on a hit and half " +
+		"on a miss.",
 });
 
 const PULSE_PARAMS = Type.Union([
 	Type.Object({
 		primitive: Type.Literal("ModifyResource"),
 		delta: Type.String({
-			description: "Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'.",
+			description:
+				"Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'; the bundle must be " +
+				"srd or depend on it.",
 		}),
 	}, { additionalProperties: false }),
 	Type.Object({
@@ -2037,7 +2041,7 @@ const PULSE_PARAMS = Type.Union([
 		condition: Type.String({ description: `Condition put on each actor on every pulse. ${EXISTING_CONDITION_TEXT}` }),
 	}, { additionalProperties: false }),
 ], {
-	description: "What every pulse does to each actor at the zone's place node.",
+	description: "What every pulse does to each actor at the zone's place node that passes `per_target_gate`.",
 });
 
 const SCHEDULED_ZONE_EFFECT = Type.Object({
@@ -2051,8 +2055,8 @@ const SCHEDULED_ZONE_EFFECT = Type.Object({
 	zone_visibility: Type.Optional(Type.String({ description: "Visibility of the zone state, default 'Public'." })),
 	zone_center: Type.Optional(Type.Union([Type.Literal("actor"), Type.Literal("target")], {
 		description:
-			"'actor' (default): the zone follows the caster's current cell on every pulse. 'target': it stays " +
-			"on the targeted cell.",
+			"'actor' (default) writes the marker on the caster's cell and centres every pulse on the caster; " +
+			"'target' uses the targeted cell for both.",
 	})),
 	schedule: Type.Optional(Type.Object({
 		repeats: Type.Optional(Type.Integer({ minimum: 1, description: "Number of pulses, default 10." })),
@@ -2061,11 +2065,12 @@ const SCHEDULED_ZONE_EFFECT = Type.Object({
 			description: "Game milliseconds between pulses, default 6000.",
 		})),
 		requires_subject_alive: Type.Optional(Type.Boolean({
-			description: "true ends the zone when the caster's entity is removed; default false.",
+			description: "Sets the job's requires_subject_alive flag, the subject being the caster; default false.",
 		})),
 		source: Type.Optional(Type.String({
 			description:
-				"Key of the scheduled job. The default is 'srd/<id>' in every bundle, so set your own, e.g. " +
+				"Cancel and provenance key of the scheduled job. The default is 'srd/<id>' in every bundle, so set " +
+				"your own, e.g. " +
 				"'<bundle>/<id>/{Actor}/{tick}'; placeholders are in spellkave_docs doc=lingering-hazard-zones.",
 		})),
 	}, { additionalProperties: false, description: "How often and how long the zone pulses." })),
@@ -2114,7 +2119,9 @@ const CLOCK_EFFECT = Type.Object({
 		]),
 		{
 			minItems: 1,
-			description: "Checks applied in order after all tallies; each puts on or removes a condition on the caster.",
+			description:
+				"Checks applied in order after all tallies; each whose `when` is true puts on or removes a condition " +
+				"on the caster.",
 		},
 	),
 	per_target_gate: Type.Optional(Type.String({ description: AFFORDANCE_GATE_TEXT })),
@@ -2168,7 +2175,7 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 		Type.Boolean({
 			description:
 				"Default true. false reuses an existing capability instead of writing one; then set `capability_id` " +
-				"to its id.",
+				"to its id and call once, as a second call duplicates the grant.",
 		}),
 	),
 	display_name: Type.Optional(
@@ -2207,10 +2214,10 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 	grant_to: Type.Array(Type.String(), {
 		minItems: 1,
 		description:
-			"Entity keys of placed actors that get the capability, each at its own place node; the first is the " +
-			"caster every generated row refers to. Each needs an actor_spatial_locations row in the scratch " +
-			"workspace or the active target (place it with spellkave_place). Calling again replaces the grants, " +
-			"so a key you leave out loses its grant.",
+			"Entity keys of placed actors that get the capability, each at its own place node; the action is " +
+			"built for the first. Each needs an actor_spatial_locations row with a place node, read from the " +
+			"scratch workspace before the active target (place it with spellkave_place). Calling again replaces " +
+			"the grants, so a key you leave out loses its grant.",
 	}),
 	offered_when: Type.Optional(
 		Type.Object({
@@ -2223,17 +2230,18 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 			target: Type.Optional(
 				Type.Union([Type.Literal("self"), Type.Literal("place")], {
 					description:
-						"'self' lets the caster target itself. 'place' acts on the caster's place node with no target " +
-						"and works only with Spawn and Inscribe. Spawn and Inscribe need one of the two, and 'self' " +
-						"with them needs `cost`; Clock needs 'self'.",
+						"'self' lets the caster target itself. 'place' is accepted only with Spawn and Inscribe, which " +
+						"act at the caster's location, and does not let the caster target itself. Spawn and Inscribe " +
+						"need one of the two, and 'self' with them needs `cost`; Clock needs 'self'.",
 				}),
 			),
 		}, { additionalProperties: false, description: "Reach and target of the action. Omit for the defaults." }),
 	),
 	action_class: Type.String({
-		minLength: 1,
+		pattern: "\\S",
 		description:
-			"Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. `tags` replaces it.",
+			"Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. Required even when " +
+			"`tags` is set, which replaces it.",
 	}),
 	cost: Type.Optional(COST_PARAMS),
 	effect: DEFINE_BEHAVIOR_EFFECT_PARAMS,
@@ -2273,13 +2281,15 @@ declareTool({
 	description:
 		"Write a whole ability in one call: a capability, an action with its affordance, outcome and " +
 		"consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use " +
-		"it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an " +
-		"action nobody is granted, spellkave_define_affordance for an effect a place triggers, and " +
-		"spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and " +
-		"calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and " +
-		"entity definitions the effect names must already exist; only `cost.pool` and the place states of " +
-		"EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result " +
-		"counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.",
+		"it for spells, attacks and other abilities granted to actors; use spellkave_define_action_verb for an " +
+		"action chain on an existing capability with your own frame writes and no grant, " +
+		"spellkave_define_affordance for an affordance at an existing niche that holders of an existing " +
+		"capability trigger, and spellkave_write_rows for single rows of any kind. Ids derive from `bundle`, " +
+		"`id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, " +
+		"`capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the " +
+		"same. Resources, conditions and entity definitions the effect names must already exist. Rows go to " +
+		"the scratch workspace and the result counts them; without a target any diagnostic blocks the save, " +
+		"with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2296,8 +2306,8 @@ declareTool({
 	examples: [
 		{
 			description:
-				"Area damage with a save and a slot cost: action aoe_blast/cast_firebloom hits each actor at " +
-				"caster_1's node whose d20 is under 13.",
+				"Area damage with a save: action aoe_blast/cast_firebloom writes '0 - 1d6' to each actor at " +
+				"caster_1's node, gated per actor by 'd20 < 13', and creates the cost pool aoe_blast/slot.",
 			args: {
 				bundle: "aoe_blast",
 				id: "firebloom",
@@ -2315,7 +2325,8 @@ declareTool({
 		},
 		{
 			description:
-				"A hit or a miss: action aoe_blast/cast_acid_arrow deals 4d4 on a hit and still 2d4 on a miss.",
+				"A hit and a miss branch: action aoe_blast/cast_acid_arrow gets one outcome per branch, guarded by " +
+				"'d20 >= 13' and the '1 == 1' fallback, writing '0 - 4d4' and '0 - 2d4'.",
 			args: {
 				bundle: "aoe_blast",
 				id: "acid_arrow",

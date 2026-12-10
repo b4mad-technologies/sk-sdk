@@ -3068,23 +3068,23 @@ Result:
 
 **Define Behavior** — execution mode `sequential`.
 
-Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an action nobody is granted, spellkave_define_affordance for an effect a place triggers, and spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and entity definitions the effect names must already exist; only `cost.pool` and the place states of EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities granted to actors; use spellkave_define_action_verb for an action chain on an existing capability with your own frame writes and no grant, spellkave_define_affordance for an affordance at an existing niche that holders of an existing capability trigger, and spellkave_write_rows for single rows of any kind. Ids derive from `bundle`, `id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, `capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the same. Resources, conditions and entity definitions the effect names must already exist. Rows go to the scratch workspace and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `action_class` | yes | string |  | Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. `tags` replaces it. |
+| `action_class` | yes | string |  | Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. Required even when `tags` is set, which replaces it. |
 | `action_prefix` | no | string |  | Prefix in the action id '<bundle>/<action_prefix><id>', default 'cast_'; '' gives '<bundle>/<id>'. The outcome, affordance and consequence ids follow the action id. |
 | `bind_to_definition` | no | string |  | Existing entity definition whose instances also get the capability, through an entity_definition_initial_capability row, e.g. 'srd/monster/polar-bear'. |
 | `bundle` | no | string |  | Bundle of every generated row and prefix of the derived ids. Omit to use the session's default bundle; without one the call fails. |
 | `capability_id` | no | string |  | Capability id to use instead of '<bundle>/spell/<id>'; the action ids still follow `id`. |
 | `communication_speech_act_id` | no | string |  | Speech act the generated outcome is marked with, e.g. 'directive'; the effect still applies. |
-| `cost` | no | object |  | What the caster spends per use: the action is offered only while the caster's `pool` is at least `amount`, and each use subtracts `amount`. |
+| `cost` | no | object |  | What the caster spends: the call adds `pool` >= `amount` to the affordance's predicate and subtracts `amount` in the success consequence. |
 | `def_instance` | no | object |  | Places one actor of `bind_to_definition` without its own grant, to check that the definition passes the capability on; requires `bind_to_definition`. |
 | `description` | no | string |  | Description of the generated capability row only; text for players goes in `observation`. |
 | `display_name` | no | string |  | Display name of the generated capability, action and affordance, default 'Cast ' plus the id in title case, e.g. 'Cast Circle Of Death' for circle_of_death. |
 | `effect` | yes | object by `primitive` |  | What a successful use does. `primitive` chooses the effect, and each primitive takes only its own fields. |
-| `emit_capability` | no | boolean |  | Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id. |
-| `grant_to` | yes | array<string> |  | Entity keys of placed actors that get the capability, each at its own place node; the first is the caster every generated row refers to. Each needs an actor_spatial_locations row in the scratch workspace or the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant. |
+| `emit_capability` | no | boolean |  | Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id and call once, as a second call duplicates the grant. |
+| `grant_to` | yes | array<string> |  | Entity keys of placed actors that get the capability, each at its own place node; the action is built for the first. Each needs an actor_spatial_locations row with a place node, read from the scratch workspace before the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant. |
 | `id` | yes | string |  | Key stem of the generated ids: capability '<bundle>/spell/<id>', action '<bundle>/cast_<id>' and the outcome, affordance and consequence ids under the action id. |
 | `observation` | no | string |  | What a player is told after a successful use, written to the generated outcome. Up to 500 characters; the only placeholders are {target_name}, {actor_name} and {place_name}. |
 | `offered_when` | no | object |  | Reach and target of the action. Omit for the defaults. |
@@ -3107,23 +3107,23 @@ Write a whole ability in one call: a capability, an action with its affordance, 
 
 #### `effect` (primitive "ModifyResource")
 
-Changes a resource by `delta` on every actor in `shape`, or on one target without `shape`: damage, healing or any counter.
+Changes `resource` by `delta` on one target or on every actor in `shape`, or srd/hp once per entry of `attacks`: damage, healing or any counter.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `attacks` | no | array<object> |  | Several attacks in one action, each changing srd/hp of the one target by its own `delta`. Do not combine with `resource`, `delta`, `shape` or `per_target_gate`. |
+| `attacks` | no | array<object> |  | Several attacks in one action, each changing srd/hp of the one target by its own `delta`, so the bundle must be srd or depend on it. Do not combine with `resource`, `delta`, `shape` or `per_target_gate`. |
 | `delta` | no | string |  | Int DSL expression added to `resource`, e.g. '0 - 2d6' for damage or '1d8' for healing. Required unless `attacks` is set. |
-| `per_target_gate` | no | string |  | Bool DSL expression. With `shape` it decides for each actor in the area whether the write applies, e.g. the save 'd20 < 13'. Without `shape` it is written to the affordance's predicate, which decides when the action is offered; a die roll there decides no hit. |
+| `per_target_gate` | no | string |  | Bool DSL expression. With `shape` it is each actor's gate for the write, e.g. the save 'd20 < 13'. Without `shape` it goes to the affordance's predicate, not the write; for a hit roll fold it into `delta`, e.g. 'cond(d20 >= 13, 0 - 1d8, 0)', or use OutcomeGraph. |
 | `primitive` | yes | "ModifyResource" |  |  |
 | `resource` | no | string |  | Resource the write changes; it must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_resource). Required unless `attacks` is set. |
-| `shape` | no | object by `id` |  | Area around the caster: every actor inside gets the write. Omit for one target. Other area shapes need spellkave_write_rows. |
+| `shape` | no | object by `id` |  | Area around the caster: every actor inside that passes `per_target_gate` gets the write. Omit for one target. Other area shapes need spellkave_write_rows. |
 
 ##### `effect.attacks[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `delta` | yes | string |  | This attack's Int DSL expression with its own roll folded in, e.g. 'cond(d20 >= 11, 0 - (1d8 + 5), 0)'; a miss should come out as 0. |
-| `label` | no | string |  | Name of the attack, e.g. 'Rend'; written to no row. |
+| `label` | no | string |  | Name of the attack, e.g. 'Rend'; the generated rows do not use it. |
 
 ##### `effect.shape` (id "core/area/node_ball")
 
@@ -3150,13 +3150,13 @@ Creates an instance of `entity_def` at the caster's location, e.g. a summoned fa
 
 #### `effect` (primitive "Inscribe")
 
-Leaves a trace at the caster's location, such as a mark or footprint, and changes no resource.
+Leaves a trace at the caster's location, such as a mark or footprint.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `content` | yes | string |  | Trace payload as a JSON string, e.g. '{"action":"relieve"}'. |
 | `primitive` | yes | "Inscribe" |  |  |
-| `trace_kind` | yes | string |  | Kind of the trace, any string, e.g. 'puddle_mark'; it needs no definition row. |
+| `trace_kind` | yes | string |  | Kind of the trace, e.g. 'puddle_mark'; it needs no definition row. |
 
 #### `effect` (primitive "ApplyStatus")
 
@@ -3165,7 +3165,7 @@ Puts a condition on one target, e.g. a hold or a curse.
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `condition` | yes | string |  | Condition put on the target. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
-| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. "actor.status('srd/dying') == true". |
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. "actor.status('srd/dying') == true"; it is no per-use roll. |
 | `primitive` | yes | "ApplyStatus" |  |  |
 
 #### `effect` (primitive "RemoveCondition")
@@ -3175,7 +3175,7 @@ Removes a condition from one target, e.g. a cure.
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `condition` | yes | string |  | Condition removed from the target. It must already exist in the scratch workspace, the live world or the active target (create it with spellkave_define_condition). |
-| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. "actor.status('srd/dying') == true". |
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. "actor.status('srd/dying') == true"; it is no per-use roll. |
 | `primitive` | yes | "RemoveCondition" |  |  |
 | `remove_source` | no | string |  | Remove only the instance applied by this source key; omit to remove it whatever applied it. |
 
@@ -3186,17 +3186,17 @@ Sets a boolean place state on a cell, for ambient effects such as darkness or fo
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `env_state_center` | no | "actor" \\| "target" |  | 'actor' (default) sets the state on the caster's cell, 'target' on the targeted cell. |
-| `env_state_id` | yes | string |  | Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state; nothing reads it until another affordance checks it with target.state(..). |
+| `env_state_id` | yes | string |  | Place state to set, e.g. 'srd/darkness'. The call writes its definition as a boolean place state but no affordance that reads it. |
 | `env_state_value` | no | boolean |  | Value written; default true. |
 | `primitive` | yes | "EnvState" |  |  |
 
 #### `effect` (primitive "OutcomeGraph")
 
-Gives the action one outcome per branch, so that a miss can still do something, e.g. half damage.
+Gives the action one outcome and one resource change per branch, e.g. full damage on a hit and half on a miss.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `branches` | yes | array<object> |  | Branches in evaluation order: the first whose `guard` is true applies, so end with a '1 == 1' fallback. |
+| `branches` | yes | array<object> |  | Branches in array order, each a graph edge with `guard` as its condition; end with a '1 == 1' fallback. |
 | `primitive` | yes | "OutcomeGraph" |  |  |
 
 ##### `effect.branches[]`
@@ -3205,9 +3205,9 @@ Gives the action one outcome per branch, so that a miss can still do something, 
 |---|---:|---|---|---|
 | `delta` | yes | string |  | Int DSL expression this branch adds to `resource` of `subject`, e.g. '0 - 4d4'. |
 | `guard` | yes | string |  | Bool DSL condition for this branch, e.g. 'd20 >= 13'. |
-| `label` | no | string |  | Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'. |
+| `label` | no | string |  | Name in the display name of this branch's outcome, e.g. 'Hit' gives 'Cast Acid Arrow (Hit)'; default `node`. |
 | `node` | yes | string |  | Branch id, also part of the generated outcome and consequence ids, e.g. 'hit'. |
-| `resource` | no | string |  | Resource this branch changes; default 'srd/hp'. |
+| `resource` | no | string |  | Resource this branch changes; default 'srd/hp', which needs a bundle that is srd or depends on it. |
 | `subject` | no | "TargetActor" \\| "Actor" |  | Whose resource changes: 'TargetActor' (default) or 'Actor', the caster, e.g. to credit the attacker. |
 
 #### `effect` (primitive "ScheduledZone")
@@ -3218,9 +3218,9 @@ Marks a zone with a place state and applies `pulse` to each actor at the zone's 
 |---|---:|---|---|---|
 | `per_target_gate` | no | string |  | Bool DSL expression checked for each actor on every pulse, e.g. the save 'd20 < 13'. |
 | `primitive` | yes | "ScheduledZone" |  |  |
-| `pulse` | yes | object by `primitive` |  | What every pulse does to each actor at the zone's place node. |
+| `pulse` | yes | object by `primitive` |  | What every pulse does to each actor at the zone's place node that passes `per_target_gate`. |
 | `schedule` | no | object |  | How often and how long the zone pulses. |
-| `zone_center` | no | "actor" \\| "target" |  | 'actor' (default): the zone follows the caster's current cell on every pulse. 'target': it stays on the targeted cell. |
+| `zone_center` | no | "actor" \\| "target" |  | 'actor' (default) writes the marker on the caster's cell and centres every pulse on the caster; 'target' uses the targeted cell for both. |
 | `zone_intensity` | no | integer |  | Value stored in the zone state, default 0; pulses do not read it. |
 | `zone_state_id` | yes | string |  | Integer place state that marks the zone, e.g. 'srd/hazard/cloudkill'; the call writes its definition. |
 | `zone_visibility` | no | string |  | Visibility of the zone state, default 'Public'. |
@@ -3229,7 +3229,7 @@ Marks a zone with a place state and applies `pulse` to each actor at the zone's 
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `delta` | yes | string |  | Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'. |
+| `delta` | yes | string |  | Int DSL expression added to srd/hp of each actor on every pulse, e.g. '0 - 2d8'; the bundle must be srd or depend on it. |
 | `primitive` | yes | "ModifyResource" |  |  |
 
 ##### `effect.pulse` (primitive "ApplyStatus")
@@ -3245,8 +3245,8 @@ Marks a zone with a place state and applies `pulse` to each actor at the zone's 
 |---|---:|---|---|---|
 | `frequency_ms` | no | integer |  | Game milliseconds between pulses, default 6000. |
 | `repeats` | no | integer |  | Number of pulses, default 10. |
-| `requires_subject_alive` | no | boolean |  | true ends the zone when the caster's entity is removed; default false. |
-| `source` | no | string |  | Key of the scheduled job. The default is 'srd/<id>' in every bundle, so set your own, e.g. '<bundle>/<id>/{Actor}/{tick}'; placeholders are in spellkave_docs doc=lingering-hazard-zones. |
+| `requires_subject_alive` | no | boolean |  | Sets the job's requires_subject_alive flag, the subject being the caster; default false. |
+| `source` | no | string |  | Cancel and provenance key of the scheduled job. The default is 'srd/<id>' in every bundle, so set your own, e.g. '<bundle>/<id>/{Actor}/{tick}'; placeholders are in spellkave_docs doc=lingering-hazard-zones. |
 
 #### `effect` (primitive "Clock")
 
@@ -3254,10 +3254,10 @@ A track on the caster itself, such as death saves: `tallies` update the caster's
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, which decides when the action is offered, e.g. "actor.status('srd/dying') == true". |
+| `per_target_gate` | no | string |  | Bool DSL expression written to the generated affordance's predicate, not to the effect, e.g. "actor.status('srd/dying') == true"; it is no per-use roll. |
 | `primitive` | yes | "Clock" |  |  |
 | `tallies` | yes | array<object> |  | Changes to the caster's resources, applied in order before `thresholds`. |
-| `thresholds` | yes | array<one of 2 objects> |  | Checks applied in order after all tallies; each puts on or removes a condition on the caster. |
+| `thresholds` | yes | array<one of 2 objects> |  | Checks applied in order after all tallies; each whose `when` is true puts on or removes a condition on the caster. |
 
 ##### `effect.tallies[]`
 
@@ -3287,7 +3287,7 @@ A track on the caster itself, such as death saves: `tallies` update the caster's
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `range_m` | no | number |  | Reach in metres, default 0 (the caster's own place); e.g. 1.524 for 5 feet. |
-| `target` | no | "self" \\| "place" |  | 'self' lets the caster target itself. 'place' acts on the caster's place node with no target and works only with Spawn and Inscribe. Spawn and Inscribe need one of the two, and 'self' with them needs `cost`; Clock needs 'self'. |
+| `target` | no | "self" \\| "place" |  | 'self' lets the caster target itself. 'place' is accepted only with Spawn and Inscribe, which act at the caster's location, and does not let the caster target itself. Spawn and Inscribe need one of the two, and 'self' with them needs `cost`; Clock needs 'self'. |
 
 ### Example 1
 

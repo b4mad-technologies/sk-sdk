@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 52 | 167,939 | 167,939 | 37,145 | 78,844 | 42,273 | 8,075 | 1,602 | ≈ 67.2k | 251 |
+| [AUTHOR](author.md) | 52 | 168,620 | 168,620 | 37,309 | 79,233 | 42,275 | 8,075 | 1,728 | ≈ 67.4k | 251 |
 
 ## Open findings
 
@@ -53,7 +53,7 @@ Tools in no roster: `spellkave_pace_time`, `spellkave_acting_context`.
 
 | Tool | Roles | Examples | Chars |
 | --- | --- | ---: | ---: |
-| [`spellkave_define_behavior`](author.md#spellkave_define_behavior) | AUTHOR | 2 | 851 |
+| [`spellkave_define_behavior`](author.md#spellkave_define_behavior) | AUTHOR | 2 | 977 |
 | [`spellkave_place`](author.md#spellkave_place) | AUTHOR | 2 | 551 |
 | [`spellkave_explain`](author.md#spellkave_explain) | AUTHOR | 2 | 200 |
 
@@ -63,7 +63,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 
 | Tool | Roles | Total | Est. tokens | Description | Field descriptions | Schema shape | Snippet + guidelines | Examples | Missing | History | Guideline | Long | Short |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [`spellkave_define_behavior`](author.md#spellkave_define_behavior) | AUTHOR | 17,934 | ≈ 7.2k | 878 | 9,224 | 6,981 | 0 | 851 |  |  |  |  |  |
+| [`spellkave_define_behavior`](author.md#spellkave_define_behavior) | AUTHOR | 18,615 | ≈ 7.4k | 1,042 | 9,613 | 6,983 | 0 | 977 |  |  |  |  |  |
 | [`spellkave_define_action_verb`](author.md#spellkave_define_action_verb) | AUTHOR | 12,556 | ≈ 5.0k | 961 | 9,290 | 2,305 | 0 |  | 1 | 15 |  | 5 |  |
 | [`spellkave_query`](author.md#spellkave_query) | AUTHOR | 9,388 | ≈ 3.8k | 1,178 | 5,052 | 2,442 | 716 |  | 18 | 3 |  | 2 |  |
 | [`spellkave_define_entity_type`](author.md#spellkave_define_entity_type) | AUTHOR | 7,962 | ≈ 3.2k | 937 | 4,745 | 2,280 | 0 |  |  | 5 |  |  |  |

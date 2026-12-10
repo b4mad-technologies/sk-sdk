@@ -1290,7 +1290,7 @@ Flags:
 ### `sk spellkave_define_behavior`
 
 ```text
-Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an action nobody is granted, spellkave_define_affordance for an effect a place triggers, and spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and entity definitions the effect names must already exist; only `cost.pool` and the place states of EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities granted to actors; use spellkave_define_action_verb for an action chain on an existing capability with your own frame writes and no grant, spellkave_define_affordance for an affordance at an existing niche that holders of an existing capability trigger, and spellkave_write_rows for single rows of any kind. Ids derive from `bundle`, `id` and `action_prefix`; calling again replaces the earlier rows only while `action_prefix`, `capability_id`, `bind_to_definition`, `def_instance.entity_key` and `effect.primitive` stay the same. Resources, conditions and entity definitions the effect names must already exist. Rows go to the scratch workspace and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do, and spellkave_apply_manifest_delta applies them.
 
 Flags:
   --bundle <string>
@@ -1302,7 +1302,7 @@ Flags:
   --action-prefix <string>
       Prefix in the action id '<bundle>/<action_prefix><id>', default 'cast_'; '' gives '<bundle>/<id>'. The outcome, affordance and consequence ids follow the action id.
   --emit-capability
-      Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id.
+      Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id and call once, as a second call duplicates the grant.
   --display-name <string>
       Display name of the generated capability, action and affordance, default 'Cast ' plus the id in title case, e.g. 'Cast Circle Of Death' for circle_of_death.
   --description <string>
@@ -1314,14 +1314,14 @@ Flags:
   --communication-speech-act-id <string>
       Speech act the generated outcome is marked with, e.g. 'directive'; the effect still applies.
   --grant-to <string-list>  (required)
-      Entity keys of placed actors that get the capability, each at its own place node; the first is the caster every generated row refers to. Each needs an actor_spatial_locations row in the scratch workspace or the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant.
+      Entity keys of placed actors that get the capability, each at its own place node; the action is built for the first. Each needs an actor_spatial_locations row with a place node, read from the scratch workspace before the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant.
   --offered-when <json>
       Reach and target of the action. Omit for the defaults.
       Structured — pass JSON, or supply the whole payload with --json.
   --action-class <string>  (required)
-      Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. `tags` replaces it.
+      Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. Required even when `tags` is set, which replaces it.
   --cost <json>
-      What the caster spends per use: the action is offered only while the caster's `pool` is at least `amount`, and each use subtracts `amount`.
+      What the caster spends: the call adds `pool` >= `amount` to the affordance's predicate and subtracts `amount` in the success consequence.
       Structured — pass JSON, or supply the whole payload with --json.
   --effect <json>  (required)
       What a successful use does. `primitive` chooses the effect, and each primitive takes only its own fields.
@@ -1333,10 +1333,10 @@ Flags:
       Structured — pass JSON, or supply the whole payload with --json.
 
 sk define_behavior --bundle aoe_blast --id firebloom --grant-to '["aoe_blast/caster_1"]' --action-class spell --cost '{"pool":"aoe_blast/slot","amount":1}' --effect '{"primitive":"ModifyResource","resource":"aoe_blast/hp","delta":"0 - 1d6","shape":{"id":"core/area/node_ball","radius":0},"per_target_gate":"d20 < 13"}'
-Area damage with a save and a slot cost: action aoe_blast/cast_firebloom hits each actor at caster_1's node whose d20 is under 13.
+Area damage with a save: action aoe_blast/cast_firebloom writes '0 - 1d6' to each actor at caster_1's node, gated per actor by 'd20 < 13', and creates the cost pool aoe_blast/slot.
 
 sk define_behavior --bundle aoe_blast --id acid_arrow --grant-to '["aoe_blast/caster_1"]' --action-class spell --effect '{"primitive":"OutcomeGraph","branches":[{"node":"hit","guard":"d20 >= 13","resource":"aoe_blast/hp","delta":"0 - 4d4"},{"node":"miss","guard":"1 == 1","resource":"aoe_blast/hp","delta":"0 - 2d4"}]}'
-A hit or a miss: action aoe_blast/cast_acid_arrow deals 4d4 on a hit and still 2d4 on a miss.
+A hit and a miss branch: action aoe_blast/cast_acid_arrow gets one outcome per branch, guarded by 'd20 >= 13' and the '1 == 1' fallback, writing '0 - 4d4' and '0 - 2d4'.
 ```
 
 ### `sk spellkave_define_bundle`
