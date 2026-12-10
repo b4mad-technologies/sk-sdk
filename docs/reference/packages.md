@@ -93,7 +93,7 @@ flowchart BT
 | `@spellkave/author-tools` | `.`, `./browser`, `./node`, `./node/authoring` |
 | `@spellkave/cli` | `.` |
 | `@spellkave/cli-plugin` | `.` |
-| `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain`, `./pi-tools` |
+| `@spellkave/host` | `.`, `./node`, `./node/observability`, `./player-tools`, `./authoring`, `./public-docs`, `./brain`, `./pi-tools`, `./pi-tools/player`, `./pi-tools/dm` |
 | `@spellkave/live-test-kit` | `.`, `./environment-ownership-fixture`, `./seal-break-evidence`, `./seal-break-fixture`, `./lanes`, `./live`, `./sql-snapshot` |
 | `@spellkave/play-tools` | `.` |
 | `@spellkave/player-mcp` | `.`, `./identity` |

@@ -6,6 +6,7 @@ into shell workflows.
 ## How-to guides
 
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md)
+- [Start a player or DM in pi](../guides/run-and-test/pi-roles.md)
 - [Command overview and exploration](commands.md)
 - [Configure defaults, credentials and plugins](configure.md)
 - [Create personas for an explicit world](create-persona.md)

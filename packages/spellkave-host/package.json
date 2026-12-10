@@ -38,6 +38,14 @@
 		"./pi-tools": {
 			"types": "./src/pi-tools/index.ts",
 			"default": "./src/pi-tools/index.ts"
+		},
+		"./pi-tools/player": {
+			"types": "./src/pi-tools/player.ts",
+			"default": "./src/pi-tools/player.ts"
+		},
+		"./pi-tools/dm": {
+			"types": "./src/pi-tools/dm.ts",
+			"default": "./src/pi-tools/dm.ts"
 		}
 	},
 	"files": [
