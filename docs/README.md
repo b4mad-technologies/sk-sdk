@@ -12,6 +12,7 @@ world authoring.
 
 ## Start here
 
+- [From an empty world to DM and player agents](guides/run-and-test/first-world.md) walks through profiles, authoring, play and saving content.
 - [Open a world and attempt a move](sdk/get-started.md) uses an authenticated session binding.
 - [Pi tool adapter](../packages/spellkave-host/src/pi-tools/README.md) exposes caller-scoped author/player tools in an isolated agent session.
 - [Start a player or DM in pi](guides/run-and-test/pi-roles.md) gives plain pi and headed vega launch commands using normal sk profiles.

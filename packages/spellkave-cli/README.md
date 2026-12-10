@@ -19,3 +19,6 @@ pnpm build
 ```
 
 [Guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/guides/run-and-test/cli-workflows.md) · [CLI plugin reference](https://github.com/b4mad-technologies/sk-sdk/blob/main/docs/reference/cli-plugin.md)
+
+[From an empty world to DM and player agents](../../docs/guides/run-and-test/first-world.md)
+walks through local or hosted profiles, DM authoring, player setup and TOML export.
