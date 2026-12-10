@@ -58,6 +58,11 @@ export function documentationSidebars(root, pages, route) {
       collapsed: true,
       items: entries(start, text).map(({ page, item }) => {
         if (page === "docs/reference/index.md") return { ...item, collapsed: true, items: [...programs, ...packages] };
+        // A multi-page generated reference lists its pages under "## Pages" in its index.
+        if (/^docs\/reference\/.+\/index\.md$/.test(page)) {
+          const children = entries(page, "Pages").map(({ item }) => item);
+          if (children.length) return { ...item, collapsed: true, items: children };
+        }
         if (/^docs\/[^/]+\/README\.md$/.test(page)) productIndex(page, item);
         return item;
       }),
