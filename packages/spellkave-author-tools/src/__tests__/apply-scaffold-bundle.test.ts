@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
@@ -19,7 +20,7 @@ function workspace(): AuthorWorkspace {
 }
 
 function tool(context: AuthorToolContext, name: string) {
-	const found = createAuthorFacingBoundTools(context).find((candidate) => candidate.name === name);
+	const found = createAuthorFacingBoundTools(context, authorInvocation()).find((candidate) => candidate.name === name);
 	if (found === undefined) throw new Error(`missing ${name}`);
 	return found;
 }
@@ -125,3 +126,5 @@ describe("apply_manifest_delta keeps the target's own bundle row (sk-jay0.3.26.1
 		expect(bundlesOf(target.sent[0])).toEqual(["adventure"]);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

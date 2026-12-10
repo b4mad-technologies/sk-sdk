@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 // A world author runs `sk explain role dm` (or a capability, an extent kind,
 // a binding) to see what the authored content grants and which bundle
 // contributed it. The answer must match the `spellkave_explain` tool, an
@@ -21,7 +22,7 @@ describe("sk explain", () => {
 		expect(await runCli(["--no-target", "explain", "role", "dm"], io)).toBe(2);
 		const tools = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "" },
-		});
+		}, authorInvocation());
 		const answer = await tools
 			.find((t) => t.name === "spellkave_explain")!
 			.execute("t", { kind: "role", id: "dm" });
@@ -144,3 +145,5 @@ capability_ids = []
 		});
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

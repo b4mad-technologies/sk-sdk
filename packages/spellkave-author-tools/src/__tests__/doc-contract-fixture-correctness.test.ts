@@ -50,6 +50,7 @@
 // content-mechanics claim about the SRD bundle, so it did not move with the
 // SRD twins into `@spellkave/srd`.
 // ci-allow(embedded-manifest-schema): fixture-correctness counterexamples - deliberately incorrect TOML the docs warn about
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { inspectManifest, validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
@@ -79,7 +80,7 @@ function contextWith(overrides: Partial<AuthorToolContext> = {}): AuthorToolCont
 }
 
 function toolByName(context: AuthorToolContext, name: string) {
-	const tool = createAuthorFacingBoundTools(context).find((t) => t.name === name);
+	const tool = createAuthorFacingBoundTools(context, authorInvocation()).find((t) => t.name === name);
 	if (tool === undefined) throw new Error(`missing AUTHOR tool ${name}`);
 	return tool;
 }
@@ -703,3 +704,5 @@ describe("fixture-correctness.md — S4: cross-niche stochastic affordance overl
 		expect(affordances.map((a) => a.template_id).sort()).toEqual(["probe/aff_x", "probe/aff_y"]);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

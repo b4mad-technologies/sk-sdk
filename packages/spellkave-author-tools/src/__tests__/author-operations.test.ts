@@ -23,10 +23,10 @@ function find<W extends "none" | "per-call", Client>(operations: ReturnType<type
 const connection = { url: "offline", db: "fixture", profile: undefined };
 
 it.each(["none", "per-call"] as const)("derives all 53 AUTHOR operations in canonical order for %s", world => {
-	const { author } = fixture();
+	const { author, context: invocation } = fixture();
 	const context = vi.fn(() => author), capabilities = vi.fn(() => ({})), toolCallId = vi.fn(() => "test");
 	const operations = createAuthorFacingOperations({ world, context, capabilities, toolCallId });
-	const bound = createAuthorFacingBoundTools(author);
+	const bound = createAuthorFacingBoundTools(author, invocation);
 	expect(operations).toHaveLength(53);
 	expect(new Set(operations.map(operation => operation.name)).size).toBe(53);
 	expect(operations.map(operation => operation.name)).toEqual(AUTHOR_TOOL_NAMES);
@@ -74,7 +74,7 @@ it("projects real tool rejection content/details losslessly and does not persist
 	const params = { target: "manifest" as const, key: "profile", value: { invalid: true } };
 	const outcome = await operation.run(params, h.context);
 	if (outcome.kind !== "rejected") throw new Error("Expected rejected metadata");
-	const bound = createAuthorFacingBoundTools(h.author).find(tool => tool.name === operation.name)!;
+	const bound = createAuthorFacingBoundTools(h.author, h.context).find(tool => tool.name === operation.name)!;
 	expect(outcome.result).toEqual(await bound.execute("test", params));
 	expect(outcome.result.content[0]).toMatchObject({ type: "text" });
 	expect(outcome.result.details).toMatchObject({ ok: false });

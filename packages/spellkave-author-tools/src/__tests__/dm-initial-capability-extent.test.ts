@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed capability and party vocabulary directly proves the entity blueprint verb preserves an authored initial extent."}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { expect, it } from "vitest";
 import { createAuthorFacingBoundTools } from "../index.ts";
@@ -41,7 +42,7 @@ it("preserves the authored party extent through the entity blueprint verb", asyn
 				},
 			},
 			defaultBundle: "house",
-		},
+		}, authorInvocation(),
 		{},
 	).find((tool) => tool.name === "spellkave_define_entity_type");
 	if (tool === undefined) throw new Error("entity blueprint verb absent");
@@ -64,3 +65,5 @@ it("preserves the authored party extent through the entity blueprint verb", asyn
 		},
 	]);
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

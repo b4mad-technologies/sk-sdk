@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed dependency and selection objects exercise target vocabulary admission, foreign ownership and conflicting declarations."}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { recordRows } from "./helpers/records";
 import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
@@ -123,7 +124,7 @@ async function writeSelection(
 			},
 			defaultBundle: "house",
 			target,
-		},
+		}, authorInvocation(),
 		{},
 	).find((tool) => tool.name === "spellkave_write_rows");
 	if (tool === undefined) throw new Error("row writer absent");
@@ -246,3 +247,5 @@ describe("authored selections resolve against the connected author target", () =
 		expect(result.details.ok).toBe(false);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

@@ -1,3 +1,4 @@
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
 /** Browser host policy for canonical AUTHOR tools and wasm initialization. */
 
 import { getToolContract } from "@spellkave/tool-contracts";
@@ -29,8 +30,9 @@ export const initializeBrowserAuthorTools = loadBrowserAuthorTooling;
 /** Bind only AUTHOR definitions whose required host capabilities are present in browsers. */
 export function createBrowserAuthorFacingBoundTools(
 	context: AuthorToolContext,
+	invocation: OperationContext<"none" | "per-call">,
 ): AuthorFacingBoundTool[] {
-	return createAuthorFacingBoundTools(context).filter(
+	return createAuthorFacingBoundTools(context, invocation).filter(
 		(tool) =>
 			browserToolNames.has(tool.name) &&
 			(!getToolContract(tool.name).admission.ports.includes("applyset") ||

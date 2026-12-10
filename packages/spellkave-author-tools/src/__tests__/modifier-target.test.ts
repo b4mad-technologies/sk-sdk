@@ -1,4 +1,5 @@
 // embedded-manifest: {"category":"schema_object_oracle","rationale":"Minimal owner headers and target rows prove explicit target authoring and dependency-scoped refusal without a server."}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { readFileSync } from "node:fs";
 import {
@@ -35,7 +36,7 @@ function harness(manifest: Record<string, unknown>, target?: AuthorTarget) {
 			workspace: { readToml: () => toml, writeToml },
 			defaultBundle: "house",
 			target,
-		},
+		}, authorInvocation(),
 		{},
 	);
 	return {
@@ -212,3 +213,5 @@ describe("explicit modifier targets", () => {
 		},
 	);
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

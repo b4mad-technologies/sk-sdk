@@ -1,8 +1,11 @@
+import { getToolContract } from "@spellkave/tool-contracts";
+import { createSpellkaveTools } from "@spellkave/play-tools";
+import { createActingContextTool, createActingContextSelector } from "../acting-context.ts";
 import { expect, it, vi } from "vitest";
 import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/world-client/testing";
 import type { SpellkaveSession } from "@spellkave/world-client";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
-import { createCallerSessionTools, createCallerSessionOperationTools } from "../authoring/index.ts";
+import { createCallerSessionOperationTools } from "../authoring/index.ts";
 import type { LiveSession } from "../session.ts";
 
 function fixture() {
@@ -28,23 +31,27 @@ function tool(binding: ReturnType<typeof createCallerSessionOperationTools>, nam
 	return found;
 }
 
-it("retains the legacy authority-selected roster, order, schema and metadata", () => {
+it("retains canonical metadata on the authority-selected roster", () => {
 	const f = fixture();
-	const legacy = createCallerSessionTools(f.live, f.player), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
-	const descriptors = (binding: typeof legacy) => binding.tools().map(({ execute: _execute, ...descriptor }) => descriptor);
-	expect(descriptors(native)).toEqual(descriptors(legacy));
+	const native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	for (const { execute: _execute, parameters, ...descriptor } of native.tools()) {
+		const { parameters: _catalogSchema, ...metadata } = getToolContract(descriptor.name);
+		expect(descriptor).toEqual(metadata);
+		expect(parameters).toMatchObject({ type: "object" });
+	}
 	expect(native.tools().map(tool => tool.name)).toContain("spellkave_self_summary");
-	legacy.close(); native.close(); expect(f.close).not.toHaveBeenCalled();
+	native.close(); expect(f.close).not.toHaveBeenCalled();
 });
 
-it("returns the same real read results and keeps the held world open", async () => {
+it("returns the original read results and keeps the held world open", async () => {
 	const f = fixture();
-	const legacy = createCallerSessionTools(f.live, f.player), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const raw = [...createSpellkaveTools(f.player), createActingContextTool(() => createActingContextSelector(f.live.session, { boundBodyId: f.live.actorId }))];
 	for (const name of ["spellkave_self_summary", "spellkave_acting_context"]) {
-		const prior = legacy.tools().find(tool => tool.name === name)!;
+		const prior = raw.find(tool => tool.name === name)!;
 		expect(await tool(native, name).execute("read", {} as never)).toEqual(await prior.execute("read", {} as never));
 	}
-	legacy.close(); native.close(); expect(f.close).not.toHaveBeenCalled();
+	native.close(); expect(f.close).not.toHaveBeenCalled();
 });
 
 it("retains malformed_args receipts for classified act schema errors before selecting a body", async () => {

@@ -1,5 +1,6 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "Literal local bundle content exercises filesystem parsing and round-trip persistence."}
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed row envelopes isolate the target adapter’s staging, dependency and failure semantics."}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { checkedAuthorTool } from "../../__tests__/helpers/authoring";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -292,7 +293,7 @@ describe("verb validation against a dependent local root (sk-jay0.3.26.26)", () 
 					},
 				},
 				target: createLocalAuthorTarget(join(dir, "adventure")),
-			});
+			}, authorInvocation());
 			const defineAction = tools.find((t) => t.name === "spellkave_define_action");
 			if (!defineAction) throw new Error("missing spellkave_define_action");
 			const result = await checkedAuthorTool(defineAction).execute("action", {
@@ -326,7 +327,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 				},
 				target: createLocalAuthorTarget(join(dir, "cellar")),
 				defaultBundle: "cellar",
-			});
+			}, authorInvocation());
 			const run = async (name: string, params: Record<string, unknown>) => {
 				const tool = tools.find((t) => t.name === name);
 				if (!tool) throw new Error(`missing ${name}`);
@@ -377,7 +378,7 @@ describe("stow_item into a placed container without an actor (sk-jay0.3.26.9)", 
 		const tool = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "/scratch" },
 			defaultBundle: "cellar",
-		}).find((t) => t.name === "spellkave_stow_item");
+		}, authorInvocation()).find((t) => t.name === "spellkave_stow_item");
 		await expect(tool?.execute("stow", { item_entity_key: "cellar/potion" })).rejects.toThrow(
 			/actor_entity_key .* or container_entity_key/,
 		);
@@ -425,7 +426,7 @@ describe("scratch dependency resolution before the first flush (sk-jay0.3.26.22)
 			});
 			// Warm the empty cache before define_bundle changes the scratch.
 			expect(target.resolveRef("capability_definitions", "srd/use")).toBe(false);
-			const tools = createAuthorFacingBoundTools({ workspace, target });
+			const tools = createAuthorFacingBoundTools({ workspace, target }, authorInvocation());
 			const call = async (name: string, params: Record<string, unknown>) => {
 				const tool = tools.find((tool) => tool.name === `spellkave_${name}`);
 				if (!tool) throw new Error(`missing ${name}`);
@@ -500,3 +501,5 @@ describe("local target keyless rows (sk-jay0.3.26.23)", () => {
 		}
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

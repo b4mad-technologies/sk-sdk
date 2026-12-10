@@ -318,11 +318,37 @@ Complete tool results pass through the shared lossless roster projector; typed
 infrastructure failures propagate unchanged. Rendering and resource ownership
 remain the caller's responsibilities.
 
-Existing createAuthorFacingBoundTools delivery remains on bindTool until its
-hosts migrate to native operations (host cutover slice). Both delivery and native
-operations derive from one definition list; parity tests pin names, schemas,
-metadata and order so the paths cannot drift during that migration. No existing
-factory signature or tool delivery envelope changes in this slice.
+`createAuthorFacingBoundTools(author, invocation, capabilities?)` and
+`createBrowserAuthorFacingBoundTools(author, invocation)` now deliver native
+operations. Pass an `OperationContext<"none" | "per-call">`: host, config and
+signal are required; live delivery also supplies the owned per-call world grant.
+The factory creates no host or connection and never closes the caller's client.
+Each execute call derives its own signal and call ID. The complete original
+success, rejection and usage envelopes are returned, including text/images,
+details, added tool names and termination flags. Execution-definition descriptions,
+schemas, prompts, roles and order remain intact.
+
+A structured thrown `baseline_unavailable` now returns the native refusal result
+for standalone bound consumers, matching existing daemon and CLI delivery:
+`{ content: [{ type: "text", text: message }], details: { ok: false,
+code: "baseline_unavailable", message } }`. Other infrastructure errors stay thrown.
+
+### Bound-factory migration
+
+| Old call | New call |
+|---|---|
+| `createAuthorFacingBoundTools(author, capabilities?)` | `createAuthorFacingBoundTools(author, invocation, capabilities?)` |
+| `createBrowserAuthorFacingBoundTools(author)` | `createBrowserAuthorFacingBoundTools(author, invocation)` |
+| `driveManifestScene(calls, target?)` | `driveManifestScene(calls, invocation, target?)` |
+| `createCallerSessionTools(live, player)` | Removed; use `createCallerSessionOperationTools(live, player, invocationBase)` |
+| Catch a structured thrown `baseline_unavailable` from standalone AUTHOR tools | Inspect the returned `details.ok === false` and `details.code === "baseline_unavailable"` |
+
+Use a real `OperationHost` for production and explicit config/signal ports. An
+offline test can supply `createMemoryOperationHost()` from
+`@spellkave/tool-contracts/operation/testing`. Do not infer a world or synthesize a
+host from a tool context. The caller-session factory takes `OperationContextBase`
+and borrows the session it already holds. PLAYER/DM bound factory migration follows
+separately; their signatures are unchanged here.
 
 ## PLAYER, DM and authority-selected operations
 
@@ -431,10 +457,10 @@ malformed_args receipt translation; other typed schema errors stay thrown. The
 daemon's bad_request validation guard, response frames and protocol version stay
 unchanged. CLI/MCP consumers now use the same roster classification.
 
-Existing createCallerSessionTools and host player-tool factories remain on bound
-delivery until their hosts migrate (host cutover slice); descriptor and result
-parity checks keep that boundary explicit. No factory signature breaks or implicit
-hosts are introduced.
+The unused `createCallerSessionTools` export and legacy path have been removed.
+Use the existing native `createCallerSessionOperationTools` with explicit
+invocation ports. Host PLAYER/DM bound factory conversion follows separately;
+no implicit hosts are introduced.
 
 The single Node implementation now lives at
 `@spellkave/tool-contracts/operation/node`; `@spellkave/cli-plugin` re-exports

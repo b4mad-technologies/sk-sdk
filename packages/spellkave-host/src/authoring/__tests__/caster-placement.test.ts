@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed workspace placement rows directly prove caster-node validation and precedence over injected target rows."}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { AuthorTarget, AuthorWorkspace } from "@spellkave/author-tools";
 import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
 import { nodeToolCapability } from "@spellkave/author-tools/node";
@@ -59,7 +60,7 @@ function fixture(liveNode: unknown, workspaceNode?: string) {
 		},
 	};
 	const tool = createAuthorFacingBoundTools(
-		{ workspace, target },
+		{ workspace, target }, authorInvocation(),
 		{ node: nodeToolCapability },
 	).find((tool) => tool.name === "spellkave_define_behavior");
 	if (!tool) throw new Error("define_behavior tool missing");
@@ -113,3 +114,5 @@ describe("define_behavior caster placement boundary", () => {
 		);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

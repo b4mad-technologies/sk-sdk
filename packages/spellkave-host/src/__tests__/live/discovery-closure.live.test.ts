@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 /**
  * The `spellkave_query` discovery funnel against a REAL node, in the package that owns the live
@@ -90,7 +91,7 @@ describe.skipIf(!localNode)("discovery funnel (live) - content-agnostic closure 
 			cacheRows: true,
 		});
 		const context: AuthorToolContext = { workspace: emptyWorkspace(), target };
-		const tools = createAuthorFacingBoundTools(context, { node: nodeToolCapability });
+		const tools = createAuthorFacingBoundTools(context, authorInvocation(), { node: nodeToolCapability });
 		const tool = tools.find((t) => t.name === "spellkave_query");
 		if (tool === undefined) throw new Error("spellkave_query not registered");
 		query = async (params) =>
@@ -133,3 +134,5 @@ describe.skipIf(!localNode)("discovery funnel (live) - content-agnostic closure 
 		);
 	}, 120_000);
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }
