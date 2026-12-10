@@ -1,4 +1,5 @@
 // embedded-manifest: {"category":"schema_object_oracle","rationale":"Minimal policy attachment envelopes prove connected-target dependency admission without reusable authored world content."}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { recordRows } from "./helpers/records";
 /** Authors attach dependency policies and reference existing predicate inputs
  * without copying dependency rows into their workspace. Unknown and foreign
@@ -86,7 +87,7 @@ async function writePolicy(
 			},
 			defaultBundle: "house",
 			target,
-		},
+		}, authorInvocation(),
 		{},
 	).find((t) => t.name === "spellkave_write_rows");
 	if (!tool) throw new Error("row writer absent");
@@ -162,3 +163,5 @@ describe("containment policy author-target vocabulary", () => {
 		expect(JSON.stringify(result.details.diagnostics)).toContain("MF-VAL-391");
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

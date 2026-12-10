@@ -5,6 +5,7 @@
 // `authoring.test.ts`): constructed tool-set assertions plus behavior tests driven
 // against a fake in-memory workspace — no fs, no live node, no model.
 
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,7 +39,7 @@ type AuthorTestTool = Omit<
 };
 
 function createAuthorFacingBoundTools(context: AuthorToolContext): AuthorTestTool[] {
-	return createPortableAuthorFacingBoundTools(context, {
+	return createPortableAuthorFacingBoundTools(context, { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }, {
 		node: nodeToolCapability,
 	}) as unknown as AuthorTestTool[];
 }

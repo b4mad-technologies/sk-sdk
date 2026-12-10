@@ -6,6 +6,7 @@
 // fixtures via `@spellkave/world-manifest`'s own harness — the same
 // `writeOutputs`/`loadFlattened` machinery `authoring-harness.test.ts` uses).
 // ci-allow(embedded-manifest-schema): filesystem target parser malformed inputs - deliberately broken TOML
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
@@ -59,7 +60,7 @@ describe("createLiveAuthorTarget", () => {
 		let toml: string | null = null;
 		const tool = createAuthorFacingBoundTools({ target, workspace: {
 			readToml: () => toml, writeToml: (next) => { toml = next; return "memory"; },
-		} }).find((tool) => tool.name === "spellkave_define_bundle")!;
+		} }, authorInvocation()).find((tool) => tool.name === "spellkave_define_bundle")!;
 		const result = await tool.execute("bundle", { bundle_id: "house", depends_on: [] }) as { details: { ok: boolean } };
 		expect(result.details.ok).toBe(true);
 		const manifest = inspectManifest(toml!).manifest;
@@ -77,7 +78,7 @@ describe("createLiveAuthorTarget", () => {
 			}) });
 			const tool = createAuthorFacingBoundTools({ target, workspace: {
 				readToml: () => null, writeToml: () => "memory",
-			} }).find((tool) => tool.name === "spellkave_apply_manifest_delta")!;
+			} }, authorInvocation()).find((tool) => tool.name === "spellkave_apply_manifest_delta")!;
 			const result = await tool.execute("apply", { toml: renderSchemaManifest({ schema_version: "1.0.0" }) });
 			const json = JSON.parse(JSON.stringify(result)) as { details: Record<string, unknown> };
 			expect(json.details).toMatchObject({ ok: false, code: "MF-APPLY-001", details,
@@ -170,7 +171,7 @@ describe("createLiveAuthorTarget", () => {
 				},
 				defaultBundle: "house",
 				target,
-			},
+			}, authorInvocation(),
 			{},
 		).find((tool) => tool.name === "spellkave_define_entity_type");
 		if (!tool) throw new Error("entity blueprint verb absent");
@@ -1544,3 +1545,5 @@ describe("resolveLocalAuthorTarget", () => {
 		);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

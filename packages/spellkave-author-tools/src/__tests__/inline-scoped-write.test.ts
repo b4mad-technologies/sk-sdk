@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { grantDelta } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
@@ -24,7 +25,7 @@ function harness(reads = false) {
 			...(reads ? { readScopedSnapshot: read } : {}),
 		},
 	};
-	const tool = createAuthorFacingBoundTools(context).find(
+	const tool = createAuthorFacingBoundTools(context, authorInvocation()).find(
 		(row) => row.name === "spellkave_apply_manifest_delta",
 	);
 	if (!tool) throw new Error("canonical shared apply tool missing");
@@ -52,3 +53,5 @@ describe("shared inline scoped write guard", () => {
 		if (wired) expect(h.read).toHaveBeenCalledOnce();
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

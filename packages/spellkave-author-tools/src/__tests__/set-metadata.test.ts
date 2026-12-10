@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "metadata editing proofs require exact root and attachment inputs to verify preservation"}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { SetMetadataUpdate } from "@spellkave/tool-contracts/schemas";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { inspectManifest } from "@spellkave/world-manifest";
@@ -22,7 +23,7 @@ function workspace(initial: string | null = null): AuthorWorkspace & { current()
 }
 
 function metadataTool(context: AuthorToolContext) {
-	const tool = createAuthorFacingBoundTools(context).find(
+	const tool = createAuthorFacingBoundTools(context, authorInvocation()).find(
 		(candidate) => candidate.name === "spellkave_set_metadata",
 	);
 	if (tool === undefined) throw new Error("missing spellkave_set_metadata");
@@ -476,3 +477,5 @@ bundle_id = "srd"
 		);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

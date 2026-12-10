@@ -17,6 +17,7 @@
 // see `doc-contract.test.ts`'s own header for the full anchor-convention
 // explanation; the `doc-promises` gate is the other half of this
 // honesty contract.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { describe, expect, it } from "vitest";
 
@@ -43,7 +44,7 @@ function contextWith(overrides: Partial<AuthorToolContext> = {}): AuthorToolCont
 }
 
 function toolByName(context: AuthorToolContext, name: string) {
-	const tool = createAuthorFacingBoundTools(context).find((t) => t.name === name);
+	const tool = createAuthorFacingBoundTools(context, authorInvocation()).find((t) => t.name === name);
 	if (tool === undefined) throw new Error(`missing AUTHOR tool ${name}`);
 	return tool;
 }
@@ -213,3 +214,5 @@ describe("getting-started-with-verbs.md — live authoring: role grants and char
 		).rejects.toThrow(/`entity_key`/);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

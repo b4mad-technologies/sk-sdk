@@ -1,4 +1,5 @@
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "authored contribution text proves bootstrap and workspace composition retain exact descriptions"}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
@@ -13,7 +14,7 @@ function tool(context: Partial<AuthorToolContext> = {}) {
 			},
 		},
 		...context,
-	}).find((entry) => entry.name === "spellkave_explain")!;
+	}, authorInvocation()).find((entry) => entry.name === "spellkave_explain")!;
 }
 
 /**
@@ -385,3 +386,5 @@ capability_ids = ["house-rules/weather", "frontier.read_hidden"]
 		);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

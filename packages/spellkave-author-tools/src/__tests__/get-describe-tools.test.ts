@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { describe, expect, it, vi } from "vitest";
 import type { AuthorToolContext } from "../authoring";
@@ -19,7 +20,7 @@ function modelText(result: { content?: unknown } | undefined): string {
 
 describe("spellkave_get / spellkave_describe", () => {
 	it("returns not_publisher without readInstance", async () => {
-		const tools = createAuthorFacingBoundTools({ workspace: fakeWorkspace() });
+		const tools = createAuthorFacingBoundTools({ workspace: fakeWorkspace() }, authorInvocation());
 		const get = tools.find((t) => t.name === "spellkave_get");
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
 		expect(get).toBeDefined();
@@ -47,7 +48,7 @@ describe("spellkave_get / spellkave_describe", () => {
 					throw new Error("describe must not run");
 				},
 			},
-		});
+		}, authorInvocation());
 		const get = tools.find((t) => t.name === "spellkave_get");
 		const g = await get?.execute("t", { kind: "entities", key: "hero" });
 		const parsed = JSON.parse(modelText(g)) as Record<string, unknown>;
@@ -88,7 +89,7 @@ describe("spellkave_get / spellkave_describe", () => {
 				},
 				describe: async () => answer,
 			},
-		});
+		}, authorInvocation());
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
 		const d = await describeTool?.execute("t", { kind: "entities", key: "chest" });
 		const parsed = JSON.parse(modelText(d)) as Record<string, unknown>;
@@ -124,7 +125,7 @@ describe("spellkave_get / spellkave_describe", () => {
 				},
 				describe,
 			},
-		});
+		}, authorInvocation());
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
 		await describeTool?.execute("t", {
 			kind: "entities",
@@ -140,3 +141,5 @@ describe("spellkave_get / spellkave_describe", () => {
 		});
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

@@ -8,11 +8,9 @@ import {
 	manifestApplyHandles,
 	readLiveRows,
 } from "@spellkave/world-client";
-import { type AuthorToolContext, createAuthorFacingBoundTools } from "@spellkave/author-tools";
+import { type AuthorToolContext } from "@spellkave/author-tools";
 import { toolContractsForAuthority } from "@spellkave/tool-contracts";
 import {
-	createPaceTimeTools,
-	createSpellkaveTools,
 	playerArgumentRefusal,
 	type SpellkaveToolContext,
 } from "@spellkave/play-tools";
@@ -25,7 +23,6 @@ import { createScopedInstanceRead } from "@spellkave/world-manifest";
 import {
 	callerToolAuthority,
 	createActingContextSelector,
-	createActingContextTool,
 } from "../acting-context";
 import type { ToolResult } from "../player-tools/tool-registry";
 import type { LiveSession } from "../session";
@@ -234,14 +231,6 @@ function createCallerTools(
 	return { tools, close: () => scoped.close() };
 }
 
-
-/** Existing bound delivery; its caller supplies native ports at host cutover. */
-export function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext) {
-	return createCallerTools(live, playerContext, ports => [
-		...createSpellkaveTools(ports.player), ...createAuthorFacingBoundTools(ports.author),
-		...createPaceTimeTools(ports.pace), createActingContextTool(ports.acting.selector),
-	]);
-}
 
 /**
  * Native operation delivery over one held caller session. The host supplies real

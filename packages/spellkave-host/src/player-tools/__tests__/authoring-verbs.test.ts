@@ -20,6 +20,7 @@
 // `spellkave_define_behavior` — plus the existing
 // `spellkave_apply_manifest_delta`, matching the original "259 lines → 4
 // calls" framing even after adding a resource-scaffolding verb.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8977,7 +8978,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 		const { APPLY_MANIFEST_DELTA_TOOL, createAuthorFacingBoundTools } = await import(
 			"@spellkave/author-tools"
 		);
-		const tool = createAuthorFacingBoundTools(contextWith({ target })).find(
+		const tool = createAuthorFacingBoundTools(contextWith({ target }), authorInvocation()).find(
 			(t) => t.name === APPLY_MANIFEST_DELTA_TOOL,
 		);
 		if (tool === undefined) throw new Error("missing spellkave_apply_manifest_delta");
@@ -8999,7 +9000,7 @@ describe("connection-level target (#1968 'Decision: connection-level target for 
 			"@spellkave/author-tools"
 		);
 		const tool = createAuthorFacingBoundTools(
-			contextWith({ target, workspace: fakeWorkspace(scratch) }),
+			contextWith({ target, workspace: fakeWorkspace(scratch) }), authorInvocation(),
 		).find((t) => t.name === APPLY_MANIFEST_DELTA_TOOL);
 		if (tool === undefined) throw new Error("missing spellkave_apply_manifest_delta");
 		const result = (await tool.execute("apply-scratch", {})) as { details: unknown };
@@ -13210,3 +13211,5 @@ describe("spellkave_set_movement_default (ADR-0101 D-1/D-7)", () => {
 		expect(tableRows(manifest, "place_edge_affordance")).toHaveLength(0);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

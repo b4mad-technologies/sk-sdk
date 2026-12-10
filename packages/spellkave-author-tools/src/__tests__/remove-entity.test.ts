@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import type { NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
 import { describe, expect, it, vi } from "vitest";
@@ -51,7 +52,7 @@ describe("remove_entity target boundary", () => {
 			removeEntity,
 		};
 		const tool = createAuthorFacingBoundTools(
-			{ workspace, applyDelta, ...(kind === "missing" ? {} : { target }) },
+			{ workspace, applyDelta, ...(kind === "missing" ? {} : { target }) }, authorInvocation(),
 			capabilities,
 		).find((t) => t.name === "spellkave_remove_entity");
 		if (!tool) throw new Error("remove_entity missing");
@@ -66,3 +67,5 @@ describe("remove_entity target boundary", () => {
 		expect(applyDelta).not.toHaveBeenCalled();
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

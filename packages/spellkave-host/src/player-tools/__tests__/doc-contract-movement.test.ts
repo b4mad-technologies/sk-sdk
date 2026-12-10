@@ -34,6 +34,7 @@
 // convention; the `doc-promises` gate is the other half of this
 // honesty contract.
 // ci-allow(embedded-manifest-schema): movement documentation counterexamples - deliberately incorrect TOML
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { fileURLToPath } from "node:url";
 import type { AuthorToolContext } from "@spellkave/author-tools";
 import { createAuthorFacingBoundTools } from "@spellkave/author-tools";
@@ -59,7 +60,7 @@ async function call(
 	label: string,
 	params: Record<string, unknown>,
 ): Promise<void> {
-	const tools = createAuthorFacingBoundTools(context);
+	const tools = createAuthorFacingBoundTools(context, authorInvocation());
 	const tool = tools.find((t) => t.name === toolName);
 	if (tool === undefined) throw new Error(`missing tool ${toolName}`);
 	const result = (await tool.execute(label, params as never)) as { details: unknown };
@@ -124,3 +125,5 @@ to_node_id = "probe/nowhere"
 		).toBeDefined();
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

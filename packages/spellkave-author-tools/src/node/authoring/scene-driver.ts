@@ -16,6 +16,7 @@ import {
 	type AuthorWorkspace,
 	createAuthorFacingBoundTools,
 } from "@spellkave/author-tools";
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import { nodeToolCapability } from "../capability.ts";
 
 /** A pending call against one of the AUTHOR-facing verb tools. */
@@ -88,11 +89,12 @@ function memoryWorkspace(): AuthorWorkspace {
  */
 export async function driveManifestScene(
 	calls: readonly VerbCall[],
+	invocation: OperationContext<"none" | "per-call">,
 	target?: AuthorTarget,
 ): Promise<string> {
 	const workspace = memoryWorkspace();
 	const context: AuthorToolContext = target === undefined ? { workspace } : { workspace, target };
-	const tools = createAuthorFacingBoundTools(context, { node: nodeToolCapability });
+	const tools = createAuthorFacingBoundTools(context, invocation, { node: nodeToolCapability });
 	for (const call of calls) {
 		const tool = tools.find((t) => t.name === call.toolName);
 		if (tool === undefined) {

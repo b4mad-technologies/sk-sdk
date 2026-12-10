@@ -1,3 +1,5 @@
+import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // A claimed PLAYER can be placed even when the AUTHOR's bounded live view does not expose its node.
 import { readLiveRows } from "@spellkave/world-client";
@@ -67,6 +69,7 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 					params: { bundle: mine.prefix, entity_key: caster, identity: player.identity },
 				},
 			],
+			{ host: createNodeOperationHost(process.env, process.cwd()), config: {}, signal: new AbortController().signal, world: { kind: "per-call", connection: { url: world.url, db: world.db, profile: undefined }, client: mine.owner } },
 			target,
 		);
 		await applyRoundTrip({ scene: mine, delta: source });
@@ -101,7 +104,7 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 				return "memory";
 			},
 		};
-		const tools = createAuthorFacingBoundTools({ workspace, target }, { node: nodeToolCapability });
+		const tools = createAuthorFacingBoundTools({ workspace, target }, authorInvocation(), { node: nodeToolCapability });
 		const tool = (name: string) => {
 			const found = tools.find((entry) => entry.name === name);
 			if (!found) throw new Error(`missing AUTHOR tool ${name}`);
@@ -172,3 +175,5 @@ describe.skipIf(!localNode)("define_behavior for an already claimed PLAYER", () 
 		);
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

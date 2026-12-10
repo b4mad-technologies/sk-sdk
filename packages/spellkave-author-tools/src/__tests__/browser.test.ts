@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { describe, expect, it, vi } from "vitest";
 
 import { BROWSER_AUTHOR_TOOL_NAMES, createBrowserAuthorFacingBoundTools } from "../browser.ts";
@@ -6,7 +7,7 @@ describe("browser AUTHOR capability policy", () => {
 	it("omits every contract that requires a Node-only execution capability", () => {
 		const tools = createBrowserAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "browser-memory" },
-		});
+		}, authorInvocation());
 
 		expect(tools.map((tool) => tool.name)).toEqual(
 			BROWSER_AUTHOR_TOOL_NAMES.filter(
@@ -27,7 +28,7 @@ describe("browser AUTHOR capability policy", () => {
 			createBrowserAuthorFacingBoundTools({
 				workspace: { readToml: () => null, writeToml: () => "browser-memory" },
 				applyDelta: async () => ({ ok: true }),
-			}).map((tool) => tool.name),
+			}, authorInvocation()).map((tool) => tool.name),
 		).toContain("spellkave_apply_manifest_delta");
 	});
 	it("binds the connected admission probe only when its live port is supplied", () => {
@@ -37,12 +38,12 @@ describe("browser AUTHOR capability policy", () => {
 				resolveAuthoredEntity: async () => null,
 				probe: async () => ({ kind: "refused_caller" }),
 			},
-		});
+		}, authorInvocation());
 		expect(tools.map((tool) => tool.name)).toContain("spellkave_can_i");
 	});
 	it("offers portable applyset tools only with their world port and refuses browser-local paths", async () => {
 		const workspace = { readToml: () => null, writeToml: () => "browser-memory" };
-		const absent = createBrowserAuthorFacingBoundTools({ workspace });
+		const absent = createBrowserAuthorFacingBoundTools({ workspace }, authorInvocation());
 		expect(absent.map((tool) => tool.name)).not.toContain("spellkave_applyset_diff");
 		expect(absent.map((tool) => tool.name)).not.toContain("spellkave_applyset_apply");
 		const readApplyset = vi.fn(async () => null);
@@ -54,7 +55,7 @@ describe("browser AUTHOR capability policy", () => {
 				applyBundle,
 				rootPathFor: (path) => path,
 			},
-		});
+		}, authorInvocation());
 		for (const name of ["spellkave_applyset_diff", "spellkave_applyset_apply"]) {
 			const tool = present.find((tool) => tool.name === name);
 			expect(tool).toBeDefined();
@@ -66,3 +67,5 @@ describe("browser AUTHOR capability policy", () => {
 		expect(applyBundle).not.toHaveBeenCalled();
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

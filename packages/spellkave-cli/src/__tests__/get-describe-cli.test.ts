@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 // A world author reads the instances placed in a running world with
 // `sk get <kind> [<key>]` and `sk describe entities <key>`, as the
 // publisher. These tests check the routing (which answer exits 0, 1 or 2,
@@ -408,7 +409,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		const tools = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "/scratch" },
 			readInstance: port,
-		});
+		}, authorInvocation());
 		const getTool = tools.find((t) => t.name === "spellkave_get");
 		expect(getTool).toBeDefined();
 		const toolResult = (await getTool?.execute("t", {
@@ -455,7 +456,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		const tools = createAuthorFacingBoundTools({
 			workspace: { readToml: () => null, writeToml: () => "/scratch" },
 			readInstance: port,
-		});
+		}, authorInvocation());
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
 		expect(describeTool).toBeDefined();
 		const toolResult = (await describeTool?.execute("t", {
@@ -596,3 +597,5 @@ it("interrupts real AUTHOR dispatch through an injected source without process s
 	expect(close).toHaveBeenCalledOnce(); expect(unsubscribe).toHaveBeenCalledOnce();
 	expect(JSON.parse(collected.out[0]!)).toMatchObject({ kind: "error", scope: "infra", message: "Operation cancelled." });
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

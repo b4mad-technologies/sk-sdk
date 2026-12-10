@@ -2817,32 +2817,14 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     plan: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
     expected_world_instance_id: import("typebox").TString;
 }>, import("@spellkave/host/authoring").SceneReceipt, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    dir: import("typebox").TOptional<import("typebox").TString>;
-    source: import("typebox").TOptional<import("typebox").TObject<{
-        root_path: import("typebox").TString;
-        root_toml: import("typebox").TString;
-        fragments: import("typebox").TArray<import("typebox").TObject<{
-            path: import("typebox").TString;
-            toml: import("typebox").TString;
-        }>>;
-    }>>;
-    dep: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    prune: import("typebox").TOptional<import("typebox").TBoolean>;
-}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    dir: import("typebox").TOptional<import("typebox").TString>;
-    source: import("typebox").TOptional<import("typebox").TObject<{
-        root_path: import("typebox").TString;
-        root_toml: import("typebox").TString;
-        fragments: import("typebox").TArray<import("typebox").TObject<{
-            path: import("typebox").TString;
-            toml: import("typebox").TString;
-        }>>;
-    }>>;
-    dep: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    prune: import("typebox").TOptional<import("typebox").TBoolean>;
-    dry_run: import("typebox").TOptional<import("typebox").TBoolean>;
-    force: import("typebox").TOptional<import("typebox").TBoolean>;
-}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    query: import("typebox").TOptional<import("typebox").TString>;
+    doc: import("typebox").TOptional<import("typebox").TString>;
+    section: import("typebox").TOptional<import("typebox").TString>;
+    outline: import("typebox").TOptional<import("typebox").TBoolean>;
+    full: import("typebox").TOptional<import("typebox").TBoolean>;
+    doc_paths: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+    limit: import("typebox").TOptional<import("typebox").TNumber>;
+}>, DocsResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     explore: import("typebox").TOptional<import("typebox").TObject<{
         operation: import("typebox").TUnion<[import("typebox").TLiteral<"summary">, import("typebox").TLiteral<"search">, import("typebox").TLiteral<"detail">, import("typebox").TLiteral<"neighbors">, import("typebox").TLiteral<"references">, import("typebox").TLiteral<"field">]>;
         source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"live">, import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">]>>;
@@ -2895,6 +2877,18 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     output_name: import("typebox").TOptional<import("typebox").TString>;
     target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    reason: import("typebox").TString;
+}>, {
+    reason: string;
+}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    doc: import("typebox").TString;
+    expected: import("typebox").TString;
+    actual: import("typebox").TString;
+}>, {
+    doc: string;
+    expected: string;
+    actual: string;
+}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     substrate: import("typebox").TOptional<import("typebox").TString>;
     parent_graph_id: import("typebox").TOptional<import("typebox").TString>;
@@ -2915,37 +2909,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     }>>;
     edges: import("typebox").TArray<import("typebox").TArray<import("typebox").TString>>;
     description: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    bundle: import("typebox").TOptional<import("typebox").TString>;
-    kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
-    entity_def: import("typebox").TOptional<import("typebox").TString>;
-    at: import("typebox").TOptional<import("typebox").TString>;
-    count: import("typebox").TOptional<import("typebox").TNumber>;
-    resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-        resource: import("typebox").TString;
-        value: import("typebox").TNumber;
-    }>>>;
-    tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-        at: import("typebox").TString;
-        count: import("typebox").TOptional<import("typebox").TNumber>;
-        resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
-            resource: import("typebox").TString;
-            value: import("typebox").TNumber;
-        }>>>;
-        key_prefix: import("typebox").TOptional<import("typebox").TString>;
-        entity_key: import("typebox").TOptional<import("typebox").TString>;
-        name: import("typebox").TOptional<import("typebox").TString>;
-        name_prefix: import("typebox").TOptional<import("typebox").TString>;
-        quantity: import("typebox").TOptional<import("typebox").TInteger>;
-        tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    }>>>;
-    description: import("typebox").TOptional<import("typebox").TString>;
-    key_prefix: import("typebox").TOptional<import("typebox").TString>;
-    entity_key: import("typebox").TOptional<import("typebox").TString>;
-    name: import("typebox").TOptional<import("typebox").TString>;
-    name_prefix: import("typebox").TOptional<import("typebox").TString>;
-    quantity: import("typebox").TOptional<import("typebox").TInteger>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     from: import("typebox").TString;
@@ -2972,6 +2935,40 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     mode_id: import("typebox").TOptional<import("typebox").TString>;
     affordance_template_id: import("typebox").TString;
     bindings_json: import("typebox").TOptional<import("typebox").TString>;
+}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    bundle: import("typebox").TOptional<import("typebox").TString>;
+    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"manifest">, import("typebox").TLiteral<"namespace">, import("typebox").TObject<{
+        kind: import("typebox").TString;
+        ref: import("typebox").TString;
+    }>]>>;
+    key: import("typebox").TOptional<import("typebox").TString>;
+    value: import("typebox").TOptional<import("typebox").TUnknown>;
+    source: import("typebox").TOptional<import("typebox").TString>;
+    audience: import("typebox").TOptional<import("typebox").TString>;
+    description: import("typebox").TOptional<import("typebox").TString>;
+    updates: import("typebox").TOptional<import("typebox").TArray<import("typebox").TUnion<[import("typebox").TObject<{
+        target: import("typebox").TLiteral<"manifest">;
+        key: import("typebox").TString;
+        value: import("typebox").TUnknown;
+    }>, import("typebox").TObject<{
+        target: import("typebox").TLiteral<"namespace">;
+        key: import("typebox").TString;
+        value: import("typebox").TObject<{
+            audience: import("typebox").TString;
+            description: import("typebox").TOptional<import("typebox").TString>;
+            on_demand: import("typebox").TOptional<import("typebox").TBoolean>;
+        }>;
+    }>, import("typebox").TObject<{
+        target: import("typebox").TObject<{
+            kind: import("typebox").TString;
+            ref: import("typebox").TString;
+        }>;
+        key: import("typebox").TString;
+        value: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
+        source: import("typebox").TOptional<import("typebox").TString>;
+        audience: import("typebox").TOptional<import("typebox").TString>;
+        description: import("typebox").TOptional<import("typebox").TString>;
+    }>]>>>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     place_graph_id: import("typebox").TString;
@@ -3005,6 +3002,48 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     h3_origin_res10: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
+    id: import("typebox").TString;
+    display_name: import("typebox").TOptional<import("typebox").TString>;
+    min_value: import("typebox").TNumber;
+    max_value: import("typebox").TNumber;
+    initial_value: import("typebox").TOptional<import("typebox").TNumber>;
+    recovery_rule: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"persistent">, import("typebox").TLiteral<"long_rest">, import("typebox").TLiteral<"short_rest_partial_long_rest_full">]>>;
+    value_kind: import("typebox").TOptional<import("typebox").TString>;
+    description: import("typebox").TOptional<import("typebox").TString>;
+    tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    bundle: import("typebox").TOptional<import("typebox").TString>;
+    kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
+    entity_def: import("typebox").TOptional<import("typebox").TString>;
+    at: import("typebox").TOptional<import("typebox").TString>;
+    count: import("typebox").TOptional<import("typebox").TNumber>;
+    resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+        resource: import("typebox").TString;
+        value: import("typebox").TNumber;
+    }>>>;
+    tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+    placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+        at: import("typebox").TString;
+        count: import("typebox").TOptional<import("typebox").TNumber>;
+        resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
+            resource: import("typebox").TString;
+            value: import("typebox").TNumber;
+        }>>>;
+        key_prefix: import("typebox").TOptional<import("typebox").TString>;
+        entity_key: import("typebox").TOptional<import("typebox").TString>;
+        name: import("typebox").TOptional<import("typebox").TString>;
+        name_prefix: import("typebox").TOptional<import("typebox").TString>;
+        quantity: import("typebox").TOptional<import("typebox").TInteger>;
+        tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+    }>>>;
+    description: import("typebox").TOptional<import("typebox").TString>;
+    key_prefix: import("typebox").TOptional<import("typebox").TString>;
+    entity_key: import("typebox").TOptional<import("typebox").TString>;
+    name: import("typebox").TOptional<import("typebox").TString>;
+    name_prefix: import("typebox").TOptional<import("typebox").TString>;
+    quantity: import("typebox").TOptional<import("typebox").TInteger>;
+}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
     role: import("typebox").TOptional<import("typebox").TString>;
@@ -3032,17 +3071,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     container_entity_key: import("typebox").TOptional<import("typebox").TString>;
     slot_id: import("typebox").TOptional<import("typebox").TString>;
     direction: import("typebox").TOptional<import("typebox").TString>;
-}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    bundle: import("typebox").TOptional<import("typebox").TString>;
-    id: import("typebox").TString;
-    display_name: import("typebox").TOptional<import("typebox").TString>;
-    min_value: import("typebox").TNumber;
-    max_value: import("typebox").TNumber;
-    initial_value: import("typebox").TOptional<import("typebox").TNumber>;
-    recovery_rule: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"persistent">, import("typebox").TLiteral<"long_rest">, import("typebox").TLiteral<"short_rest_partial_long_rest_full">]>>;
-    value_kind: import("typebox").TOptional<import("typebox").TString>;
-    description: import("typebox").TOptional<import("typebox").TString>;
-    tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
@@ -3345,44 +3373,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     composes: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     communication_speech_act_id: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    bundle: import("typebox").TOptional<import("typebox").TString>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"manifest">, import("typebox").TLiteral<"namespace">, import("typebox").TObject<{
-        kind: import("typebox").TString;
-        ref: import("typebox").TString;
-    }>]>>;
-    key: import("typebox").TOptional<import("typebox").TString>;
-    value: import("typebox").TOptional<import("typebox").TUnknown>;
-    source: import("typebox").TOptional<import("typebox").TString>;
-    audience: import("typebox").TOptional<import("typebox").TString>;
-    description: import("typebox").TOptional<import("typebox").TString>;
-    updates: import("typebox").TOptional<import("typebox").TArray<import("typebox").TUnion<[import("typebox").TObject<{
-        target: import("typebox").TLiteral<"manifest">;
-        key: import("typebox").TString;
-        value: import("typebox").TUnknown;
-    }>, import("typebox").TObject<{
-        target: import("typebox").TLiteral<"namespace">;
-        key: import("typebox").TString;
-        value: import("typebox").TObject<{
-            audience: import("typebox").TString;
-            description: import("typebox").TOptional<import("typebox").TString>;
-            on_demand: import("typebox").TOptional<import("typebox").TBoolean>;
-        }>;
-    }>, import("typebox").TObject<{
-        target: import("typebox").TObject<{
-            kind: import("typebox").TString;
-            ref: import("typebox").TString;
-        }>;
-        key: import("typebox").TString;
-        value: import("typebox").TRecord<"^.*$", import("typebox").TUnknown>;
-        source: import("typebox").TOptional<import("typebox").TString>;
-        audience: import("typebox").TOptional<import("typebox").TString>;
-        description: import("typebox").TOptional<import("typebox").TString>;
-    }>]>>>;
-}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    bundle: import("typebox").TOptional<import("typebox").TString>;
-    kind: import("typebox").TString;
-    rows: import("typebox").TArray<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
-}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle_id: import("typebox").TString;
     depends_on: import("typebox").TArray<import("typebox").TString>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
@@ -3402,54 +3392,13 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         node: import("typebox").TString;
     }>>>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    action: import("typebox").TString;
-    as: import("typebox").TString;
-    target: import("typebox").TUnion<[import("typebox").TString, import("typebox").TObject<{
-        kind: import("typebox").TUnion<[import("typebox").TLiteral<"entity">, import("typebox").TLiteral<"place_node">, import("typebox").TLiteral<"place_edge">, import("typebox").TLiteral<"location">, import("typebox").TLiteral<"world">]>;
-        id: import("typebox").TOptional<import("typebox").TString>;
-    }>]>;
-    args: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
-    expect: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"admitted">, import("typebox").TLiteral<"refused">]>>;
-}>, import("./can-i-tools").CanIResult, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">]>;
-    id: import("typebox").TString;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
-}>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    kind: import("typebox").TString;
-    key: import("typebox").TOptional<import("typebox").TString>;
     bundle: import("typebox").TOptional<import("typebox").TString>;
-    pattern: import("typebox").TOptional<import("typebox").TString>;
-    fields: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    limit: import("typebox").TOptional<import("typebox").TInteger>;
-}>, import("@spellkave/world-model/instance-read").OwnerGetAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     kind: import("typebox").TString;
-    key: import("typebox").TString;
-    bundle: import("typebox").TOptional<import("typebox").TString>;
-    limit: import("typebox").TOptional<import("typebox").TInteger>;
-}>, import("@spellkave/world-model/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    query: import("typebox").TOptional<import("typebox").TString>;
-    doc: import("typebox").TOptional<import("typebox").TString>;
-    section: import("typebox").TOptional<import("typebox").TString>;
-    outline: import("typebox").TOptional<import("typebox").TBoolean>;
-    full: import("typebox").TOptional<import("typebox").TBoolean>;
-    doc_paths: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-    limit: import("typebox").TOptional<import("typebox").TNumber>;
-}>, DocsResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    reason: import("typebox").TString;
-}>, {
-    reason: string;
-}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    doc: import("typebox").TString;
-    expected: import("typebox").TString;
-    actual: import("typebox").TString;
-}>, {
-    doc: string;
-    expected: string;
-    actual: string;
-}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    entity_key: import("typebox").TString;
-}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    rows: import("typebox").TArray<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
+}>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     toml: import("typebox").TOptional<import("typebox").TString>;
+}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    entity_key: import("typebox").TString;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TString;
     actor: import("typebox").TOptional<import("typebox").TString>;
@@ -3462,7 +3411,58 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     kinds: import("typebox").TOptional<import("typebox").TString>;
     only: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"gaps">, import("typebox").TLiteral<"snapshot">, import("typebox").TLiteral<"changed">]>>;
     map_key: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
-}>, unknown, NodeToolCapabilities>)[];
+}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    dir: import("typebox").TOptional<import("typebox").TString>;
+    source: import("typebox").TOptional<import("typebox").TObject<{
+        root_path: import("typebox").TString;
+        root_toml: import("typebox").TString;
+        fragments: import("typebox").TArray<import("typebox").TObject<{
+            path: import("typebox").TString;
+            toml: import("typebox").TString;
+        }>>;
+    }>>;
+    dep: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+    prune: import("typebox").TOptional<import("typebox").TBoolean>;
+}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    dir: import("typebox").TOptional<import("typebox").TString>;
+    source: import("typebox").TOptional<import("typebox").TObject<{
+        root_path: import("typebox").TString;
+        root_toml: import("typebox").TString;
+        fragments: import("typebox").TArray<import("typebox").TObject<{
+            path: import("typebox").TString;
+            toml: import("typebox").TString;
+        }>>;
+    }>>;
+    dep: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+    prune: import("typebox").TOptional<import("typebox").TBoolean>;
+    dry_run: import("typebox").TOptional<import("typebox").TBoolean>;
+    force: import("typebox").TOptional<import("typebox").TBoolean>;
+}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    action: import("typebox").TString;
+    as: import("typebox").TString;
+    target: import("typebox").TUnion<[import("typebox").TString, import("typebox").TObject<{
+        kind: import("typebox").TUnion<[import("typebox").TLiteral<"entity">, import("typebox").TLiteral<"place_node">, import("typebox").TLiteral<"place_edge">, import("typebox").TLiteral<"location">, import("typebox").TLiteral<"world">]>;
+        id: import("typebox").TOptional<import("typebox").TString>;
+    }>]>;
+    args: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
+    expect: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"admitted">, import("typebox").TLiteral<"refused">]>>;
+}>, import("./can-i-tools").CanIResult, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    kind: import("typebox").TString;
+    key: import("typebox").TOptional<import("typebox").TString>;
+    bundle: import("typebox").TOptional<import("typebox").TString>;
+    pattern: import("typebox").TOptional<import("typebox").TString>;
+    fields: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
+    limit: import("typebox").TOptional<import("typebox").TInteger>;
+}>, import("@spellkave/world-model/instance-read").OwnerGetAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    kind: import("typebox").TString;
+    key: import("typebox").TString;
+    bundle: import("typebox").TOptional<import("typebox").TString>;
+    limit: import("typebox").TOptional<import("typebox").TInteger>;
+}>, import("@spellkave/world-model/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+    kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">]>;
+    id: import("typebox").TString;
+    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
+}>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer, never>)[];
 ```
 
 <a id="export-authorplacetooldef"></a>
@@ -3631,12 +3631,12 @@ function connectedAuthorAnswer(input: {
 
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
-Bind the AUTHOR-facing subset without selecting a delivery adapter.
-Shares canonical definitions with createAuthorFacingOperations; bound-tool
-delivery moves onto operations when its host adopts OperationContext.
+Deliver native AUTHOR operations through the transport-neutral tool envelope.
+Supply real host/config/cancellation ports and a per-call world grant for live
+delivery. Each execute call has its own signal and ID; the caller owns the world.
 
 ```ts
-function createAuthorFacingBoundTools(context: AuthorToolContext, capabilities?: NodeToolCapabilities): AuthorFacingBoundTool[];
+function createAuthorFacingBoundTools(context: AuthorToolContext, invocation: OperationContext<"none" | "per-call">, capabilities?: NodeToolCapabilities): AuthorFacingBoundTool[];
 ```
 
 <a id="export-createauthorfacingoperations"></a>
@@ -4224,7 +4224,7 @@ Drive a sequence of verb calls against one shared workspace, returning the
 accumulated manifest TOML.
 
 ```ts
-function driveManifestScene(calls: readonly VerbCall[], target?: AuthorTarget): Promise<string>;
+function driveManifestScene(calls: readonly VerbCall[], invocation: OperationContext<"none" | "per-call">, target?: AuthorTarget): Promise<string>;
 ```
 
 <a id="export-equipitemtooldef"></a>

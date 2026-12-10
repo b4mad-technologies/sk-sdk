@@ -36,3 +36,10 @@ The existing bound-tool delivery stays on its current `bindTool` path until its
 hosts migrate to operations (host cutover slice). Both paths use one
 definition list, with parity checks for names, schemas, metadata and order.
 See the [operation guide](../spellkave-cli-plugin/docs/operations.md#author-operation-factory).
+
+Bound delivery also runs these operations. Call
+`createAuthorFacingBoundTools(author, invocation, capabilities?)` or
+`createBrowserAuthorFacingBoundTools(author, invocation)` with explicit host,
+configuration and signal ports; supply a per-call world grant for live delivery.
+The scene driver takes `driveManifestScene(calls, invocation, target?)`.
+[Migration table](../spellkave-cli-plugin/docs/operations.md#bound-factory-migration).

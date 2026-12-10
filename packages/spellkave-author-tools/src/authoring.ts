@@ -82,6 +82,8 @@ import {
 	stripManifestHeaders,
 	validateManifestToml,
 } from "@spellkave/world-manifest/tooling";
+import { OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
+import { createAuthorFacingOperations } from "./operations.ts";
 import type { Static, TSchema } from "typebox";
 import { type ApplysetPort, applysetApplyToolDef, applysetDiffToolDef } from "./applyset-tools";
 import { type AuthorTargetRef, resolveAuthorTarget } from "./author-target";
@@ -1541,25 +1543,46 @@ export const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[] = authorFacingToolDefi
 export type AuthorFacingBoundTool = BoundTool<AuthorFacingToolDefinition["parameters"], unknown>;
 
 /**
- * Bind the AUTHOR-facing subset without selecting a delivery adapter.
- * Shares canonical definitions with createAuthorFacingOperations; bound-tool
- * delivery moves onto operations when its host adopts OperationContext.
+ * Deliver native AUTHOR operations through the transport-neutral tool envelope.
+ * Supply real host/config/cancellation ports and a per-call world grant for live
+ * delivery. Each execute call has its own signal and ID; the caller owns the world.
  */
 export function createAuthorFacingBoundTools(
 	context: AuthorToolContext,
+	invocation: OperationContext<"none" | "per-call">,
 	capabilities: NodeToolCapabilities = {},
 ): AuthorFacingBoundTool[] {
-	// Same heterogeneous-tuple widening `tools.ts`'s `createPlayerFacingTools` uses:
-	// `authorFacingToolDefinitions` is a tuple of distinct per-tool
-	// `ToolDefinition<AuthorToolContext, P_n, R_n>` types so the union above stays
-	// precise; widen to the common shape here and let the runtime perform the
-	// transport-neutral binding.
-	return authorFacingToolDefinitions.map((def) =>
-		bindTool(def as ToolDefinition<AuthorToolContext, TSchema, unknown, NodeToolCapabilities>, {
-			context,
-			capabilities,
-		}),
-	) as AuthorFacingBoundTool[];
+	const callIds = new WeakMap<AbortSignal, string>();
+	const operations = createAuthorFacingOperations({
+		world: invocation.world?.kind ?? "none", context: () => context,
+		capabilities: () => capabilities,
+		toolCallId: ctx => {
+			const id = callIds.get(ctx.signal);
+			if (id === undefined) throw new OperationError("configuration", "Missing AUTHOR invocation ID.");
+			return id;
+		},
+	});
+	return operations.map(operation => ({
+		name: operation.roster.name, label: operation.roster.label,
+		description: operation.roster.description, executionMode: operation.roster.executionMode,
+		roles: operation.roster.roles, admission: operation.roster.admission,
+		...(operation.roster.promptSnippet === undefined ? {} : { promptSnippet: operation.roster.promptSnippet }),
+		...(operation.roster.promptGuidelines === undefined ? {} : { promptGuidelines: operation.roster.promptGuidelines }),
+		...(operation.roster.cli === undefined ? {} : { cli: operation.roster.cli }),
+		parameters: operation.parameters as AuthorFacingToolDefinition["parameters"],
+		async execute(id, params) {
+			const signal = AbortSignal.any([invocation.signal]);
+			callIds.set(signal, id);
+			try {
+				const outcome = await operation.run(params, { ...invocation, signal });
+				return outcome.kind === "ok" ? outcome.value : outcome.result;
+			} catch (error) {
+				// Native usage errors carry the original envelope; agent delivery keeps it.
+				if (error instanceof OperationError && error.reason === "configuration" && typeof error.cause === "object" && error.cause !== null && "content" in error.cause && "details" in error.cause && Array.isArray(error.cause.content)) return error.cause;
+				throw error;
+			} finally { callIds.delete(signal); }
+		},
+	}));
 }
 
 export {

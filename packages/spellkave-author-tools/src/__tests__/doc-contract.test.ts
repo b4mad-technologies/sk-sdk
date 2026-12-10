@@ -25,6 +25,7 @@
 // as-a-testable-claim in the classic prose docs (manifest-format.md,
 // fixture-correctness.md).
 // ci-allow(embedded-manifest-schema): manifest-format naming counterexample - deliberately wrong field naming
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 import { validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
@@ -59,7 +60,7 @@ function contextWith(overrides: Partial<AuthorToolContext> = {}): AuthorToolCont
 }
 
 function toolByName(context: AuthorToolContext, name: string) {
-	const tool = createAuthorFacingBoundTools(context).find((t) => t.name === name);
+	const tool = createAuthorFacingBoundTools(context, authorInvocation()).find((t) => t.name === name);
 	if (tool === undefined) throw new Error(`missing AUTHOR tool ${name}`);
 	return tool;
 }
@@ -342,3 +343,5 @@ version = "0.0.1"
 		expect(match?.severity).toBe("warning");
 	});
 });
+
+function authorInvocation() { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal }; }

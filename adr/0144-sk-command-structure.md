@@ -569,9 +569,8 @@ message prefixes. Prefix-only exceptions remain infrastructure errors.
 The host/session migration is split from the CLI/MCP consumer migration to keep
 review size bounded. createCallerSessionOperationTools takes explicit native
 OperationContextBase ports and reuses the caller's held session, authority and
-acting selector. The daemon adopts it; existing createCallerSessionTools and host
-player-tool factories remain until their hosts supply native ports (host cutover
-slice). No implicit host or factory signature break is introduced.
+acting selector. The daemon adopts it. The unused createCallerSessionTools path
+has since been removed; host PLAYER/DM bound factories migrate separately.
 
 The one Node OperationHost implementation moves to the separate
 @spellkave/tool-contracts/operation/node subpath. cli-plugin keeps its existing
@@ -647,3 +646,27 @@ supply an OperationHost. Captured runs require options.signal and return
 Promise<OperationProcessResult> from tool-contracts/operation; callers await them.
 No alias, legacy host branch or synchronous process bridge remains. Bound-tool
 factory migration is a separate follow-up; this change does not alter their APIs.
+
+### Step k: native AUTHOR bound delivery
+
+createAuthorFacingBoundTools requires explicit invocation ports as its second
+argument; optional capabilities move to the third. The browser factory also
+requires invocation ports, and driveManifestScene takes them before its optional
+target. Local delivery uses a none context; live delivery supplies a per-call
+world grant. The caller owns its host, config, signal and connection lifetime.
+Every execute call derives a distinct signal and call ID; no default host or
+mutable shared call ID is introduced.
+
+Bound delivery unwraps the complete native result, including rejected and usage
+envelopes, text/images, details, added tool names and termination flags. Metadata
+comes from the execution definitions so their AUTHOR connection guidance remains
+intact. Structured thrown baseline_unavailable now returns the existing native
+refusal envelope to standalone consumers as it already does in daemon/CLI
+execution; other infrastructure errors remain thrown. This is an observable
+pre-result refusal change. Returned results and malformed_args receipts stay intact.
+
+The unused createCallerSessionTools factory and export are deleted. Consumers
+use createCallerSessionOperationTools with explicit OperationContextBase ports;
+its name and signature stay unchanged. PLAYER/DM bound factories and Node
+adapters migrate in a separate follow-up. The operations guide lists old-to-new
+calls for later consumer migration.
