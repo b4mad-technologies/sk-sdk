@@ -414,6 +414,12 @@ Flags:
       Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).
   --target <files|live>
       Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona.
+
+sk explain role dm
+What the dm role grants and which bindings hold it.
+
+sk explain capability frontier.pace_time
+Which roles, affordances and actions use a capability.
 ```
 
 ### `sk explore`
@@ -1796,6 +1802,12 @@ Flags:
       Id to explain, e.g. 'dm' (role), 'house/chosen' (binding), 'frontier.pace_time' (capability), 'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without 'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).
   --target <files|live>
       Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; 'live' reads the connected world and needs an active live target. Ignored for verb and persona.
+
+sk explain role dm
+What the dm role grants and which bindings hold it.
+
+sk explain capability frontier.pace_time
+Which roles, affordances and actions use a capability.
 ```
 
 ### `sk spellkave_export`
@@ -2017,6 +2029,12 @@ Flags:
       Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.
   --quantity <integer>
       Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one.
+
+sk place_actor --bundle aoe_blast --kind npc --at aoe_blast/arena/center --entity-key aoe_blast/mage --name 'Arena Mage' --resources '[{"resource":"aoe_blast/hp","value":20}]'
+One actor under an exact key, with a display name and starting hp: key aoe_blast/mage.
+
+sk place_actor --bundle aoe_blast --kind npc --name-prefix Target --placements '[{"at":"aoe_blast/arena/center","count":2,"key_prefix":"target"},{"at":"aoe_blast/arena/fringe","key_prefix":"target"}]'
+Groups sharing a key_prefix continue its numbering: aoe_blast/target_1 and target_2 at the center, aoe_blast/target_3 on the fringe.
 ```
 
 ### `sk spellkave_place_entity`
@@ -2055,6 +2073,12 @@ Flags:
       Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.
   --quantity <integer>
       Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one.
+
+sk place_entity --bundle aoe_blast --kind item --at aoe_blast/arena/center --count 2 --key-prefix torch --name-prefix Torch
+Two items at one node: keys aoe_blast/torch_1 and aoe_blast/torch_2, names 'Torch 1' and 'Torch 2'.
+
+sk place_entity --bundle aoe_blast --kind item --placements '[{"at":"aoe_blast/arena/center","entity_key":"aoe_blast/lever","name":"Brass Lever"},{"at":"aoe_blast/arena/fringe","count":2,"key_prefix":"stone"}]'
+One exact key and one numbered group: aoe_blast/lever, then aoe_blast/stone_1 and aoe_blast/stone_2.
 ```
 
 ### `sk spellkave_prepare_hand_over`

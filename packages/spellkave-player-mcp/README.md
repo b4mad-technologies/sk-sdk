@@ -172,6 +172,7 @@ A unit test stays only for what the behaviour suite cannot reach. The line above
 | all 10 tests in the file | [`local.test.ts`](src/__tests__/local.test.ts) | K2: the local stdio MCP through an in-process client, injected gh and worktree profiles; its binary needs a staged node |
 | all 4 tests in the file | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: identity/lease and filesystem interleavings require injected SDK and file ports. |
 | returns unavailable with Retry-After instead of a stale publisher response on SQL refusal | [`map-source.test.ts`](src/__tests__/map-source.test.ts) | K2: SQL refusal after TTL must not turn a full export into a stale 304. |
+| all 2 tests in the file | [`model-description.test.ts`](src/__tests__/model-description.test.ts) | K5: MCP tool descriptions are the tool-contracts model text |
 | all 13 tests in the file | [`must-gather.test.ts`](src/__tests__/must-gather.test.ts) | K1: bundle builders and redaction rule space over pure functions |
 | all 11 tests in the file | [`observability.test.ts`](src/__tests__/observability.test.ts) | K2: OTLP and run-event projection into injected sinks |
 | all 2 tests in the file | [`osm-api.test.ts`](src/__tests__/osm-api.test.ts) | K2: OSM API handler over a static world cache; the offline gateway has no world export |

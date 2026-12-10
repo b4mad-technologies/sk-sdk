@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Type } from "typebox";
-import { getToolContract } from "@spellkave/tool-contracts";
+import { getToolContract, modelToolDescription } from "@spellkave/tool-contracts";
 import { mkdtempSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,6 +35,14 @@ describe("caller Pi delivery (offline)", () => {
 		expect(f.execute).not.toHaveBeenCalled();
 		expect(f.adapter.refresh()).toEqual([]);
 		expect(f.measurements[0]!.failed).toBe(true);
+	});
+	it("gives Pi the model description: prose plus the contract's example calls", () => {
+		const f = fixture();
+		const explain = { ...getToolContract("spellkave_explain"), parameters: Type.Object({}), execute: f.execute };
+		registerCallerPiTools(f.pi, { tools: () => [explain], close() {} }, { role: "AUTHOR" }).refresh();
+		const description = f.tools.get("spellkave_explain")!.description;
+		expect(description).toBe(modelToolDescription(explain));
+		expect(description.startsWith(`${explain.description}\n\nExamples:\n- `)).toBe(true);
 	});
 	it("narrows the roster by role without granting authority", () => {
 		const f = fixture();

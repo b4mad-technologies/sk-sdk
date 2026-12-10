@@ -38,6 +38,7 @@ export interface SerialisedContract {
 	promptSnippet?: string;
 	promptGuidelines?: readonly string[];
 	cli?: Record<string, unknown>;
+	examples?: readonly { args: Record<string, unknown>; description: string }[];
 	roles: readonly ToolRole[];
 }
 
@@ -61,6 +62,7 @@ const KNOWN_CONTRACT_KEYS = new Set([
 	"promptSnippet",
 	"promptGuidelines",
 	"cli",
+	"examples",
 	"roles",
 	"authority",
 	"admission",
@@ -84,6 +86,7 @@ export function serialiseContract(contract: {
 	promptSnippet?: string;
 	promptGuidelines?: readonly string[];
 	cli?: object;
+	examples?: readonly { args: object; description: string }[];
 	authority?: object;
 	admission?: object;
 	roles: readonly ToolRole[];
@@ -101,6 +104,9 @@ export function serialiseContract(contract: {
 		...(contract.cli === undefined
 			? {}
 			: { cli: JSON.parse(JSON.stringify(contract.cli)) as Record<string, unknown> }),
+		...(contract.examples === undefined
+			? {}
+			: { examples: JSON.parse(JSON.stringify(contract.examples)) as NonNullable<SerialisedContract["examples"]> }),
 		roles: [...contract.roles],
 		...(contract.authority === undefined ? {} : { authority: contract.authority }),
 		...(contract.admission === undefined ? {} : { admission: contract.admission }),
@@ -120,6 +126,7 @@ export function captureSnapshot(
 		promptSnippet?: string;
 		promptGuidelines?: readonly string[];
 		cli?: object;
+		examples?: readonly { args: object; description: string }[];
 		roles: readonly ToolRole[];
 	}[],
 	rosters: Readonly<Record<ToolRole, readonly string[]>>,

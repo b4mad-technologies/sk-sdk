@@ -1,6 +1,6 @@
-// What a model is given for each Spellkave tool: the tool description, the
-// parameter schema with its field descriptions, and the optional prompt
-// snippet and guidelines. Rendered from the canonical role rosters so that
+// What a model is given for each Spellkave tool: the tool description with
+// its example calls, the parameter schema with its field descriptions, and the
+// optional prompt snippet and guidelines. Rendered from the canonical role rosters so that
 // tool documentation can be reviewed and rewritten tool by tool.
 import { readFileSync } from "node:fs";
 import { TOOL_CONTRACTS } from "../../packages/spellkave-tool-contracts/src/metadata.ts";
@@ -8,9 +8,12 @@ import {
   AUTHOR_TOOL_CONTRACTS, DM_TOOL_CONTRACTS, PLAYER_TOOL_CONTRACTS,
 } from "../../packages/spellkave-tool-contracts/src/roster.ts";
 import {
-  HISTORY_MARKER_PATTERNS, TOOL_TEXT_CEILINGS_FILE, TOOL_TEXT_EXCEPTIONS_FILE, TOOL_TEXT_LIMITS, TOOL_TEXT_RULES,
-  TOOL_TEXT_UPDATE_COMMAND, toolTextFields, toolTextFindings, toolTextSize,
+  HISTORY_MARKER_PATTERNS, TOOL_TEXT_CEILINGS_FILE, TOOL_TEXT_EXCEPTIONS_FILE, TOOL_TEXT_LIMITS, TOOL_TEXT_LOWER_CEILINGS_FLAG,
+  TOOL_TEXT_RULES, TOOL_TEXT_UPDATE_COMMAND, toolTextFields, toolTextFindings, toolTextSize,
 } from "../../packages/spellkave-tool-contracts/src/tool-text-rules.ts";
+import {
+  TOOL_EXAMPLE_MAX_CHARS, TOOL_EXAMPLES_MAX, renderToolExamples,
+} from "../../packages/spellkave-tool-contracts/src/tool-examples.ts";
 import { generated } from "./docs-reference.mjs";
 
 const directory = "docs/reference/model-view/";
@@ -117,6 +120,7 @@ function catalogue() {
 const placement = [
   "Where each piece lands:", "",
   "- **Tool definition.** The `description` and the parameter schema, including every field `description`, are sent with each request as the tool's definition. The schema is counted here as compact JSON; a provider may serialize it slightly differently.",
+  "- **Examples.** A tool's example calls are appended to its description as an `Examples:` block, one line per call description and one line of compact JSON arguments (`modelToolDescription` in `packages/spellkave-tool-contracts/src/tool-examples.ts`). The Pi adapter and the player MCP server send that text as the tool description; the stored `description` stays prose. `sk help` shows the same calls as `sk` commands instead.",
   "- **Pi system prompt.** The Pi adapter (`packages/spellkave-host/src/pi-tools/`) passes `promptSnippet` and `promptGuidelines` to Pi's `registerTool` unchanged. In `@earendil-works/pi-coding-agent` 1.5.2 (this repository does not depend on Pi; behaviour checked against that version), Pi's default system prompt lists each active tool's snippet as `- <name>: <snippet>` in its `<tools>` section, with line breaks collapsed, and adds each guideline as a bullet in its `<rules>` section, dropping duplicates. Both sections are left out when a custom system prompt replaces Pi's default.",
   "- **Player MCP server.** `@spellkave/player-mcp` sends the snippet and guidelines in the tool's `_meta` under `spellkave/promptSnippet` and `spellkave/promptGuidelines`. Whether a client shows `_meta` to its model depends on the client: unconfirmed.",
   "",
@@ -131,16 +135,17 @@ function legend() {
     "- **Description**: the tool's `description`.",
     "- **Field descriptions**: the text of every `description` inside the parameter schema.",
     "- **Schema shape**: the parameter schema as compact JSON with each description emptied: names, types, enums, constraints and punctuation.",
-    "- **Snippet + guidelines**: `promptSnippet` and `promptGuidelines`, when present.", "",
+    "- **Snippet + guidelines**: `promptSnippet` and `promptGuidelines`, when present.",
+    `- **Examples**: the \`Examples:\` block appended to the description, when the tool has example calls (at most ${TOOL_EXAMPLES_MAX} per tool, each at most ${number(TOOL_EXAMPLE_MAX_CHARS)} characters rendered).`, "",
     "Text in backticks is shown as code; the model receives the backticks themselves.", "",
     "Field paths use `.` for properties, `[]` for array items, `{*}` or `{pattern}` for map values, and `⟨kind=\"…\"⟩` or `⟨arm n/m⟩` for a union arm with its own fields. Every named field is listed, including fields without a description, so gaps are visible.", "",
     "### Findings", "",
     `Findings are the open violations of the [tool-text rules](${rulesPage}). Each one is listed in \`${TOOL_TEXT_EXCEPTIONS_FILE}\`; a test fails on any finding missing from that list and on any listed finding that no longer occurs, so the list only shrinks.`, "",
     "| Rule | Column | Finds |", "| --- | --- | --- |",
-    "| `missing-description` | Missing | a tool or named field without a description |",
+    "| `missing-description` | Missing | a tool, named field or example without a description |",
     "| `history-marker` | History | development history in model-visible text, by the patterns below |",
     "| `guideline-names-tool` | Guideline | a prompt guideline that does not contain its tool's name |",
-    `| \`too-long\` | Long | a field description over ${number(TOOL_TEXT_LIMITS.fieldDescriptionMaxChars)} or a tool description over ${number(TOOL_TEXT_LIMITS.toolDescriptionMaxChars)} characters |`,
+    `| \`too-long\` | Long | a field description over ${number(TOOL_TEXT_LIMITS.fieldDescriptionMaxChars)}, a tool description over ${number(TOOL_TEXT_LIMITS.toolDescriptionMaxChars)} or a rendered example over ${number(TOOL_EXAMPLE_MAX_CHARS)} characters |`,
     `| \`too-short\` | Short | a tool description under ${TOOL_TEXT_LIMITS.toolDescriptionMinSentences} sentences or ${TOOL_TEXT_LIMITS.toolDescriptionMinChars} characters |`, "",
     "History markers:", "",
     "| Marker | Pattern |", "| --- | --- |",
@@ -158,11 +163,11 @@ function roleSummary(entries) {
     const sizes = tools.map(({ name }) => entries.get(name).sizes);
     const sum = (key) => sizes.reduce((total, size) => total + size[key], 0);
     const findings = tools.reduce((total, { name }) => total + entries.get(name).findings.length, 0);
-    return `| [${role}](${file}) | ${tools.length} | ${number(sum("total"))} | ${number(ceilings[role])} | ${number(sum("description"))} | ${number(sum("fieldDescriptions"))} | ${number(sum("shape"))} | ${number(sum("prompt"))} | ${tokens(sum("total"))} | ${findings} |`;
+    return `| [${role}](${file}) | ${tools.length} | ${number(sum("total"))} | ${number(ceilings[role])} | ${number(sum("description"))} | ${number(sum("fieldDescriptions"))} | ${number(sum("shape"))} | ${number(sum("prompt"))} | ${number(sum("examples"))} | ${tokens(sum("total"))} | ${findings} |`;
   });
   return [
-    "| Role | Tools | Total | Ceiling | Descriptions | Field descriptions | Schema shape | Snippet + guidelines | Est. tokens | Findings |",
-    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "| Role | Tools | Total | Ceiling | Descriptions | Field descriptions | Schema shape | Snippet + guidelines | Examples | Est. tokens | Findings |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...rows,
   ];
 }
@@ -185,6 +190,17 @@ function findingSummary(entries) {
   ];
 }
 
+function examplesSummary(sorted) {
+  const withExamples = sorted.filter(({ tool }) => tool.examples?.length);
+  if (!withExamples.length) return ["No tool has example calls yet."];
+  return [
+    `${withExamples.length} of ${sorted.length} tools carry example calls; complex tools get at most ${TOOL_EXAMPLES_MAX}.`, "",
+    "| Tool | Roles | Examples | Chars |", "| --- | --- | ---: | ---: |",
+    ...withExamples.map(({ tool, roles, file, sizes }) =>
+      `| [${code(tool.name)}](${file}#${tool.name}) | ${roles.join(", ")} | ${tool.examples.length} | ${number(sizes.examples)} |`),
+  ];
+}
+
 function indexPage(entries) {
   const sorted = [...entries.values()].sort((a, b) => b.sizes.total - a.sizes.total || (a.tool.name < b.tool.name ? -1 : 1));
   return [
@@ -195,18 +211,20 @@ function indexPage(entries) {
     "## Pages", "",
     ...rosters.map(({ role, file, tools }) => `- [${role} tools](${file}) (${tools.length} tools, in roster order)`), "",
     "## Roles", "",
-    `Ceiling is the most characters the roster may total; it is stored in \`${TOOL_TEXT_CEILINGS_FILE}\` and lowered by \`${TOOL_TEXT_UPDATE_COMMAND}\`.`, "",
+    `Ceiling is the most characters the roster may total; it is stored in \`${TOOL_TEXT_CEILINGS_FILE}\`, lowered only by \`${TOOL_TEXT_UPDATE_COMMAND} ${TOOL_TEXT_LOWER_CEILINGS_FLAG}\` and raised only by a reviewed hand edit.`, "",
     ...roleSummary(entries), "",
     "## Open findings", "",
     `The [tool-text rules](${rulesPage}) explain each rule. Fix a finding in the text, then remove its line with \`${TOOL_TEXT_UPDATE_COMMAND}\`.`, "",
     ...findingSummary(entries), "",
+    "## Tools with examples", "",
+    ...examplesSummary(sorted), "",
     "## All tools by size", "",
     "The last five columns count open findings per rule (see [Findings](#findings)).", "",
-    "| Tool | Roles | Total | Est. tokens | Description | Field descriptions | Schema shape | Snippet + guidelines | " + ruleColumns.join(" | ") + " |",
-    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |" + " ---: |".repeat(ruleColumns.length),
+    "| Tool | Roles | Total | Est. tokens | Description | Field descriptions | Schema shape | Snippet + guidelines | Examples | " + ruleColumns.join(" | ") + " |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |" + " ---: |".repeat(ruleColumns.length),
     ...sorted.map((entry) => {
       const { tool, roles, file, sizes, findings } = entry;
-      return `| [${code(tool.name)}](${file}#${tool.name}) | ${roles.join(", ")} | ${number(sizes.total)} | ${tokens(sizes.total)} | ${number(sizes.description)} | ${number(sizes.fieldDescriptions)} | ${number(sizes.shape)} | ${number(sizes.prompt)} | ${countCells(findings)} |`;
+      return `| [${code(tool.name)}](${file}#${tool.name}) | ${roles.join(", ")} | ${number(sizes.total)} | ${tokens(sizes.total)} | ${number(sizes.description)} | ${number(sizes.fieldDescriptions)} | ${number(sizes.shape)} | ${number(sizes.prompt)} | ${sizes.examples ? number(sizes.examples) : ""} | ${countCells(findings)} |`;
     }), "",
     ...legend(),
   ].join("\n");
@@ -220,11 +238,16 @@ function toolSection(entry) {
     .filter(([, count]) => count).map(([rule, count]) => `${rule} ${count}`).join(", ");
   const lines = [
     `## ${tool.name}`, "",
-    `Roles: ${roles.join(", ")} · Total ${number(sizes.total)} chars (${tokens(sizes.total)} tokens) · Description ${number(sizes.description)} · Field descriptions ${number(sizes.fieldDescriptions)} · Schema shape ${number(sizes.shape)} · Snippet + guidelines ${number(sizes.prompt)}`, "",
+    `Roles: ${roles.join(", ")} · Total ${number(sizes.total)} chars (${tokens(sizes.total)} tokens) · Description ${number(sizes.description)} · Field descriptions ${number(sizes.fieldDescriptions)} · Schema shape ${number(sizes.shape)} · Snippet + guidelines ${number(sizes.prompt)}${sizes.examples ? ` · Examples ${number(sizes.examples)}` : ""}`, "",
     `Open findings: ${summary || "none"}`, "",
     `**Description** (${number(sizes.description)} chars, tool definition${note("description")})`, "",
     `> ${inline(tool.description, false)}`, "",
   ];
+  if (tool.examples?.length) {
+    const found = tool.examples.flatMap((_, index) => at(`examples[${index}]`));
+    lines.push(`**Examples** (${number(renderToolExamples(tool.examples).length)} chars, appended to the description${found.length ? ` · Findings: ${inline(findingText(found), false)}` : ""})`, "",
+      "```text", renderToolExamples(tool.examples).trimStart(), "```", "");
+  }
   if (tool.promptSnippet !== undefined) {
     lines.push(`**promptSnippet** (${number(tool.promptSnippet.length)} chars, Pi system prompt \`<tools>\`${note("promptSnippet")})`, "",
       `> ${inline(tool.promptSnippet, false)}`, "");
@@ -250,6 +273,7 @@ function toolSection(entry) {
   }
   // Findings in text this page does not show, such as CLI example descriptions.
   const shown = new Set(["description", "promptSnippet", ...(tool.promptGuidelines ?? []).map((_, index) => `promptGuidelines[${index}]`),
+    ...(tool.examples ?? []).map((_, index) => `examples[${index}]`),
     ...rows.map(({ location }) => location)]);
   const other = findings.filter(({ location }) => !shown.has(location));
   if (other.length) {

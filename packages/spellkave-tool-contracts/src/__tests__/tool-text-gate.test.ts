@@ -7,6 +7,7 @@ import { TOOL_CONTRACTS, toolContractsForRole } from "../metadata";
 import {
 	TOOL_TEXT_CEILINGS_FILE,
 	TOOL_TEXT_EXCEPTIONS_FILE,
+	TOOL_TEXT_LOWER_CEILINGS_FLAG,
 	TOOL_TEXT_UPDATE_COMMAND,
 	addedFindingsMessage,
 	compareToolTextExceptions,
@@ -48,7 +49,8 @@ describe("tool-text gate", () => {
 			if (!(total <= ceilings[role])) {
 				expect.fail(`${role} roster: ${total} model-visible characters exceed the ceiling ${ceilings[role]} in ${TOOL_TEXT_CEILINGS_FILE}. ` +
 					"Shorten tool text in this roster (long explanations belong in the docs spellkave_docs serves). " +
-					"Raise a ceiling only by a reviewed hand edit when the roster gains a tool.");
+					"Raise a ceiling only by a reviewed hand edit, for example when the roster gains a tool or an example; " +
+					`${TOOL_TEXT_UPDATE_COMMAND} ${TOOL_TEXT_LOWER_CEILINGS_FLAG} lowers the ceilings to the current totals.`);
 			}
 		}
 	});
@@ -93,10 +95,17 @@ describe("tool-text rules", () => {
 					notes: { type: "string", description: "x".repeat(601) },
 				},
 			},
+			examples: [
+				{ args: { target: "a" }, description: " " },
+				{ args: { target: "Added in #1968." }, description: "Long.".repeat(100) },
+			],
 		} as unknown as ToolContract;
 		expect(toolTextFindings(tool).map(({ rule, location }) => `${rule} ${location}`)).toEqual([
 			"too-short description",
 			"guideline-names-tool promptGuidelines[0]",
+			"missing-description examples[0]",
+			"history-marker examples[1]",
+			"too-long examples[1]",
 			"missing-description parameters.target",
 			"missing-description parameters.items[].id",
 			"too-long parameters.notes",

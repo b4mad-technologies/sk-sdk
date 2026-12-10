@@ -1173,6 +1173,25 @@ declareTool({
 			"from the target.",
 		nextTools: "spellkave_tag_entity or spellkave_stow_item",
 	}),
+	// Run against an offline workspace in @spellkave/author-tools' tool-examples test,
+	// which also checks the keys each description names.
+	examples: [
+		{
+			description: "Two items at one node: keys aoe_blast/torch_1 and aoe_blast/torch_2, names 'Torch 1' and 'Torch 2'.",
+			args: { bundle: "aoe_blast", kind: "item", at: "aoe_blast/arena/center", count: 2, key_prefix: "torch", name_prefix: "Torch" },
+		},
+		{
+			description: "One exact key and one numbered group: aoe_blast/lever, then aoe_blast/stone_1 and aoe_blast/stone_2.",
+			args: {
+				bundle: "aoe_blast",
+				kind: "item",
+				placements: [
+					{ at: "aoe_blast/arena/center", entity_key: "aoe_blast/lever", name: "Brass Lever" },
+					{ at: "aoe_blast/arena/fringe", count: 2, key_prefix: "stone" },
+				],
+			},
+		},
+	],
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -1200,6 +1219,33 @@ declareTool({
 			"spellkave_bind_actor, spellkave_stow_item then spellkave_equip_item, or spellkave_define_behavior " +
 			"`grant_to`",
 	}),
+	// Run against an offline workspace in @spellkave/author-tools' tool-examples test,
+	// which also checks the keys each description names.
+	examples: [
+		{
+			description: "One actor under an exact key, with a display name and starting hp: key aoe_blast/mage.",
+			args: {
+				bundle: "aoe_blast",
+				kind: "npc",
+				at: "aoe_blast/arena/center",
+				entity_key: "aoe_blast/mage",
+				name: "Arena Mage",
+				resources: [{ resource: "aoe_blast/hp", value: 20 }],
+			},
+		},
+		{
+			description: "Groups sharing a key_prefix continue its numbering: aoe_blast/target_1 and target_2 at the center, aoe_blast/target_3 on the fringe.",
+			args: {
+				bundle: "aoe_blast",
+				kind: "npc",
+				name_prefix: "Target",
+				placements: [
+					{ at: "aoe_blast/arena/center", count: 2, key_prefix: "target" },
+					{ at: "aoe_blast/arena/fringe", key_prefix: "target" },
+				],
+			},
+		},
+	],
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -4466,6 +4512,10 @@ declareTool({
 	executionMode: "parallel",
 	roles: ["AUTHOR"],
 	cli: { positionals: ["kind", "id"] },
+	examples: [
+		{ description: "What the dm role grants and which bindings hold it.", args: { kind: "role", id: "dm" } },
+		{ description: "Which roles, affordances and actions use a capability.", args: { kind: "capability", id: "frontier.pace_time" } },
+	],
 	admission: {
 		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "publisher" }],
 		ports: [],

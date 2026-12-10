@@ -194,6 +194,7 @@ export function bindTool<
 			? {}
 			: { promptGuidelines: definition.promptGuidelines }),
 		...(definition.cli === undefined ? {} : { cli: definition.cli }),
+		...(definition.examples === undefined ? {} : { examples: definition.examples }),
 		parameters: definition.parameters,
 		admission: definition.admission,
 		execute: async (toolCallId, params) => {

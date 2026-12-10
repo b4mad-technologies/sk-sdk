@@ -68,6 +68,22 @@
 			"id"
 		]
 	},
+	"examples": [
+		{
+			"description": "What the dm role grants and which bindings hold it.",
+			"args": {
+				"kind": "role",
+				"id": "dm"
+			}
+		},
+		{
+			"description": "Which roles, affordances and actions use a capability.",
+			"args": {
+				"kind": "capability",
+				"id": "frontier.pace_time"
+			}
+		}
+	],
 	"roles": [
 		"AUTHOR"
 	],

@@ -1,5 +1,6 @@
 /** Node-side Pi delivery of the canonical caller roster. No Pi runtime dependency. */
 import type { TSchema } from "typebox";
+import { modelToolDescription } from "@spellkave/tool-contracts";
 import type { BoundTool } from "@spellkave/tool-contracts/runtime";
 import type { OperationContextBase } from "@spellkave/tool-contracts/operation";
 import type { SpellkaveToolContext, ToolResult } from "@spellkave/play-tools";
@@ -109,7 +110,8 @@ export function registerCallerPiTools(pi: CallerPiApi, binding: CallerPiBinding,
 		for (const tool of tools) {
 			if (registered.has(tool.name)) continue;
 			pi.registerTool({
-				name: tool.name, label: tool.label, description: tool.description,
+				// Pi has no field for example inputs; the examples reach the model in the description.
+				name: tool.name, label: tool.label, description: modelToolDescription(tool),
 				parameters: tool.parameters, promptSnippet: tool.promptSnippet,
 				promptGuidelines: tool.promptGuidelines ? [...tool.promptGuidelines] : undefined,
 				// Caller binding holds acting-body state. Also serialize across tools here,

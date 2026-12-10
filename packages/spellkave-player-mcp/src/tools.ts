@@ -10,6 +10,7 @@ import {
 	DOCS_TOOL,
 	type DocsVersionEvidence,
 	getToolContract,
+	modelToolDescription,
 	PLAYER_TOOL_CONTRACTS,
 	type ToolContract,
 } from "@spellkave/tool-contracts";
@@ -72,14 +73,15 @@ export type PlayerMcpToolHandler = (
 
 /**
  * The Remote MCP projection of the host-neutral PLAYER registry. No tool name,
- * description, schema, order, or prompt hint is re-authored in this package.
+ * description, schema, order, or prompt hint is re-authored in this package. The
+ * description is the model text: prose plus the contract's example calls.
  * Gateway-local ops tools (today: spellkave_feedback) are registered separately.
  */
 export function mcpToolDescriptors(contracts: readonly ToolContract[]) {
 	return contracts.map((definition) => ({
 		name: definition.name,
 		title: definition.label,
-		description: definition.description,
+		description: modelToolDescription(definition),
 		inputSchema: fromJsonSchema(definition.parameters as JsonSchemaType),
 		_meta: {
 			...(definition.promptSnippet === undefined
@@ -101,7 +103,7 @@ export const publicDocsMcpToolDescriptors = AUTHOR_TOOL_CONTRACTS.filter(
 ).map((definition) => ({
 	name: definition.name,
 	title: definition.label,
-	description: definition.description,
+	description: modelToolDescription(definition),
 	inputSchema: fromJsonSchema(definition.parameters as JsonSchemaType),
 }));
 

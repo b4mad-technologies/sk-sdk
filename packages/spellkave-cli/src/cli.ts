@@ -214,7 +214,7 @@ import {
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
 import { APPLYSET_APPLY_USAGE, APPLYSET_DIFF_USAGE, type ApplysetVerb, applysetVerbArgs, finishApplysetVerb } from "./applyset-verbs.ts";
-import { deriveFlags, parseToolArgs, UsageError } from "./args.ts";
+import { deriveFlags, exampleCommand, parseToolArgs, UsageError } from "./args.ts";
 import {
 	type ConnectSeed,
 	connectSeedTarget,
@@ -1337,6 +1337,24 @@ function playerDefinitionFor(name: string): PlayerFacingToolDefinition | undefin
 	return findDefinition(playerFacingToolDefinitions, name);
 }
 
+/**
+ * CLI examples of a registry tool: the hand-written `cli.examples`, then one command per
+ * contract example whose args can be typed as flags and positionals. The same args feed the
+ * model's example calls, so the two cannot drift.
+ */
+function toolCliExamples(def: {
+	name: string;
+	parameters: unknown;
+	cli?: { positionals?: readonly string[]; examples?: readonly { command: string; description: string }[] };
+	examples?: readonly { args: Readonly<Record<string, unknown>>; description: string }[];
+}): { command: string; description: string }[] {
+	const generated = (def.examples ?? []).flatMap((example) => {
+		const command = exampleCommand(def.name, def.parameters as TSchema, example.args, def.cli?.positionals);
+		return command === undefined ? [] : [{ command, description: example.description }];
+	});
+	return [...(def.cli?.examples ?? []), ...generated];
+}
+
 function flagSummaries(def: { parameters: unknown }) {
 	return deriveFlags(def.parameters as TSchema).map((spec) => ({
 		flag: spec.flag,
@@ -1615,10 +1633,11 @@ function renderHelp(
 	io.err(def.description);
 	io.err("");
 	if (!renderFlags(io, def.parameters as TSchema)) return;
-	if (def.cli?.examples !== undefined) {
+	const examples = toolCliExamples(def);
+	if (examples.length > 0) {
 		io.err("");
 		io.err("Examples:");
-		for (const example of def.cli.examples) {
+		for (const example of examples) {
 			io.err(`  ${example.command.padEnd(48)} ${example.description}`);
 		}
 	}
@@ -3022,7 +3041,7 @@ export function cliReference() {
 				lines.push(`Positional parameters: ${def.cli.positionals.join(", ")}`, "");
 			}
 			renderFlags(io, def.parameters as TSchema, applyset ? ["dir"] : []);
-			for (const example of def.cli?.examples ?? []) lines.push("", example.command, example.description);
+			for (const example of toolCliExamples(def)) lines.push("", example.command, example.description);
 		}
 		if (lines.length === 0) throw new Error(`Missing reference help for sk ${title}`);
 		return { title, lines };

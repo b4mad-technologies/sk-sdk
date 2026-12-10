@@ -1,4 +1,5 @@
 import type { ToolContract } from "./metadata";
+import { TOOL_EXAMPLE_MAX_CHARS, renderToolExample, renderToolExamples } from "./tool-examples";
 
 // Mechanical rules for the text a model is given about each tool. The rules
 // are written up in docs/maintainers/tool-descriptions.md; the gate test and
@@ -141,7 +142,7 @@ export function toolTextFields(schema: SchemaNode): ToolTextField[] {
 export interface ToolTextFinding {
 	rule: ToolTextRule;
 	tool: string;
-	/** `description`, `promptSnippet`, `promptGuidelines[n]`, `cli.examples[n]`, `parameters` or `parameters.<path>`. */
+	/** `description`, `promptSnippet`, `promptGuidelines[n]`, `cli.examples[n]`, `examples[n]`, `parameters` or `parameters.<path>`. */
 	location: string;
 	/** Short evidence, such as the matched history markers or the length. */
 	detail: string;
@@ -185,6 +186,13 @@ export function toolTextFindings(tool: ToolContract): ToolTextFinding[] {
 		if (!example.description.trim()) add("missing-description", location, "no example description");
 		history(location, example.description);
 	});
+	(tool.examples ?? []).forEach((example, index) => {
+		const location = `examples[${index}]`;
+		const rendered = renderToolExample(example);
+		if (!example.description.trim()) add("missing-description", location, "no example description");
+		history(location, rendered);
+		if (rendered.length > TOOL_EXAMPLE_MAX_CHARS) add("too-long", location, `${rendered.length} > ${TOOL_EXAMPLE_MAX_CHARS} chars`);
+	});
 	for (const field of toolTextFields(tool.parameters as SchemaNode)) {
 		const fieldText = description(field.node);
 		if (field.needsDescription && !fieldText?.trim()) add("missing-description", field.location, "no field description");
@@ -220,13 +228,16 @@ export interface ToolTextSize {
 	fieldDescriptions: number;
 	shape: number;
 	prompt: number;
+	/** The examples block appended to the description (see `modelToolDescription`). */
+	examples: number;
 	total: number;
 }
 
 /**
  * Characters a model is given for one tool: the description, every field
- * description, the schema as compact JSON with descriptions emptied, and the
- * prompt snippet and guidelines.
+ * description, the schema as compact JSON with descriptions emptied, the
+ * prompt snippet and guidelines, and the examples block appended to the
+ * description.
  */
 export function toolTextSize(tool: ToolContract): ToolTextSize {
 	const descriptionLength = tool.description.length;
@@ -234,15 +245,21 @@ export function toolTextSize(tool: ToolContract): ToolTextSize {
 	const shape = JSON.stringify(withoutDescriptions(tool.parameters)).length;
 	const prompt = (tool.promptSnippet?.length ?? 0) +
 		(tool.promptGuidelines ?? []).reduce((sum, rule) => sum + rule.length, 0);
-	return { description: descriptionLength, fieldDescriptions, shape, prompt, total: descriptionLength + fieldDescriptions + shape + prompt };
+	const examples = renderToolExamples(tool.examples).length;
+	return {
+		description: descriptionLength, fieldDescriptions, shape, prompt, examples,
+		total: descriptionLength + fieldDescriptions + shape + prompt + examples,
+	};
 }
 
 /** Repository path of the exception list: findings not fixed yet, which may only shrink. */
 export const TOOL_TEXT_EXCEPTIONS_FILE = "packages/spellkave-tool-contracts/tool-text-exceptions.txt";
 /** Repository path of the per-roster ceilings on model-visible characters. */
 export const TOOL_TEXT_CEILINGS_FILE = "packages/spellkave-tool-contracts/tool-text-ceilings.json";
-/** Command that removes fixed findings from the list and lowers the ceilings; it never adds or raises. */
+/** Command that removes fixed findings from the exception list; it never adds a finding or changes a ceiling. */
 export const TOOL_TEXT_UPDATE_COMMAND = "pnpm --filter @spellkave/tool-contracts run tool-text:update";
+/** Flag of the update command that also lowers each roster ceiling to the roster's current total; nothing raises one. */
+export const TOOL_TEXT_LOWER_CEILINGS_FLAG = "--lower-ceilings";
 
 const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -289,6 +306,6 @@ export function staleExceptionsMessage(stale: readonly string[]): string {
 	return [
 		`${stale.length} stale exception(s): these findings no longer occur, remove them from ${TOOL_TEXT_EXCEPTIONS_FILE}:`,
 		...stale.map((key) => `  ${key}`),
-		`Run ${TOOL_TEXT_UPDATE_COMMAND}; it only removes lines (and lowers the roster ceilings). Commit the shorter list.`,
+		`Run ${TOOL_TEXT_UPDATE_COMMAND}; it only removes lines. Commit the shorter list.`,
 	].join("\n");
 }

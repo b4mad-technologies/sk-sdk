@@ -1,8 +1,8 @@
 # Writing tool descriptions
 
 Rules for the text that comes with each Spellkave tool: the tool description,
-the prompt snippet and guidelines, every field description in the parameter
-schema, and the CLI example descriptions. The tools are declared beside their
+the example calls, the prompt snippet and guidelines, every field description
+in the parameter schema, and the CLI example descriptions. The tools are declared beside their
 schemas in `packages/spellkave-tool-contracts/src/`.
 
 ## Who reads the text
@@ -44,6 +44,35 @@ the type, the enum values or whether it is required.
   number", "set `key_prefix` when the target may already hold instances"),
   note the defect in a code comment, and report it.
 
+## Example calls
+
+A complex tool may declare up to 2 example calls in `examples`, each with
+`args` and a one-line `description`. Hosts that present the tool to a model
+(the Pi adapter and the player MCP server) append them to the description
+through `modelToolDescription`:
+
+```text
+<description>
+
+Examples:
+- <example description>
+  <args as compact JSON>
+```
+
+The stored `description` stays prose. `sk help` shows each example as an `sk`
+command generated from the same `args`, after the hand-written `cli.examples`;
+an example whose `args` cannot be typed as flags gets no line.
+
+- Give examples only where the field prose cannot show how fields combine,
+  such as `key_prefix`, `entity_key` and `count` in the placement tools. Each
+  rendered example costs about 200 characters in every request; keep it under
+  500.
+- `args` must validate against the tool's own schema with no unknown field;
+  use ids that exist in the repository's fixtures or tests.
+- The description says what the call does or returns, for example the keys it
+  creates. A test runs each AUTHOR example against an in-memory workspace and
+  checks the keys the description names.
+
 ## Snippet and guidelines
 
 - The prompt snippet is one line.
@@ -67,17 +96,25 @@ A test checks every declared tool, including tools in no role roster:
 
 | Rule | Fails when |
 | --- | --- |
-| `missing-description` | a tool, a named parameter field or a CLI example has no description |
-| `history-marker` | any model-visible text matches a history pattern |
+| `missing-description` | a tool, a named parameter field, an example or a CLI example has no description |
+| `history-marker` | any model-visible text, including a rendered example, matches a history pattern |
 | `guideline-names-tool` | a prompt guideline does not contain its tool's name |
-| `too-long` | a field description is over 600 or a tool description over 1,500 characters |
+| `too-long` | a field description is over 600, a tool description over 1,500 or a rendered example over 500 characters |
 | `too-short` | a tool description is under 2 sentences or under 120 characters |
 
 Roster ceiling: the model-visible characters of each role roster (PLAYER, DM,
 AUTHOR) must not exceed the value in
 `packages/spellkave-tool-contracts/tool-text-ceilings.json`, the Total on the
-model-view page. It limits the total only; one text may grow when another
-shrinks.
+model-view page; it counts the examples block too. It limits the total only;
+one text may grow when another shrinks.
+
+Ceilings move only on purpose. `tool-text:update` leaves them alone unless you
+pass `--lower-ceilings`, which lowers each ceiling to its roster's current
+total. Raising a ceiling is a reviewed hand edit in
+`tool-text-ceilings.json`, for example when a roster gains a tool or an
+example. Lower a ceiling after a change that really shrinks a roster, not on
+every run: a ceiling that sits exactly at today's total fails the next
+legitimate addition.
 
 A field for `missing-description` is every named property at any depth,
 including map values and properties inside array items and union arms; not the
@@ -90,9 +127,9 @@ items or arms themselves, and not a property with a single constant value
 
 `packages/spellkave-tool-contracts/tool-text-exceptions.txt` lists findings not
 fixed yet, one per line: rule, tool, location (`description`, `promptSnippet`,
-`promptGuidelines[n]`, `cli.examples[n]`, `parameters`, or a field path such
-as `parameters.effect.write.primitive`). The list may only shrink: a new
-finding fails the test, and so does a listed finding that no longer occurs.
+`promptGuidelines[n]`, `examples[n]`, `cli.examples[n]`, `parameters`, or a
+field path such as `parameters.effect.write.primitive`). The list may only
+shrink: a new finding fails the test, and so does a listed finding that no longer occurs.
 Never add a line to make the test pass.
 
 ## Commands, in this order
@@ -105,9 +142,10 @@ pnpm --filter @spellkave/tool-contracts run capture-contracts
 pnpm contracts:generate
 # 2. Refresh the generated pages.
 pnpm docs:generate
-# 3. LAST: drop fixed exception lines and lower the ceilings.
+# 3. LAST: drop fixed exception lines. Add --lower-ceilings only when the
+#    change shrinks a roster and you want to lock that in.
 pnpm --filter @spellkave/tool-contracts run tool-text:update
-pnpm docs:generate   # the model-view page shows the new ceiling
+pnpm docs:generate   # the model-view page shows the current ceilings
 # 4. Checks.
 pnpm --filter @spellkave/tool-contracts run test   # includes the gate
 pnpm contracts:check
@@ -117,10 +155,8 @@ pnpm --filter @spellkave/tool-contracts run check-compat --base-commit "$(git me
 ```
 
 Run the tests of the packages that implement the tools, too. `tool-text:update`
-never adds a finding or raises a ceiling. Because it lowers each ceiling to the
-current total, run it last: any text you add afterwards fails the gate. Raise a
-ceiling only by a reviewed hand edit, for example when a roster gains a tool.
-To prove a text-only change, hash `TOOL_CONTRACTS` with every description,
+never adds a finding and never raises a ceiling; it lowers ceilings only with
+`--lower-ceilings`. To prove a text-only change, hash `TOOL_CONTRACTS` with every description,
 snippet and guideline removed, before and after.
 
 ## Review
