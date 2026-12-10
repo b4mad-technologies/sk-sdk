@@ -82,6 +82,21 @@ describe("caller Pi delivery (offline)", () => {
 		expect(await f.tools.get("spellkave_scene")!.execute("call", {})).toBe(f.result);
 		expect(f.execute).toHaveBeenCalledTimes(1);
 	});
+	it("observes Pi validation failures before dispatch without double-counting executed calls", async () => {
+		const f = fixture();
+		let observe!: (event: { toolCallId: string; toolName: string; input: unknown; content: typeof f.result.content; details?: unknown; isError: boolean }) => void;
+		const stop = vi.fn();
+		const adapter = registerCallerPiTools({ ...f.pi, on: (_name, handler) => { observe = handler; return stop; } }, f.binding,
+			{ role: "PLAYER", measure: row => f.measurements.push(row) });
+		adapter.refresh();
+		observe({ toolCallId: "invalid", toolName: "spellkave_scene", input: { secret: "not logged" }, content: [{ type: "text", text: "bad arguments" }], isError: true });
+		await f.tools.get("spellkave_scene")!.execute("valid", {});
+		observe({ toolCallId: "valid", toolName: "spellkave_scene", input: {}, ...f.result, isError: false });
+		expect(f.measurements).toHaveLength(2);
+		expect(f.measurements.map(row => row.failed)).toEqual([true, false]);
+		expect(JSON.stringify(f.measurements)).not.toContain("not logged");
+		adapter.close(); expect(stop).toHaveBeenCalledOnce();
+	});
 	it("creates private local JSONL and refuses symlink destinations", () => {
 		const dir = mkdtempSync(join(tmpdir(), "pi-size-"));
 		try {

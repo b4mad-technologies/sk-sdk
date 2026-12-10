@@ -30,6 +30,15 @@ Pi registration and exclusive active-tool selection ports.
 
 ```ts
 interface CallerPiApi {
+    /** Pi emits this even when its schema validation prevents execute from running. */
+    on?(event: "tool_result", handler: (event: {
+        toolCallId: string;
+        toolName: string;
+        input: unknown;
+        content: ToolResult<unknown>["content"];
+        details?: unknown;
+        isError: boolean;
+    }) => void): unknown;
     registerTool(tool: PiToolDefinition): void;
     setActiveTools(names: string[]): void;
 }

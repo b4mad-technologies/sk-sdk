@@ -86,3 +86,9 @@ status and the world lifetime for every invocation. It does not open a world,
 provision roles, supply credentials, or change caller admission/server authority.
 This mode is off by default and cannot be used for hosted worlds. Players always
 use `createCallerPiTools`.
+
+When the Pi API offers `on('tool_result')`, the adapter also records schema
+validation failures that Pi rejects before calling `execute`, and avoids counting
+executed calls twice. Closing the adapter detaches that observer. A minimal host
+without this event port measures only calls that reach the adapter; reconcile
+pre-dispatch refusals from its own transcript in that case.

@@ -32,6 +32,8 @@ export interface PiToolDefinition {
 }
 /** Pi registration and exclusive active-tool selection ports. */
 export interface CallerPiApi {
+	/** Pi emits this even when its schema validation prevents execute from running. */
+	on?(event: "tool_result", handler: (event: { toolCallId: string; toolName: string; input: unknown; content: ToolResult<unknown>["content"]; details?: unknown; isError: boolean }) => void): unknown;
 	registerTool(tool: PiToolDefinition): void;
 	setActiveTools(names: string[]): void;
 }
@@ -64,6 +66,16 @@ export function registerCallerPiTools(pi: CallerPiApi, binding: CallerPiBinding,
 	let queue = Promise.resolve();
 	let sequence = 0;
 	const registered = new Set<string>();
+	const dispatched = new Set<string>();
+	const stopObserving = options.measure ? pi.on?.("tool_result", event => {
+		if (dispatched.delete(event.toolCallId) || !registered.has(event.toolName)) return;
+		// Pi-level validation/refusal can finish before the canonical execute boundary.
+		try {
+			const result = { content: event.content, details: event.details };
+			options.measure?.({ format: "spellkave-pi-size/v1", call: ++sequence, tool: event.toolName,
+				input: size(event.input), result: size(result), failed: event.isError || isFailure(result) });
+		} catch { /* Optional observations cannot change the Pi result. */ }
+	}) : undefined;
 	const roster = () => binding.tools().filter(tool => tool.roles.includes(options.role));
 	const invoke = async (name: string, id: string, args: unknown, signal?: AbortSignal) => {
 		const call = ++sequence;
@@ -104,6 +116,7 @@ export function registerCallerPiTools(pi: CallerPiApi, binding: CallerPiBinding,
 				// even when a Pi runtime ignores its scheduling hint.
 				executionMode: "sequential",
 				execute(id, args, signal) {
+					if (options.measure && pi.on) dispatched.add(id);
 					const pending = queue.then(() => invoke(tool.name, id, args, signal));
 					queue = pending.then(() => {}, () => {});
 					return pending;
@@ -121,6 +134,8 @@ export function registerCallerPiTools(pi: CallerPiApi, binding: CallerPiBinding,
 		close() {
 			if (closed) return;
 			closed = true;
+			if (typeof stopObserving === "function") stopObserving();
+			dispatched.clear();
 			pi.setActiveTools([]);
 			binding.close();
 		},
