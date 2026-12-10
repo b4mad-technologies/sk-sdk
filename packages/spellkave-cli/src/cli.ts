@@ -249,7 +249,9 @@ import { createRecordIo, isOutputFormat, type OutputFormat, type RecordIo } from
 import {
 	checkRootCollisions,
 	defaultPluginSource,
-	loadAllPlugins,
+	inspectPlugins,
+	pluginInspectionRecord,
+	type PluginInspection,
 	cachePluginSource,
 	loadPlugin,
 	type PluginEntry,
@@ -3098,7 +3100,7 @@ async function quickStartContext(options: GlobalOptions, services: SessionManage
 }
 
 /** Capture static help data without executing the described operation. */
-function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkPlugin[], extras: CliExtras): MetadataServices {
+function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkPlugin[], extras: CliExtras, inspections: readonly PluginInspection[]): MetadataServices {
 	return {
 		tools: () => [
 			...alphabetically(authorFacingToolDefinitions).map(def => authorToolSummary(def, options)),
@@ -3107,7 +3109,7 @@ function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkP
 		],
 		plugins: () => [
 			...(extras.plugins?.manifest ? [{ kind: "plugin_manifest", path: extras.plugins.manifest.value, source: extras.plugins.manifest.source }] : []),
-			...plugins.map(plugin => ({ kind: "plugin", package: plugin.package, group: plugin.root.name, description: plugin.root.description, verbs: verbPaths(plugin.root) })),
+			...inspections.map(pluginInspectionRecord),
 		],
 		help(path) {
 			const lines: string[] = [], output = { err: (line: string) => lines.push(line) };
@@ -3122,8 +3124,8 @@ function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkP
 }
 
 /** Select metadata descriptors; the shared runner alone maps their outcomes to exits. */
-async function runMetadataCommand(output: RecordIo, options: GlobalOptions, extras: CliExtras, plugins: readonly SkPlugin[], command: "list" | "help" | "pluginList" | "quickStart", path: readonly string[], line: (text: string) => void): Promise<number> {
-	const operation = createMetadataOperations(extras.metadataServices ?? createCliMetadataServices(options, plugins, extras))[command];
+async function runMetadataCommand(output: RecordIo, options: GlobalOptions, extras: CliExtras, plugins: readonly SkPlugin[], command: "list" | "help" | "pluginList" | "quickStart", path: readonly string[], line: (text: string) => void, inspections: readonly PluginInspection[] = []): Promise<number> {
+	const operation = createMetadataOperations(extras.metadataServices ?? createCliMetadataServices(options, plugins, extras, inspections))[command];
 	const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
 		config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
 	return runOperationCli(operation, command === "help" ? { path: [...path] } : {}, context, {
@@ -3414,7 +3416,8 @@ async function runCliDispatch(
 		// Discover declarations before reading their values. Cached imports also serve help/dispatch.
 		const plugins = cachePluginSource(extras.plugins ?? defaultPluginSource());
 		checkRootCollisions(plugins.entries, rootReservations());
-		const loadedPlugins = await loadAllPlugins(plugins);
+		const inspections = await inspectPlugins(plugins);
+		const loadedPlugins = inspections.flatMap(info => info.plugin ? [info.plugin] : []);
 		const registry = pluginConfigRegistry(loadedPlugins);
 		const { options, rest: parsedRest } = parseGlobals(argv, loadSkConfig(process.env, process.cwd(), registry));
 		extras = { ...extras, plugins };
@@ -3432,11 +3435,15 @@ async function runCliDispatch(
 		const command = rest[0];
 		if (command === undefined) return await runMetadataCommand(output, options, extras, loadedPlugins, "quickStart", [], line => io.err(line));
 		if (command === "list" || command === "tools") return await runMetadataCommand(output, options, extras, loadedPlugins, "list", [], line => io.out(line));
-		if (command === "help") return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
+		if (command === "help") {
+			const entry = pluginEntry(rest[1]);
+			if (entry) await loadPlugin(plugins, entry);
+			return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
+		}
 		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
 		if (command === "plugin") {
 			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
-			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line));
+			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line), inspections);
 		}
 		if (command === "tool") {
 			const toolName = rest[1];
@@ -3494,7 +3501,7 @@ async function runCliDispatch(
 		}
 		const groupEntry = pluginEntry(command);
 		if (groupEntry !== undefined) {
-			const plugin = await loadPlugin(plugins, groupEntry);
+			const plugin = await loadPlugin(plugins, groupEntry, message => io.err(`Warning: ${message}`));
 			return await runPluginVerb(output, options, plugin, rest, extras.host ?? createNodeOperationHost(process.env, process.cwd()), extras.invocation);
 		}
 		if (command === "diff" || command === "apply") {
