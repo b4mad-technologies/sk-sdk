@@ -1,5 +1,6 @@
 import { appendFileSync, fchmodSync, fstatSync, openSync, closeSync, constants } from "node:fs";
 
+/** Content-free input/result envelope sizes for one local tool invocation. */
 export interface PiToolMeasurement {
 	format: "spellkave-pi-size/v1";
 	call: number;

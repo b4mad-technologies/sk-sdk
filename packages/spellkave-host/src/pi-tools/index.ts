@@ -13,6 +13,7 @@ import type { PiToolMeasurement } from "./metrics.ts";
 type CallerTool = Omit<BoundTool<TSchema, ToolResult<unknown>>, "execute"> & {
 	execute(id: string, args: never): Promise<ToolResult<unknown>>;
 };
+/** Held canonical caller roster and its owned binding lifetime. */
 export interface CallerPiBinding {
 	tools(): readonly CallerTool[];
 	close(): void;
@@ -29,10 +30,12 @@ export interface PiToolDefinition {
 	executionMode: "sequential";
 	execute(id: string, args: unknown, signal?: AbortSignal): Promise<ToolResult<unknown>>;
 }
+/** Pi registration and exclusive active-tool selection ports. */
 export interface CallerPiApi {
 	registerTool(tool: PiToolDefinition): void;
 	setActiveTools(names: string[]): void;
 }
+/** Fixed role restriction and optional count-only local measurement sink. */
 export interface CallerPiOptions {
 	/** Fixed host-selected role, narrowing rather than granting live authority. */
 	role: "AUTHOR" | "PLAYER";
