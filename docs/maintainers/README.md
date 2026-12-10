@@ -17,6 +17,7 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Gateway identity behaviour guide](../../packages/spellkave-player-mcp/docs/identity-guide.md)
 - [Gateway identity behaviour report](../../packages/spellkave-player-mcp/docs/identity-scenarios.md)
 - [Writing tool descriptions](tool-descriptions.md)
+- [Tool contract compatibility](contract-compatibility.md)
 - [Installed CLI evidence](installed-cli-evidence.md)
 - [CLI session ownership](cli-session-ownership.md)
 - [Actorless session map export](session-map-export.md)

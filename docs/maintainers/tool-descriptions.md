@@ -165,6 +165,9 @@ pnpm typecheck
 pnpm --filter @spellkave/tool-contracts run check-compat --base-commit "$(git merge-base HEAD main)"
 ```
 
+A text-only change is never a breaking change. If `capture-contracts` or
+`check-compat` reports one, follow [Tool contract compatibility](contract-compatibility.md).
+
 Run the tests of the packages that implement the tools, too. `tool-text:update`
 never adds a finding and never raises a ceiling; it lowers ceilings only with
 `--lower-ceilings`. To prove a text-only change, hash `TOOL_CONTRACTS` with every description,

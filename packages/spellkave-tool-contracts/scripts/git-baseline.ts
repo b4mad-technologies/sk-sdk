@@ -50,6 +50,26 @@ export function readSnapshotAtCommit(commit: string, packageRoot: string) {
 	);
 }
 
+/**
+ * Throws unless `commit` names a commit in this repository. A mistyped or unfetched base must
+ * fail loudly: a missing snapshot at a REAL commit means "nothing to break yet", but at an
+ * unknown commit it would make every change pass unchecked.
+ */
+export function assertCommitExists(commit: string): void {
+	try {
+		execFileSync("git", ["rev-parse", "--verify", "--quiet", "--end-of-options", `${commit}^{commit}`], {
+			stdio: ["ignore", "ignore", "ignore"],
+		});
+	} catch {
+		throw new Error(`unknown commit '${commit}' (mistyped, or not fetched: CI needs fetch-depth: 0).`);
+	}
+}
+
+/** Reads package-relative files (for example the acknowledgement sidecar) at one Git ref. */
+export function readPackageFilesAtCommit(commit: string, packageRoot: string, paths: readonly string[]) {
+	return reader(packageRoot)(commit, paths);
+}
+
 /** Reads schema artifacts relative to the repository root at one Git ref. */
 export function readSchemaFilesAtCommit(commit: string, root: string, paths: readonly string[]) {
 	return reader(root)(commit, paths);
