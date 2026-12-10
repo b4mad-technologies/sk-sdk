@@ -770,3 +770,22 @@ write helpers accept optional cancellation and check it before writing. Native
 file effects now use the shared interrupt policy; completed records/hints/exits
 remain unchanged. Presentation failures cannot leave invocation listeners behind
 or emit a preceding successful command record.
+
+### Step q: native seed, preparation and installed metadata
+
+Seed planning is none; actual seed application is per-call over a host-acquired
+grant, after every root has been read/flattened. Durable per-root stdout records
+now wait for body/cleanup settlement; live updates are message-only stderr progress.
+Declared server refusal retains the full partial value and exits 2. Cancellation,
+transport and close failures stay 1, explicitly name any applied roots and carry
+the partial value as the typed error cause. The generic invocation helper is
+unchanged. A per-call seed ledger supports cleanup diagnostics without shared state.
+
+Authoring preparation returns captured diagnostic data through explicit ports,
+streaming messages separately; its old IO-plus-status source signature is removed.
+Nonzero preparation remains exit 1 with the same authoring_step record. The Node
+adapter awaits child close after error/abort. Installed skill metadata is a none
+operation anchored to the package URL. Existing seed library exports stay usable;
+connector/apply cancellation parameters are additive. The last FileCommand.run
+callbacks and FILE_COMMANDS execution table are removed, preserving command names,
+help and ordering. The guide documents the factories, ports and observable timing.

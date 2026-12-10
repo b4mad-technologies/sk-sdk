@@ -316,8 +316,9 @@ interface SkGroup {
 Group or schema-parameterized verb in a plugin’s command tree.
 
 ```ts
-type SkNode = SkGroup | (Omit<SkVerb<any, any, any, any, any>, "render"> & {
+type SkNode = SkGroup | (Omit<SkVerb<any, any, any, any, any>, "render" | "acquire"> & {
     readonly render?: (outcome: any, ctx: SkContext) => void | Promise<void>;
+    readonly acquire?: (params: any, ctx: SkContext, signal: AbortSignal) => AcquiredOperation<any, any> | Promise<AcquiredOperation<any, any>>;
 });
 ```
 

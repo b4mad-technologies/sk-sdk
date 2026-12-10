@@ -2,7 +2,7 @@ import { expect, expectTypeOf, it, vi } from "vitest";
 import { Type } from "typebox";
 import { defineOperation, type OperationWorld } from "@spellkave/tool-contracts/operation";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
-import { defineVerb, operationVerb, runOperationCli, type SkContext, type OperationInterruptSource } from "../index.ts";
+import { defineGroup, defineVerb, operationVerb, runOperationCli, type SkContext, type OperationInterruptSource } from "../index.ts";
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;
@@ -40,6 +40,7 @@ it("runs a typed per-call grant and awaits exactly one close before rendering", 
 		else expectTypeOf(outcome.code).toEqualTypeOf<"missing">();
 		context.out.record({ kind: "rendered", outcome });
 	} });
+	expect(defineGroup({ name: "connected", description: "Connected", children: [verb] }).children[0]).toBe(verb);
 	expect("run" in verb).toBe(false); expect(close).not.toHaveBeenCalled();
 	const running = runOperationCli(verb.operation, { name: "Ada" }, ctx, verb);
 	await closing.promise; expect(record).not.toHaveBeenCalled(); expect(listeners.size).toBe(1);

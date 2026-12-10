@@ -1,24 +1,27 @@
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { OperationError } from "@spellkave/tool-contracts/operation";
 
-import type { RecordIo } from "./output.ts";
+/** Captured generator diagnostic, also eligible for immediate message-only progress. */
+export interface AuthoringDiagnostic { readonly stream: "stdout" | "stderr"; readonly message: string }
+/** Explicit source-checkout/process ports; preparation itself has no output sink. */
+export interface AuthoringPreparationPorts {
+	available(): boolean;
+	generate(signal: AbortSignal, diagnostic: (event: AuthoringDiagnostic) => void): Promise<boolean>;
+}
+/** Durable preparation result, including diagnostics captured before settlement. */
+export interface AuthoringPreparationResult {
+	readonly kind: "authoring_step";
+	readonly phase: "generate";
+	readonly command: readonly string[];
+	readonly ok: boolean;
+	readonly diagnostics: readonly AuthoringDiagnostic[];
+}
 
-export async function prepareAuthoring(io: RecordIo): Promise<number> {
-	const root = fileURLToPath(new URL("../../..", import.meta.url));
-	const generator = fileURLToPath(new URL("../../../scripts/generate-authoring-corpus.ts", import.meta.url));
-	if (!existsSync(generator)) {
-		throw new Error("sk authoring prepare requires an sk-sdk source checkout with dependencies installed");
-	}
-	const args = [generator, "--prepare"];
-	const ok = await new Promise<boolean>((resolve, reject) => {
-		const child = spawn(process.execPath, args, { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
-		for (const stream of [child.stdout, child.stderr]) {
-			stream.on("data", (chunk: Buffer) => io.err(chunk.toString("utf8").trimEnd()));
-		}
-		child.once("error", reject);
-		child.once("close", (code) => resolve(code === 0));
-	});
-	io.record({ kind: "authoring_step", phase: "generate", command: ["node", "scripts/generate-authoring-corpus.ts", "--prepare"], ok });
-	return ok ? 0 : 1;
+/** Prepare the corpus through supplied ports and return data, never an exit status. */
+export async function prepareAuthoring(ports: AuthoringPreparationPorts, signal: AbortSignal,
+	progress?: (event: AuthoringDiagnostic) => void): Promise<AuthoringPreparationResult> {
+	if (signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
+	if (!ports.available()) throw new OperationError("configuration", "sk authoring prepare requires an sk-sdk source checkout with dependencies installed");
+	const diagnostics: AuthoringDiagnostic[] = [];
+	const ok = await ports.generate(signal, event => { diagnostics.push(event); progress?.(event); });
+	return { kind: "authoring_step", phase: "generate", command: ["node", "scripts/generate-authoring-corpus.ts", "--prepare"], ok, diagnostics };
 }

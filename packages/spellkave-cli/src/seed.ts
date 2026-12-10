@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 import { openWorldBinding, createWorldSeedPort, type WorldManifestApplyResult } from "@spellkave/host";
 import { validateLocalCredential, localCredentialLeaseDeadline } from "@spellkave/host/node";
 
+import { OperationError } from "@spellkave/tool-contracts/operation";
 import { UsageError } from "./args.ts";
 import { readBundleBodies } from "./bundle.ts";
 
@@ -29,6 +30,8 @@ export interface SeedApplyOptions {
 	label: string;
 	/** An "already applied" refusal counts as success. */
 	tolerateAlreadyApplied: boolean;
+	/** Optional cooperative cancellation supplied by native invocations. */
+	signal?: AbortSignal;
 }
 
 /** Injection point for tests: takes the already resolved connection. */
@@ -36,7 +39,7 @@ export type ConnectSeed = (resolved: {
 	url: string;
 	db: string;
 	token?: string;
-}) => Promise<SeedTarget>;
+}, options?: { readonly signal: AbortSignal }) => Promise<SeedTarget>;
 
 /** One root, read from disk and ready to send. */
 export interface FlattenedSeedRoot {
@@ -101,16 +104,25 @@ export async function flattenSeedRoot(root: string): Promise<FlattenedSeedRoot> 
 }
 
 /** Production connector: one actorless session owner for the whole seed run. */
-export const connectSeedTarget: ConnectSeed = async (resolved) => {
+export const connectSeedTarget: ConnectSeed = async (resolved, options) => {
+	if (options?.signal.aborted) throw new OperationError("aborted", "Operation cancelled.");
 	const token = validateLocalCredential(resolved.token);
 	const world = await openWorldBinding({ url: resolved.url, db: resolved.db }, {
 		token, leaseExpiresAt: localCredentialLeaseDeadline(token),
 		// Fresh worlds need only this public catalog before manifest observation.
 		readerManifests: [{ requiredTables: ["mod_bundle"] }],
 	});
+	let closed = false;
+	const close = () => {
+		if (closed) return; closed = true;
+		options?.signal.removeEventListener("abort", close); world.close();
+	};
+	options?.signal.addEventListener("abort", close, { once: true });
+	if (options?.signal.aborted) { close(); throw new OperationError("aborted", "Operation cancelled."); }
 	try {
-		return await createWorldSeedPort(world);
-	} catch (error) { world.close(); throw error; }
+		const target = await createWorldSeedPort(world);
+		return { applyWorldManifest: (toml, args) => target.applyWorldManifest(toml, args), close };
+	} catch (error) { close(); throw error; }
 };
 
 export interface SeedArgs {
@@ -178,7 +190,7 @@ function rootRecord(
 export async function applySeedRoots(
 	target: SeedTarget,
 	roots: readonly FlattenedSeedRoot[],
-	options: { tolerateApplied: boolean; onRoot?: (record: SeedRootRecord) => void },
+	options: { tolerateApplied: boolean; onRoot?: (record: SeedRootRecord) => void; signal?: AbortSignal },
 ): Promise<SeedRunResult> {
 	const records: SeedRootRecord[] = [];
 	const push = (record: SeedRootRecord): void => {
@@ -186,9 +198,11 @@ export async function applySeedRoots(
 		options.onRoot?.(record);
 	};
 	for (const flat of roots) {
+		options.signal?.throwIfAborted();
 		const result = await target.applyWorldManifest(flat.toml, {
 			label: `sk seed ${flat.root}`,
 			tolerateAlreadyApplied: options.tolerateApplied,
+			...(options.signal ? { signal: options.signal } : {}),
 		});
 		if (!result.ok) {
 			push(
