@@ -8,8 +8,8 @@ vi.mock("node:child_process", () => {
 	return { execFile };
 });
 vi.mock("@spellkave/world-manifest", async original => ({ ...await original<object>(), validateManifestToml: effects.validate }));
-import { nodeValidationFileServices } from "../file-operation-services.ts";
-import { createValidationFileOperations } from "../file-operations.ts";
+import { nodeValidationFileServices, nodeRenderingFileServices } from "../file-operation-services.ts";
+import { createValidationFileOperations, createRenderingFileOperations } from "../file-operations.ts";
 
 const manifest = `#:schema https://spellkave.dev/schema/world-manifest-1.0.0.json
 schema_version = "1.0.0"
@@ -71,4 +71,30 @@ it("wraps parse and write failures as typed filesystem errors without changing t
 	expect(effects.write).not.toHaveBeenCalled();
 	effects.read.mockResolvedValue(manifest); effects.write.mockRejectedValue(new Error("EACCES: supplied output failure"));
 	await expect(operation.run(patch, context)).rejects.toMatchObject({ reason: "filesystem", message: "EACCES: supplied output failure" });
+});
+
+
+const jsonManifest = JSON.stringify({ schema_version: "1.0.0", bundles: [{ bundle_id: "demo", display_name: "Demo", author: "Test", version: "1.0.0" }] });
+it("render validation refusal retains diagnostics and makes no write", async () => {
+	effects.read.mockResolvedValue(jsonManifest);
+	const diagnostic = { code: "fatal", severity: "fatal", path: "input.json", message: "Refused" };
+	effects.validate.mockReturnValue([diagnostic]);
+	const operation = createRenderingFileOperations(nodeRenderingFileServices).render;
+	expect(await operation.run({ input: "input.json", output: "out.toml", noValidate: false }, context)).toMatchObject({
+		kind: "rejected", code: "validation_refused", result: { valid: false, diagnostics: [diagnostic] },
+	});
+	expect(effects.write).not.toHaveBeenCalled();
+});
+
+it.each(["render", "mapRender"] as const)("cancellation during the %s input read prevents output writes", async name => {
+	let finish!: (value: string) => void;
+	effects.read.mockReturnValue(new Promise<string>(resolve => { finish = resolve; }));
+	const controller = new AbortController(), invocation = { ...context, signal: controller.signal };
+	const operations = createRenderingFileOperations(nodeRenderingFileServices);
+	const running = name === "render"
+		? operations.render.run({ input: "input.json", output: "out.toml", noValidate: false }, invocation)
+		: operations.mapRender.run({ path: "manifest.toml", deps: [], bundle: false, output: "out.svg", format: "svg" }, invocation);
+	const rejected = expect(running).rejects.toMatchObject({ reason: "aborted" });
+	controller.abort(); finish(name === "render" ? jsonManifest : manifest); await rejected;
+	expect(effects.write).not.toHaveBeenCalled();
 });

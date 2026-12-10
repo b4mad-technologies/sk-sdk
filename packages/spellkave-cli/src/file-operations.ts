@@ -74,3 +74,33 @@ export function createValidationFileOperations(services: ValidationFileServices)
 			} }),
 	};
 }
+
+const renderParameters = Type.Object({ input: Type.String(), output: Type.String(), noValidate: Type.Boolean() });
+const mapParameters = Type.Object({ ...readParameters.properties, graphId: Type.Optional(Type.String()) });
+const mapOutputParameters = Type.Object({ ...mapParameters.properties, output: Type.String(), format: Type.String(), assetRoot: Type.Optional(Type.String()) });
+
+/** Explicit manifest/map effects; terminal presentation belongs to the CLI renderer. */
+export interface RenderingFileServices {
+	render(params: Static<typeof renderParameters>, signal: AbortSignal): Promise<{ result: WriteTomlResult; ok: boolean }>;
+	inspect(params: Static<typeof readParameters>, signal: AbortSignal): Promise<import("./bundle.ts").InspectResult>;
+	mapInspect(params: Static<typeof mapParameters>, signal: AbortSignal): Promise<Record<string, unknown>>;
+	mapRender(params: Static<typeof mapOutputParameters>, signal: AbortSignal): Promise<Record<string, unknown>>;
+}
+
+/** Build render/inspect/map operations over supplied effects, keeping terminal bytes outside results. */
+export function createRenderingFileOperations(services: RenderingFileServices) {
+	return {
+		render: fileOperation({ name: "render", description: "Render a JSON manifest to TOML", parameters: renderParameters,
+			rejections: ["validation_refused"] as const, async run(params, { signal }) {
+				const { result, ok } = await services.render(params, signal);
+				return ok ? { kind: "ok", value: result }
+					: { kind: "rejected", code: "validation_refused", message: "Rendered manifest failed validation; nothing was written.", result };
+			} }),
+		inspect: fileOperation({ name: "inspect", description: "Inspect a manifest bundle", parameters: readParameters,
+			rejections: [] as const, async run(params, { signal }) { return { kind: "ok", value: await services.inspect(params, signal) }; } }),
+		mapInspect: fileOperation({ name: "map-inspect", description: "Inspect an authored place graph", parameters: mapParameters,
+			rejections: [] as const, async run(params, { signal }) { return { kind: "ok", value: await services.mapInspect(params, signal) }; } }),
+		mapRender: fileOperation({ name: "map-render", description: "Write an authored map", parameters: mapOutputParameters,
+			rejections: [] as const, async run(params, { signal }) { return { kind: "ok", value: await services.mapRender(params, signal) }; } }),
+	};
+}

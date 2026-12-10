@@ -85,6 +85,7 @@ export async function renderAuthorMap(
 	format: string,
 	graphId: string | undefined,
 	assetRoot: string | undefined,
+	signal?: AbortSignal,
 ): Promise<Record<string, unknown>> {
 	if (format !== "html" && format !== "svg") {
 		throw new Error(`unknown map render format: ${format}`);
@@ -103,6 +104,7 @@ export async function renderAuthorMap(
 				});
 	const selectedGraph = graphId?.trim();
 	const output = format === "html" ? renderAuthorMapHtml(svg, manifestPath, selectedGraph) : svg;
+	signal?.throwIfAborted();
 	await writeFile(outPath, output, "utf8");
 	return {
 		output: outPath,

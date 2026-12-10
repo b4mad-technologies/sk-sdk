@@ -43,6 +43,8 @@ export {
 export { assertNotCoreProfile, createFileAuthorWorkspace, SK_SCRATCH_DIR } from "./workspace.ts";
 export {
 	createValidationFileOperations,
+	createRenderingFileOperations,
+	type RenderingFileServices,
 	type ValidationFileServices,
 	type FileOperation,
 	type FileOperationOutcome,

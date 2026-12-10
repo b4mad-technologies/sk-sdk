@@ -10,7 +10,7 @@ import type { OperationHost } from "@spellkave/tool-contracts/operation";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { describe, expect, it } from "vitest";
 
-import { CORE_COMMANDS, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
+import { CORE_COMMANDS, FILE_COMMAND_NAMES, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import { type PluginSource, readPluginEntries } from "../plugins.ts";
 import demoPlugin from "./fixtures/demo-plugin.ts";
 import { collect } from "./helpers.ts";
@@ -133,7 +133,9 @@ describe("root namespace", () => {
 			(match) => match[1],
 		);
 		expect(dispatched.length).toBeGreaterThan(0);
-		expect([...new Set(dispatched)].sort()).toEqual([...CORE_COMMANDS].sort());
+		// File-command aliases remain reserved by the file metadata table.
+		const core = dispatched.filter(name => !FILE_COMMAND_NAMES.includes(name!));
+		expect([...new Set(core)].sort()).toEqual([...CORE_COMMANDS].sort());
 	});
 
 	it("refuses two plugins mounting the same group", async () => {
