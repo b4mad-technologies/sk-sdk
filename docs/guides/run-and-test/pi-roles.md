@@ -17,8 +17,9 @@ authentication in pi's normal credential store or environment. Existing normal
 MODEL='provider/model'
 sk agent player player --model "$MODEL"
 sk agent dm dm --model "$MODEL"
-# A local world's publish creates a profile named like the world:
-sk agent dm demo --model "$MODEL" --local-publisher
+# Use the AUTHOR profile name reported by your world plugin after publishing.
+# List profiles with: sk config get-contexts
+sk agent dm <author-profile> --model "$MODEL" --local-publisher
 ```
 
 `sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher]

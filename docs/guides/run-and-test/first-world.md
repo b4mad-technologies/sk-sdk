@@ -1,8 +1,9 @@
 # From an empty world to DM and player agents
 
 Use a local or hosted world; the same profiles and agent commands work with
-both. This walkthrough uses “workshop” for the operator/author profile and
-content bundle, and `workshop/hero` for the player's authored body.
+both. This walkthrough uses “workshop” for the content bundle and
+`workshop/hero` for the player's authored body. Replace `<author-profile>`
+with your operator/author profile name in the commands below.
 
 ## 1. Install sk
 
@@ -17,7 +18,7 @@ Choose one backend:
 
 | Local world | Hosted world |
 | --- | --- |
-| Register your world plugin using the commands below, then follow **your world plugin's documentation** to start and publish an empty world. Publishing supplies an AUTHOR profile named like the world; use “workshop” here. | Ask the operator for the server URL, database name and an operator credential in a private file, then record them with `create-author` below. No local world plugin is required. |
+| Register your world plugin using the commands below, then follow **your world plugin's documentation** to start and publish an empty world. Publishing creates an AUTHOR profile; use the name reported by your world plugin. List profiles with `sk config get-contexts`. | Ask the operator for the server URL, database name and an operator credential in a private file, then record them with `create-author` below. No local world plugin is required. |
 
 Local plugin registration (replace the manifest path and `<group>` with your
 plugin's documented values):
@@ -31,7 +32,7 @@ sk help <group>
 Hosted profile (replace the URL, database and credential path):
 
 ```sh
-sk config create-author workshop \
+sk config create-author <author-profile> \
   --url https://your-world.example --db your-world \
   --credential-file /absolute/path/operator.token
 ```
@@ -47,8 +48,8 @@ there is no presence-bootstrap option on `create-author` today. See
 Preview the command, then start pi with your prepared author profile:
 
 ```sh
-sk agent dm workshop --model provider/model --print-command
-sk agent dm workshop --model provider/model
+sk agent dm <author-profile> --model provider/model --print-command
+sk agent dm <author-profile> --model provider/model
 ```
 
 For an **empty local world**, use its publisher profile and add
@@ -67,8 +68,8 @@ world, check the result, and tell me the body key.” See
 In another terminal, inspect the applied content using the same profile:
 
 ```sh
-sk --profile workshop get entities --bundle workshop
-sk --profile workshop explore summary --source live
+sk --profile <author-profile> get entities --bundle workshop
+sk --profile <author-profile> explore summary --source live
 ```
 
 Use the returned keys and exploration commands to inspect the body; an empty
@@ -77,7 +78,7 @@ or incomplete result is not confirmation that the live apply succeeded.
 ## 5. Create the player
 
 ```sh
-sk player create workshop-player --body workshop/hero --operator-profile workshop
+sk player create workshop-player --body workshop/hero --operator-profile <author-profile>
 ```
 
 The operator profile supplies the connection and authority to bind the body;
@@ -100,7 +101,7 @@ player loop and session management.
 Export the live bundle as TOML before shutting down:
 
 ```sh
-sk --profile workshop --live export workshop --out workshop.toml
+sk --profile <author-profile> --live export workshop --out workshop.toml
 ```
 
 Export requires the **module publisher's credential**. If your hosted author
