@@ -103,11 +103,11 @@ export function prepareProfileCreate(
 		if (profileName === undefined) throw new OperationError("configuration", "No AUTHOR context selected; pass --operator-profile or select one with sk config use-context.");
 		notice = `Using AUTHOR context operator profile '${profileName}'.`;
 	}
-	let connection: { url: string; db: string }, authority: { operatorCredentialFile: string } | { resolveOperatorCredential: () => string };
+	let connection: { url: string; db: string }, authority: { operatorCredentialFile: string } | { operatorProfileName: string; resolveOperatorCredential: () => string };
 	if (profileName !== undefined) {
 		const operator = playerOperatorProfile(profileName, host, notice !== undefined);
 		connection = { url: operator.url, db: operator.db };
-		authority = { resolveOperatorCredential: operator.resolveOperatorCredential };
+		authority = { operatorProfileName: profileName, resolveOperatorCredential: operator.resolveOperatorCredential };
 	} else {
 		if (url === undefined || db === undefined || operator_credential_file === undefined)
 			throw new OperationError("configuration", "Pass --operator-profile, or all of --url, --db, and --operator-credential-file.");

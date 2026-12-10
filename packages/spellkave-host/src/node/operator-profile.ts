@@ -1,13 +1,24 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import { checkedProfileFile, loadProfileFromDisk, readCurrentContext, resolveCredential, resolveSpacetimeLoginToken } from "@spellkave/world-client";
+import { checkedProfileFile, loadProfileFromDisk, readCurrentContext, resolveCredential, resolveSpacetimeLoginToken, type CredentialRef } from "@spellkave/world-client";
 import { currentWorktreeRoot, resolveCliPaths } from "@spellkave/world-client/node";
 import { OperationError, type OperationHost } from "@spellkave/tool-contracts/operation";
+
+/** A source-category diagnostic constructed without credential values or raw reader errors. */
+export class OperatorProfileCredentialError extends OperationError {
+	constructor(name: string, credential: CredentialRef | undefined) {
+		const reason = credential === undefined ? "login lookup failed"
+			: credential.kind === "env_var" ? `env_var ${JSON.stringify(credential.name)} not set or empty`
+			: credential.kind === "file" ? "credential file unreadable or empty"
+			: "inline credential empty";
+		super("configuration", `Cannot resolve the credential of operator profile '${name}': ${reason}.`);
+	}
+}
 
 function profileReader(host: OperationHost) {
 	return (path: string) => {
 		const text = host.readFile(resolve(host.cwd, path));
-		if (text === null) throw Object.assign(new Error("File unavailable."), { code: "ENOENT" });
+		if (text === null) throw Object.assign(new Error("File unavailable."), { code: host.exists(resolve(host.cwd, path)) ? "EACCES" : "ENOENT" });
 		return text;
 	};
 }
@@ -21,9 +32,22 @@ export function playerOperatorContext(host: OperationHost): string | undefined {
 /** Resolve a provisioning target and a private credential reader from an existing operator profile. */
 export function playerOperatorProfile(name: string, host: OperationHost, requireAuthor = false) {
 	const readFile = profileReader(host);
-	let profile: ReturnType<typeof loadProfileFromDisk>;
-	try { profile = loadProfileFromDisk(checkedProfileFile(resolveCliPaths({ env: host.env }), name), { readFileSync: readFile }); }
-	catch { throw new OperationError("configuration", "Cannot load the operator profile."); }
+	let path: string;
+	try { path = checkedProfileFile(resolveCliPaths({ env: host.env }), name); }
+	catch { throw new OperationError("configuration", `Cannot load operator profile ${JSON.stringify(name)}: invalid profile name or storage root.`); }
+	let profile: ReturnType<typeof loadProfileFromDisk>, readFailure: "missing" | "unreadable" | undefined;
+	try { profile = loadProfileFromDisk(path, { readFileSync(path) {
+		try { return readFile(path); }
+		catch (error) {
+			readFailure = (error as NodeJS.ErrnoException)?.code === "ENOENT" ? "missing" : "unreadable";
+			throw error;
+		}
+	} }); }
+	catch {
+		const reason = readFailure === "missing" ? `profile not found at ${JSON.stringify(path)}`
+			: readFailure === "unreadable" ? "profile file unreadable" : "invalid profile file";
+		throw new OperationError("configuration", `Cannot load operator profile '${name}': ${reason}.`);
+	}
 	if (requireAuthor && profile.identity.role !== "author")
 		throw new OperationError("configuration", "Selected context must be an AUTHOR profile; pass --operator-profile to choose another.");
 	return { url: profile.connection.url, db: profile.connection.db, resolveOperatorCredential: () => {
@@ -32,6 +56,6 @@ export function playerOperatorProfile(name: string, host: OperationHost, require
 			return profile.identity.credential === undefined
 				? resolveSpacetimeLoginToken(options)
 				: resolveCredential(profile.identity.credential, options);
-		} catch { throw new OperationError("configuration", "Cannot resolve the operator profile credential."); }
+		} catch { throw new OperatorProfileCredentialError(name, profile.identity.credential); }
 	} };
 }

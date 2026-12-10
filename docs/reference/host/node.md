@@ -833,6 +833,7 @@ type PlayerProvisioningOptions = {
 /** Resolve an existing profile credential privately, outside operation parameters. */
  | {
     readonly operatorCredentialFile?: never;
+    readonly operatorProfileName: string;
     readonly resolveOperatorCredential: () => string;
 });
 ```

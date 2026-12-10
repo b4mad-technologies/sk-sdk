@@ -107,7 +107,7 @@ it("preserves schema inventory refusal details without endpoint or bearer secret
 it("uses a private profile resolver as the operator for connection, inspection and binding", async () => {
 	const h = await setup(); h.provision.close();
 	const bearer = "synthetic-resolved-operator", resolveOperatorCredential = vi.fn(() => bearer);
-	const options = { url: "https://hosted.invalid", db: "hosted-world", signal: h.options.signal, resolveOperatorCredential };
+	const options = { url: "https://hosted.invalid", db: "hosted-world", signal: h.options.signal, operatorProfileName: "operator", resolveOperatorCredential };
 	const provision = await openPlayerProvisioning(options);
 	expect(resolveOperatorCredential).toHaveBeenCalledOnce();
 	expect(openWorldBinding).toHaveBeenLastCalledWith(options, expect.objectContaining({ token: bearer }));
@@ -119,8 +119,8 @@ it("uses a private profile resolver as the operator for connection, inspection a
 
 it("redacts profile resolution failures before opening an operator connection", async () => {
 	const h = await setup(); h.provision.close(); vi.mocked(openWorldBinding).mockClear();
-	await expect(openPlayerProvisioning({ url: h.options.url, db: h.options.db, signal: h.options.signal,
+	await expect(openPlayerProvisioning({ url: h.options.url, db: h.options.db, signal: h.options.signal, operatorProfileName: "operator",
 		resolveOperatorCredential() { throw new Error("synthetic-secret-error"); },
-	})).rejects.toMatchObject({ reason: "configuration", message: "Cannot resolve the operator profile credential." });
+	})).rejects.toMatchObject({ reason: "configuration", message: 'Cannot resolve the credential of operator profile "operator": credential lookup or validation failed.' });
 	expect(openWorldBinding).not.toHaveBeenCalled();
 });

@@ -305,7 +305,7 @@ it.each(["none", "missing", "player"])("refuses %s AUTHOR context without fallin
 	if (kind !== "none") writeCurrentContext(paths, "operator", h.root);
 	if (kind === "player") operatorProfile(h, { kind: "inline", value: "synthetic-operator" }, "player");
 	vi.stubEnv("SPELLKAVE_URL", "https://unrelated.invalid");
-	expect(await fromOperator(h)).toBe(1); expect(h.open).not.toHaveBeenCalled(); expect(h.lines.join("\n")).toContain(kind === "missing" ? "Cannot load the operator profile" : "AUTHOR");
+	expect(await fromOperator(h)).toBe(1); expect(h.open).not.toHaveBeenCalled(); expect(h.lines.join("\n")).toContain(kind === "missing" ? "Cannot load operator profile" : "AUTHOR");
 });
 
 it.each(["body_not_found", "bind_rejected", "bind_unobserved", "destination_exists"])("preserves operator-profile refusal behavior: %s", async refusal => {
@@ -321,12 +321,50 @@ it.each(["body_not_found", "bind_rejected", "bind_unobserved", "destination_exis
 	expect(h.lines.join("\n")).not.toContain(secret); expect(h.lines.join("\n")).not.toContain("synthetic-operator");
 });
 
-it.each(["missing", "malformed", "credential"])("safely refuses %s operator profile with the default provisioning port", async kind => {
+it.each(["missing", "malformed", "unreadable", "reader_error", "credential", "empty_credential", "env_var", "login", "inline", "invalid_credential"] as const)("reports a safe cause for the %s operator profile failure", async kind => {
 	const h = setup();
-	if (kind === "malformed") { const path = operatorProfile(h, undefined); writeFileSync(path, "synthetic-secret-invalid-TOML"); }
-	if (kind === "credential") operatorProfile(h, { kind: "file", path: join(h.root, "missing.token") });
+	const profilePath = join(h.root, "config/profiles/operator.toml");
+	const credentialPath = join(h.root, "missing.token");
+	let reason: string;
+	if (kind === "missing") reason = `Cannot load operator profile 'operator': profile not found at ${JSON.stringify(profilePath)}.`;
+	else if (kind === "malformed") {
+		const path = operatorProfile(h, undefined); writeFileSync(path, "synthetic-secret-invalid-TOML");
+		reason = "Cannot load operator profile 'operator': invalid profile file.";
+	} else if (kind === "unreadable" || kind === "reader_error") {
+		operatorProfile(h, undefined);
+		const readFile = h.host.readFile.bind(h.host);
+		vi.spyOn(h.host, "readFile").mockImplementation(path => {
+			if (path === profilePath) {
+				if (kind === "reader_error") throw new Error("synthetic-secret-reader-error");
+				return null;
+			}
+			return readFile(path);
+		});
+		reason = "Cannot load operator profile 'operator': profile file unreadable.";
+	} else {
+		if (kind === "credential" || kind === "empty_credential") {
+			operatorProfile(h, { kind: "file", path: credentialPath });
+			if (kind === "empty_credential") writeFileSync(credentialPath, "");
+			reason = "credential file unreadable or empty";
+		} else if (kind === "env_var") {
+			vi.stubEnv("TEST_MISSING_OPERATOR_TOKEN", "synthetic-secret-ambient-token");
+			operatorProfile(h, { kind: "env_var", name: "TEST_MISSING_OPERATOR_TOKEN" });
+			reason = 'env_var "TEST_MISSING_OPERATOR_TOKEN" not set or empty';
+		} else if (kind === "invalid_credential") {
+			operatorProfile(h, { kind: "inline", value: "synthetic-secret-invalid\n" });
+			reason = "credential lookup or validation failed";
+		} else if (kind === "inline") {
+			operatorProfile(h, { kind: "inline", value: "" }); reason = "inline credential empty";
+		} else {
+			operatorProfile(h, undefined); reason = "login lookup failed";
+		}
+		reason = kind === "invalid_credential"
+			? `Cannot resolve the credential of operator profile "operator": ${reason}.`
+			: `Cannot resolve the credential of operator profile 'operator': ${reason}.`;
+	}
 	expect(await runCli(["--format", "jsonl", "player", "create", "ada", "--body", "fixture/hero", "--operator-profile", "operator"],
 		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host })).toBe(1);
+	expect(h.lines.map(line => JSON.parse(line))).toEqual([{ kind: "error", scope: "usage", command: "create-player", reason: "configuration", message: reason }]);
 	expect(h.lines.join("\n")).not.toContain("synthetic-secret"); expect(existsSync(h.profilePath)).toBe(false);
 });
 

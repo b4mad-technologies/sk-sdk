@@ -5,6 +5,7 @@ import { openWorldBinding } from "../world-binding.ts";
 import { createWorldPublisherSqlReader } from "../world-publisher.ts";
 import { localCredentialLeaseDeadline, validateLocalCredential } from "./local-credential.ts";
 import type { PlayerProvisioningClient } from "./player-profile.ts";
+import { OperatorProfileCredentialError } from "./operator-profile.ts";
 import { persistPrivateCredential } from "./profile-files.ts";
 
 /** Explicit target, private operator credential source and setup cancellation. */
@@ -15,7 +16,7 @@ export type PlayerProvisioningOptions = {
 } & (
 	| { readonly operatorCredentialFile: string; readonly resolveOperatorCredential?: never }
 	/** Resolve an existing profile credential privately, outside operation parameters. */
-	| { readonly operatorCredentialFile?: never; readonly resolveOperatorCredential: () => string }
+	| { readonly operatorCredentialFile?: never; readonly operatorProfileName: string; readonly resolveOperatorCredential: () => string }
 );
 /** Narrow provisioning client and its host-owned connection lifetime. */
 export interface PlayerProvisioning {
@@ -30,8 +31,10 @@ export async function openPlayerProvisioning(options: PlayerProvisioningOptions)
 		token = validateLocalCredential(options.resolveOperatorCredential
 			? options.resolveOperatorCredential()
 			: readFileSync(options.operatorCredentialFile, "utf8").trim());
-	} catch { throw new OperationError("configuration", options.resolveOperatorCredential
-		? "Cannot resolve the operator profile credential."
+	} catch (error) {
+		if (error instanceof OperatorProfileCredentialError) throw error;
+		throw new OperationError("configuration", options.resolveOperatorCredential
+		? `Cannot resolve the credential of operator profile ${JSON.stringify(options.operatorProfileName)}: credential lookup or validation failed.`
 		: "Cannot read an operator bearer from the explicit credential file."); }
 	const world = await openWorldBinding(options, {
 		token, leaseExpiresAt: localCredentialLeaseDeadline(token), readerManifests: [], readyTimeoutMs: 20_000,
