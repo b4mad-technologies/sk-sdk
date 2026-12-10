@@ -163,7 +163,7 @@ import { createSessionOperations, drainSessionEvents, SessionManagementError, ty
 import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
 import { createNodeConfigServices } from "./config-management-services.ts";
-import { PROFILE_CREATE_HELP, prepareProfileCreate } from "./profile-create.ts";
+import { PLAYER_CREATE_HELP, PROFILE_CREATE_HELP, prepareProfileCreate } from "./profile-create.ts";
 import type { PlayerProvisioningOptions, PlayerProvisioning } from "@spellkave/host/node";
 import {
 	type ApplysetPort,
@@ -1426,6 +1426,7 @@ function renderBuiltinHelp(
 		io.err(AGENT_HELP);
 		return true;
 	}
+	if (toolName === "player") { io.err(PLAYER_CREATE_HELP); return true; }
 	if (toolName === "config") {
 		io.err("sk config — inspect or change shell defaults");
 		io.err("");
@@ -1656,6 +1657,7 @@ export const CORE_COMMANDS: readonly string[] = [
 	"tools",
 	"help",
 	"config",
+	"player",
 	"session",
 	"events",
 	"plugin",
@@ -2995,6 +2997,7 @@ export function cliReference() {
 	const variants: Record<string, readonly string[]> = {
 		agent: ["", "dm", "player"],
 		explore: ["", ...EXPLORE_VERBS.map((verb) => verb.name)],
+		player: ["create"],
 		session: ["", "list", "stop"],
 		diff: ["", "-k"],
 		grants: ["", "prepare-hand-over", "hand-over", "export", "restore"],
@@ -3510,16 +3513,19 @@ async function runCliDispatch(
 			const verb = applysetVerbArgs(command, rest.slice(1));
 			if (verb !== undefined) return await runApplysetVerb(output, options, verb, connectLive);
 		}
-		if (command === "config") {
+		if (command === "config" || command === "player") {
 			const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
 				config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
-			if (rest[1] === "create-player" || rest[1] === "create-author") {
+			if (command === "player" || rest[1] === "create-player" || rest[1] === "create-author") {
+				const verb = command === "player" ? "create-player" : rest[1] as "create-player" | "create-author";
 				try {
-					const prepared = prepareProfileCreate(rest[1], rest.slice(2), context.host, extras.openPlayerProvisioning);
+					if (command === "player" && rest[1] !== "create") throw new OperationError("configuration", PLAYER_CREATE_HELP);
+					const prepared = prepareProfileCreate(verb, rest.slice(2), context.host, extras.openPlayerProvisioning, command === "player");
+					if (prepared.notice !== undefined) output.err(prepared.notice);
 					return prepared.kind === "outcome"
 						? await projectOperationCli({ name: prepared.name }, context, Promise.resolve(prepared.outcome))
 						: await runOperationCli(prepared.verb.operation, prepared.params, context, prepared.verb);
-				} catch (error) { return await projectOperationCli({ name: rest[1] }, context, Promise.reject(error)); }
+				} catch (error) { return await projectOperationCli({ name: verb }, context, Promise.reject(error)); }
 			}
 			const services = extras.configManagement?.(options.config) ?? createNodeConfigServices(options.config, () => resolveLiveConnection(options.profileName));
 			const prepared = prepareConfigCommand(rest.slice(1), createConfigOperations(services));

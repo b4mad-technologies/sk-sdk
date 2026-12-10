@@ -1,4 +1,49 @@
-# Create personas for an explicit world
+# Create a player persona
+
+Once the DM has authored an actor body, create its PLAYER persona in one command:
+
+```sh
+sk player create workshop-player --body workshop/hero --operator-profile workshop
+sk --profile workshop-player scene
+```
+
+The existing operator profile supplies the world URL, database, and operator
+credential. This works for local and hosted worlds. Publishing a local world
+creates an operator profile named like the world, so `--operator-profile workshop`
+uses the profile created by publishing the workshop world.
+
+If an AUTHOR profile is selected with `sk config use-context`, the short form can
+omit `--operator-profile`:
+
+```sh
+sk config use-context workshop
+sk player create workshop-player --body workshop/hero
+```
+
+The command says which context profile it used on stderr. It uses only that
+selected AUTHOR context, without consulting environment connection overrides or
+the last-used player profile. An explicit `--operator-profile` takes precedence.
+
+`sk config create-player` is another spelling of the same operation:
+
+```sh
+sk config create-player workshop-player --body workshop/hero --operator-profile workshop
+```
+
+Operator profiles support the normal credential references: file, environment
+variable, inline value, or the `spacetime login` lookup when no reference is set.
+The player profile stores the resolved world URL/database and its own new
+credential reference; it never copies the operator credential or its reference.
+`--operator-profile` is mutually exclusive with `--url`, `--db`, and
+`--operator-credential-file`.
+
+To supply the connection and operator credential file explicitly, use:
+
+```sh
+sk config create-player workshop-player \
+  --url http://127.0.0.1:3000 --db workshop --body workshop/hero \
+  --operator-credential-file /absolute/path/operator.token
+```
 
 Use `sk config create-author` to record an existing operator credential as an
 AUTHOR persona. This writes a local profile; it does not connect or grant authority.
@@ -11,20 +56,11 @@ sk config create-author workshop-author \
 sk --profile workshop-author --live apply -k ./content
 ```
 
-Once the world contains an authored actor body, create its PLAYER persona:
-
-```sh
-sk config create-player workshop-player \
-  --url http://127.0.0.1:3000 --db workshop --body workshop/hero \
-  --operator-credential-file /absolute/path/operator.token
-sk --profile workshop-player scene
-```
-
 The operator credential must authenticate a publisher connection with the world's
 operator authority to bind ordinary actors. A profile role label does not grant
-that authority. Neither command starts a node, creates a body, discovers a node
-directory, or selects a current context. Both work outside a git worktree.
-URL and database are explicit; environment connection settings do not retarget them.
+that authority. Neither operation starts a node, creates a body, discovers a node
+directory, or selects a current context. Explicit profile commands work outside a
+git worktree. Environment connection settings do not retarget them.
 
 The player command resolves the authored body to an actor, mints an identity,
 persists its bearer privately, binds it as primary with person provenance,

@@ -5,15 +5,19 @@ import { openWorldBinding } from "../world-binding.ts";
 import { createWorldPublisherSqlReader } from "../world-publisher.ts";
 import { localCredentialLeaseDeadline, validateLocalCredential } from "./local-credential.ts";
 import type { PlayerProvisioningClient } from "./player-profile.ts";
+import { OperatorProfileCredentialError } from "./operator-profile.ts";
 import { persistPrivateCredential } from "./profile-files.ts";
 
-/** Explicit target, operator bearer-file reference and setup cancellation. */
-export interface PlayerProvisioningOptions {
+/** Explicit target, private operator credential source and setup cancellation. */
+export type PlayerProvisioningOptions = {
 	readonly url: string;
 	readonly db: string;
-	readonly operatorCredentialFile: string;
 	readonly signal: AbortSignal;
-}
+} & (
+	| { readonly operatorCredentialFile: string; readonly resolveOperatorCredential?: never }
+	/** Resolve an existing profile credential privately, outside operation parameters. */
+	| { readonly operatorCredentialFile?: never; readonly operatorProfileName: string; readonly resolveOperatorCredential: () => string }
+);
 /** Narrow provisioning client and its host-owned connection lifetime. */
 export interface PlayerProvisioning {
 	readonly client: PlayerProvisioningClient;
@@ -23,8 +27,15 @@ export interface PlayerProvisioning {
 /** Host-only setup connection; credentials remain captured in private closures. */
 export async function openPlayerProvisioning(options: PlayerProvisioningOptions): Promise<PlayerProvisioning> {
 	let token: string;
-	try { token = validateLocalCredential(readFileSync(options.operatorCredentialFile, "utf8").trim()); }
-	catch { throw new OperationError("configuration", "Cannot read an operator bearer from the explicit credential file."); }
+	try {
+		token = validateLocalCredential(options.resolveOperatorCredential
+			? options.resolveOperatorCredential()
+			: readFileSync(options.operatorCredentialFile, "utf8").trim());
+	} catch (error) {
+		if (error instanceof OperatorProfileCredentialError) throw error;
+		throw new OperationError("configuration", options.resolveOperatorCredential
+		? `Cannot resolve the credential of operator profile ${JSON.stringify(options.operatorProfileName)}: credential lookup or validation failed.`
+		: "Cannot read an operator bearer from the explicit credential file."); }
 	const world = await openWorldBinding(options, {
 		token, leaseExpiresAt: localCredentialLeaseDeadline(token), readerManifests: [], readyTimeoutMs: 20_000,
 	}).catch((error: unknown) => {
