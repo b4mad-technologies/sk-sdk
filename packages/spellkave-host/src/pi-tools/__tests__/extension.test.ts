@@ -3,6 +3,9 @@ import { Type } from "typebox";
 import { getToolContract } from "@spellkave/tool-contracts";
 import { installPiExtension, type SpellkavePiApi } from "../extension.ts";
 import { registerCallerPiTools, type CallerPiApi, type PiToolDefinition } from "../index.ts";
+import { createRenewablePiConnection, PiConnectionError } from "../renewable-connection.ts";
+import { SessionAuthenticationError } from "../../world-binding.ts";
+import { OpenSessionTimeoutError } from "../../session-errors.ts";
 import { SeatUnavailable, type PiRole } from "../profile.ts";
 import type { PiConnectionOptions } from "../connection.ts";
 
@@ -24,11 +27,14 @@ function fixture(role: PiRole = "PLAYER") {
 	const close = vi.fn();
 	let available = true;
 	const execute = vi.fn(async () => ({ content: [{ type: "text" as const, text: "private outcome" }], details: {} }));
-	const open = vi.fn(async (_api: CallerPiApi, options: PiConnectionOptions) => registerCallerPiTools(api, {
-		tools: () => available ? ["spellkave_scene", "spellkave_define_entity_type"].map(name => ({
-			...getToolContract(name), parameters: Type.Object({}), execute,
-		})) : [], close,
-	}, options));
+	const open = vi.fn(async (_api: CallerPiApi, options: PiConnectionOptions) => {
+		const binding = registerCallerPiTools(api, {
+			tools: () => available ? ["spellkave_scene", "spellkave_define_entity_type"].map(name => ({
+				...getToolContract(name), parameters: Type.Object({}), execute,
+			})) : [], close,
+		}, options);
+		return { ...binding, refresh: async () => binding.refresh() };
+	});
 	installPiExtension(api, role, { resolve, open });
 	const fire = async (name: string, event: unknown = {}) => handlers.get(name)?.(event, {});
 	return { api, flags, registeredFlags, sendMessage, resolve, open, close, execute, tools, fire, revoke: () => { available = false; } };
@@ -84,10 +90,42 @@ describe("role extension lifecycle (offline)", () => {
 		let release!: () => void;
 		f.open.mockImplementationOnce(async () => {
 			await new Promise<void>(resolve => { release = resolve; });
-			return { refresh: () => [], close: f.close };
+			return { refresh: async () => [], close: f.close };
 		});
 		const starting = f.fire("session_start");
 		await f.fire("session_shutdown"); release(); await starting;
 		expect(f.close).toHaveBeenCalledOnce(); expect(f.api.getActiveTools()).toEqual([]);
 	});
+});
+
+it.each([
+	[new PiConnectionError("credential_expired"), "selected credential expired"],
+	[new PiConnectionError("lease_reconnect_failed"), "lease expired and reconnecting failed"],
+	[new SessionAuthenticationError("private-token private-endpoint"), "credential is missing or invalid"],
+	[new OpenSessionTimeoutError("ready", 10, "private-token private-endpoint"), "connection timed out"],
+])("names a safe setup cause without forwarding private errors", async (error, cause) => {
+	const f = fixture(); f.open.mockRejectedValueOnce(error);
+	await f.fire("session_start");
+	const status = f.sendMessage.mock.calls[0]![0].content;
+	expect(status).toContain(cause); expect(status).not.toContain("private-token"); expect(status).not.toContain("private-endpoint");
+	expect(f.api.getActiveTools()).toEqual([]);
+});
+
+it("continues the first owner turn after an expired local lease without an unavailable status", async () => {
+	vi.useFakeTimers({ toFake: ["Date"] });
+	try {
+		vi.setSystemTime(0);
+		const f = fixture();
+		const acquire = vi.fn(async (api: CallerPiApi) => ({
+			...registerCallerPiTools(api, { tools: () => [{ ...getToolContract("spellkave_scene"), parameters: Type.Object({}), execute: f.execute }], close: f.close }, { role: "PLAYER" }),
+			expiresAt: Date.now() + 3_600_000, renewable: true,
+		}));
+		f.open.mockImplementationOnce(async (api, options) => createRenewablePiConnection(api, options.signal, acquire));
+		await f.fire("session_start");
+		vi.setSystemTime(3_600_001);
+		expect(await f.fire("before_agent_start")).toBeUndefined();
+		expect(f.sendMessage).not.toHaveBeenCalled(); expect(acquire).toHaveBeenCalledTimes(2);
+		expect(f.api.getActiveTools()).toEqual(["spellkave_scene"]);
+		await f.fire("session_shutdown");
+	} finally { vi.useRealTimers(); }
 });

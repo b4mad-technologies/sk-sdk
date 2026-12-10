@@ -1,5 +1,8 @@
 import { createLocalPiMetricsSink, type CallerPiApi } from "./index.ts";
 import { openPiConnection, type PiConnection, type PiConnectionOptions } from "./connection.ts";
+import { PiConnectionError } from "./renewable-connection.ts";
+import { SessionAuthenticationError } from "../world-binding.ts";
+import { OpenSessionTimeoutError } from "../session-errors.ts";
 import { resolvePiProfile, SeatUnavailable, type PiRole } from "./profile.ts";
 
 type Handler = (event: { toolName?: string }, context: unknown) => unknown;
@@ -41,7 +44,7 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 				connection = await dependencies.open(pi, options);
 				if (lifetime.signal.aborted) { connection.close(); connection = undefined; return "Spellkave session closed."; }
 			}
-			allowed = connection.refresh();
+			allowed = await connection.refresh();
 			const active = pi.getActiveTools();
 			if (active.length !== allowed.length || active.some(name => !allowed.includes(name))) throw new Error("Unsafe tool roster.");
 			return allowed.length ? undefined : "No caller-authorized Spellkave tools are available. Ask the owner to check the seat and grants, then send another message.";
@@ -49,8 +52,13 @@ export function installPiExtension(pi: SpellkavePiApi, role: PiRole, dependencie
 			connection?.close(); connection = undefined;
 			allowed = []; pi.setActiveTools([]);
 			// SDK/transport errors can contain private config: never forward their text.
-			return error instanceof SeatUnavailable ? error.message
-				: "Spellkave tools unavailable. Ask the owner to check the selected sk profile, credential, body and world connection, then send another message. Local publisher mode requires loopback HTTP and publisher authority.";
+			if (error instanceof SeatUnavailable) return error.message;
+			const reason = error instanceof PiConnectionError
+				? { credential_expired: "the selected credential expired", lease_reconnect_failed: "the connection lease expired and reconnecting failed" }[error.reason]
+				: error instanceof SessionAuthenticationError ? "the selected credential is missing or invalid"
+				: error instanceof OpenSessionTimeoutError ? "the world connection timed out"
+				: "the selected profile or world connection could not be opened";
+			return `Spellkave tools unavailable: ${reason}. Ask the owner to check the selected sk profile and world, then send another message.`;
 		}
 	}
 	const verify = () => pending ??= refresh().finally(() => { pending = undefined; });
