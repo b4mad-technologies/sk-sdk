@@ -570,3 +570,20 @@ state. This package's `README.md` names every observability env var.
 Everything above holds wherever `sk` runs — this skill file ships packaged
 with the `sk` CLI itself (`sk skill path` prints its own location) so it
 travels with the tool, not just with one repository checkout.
+
+
+## Plugin configuration keys
+
+Configured plugins may declare persistent keys. Run sk help config to see their
+names, descriptions and package owners; config show includes each value and its
+source. Use config set/unset with an explicit project or global scope as for core
+keys. Plugin values use project-over-global precedence and are always stored as
+quoted TOML strings, including Integer, Number and Boolean settings. Supported
+schemas validate the parsed scalar, while the plugin receives the original string.
+
+All configured plugins load before configuration validation, including for core
+commands. Invalid declarations, duplicate/core key ownership and invalid stored
+values fail before command bodies or writes. Unloaded/undeclared TOML is preserved
+but not admitted to effective configuration. Tracked defaults still accept only
+author.dependencies. See the [operation guide](https://github.com/b4mad-technologies/sk-sdk/blob/main/packages/spellkave-cli-plugin/docs/operations.md#plugin-declared-configuration)
+for declaration types and the load phases.

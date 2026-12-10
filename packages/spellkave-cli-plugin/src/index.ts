@@ -13,6 +13,8 @@
 // through `SkContext` instead.
 
 import type { Static, TSchema } from "typebox";
+import { assertPluginConfigKeys } from "./config.ts";
+export { configValueMatchesSchema } from "./config.ts";
 import type { OperationConfigKey } from "@spellkave/tool-contracts/operation";
 
 export { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
@@ -271,6 +273,8 @@ export function validatePlugin(packageName: string, imported: unknown): SkPlugin
 			`plugin declares package ${JSON.stringify(candidate.package)}, expected ${JSON.stringify(packageName)}`,
 		);
 	}
+	try { assertPluginConfigKeys(candidate.configKeys); }
+	catch (error) { throw new PluginContractError(packageName, error instanceof Error ? error.message : String(error)); }
 	checkNode(packageName, candidate.root, "root");
 	if ((candidate.root as { kind: unknown }).kind !== "group") {
 		throw new PluginContractError(packageName, "root must be a group");

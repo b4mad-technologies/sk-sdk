@@ -26,6 +26,7 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`SkNode`](#export-sknode)
 - [`SkPlugin`](#export-skplugin)
 - [`SkVerb`](#export-skverb)
+- [`configValueMatchesSchema`](#export-configvaluematchesschema)
 - [`createNodeHost`](#export-createnodehost)
 - [`createNodeOperationHost`](#export-createnodeoperationhost)
 - [`defineGroup`](#export-definegroup)
@@ -331,6 +332,18 @@ interface SkVerb<P extends TSchema = TSchema> {
     readonly positionals?: readonly string[];
     run(params: Static<P>, ctx: SkContext): Promise<ExitCode>;
 }
+```
+
+<a id="export-configvaluematchesschema"></a>
+
+### `configValueMatchesSchema`
+
+[Source](../../../packages/spellkave-cli-plugin/src/config.ts)
+
+Parse only for validation; callers keep the original string and its provenance.
+
+```ts
+function configValueMatchesSchema(schema: TSchema, value: string): boolean;
 ```
 
 <a id="export-createnodehost"></a>
