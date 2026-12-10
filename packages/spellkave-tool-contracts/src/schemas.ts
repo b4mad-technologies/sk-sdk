@@ -1,5 +1,6 @@
 import { DECIMAL_ID_PATTERN } from "@spellkave/world-model";
 import { Type } from "typebox";
+import { declareTool } from "./declare-tool";
 
 export const SPELLKAVE_OFFER_CONTROL_TOOL = "spellkave_offer_control";
 export const SPELLKAVE_WITHDRAW_CONTROL_TOOL = "spellkave_withdraw_control";
@@ -12,12 +13,34 @@ export const OFFER_CONTROL_PARAMS = Type.Object({
 			"Login identity to consent to steering this primary body; authority is still required.",
 	}),
 }, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_offer_control",
+	label: "Offer Control",
+	description: "Offer consent for an authorized identity to steer your primary Person body. Consent grants no direct control or sight. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: OFFER_CONTROL_PARAMS,
+});
+
 export const WITHDRAW_CONTROL_PARAMS = Type.Object({
 	identity: Type.String({
 		minLength: 1,
 		description: "Login identity whose steering consent is withdrawn.",
 	}),
 }, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_withdraw_control",
+	label: "Withdraw Control",
+	description: "Withdraw steering consent from your primary body immediately. Pending steering work is invalidated. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: WITHDRAW_CONTROL_PARAMS,
+});
+
 const AS_BODY_PARAMS = {
 	as_body_id: Type.Optional(
 		Type.String({
@@ -44,12 +67,45 @@ export const TAKE_NPC_CONTROL_PARAMS = Type.Object({
 	request_id: Type.String({ minLength: 1, maxLength: 128 }),
 	reason: Type.String({ minLength: 1, maxLength: 1024 }),
 });
+
+declareTool({
+	name: "spellkave_take_npc_control",
+	label: "Take NPC Control",
+	description: "Hold an observed non-Person NPC exclusively until explicit return. Supply the generation and world instance observed before the request; idle time never returns it. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
+	executionMode: "sequential",
+	roles: ["DM"],
+	admission: {
+		anyOf: [{ kind: "all", capabilities: ["frontier.impersonate"] }],
+		ports: ["control"],
+		argumentGates: [
+			"Caller ownership, destination extent, current hold generation and server consent.",
+		],
+	},
+	parameters: TAKE_NPC_CONTROL_PARAMS,
+});
+
 export const RETURN_NPC_CONTROL_PARAMS = Type.Object({
 	actor_id: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 	world_instance_id: Type.String({ minLength: 1 }),
 	expected_generation: Type.String({ pattern: DECIMAL_ID_PATTERN }),
 	request_id: Type.String({ minLength: 1, maxLength: 128 }),
 	reason: Type.String({ minLength: 1, maxLength: 1024 }),
+});
+
+declareTool({
+	name: "spellkave_return_npc_control",
+	label: "Return NPC Control",
+	description: "Surrender your recorded NPC hold using the observed generation. The recorded holder may return even after losing steering authority. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
+	executionMode: "sequential",
+	roles: ["DM"],
+	admission: {
+		anyOf: [{ kind: "all", capabilities: ["frontier.impersonate"] }],
+		ports: ["control"],
+		argumentGates: [
+			"Caller ownership, destination extent, current hold generation and server consent.",
+		],
+	},
+	parameters: RETURN_NPC_CONTROL_PARAMS,
 });
 
 export const SPELLKAVE_STATUS_TOOL = "spellkave_status";
@@ -134,9 +190,51 @@ export const MANIPULATION_CONTEXT_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_manipulation_context",
+	label: "Spellkave Manipulation Context",
+	description: "Read your additive factored manipulation context: shared authored action syntax, independently observed typed targets, and complete participant expectations. These are neutral discovery facts, not a list of action-target offers and not a promise that an attempt will succeed. Use them to compose one typed manipulation attempt; the world authoritatively reselects and validates it against fresh state. The default answer is a bounded summary: prompts[], targets[], participants[], the most relevant action rows in actions[] (answers to open prompts first, then authored cues and defaults, then input forms, then alphabetical), and more_action_ids naming every other action you may attempt. Pass action_ids to read the syntax rows of named actions; detail=\"full\" returns the whole registry and is large. prompts[] lists the open dialogue prompts you may answer now (question, labels, response_action_ids; multi-pick questions state the remaining picks, this one included); answering one with spellkave_manipulate or spellkave_communicate means sending its response_action_ids entry as action_id and its occurrence_id; the tool builds semantic context. A prompt opens one to three ticks after the answer that leads to it; pass wait_for_prompt_ms to wait for it in one call instead of polling. It waits for a prompt only: it is not a way to wait for a journey or a turn.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: {
+		anyOf: [{ kind: "character" }, { kind: "prefix", prefix: "frontier." }],
+		ports: [],
+		argumentGates: [
+			"Caller-owned acting context only; presence is nonspatial and conveys no NPC consent.",
+		],
+	},
+	parameters: MANIPULATION_CONTEXT_PARAMS,
+});
+
 export const SENSE_CONTEXT_PARAMS = Type.Object({}, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_sense_context",
+	label: "Spellkave Sense Context",
+	description: "Read factual sensing syntax from the actor's visible place and niches, its visible capabilities, and public authored metadata. The returned queries are unassessed candidates, not eligibility promises; make one direct sensing attempt and let the world freshly authorize it.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: {
+		anyOf: [{ kind: "character" }, { kind: "prefix", prefix: "frontier." }],
+		ports: [],
+		argumentGates: [
+			"Caller-owned acting context only; presence is nonspatial and conveys no NPC consent.",
+		],
+	},
+	parameters: SENSE_CONTEXT_PARAMS,
+});
+
 export const SELF_SUMMARY_PARAMS = Type.Object({}, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_self_summary",
+	label: "Spellkave Self Summary",
+	description: "Compact directly-controlled character summary — the RECURRING glance you re-fetch often (vitals/quest/conditions/capabilities), not a one-time sheet. Identity is the connected actor; no actor id is accepted. `conditions`, `vitals`, `quest`, and `capabilities` are each a bounded-collection envelope: `listing` is \"complete\" when `items` holds the whole authorized collection, or \"examples\" when it is a bounded slice with a machine-readable `continuation` {tool, args} for the rest. `vitals` and `quest` are world-driven: which states appear (and in what order) depends on the character; a character with no quest-tracking states correctly shows an empty `quest` bucket. Call spellkave_self_states with kind=state for the full authorized state set. `capabilities` holds the actor's own trained/granted capabilities; call spellkave_self_states with kind=capability for the full authorized set. Recent evaluation history (own rolls and check outcomes) is not part of this summary — call spellkave_self_states with kind=evaluation for it; act-tool results already carry the roll from the action that produced it. Identity (species/class/background/…) is not part of this summary either — it is static character data, not something that changes turn to turn, so it lives at spellkave_self_states with kind=identity: fetch that ONCE at session start for the detailed \"who am I\", and rely on this summary for everything that actually changes.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: SELF_SUMMARY_PARAMS,
+});
 
 export const SCENE_TARGETS_PARAMS = Type.Object({
 	kind: Type.Optional(
@@ -158,6 +256,30 @@ export const SCENE_TARGETS_PARAMS = Type.Object({
 		}),
 	),
 }, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_scene",
+	label: "Spellkave Scene",
+	description: "Orient on the connected actor's authorized current scene (location implicit). Unfiltered and under the bound, returns EVERY authorized target (`listing: \"complete\"`) alongside authored node prose (`node_description`, `graph_description`, `pose_elevation`) and occupant/entity/exit/trace `counts`. `graph_description` is carried only the first time this session sees the current region, or again after a call returns to a DIFFERENT region than the previous scene read — repeated reads within the same region carry `graph_description: null` instead of repeating the identical blurb. Add a `kind` filter, exceed the bound, or pass a `cursor` and it falls back to a flat, revision-bound paged list (`listing: \"paginated\"`) carrying the SAME handles and the SAME node prose/counts. Each `exit` row carries its destination as `to` (shortened when it stays in the same region — full path only across a region switch), so spellkave_scene_detail is only needed for an exit's extra detail, not to learn where it leads. Each item carries its OWN stable `handle`+`rev`: the SAME actor/entity/exit/trace keeps the SAME handle across scene re-reads and ticks, for as long as it exists, even while unrelated targets in the same scene change; `rev` gates freshness of that ONE target only. Follow up on any handle with spellkave_scene_detail or spellkave_move (rev+handle mode) by copying that item's OWN `rev`+`handle` verbatim — never the envelope's top-level `rev` — and the same stale_handle rejection applies at either: the loop closes at act, not at this observe call, and other actors may move between the two. While you are on a journey the answer is still the place you left and carries journey {status, arrives_in_ticks, arrives_at_tick}; pass wait_for_arrival_ms to wait for the arrival in one call instead of polling.",
+	executionMode: "parallel",
+	cli: {
+		examples: [
+			{
+				command: "sk --profile PLAYER_PROFILE scene",
+				description: "replace PLAYER_PROFILE to start or reuse a session and orient in the scene",
+			},
+		],
+	},
+	roles: ["PLAYER"],
+	admission: {
+		anyOf: [{ kind: "character" }, { kind: "prefix", prefix: "frontier." }],
+		ports: [],
+		argumentGates: [
+			"Caller-owned acting context only; presence is nonspatial and conveys no NPC consent.",
+		],
+	},
+	parameters: SCENE_TARGETS_PARAMS,
+});
 
 export const SCENE_DETAIL_PARAMS = Type.Object({
 	rev: Type.Optional(
@@ -184,6 +306,16 @@ export const SCENE_DETAIL_PARAMS = Type.Object({
 }, {
 	additionalProperties: false,
 	description: "Read one scene target. The runtime requires exactly one addressing mode: target_ref alone, or handle plus rev. Empty, incomplete and mixed modes return invalid_detail_params. Unknown keys, including legacy target_id, are rejected.",
+});
+
+declareTool({
+	name: "spellkave_scene_detail",
+	label: "Spellkave Scene Detail",
+	description: "Read one current authorized scene target by its OWN rev+handle (copy both verbatim from that target's own listing row — not the listing envelope's top-level `rev`). The handle is a stable identity: the SAME exit/actor/entity/trace keeps the SAME handle across arbitrarily many scene re-reads and ticks, for as long as it exists, even while unrelated targets in the same scene change. `rev` gates freshness of that ONE target only — a rev mismatch (`stale_handle`) means THIS target's own content changed since the handle was issued; a handle that no longer resolves at all (`unknown_handle`) means the target left this actor's authorized scene (moved away, removed, out of range). An `actor` target's `detail` additionally carries `description` (authored flavor prose, `\"\"` if none), `appearance` (the public appearance text the character wrote at creation, `\"\"` if none), `entity_def_id` (its authored definition id — the SAME field the `entity` scene target already carries, `\"\"` if unresolved), and `conditions` (the SAME visibility-filtered status effects `spellkave_self_states kind=condition` surfaces for the connected actor's own body, `[]` if none). Two addressing modes: {handle, rev} copied from the listing (freshness-gated), or target_ref — the same typed reference spellkave_manipulate takes (entity:156, item:157, actor:7) — which reads the current row and returns its rev. Entity and actor detail includes contents {container_ref, scope: \"direct\", revision, status, items}; status is available, empty, unavailable or truncated, with no hidden total. Items carry canonical item:N target_ref, parent_ref, name, quantity and entity_def_id. Inspect a disclosed child with target_ref, including nested containers; these children do not become room occupants. Contents changes affect the target revision, and closing an ancestor revokes its descendants. Visibility does not promise pickup success or grant personal inventory state.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: SCENE_DETAIL_PARAMS,
 });
 
 export const MAP_PARAMS = Type.Object({
@@ -289,6 +421,23 @@ export const MAP_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_map",
+	label: "Map",
+	description: "Render the connected actor's OWN known map as the shared spatial view — fog-of-war scoped by the module's per-caller place views (known places plus the current place's exit frontier). Routes admitted by the module are drawn; spellkave_scene stays the authority on what exits exist from the CURRENT place. output_type picks the ONE artifact computed and returned: 'utf8' box-drawing text, 'ascii' 7-bit text, 'braille' dense-dot text, 'inventory' the place/route listing alone, 'svg' (default) the raw picture (plus an inline picture for hosts that render tool images), 'jpg' a backdrop-composed map-art JPEG written to disk (details.jpg_path). On the hosted PLAYER MCP gateway, results may also include one text line linking to the interactive browser map (maps.spellkave.com/?world=<slug>) for this world. While you are in a fight with a tactical grid drawn, the response also carries session_tokens: one row per roster participant placed on a drawn cell (node_id, actor_id, name, and is_me for your own row) — absent outside a fight, an empty list the moment the fight opens but before anyone has taken a cell.",
+	executionMode: "parallel",
+	promptSnippet: "Draw the places you have already seen (fog of war)",
+	promptGuidelines: [
+		"Shows places and routes the module admits for this caller (known + current exit frontier) — spellkave_scene stays the source of truth for what's here RIGHT NOW and which exits the CURRENT place has.",
+		"Indoor/multi-floor: pass graph= and slice=elevation_band with z= (default auto z=0), or slice=all_floors_offset for side-by-side floors.",
+		"Omit graph to compose every known outdoor map.",
+		"The default (svg) gives an inline picture where the host renders tool images; output_type=jpg saves a map-art file; output_type=utf8/ascii/braille/inventory are the cheap text reads — pick one of those when a picture would be wasted.",
+	],
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: MAP_PARAMS,
+});
+
 export const INVENTORY_PARAMS = Type.Object({
 	kind: Type.Optional(
 		Type.String({
@@ -315,6 +464,16 @@ export const INVENTORY_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_inventory",
+	label: "Spellkave Inventory",
+	description: "Orient on the connected actor's authorized carried inventory. Unfiltered and under the bound, returns a grouped tree of top-level possessions with nested `contents` and `equipped_slot` markers. Add a kind/name_prefix filter, exceed the bound, or pass a cursor and it falls back to a flat, revision-bound paged list carrying the SAME handles the tree uses. Every response self-describes via `listing` ('complete' for the tree, 'paginated' for the flat fallback). Each item carries its OWN stable `handle`+`rev`: the SAME item keeps the SAME handle across re-reads, for as long as it exists, regardless of tree position or what else in the inventory changed. Follow up on any handle with spellkave_item_detail by copying that item's OWN `rev`+`handle` verbatim — never the envelope's top-level `rev`.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: INVENTORY_PARAMS,
+});
+
 export const ITEM_DETAIL_PARAMS = Type.Object({
 	rev: Type.Optional(
 		Type.String({
@@ -340,6 +499,16 @@ export const ITEM_DETAIL_PARAMS = Type.Object({
 }, {
 	additionalProperties: false,
 	description: "Read one inventory target. The runtime requires exactly one addressing mode: target_ref alone, or handle plus rev. Empty, incomplete and mixed modes return invalid_detail_params. Unknown keys, including legacy target_id, are rejected.",
+});
+
+declareTool({
+	name: "spellkave_item_detail",
+	label: "Spellkave Item Detail",
+	description: "Inspect one item selected by its OWN rev+handle from spellkave_inventory (copy both verbatim from that item's own row — not the listing envelope's top-level `rev`). The handle is the item's stable identity: the SAME item keeps the SAME handle across re-reads, for as long as it exists, regardless of tree position or what else in the inventory changed. Returns authorized identity, quantity, containment/equipment role, and owned state in one call; arbitrary item ids are not accepted. Two addressing modes: {handle, rev} copied from the listing (freshness-gated), or target_ref — the same typed reference spellkave_manipulate takes (entity:156, item:157, actor:7) — which reads the current row and returns its rev.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: ITEM_DETAIL_PARAMS,
 });
 
 export const SESSION_STATUS_PARAMS = Type.Object({
@@ -371,15 +540,45 @@ export const SESSION_STATUS_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_session_status",
+	label: "Spellkave Session Status",
+	description: "Summarize the connected actor's in-world turn/scene (not the MCP connection): lifecycle, roster order, and whose turn it is. Accepts no session or actor id. `no_session` still allows exploration. The orientation tool also includes this in-world session state.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: SESSION_STATUS_PARAMS,
+});
+
 export const REACTION_OPTIONS_PARAMS = Type.Object({
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_reaction_options",
+	label: "Spellkave Reaction Options",
+	description: "List the connected actor's open reaction seats with deadline and originating context. Uses revision-bound reaction handles; raw pending ids are never exposed.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: REACTION_OPTIONS_PARAMS,
+});
+
 export const INTERVENTION_WINDOWS_PARAMS = Type.Object({
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
 }, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_intervention_windows",
+	label: "Spellkave Intervention Windows",
+	description: "List the connected actor's OPEN post-roll intervention windows — a time-boxed pause after one of the actor's own stochastic actions, before the outcome commits. `faces` are the already-drawn, already-visible die face(s) for that action (two faces when the roll had Advantage/Disadvantage, otherwise one). The window closes on its own (equivalent to declining) if not answered before window_closes_at_micros. Respond with spellkave_react_option using this listing's handle: omit selected_draw_index to decline (the original result stands, nothing is spent), or pass the index of one listed face to accept (spends this window's fuel resource and replaces exactly that face — the new roll must then be used).",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: INTERVENTION_WINDOWS_PARAMS,
+});
 
 export const REACT_OPTION_PARAMS = Type.Object({
 	rev: Type.String({
@@ -405,6 +604,16 @@ export const REACT_OPTION_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_react_option",
+	label: "Spellkave React Option",
+	description: "Execute one current handle for the connected actor — either a multi-actor reaction seat from spellkave_reaction_options, or a post-roll intervention window from spellkave_intervention_windows. For an intervention-window handle, omit selected_draw_index to decline (keep the original result, spend nothing) or pass the index of one of that window's listed faces to accept (spends its fuel resource and replaces exactly that face; the new roll must then be used). The handle only selects; the world independently revalidates sender, eligibility, and the window. On dispatch, the result carries `receipt` (what the world did) and a sibling `observation` (prose of what the actor perceived, or null + observation_gap when no authorized source backs this outcome). On a SUCCESSFUL dispatch with a host world-event builder wired, the result also carries `consequences`: same-tick, same-transaction WorldEvents THIS reaction deterministically caused — a THIRD register, distinct from `receipt`/`observation` (the reducer's own outcome) and from a LATER `pushes` drain off the same builder (world news, e.g. another agent's subsequent move). Omitted entirely when no builder is wired; `[]` when wired but nothing was caused.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: REACT_OPTION_PARAMS,
+});
+
 export const TRACE_ENTRIES_PARAMS = Type.Object({
 	kind: Type.Optional(Type.String({ description: "Optional exact authored trace kind." })),
 	kind_prefix: Type.Optional(Type.String({ description: "Optional authored trace-kind prefix." })),
@@ -413,6 +622,22 @@ export const TRACE_ENTRIES_PARAMS = Type.Object({
 	limit: Type.Optional(Type.Number({ minimum: 1, maximum: 100, description: "Rows per page." })),
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
 }, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_traces",
+	label: "Spellkave Traces",
+	description: "Orient on perceived traces at the connected actor's current node (location implicit). Items are MOST-RECENT-FIRST (highest inscribed_at first) — page 0 is what just happened here, matching spellkave_orient.traces; pass next_cursor to walk further back. Unfiltered and under the bound, returns EVERY perceived trace (`listing: \"complete\"`) alongside a capped-and-truthful `by_kind` histogram (`kind_groups_total`/`kind_groups_shown`/`kind_groups_truncated`) computed over ALL perceived traces at this node, regardless of any filter you pass. Add a `kind`/`kind_prefix`/`inscribed_by`/`visibility` filter, exceed the bound, or pass a `cursor` and it falls back to a flat, revision-bound paged list (`listing: \"paginated\"`) carrying the SAME handles, node id, and the SAME global `by_kind` histogram — filtering `items` never narrows `by_kind`. Raw payload JSON is never returned; use spellkave_trace_detail for parsed payload. Each item carries its OWN stable `handle`+`rev`: the SAME trace keeps the SAME handle across re-reads for as long as it stays perceivable, and `rev` gates freshness of that ONE trace only — copy both verbatim into spellkave_trace_detail, not the envelope's top-level `rev`.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: {
+		anyOf: [{ kind: "character" }, { kind: "prefix", prefix: "frontier." }],
+		ports: [],
+		argumentGates: [
+			"Caller-owned acting context only; presence is nonspatial and conveys no NPC consent.",
+		],
+	},
+	parameters: TRACE_ENTRIES_PARAMS,
+});
 
 // bead sk-cdi Scope B: traces page by CURSOR, most-recent-first, small
 // default (see `ORIENT_TRACES_DEFAULT_LIMIT`/`ORIENT_TRACES_MAX_LIMIT` in
@@ -435,6 +660,22 @@ export const ORIENT_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_orient",
+	label: "Spellkave Orient",
+	description: "Rebuild your situation from the world in one call: self/scene/in-world turn-scene/manipulation and sensing facts plus inventory and the MOST RECENT page of traces — the one thing an actor with no history legitimately needs (a fresh conversation, a reloaded world, a restarted host). Freely callable mid-run too, as a situation refresh. Traces are bounded and page most-recent-first, never the whole history at once; pass the returned traces.next_cursor back as cursor to go further back, one page per call. view.manipulation_context uses the same snake_case rows as spellkave_manipulation_context (use occurrence_id from either tool's prompts[] row to answer a prompt); its actions are bounded to the most relevant rows (answers to open prompts first, then authored cues and defaults, then input forms, then alphabetical) with actions_total, actions_more and actions_by_niche saying what was left out — call spellkave_manipulation_context for more_action_ids (every other action id) and pass action_ids there for the syntax rows of named actions.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: {
+		anyOf: [{ kind: "character" }, { kind: "prefix", prefix: "frontier." }],
+		ports: [],
+		argumentGates: [
+			"Caller-owned acting context only; presence is nonspatial and conveys no NPC consent.",
+		],
+	},
+	parameters: ORIENT_PARAMS,
+});
+
 export const TRACE_DETAIL_PARAMS = Type.Object({
 	rev: Type.String({
 		minLength: 1,
@@ -446,6 +687,16 @@ export const TRACE_DETAIL_PARAMS = Type.Object({
 		description: "Stable trace handle, e.g. t:4 — copied from spellkave_traces.",
 	}),
 }, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_trace_detail",
+	label: "Spellkave Trace Detail",
+	description: "Read one currently perceived trace by its OWN rev+handle (copy both verbatim from that trace's own row — not the listing envelope's top-level `rev`). The handle is the trace's stable identity: the SAME trace keeps the SAME handle across re-reads, for as long as it stays perceivable, regardless of what else was inscribed since. Returns parsed payload, never the raw payload JSON carrier.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: TRACE_DETAIL_PARAMS,
+});
 
 export const SELF_STATES_PARAMS = Type.Object({
 	kind: Type.Optional(
@@ -480,6 +731,16 @@ export const SELF_STATES_PARAMS = Type.Object({
 	cursor: Type.Optional(Type.String({ description: "Opaque next_cursor from the prior page." })),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_self_states",
+	label: "Spellkave Self Sheet",
+	description: "Page through the connected actor's authorized state pools, conditions, capabilities, identity facets, recent evaluation history, or action-economy channel spends. Use kind=condition for condition continuation, kind=capability for the actor's own trained/granted capabilities, kind=identity for the actor's own species/class/background tags (static session-entry detail, with descriptions where the world declared them; fetch this once at session start rather than on every turn), kind=evaluation for the actor's own recent check outcomes (status and any resolved rolls — e.g. what a check rolled), most-recent-first, kind=economy for the actor's own action-economy channel standing (per channel: current-window spent_ms/window_start_ms, plus the last spend's cost_ms/remaining_ms — \"how much of my turn is left\"). State rows support authored state-id prefix and exact resource-tag filters. Evaluation rows support an exact provenance_id filter to look up a specific record (e.g. from an act receipt). Use next_cursor to continue.",
+	executionMode: "parallel",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: SELF_STATES_PARAMS,
+});
+
 export const EVENTS_PARAMS = Type.Object({
 	limit: Type.Optional(
 		Type.Number({
@@ -490,12 +751,32 @@ export const EVENTS_PARAMS = Type.Object({
 	),
 });
 
+declareTool({
+	name: "spellkave_events",
+	label: "Spellkave Events",
+	description: "Read recent Spellkave world events from the SDK snapshot. The `spellkave_events` tool no longer lists another session's session lifecycle, in-session frame, turn-boundary, or action-economy header rows for unrelated plain players; participants and callers with an extent grant that covers a participant still see those rows.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: EVENTS_PARAMS,
+});
+
 export const SUGGEST_NEXT_ACTION_PARAMS = Type.Object({
 	entity_ref: Type.String({
 		description:
 			"EntityRef of the perceiver body to suggest for — not `Actor.actor_id` (the steering principal). Accepts a bare numeric entity id (`42`), `entity:42`, `item:42` (an item is still an entity row; same numeric id), or a manifest key suffix (`core/player`).",
 		minLength: 1,
 	}),
+});
+
+declareTool({
+	name: "spellkave_suggest_next_action",
+	label: "Spellkave Suggest Next Action",
+	description: "Read a deterministic Spellkave suggestion or affordance summary from SDK state. Does not submit reducers.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: SUGGEST_NEXT_ACTION_PARAMS,
 });
 
 // T7 (act_scene -> spellkave_move rename): exactly one addressing mode.
@@ -541,12 +822,32 @@ export const MOVE_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_move",
+	label: "Spellkave Move",
+	description: "Move the active actor — exactly one addressing mode per call. Preferred: {rev, handle}, a stable-identity scene exit handle copied VERBATIM (both fields) from that exit's own row in spellkave_scene — the SAME exit keeps the SAME handle across re-reads and ticks; `rev` gates freshness of that ONE exit only, never the whole scene. Compatibility: {edge_id}, an adjacent-exit identifier when you do not have a scene handle. Movement is ATTEMPT-based: every exit is tried, and the world gives the authoritative verdict. The scene listing's `traversal_gates` and this tool's own `traversal_gates` echo (rev+handle mode only) are map info about what LOOKED likely, never permission. In rev+handle mode, the result carries `receipt` (what the world did) and a sibling `observation` (prose of what the actor perceived — an authored node description, or the region's own description only when the move crossed into a different region, never repeated within the same one — or null + observation_gap when no authorized source backs this outcome); a rejection carries `receipt.move.reason` and `receipt.move.failure_detail`, never a throw. In edge_id mode, the result is a flatter `{status, actor_id, edge_id, from_node_id, to_node_id, observed_at_tick}` shape, with `reason`/`failure_detail` on rejection. Movement is never turn-gated: a move may be accepted even while `my_turn` is false. In rev+handle mode, on an ADMITTED dispatch (an immediate arrival OR a promoted long-running 'travelling' walk) with a host world-event builder wired, the result also carries `consequences`: same-tick, same-transaction WorldEvents THIS move deterministically caused (e.g. a travel-cost resource spend) — a THIRD register, distinct from `receipt`/`observation` (the reducer's own outcome) and from a LATER `pushes` drain off the same builder (world news, including this move's own delayed arrival). Omitted entirely when no builder is wired; `[]` when wired but nothing was caused. A move longer than your reach returns outcome \"travelling\" and takes several ticks: pass wait_for_arrival_ms to wait for the arrival in the same call, or spellkave_scene with wait_for_arrival_ms to keep waiting; do not poll.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: MOVE_PARAMS,
+});
+
 export const ENTITY_PARAMS = Type.Object({
 	entity_id: Type.String({
 		description:
 			"Entity identifier (numeric id, 'entity:N', or a manifest key). Returns its identity row — entity_def_id, name, kind, and stack quantity — or null if it does not resolve. General-purpose quantity surface outside the PLAYER inventory flow (spellkave_inventory and spellkave_item_detail also carry quantity); spellkave_entity_container returns containment only, never quantity.",
 		minLength: 1,
 	}),
+});
+
+declareTool({
+	name: "spellkave_entity",
+	label: "Spellkave Entity",
+	description: "Read an entity's identity row by entity_id (numeric id, 'entity:N', or a manifest key) — entity_def_id, name, kind, and stack quantity — or null if it does not resolve. General-purpose quantity surface outside the PLAYER inventory flow (e.g. verifying a coin stack shrank by a purchase price, or a purchased ware landed with the right count); spellkave_inventory and spellkave_item_detail also carry quantity, while spellkave_entity_container exposes containment only, never quantity.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: ENTITY_PARAMS,
 });
 
 export const ENTITY_CONTAINER_PARAMS = Type.Object({
@@ -557,12 +858,32 @@ export const ENTITY_CONTAINER_PARAMS = Type.Object({
 	}),
 });
 
+declareTool({
+	name: "spellkave_entity_container",
+	label: "Spellkave Entity Container",
+	description: "Read the container that holds a given entity, or null if it is not contained.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: ENTITY_CONTAINER_PARAMS,
+});
+
 export const OBSERVER_KNOWLEDGE_PARAMS = Type.Object({
 	observer_id: Type.String({
 		description:
 			"Observer body entity identifier. Returns what that body has perceived (entities, action facts, traces).",
 		minLength: 1,
 	}),
+});
+
+declareTool({
+	name: "spellkave_observer_knowledge",
+	label: "Spellkave Observer Knowledge",
+	description: "Read an observer body's knowledge of entities. Body-keyed fog-of-war view; use the place and trace knowledge tools for those domains.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: OBSERVER_KNOWLEDGE_PARAMS,
 });
 
 export const OBSERVER_PLACE_KNOWLEDGE_PARAMS = Type.Object({
@@ -573,12 +894,32 @@ export const OBSERVER_PLACE_KNOWLEDGE_PARAMS = Type.Object({
 	}),
 });
 
+declareTool({
+	name: "spellkave_observer_place_knowledge",
+	label: "Spellkave Observer Place Knowledge",
+	description: "Read the place nodes an observer body has perceived. Body-keyed fog-of-war view.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: OBSERVER_PLACE_KNOWLEDGE_PARAMS,
+});
+
 export const OBSERVER_TRACE_KNOWLEDGE_PARAMS = Type.Object({
 	observer_id: Type.String({
 		description:
 			"Observer body entity identifier. Returns the inscribed-trace knowledge that body has perceived (seam A + seam B — ADR-0040).",
 		minLength: 1,
 	}),
+});
+
+declareTool({
+	name: "spellkave_observer_trace_knowledge",
+	label: "Spellkave Observer Trace Knowledge",
+	description: "Read the inscribed traces an observer body has perceived (seam A inscription-time + seam B arrival scan — ADR-0040). Body-keyed fog-of-war view.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: OBSERVER_TRACE_KNOWLEDGE_PARAMS,
 });
 
 export const ENTITY_BODY_PARAMS = Type.Object({
@@ -588,7 +929,47 @@ export const ENTITY_BODY_PARAMS = Type.Object({
 	}),
 });
 
+declareTool({
+	name: "spellkave_entity_body",
+	label: "Spellkave Entity Body",
+	description: "Read the body row for an entity, or null if it has none.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: ENTITY_BODY_PARAMS,
+});
+
 export const ACTOR_PRINCIPALS_PARAMS = Type.Object({});
+
+declareTool({
+	name: "spellkave_status",
+	label: "Spellkave Status",
+	description: "Read current Spellkave world status from the SDK snapshot.",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: ACTOR_PRINCIPALS_PARAMS,
+});
+
+declareTool({
+	name: "spellkave_actor_principals",
+	label: "Spellkave Actor Principals",
+	description: "Read all actor-to-body bindings: who is currently inhabiting each body. Returns actor_id, name, and current_body (entity id) for every registered actor. Use to observe intermediate state during possession handoffs (e.g. verify the steward moved into the hero body).",
+	executionMode: "parallel",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: ACTOR_PRINCIPALS_PARAMS,
+});
+
+declareTool({
+	name: "spellkave_wake_up",
+	label: "Spellkave Wake Up",
+	description: "Seed wake-up perception for the active actor's current node via the approved r_actor_wake_up path. Idempotent; call once after connecting. Fire-and-confirm (read observer_knowledge to verify).",
+	executionMode: "sequential",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: ACTOR_PRINCIPALS_PARAMS,
+});
 
 export const COMMUNICATE_PARAMS = Type.Object({
 	target_ref: Type.String({
@@ -617,6 +998,16 @@ export const COMMUNICATE_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_communicate",
+	label: "Spellkave Communicate",
+	description: "Attempt one authored speech act against one typed target. Use an observed participant or world target and an authored action_id; the world authoritatively validates fresh state. An accepted utterance is echoed, may observe one bounded reply, and leaves later speech delivery in pushes. A prompt-bound answer (occurrence_id), or an utterance on an action that carries an authored input form (a name or text field), also returns the next open prompt row as receipt.next_prompt, waited for inside the same reply window plus a short grace after the reply, so the next answer needs no manipulation_context read; next_prompt.status says whether a row opened, was already open, or timed out. An action's input.fields[].channel (from spellkave_manipulation_context) says how a field travels: \"utterance\" fields are read from what you say (plain text for one field, a JSON object keyed by field name for several); sending them in args_json is refused as utterance_required before dispatch.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: COMMUNICATE_PARAMS,
+});
+
 export const SESSION_OPEN_PARAMS = Type.Object({
 	session_def_id: Type.String({
 		description: "Session definition identifier to open.",
@@ -628,6 +1019,16 @@ export const SESSION_OPEN_PARAMS = Type.Object({
 				"Optional comma-separated participant body ids the caller directly controls. Defaults to empty.",
 		}),
 	),
+});
+
+declareTool({
+	name: "spellkave_session_open",
+	label: "Spellkave Session Open",
+	description: "Open an interaction session (e.g. dialogue, combat) for bodies the caller directly controls via r_session_open. Seeing a body through a grant does not permit opening for it. Publisher maintenance may set up other participants. Success is provenance-observed.",
+	executionMode: "sequential",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: SESSION_OPEN_PARAMS,
 });
 
 export const SESSION_CLOSE_PARAMS = Type.Object({
@@ -646,6 +1047,16 @@ export const SESSION_CLOSE_PARAMS = Type.Object({
 	}),
 });
 
+declareTool({
+	name: "spellkave_session_close",
+	label: "Spellkave Session Close",
+	description: "Close an interaction session for the active actor via the approved r_session_close path. Success is state-observed.",
+	executionMode: "sequential",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: SESSION_CLOSE_PARAMS,
+});
+
 export const SESSION_MOVE_PARAMS = Type.Object({
 	session_id: Type.String({ description: "Decimal session ID to advance.", pattern: DECIMAL_ID_PATTERN }),
 	move_template_id: Type.String({
@@ -654,7 +1065,27 @@ export const SESSION_MOVE_PARAMS = Type.Object({
 	}),
 });
 
+declareTool({
+	name: "spellkave_session_move",
+	label: "Spellkave Session Move",
+	description: "Submit a move within an interaction session for the active actor via the approved r_session_move path. Success is state-observed.",
+	executionMode: "sequential",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: SESSION_MOVE_PARAMS,
+});
+
 export const END_TURN_PARAMS = Type.Object({}, { additionalProperties: false });
+
+declareTool({
+	name: "spellkave_end_turn",
+	label: "Spellkave End Turn",
+	description: "End the connected actor's current turn in the in-world turn/scene (not the MCP connection), without supplying a session id. The world resolves active participation and rejects no-session/off-turn calls (`no_session` still allows exploration; or it is not your turn). NOTE: advancing the turn does NOT refresh the new current actor's available actions — only turn-gated (action-economy) rows are recomputed on a turn boundary; other available actions stay whatever they were. Movement is unaffected either way: spellkave_scene's exits are always current, so they are never stale from a missed refresh. On dispatch, the result carries `receipt` (what the world did) and a sibling `observation` (a fixed 'Your turn ends.' line on success, or 'Nothing happens.' on rejection). On a successful advance, the receipt also carries the NEW in-world `session` block (`in_session`/`current_actor`/`my_turn`) — whose turn it is next in that scene, not the MCP connection.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: END_TURN_PARAMS,
+});
 
 export const MANIPULATE_PARAMS = Type.Object({
 	...AS_BODY_PARAMS,
@@ -691,6 +1122,22 @@ export const MANIPULATE_PARAMS = Type.Object({
 	),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_manipulate",
+	label: "Spellkave Manipulate",
+	description: "Attempt one authored action against one typed target. Prefer action_id and target_ref from spellkave_manipulation_context when it is ready; those facts support composition but never promise success. Direct typed attempts remain allowed and the world authoritatively validates fresh state. Args pass 1:1 and success is provenance-observed. For a prompt-bound dialog answer (a prompts[] row, dm/dialog/choice/N) or any free-text creation field use spellkave_communicate instead: it carries the utterance and returns the next open prompt row on its receipt; this tool does not. A field whose input.fields[].channel is \"utterance\" cannot be sent here: the attempt is refused as utterance_required and names the spellkave_communicate speech act to use.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: {
+		anyOf: [{ kind: "character" }, { kind: "prefix", prefix: "frontier." }],
+		ports: [],
+		argumentGates: [
+			"Select an eligible caller-owned binding when multiple presences can perform this act; server checks target extent and consent for as_body_id.",
+		],
+	},
+	parameters: MANIPULATE_PARAMS,
+});
+
 /** Direct sensing is a typed attempt. `spellkave_sense_context` supplies
  * factual query syntax; the server freshly selects and authorizes it. */
 export const SENSE_PARAMS = Type.Object({
@@ -708,12 +1155,32 @@ export const SENSE_PARAMS = Type.Object({
 	}),
 }, { additionalProperties: false });
 
+declareTool({
+	name: "spellkave_sense",
+	label: "Spellkave Sense",
+	description: "Attempt one typed sensing query from spellkave_sense_context. The world freshly selects and authorizes the outcome; a returned query is discovery data, never a success guarantee.",
+	executionMode: "sequential",
+	roles: ["PLAYER"],
+	admission: { anyOf: [{ kind: "character" }], ports: [] },
+	parameters: SENSE_PARAMS,
+});
+
 export const RELEASE_CLAIM_PARAMS = Type.Object({
 	target_ref: Type.String({
 		description:
 			"Target entity or item reference, or bare decimal entity ID, whose claim or lock this actor releases.",
 		minLength: 1,
 	}),
+});
+
+declareTool({
+	name: "spellkave_release_claim",
+	label: "Spellkave Release Claim",
+	description: "Release a claim/lock the active actor holds on a target (multiplayer contention) via the approved r_release_claim path. Success is provenance-observed.",
+	executionMode: "sequential",
+	roles: ["DM"],
+	admission: { anyOf: [{ kind: "publisher" }], ports: ["publisherRead"] },
+	parameters: RELEASE_CLAIM_PARAMS,
 });
 
 export const WAKE_UP_PARAMS = Type.Object({});
@@ -786,6 +1253,19 @@ export const PACE_TIME_PARAMS = Type.Object(
 	{ additionalProperties: false },
 );
 
+declareTool({
+	name: "spellkave_pace_time",
+	label: "Spellkave Pace Time",
+	description: "Pause, resume, step or change the shared clock interval as the caller. Requires a live frontier.pace_time grant and the caller world-connection port; publisher connections are refused. Step accepts ticks (default 1); interval requires seconds within publisher-configured bounds. Returns correlated event id and clock state. Hosted capability routing is supplied by authority-tools-over-mcp. Returned reducer refusals have status rejected, refusal_code, reason and retryable.",
+	executionMode: "sequential",
+	roles: [],
+	admission: {
+		anyOf: [{ kind: "all", capabilities: ["frontier.pace_time"] }],
+		ports: ["paceTime"],
+	},
+	parameters: PACE_TIME_PARAMS,
+});
+
 export * from "./grant-schemas";
 
 export const ACTING_CONTEXT_PARAMS = Type.Object(
@@ -804,5 +1284,18 @@ export const ACTING_CONTEXT_PARAMS = Type.Object(
 	},
 	{ additionalProperties: false },
 );
+
+declareTool({
+	name: "spellkave_acting_context",
+	label: "Spellkave Acting Context",
+	description: "List or explicitly select your current character or caller-owned presence binding for this session. Selection is revalidated on every call; revoked and foreign bindings refuse. Select one of the listed binding ids when a privileged act is ambiguous. This does not grant roles or transfer NPC consent.",
+	executionMode: "sequential",
+	roles: [],
+	admission: {
+		anyOf: [{ kind: "prefix", prefix: "frontier." }, { kind: "presence" }],
+		ports: ["actingContext"],
+	},
+	parameters: ACTING_CONTEXT_PARAMS,
+});
 
 export * from "./scene-schemas";

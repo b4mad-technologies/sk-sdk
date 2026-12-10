@@ -3602,16 +3602,16 @@ function createCallerSessionOperationTools(live: LiveSession, playerContext: Spe
         name: string;
         admission: import("@spellkave/tool-contracts").ToolAdmission;
         label: string;
-        description: string;
-        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
-        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
         authority?: {
             kind: "role-binding";
             readSubject: boolean;
         } | undefined;
+        description: string;
+        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
-        executionMode: import("@spellkave/tool-contracts").ToolExecutionMode;
+        cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
+        roles: readonly import("@spellkave/tool-contracts").ToolRole[];
     }[];
 };
 ```

@@ -61,14 +61,14 @@ it("distinguishes removed contract fields from boolean schema values", () => {
 });
 
 it("lists every tool exactly once per player or DM roster", () => {
-	const { rosters } = JSON.parse(readFileSync(new URL(
-		"../../../spellkave-tool-contracts/src/contracts-metadata.json",
+	const rosters = (role: string) => JSON.parse(readFileSync(new URL(
+		`../../../spellkave-tool-contracts/src/tool-contracts.snapshot/rosters/${role}.json`,
 		import.meta.url,
 	), "utf8"));
 	const tools = readFileSync(new URL("../../../../docs/reference/player-tools.md", import.meta.url), "utf8");
 	for (const role of ["PLAYER", "DM"]) {
 		const names = [...tools.matchAll(new RegExp(`^### (\\w+) \\(${role}\\)$`, "gm"))].map(([, name]) => name);
-		expect(names).toEqual(rosters[role]);
+		expect(names).toEqual(rosters(role));
 	}
 });
 
