@@ -37,7 +37,7 @@ most of its shape:
 | **AUTHOR tools** | edit a world's *content* — place entities and actors, define capabilities, write typed rows, query schema; read admitted authored instances on publisher or role-scoped sessions | offline, except the connected tools (`get` / `describe` and `can-i` / `diff -k` / `apply -k` on the author path; `apply_manifest_delta` when it flushes `--live`; `export`) | `sk query`, `sk get`, `sk describe`, `sk place_entity`, `sk place_actor`, `sk define_capability`, `sk write_rows` |
 | **PLAYER tools** | perceive and act *as* one connected in-world actor | always connected, through a session daemon | `sk scene`, `sk move`, `sk inventory`, `sk react_option` |
 | **File commands** | take a manifest PATH; read commands may use configured `author.target` (a manifest file or directory), including its `[[include]]` closure; dependency manifests are explicit `--dep` inputs | none (local files) | `sk validate`, `sk lint`, `sk patch`, `sk render`, `sk inspect`, `sk map-inspect`, `sk map-render`, `sk skill` |
-| **Plugin groups** | a command group from a workspace package listed in `sk.plugins` (`sk plugin list`); flags derive from the verb's schema like a registry tool's | per verb | `sk plugin list`, `sk help dev`, `sk dev up --seed <manifest>` |
+| **Plugin groups** | a command group from a workspace package listed in `sk.plugins` (`sk plugin list`); flags derive from the verb's schema like a registry tool's | per verb | `sk plugin list`, help for each configured group |
 
 **Spatial graph:** `sk map-inspect` (human) draws the shared SVG place-graph
 inline. `--images auto` (the default) tries the Kitty graphics protocol, then
@@ -208,7 +208,7 @@ flag is handled before invoking a command. These work without a world connection
 sk help grant
 sk help can-i
 sk session stop --help
-sk dev publish --help
+sk profile --help
 ```
 
 The installed CLI process scenarios in `configured-world.feature` prove the
@@ -497,13 +497,46 @@ two paths resolve it differently.
 **AUTHOR `--live`** — `--profile <name>` supplies url/db/token outright;
 without it the plain env chain (`$SPELLKAVE_URL` / `$SPELLKAVE_DB`) resolves;
 without that, the worktree's **current context** (`sk config use-context
-<name>`, or the `local-<worktree>-<hash>` profile `sk dev up` selects). When
+<name>`). When
 the environment and the context name different worlds the environment wins and
 stderr carries one warning naming both. There is no `--actor` step and no
 last-used-profile fallback: `play-stage` and PLAYER `--profile` never move the
 author target. On both paths an explicit `--profile` beats the ambient env, so
 the same flag never means opposite things. Check the target before a write
 with `sk --format jsonl config view`.
+
+World provisioning tools integrate through ordinary named profiles. Store
+`profiles/<name>.toml` under `$SPELLKAVE_HOME/config` when `SPELLKAVE_HOME` is
+set, otherwise under `$XDG_CONFIG_HOME/spellkave` (default
+`~/.config/spellkave`). For example:
+
+```toml
+[connection]
+url = "http://127.0.0.1:3000"
+db = "example-world"
+
+[identity]
+role = "author"
+in_world_self = "0"
+credential = { kind = "file", path = "/absolute/path/to/author-token" }
+
+[defaults]
+```
+
+The credential file contains the token on its first line; its owner should write
+it with mode `0600`. Select the profile explicitly with `--profile <name>` or
+`sk config use-context <name>`. Profile names carry no connection or credential
+discovery semantics: the CLI does not compute node directories, ports or branch
+identities. Explicit credential references fail when unreadable or empty, rather
+than using another identity. Profiles without a credential retain the ordinary
+SpacetimeDB login rule.
+
+Development settings belong to plugins. `dev.seed`, `dev.backend` and
+`dev.golden` are no longer built-in config keys: `config set` and `config unset`
+reject them unless a configured plugin declares them. Undeclared settings already
+on disk are preserved but do not enter effective config. The core no longer
+reads `SPELLKAVE_DEV_SEED`, `SPELLKAVE_DEV_BACKEND`, `SPELLKAVE_NODE_SEED`,
+`SPACETIME_PORT`, `SPELLKAVE_LOCAL_DIR` or `SPACETIME_DATA_DIR`.
 
 `sk get` and `sk describe` answers include `reads_as_publisher` and
 `connected_identity` from their authenticated session. A true publisher flag selects publisher

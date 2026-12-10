@@ -150,12 +150,17 @@ or its seed rows.
 
 ## End-to-end proof
 
+Use a disposable world with the core baseline and
+[`definition-seed-statblock.toml`](./definition-seed-statblock.toml) loaded.
+Configure its connection through a standard named profile; see
+[connection resolution](../../../../docs/guides/run-and-test/cli-workflows.md#connection-resolution).
+The inspection commands below assume your SQL tool is configured for that same
+world. Substitute the profile's `connection.url` for `<url>` in raw client calls.
+
 ```bash
-just spacetime-start && just wipe && just seed
-just seed docs/modding/examples/definition-seed-statblock.toml
 
 # What does the definition seed onto its instances?
-spellkave --url http://127.0.0.1:<port> entity-def-seed list --entity-def example_statblock/ghoul
+spellkave --url <url> entity-def-seed list --entity-def example_statblock/ghoul
 # {"kind":"entity_def_seed","entity_def_id":"example_statblock/ghoul","seed_kind":"capability","ref_id":"example_statblock/multiattack",...}
 # {"kind":"entity_def_seed","entity_def_id":"example_statblock/ghoul","seed_kind":"state","ref_id":"example_statblock/hp","value":"22",...}
 
@@ -170,9 +175,8 @@ just sql "SELECT capability_id FROM capability WHERE entity_id = 14"
 
 `entity-def-seed list` shows what a definition will stamp on its instances;
 `object_state` / `capability` on the placed entity id show that the stamp
-happened at admission. (`<port>` is the per-worktree node port printed by
-`just spacetime-start`; `just sql` resolves it automatically, the raw
-`spellkave` binary needs `--url`.)
+happened at admission. The raw `spellkave` client receives the selected world
+URL explicitly through `--url`.
 
 ## Why this is the right shape
 

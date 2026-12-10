@@ -4,7 +4,7 @@ import type { TomlTable } from "smol-toml";
 import { UsageError } from "./args.ts";
 
 export const CORE_CONFIG_KEYS = new Set([
-	"author.workspace", "author.target", "author.default-bundle", "output.format", "dev.seed", "dev.backend", "dev.golden",
+	"author.workspace", "author.target", "author.default-bundle", "output.format",
 ]);
 export type PluginConfigRegistry = ReadonlyMap<string, { readonly owner: string; readonly declaration: OperationConfigKey }>;
 export const NO_PLUGIN_CONFIG: PluginConfigRegistry = new Map();

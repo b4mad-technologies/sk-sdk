@@ -112,8 +112,6 @@ import {
 } from "@spellkave/cli-plugin";
 import {
 	checkedProfileFile,
-	isLocalNodeProfile,
-	localNodeProfileName,
 	type PersonaProfile,
 	type ProfileSource,
 	type ResolvedConnection,
@@ -161,7 +159,6 @@ import {
 	playerFacingToolDefinitions,
 	renderWorldEventLine,
 } from "@spellkave/host/player-tools";
-import { localNodeIdentity } from "./local-node-identity.ts";
 import { PROFILE_CREATE_HELP, runProfileCreate } from "./profile-create.ts";
 import type { PlayerProvisioningOptions, PlayerProvisioning } from "@spellkave/host/node";
 import {
@@ -649,13 +646,9 @@ export type ConnectLive = (resolved: {
 }) => Promise<LiveConnection>;
 
 /**
- * Local-dev token precedence, mirroring
- * `packages/spellkave-agent-scenarios/src/wanderer.ts`'s
- * `resolveWorldExplorerToken` (also `spellkave-player-eval/src/connect.ts`):
- * an explicit override, then the credential file the Rust seed CLI persisted
- * for this url+db (`just seed`'s own identity — the one manifest `$sender`
- * macros and `frontier.apply_manifest` grants resolve to locally), then the
- * per-worktree `SPACETIME_CONFIG_PATH` token. Missing credentials fail closed.
+ * Plain environment connection: explicit token, then URL/database client
+ * credentials, then the selected SpacetimeDB config file. Named profiles
+ * resolve their own credentials through `resolveProfileToken` instead.
  */
 function resolveLiveToken(url: string, db: string): string | undefined {
 	const explicit = process.env[cliEnvironment.connectToken.name];
@@ -692,48 +685,9 @@ function loadNamedProfile(name: string, label: string): PersonaProfile {
 	}
 }
 
-/**
- * Credential for a named profile on the author or PLAYER path. A `sk dev up`
- * local-node profile may omit its credential. Discover its node config only when its name,
- * URL and database match this worktree's canonical node identity. Explicit token
- * and config-path choices win; an existing node config never falls through to
- * another identity. Other profiles keep `resolveProfileToken` semantics.
- */
-function connectionProfileToken(name: string, profile: PersonaProfile): string | undefined {
-	if (
-		profile.identity.credential === undefined &&
-		isLocalNodeProfile(name, profile.connection.url)
-	) {
-		const explicit = process.env[cliEnvironment.connectToken.name];
-		if (explicit !== undefined && explicit.length > 0) return explicit;
-		if (process.env[cliEnvironment.spacetimeConfig.name]) {
-			return resolveSpacetimeConfigPathToken({ env: process.env });
-		}
-		const node = localNodeIdentity(createNodeHost());
-		if (
-			node !== undefined &&
-			name === localNodeProfileName(node.worktreeRoot) &&
-			profile.connection.url === node.url &&
-			profile.connection.db === node.db &&
-			existsSync(node.configPath)
-		) {
-			const token = resolveSpacetimeConfigPathToken({
-				env: { ...process.env, [cliEnvironment.spacetimeConfig.name]: node.configPath },
-			});
-			if (token !== undefined) return token;
-			throw new UsageError(
-				`local node credential is missing or unreadable in ${node.configPath}; run \`sk dev up\` to restore this worktree's node connection`,
-			);
-		}
-		return resolveLiveToken(profile.connection.url, profile.connection.db);
-	}
-	return resolveProfileToken(profile);
-}
-
 const NO_AUTHOR_CONNECTION =
-	"no world to connect to: pass --profile <name>, select one with `sk config use-context <name>` " +
-	"(`sk dev up` selects this worktree's local node), or export SPELLKAVE_URL (and SPELLKAVE_DB), " +
-	"e.g. `source scripts/dev/node-env.sh`.";
+	"no world to connect to: pass --profile <name>, select one with `sk config use-context <name>`, " +
+	"or export SPELLKAVE_URL (and SPELLKAVE_DB).";
 
 /**
  * The author path's connection ladder (sk-config-contexts D2): `--profile
@@ -757,7 +711,7 @@ export function resolveLiveConnection(profileName: string | undefined): Resolved
 		return {
 			url: profileObj.connection.url,
 			db: profileObj.connection.db,
-			token: connectionProfileToken(profileName, profileObj),
+			token: resolveProfileToken(profileObj),
 			profile: profileName,
 			source: "flag",
 		};
@@ -811,7 +765,7 @@ export function resolveLiveConnection(profileName: string | undefined): Resolved
 		return {
 			url: contextProfile.connection.url,
 			db: contextProfile.connection.db,
-			token: connectionProfileToken(contextName, contextProfile),
+			token: resolveProfileToken(contextProfile),
 			profile: contextName,
 			source: "context",
 			context: contextName,
@@ -1205,9 +1159,8 @@ function resolveBinding(
 	const chain = resolveConnectionViaProfileChain(options);
 	if (chain.url.length === 0) {
 		throw new UsageError(
-			`${context} needs SPELLKAVE_URL — run \`just spacetime-start\` then ` +
-				"`source scripts/dev/node-env.sh` to export it, set SPELLKAVE_URL directly, " +
-				"or resolve one through --profile <name> (or a remembered last-used profile).",
+			`${context} needs SPELLKAVE_URL — set it directly or select a configured profile ` +
+				"with --profile <name>.",
 		);
 	}
 	if (chain.actorId === undefined || chain.actorId.length === 0) {
@@ -1219,7 +1172,7 @@ function resolveBinding(
 	const token =
 		chain.profileObj === undefined || chain.profileName === undefined
 			? resolveLiveToken(chain.url, chain.db)
-			: connectionProfileToken(chain.profileName, chain.profileObj);
+			: resolveProfileToken(chain.profileObj);
 	const identity = token === undefined ? "anonymous" : sha256HexNode(token);
 	return {
 		binding: { url: chain.url, db: chain.db, identity, actorId: chain.actorId },
@@ -1510,7 +1463,7 @@ function emitBuiltinHelp(
 		io.err("  overrides a context naming another world, sk warns once on stderr.");
 		io.err("");
 		io.err(
-			"Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format, dev.seed, dev.backend",
+			"Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format",
 		);
 		if (registry.size) {
 			io.err("Plugin keys (project > global; original strings):");
@@ -2702,7 +2655,7 @@ async function runTool(
 				try {
 					live = await connectLive({ signal, ...(def.name === EXPLAIN_TOOL && params.kind !== "binding" ? { publicVocabularyOnly: true } : {}), url: resolved.url, db: resolved.db, ...(resolved.token === undefined ? {} : { token: resolved.token }) });
 				} catch (error) {
-					if (def.name === CAN_I_TOOL) throw new Error(`no reachable world. Start one with sk dev up or select one with sk config use-context. ${error instanceof Error ? error.message : String(error)}`);
+					if (def.name === CAN_I_TOOL) throw new Error(`no reachable world. Configure a profile with sk profile or select one with sk config use-context. ${error instanceof Error ? error.message : String(error)}`);
 					throw error;
 				}
 			}
@@ -3136,7 +3089,7 @@ async function runConfigCommand(
 		});
 		io.record({ kind: "config_contexts", current: current ?? null, contexts });
 		if (contexts.length === 0) {
-			io.hint("No profiles yet. `sk dev up` writes one for this worktree's local node.");
+			io.hint("No profiles yet. Configure one with `sk profile`.");
 		}
 		return EXIT_OK;
 	}
@@ -3150,7 +3103,7 @@ async function runConfigCommand(
 		if (!available.includes(name)) {
 			throw new UsageError(
 				`sk config use-context: no profile named '${name}'. Available: ${
-					available.length === 0 ? "(none; `sk dev up` writes a local one)" : available.join(", ")
+					available.length === 0 ? "(none; configure one with `sk profile`)" : available.join(", ")
 				}.`,
 			);
 		}
@@ -3560,7 +3513,7 @@ async function runInstanceRead(
 			announceAuthorConnection(io, resolved, verb);
 			let live: LiveConnection;
 			try { live = await connectLive({ signal, url: resolved.url, db: resolved.db, ...(resolved.token === undefined ? {} : { token: resolved.token }) }); }
-			catch (error) { throw new Error(`no reachable world. Start one with sk dev up or select one with sk config use-context. ${error instanceof Error ? error.message : String(error)}`); }
+			catch (error) { throw new Error(`no reachable world. Configure a profile with sk profile or select one with sk config use-context. ${error instanceof Error ? error.message : String(error)}`); }
 			try {
 				publisher = { reads_as_publisher: live.readsAsPublisher, connected_identity: live.connectedIdentity };
 				return { author: { workspace: createFileAuthorWorkspace(resolve(options.workspaceDir)), ...(live.readInstance === undefined ? {} : { readInstance: live.readInstance }) }, connection: { url: resolved.url, db: resolved.db, profile: resolved.profile }, close: () => live.close() };

@@ -1,5 +1,5 @@
-// `sk config` lets a developer set defaults once (a target bundle, the dev
-// backend, the output format) instead of passing flags on every call. These
+// `sk config` lets a developer set defaults once (a target bundle, the
+// output format) instead of passing flags on every call. These
 // tests check where each value comes from (environment over project over
 // global over built-in), that `show` names that source, and that `set` and
 // `unset` change one key without losing the rest of the file. Each case
@@ -111,91 +111,32 @@ describe("sk configuration", () => {
 			{ key: "author.target", value: "none", source: "built-in" },
 			{ key: "author.default-bundle", value: "none", source: "built-in" },
 			{ key: "output.format", value: "auto", source: "built-in" },
-			{ key: "dev.seed", value: "none", source: "built-in" },
-			{ key: "dev.backend", value: "none", source: "built-in" },
-			{ key: "dev.golden", value: "none", source: "built-in" },
 		]);
 		// Plugins see the value, not the display text: unset stays undefined.
-		expect(configValues(config)["dev.seed"]).toEqual({ value: undefined, source: "built-in" });
-	});
-
-	it("resolves dev.seed from project config relative to the project root, env over it", () => {
-		const root = tempRoot();
-		mkdirSync(join(root, ".git"));
-		mkdirSync(join(root, ".spellkave"));
-		writeFileSync(
-			join(root, ".spellkave", "config.toml"),
-			'[dev]\nseed = "packages/spellkave-srd-cc/fixtures"\n',
-		);
-		const home = join(root, "home");
-
-		const fromProject = loadSkConfig({ SPELLKAVE_HOME: home }, root);
-		expect(configRows(fromProject).find((row) => row.key === "dev.seed")).toEqual({
-			key: "dev.seed",
-			value: "packages/spellkave-srd-cc/fixtures",
-			source: "project",
-		});
-		expect(configValues(fromProject)["dev.seed"]).toEqual({
-			value: join(root, "packages/spellkave-srd-cc/fixtures"),
-			source: "project",
-		});
-
-		const fromEnv = loadSkConfig({ SPELLKAVE_HOME: home, SPELLKAVE_DEV_SEED: "x/y" }, root);
-		expect(configValues(fromEnv)["dev.seed"]).toEqual({ value: "x/y", source: "environment" });
-	});
-
-	it("resolves dev.backend from project config, env over it, and accepts only pool or local", () => {
-		const root = tempRoot();
-		mkdirSync(join(root, ".git"));
-		const home = join(root, "home");
-		const paths = resolveSkConfigPaths(root, { SPELLKAVE_HOME: home });
-		setConfigValue("project", "dev.backend", "local", paths);
-		expect(configValues(loadSkConfig({ SPELLKAVE_HOME: home }, root))["dev.backend"]).toEqual({
-			value: "local",
-			source: "project",
-		});
-		expect(
-			configValues(loadSkConfig({ SPELLKAVE_HOME: home, SPELLKAVE_DEV_BACKEND: "pool" }, root))[
-				"dev.backend"
-			],
-		).toEqual({ value: "pool", source: "environment" });
-		expect(() => setConfigValue("project", "dev.backend", "cloud", paths)).toThrow(/pool or local/);
-		expect(() =>
-			loadSkConfig({ SPELLKAVE_HOME: home, SPELLKAVE_DEV_BACKEND: "cloud" }, root),
-		).toThrow(/pool or local/);
+		expect(configValues(config)["author.target"]).toEqual({ value: undefined, source: "built-in" });
 	});
 
 	it("unsets one key, drops an emptied table, keeps the rest, and tolerates an absent key", () => {
 		const root = tempRoot();
 		mkdirSync(join(root, ".git"));
 		const paths = resolveSkConfigPaths(root, { SPELLKAVE_HOME: join(root, "home") });
-		setConfigValue("project", "dev.seed", "fixtures", paths);
+		setConfigValue("project", "author.target", "fixtures", paths);
 		setConfigValue("project", "output.format", "human", paths);
 
-		expect(unsetConfigValue("project", "dev.seed", paths)).toEqual({
+		expect(unsetConfigValue("project", "author.target", paths)).toEqual({
 			path: paths.project,
 			removed: true,
 		});
 		const written = readFileSync(paths.project, "utf8");
-		expect(written).not.toContain("[dev]");
+		expect(written).not.toContain("[author]");
 		expect(written).toContain('format = "human"');
-		expect(loadSkConfig({ SPELLKAVE_HOME: join(root, "home") }, root).devSeed.source).toBe(
+		expect(loadSkConfig({ SPELLKAVE_HOME: join(root, "home") }, root).target.source).toBe(
 			"built-in",
 		);
 
-		expect(unsetConfigValue("project", "dev.seed", paths).removed).toBe(false);
-		expect(unsetConfigValue("global", "dev.seed", paths).removed).toBe(false);
+		expect(unsetConfigValue("project", "author.target", paths).removed).toBe(false);
+		expect(unsetConfigValue("global", "author.target", paths).removed).toBe(false);
 		expect(() => unsetConfigValue("project", "nope", paths)).toThrow(/unknown key/);
-	});
-
-	it("sets dev.seed under a [dev] table", () => {
-		const root = tempRoot();
-		mkdirSync(join(root, ".git"));
-		const paths = resolveSkConfigPaths(root, { SPELLKAVE_HOME: join(root, "home") });
-		setConfigValue("project", "dev.seed", "packages/spellkave-srd-cc/fixtures", paths);
-		const written = readFileSync(paths.project, "utf8");
-		expect(written).toContain("[dev]");
-		expect(written).toContain('seed = "packages/spellkave-srd-cc/fixtures"');
 	});
 
 	it("updates one scoped key without discarding the existing profile config", () => {

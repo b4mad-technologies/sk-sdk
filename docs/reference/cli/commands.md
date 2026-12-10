@@ -15,13 +15,11 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 | `SPELLKAVE_URL` | World URL. An explicit `--profile` wins; on the AUTHOR path this overrides the current context with a warning. PLAYER can use the plain URL/actor chain without profile reads. |
 | `SPELLKAVE_DB` | Database for the environment connection. Defaults to `spellkave-dev`; a selected profile supplies its own database. |
 | `SPELLKAVE_ACTOR` | PLAYER actor on the plain environment chain. An explicit `--actor` or selected profile takes precedence. |
-| `SPELLKAVE_CONNECT_TOKEN` | Explicit token for the plain live connection and credential-less local-node profiles, before client credentials and SpacetimeDB config. Other named profiles resolve their own credential. |
-| `SPACETIME_CONFIG_PATH` | SpacetimeDB TOML credential file. On plain live connections, follows URL/database client credentials; on credential-less local-node profiles, an explicit path wins over node discovery. |
+| `SPELLKAVE_CONNECT_TOKEN` | Explicit token for the plain live connection, before client credentials and SpacetimeDB config. Named profiles resolve their own credential. |
+| `SPACETIME_CONFIG_PATH` | SpacetimeDB TOML credential file for plain live connections, following URL/database client credentials. Named profiles resolve their own credential. |
 | `SPELLKAVE_AUTHOR_WORKSPACE` | AUTHOR scratch bundle directory. Overrides config files; `--workspace` wins. Defaults to `.local/sk-author-scratch`. |
 | `SPELLKAVE_AUTHOR_LOCAL_TARGET` | Local AUTHOR target directory. Overrides config files; `--target` or `--no-target` wins. Unset by default; `--live` selects the connected destination. |
 | `SPELLKAVE_AUTHOR_BUNDLE` | Default bundle for AUTHOR writes that omit one. Overrides config files; `--default-bundle` wins. Unset by default. |
-| `SPELLKAVE_DEV_SEED` | Development seed setting. A nonempty value overrides config files. No built-in seed. |
-| `SPELLKAVE_DEV_BACKEND` | Development backend setting: `pool` or `local`. A nonempty value overrides config files; other nonempty values are rejected. No built-in value in CLI config. |
 | `SPELLKAVE_PLUGIN_MANIFEST` | Package manifest supplying `sk.plugins` and plugin resolution. Defaults to this CLI package’s manifest; a relative override is resolved from the working directory. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL` | Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` | Live delta journal directory, resolved from the working directory. Unset/empty defaults to `.local/live-deltas`. |
@@ -35,10 +33,6 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 | `SPELLKAVE_AUTHOR_PROGRESS` | Set to exactly `1` for fixed-stage live AUTHOR progress diagnostics on stderr. Other values leave diagnostics off. |
 | `SPELLKAVE_TERMINAL_IMAGES` | Terminal map image mode when the command does not override it. Unset/empty uses automatic detection; explicit graphics/block modes and `off` select presentation. |
 | `SPELLKAVE_TIMG` | Explicit timg executable path. Without a nonempty trimmed value, the map backend searches PATH and probes the binary. |
-| `SPELLKAVE_NODE_SEED` | Local-node identity seed. A nonempty override wins over branch, short commit and `default` fallbacks. |
-| `SPACETIME_PORT` | Local-node port for credential discovery. A nonempty override wins over the worktree seed’s deterministic port. |
-| `SPELLKAVE_LOCAL_DIR` | Local-node files root for credential discovery. A nonempty override wins over `<worktree>/.local`. |
-| `SPACETIME_DATA_DIR` | Local-node data directory for credential discovery. A nonempty override wins over `<local-dir>/nodes/<port>`. |
 | `NO_COLOR` | Any defined value disables color in human result rendering, including an empty value. TTY detection still applies. |
 | `HOME` | Home supplied to the plain connection’s SpacetimeDB client-credential lookup. Does not replace the Spellkave config/state/cache root override. |
 | `TERM` | Terminal capability hint used for map graphics and tmux/screen detection. |
@@ -129,7 +123,7 @@ remembered per git worktree. Author path (--live, diff, apply) precedence:
   --profile > SPELLKAVE_URL/SPELLKAVE_DB > current context. When the environment
   overrides a context naming another world, sk warns once on stderr.
 
-Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format, dev.seed, dev.backend
+Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format
 Precedence: flags > environment > project > global > built-in.
 
 Common changes:

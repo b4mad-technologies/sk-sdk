@@ -4,13 +4,12 @@
 // error that names every fix. These tests check that order, the warnings on
 // stderr when one source overrides another, and the `sk config` context
 // verbs. Each case writes real profile TOML in its own SPELLKAVE_HOME; no node.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { localNodeProfileName } from "@spellkave/world-client";
 import * as sdkNode from "@spellkave/world-client/node";
 import {
-	currentWorktreeRoot,
 	resolveCliPaths,
 	writeCurrentContext,
 	writeLastUsedProfile,
@@ -25,6 +24,7 @@ import { collect } from "./helpers.ts";
 const ENV_KEYS = [
 	"HOME",
 	"SPELLKAVE_HOME",
+	"XDG_CONFIG_HOME",
 	"SPELLKAVE_URL",
 	"SPELLKAVE_DB",
 	"SPELLKAVE_CONNECT_TOKEN",
@@ -44,7 +44,7 @@ function writeProfile(
 	writeFileSync(
 		join(dir, `${name}.toml`),
 		`[connection]\nurl = "${opts.url}"\ndb = "${opts.db}"\n\n[identity]\nrole = "author"\nin_world_self = "0"\n` +
-			(opts.credential === undefined ? "" : `credential = ${opts.credential}\n`),
+			(opts.credential === undefined ? "" : `credential = ${opts.credential}\n`) + "\n[defaults]\n",
 		"utf8",
 	);
 }
@@ -140,6 +140,14 @@ describe("author-path connection ladder", () => {
 		);
 	});
 
+	it("gives generic profile guidance when PLAYER has no connection", async () => {
+		const captured = collect();
+		expect(await runCli(["scene"], captured.io)).toBe(EXIT_USAGE);
+		const output = [...captured.out, ...captured.err].join("\n");
+		expect(output).toContain("--profile <name>");
+		expect(output).not.toMatch(/sk dev|spacetime-start|node-env/);
+	});
+
 	it("reports a dangling context as an error naming the remedy", () => {
 		writeCurrentContext(resolveCliPaths(), "ghost");
 		expect(() => resolveLiveConnection(undefined)).toThrow(/'ghost'.*sk config use-context/s);
@@ -154,170 +162,94 @@ describe("author-path connection ladder", () => {
 		});
 	});
 
-	describe("credential fallback for local-node profiles", () => {
-		async function playerBindingToken(
-			name: string,
-			expectAttached = true,
-		): Promise<string | undefined> {
-			const io = collect();
-			let token: string | undefined;
-			let attached = false;
-			await runCli(
-				["--profile", name, "--actor", "5", "scene"],
-				io.io,
-				undefined,
-				async (_binding, options) => {
-					token = options?.token;
-					attached = true;
-					throw new Error("injected stop before daemon transport");
-				},
-			);
-			expect(attached).toBe(expectAttached);
-			if (!expectAttached) expect(io.out.join("\n")).toContain("spacetime login");
-			// Boolean assertions keep a failing credential test from printing a token.
-			const output = [...io.out, ...io.err].join("\n");
-			if (token) expect(output.includes(token)).toBe(false);
-			return token;
+	describe("standard named profile credentials", () => {
+		function fileProfile(name = "managed-world", path = join(home, "author-token")) {
+			writeProfile(home, name, {
+				url: "http://127.0.0.1:7649", db: "managed-db",
+				credential: `{ kind = "file", path = ${JSON.stringify(path)} }`,
+			});
+			return name;
 		}
 
-		// keep(K2): observes the credential at an injected daemon seam without opening a real session or printing secrets.
-		it("PLAYER dispatch uses this canonical local-node profile's credential too", async () => {
-			const { name } = localNode();
-			expect((await playerBindingToken(name)) === "t-node-publisher").toBe(true);
-		});
-
-		// keep(K2): varies profile/world identity at the daemon seam without connecting to any hosted target.
-		it.each([
-			{ name: "ordinary", url: "http://127.0.0.1:7649", db: "spellkave-dev" },
-			{ name: "other-worktree", url: "http://127.0.0.1:7649", db: "spellkave-dev" },
-			{ name: "same", url: "http://127.0.0.1:7650", db: "spellkave-dev" },
-			{ name: "same", url: "http://127.0.0.1:7649", db: "other-db" },
-			{ name: "same", url: "https://hosted.example", db: "spellkave-dev" },
-		])("PLAYER dispatch never borrows the canonical node credential for %j", async (target) => {
-			const local = localNode();
-			const name =
-				target.name === "same"
-					? local.name
-					: target.name === "ordinary"
-						? "ordinary"
-						: localNodeProfileName(join(home, "other-worktree"));
-			writeProfile(home, name, { url: target.url, db: target.db });
-			// Both a logged-in developer and an empty CI runner must preserve this boundary.
+		it("reads a standard profile's file credential for AUTHOR and PLAYER without node discovery", async () => {
+			const path = join(home, "author-token");
+			writeFileSync(path, "t-profile\n", { mode: 0o600 });
+			const name = fileProfile();
+			process.env.SPELLKAVE_CONNECT_TOKEN = "t-unrelated-env";
+			process.env.SPACETIME_PORT = "not-a-port";
+			process.env.SPACETIME_DATA_DIR = join(home, "nonexistent-node");
 			const login = vi.spyOn(sdkNode, "resolveSpacetimeLoginToken");
 			try {
-				login.mockReturnValue("t-unrelated-login");
-				const usesProfileLogin = target.name === "ordinary" || target.url === "https://hosted.example";
-				expect((await playerBindingToken(name, usesProfileLogin)) === "t-node-publisher").toBe(false);
-				login.mockImplementation(() => {
-					throw new Error("no spacetime login token found");
+				const cwd = vi.spyOn(process, "cwd").mockImplementation(() => { throw new Error("profile resolution must not probe the worktree"); });
+				try {
+					expect(resolveLiveConnection(name)).toMatchObject({
+						url: "http://127.0.0.1:7649", db: "managed-db", token: "t-profile",
+					});
+				} finally { cwd.mockRestore(); }
+				writeCurrentContext(resolveCliPaths(), name);
+				expect(resolveLiveConnection(undefined).token === "t-profile").toBe(true);
+				let attached = false;
+				let token: string | undefined;
+				const captured = collect();
+				await runCli(["--profile", name, "--actor", "5", "scene"], captured.io, undefined, async (_binding, options) => {
+					attached = true;
+					token = options?.token;
+					throw new Error("injected stop before daemon transport");
 				});
-				expect((await playerBindingToken(name, false)) === "t-node-publisher").toBe(false);
-			} finally {
-				login.mockRestore();
-			}
+				expect(attached).toBe(true);
+				expect(token === "t-profile").toBe(true);
+				expect([...captured.out, ...captured.err].join("\n").includes("t-profile")).toBe(false);
+				expect(login).not.toHaveBeenCalled();
+			} finally { login.mockRestore(); }
 		});
 
-		// keep(K2): explicit credentials are checked before a daemon can make a network connection.
-		it("PLAYER dispatch preserves ordinary profiles and explicit profile credentials", async () => {
-			const { name } = localNode();
-			expect((await playerBindingToken("staging")) === "t-staging").toBe(true);
-			writeProfile(home, name, {
-				url: "http://127.0.0.1:7649",
-				db: "spellkave-dev",
-				credential: '{ kind = "env_var", name = "SK_TEST_TOKEN" }',
-			});
-			expect((await playerBindingToken(name)) === "t-staging").toBe(true);
+		it("reads the same profile contract from the standard XDG config directory", () => {
+			writeFileSync(join(home, "author-token"), "t-xdg\n", { mode: 0o600 });
+			const name = fileProfile();
+			delete process.env.SPELLKAVE_HOME;
+			// home/config/profiles becomes XDG_CONFIG_HOME/spellkave/profiles.
+			const xdg = join(home, "xdg");
+			mkdirSync(join(xdg, "spellkave"), { recursive: true });
+			renameSync(join(home, "config", "profiles"), join(xdg, "spellkave", "profiles"));
+			process.env.XDG_CONFIG_HOME = xdg;
+			expect(resolveLiveConnection(name).token === "t-xdg").toBe(true);
 		});
 
-		function localNode(): { name: string; path: string } {
-			const name = localNodeProfileName(currentWorktreeRoot() as string);
-			process.env.SPACETIME_PORT = "7649";
-			process.env.SPACETIME_DATA_DIR = join(home, "node");
-			mkdirSync(process.env.SPACETIME_DATA_DIR, { recursive: true });
-			const path = join(process.env.SPACETIME_DATA_DIR, "cli.toml");
-			writeFileSync(path, 'spacetimedb_token = "t-node-publisher"\n');
-			writeProfile(home, name, { url: "http://127.0.0.1:7649", db: "spellkave-dev" });
-			return { name, path };
-		}
-
-		// keep(K2): isolated process environment/files exercise credential choice without sending tokens over a network.
-		it("discovers this worktree node's publisher credential without SPACETIME_CONFIG_PATH", () => {
-			const { name } = localNode();
-			expect(resolveLiveConnection(name).token).toBe("t-node-publisher");
-		});
-
-		// keep(K2): inject a damaged credential file without corrupting a running node.
-		it("refuses a known node config without a token instead of borrowing another identity", () => {
-			const { name, path } = localNode();
-			writeFileSync(path, 'default_server = "local"\n');
-			expect(() => resolveLiveConnection(name)).toThrow(/local node.*credential.*sk dev up/i);
-		});
-
-		// keep(K2): explicit credentials and environment bindings cannot be varied on a shared live world safely.
-		it("keeps explicit token, config path and profile credentials ahead of discovery", () => {
-			const { name } = localNode();
-			const explicit = join(home, "explicit-cli.toml");
-			writeFileSync(explicit, 'spacetimedb_token = "t-explicit-config"\n');
-			process.env.SPACETIME_CONFIG_PATH = explicit;
-			expect(resolveLiveConnection(name).token).toBe("t-explicit-config");
-			process.env.SPELLKAVE_CONNECT_TOKEN = "t-explicit-env";
-			expect(resolveLiveConnection(name).token).toBe("t-explicit-env");
-			writeProfile(home, name, {
-				url: "http://127.0.0.1:7649",
-				db: "spellkave-dev",
-				credential: '{ kind = "env_var", name = "SK_TEST_TOKEN" }',
-			});
-			expect(resolveLiveConnection(name).token).toBe("t-staging");
-		});
-
-		// keep(K2): authority boundary across worktree names and connection targets, without network side effects.
-		it.each([
-			{ name: "other", url: "http://127.0.0.1:7649", db: "spellkave-dev" },
-			{ name: "same", url: "http://127.0.0.1:7650", db: "spellkave-dev" },
-			{ name: "same", url: "http://127.0.0.1:7649", db: "other-db" },
-		])("does not borrow node credentials for another generated profile or world: %j", (target) => {
-			const local = localNode();
-			const name =
-				target.name === "same" ? local.name : localNodeProfileName(join(home, "another-worktree"));
-			writeProfile(home, name, { url: target.url, db: target.db });
-			expect(resolveLiveConnection(name).token).not.toBe("t-node-publisher");
-		});
-
-		it("resolves the local credential for a sk dev up profile without a credential", () => {
-			const name = localNodeProfileName(currentWorktreeRoot() as string);
-			writeProfile(home, name, { url: "http://127.0.0.1:7649", db: "spellkave-dev" });
-			process.env.SPELLKAVE_CONNECT_TOKEN = "t-local";
-			expect(resolveLiveConnection(name).token).toBe("t-local");
-		});
-
-		it("gives a hand-made local-prod profile with a remote URL no fallback", () => {
-			writeProfile(home, "local-prod", { url: "https://prod.example", db: "prod" });
-			process.env.SPELLKAVE_CONNECT_TOKEN = "t-local";
-			// Falls through to the `spacetime login` rule for credential-less
-			// profiles, which fails in an empty HOME instead of borrowing the
-			// local token.
-			const savedHomeDir = process.env.HOME;
-			process.env.HOME = join(home, "empty-home");
+		it.each(["missing", "empty"])("does not replace a %s explicit credential with environment, login or node credentials", state => {
+			const path = join(home, "author-token");
+			if (state === "empty") writeFileSync(path, "\n", { mode: 0o600 });
+			const name = fileProfile(undefined, path);
+			process.env.SPELLKAVE_CONNECT_TOKEN = "t-unrelated-env";
+			const config = join(home, "cli.toml");
+			writeFileSync(config, 'spacetimedb_token = "t-unrelated-publisher"\n');
+			process.env.SPACETIME_CONFIG_PATH = config;
+			process.env.SPACETIME_DATA_DIR = home;
+			const login = vi.spyOn(sdkNode, "resolveSpacetimeLoginToken").mockReturnValue("t-unrelated-login");
 			try {
-				expect(() => resolveLiveConnection("local-prod")).toThrow(/spacetime login/);
-			} finally {
-				process.env.HOME = savedHomeDir;
-			}
+				expect(() => resolveLiveConnection(name)).toThrow(/credential file.*(unreadable|empty)/);
+				expect(login).not.toHaveBeenCalled();
+			} finally { login.mockRestore(); }
 		});
 
-		it("keeps the cloud preset on the spacetime login token", () => {
-			writeProfile(home, "cloud", { url: "https://maincloud.spacetimedb.com", db: "spellkave" });
-			process.env.SPELLKAVE_CONNECT_TOKEN = "t-local";
-			const loginDir = join(home, "spacetime-home", ".config", "spacetime");
-			mkdirSync(loginDir, { recursive: true });
-			writeFileSync(join(loginDir, "cli.toml"), 'spacetimedb_token = "t-login"\n', "utf8");
-			const savedHomeDir = process.env.HOME;
-			process.env.HOME = join(home, "spacetime-home");
+		it("does not borrow another profile's credential when a profile reference is wrong", () => {
+			writeFileSync(join(home, "other-token"), "t-other\n", { mode: 0o600 });
+			fileProfile("other", join(home, "other-token"));
+			fileProfile("selected", join(home, "wrong-token"));
+			expect(() => resolveLiveConnection("selected")).toThrow(/credential file.*unreadable/);
+		});
+
+		it("gives legacy local profile names the ordinary login rule, never node discovery or environment tokens", () => {
+			const name = localNodeProfileName(join(home, "worktree"));
+			writeProfile(home, name, { url: "http://127.0.0.1:7649", db: "managed-db" });
+			writeFileSync(join(home, "cli.toml"), 'spacetimedb_token = "t-node"\n');
+			process.env.SPACETIME_DATA_DIR = home;
+			process.env.SPACETIME_CONFIG_PATH = join(home, "cli.toml");
+			process.env.SPELLKAVE_CONNECT_TOKEN = "t-env";
+			const login = vi.spyOn(sdkNode, "resolveSpacetimeLoginToken").mockReturnValue("t-login");
 			try {
-				expect(resolveLiveConnection("cloud").token).toBe("t-login");
-			} finally {
-				process.env.HOME = savedHomeDir;
-			}
+				expect(resolveLiveConnection(name).token === "t-login").toBe(true);
+				expect(login).toHaveBeenCalledOnce();
+			} finally { login.mockRestore(); }
 		});
 	});
 

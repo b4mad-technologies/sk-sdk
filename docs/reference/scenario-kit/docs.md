@@ -91,7 +91,7 @@ interface DocsConfig {
     readonly answerExits?: readonly number[];
     /** The tool as a person types it, and the prefix of its run attachments: `sk`, `skgate`. */
     readonly binary: string;
-    /** The command family the documents are about, when it is not the whole binary: `sk dev`. */
+    /** The command family the documents are about, when it is not the whole binary: `sk sample`. */
     readonly title?: string;
     /** One line on what the package is for (README quote, guide lead). */
     readonly tagline: string;
@@ -99,7 +99,7 @@ interface DocsConfig {
     readonly commands: () => readonly (GuideCommand & {
         readonly replaces?: string;
     })[];
-    /** Which command a run belongs to, from the command as typed (`sk dev save x` → `dev save`). */
+    /** Which command a run belongs to, from the command as typed (`sk sample save x` → `sample save`). */
     readonly verbOf: (command: string) => string;
     /** Files whose header comment is the design, in reading order (package-relative). */
     readonly design: readonly string[];
@@ -171,7 +171,7 @@ documentation.
 
 ```ts
 interface GuideCommand {
-    /** How a person calls it, e.g. `sk dev start [--prune]`. */
+    /** How a person calls it, e.g. `sk sample start [--prune]`. */
     readonly usage: string;
     readonly what: string;
 }

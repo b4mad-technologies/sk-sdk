@@ -250,7 +250,7 @@ export function parseToolArgs(
 			continue;
 		}
 
-		// A parameter literally named `no-<x>` (e.g. sk dev restore --no-hero next
+		// A parameter literally named `no-<x>` (e.g. sk sample restore --no-hero next
 		// to the string --hero) wins over reading the flag as a negation of <x>.
 		const exact = byFlag.get(name);
 		const negated = exact === undefined && name.startsWith("--no-");

@@ -140,3 +140,19 @@ it("sorts declared help/show keys independently of declaration order", async () 
 	const keys = (await invoke(["config", "show"])).json()[0].values.filter((row: { key: string }) => row.key.startsWith("sample.")).map((row: { key: string }) => row.key);
 	expect(keys).toEqual(["sample.backend", "sample.timeout-ms"]);
 });
+
+// These names are available only when an installed plugin declares their schema.
+it.each(["dev.seed", "dev.backend", "dev.golden"])("requires a plugin declaration for former core key %s", async name => {
+	const rejected = await invoke(["config", "set", "--project", name, "plugin-value"]);
+	expect(rejected.code).toBe(1);
+	expect(rejected.out.join("\n")).toContain("unknown key");
+	const paths = loadSkConfig({ SPELLKAVE_HOME: home }, project).paths;
+	expect(() => unsetConfigValue("project", name, paths)).toThrow(/unknown key/);
+	source.load.mockResolvedValue({ default: { ...sample, configKeys: [{ name, description: "Plugin setting", schema: Type.String() }] } });
+	expect((await invoke(["config", "set", "--project", name, "plugin-value"])).code).toBe(0);
+	const registry = pluginConfigRegistry([{ ...sample, configKeys: [{ name, description: "Plugin setting", schema: Type.String() }] }]);
+	const env = { SPELLKAVE_HOME: home, SPELLKAVE_DEV_SEED: "ignored", SPELLKAVE_DEV_BACKEND: "ignored" };
+	expect(configValues(loadSkConfig(env, project, registry))[name]).toEqual({ value: "plugin-value", source: "project" });
+	// Unloaded settings stay on disk but are not admitted as CLI config.
+	expect(configValues(loadSkConfig(env, project))[name]).toBeUndefined();
+});

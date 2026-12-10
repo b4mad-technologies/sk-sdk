@@ -23,8 +23,6 @@ it("uses configured environment keys without changing empty-value fallbacks", ()
 		[cliEnvironment.authorWorkspace.name]: "",
 		[cliEnvironment.authorTarget.name]: "",
 		[cliEnvironment.authorBundle.name]: "",
-		[cliEnvironment.devSeed.name]: "",
-		[cliEnvironment.devBackend.name]: "",
 	}, root);
 	expect(empty).toEqual(defaults);
 	const configured = loadSkConfig({
@@ -32,15 +30,11 @@ it("uses configured environment keys without changing empty-value fallbacks", ()
 		[cliEnvironment.authorWorkspace.name]: "workspace",
 		[cliEnvironment.authorTarget.name]: "target",
 		[cliEnvironment.authorBundle.name]: "bundle",
-		[cliEnvironment.devSeed.name]: "seed",
-		[cliEnvironment.devBackend.name]: "local",
 	}, root);
 	for (const [key, value] of Object.entries({
 		workspace: "workspace",
 		target: "target",
 		defaultBundle: "bundle",
-		devSeed: "seed",
-		devBackend: "local",
 	})) {
 		expect(configured[key as keyof typeof configured]).toMatchObject({
 			value,

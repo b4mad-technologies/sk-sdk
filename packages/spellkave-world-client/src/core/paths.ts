@@ -105,7 +105,7 @@ export const LAST_USED_PROFILES_DIR = "last_used_profiles/by_worktree";
 /**
  * One explicitly selected author context per git worktree root (change
  * `sk-config-contexts`). Same hash and shape as the last-used pointer, but
- * only `sk config use-context` and `sk dev up` write it.
+ * callers select it explicitly, for example with `sk config use-context`.
  */
 export const CURRENT_CONTEXT_DIR = "current_context/by_worktree";
 
@@ -163,7 +163,7 @@ export function scopedCurrentContextFile(paths: CliPaths, worktreeRoot: string):
 }
 
 /**
- * Name of the local-node profile `sk dev up` owns for one worktree:
+ * Legacy local-node profile naming utility for one worktree:
  * `local-<dir name>-<first 6 hex of worktreeScopeKey>`. Profiles are global,
  * so the hash keeps two clones with the same directory name apart.
  */
@@ -178,9 +178,8 @@ const LOCAL_NODE_PROFILE = /^local-.+-[0-9a-f]{6}$/;
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "::1", "[::1]", "localhost"]);
 
 /**
- * True for a profile `sk dev up` wrote: the `local-<worktree>-<6 hex>` name
- * pattern AND a loopback URL. Only such a profile may omit its credential and
- * fall back to the local SpacetimeDB client credential (sk-config-contexts D3).
+ * Recognizes the legacy `local-<worktree>-<6 hex>` name pattern and a loopback
+ * URL. This utility does not discover a connection or resolve credentials.
  */
 export function isLocalNodeProfile(name: string, url: string): boolean {
 	if (!LOCAL_NODE_PROFILE.test(name)) return false;

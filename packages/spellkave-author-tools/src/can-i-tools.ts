@@ -74,7 +74,7 @@ export interface CanIResult {
 }
 
 const NO_WORLD =
-	"no reachable world. Start one with `sk dev up` or select one with `sk config use-context`.";
+	"no reachable world. Configure a profile with `sk profile` or select one with `sk config use-context`.";
 
 export function disagreementNote(admitted: boolean, disclosed: boolean): string | undefined {
 	if (admitted === disclosed) return undefined;

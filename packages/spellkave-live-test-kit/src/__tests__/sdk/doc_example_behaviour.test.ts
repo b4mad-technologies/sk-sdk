@@ -9,7 +9,7 @@
 // drift apart without this going red.
 //
 // Live-node only (Tier-3): SPELLKAVE_LOCAL_NODE=1 + a running node
-// (`just spacetime-start && just publish`). Skipped in the offline lane.
+// with the world module published and explicit connection settings. Skipped in the offline lane.
 //
 // Scope note: `definition-seed-statblock` is anchored here because its claim
 // (definition-level state inherited by the placed instance at admission, #729)

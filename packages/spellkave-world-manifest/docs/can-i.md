@@ -88,4 +88,5 @@ tools, and `DmSeatPort` do not call the probe. Proof: ADR-0148 D-4.
 and 2 when it does not, naming both. An unknown authored key and a caller
 without authority also exit 2. An unknown action and a body no actor
 inhabits are answers of the world (`refused`) and exit 0. No reachable
-world exits 1 and names `sk dev up` or `sk config use-context`.
+world exits 1 and directs callers to configure a profile with `sk profile` or
+select one with `sk config use-context`.
