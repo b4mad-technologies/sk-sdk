@@ -1435,58 +1435,6 @@ declareTool({
 	parameters: ATTACH_MAP_LAYER_PARAMS,
 });
 
-export const ANNOTATE_PLACE_PARAMS = Type.Object({
-	bundle: Type.Optional(Type.String()),
-	target_kind: Type.Union(
-		[Type.Literal("place_graph"), Type.Literal("place_node"), Type.Literal("place_edge")],
-		{ description: "What the annotation attaches to." },
-	),
-	target_ref: Type.String({ description: "place_graph_id / node_id / edge_key." }),
-	/** terrain.hint payload — free tags for later niche wiring. */
-	terrain: Type.Optional(
-		Type.Array(Type.String(), {
-			description: 'Tags e.g. ["road","difficult","hazard_slime"] → namespace terrain.hint',
-		}),
-	),
-	/** Optional free JSON object merged into payload (advanced). */
-	payload: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
-	namespace: Type.Optional(
-		Type.String({
-			description: 'Override namespace (default terrain.hint when terrain set, else "place.note").',
-		}),
-	),
-	/** Set origin_cell_res10 (the geographic datum) on a root place_graph. */
-	h3_origin_res10: Type.Optional(
-		Type.String({
-			description:
-				"When target_kind=place_graph, stamp origin_cell_res10 (res7/res4 parents derived) as a " +
-				"resolution-10 H3 cell in decimal u64 form (it exceeds Number.MAX_SAFE_INTEGER). " +
-				"The server derives node cells from the projected positions.",
-		}),
-	),
-}, { additionalProperties: false });
-
-declareTool({
-	name: "spellkave_annotate_place",
-	label: "Annotate Place",
-	description: "Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).",
-	executionMode: "sequential",
-	promptSnippet: "Stamp terrain tags or H3 origin on place rows",
-	promptGuidelines: [
-		"terrain tags are metadata only until a niche/affordance reads them.",
-		"h3_origin_res10 is a safe-int demo stamp — not a full H3 library encode.",
-	],
-	roles: ["AUTHOR"],
-	admission: {
-		anyOf: [
-			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
-			{ kind: "publisher" },
-		],
-		ports: [],
-	},
-	parameters: ANNOTATE_PLACE_PARAMS,
-});
-
 export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
 	capability_id: Type.String({
 		description:
@@ -3737,84 +3685,76 @@ declareTool({
 	parameters: WRITE_ROWS_PARAMS,
 });
 
-const OPEN_METADATA_OBJECT = Type.Record(Type.String(), Type.Unknown(), {
-	description:
-		"An open JSON-compatible metadata object. Values are authored unchanged: this shared tool does not reserve a docs, UI, or ruleset schema.",
+// Texts shared by the singleton fields and the matching updates[] arm fields.
+const METADATA_TEXT = {
+	target: "The target to annotate: one row, such as a place node, place edge or place graph.",
+	kind: "Kind of the annotated target, e.g. 'place_node', 'place_edge' or 'place_graph'; the shared validator refuses a kind it does not admit.",
+	ref: "Stable id of the target, e.g. node id 'mymod/shrine' or edge key 'mymod/a->mymod/b'.",
+	rootKey: "Top-level [metadata] key to replace; other root keys stay as they are.",
+	rootValue: "Any JSON value: scalar, array or object. Non-finite numbers are refused.",
+	namespaceKey: "Namespace to register or update, e.g. 'mymod.hints'. A namespace another bundle owns is refused.",
+	namespaceValue: "The registration: audience, an optional description and on_demand.",
+	audience:
+		"Who may read the namespace's annotations: a visibility class such as 'public', the owner token 'owned', or a capability id such as 'frontier.apply_manifest'. See doc metadata-attachments.",
+	namespaceDescription: "Description stored on the namespace registration.",
+	onDemand:
+		"True for reference content, such as rules text, that a client receives only when it subscribes to reference metadata, not on connect. Defaults to false.",
+	attachmentKey: "Namespace of the annotation, e.g. 'terrain.hint'. It must be registered already unless audience is given.",
+	attachmentValue: "The annotation as a JSON object, stored unchanged. Non-finite numbers are refused.",
+	entry: "One metadata entry: any JSON value.",
+	source: "Source recorded on the annotation; defaults to 'manifest'.",
+	attachmentAudience:
+		"Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience.",
+	attachmentDescription: "Description stored on the namespace this call registers; needs audience.",
+} as const;
+
+const OPEN_METADATA_OBJECT = Type.Record(Type.String(), Type.Unknown({ description: METADATA_TEXT.entry }), {
+	description: METADATA_TEXT.attachmentValue,
 });
 
-const METADATA_ATTACHMENT_TARGET = Type.Object(
-	{
-		kind: Type.String({
-			description:
-				"An admitted metadata target kind. The shared manifest validator owns the current vocabulary; unsupported values fail at commit.",
-		}),
-		ref: Type.String({ description: "The admitted target's stable id/ref." }),
-	},
-	{ additionalProperties: false },
-);
-
-const METADATA_BUNDLE = Type.Optional(
-	Type.String({
-		description:
-			"Owning bundle for namespace and attachment updates. Omit to use context.defaultBundle; manifest updates need none.",
-	}),
-);
+function metadataAttachmentTarget(description?: string) {
+	return Type.Object(
+		{
+			kind: Type.String({ description: METADATA_TEXT.kind }),
+			ref: Type.String({ description: METADATA_TEXT.ref }),
+		},
+		{ additionalProperties: false, ...(description === undefined ? {} : { description }) },
+	);
+}
 
 /** A single ergonomic metadata update. `key` is a root metadata key or attachment namespace. */
 export const SET_METADATA_UPDATE = Type.Union([
 	Type.Object(
 		{
 			target: Type.Literal("manifest"),
-			key: Type.String({ description: "Top-level [metadata] key to replace." }),
-			value: Type.Unknown({
-				description:
-					"A JSON-compatible scalar, array, or object. Open metadata has no shared docs/UI schema.",
-			}),
+			key: Type.String({ description: METADATA_TEXT.rootKey }),
+			value: Type.Unknown({ description: METADATA_TEXT.rootValue }),
 		},
 		{ additionalProperties: false },
 	),
 	Type.Object(
 		{
 			target: Type.Literal("namespace"),
-			key: Type.String({ description: "Namespace to register, e.g. 'mymod.hints'." }),
+			key: Type.String({ description: METADATA_TEXT.namespaceKey }),
 			value: Type.Object(
 				{
-					audience: Type.String({
-						description: "Explicit namespace audience; no implicit default.",
-					}),
-					description: Type.Optional(Type.String()),
-					on_demand: Type.Optional(
-						Type.Boolean({
-							description:
-								"ADR-0130: reference content (rules text, creation data, docs) delivered only " +
-								"to a client that subscribes public_reference_metadata, never to a play " +
-								"session on connect. Defaults to false (kernel default) when omitted.",
-						}),
-					),
+					audience: Type.String({ description: METADATA_TEXT.audience }),
+					description: Type.Optional(Type.String({ description: METADATA_TEXT.namespaceDescription })),
+					on_demand: Type.Optional(Type.Boolean({ description: METADATA_TEXT.onDemand })),
 				},
-				{ additionalProperties: false },
+				{ additionalProperties: false, description: METADATA_TEXT.namespaceValue },
 			),
 		},
 		{ additionalProperties: false },
 	),
 	Type.Object(
 		{
-			target: METADATA_ATTACHMENT_TARGET,
-			key: Type.String({ description: "Registered metadata namespace for this annotation." }),
+			target: metadataAttachmentTarget(METADATA_TEXT.target),
+			key: Type.String({ description: METADATA_TEXT.attachmentKey }),
 			value: OPEN_METADATA_OBJECT,
-			source: Type.Optional(
-				Type.String({ description: "Attachment source; defaults to 'manifest'." }),
-			),
-			audience: Type.Optional(
-				Type.String({
-					description: "Registers an absent namespace in this atomic call; never defaults.",
-				}),
-			),
-			description: Type.Optional(
-				Type.String({
-					description: "Optional description when this call registers the namespace.",
-				}),
-			),
+			source: Type.Optional(Type.String({ description: METADATA_TEXT.source })),
+			audience: Type.Optional(Type.String({ description: METADATA_TEXT.attachmentAudience })),
+			description: Type.Optional(Type.String({ description: METADATA_TEXT.attachmentDescription })),
 		},
 		{ additionalProperties: false },
 	),
@@ -3831,52 +3771,44 @@ export type SetMetadataUpdate = Static<typeof SET_METADATA_UPDATE>;
  */
 export const SET_METADATA_PARAMS = Type.Object(
 	{
-		bundle: METADATA_BUNDLE,
+		bundle: Type.Optional(
+			Type.String({
+				description:
+					"Bundle that owns namespaces and annotations, e.g. 'mymod'. Omit only when the session has a default bundle; 'manifest' updates need none.",
+			}),
+		),
 		target: Type.Optional(
 			Type.Union(
-				[Type.Literal("manifest"), Type.Literal("namespace"), METADATA_ATTACHMENT_TARGET],
+				[Type.Literal("manifest"), Type.Literal("namespace"), metadataAttachmentTarget()],
 				{
 					description:
-						"Singleton form: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, " +
-						"or {kind, ref} to attach metadata to an admitted target. Omit when passing updates[].",
+						"One update: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to annotate one target. " +
+						"Give target, key and value together, or updates[] instead.",
 				},
 			),
 		),
 		key: Type.Optional(
 			Type.String({
 				description:
-					"Singleton form: the top-level [metadata] key, or the metadata namespace for a registration or attachment.",
+					"The root [metadata] key for 'manifest'; otherwise the namespace, e.g. 'terrain.hint'.",
 			}),
 		),
 		value: Type.Optional(
 			Type.Unknown({
 				description:
-					"Singleton form: a JSON-compatible scalar, array, or object for target 'manifest'; " +
-					"{audience, description?} for target 'namespace'; an open metadata object for an attachment target.",
+					"For 'manifest' any JSON value; for 'namespace' {audience, description?, on_demand?}; for {kind, ref} a JSON object. " +
+					"Non-finite numbers are refused.",
 			}),
 		),
-		source: Type.Optional(
-			Type.String({
-				description: "Attachment source for the singleton attachment form; defaults to 'manifest'.",
-			}),
-		),
-		audience: Type.Optional(
-			Type.String({
-				description:
-					"Singleton attachment form: registers an absent namespace in this atomic call; never defaults.",
-			}),
-		),
-		description: Type.Optional(
-			Type.String({
-				description:
-					"Singleton attachment form: optional description when this call registers the namespace.",
-			}),
-		),
+		source: Type.Optional(Type.String({ description: METADATA_TEXT.source })),
+		audience: Type.Optional(Type.String({ description: METADATA_TEXT.attachmentAudience })),
+		description: Type.Optional(Type.String({ description: METADATA_TEXT.attachmentDescription })),
 		updates: Type.Optional(
 			Type.Array(SET_METADATA_UPDATE, {
 				minItems: 1,
 				description:
-					"Explicit atomic batch. Do not combine with singleton target/key/value fields; every update is validated before anything persists.",
+					"Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. " +
+					"Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation.",
 			}),
 		),
 	},
@@ -3886,7 +3818,13 @@ export const SET_METADATA_PARAMS = Type.Object(
 declareTool({
 	name: "spellkave_set_metadata",
 	label: "Set Metadata",
-	description: "Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.",
+	description:
+		"Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. " +
+		"Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. " +
+		"target 'manifest' replaces one root key, target 'namespace' registers or updates this bundle's namespace, and target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. " +
+		"An annotation is identified by target, namespace and bundle, so calling again replaces its value and source. " +
+		"The answer reports ok, rows_added, rows_replaced, diagnostics and the number of updates. " +
+		"To give a place graph its H3 origin, call spellkave_author_place again with origin_cell_res10.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

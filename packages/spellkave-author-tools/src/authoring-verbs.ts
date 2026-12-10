@@ -102,8 +102,6 @@ import { EXPLORATION_ARGUMENT_REASONS, explore } from "./exploration";
 // silently author an invalid row.
 
 import {
-	ANNOTATE_PLACE_PARAMS,
-	ANNOTATE_PLACE_TOOL,
 	ATTACH_MAP_LAYER_PARAMS,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_PARAMS,
@@ -3681,105 +3679,6 @@ export const attachMapLayerToolDef = defineTool<
 	},
 });
 
-export const annotatePlaceToolDef = defineTool({
-	contract: ANNOTATE_PLACE_TOOL,
-	schema: ANNOTATE_PLACE_PARAMS,
-	exampleParams: {
-		target_kind: "place_graph",
-		target_ref: "kavemouth/region",
-		terrain: ["road", "crossroads", "wilderness"],
-		h3_origin_res10: "622051492129996799",
-	},
-	run: async (context: AuthorToolContext, params: Static<typeof ANNOTATE_PLACE_PARAMS>) => {
-		const bundle = resolveBundle(context, params.bundle, ANNOTATE_PLACE_TOOL);
-		const manifest = requireManifest(context);
-		let rowsAdded = ensureBundleScaffold(manifest, bundle);
-		const rowsReplaced = 0;
-
-		if (params.h3_origin_res10 !== undefined) {
-			if (params.target_kind !== "place_graph") {
-				throw new Error(
-					`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 requires target_kind=place_graph.`,
-				);
-			}
-			// A resolution-10 H3 cell is larger than 2^53, so it travels as a
-			// decimal string; world epoch 3 refuses invalid cells (MF-APPLY-027).
-			let cells: Awaited<ReturnType<typeof resolveH3CellFamily>>;
-			try {
-				cells = await resolveH3CellFamily(String(params.h3_origin_res10));
-			} catch (err) {
-				throw new Error(
-					`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 must be a resolution-10 H3 cell as a decimal string ` +
-						`(got ${params.h3_origin_res10}): ${err instanceof Error ? err.message : String(err)}`,
-				);
-			}
-			if (cells === null) {
-				throw new Error(`${ANNOTATE_PLACE_TOOL}: h3_origin_res10 must be a nonzero H3 cell.`);
-			}
-			const graphs = stringRows(manifest, "place_graphs");
-			const g = graphs.find((r) => r.place_graph_id === params.target_ref);
-			if (g === undefined) {
-				throw new Error(`${ANNOTATE_PLACE_TOOL}: place_graph '${params.target_ref}' not found.`);
-			}
-			// The server derives node cells from the projected positions (world
-			// epoch 3), so only the graph's datum is stamped.
-			g.origin_cell_res10 = cells.cell_res10;
-			g.origin_cell_res7 = cells.cell_res7;
-			g.origin_cell_res4 = cells.cell_res4;
-			rowsAdded += 1;
-		}
-
-		const hasTerrain = (params.terrain?.length ?? 0) > 0;
-		const hasPayload = params.payload !== undefined;
-		if (hasTerrain || hasPayload || params.namespace) {
-			const ns = params.namespace?.trim() || (hasTerrain ? "terrain.hint" : "place.note");
-			rowsAdded += ensureMetadataNamespace(
-				manifest,
-				bundle,
-				ns,
-				AUTHOR_AUDIENCE,
-				ns === "terrain.hint"
-					? "Terrain vocabulary tags for later niche wiring."
-					: "Author notes on place rows.",
-			);
-			const payload = {
-				...(hasTerrain ? { hints: params.terrain } : {}),
-				...(params.payload ?? {}),
-			};
-			rowArray(manifest, "metadata_attachments").push({
-				bundle_id: bundle,
-				namespace: ns,
-				target_kind: params.target_kind,
-				target_ref: params.target_ref,
-				source: "manifest",
-				payload_json: JSON.stringify(payload),
-			});
-			rowsAdded += 1;
-		}
-
-		if (rowsAdded === 0 && rowsReplaced === 0) {
-			throw new Error(
-				`${ANNOTATE_PLACE_TOOL}: nothing to write — pass terrain, payload, namespace, and/or h3_origin_res10.`,
-			);
-		}
-
-		return commitOrReport(
-			context,
-			manifest,
-			rowsAdded,
-			rowsReplaced,
-			ANNOTATE_PLACE_TOOL,
-			() => undefined,
-			{
-				target_kind: params.target_kind,
-				target_ref: params.target_ref,
-				terrain: params.terrain ?? null,
-				h3_origin_res10: params.h3_origin_res10 ?? null,
-			},
-		);
-	},
-});
-
 function authoredEntityKeyFromManifestKey(manifestKey: unknown): string {
 	const key = String(manifestKey ?? "");
 	const colon = key.indexOf(":");
@@ -7070,7 +6969,6 @@ export const defineTraceKindToolDef = defineTool({
 });
 
 export {
-	ANNOTATE_PLACE_TOOL,
 	APPLY_MANIFEST_DELTA_TOOL,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,

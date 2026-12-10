@@ -2255,6 +2255,20 @@
 			},
 			"reason": "link_places only links. Attach an edge affordance with spellkave_bind_edge_affordance and annotate an edge (place.door) with spellkave_set_metadata; the follow-up calls write the same rows. No release and no adapted consumers yet.",
 			"acknowledgedAt": "2026-12-10T22:40:04.525Z"
+		},
+		{
+			"tool": "spellkave_annotate_place",
+			"field": "<tool>",
+			"from": "spellkave_annotate_place",
+			"reason": "spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:46:36.596Z"
+		},
+		{
+			"tool": "spellkave_annotate_place",
+			"field": "roles.AUTHOR",
+			"from": "AUTHOR",
+			"reason": "spellkave_set_metadata with target {kind, ref}, the namespace as key and audience writes the annotation annotate_place wrote; spellkave_author_place with origin_cell_res10 sets a graph's H3 origin. No release and no adapted consumers yet.",
+			"acknowledgedAt": "2026-12-10T22:46:36.596Z"
 		}
 	]
 }

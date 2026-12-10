@@ -62,7 +62,6 @@
 - [`spellkave_bind_edge_affordance`](../../packages/spellkave-tool-contracts/schemas/spellkave_bind_edge_affordance.json)
 - [`spellkave_set_movement_default`](../../packages/spellkave-tool-contracts/schemas/spellkave_set_movement_default.json)
 - [`spellkave_attach_map_layer`](../../packages/spellkave-tool-contracts/schemas/spellkave_attach_map_layer.json)
-- [`spellkave_annotate_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_annotate_place.json)
 - [`spellkave_define_resource`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_resource.json)
 - [`spellkave_place`](../../packages/spellkave-tool-contracts/schemas/spellkave_place.json)
 - [`spellkave_remove_entity`](../../packages/spellkave-tool-contracts/schemas/spellkave_remove_entity.json)

@@ -722,20 +722,6 @@
 | `license_url` | `derived` |
 | `source_url` | `derived` |
 
-### spellkave_annotate_place
-
-| Field | Source |
-| --- | --- |
-| `bundle` | `derived` |
-| `target_kind` | `derived` |
-| `target_ref` | `derived` |
-| `terrain` | `derived` |
-| `terrain[]` | `derived` |
-| `payload` | `derived` |
-| `payload{^.*$}` | `derived` |
-| `namespace` | `derived` |
-| `h3_origin_res10` | `derived` |
-
 ### spellkave_define_resource
 
 | Field | Source |

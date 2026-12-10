@@ -875,27 +875,6 @@ Exit: 0 valid, 2 fatal diagnostics present.
 
 ## Author registry
 
-### `sk spellkave_annotate_place`
-
-```text
-Attach inert metadata (terrain.hint / custom) to a place_graph, place_node, or place_edge, and/or stamp demo H3 origin cells on a graph. Does not create playable niches yet — tags are the authoring vocabulary for later niche wiring (E prep).
-
-Flags:
-  --bundle <string>
-  --target-kind <place_graph|place_node|place_edge>  (required)
-      What the annotation attaches to.
-  --target-ref <string>  (required)
-      place_graph_id / node_id / edge_key.
-  --terrain <string-list>
-      Tags e.g. ["road","difficult","hazard_slime"] → namespace terrain.hint
-  --payload <json>
-      Structured — pass JSON, or supply the whole payload with --json.
-  --namespace <string>
-      Override namespace (default terrain.hint when terrain set, else "place.note").
-  --h3-origin-res10 <string>
-      When target_kind=place_graph, stamp origin_cell_res10 (res7/res4 parents derived) as a resolution-10 H3 cell in decimal u64 form (it exceeds Number.MAX_SAFE_INTEGER). The server derives node cells from the projected positions.
-```
-
 ### `sk spellkave_apply_manifest_delta`
 
 ```text
@@ -2057,26 +2036,26 @@ Revoke role
 ### `sk spellkave_set_metadata`
 
 ```text
-Set open metadata with one flat target/key/value update or an explicit atomic updates batch. target 'manifest' replaces one root metadata key, target 'namespace' registers one namespace, and target {kind, ref} upserts one object annotation. Attachment identity follows live admission: target_kind + target_ref + namespace + bundle_id; source and payload are replaced on a repeat call. The shared validator owns namespace payload semantics and admitted target kinds.
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key, target 'namespace' registers or updates this bundle's namespace, and target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle, so calling again replaces its value and source. The answer reports ok, rows_added, rows_replaced, diagnostics and the number of updates. To give a place graph its H3 origin, call spellkave_author_place again with origin_cell_res10.
 
 Flags:
   --bundle <string>
-      Owning bundle for namespace and attachment updates. Omit to use context.defaultBundle; manifest updates need none.
+      Bundle that owns namespaces and annotations, e.g. 'mymod'. Omit only when the session has a default bundle; 'manifest' updates need none.
   --target <string-or-json>
-      Singleton form: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to attach metadata to an admitted target. Omit when passing updates[].
+      One update: 'manifest' for a top-level [metadata] key, 'namespace' to register a namespace, or {kind, ref} to annotate one target. Give target, key and value together, or updates[] instead.
   --key <string>
-      Singleton form: the top-level [metadata] key, or the metadata namespace for a registration or attachment.
+      The root [metadata] key for 'manifest'; otherwise the namespace, e.g. 'terrain.hint'.
   --value <json>
-      Singleton form: a JSON-compatible scalar, array, or object for target 'manifest'; {audience, description?} for target 'namespace'; an open metadata object for an attachment target.
+      For 'manifest' any JSON value; for 'namespace' {audience, description?, on_demand?}; for {kind, ref} a JSON object. Non-finite numbers are refused.
       Structured — pass JSON, or supply the whole payload with --json.
   --source <string>
-      Attachment source for the singleton attachment form; defaults to 'manifest'.
+      Source recorded on the annotation; defaults to 'manifest'.
   --audience <string>
-      Singleton attachment form: registers an absent namespace in this atomic call; never defaults.
+      Registers the namespace in this call if it is not registered yet, e.g. 'frontier.apply_manifest'. Omit it for a registered namespace; passed, it only checks that this bundle owns it with that audience.
   --description <string>
-      Singleton attachment form: optional description when this call registers the namespace.
+      Description stored on the namespace this call registers; needs audience.
   --updates <json>
-      Explicit atomic batch. Do not combine with singleton target/key/value fields; every update is validated before anything persists.
+      Several updates, each shaped like one target/key/value update; nothing is saved unless every update is valid. Do not combine with the top-level target, key or value, and do not repeat a root key, namespace registration or annotation.
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 

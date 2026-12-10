@@ -59,7 +59,6 @@ const TOOL_ORDER: readonly string[] = [
 	"spellkave_bind_edge_affordance",
 	"spellkave_set_movement_default",
 	"spellkave_attach_map_layer",
-	"spellkave_annotate_place",
 	"spellkave_define_resource",
 	"spellkave_place",
 	"spellkave_remove_entity",

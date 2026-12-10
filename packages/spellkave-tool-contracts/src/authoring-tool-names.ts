@@ -41,5 +41,4 @@ export const MAP_GRAPH_TOOL = "spellkave_map_graph";
 export const LINK_PLACES_TOOL = "spellkave_link_places";
 export const BIND_EDGE_AFFORDANCE_TOOL = "spellkave_bind_edge_affordance";
 export const ATTACH_MAP_LAYER_TOOL = "spellkave_attach_map_layer";
-export const ANNOTATE_PLACE_TOOL = "spellkave_annotate_place";
 export const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";

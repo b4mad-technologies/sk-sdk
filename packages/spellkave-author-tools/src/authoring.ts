@@ -88,10 +88,8 @@ import type { Static, TSchema } from "typebox";
 import { type ApplysetPort, applysetApplyToolDef } from "./applyset-tools";
 import { type AuthorTargetRef, resolveAuthorTarget } from "./author-target";
 import {
-	ANNOTATE_PLACE_TOOL,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,
-	annotatePlaceToolDef,
 	attachMapLayerToolDef,
 	authorPlaceToolDef,
 	BIND_ACTOR_TOOL,
@@ -172,7 +170,6 @@ export {
 	resolveAuthorTarget,
 } from "./author-target";
 export {
-	ANNOTATE_PLACE_TOOL,
 	ATTACH_MAP_LAYER_TOOL,
 	AUTHOR_PLACE_TOOL,
 	BIND_ACTOR_TOOL,
@@ -1376,7 +1373,6 @@ const legacyAuthorFacingToolDefinitions = [
 	setMovementDefaultToolDef,
 	setMetadataToolDef,
 	attachMapLayerToolDef,
-	annotatePlaceToolDef,
 	defineResourceToolDef,
 	placeToolDef,
 	bindActorToolDef,

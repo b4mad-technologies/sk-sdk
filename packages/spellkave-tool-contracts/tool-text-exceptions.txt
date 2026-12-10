@@ -1,8 +1,6 @@
 # Tool-text findings not fixed yet: <rule> <tool> <location>, one per line, sorted.
 # This list may only shrink. Fix the text instead of adding a line.
 # Rules and commands: docs/maintainers/tool-descriptions.md. Remove fixed lines with: pnpm --filter @spellkave/tool-contracts run tool-text:update
-guideline-names-tool spellkave_annotate_place promptGuidelines[0]
-guideline-names-tool spellkave_annotate_place promptGuidelines[1]
 guideline-names-tool spellkave_attach_map_layer promptGuidelines[0]
 guideline-names-tool spellkave_attach_map_layer promptGuidelines[1]
 guideline-names-tool spellkave_attach_map_layer promptGuidelines[2]
@@ -141,7 +139,6 @@ history-marker spellkave_observer_trace_knowledge parameters.observer_id
 history-marker spellkave_query description
 history-marker spellkave_query parameters.schema
 history-marker spellkave_query parameters.target
-history-marker spellkave_set_metadata parameters.updates[]⟨target="namespace"⟩.value.on_demand
 history-marker spellkave_set_movement_default description
 history-marker spellkave_stow_item description
 history-marker spellkave_stow_item parameters.bundle
@@ -151,9 +148,6 @@ history-marker spellkave_tag_entity parameters.mode
 history-marker spellkave_tag_entity parameters.tags
 history-marker spellkave_write_rows description
 history-marker spellkave_write_rows parameters.bundle
-missing-description spellkave_annotate_place parameters.bundle
-missing-description spellkave_annotate_place parameters.payload
-missing-description spellkave_annotate_place parameters.payload{^.*$}
 missing-description spellkave_attach_map_layer parameters.bundle
 missing-description spellkave_attach_map_layer parameters.display_name
 missing-description spellkave_attach_map_layer parameters.grid_distance_m
@@ -243,10 +237,6 @@ missing-description spellkave_session_close parameters.control_tokens[].actor_id
 missing-description spellkave_session_close parameters.control_tokens[].body_entity_id
 missing-description spellkave_session_close parameters.control_tokens[].generation
 missing-description spellkave_session_close parameters.control_tokens[].world_instance_id
-missing-description spellkave_set_metadata parameters.updates[]⟨arm 3/3⟩.target
-missing-description spellkave_set_metadata parameters.updates[]⟨arm 3/3⟩.value{^.*$}
-missing-description spellkave_set_metadata parameters.updates[]⟨target="namespace"⟩.value
-missing-description spellkave_set_metadata parameters.updates[]⟨target="namespace"⟩.value.description
 missing-description spellkave_stage_scene parameters.expected_world_instance_id
 missing-description spellkave_stage_scene parameters.plan{^.*$}
 missing-description spellkave_take_npc_control parameters.actor_id
