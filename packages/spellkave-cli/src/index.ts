@@ -41,3 +41,9 @@ export {
 	type SeedTarget,
 } from "./seed.ts";
 export { assertNotCoreProfile, createFileAuthorWorkspace, SK_SCRATCH_DIR } from "./workspace.ts";
+export {
+	createValidationFileOperations,
+	type ValidationFileServices,
+	type FileOperation,
+	type FileOperationOutcome,
+} from "./file-operations.ts";

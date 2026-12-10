@@ -109,6 +109,8 @@ import {
 	type SkContext,
 	type SkPlugin,
 	type SkVerb,
+	type SkNode,
+	operationVerb,
 	verbPaths,
 } from "@spellkave/cli-plugin";
 import {
@@ -223,10 +225,7 @@ import {
 import { prepareAuthoring } from "./authoring-prepare.ts";
 import {
 	inspectBundle,
-	lintBundle,
-	patchManifestFile,
 	renderManifestFile,
-	validateBundle,
 } from "./bundle.ts";
 import { createLiveCanIPort } from "./can-i-port";
 import {
@@ -237,7 +236,9 @@ import {
 	setConfigValue,
 	unsetConfigValue,
 } from "./config.ts";
-import { inspectDelta } from "./delta-inspect.ts";
+import { createValidationFileOperations, type ValidationFileServices } from "./file-operations.ts";
+import { nodeValidationFileServices } from "./file-operation-services.ts";
+import { fileOperationResult } from "./file-operation-render.ts";
 import {
 	EXPLORE_VERBS,
 	type ExploreLiveTarget,
@@ -1527,7 +1528,7 @@ function emitBuiltinHelp(
 		io.err("This command drains the same session-lifetime builder without running a PLAYER tool.");
 		return EXIT_OK;
 	}
-	const fileCommand = FILE_COMMANDS[toolName];
+	const fileCommand = FILE_COMMAND_HELP[toolName];
 	if (fileCommand !== undefined) {
 		io.err(`sk ${toolName} — ${fileCommand.summary}`);
 		io.err("");
@@ -1579,7 +1580,7 @@ function emitHelp(
 		// surface is uniform when the boundary is exactly what keeps the
 		// registry host-neutral.
 		io.err("File commands — take a manifest path; not registry tools (see `sk help <command>`):");
-		for (const [name, command] of Object.entries(FILE_COMMANDS).sort(([left], [right]) =>
+		for (const [name, command] of Object.entries(FILE_COMMAND_HELP).sort(([left], [right]) =>
 			left < right ? -1 : left > right ? 1 : 0,
 		)) {
 			io.err(`    ${name.padEnd(24)} ${command.summary}`);
@@ -1692,7 +1693,7 @@ export const CORE_COMMANDS: readonly string[] = [
 function rootReservations(): Map<string, string> {
 	const reserved = new Map<string, string>();
 	for (const name of CORE_COMMANDS) reserved.set(name, `core command ${name}`);
-	for (const name of Object.keys(FILE_COMMANDS)) reserved.set(name, `file command ${name}`);
+	for (const name of Object.keys(FILE_COMMAND_HELP)) reserved.set(name, `file command ${name}`);
 	for (const def of [...authorFacingToolDefinitions, ...playerFacingToolDefinitions]) {
 		reserved.set(def.name, `registry tool ${def.name}`);
 		reserved.set(def.name.replace(/^spellkave_/, ""), `registry tool ${def.name}`);
@@ -1954,20 +1955,15 @@ function bundleFollowup(
 	return `sk ${command} ${args.join(" ")}`;
 }
 
-const FILE_COMMANDS: Record<string, FileCommand> = {
-	authoring: {
-		summary: "Prepare the SDK authoring corpus",
-		usage:
-			"sk authoring prepare\n\n" +
-			"In an sk-sdk source checkout with dependencies installed, regenerate the authoring " +
-			"corpus and verify its reviewed diagnostics using the installed validator. No world connection is required.",
-		run: async (io, argv) => {
-			if (argv.length !== 1 || argv[0] !== "prepare") {
-				throw new UsageError("usage: sk authoring prepare");
-			}
-			return prepareAuthoring(io);
-		},
-	},
+interface NativeFileCommand {
+	summary: string;
+	usage: string;
+	prepare(argv: string[], options: GlobalOptions, operations: ReturnType<typeof createValidationFileOperations>): {
+		params: unknown; verb: Extract<SkNode, { kind: "verb" }>;
+	};
+}
+
+const VALIDATION_FILE_COMMANDS: Record<string, NativeFileCommand> = {
 	delta: {
 		summary:
 			"Inspect a delta offline: dependency validation, preservation risks and regression obligations",
@@ -1979,7 +1975,7 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"recapture guidance. Read-only and offline: roots do not establish live state or ownership.\n" +
 			"Default machine output is one delta_inspect_result JSONL record. Advisory risks do not fail.\n\n" +
 			"Exit: 0 valid context, 2 fatal diagnostics or missing includes, 1 usage/input/tool failure.",
-		run: async (io, argv) => {
+		prepare: (argv, _options, operations) => {
 			if (argv[0] !== "inspect" || !argv[1] || argv[1].startsWith("-")) {
 				throw new UsageError("sk delta: expected inspect <delta.toml> --against <roots...>.");
 			}
@@ -2002,11 +1998,9 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			}
 			if (groupCount === 0)
 				throw new UsageError("--against: requires at least one dependency root.");
-			const result = await inspectDelta(path, roots);
-			io.record({ kind: "delta_inspect_result", ...result });
-			return result.validation.valid && result.validation.missingIncludes.length === 0
-				? EXIT_OK
-				: EXIT_IN_WORLD;
+			return { params: { path, roots }, verb: operationVerb(operations.delta, {
+				render(outcome, { out: io }) { io.record({ kind: "delta_inspect_result", ...fileOperationResult(outcome) }); },
+			}) };
 		},
 	},
 	validate: {
@@ -2019,23 +2013,26 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"structurally cannot see fire against the real merged catalog. `valid` means no FATAL\n" +
 			"diagnostic — the server admits with warnings.\n\n" +
 			"Exit: 0 valid, 2 fatal diagnostics present.",
-		run: async (io, argv, options) => {
+		prepare: (argv, options, operations) => {
 			const resolved = resolveReadManifestArgs(argv, options, "validate");
 			const { path, deps, bundle } = parseBundleArgs(resolved.argv, "validate");
-			const result = await validateBundle(path, deps, bundle);
-			io.record({ kind: "validate_result", ...result });
-			const inspect = bundleFollowup("inspect", path, deps, bundle, resolved.configuredTarget);
-			if (result.valid) {
-				io.hint(
-					`Next:\n  ${bundleFollowup("lint", path, deps, bundle, resolved.configuredTarget)} — check non-fatal authoring problems\n  ${inspect} — review the bundle's populated row kinds`,
-				);
-			} else {
-				const firstCode = result.diagnostics[0]?.code ?? "manifest validation";
-				io.hint(
-					`Next:\n  sk docs --query ${shellArg(`validation ${firstCode}`)} — understand the first diagnostic\n  ${inspect} — review the bundle's shape and includes`,
-				);
-			}
-			return result.valid ? EXIT_OK : EXIT_IN_WORLD;
+			return { params: { path, deps, bundle }, verb: operationVerb(operations.validate, {
+				render(outcome, { out: io }) {
+					const result = fileOperationResult(outcome);
+					io.record({ kind: "validate_result", ...result });
+					const inspect = bundleFollowup("inspect", path, deps, bundle, resolved.configuredTarget);
+					if (result.valid) {
+						io.hint(
+							`Next:\n  ${bundleFollowup("lint", path, deps, bundle, resolved.configuredTarget)} — check non-fatal authoring problems\n  ${inspect} — review the bundle's populated row kinds`,
+						);
+					} else {
+						const firstCode = result.diagnostics[0]?.code ?? "manifest validation";
+						io.hint(
+							`Next:\n  sk docs --query ${shellArg(`validation ${firstCode}`)} — understand the first diagnostic\n  ${inspect} — review the bundle's shape and includes`,
+						);
+					}
+				},
+			}) };
 		},
 	},
 	lint: {
@@ -2048,19 +2045,23 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"repeated tag sets). Findings are advisory, so this exits 0 by default; --strict exits 3\n" +
 			"when a root-bundle finding fires; dependency findings remain listed. The JSON is identical either way.\n\n" +
 			"Exit: 0 always, or 3 under --strict with root findings.",
-		run: async (io, argv, options) => {
+		prepare: (argv, options, operations) => {
 			const resolved = resolveReadManifestArgs(argv, options, "lint");
 			const { path, deps, bundle, flags } = parseBundleArgs(resolved.argv, "lint", ["--strict"]);
-			const result = await lintBundle(path, deps, bundle);
-			io.record({ kind: "lint_result", ...result });
-			const validate = bundleFollowup("validate", path, deps, bundle, resolved.configuredTarget);
-			const inspect = bundleFollowup("inspect", path, deps, bundle, resolved.configuredTarget);
-			io.hint(
-				result.clean
-					? `Next:\n  ${validate} — confirm fatal validation is also clean\n  ${inspect} — review the bundle's populated row kinds`
-					: `Next:\n  sk docs --query "lint findings" — review authoring guidance for these findings\n  ${validate} — confirm the bundle still passes fatal validation`,
-			);
-			return flags.has("--strict") && !result.clean ? EXIT_LINT : EXIT_OK;
+			return { params: { path, deps, bundle }, verb: operationVerb(operations.lint, {
+				failOnFindings: flags.has("--strict"),
+				render(outcome, { out: io }) {
+					const result = fileOperationResult(outcome);
+					io.record({ kind: "lint_result", ...result });
+					const validate = bundleFollowup("validate", path, deps, bundle, resolved.configuredTarget);
+					const inspect = bundleFollowup("inspect", path, deps, bundle, resolved.configuredTarget);
+					io.hint(
+						result.clean
+							? `Next:\n  ${validate} — confirm fatal validation is also clean\n  ${inspect} — review the bundle's populated row kinds`
+							: `Next:\n  sk docs --query "lint findings" — review authoring guidance for these findings\n  ${validate} — confirm the bundle still passes fatal validation`,
+					);
+				},
+			}) };
 		},
 	},
 	patch: {
@@ -2075,7 +2076,7 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			"while this writes whichever FILE you name — which is how a row lands in a specific\n" +
 			"[[include]] fragment of an include-heavy bundle.\n\n" +
 			"Nothing is written when validation fails. Exit: 0 written, 2 diagnostics (no write).",
-		run: async (io, argv) => {
+		prepare: (argv, _options, operations) => {
 			const { path, values, flags } = parseBundleArgs(
 				argv,
 				"patch",
@@ -2097,20 +2098,33 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 			if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
 				throw new UsageError("sk patch --json: payload must be a JSON object.");
 			}
-			const { result, ok } = await patchManifestFile(
-				path,
-				op,
-				payload as Record<string, unknown>,
-				output,
-				flags.has("--no-validate"),
-			);
-			io.record({ kind: "patch_result", ...result });
-			io.hint(
-				ok
-					? `Next:\n  sk validate ${shellArg(output)} — check the written manifest\n  sk inspect ${shellArg(output)} — review its populated row kinds`
-					: `Next:\n  sk docs --query "manifest validation" — understand why nothing was written\n  sk inspect ${shellArg(path)} — review the source manifest`,
-			);
-			return ok ? EXIT_OK : EXIT_IN_WORLD;
+			return { params: { path, op, payload, output, noValidate: flags.has("--no-validate") }, verb: operationVerb(operations.patch, {
+				render(outcome, { out: io }) {
+					const result = fileOperationResult(outcome), ok = outcome.kind === "ok";
+					io.record({ kind: "patch_result", ...result });
+					io.hint(
+						ok
+							? `Next:\n  sk validate ${shellArg(output)} — check the written manifest\n  sk inspect ${shellArg(output)} — review its populated row kinds`
+							: `Next:\n  sk docs --query "manifest validation" — understand why nothing was written\n  sk inspect ${shellArg(path)} — review the source manifest`,
+					);
+				},
+			}) };
+		},
+	},
+};
+
+const FILE_COMMANDS: Record<string, FileCommand> = {
+	authoring: {
+		summary: "Prepare the SDK authoring corpus",
+		usage:
+			"sk authoring prepare\n\n" +
+			"In an sk-sdk source checkout with dependencies installed, regenerate the authoring " +
+			"corpus and verify its reviewed diagnostics using the installed validator. No world connection is required.",
+		run: async (io, argv) => {
+			if (argv.length !== 1 || argv[0] !== "prepare") {
+				throw new UsageError("usage: sk authoring prepare");
+			}
+			return prepareAuthoring(io);
 		},
 	},
 	render: {
@@ -2502,7 +2516,9 @@ const FILE_COMMANDS: Record<string, FileCommand> = {
 	},
 };
 
-export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMANDS);
+// Retain the public command-name order while execution migrates in separate slices.
+const FILE_COMMAND_HELP: Record<string, Pick<FileCommand, "summary" | "usage">> = { authoring: FILE_COMMANDS.authoring!, ...VALIDATION_FILE_COMMANDS, ...FILE_COMMANDS };
+export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMAND_HELP);
 
 function unknownTool(io: RecordIo, name: string): number {
 	io.record({
@@ -3396,6 +3412,8 @@ async function quickStartContext(options: GlobalOptions): Promise<string[]> {
 
 /** Test seams for plugin loading and the host every plugin verb receives. */
 export interface CliExtras {
+	/** Explicit file/validator effects; defaults to the Node services. */
+	fileServices?: ValidationFileServices;
 	/** Native AUTHOR invocation ports for embedded callers and offline tests. */
 	authorInvocation?: AuthorInvocationPorts;
 	plugins?: PluginSource;
@@ -3835,6 +3853,18 @@ async function runCliDispatch(
 		}
 		if (command === "describe") {
 			return await runInstanceRead(output, options, "describe", rest.slice(1), connectLive);
+		}
+		const nativeFile = VALIDATION_FILE_COMMANDS[command];
+		if (nativeFile !== undefined) {
+			const prepared = nativeFile.prepare(rest.slice(1), options,
+				createValidationFileOperations(extras.fileServices ?? nodeValidationFileServices));
+			const context: SkContext = { ...extras.invocation, out: output,
+				host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+				config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
+			return await runOperationCli(prepared.verb.operation, prepared.params, context, { ...prepared.verb,
+				// Preserve the existing file-command infrastructure record shape.
+				renderError(error) { output.record({ kind: "error", scope: "infra", message: error.message }); },
+			});
 		}
 		const fileCommand = FILE_COMMANDS[command];
 		if (fileCommand !== undefined) {

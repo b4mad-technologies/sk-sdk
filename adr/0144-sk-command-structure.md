@@ -734,3 +734,21 @@ name/context/callback signature. There is no legacy overload. Old-shape plugins
 receive package-specific migration errors. Plugins already using definePlugin,
 defineGroup and operationVerb(defineOperation(...), { positionals }) with configKeys
 remain source-compatible. The operations guide names each replacement.
+
+### Step o: native validation file commands
+
+Validate, lint, patch and delta inspect now prepare native none operations instead
+of returning statuses from FileCommand.run. The CLI retains argument parsing and
+record/hint rendering; the shared runner owns invocation, progress and exits.
+FileOperation's rejected arm retains required result data without changing the
+base outcome. Fatal validation, patch refusal and missing/fatal delta context are
+declared rejections; strict lint opts into findings exit 3 while dependency-only
+findings remain advisory. Original library results/helpers and root exports stay.
+
+Explicit injected services separate Node filesystem/validator/git effects from
+operation bodies, preserving errno and directory detection without widening
+OperationHost. File/parse/write errors are typed and retain their CLI messages.
+Patch checks cancellation before writes and delta git receives the invocation
+signal. Completed records, hints, command-name order, usage and exit semantics are
+unchanged; these file commands now honor the shared interrupt policy. The operations
+guide documents the additive factory, result types and optional runCli service port.

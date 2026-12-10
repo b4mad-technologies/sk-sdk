@@ -708,3 +708,58 @@ Old callback/status plugin descriptors fail validation before execution with a
 package-specific error naming `operationVerb(defineOperation(...), { positionals })`.
 The demo plugin and packed JavaScript/TypeScript sibling examples use native
 operations, while custom renderers preserve their existing output records.
+
+## Native validation file commands
+
+`@spellkave/cli` exports `createValidationFileOperations(services)`,
+`ValidationFileServices`, `FileOperation` and `FileOperationOutcome`. The factory
+returns `validate`, `lint`, `patch` and `delta` operations, all declaring world
+`none`. The CLI prepares their parameters, invokes the shared runner and renders
+the existing records and next-step hints separately. No numeric status is an
+operation result.
+
+| Operation | Parameters | Result and rejection |
+| --- | --- | --- |
+| `validate` | `path`, `deps`, `bundle` | `ValidateResult`; `fatal_diagnostics` if `valid` is false |
+| `lint` | `path`, `deps`, `bundle` | `LintResult`; findings are advisory, with root findings eligible for strict exit 3 |
+| `patch` | `path`, `op`, object `payload`, `output`, `noValidate` | Write result; `validation_refused` when validation prevents writing |
+| `delta` | `path`, nonempty `roots` | Offline delta report; `invalid_context` for fatal diagnostics or missing includes |
+
+`FileOperation<P, V, Code>` extends the native operation with a lossless outcome:
+its success carries `value: V`, and its declared rejection carries required
+`result: V` alongside code/message. The base operation outcome stays unchanged.
+Fatal validation, patch refusal and invalid delta context therefore retain every
+diagnostic and report field when rendered. Warning-only validate remains successful;
+patch still refuses any validation diagnostic, including warnings. Dependency-only
+lint findings stay visible in the result and cannot make strict mode fail.
+
+Services are separate ports to preserve filesystem errno and stat/directory fidelity;
+a later change can decide whether `OperationHost` should grow those capabilities.
+The factory requires supplied services; the CLI wires its existing Node helpers,
+while embedded callers and tests can supply results/effects without disk or git.
+Each service receives parsed parameters and the invocation's live `AbortSignal`.
+Raw file/parse/write errors become typed filesystem errors retaining their messages;
+typed operation errors keep their identity. The CLI preserves the previous
+`{ kind: "error", scope: "infra", message }` record for these failures.
+
+```ts
+import { createValidationFileOperations, type ValidationFileServices } from "@spellkave/cli";
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
+
+export async function validateFiles(services: ValidationFileServices, context: OperationContext) {
+  const operation = createValidationFileOperations(services).validate;
+  const outcome = await operation.run({ path: "manifest.toml", deps: [], bundle: true }, context);
+  if (outcome.kind === "rejected") return outcome.result.diagnostics;
+  return outcome.value.diagnostics;
+}
+```
+
+Existing root exports (`ValidateResult`, `LintResult`, `InspectResult`,
+`validateBundle`, `lintBundle` and the read helpers) remain usable. `CliExtras.fileServices`
+optionally supplies the services to `runCli`; its default is unchanged Node file
+behaviour. Help, configured targets, dependencies, stdout records, hint text and
+completed-command exits are unchanged in human/jsonl/toon. File invocations now
+participate in cooperative interrupt cancellation: first interrupt waits for
+settlement and returns 1, second warns and forces 130. Patch checks cancellation
+before writing; delta git subprocesses receive the signal. Cancellation cannot
+roll back a write that has already started.

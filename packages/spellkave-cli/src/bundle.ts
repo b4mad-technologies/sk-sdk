@@ -485,8 +485,10 @@ async function writeValidatedToml(
 	outputPath: string,
 	toml: string,
 	noValidate: boolean,
+	signal?: AbortSignal,
 ): Promise<{ result: WriteTomlResult; ok: boolean }> {
 	if (noValidate) {
+		signal?.throwIfAborted();
 		await writeFile(outputPath, toml, "utf8");
 		return {
 			result: { output: outputPath, validationSkipped: true, diagnostics: [] },
@@ -500,6 +502,7 @@ async function writeValidatedToml(
 			ok: false,
 		};
 	}
+	signal?.throwIfAborted();
 	await writeFile(outputPath, toml, "utf8");
 	return {
 		result: { output: outputPath, validationSkipped: false, valid: true, diagnostics: [] },
@@ -526,10 +529,11 @@ export async function patchManifestFile(
 	payload: Record<string, unknown>,
 	outputPath: string,
 	noValidate: boolean,
+	signal?: AbortSignal,
 ): Promise<{ result: WriteTomlResult; ok: boolean }> {
 	const inspection = inspectManifest(await readFile(manifestPath, "utf8"));
 	patchManifest(inspection.manifest, op, payload);
-	return writeValidatedToml(outputPath, renderSchemaManifest(inspection.manifest), noValidate);
+	return writeValidatedToml(outputPath, renderSchemaManifest(inspection.manifest), noValidate, signal);
 }
 
 /** Render a whole schema-shaped JSON manifest to TOML — the bulk-authoring path. */
