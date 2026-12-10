@@ -9,7 +9,7 @@ embedded SDK path, or bearer in a prompt is needed.
 ## Start with sk agent
 
 Install the Spellkave CLI with its matching host package, and install
-`@earendil-works/pi-coding-agent` with the flags listed below. Keep model
+**@earendil-works/pi-coding-agent** with the flags listed below. Keep model
 authentication in pi's normal credential store or environment. Existing normal
 `sk` persona profiles work for local and hosted worlds alike:
 
