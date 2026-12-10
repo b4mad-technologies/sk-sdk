@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkInstalledOperations } from "./check-installed-operations.mjs";
 import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -240,6 +241,7 @@ async function checkOfflinePrograms(fixture, tarballs) {
 	}
 	console.log("@spellkave/player-mcp: all installed bins loaded and printed help offline without a world");
 	checkSiblingPlugins(consumer, bin, options);
+	checkInstalledOperations(consumer, bin, options);
 	const incompleteBin = join(fixture, "sk-incomplete.mjs");
 	writeFileSync(incompleteBin, readFileSync(join(consumer, "node_modules/@spellkave/cli/bin/sk.js")));
 	const incomplete = spawnSync(process.execPath, [incompleteBin, "--help"], options);

@@ -3504,6 +3504,7 @@ Each run requires an explicit OperationContext with host, config, signal and
 matching world grant; this factory neither opens connections nor supplies hosts.
 Context/capability ports are resolved per invocation, preserving caller scope.
 Success and rejection retain the complete tool result through shared projection.
+Applyset diff/dry-run differences are advisory findings; extent refusals are rejections.
 
 ```ts
 function createAuthorFacingOperations<W extends "none" | "per-call", Client = unknown>(options: {

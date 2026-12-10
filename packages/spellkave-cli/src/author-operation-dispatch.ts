@@ -31,6 +31,7 @@ export function authorUsageResult(error: unknown): Result | undefined {
 /** One native AUTHOR invocation, with cleanup awaited and one shared CLI exit boundary. */
 export async function runAuthorOperation<Resource extends AuthorOperationResource>(options: {
 	readonly name: string;
+	readonly failOnFindings?: boolean;
 	readonly params: unknown;
 	readonly io: RecordIo;
 	readonly config: OperationContext["config"];
@@ -79,6 +80,7 @@ export async function runAuthorOperation<Resource extends AuthorOperationResourc
 			throw new OperationError(error instanceof UsageError ? "configuration" : "connection", error instanceof Error ? error.message : String(error), { cause: error });
 		}
 	})(), {
+		failOnFindings: options.failOnFindings,
 		render(outcome) {
 			const roster = outcome as RosterOperationOutcome<Result>;
 			return options.render(roster.kind === "ok" ? roster.value : roster.result, roster.kind === "rejected", resource!);

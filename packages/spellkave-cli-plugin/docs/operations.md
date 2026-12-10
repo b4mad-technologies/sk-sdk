@@ -974,3 +974,52 @@ and runs no operation. Runtime plugin discovery and configuration resolution sta
 in the CLI invocation, so documentation generation cannot depend on a user's
 installed plugins or selected world. The final orchestration/error-policy
 consolidation is a separate step.
+
+## Final CLI orchestration and exit ownership
+
+All CLI execution routes now select native operations or project typed parsing
+errors through `projectOperationCli`. No command body returns a numeric status.
+Registry aliases and explicit `tool` spellings delegate to the same operation;
+explore/get/describe/inspect/explain retain their existing renderers. Explain
+uses the canonical declared rejection instead of rechecking a numeric result.
+Unknown commands, availability and schema errors throw diagnostics; the process
+adapter normalizes them into the shared error boundary. Configuration errors
+crossing that boundary have usage scope, and schema-root issues consistently use
+`/` in diagnostic text. Existing record kinds and other error messages remain.
+
+The native AUTHOR factory carries applyset differences as advisory
+`applyset_differences` findings for diff and dry-run, and extent refusals as
+lossless declared rejections. `sk diff -k` and apply dry-run opt into
+`failOnFindings`; explicit raw registry calls keep findings advisory. Rejections
+always exit 2, including a refused diff that also reports differences; findings
+cannot override a rejection with 3. Raw applyset extent refusals now agree with
+aliases at exit 2. Successful operations and thrown errors remain 0 and 1.
+`EXIT_DIFFERENCES` remains the existing constant, derived from `EXIT_LINT`.
+
+The source export **`finishApplysetVerb` breaks its signature**: it changes from
+`(io, verb, details, toolExit, env?) => number` to
+`(io, verb, details, env?) => void`. It renders row diffs and guidance only;
+callers obtain outcomes/findings from the operation and choose finding policy at
+the CLI adapter. There is no old-signature overload or compatibility bridge.
+
+PLAYER dispatch now declares session need and owns its local request attachment
+through the shared invocation runner. Cancellation reaches the request socket;
+normal disposal never shuts down the daemon. Notices, results, consequences and
+pushes render after cleanup. Typed transport/cleanup failures include tool
+context; available notices/events survive a cleanup failure. First interrupt
+waits for settlement/cleanup and exits 1; forced second interrupt remains 130.
+`CliExtras.openPlayerSession` supplies the narrow local attachment for offline
+hosts/tests. No protocol change or automatic daemon termination is involved.
+
+Grant restore is a native per-call operation over the existing preview/apply
+bodies and caller-authority grant. It reads the artifact through OperationHost,
+checks cancellation before applying, awaits close and retains the complete
+success/refusal value. Missing files use a typed filesystem diagnostic. No
+second execution or numeric wrapper is used. Already applied effects are not
+rolled back on cancellation.
+
+`runCli`, `CliIo`, `FILE_COMMAND_NAMES`, `EXIT_*` and static `cliReference()` stay
+usable. The installed-consumer proof runs external operation plugins from packed
+SDK artifacts with no workspace imports, exercises metadata/help and the
+0/1/2/3/advisory ladder, and checks stderr progress without a world or registry
+server. The existing packed-consumer check invokes the same proof.

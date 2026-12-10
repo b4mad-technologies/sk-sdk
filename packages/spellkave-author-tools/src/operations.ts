@@ -1,10 +1,21 @@
 import type { TSchema } from "typebox";
+import { APPLYSET_DIFF_TOOL, APPLYSET_APPLY_TOOL } from "@spellkave/tool-contracts";
 import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import {
 	operationFromTool, projectRosterResult, projectRosterFailure,
-	type NodeToolCapabilities, type RosterOperation, type ToolDefinition,
+	type NodeToolCapabilities, type RosterOperation, type RosterOperationOutcome, type ToolDefinition,
 } from "@spellkave/tool-contracts/runtime";
 import { authorFacingToolDefinitions, type AuthorToolContext, type AuthorToolResult } from "./authoring.ts";
+
+/** Canonical applyset refusals and advisory differences belong to native outcomes, not CLI statuses. */
+function authorOutcome(name: string, result: AuthorToolResult<unknown>): RosterOperationOutcome<AuthorToolResult<unknown>> {
+	const outcome = projectRosterResult(result);
+	if (outcome.kind !== "ok" || (name !== APPLYSET_DIFF_TOOL && name !== APPLYSET_APPLY_TOOL)) return outcome;
+	const details = result.details as { differences?: boolean; dry_run?: boolean; refused_by_extent?: readonly unknown[] } | undefined;
+	if (details?.refused_by_extent?.length) return { kind: "rejected", code: "rejected", result, message: "The requested rows are outside the admitted extent." };
+	return details?.differences === true && (name === APPLYSET_DIFF_TOOL || details.dry_run === true)
+		? { ...outcome, findings: [{ code: "applyset_differences", message: "The applyset has differences." }] } : outcome;
+}
 
 /**
  * Derive every AUTHOR operation from the canonical execution definitions, in roster
@@ -13,6 +24,7 @@ import { authorFacingToolDefinitions, type AuthorToolContext, type AuthorToolRes
  * matching world grant; this factory neither opens connections nor supplies hosts.
  * Context/capability ports are resolved per invocation, preserving caller scope.
  * Success and rejection retain the complete tool result through shared projection.
+ * Applyset diff/dry-run differences are advisory findings; extent refusals are rejections.
  */
 export function createAuthorFacingOperations<W extends "none" | "per-call", Client = unknown>(
 	options: {
@@ -33,7 +45,7 @@ export function createAuthorFacingOperations<W extends "none" | "per-call", Clie
 				world: options.world,
 				ports: ctx => ({ context: options.context(ctx), capabilities: options.capabilities?.(ctx) ?? {} }),
 				toolCallId: options.toolCallId,
-				outcome: result => projectRosterResult(result),
+				outcome: result => authorOutcome(definition.name, result),
 			},
 		);
 		return { ...operation, async run(params: Parameters<typeof operation.run>[0], ctx: OperationContext<W, Client>) {

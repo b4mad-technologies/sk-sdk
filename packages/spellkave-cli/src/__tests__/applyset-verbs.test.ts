@@ -193,6 +193,13 @@ describe("sk diff -k / sk apply -k", () => {
 		rmSync(dir, { recursive: true, force: true });
 	});
 
+	it("treats native applyset differences as advisory unless the alias opts into findings", async () => {
+		const world = fakeWorld();
+		const raw = await sk(world, ["--live", "tool", "applyset_diff", "--dir", dir]);
+		expect(raw.code).toBe(EXIT_OK); expect(raw.result.details).toMatchObject({ differences: true });
+		expect((await sk(world, ["diff", "-k", dir])).code).toBe(DIFFERENCES);
+	});
+
 	// open: no scenario yet for the drift heading, adopt count and not-checked reason (applyset-drift.live covers drift live)
 	it("shows the drift decision heading, row diff, adopt count and explicit not-checked reason", async () => {
 		const world = fakeWorld({
@@ -258,6 +265,7 @@ describe("sk diff -k / sk apply -k", () => {
 		});
 		const diff = await sk(world, ["diff", "-k", dir]);
 		expect(diff.code).toBe(EXIT_IN_WORLD);
+		expect((await sk(world, ["--live", "tool", "applyset_diff", "--dir", dir])).code).toBe(EXIT_IN_WORLD);
 		expect(diff.result.refused_by_extent).toEqual([
 			{ kind: "entity_definitions", key: "demo/a", code: "MF-APPLY-042", owners: ["foreign"] },
 		]);
@@ -656,7 +664,6 @@ it("keeps unchanged drift outside the conflict heading", () => {
 				item: { taken: [{ table: "capability", key: "added" }], left_behind: [] },
 			},
 		},
-		0,
 		{},
 	);
 	const text = capture.out.join("\n");

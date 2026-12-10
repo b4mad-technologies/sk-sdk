@@ -840,3 +840,29 @@ Quick-start inventory uses cancellable status ports without acquiring a daemon.
 Static cliReference remains synchronous and independent of user config/plugins;
 documentation generation does not invoke runtime metadata operations. Remaining
 orchestration and final error/finding-policy consolidation follow separately.
+
+### Step d complete: one native CLI execution contract
+
+Every CLI route now executes a native operation or projects a typed parsing/
+configuration failure through the shared CLI adapter. Aliases delegate once;
+metadata help never executes its target. No numeric command implementation is
+hidden under an operation, and no command retains its own exit ladder. Applyset
+differences are advisory findings; aliases explicitly opt into exit 3, while
+rejections retain priority at 2. Raw applyset extent refusals now share the
+alias's rejection. Explain uses the canonical outcome without a status override.
+
+finishApplysetVerb is rendering-only: its toolExit parameter and numeric return
+are removed, with no overload/shim. Unknown/schema/availability faults use typed
+projection; configuration faults are usage diagnostics and root schema paths
+render as `/`. PLAYER requests and grant restore now acquire/dispose through the
+native invocation lifetime. PLAYER disposal closes only its local request;
+notices/events wait for cleanup and survive cleanup failure. Grant artifacts use
+the host file port, with typed filesystem failures. The operations guide lists
+these observable changes and the exact source signature break. Public process
+entry exports and static, user-config/plugin-independent cliReference remain.
+
+Deliberately out of scope: supervised/self-restarting services, rollback of
+already applied writes, forceful cleanup after a second interrupt, changing the
+daemon protocol, and live-world acceptance. Detached process lifetime remains
+explicit. The final installed-consumer proof uses packed artifacts and supplied
+operation outcomes offline; it does not claim live-world behavior.

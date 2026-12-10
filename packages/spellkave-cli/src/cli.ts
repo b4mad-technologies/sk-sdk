@@ -1,3 +1,5 @@
+import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
+import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
 import { pluginConfigRegistry, NO_PLUGIN_CONFIG, type PluginConfigRegistry } from "./plugin-config.ts";
 import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } from "./author-operation-dispatch.ts";
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
@@ -7,10 +9,7 @@ import {
 } from "@spellkave/host";
 import {
 	AUTHOR_CONNECTED_TOOL_NAMES,
-	type GrantArtifact,
 	type GrantsPort,
-	previewRestore,
-	restoreGrants,
 } from "@spellkave/author-tools";
 import {
 	EXPORT_GRANTS_TOOL,
@@ -141,7 +140,6 @@ import {
 	createLiveScopedSnapshotPort,
 } from "@spellkave/host/authoring";
 import {
-	attachSessionDaemon,
 	localCredentialLeaseDeadline,
 	validateLocalCredential,
 	type DaemonCommand,
@@ -161,7 +159,7 @@ import { createConfigOperations, type ConfigManagementServices } from "./config-
 import { createMetadataOperations, type MetadataServices } from "./metadata-operations.ts";
 import { renderMetadata } from "./metadata-render.ts";
 import { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionManagementServices, type SessionSocket, type SessionEventsAttachment } from "./session-operations.ts";
-import { createNodeSessionServices, openNodeSessionEvents } from "./session-services.ts";
+import { createNodeSessionServices, openNodeSessionEvents, openNodePlayerSession } from "./session-services.ts";
 import { renderSessionManagement } from "./session-render.ts";
 import { createNodeConfigServices } from "./config-management-services.ts";
 import { PROFILE_CREATE_HELP, prepareProfileCreate } from "./profile-create.ts";
@@ -198,7 +196,7 @@ import {
 	resolveLocalAuthorTarget,
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent, RosterOperationOutcome } from "@spellkave/tool-contracts/runtime";
-import { ToolArgumentValidationError, projectRosterResponse, isRosterToolResult } from "@spellkave/tool-contracts/runtime";
+import { ToolArgumentValidationError, isRosterToolResult } from "@spellkave/tool-contracts/runtime";
 import { OperationError, type OperationHost, type OperationOutcome, ToolCapabilityUnavailableError } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
@@ -2466,15 +2464,6 @@ export const FILE_COMMAND_NAMES: readonly string[] = Object.keys(FILE_COMMAND_HE
 function unknownToolMessage(name: string): string {
 	return `unknown tool ${JSON.stringify(name)} — run \`sk help\` to browse commands.`;
 }
-function unknownTool(io: RecordIo, name: string): number {
-	io.record({
-		kind: "error",
-		scope: "usage",
-		message: unknownToolMessage(name),
-	});
-	return EXIT_USAGE;
-}
-
 /** Preserve the CLI's existing argument and infrastructure diagnostic records. */
 function renderAuthorError(io: RecordIo, error: Error) {
 	if (error instanceof ToolArgumentValidationError) {
@@ -2493,7 +2482,7 @@ async function runTool(
 	connectLive: ConnectLive,
 	emitHints = true,
 	resultKind?: string,
-	captureDetails?: (details: unknown) => void,
+	afterRender?: (details: unknown) => void,
 	/**
 	 * Re-encodes the finished result record for the sink's format (CLI-only rendering such as
 	 * `sk explore` command lines and its TOON shape). JSONL stays the canonical record.
@@ -2503,18 +2492,11 @@ async function runTool(
 		format: RecordIo["format"],
 		liveTarget: ExploreLiveTarget | undefined,
 	) => Record<string, unknown>,
+	failOnFindings = false,
 ): Promise<number> {
 	const def = definitionFor(toolName);
-	if (def === undefined) return unknownTool(io, toolName);
-	if (!isAvailable(def.name, options)) {
-		io.record({
-			kind: "error",
-			scope: "usage",
-			tool: def.name,
-			message: unavailableReason(def.name),
-		});
-		return EXIT_USAGE;
-	}
+	if (def === undefined) throw new UsageError(unknownToolMessage(toolName));
+	if (!isAvailable(def.name, options)) throw new CliUsageError(unavailableReason(def.name), def.name);
 
 	const schema = def.parameters as TSchema;
 	let toolIo = io;
@@ -2552,18 +2534,8 @@ async function runTool(
 	io = toolIo;
 
 	const params = parseToolArgs(deriveFlags(schema), toolArgv, def.cli?.positionals);
-	if (!typeboxCheck(schema, params)) {
-		const errors = [...typeboxErrors(schema, params)];
-		io.record({
-			kind: "error",
-			scope: "usage",
-			tool: def.name,
-			message: `invalid parameters: ${errors
-				.map((e) => `${e.instancePath || "/"} ${e.message}`)
-				.join("; ")}`,
-		});
-		return EXIT_USAGE;
-	}
+	if (!typeboxCheck(schema, params)) throw new ToolArgumentValidationError(def.name,
+		[...typeboxErrors(schema, params)].map(issue => ({ path: issue.instancePath, message: issue.message })));
 
 	let live: LiveConnection | undefined;
 	let liveBinding: ExploreLiveTarget | undefined;
@@ -2605,13 +2577,14 @@ async function runTool(
 			io.record({ kind: "error", scope: "in_world", tool: def.name, message: result.details.message, ...publisher });
 			return;
 		}
-		return renderAuthorResult(result, rejected, {
+		renderAuthorResult(result, rejected, {
 			definition: def, io, publisher, emitHints, resultKind, binding: liveBinding, projectRecord,
 			humanDocs: options.format === "auto" || options.format === "human",
 		});
+		afterRender?.(result.details);
 	};
 	return runAuthorOperation({
-		name: def.name, params, io, config: configValues(options.config), ports: options.authorInvocation,
+		name: def.name, params, io, failOnFindings, config: configValues(options.config), ports: options.authorInvocation,
 		async open(signal) {
 			if (options.live) {
 				const resolved = resolveLiveConnection(options.profileName);
@@ -2634,7 +2607,6 @@ async function runTool(
 			} catch (error) { await live?.close(); throw error; }
 		},
 		onResult(result, rejected, resource) {
-			if (!baseline(result.details)) captureDetails?.(result.details);
 			const details = result.details as { detail?: unknown; message?: string } | undefined;
 			journalLiveDelta(resource, !rejected, baseline(details) ? details.message : typeof details?.detail === "string" ? details.detail : undefined);
 		},
@@ -2657,66 +2629,38 @@ async function runTool(
  * DAEMON keeps running (idle timeout, `sk session stop` below), unlike
  * `--live`'s own per-call SDK connection, which `sk` owns and closes itself.
  */
-async function runPlayerTool(
-	io: RecordIo,
-	options: GlobalOptions,
-	def: PlayerFacingToolDefinition,
-	argv: string[],
-	ensureDaemonFn: EnsureDaemon,
-): Promise<number> {
-	const schema = def.parameters as TSchema;
-	const params = parseToolArgs(deriveFlags(schema), argv);
-	if (!typeboxCheck(schema, params)) {
-		const errors = [...typeboxErrors(schema, params)];
-		io.record({
-			kind: "error",
-			scope: "usage",
-			tool: def.name,
-			message: `invalid parameters: ${errors
-				.map((e) => `${e.instancePath || "/"} ${e.message}`)
-				.join("; ")}`,
-		});
-		return EXIT_USAGE;
-	}
-
-	const { binding, token, profile } = resolveBinding(options, def.name);
-	// Ambient state must stay visible (#2002 decision 2): a bare invocation
-	// that fell back to `last_used_profile` announces WHICH profile it picked,
-	// one line, stderr only — stdout stays JSONL-only regardless.
-	if (profile !== undefined && profile.source === "last_used") {
-		io.err(`sk: using profile '${profile.name}' (last used)`);
-	}
-	const client = await attachSessionDaemon(binding, {
-		ensureDaemonFn,
-		token: validateLocalCredential(token),
-		leaseExpiresAt: localCredentialLeaseDeadline(token),
-		command: sessionDaemonCommand(),
-	});
-	// Successful use of an EXPLICITLY named `--profile` becomes the new
-	// `last_used_profile` (#2002 decision 4), after the connection is established.
-	if (profile !== undefined && profile.source === "flag") {
-		rememberProfile(profile.name);
-	}
-	const response = await client.invoke<AgentToolResult<unknown>>(def.name, params);
-	for (const notice of response.notices ?? []) io.record({ kind: "notice", notice, text: notice.text });
-	return projectOperationCli(def, { out: io }, (async () => {
-		if (response.ok && !isRosterToolResult(response.result)) throw new OperationError("connection", "The PLAYER session daemon returned a malformed tool result.");
-		return projectRosterResponse(response);
-	})(), {
+async function runPlayerTool(io: RecordIo, options: GlobalOptions, def: PlayerFacingToolDefinition, argv: string[], ensureDaemonFn: EnsureDaemon, extras: CliExtras): Promise<number> {
+	const params = parseToolArgs(deriveFlags(def.parameters as TSchema), argv);
+	let invocation: PlayerInvocation | undefined;
+	const notices = () => { for (const notice of invocation?.response?.notices ?? []) io.record({ kind: "notice", notice, text: notice.text }); };
+	const context: SkContext = { ...extras.invocation, out: io, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+		config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
+	return runOperationCli(playerRequestOperation(def), params, context, {
+		async acquire(_params, _context, signal) {
+			const { binding, token, profile } = resolveBinding(options, def.name);
+			if (profile?.source === "last_used") io.err(`sk: using profile '${profile.name}' (last used)`);
+			const attachment = await (extras.openPlayerSession?.(binding, signal) ?? openNodePlayerSession(binding, {
+				ensureDaemonFn, token: validateLocalCredential(token), leaseExpiresAt: localCredentialLeaseDeadline(token), command: sessionDaemonCommand(),
+			}, signal));
+			try { if (profile?.source === "flag") rememberProfile(profile.name); }
+			catch (error) { await attachment.close(); throw error; }
+			invocation = { attachment };
+			return { world: { kind: "session", connection: { url: binding.url, db: binding.db, profile: profile?.name }, client: invocation }, async close() { try { await attachment.close(); } catch (error) { throw new OperationError("connection", error instanceof Error ? error.message : String(error), { cause: error }); } } };
+		},
 		render(outcome) {
-			const roster = outcome as RosterOperationOutcome<AgentToolResult<unknown>>;
-			const result = roster.kind === "ok" ? roster.value : roster.result;
+			notices();
+			const roster = outcome as RosterOperationOutcome<AgentToolResult<unknown>>, result = roster.kind === "ok" ? roster.value : roster.result;
 			io.record({ kind: "tool_result", tool: def.name, ok: outcome.kind === "ok", text: resultText(result), details: result.details });
-			emitConsequences(io, result.details);
-			emitPushes(io, response.pushes);
-			if (outcome.kind === "ok" && def.cli?.examples !== undefined) io.hint(
-				["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
+			emitConsequences(io, result.details); emitPushes(io, invocation?.response?.pushes);
+			if (outcome.kind === "ok" && def.cli?.examples !== undefined) io.hint(["Next:", ...def.cli.examples.map(example => `  ${example.command} — ${example.description}`)].join("\n"));
 		},
 		renderError(error) {
-			const scope = error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra";
-			io.record({ kind: "error", scope, tool: def.name, message: error.message });
-			if (response.ok && isRosterToolResult(response.result)) emitConsequences(io, response.result.details);
-			emitPushes(io, response.pushes);
+			notices();
+			if (error instanceof ToolArgumentValidationError) renderAuthorError(io, error);
+			else io.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", tool: def.name, message: error.message });
+			const response = invocation?.response;
+			if (response?.ok && isRosterToolResult(response.result)) emitConsequences(io, response.result.details);
+			emitPushes(io, response?.pushes);
 		},
 	});
 }
@@ -3178,6 +3122,8 @@ async function runMetadataCommand(output: RecordIo, options: GlobalOptions, extr
 
 /** Test seams for plugin loading and the host every plugin verb receives. */
 export interface CliExtras {
+	/** Host-owned local PLAYER request attachment; disposal must leave the daemon alive. */
+	openPlayerSession?: (binding: SessionBinding, signal: AbortSignal) => Promise<PlayerSessionAttachment>;
 	/** Read-only metadata ports; help discovery must never execute a target verb. */
 	metadataServices?: MetadataServices;
 	/** Profile/file services use the resolved config snapshot; no second configuration load. */
@@ -3427,21 +3373,8 @@ async function runApplysetVerb(
 	connectLive: ConnectLive,
 ): Promise<number> {
 	const verb = withConfiguredDependencies(requested, configuredDependencies(options, io));
-	let details: unknown;
-	const code = await runTool(
-		io,
-		{ ...options, live: true },
-		verb.tool,
-		verb.argv,
-		connectLive,
-		false,
-		`${verb.verb}_result`,
-		(captured) => {
-			details = captured;
-		},
-	);
-	if (code !== EXIT_OK && code !== EXIT_IN_WORLD) return code;
-	return finishApplysetVerb(io, verb, details, code);
+	return runTool(io, { ...options, live: true }, verb.tool, verb.argv, connectLive, false, `${verb.verb}_result`,
+		details => finishApplysetVerb(io, verb, details), undefined, true);
 }
 
 /**
@@ -3481,12 +3414,12 @@ async function runCliDispatch(
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];
-		if (command === undefined) return runMetadataCommand(output, options, extras, loadedPlugins, "quickStart", [], line => io.err(line));
-		if (command === "list" || command === "tools") return runMetadataCommand(output, options, extras, loadedPlugins, "list", [], line => io.out(line));
-		if (command === "help") return runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
+		if (command === undefined) return await runMetadataCommand(output, options, extras, loadedPlugins, "quickStart", [], line => io.err(line));
+		if (command === "list" || command === "tools") return await runMetadataCommand(output, options, extras, loadedPlugins, "list", [], line => io.out(line));
+		if (command === "help") return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
 		if (command === "plugin") {
 			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
-			return runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line));
+			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line));
 		}
 		if (command === "tool") {
 			const toolName = rest[1];
@@ -3507,10 +3440,10 @@ async function runCliDispatch(
 					options,
 					explicitPlayerDef,
 					rest.slice(2),
-					ensureDaemonFn,
+					ensureDaemonFn, extras,
 				);
 			}
-			return unknownTool(output, toolName);
+			throw new UsageError(unknownToolMessage(toolName));
 		}
 		if (command === "grant" || command === "revoke" || command === "grants") {
 			if (command === "grants" && rest[1] === "restore") {
@@ -3519,33 +3452,19 @@ async function runCliDispatch(
 					throw new UsageError(
 						"usage: sk grants restore <artifact.json> [--rebase-expiry] [--apply]",
 					);
-				const live = await connectLive(resolveLiveConnection(options.profileName));
-				try {
-					const context = buildContext(
-						options,
-						output,
-						live.target,
-						undefined,
-						undefined,
-						undefined,
-						undefined,
-						undefined,
-						live.grants,
-					);
-					const artifact = JSON.parse(readFileSync(resolve(path), "utf8")) as GrantArtifact;
-					const prepared = await previewRestore(
-						context,
-						artifact,
-						rest.includes("--rebase-expiry"),
-					);
-					const answer = rest.includes("--apply")
-						? await restoreGrants(context, prepared)
-						: { ok: true, preview: prepared };
-					output.record({ kind: "grants_restore", ...answer });
-					return answer.ok === false ? 2 : 0;
-				} finally {
-					await live.close();
-				}
+				const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+					config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
+				return await runOperationCli(grantRestoreOperation, { path: resolve(path), rebase: rest.includes("--rebase-expiry"), apply: rest.includes("--apply") }, context, {
+					async acquire(_params, _ctx, signal) {
+						const resolved = resolveLiveConnection(options.profileName), live = await connectLive({ ...resolved, signal });
+						try {
+							const author = buildContext(options, output, live.target, undefined, undefined, undefined, undefined, undefined, live.grants);
+							return { world: { kind: "per-call", connection: { url: resolved.url, db: resolved.db, profile: resolved.profile }, client: author }, close: () => live.close() };
+						} catch (error) { await live.close(); throw error; }
+					},
+					render(outcome) { output.record({ kind: "grants_restore", ...grantRestoreValue(outcome) }); },
+					renderError(error) { output.record({ kind: "error", scope: "infra", message: error.message }); },
+				});
 			}
 			const name = registryCommand(command, rest[1]);
 			return await runTool(
@@ -3597,27 +3516,11 @@ async function runCliDispatch(
 				(arg, i) =>
 					arg === "--target=live" || (arg === "--target" && explainArgs[i + 1] === "live"),
 			);
-			let details: unknown;
-			const code = await runTool(
-				output,
-				{ ...options, live: useLive },
-				"explain",
-				rest.includes("--human") ? [...explainArgs, "--format", "human"] : explainArgs,
-				connectLive,
-				false,
-				"explain_result",
-				(answer) => {
-					details = answer;
-				},
-			);
-			return typeof details === "object" &&
-				details !== null &&
-				(details as { ok?: boolean }).ok === false
-				? 2
-				: code;
+			return await runTool(output, { ...options, live: useLive }, "explain",
+				rest.includes("--human") ? [...explainArgs, "--format", "human"] : explainArgs, connectLive, false, "explain_result");
 		}
 		if (command === "explore") {
-			if (rest[1] === undefined || rest[1] === "help") return runMetadataCommand(output, options, extras, loadedPlugins, "help", ["explore"], line => output.err(line));
+			if (rest[1] === undefined || rest[1] === "help") return await runMetadataCommand(output, options, extras, loadedPlugins, "help", ["explore"], line => output.err(line));
 			// Global tokens the user passed travel into every printed command line.
 			const globals = argv.slice(0, argv.length - rest.length);
 			return await runExplore(output, options, rest.slice(1), globals, connectLive);
@@ -3665,36 +3568,8 @@ async function runCliDispatch(
 		}
 		const playerDef = playerDefinitionFor(command);
 		if (playerDef !== undefined) {
-			return await runPlayerTool(output, options, playerDef, rest.slice(1), ensureDaemonFn);
+			return await runPlayerTool(output, options, playerDef, rest.slice(1), ensureDaemonFn, extras);
 		}
-		return unknownTool(output, command);
-	} catch (err) {
-		if (err instanceof UsageError) {
-			output.record({ kind: "error", scope: "usage", message: err.message });
-			return EXIT_USAGE;
-		}
-		// A tool that rejects its own arguments is a usage error, reported with the
-		// same "invalid parameters" shape as schema validation, so the caller sees
-		// what to change instead of a generic infra failure.
-		if (err instanceof ToolArgumentValidationError) {
-			output.record({
-				kind: "error",
-				scope: "usage",
-				tool: err.toolName,
-				message: `invalid parameters: ${err.issues
-					.map((issue) => `${issue.path || "/"} ${issue.message}`)
-					.join("; ")}`,
-			});
-			return EXIT_USAGE;
-		}
-		// A tool body that throws is an infrastructure failure by the
-		// registry's own contract ("throw on failure instead of encoding
-		// errors in `content`") — never an in-world rejection.
-		output.record({
-			kind: "error",
-			scope: "infra",
-			message: err instanceof Error ? err.message : String(err),
-		});
-		return EXIT_USAGE;
-	}
+		throw new UsageError(unknownToolMessage(command));
+	} catch (error) { return projectCliFailure(output, error); }
 }

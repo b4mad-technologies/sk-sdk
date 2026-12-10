@@ -38,3 +38,13 @@ export async function openNodeSessionEvents(binding: SessionBinding, options: At
 		};
 	} catch (error) { throw new OperationError(signal.aborted ? "aborted" : "connection", error instanceof Error ? error.message : String(error), { cause: error }); }
 }
+
+/** A PLAYER one-shot owns only its local request attachment, leaving the daemon alive. */
+export async function openNodePlayerSession(binding: SessionBinding, options: AttachSessionDaemonOptions, signal: AbortSignal): Promise<import("./orchestration-operations.ts").PlayerSessionAttachment> {
+	const attached = await attachSessionDaemon(binding, options);
+	const lifetime = new AbortController();
+	return {
+		invoke(tool, args, requestSignal) { return sendSessionRequest(attached.attachment.socketPath, { id: 1, op: "invoke", tool, args }, { signal: AbortSignal.any([signal, requestSignal, lifetime.signal]) }); },
+		close() { lifetime.abort(); },
+	};
+}
