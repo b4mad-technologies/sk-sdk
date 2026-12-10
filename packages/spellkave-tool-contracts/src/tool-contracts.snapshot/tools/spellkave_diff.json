@@ -49,7 +49,8 @@
 				},
 				"description": "Repeatable from=to key-prefix maps (sk-0m4.54). Rewrites entity/actor keys and every string field that is or embeds that key before compare, so an export keyed candidate_1 can match a reference keyed hero_1."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "parallel",
 	"promptSnippet": "Diff two manifest TOML files by row identity (order-insensitive)",

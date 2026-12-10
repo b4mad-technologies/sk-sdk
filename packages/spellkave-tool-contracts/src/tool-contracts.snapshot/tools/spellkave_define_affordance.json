@@ -46,7 +46,8 @@
 				"type": "string",
 				"description": "outcome_templates.manipulation_action_id — executes a pre-authored action_definitions row instead (the darkness-consumer idiom, packages/spellkave-srd/src/author/author-darkness.ts's `act_in_dark`). Exactly ONE of `outcome_expression_source`/`manipulation_action_id` is required."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

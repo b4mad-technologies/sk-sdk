@@ -38,7 +38,8 @@
 				],
 				"description": "Default 'add': upsert the listed tags, leaving every OTHER tag already on this entity_key untouched (idempotent — re-listing an already-present tag is a no-op) — the safe default for a cross-file caller that does not own the entity's full tag set (this verb's whole reason to exist: REPLACING would clobber tags the entity's OWN placement call already authored elsewhere). Set 'replace' only when THIS call owns the entity's complete tag set: it clears EVERY existing entity_tag row for `entity_key` first, then reseeds exactly `tags` (a re-run with fewer tags drops the stale ones, mirroring spellkave_place_entity/spellkave_place_actor's own clear-and-reseed)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

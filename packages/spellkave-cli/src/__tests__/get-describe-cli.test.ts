@@ -1,6 +1,6 @@
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 // A world author reads the instances placed in a running world with
-// `sk get <kind> [<key>]` and `sk describe entities <key>`, as the
+// `sk get <kind> [<key>]` and `sk describe <key>`, as the
 // publisher. These tests check the routing (which answer exits 0, 1 or 2,
 // which mistakes refuse before connecting), the human view of `describe`
 // (pinned in `__snapshots__/get-describe-cli.test.ts.snap`), and that both
@@ -41,7 +41,7 @@ describe("sk get / sk describe routing", () => {
 		expect(getHelp.out.join("\n")).toMatch(/Connects on the author path/);
 		const describeHelp = collect();
 		expect(await runCli(["help", "describe"], describeHelp.io)).toBe(EXIT_OK);
-		expect(describeHelp.out.join("\n")).toMatch(/sk describe entities/);
+		expect(describeHelp.out.join("\n")).toMatch(/sk describe <key>/);
 	});
 
 	it("get uses the live readInstance port and exits 0 on ok", async () => {
@@ -102,7 +102,7 @@ describe("sk get / sk describe routing", () => {
 		const unknown = collect();
 		expect(
 			await runCli(
-				["--format", "jsonl", "describe", "entities", "missing"],
+				["--format", "jsonl", "describe", "missing"],
 				unknown.io,
 				connection(port),
 			),
@@ -128,7 +128,7 @@ describe("sk get / sk describe routing", () => {
 		).toBe(EXIT_USAGE);
 		expect(
 			await runCli(
-				["--format", "jsonl", "describe", "entities", "hero"],
+				["--format", "jsonl", "describe", "hero"],
 				collect().io,
 				connection(port),
 			),
@@ -151,7 +151,7 @@ describe("sk get / sk describe routing", () => {
 		};
 		expect(
 			await runCli(
-				["--format", "jsonl", "describe", "entities", "shared", "--bundle", "a", "--limit", "3"],
+				["--format", "jsonl", "describe", "shared", "--bundle", "a", "--limit", "3"],
 				collect().io,
 				connection(port),
 			),
@@ -168,7 +168,7 @@ describe("sk get / sk describe routing", () => {
 		const connectLive = vi.fn(connection());
 		expect(
 			await runCli(
-				["--format", "jsonl", "describe", "entities", "shared", "--limit", "-1"],
+				["--format", "jsonl", "describe", "shared", "--limit", "-1"],
 				collect().io,
 				connectLive,
 			),
@@ -187,7 +187,7 @@ describe("sk get / sk describe routing", () => {
 		).toBe(EXIT_USAGE);
 		expect(
 			await runCli(
-				["--format", "jsonl", "describe", "entities", "hero", "--pattern", "x"],
+				["--format", "jsonl", "describe", "hero", "--pattern", "x"],
 				collect().io,
 				connectLive,
 			),
@@ -201,7 +201,11 @@ describe("sk get / sk describe routing", () => {
 		expect(await runCli(["--format", "jsonl", "get"], io, connectLive)).toBe(EXIT_USAGE);
 		expect(connectLive).not.toHaveBeenCalled();
 		expect(
-			await runCli(["--format", "jsonl", "describe", "entities"], collect().io, connectLive),
+			await runCli(["--format", "jsonl", "describe"], collect().io, connectLive),
+		).toBe(EXIT_USAGE);
+		// The former `describe entities <key>` form now has one argument too many.
+		expect(
+			await runCli(["--format", "jsonl", "describe", "entities", "hero"], collect().io, connectLive),
 		).toBe(EXIT_USAGE);
 		expect(connectLive).not.toHaveBeenCalled();
 	});
@@ -312,7 +316,7 @@ describe("sk describe human rendering", () => {
 		const { io, out } = collect({ stdoutIsTTY: true });
 		expect(
 			await runCli(
-				["--format", "human", "describe", "entities", "kavemouth/adventure/item/loft_chest_1"],
+				["--format", "human", "describe", "kavemouth/adventure/item/loft_chest_1"],
 				io,
 				connection(port),
 			),
@@ -336,7 +340,7 @@ describe("sk describe human rendering", () => {
 		const { io, out } = collect({ stdoutIsTTY: true });
 		expect(
 			await runCli(
-				["--format", "human", "describe", "entities", "kavemouth/adventure/item/loft_chest_1"],
+				["--format", "human", "describe", "kavemouth/adventure/item/loft_chest_1"],
 				io,
 				connection(port),
 			),
@@ -362,7 +366,7 @@ describe("sk describe human rendering", () => {
 		const { io, out } = collect({ stdoutIsTTY: true });
 		expect(
 			await runCli(
-				["--format", "human", "describe", "entities", "kavemouth/adventure/item/loft_chest_1"],
+				["--format", "human", "describe", "kavemouth/adventure/item/loft_chest_1"],
 				io,
 				connection(port),
 			),
@@ -460,13 +464,12 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		const describeTool = tools.find((t) => t.name === "spellkave_describe");
 		expect(describeTool).toBeDefined();
 		const toolResult = (await describeTool?.execute("t", {
-			kind: "entities",
 			key: "kavemouth/adventure/item/loft_chest_1",
 		})) as { details?: unknown } | undefined;
 		const { io, out } = collect();
 		expect(
 			await runCli(
-				["--format", "jsonl", "describe", "entities", "kavemouth/adventure/item/loft_chest_1"],
+				["--format", "jsonl", "describe", "kavemouth/adventure/item/loft_chest_1"],
 				io,
 				connection(port),
 			),
@@ -505,7 +508,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		).toBe(EXIT_USAGE);
 		expect(
 			await runCli(
-				["--format", "jsonl", "tool", "spellkave_describe", "actors", "hero"],
+				["--format", "jsonl", "tool", "spellkave_describe", "hero"],
 				collect().io,
 				connection(port),
 			),
@@ -548,7 +551,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 		connectLive.mockClear();
 		expect(
 			await runCli(
-				["--format", "jsonl", "tool", "spellkave_describe", "entities", "core/hero"],
+				["--format", "jsonl", "tool", "spellkave_describe", "core/hero"],
 				collect().io,
 				connectLive,
 			),
@@ -565,7 +568,8 @@ it.each(["usage", "not_publisher", "unknown_key", "ambiguous_bundle", "reader_un
 			const closed = vi.fn(async () => {});
 			const connect: ConnectLive = async options => ({ ...await connection(port)(options), close: closed });
 			const collected = collect();
-			const args = explicit ? ["tool", `spellkave_${verb}`, "entities", "hero"] : [verb, "entities", "hero"];
+			const kind = verb === "get" ? ["entities"] : [];
+			const args = explicit ? ["tool", `spellkave_${verb}`, ...kind, "hero"] : [verb, ...kind, "hero"];
 			expect(await runCli(["--format", "jsonl", ...args], collected.io, connect)).toBe(code === "usage" ? EXIT_USAGE : EXIT_IN_WORLD);
 			const record = JSON.parse(collected.out[0]!);
 			expect(explicit ? record.details : record).toMatchObject(answer);
@@ -576,7 +580,7 @@ it.each(["usage", "not_publisher", "unknown_key", "ambiguous_bundle", "reader_un
 
 it.each(["get", "describe"] as const)("uses the canonical missing-reader message for %s", async verb => {
 	const collected = collect();
-	expect(await runCli(["--format", "jsonl", verb, "entities", "hero"], collected.io, connection())).toBe(EXIT_IN_WORLD);
+	expect(await runCli(["--format", "jsonl", verb, ...(verb === "get" ? ["entities"] : []), "hero"], collected.io, connection())).toBe(EXIT_IN_WORLD);
 	expect(JSON.parse(collected.out[0]!)).toMatchObject({ code: "not_publisher", message: expect.stringContaining("no admitted instance reader") });
 });
 

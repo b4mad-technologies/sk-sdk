@@ -47,7 +47,8 @@
 				"minLength": 1,
 				"maxLength": 1024
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"cli": {

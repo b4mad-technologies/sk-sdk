@@ -29,7 +29,8 @@
 				"description": "trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat object mapping a required key to its type name, '?' suffix marks it optional, e.g. '{\"text\":\"string\",\"addressee\":\"integer?\"}'). Default '' (no contract — most trace kinds carry no structured payload)."
 			},
 			"perceptible_for_ticks": {
-				"type": "number",
+				"type": "integer",
+				"minimum": 0,
 				"description": "trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16)."
 			},
 			"places": {
@@ -44,11 +45,13 @@
 							"type": "string",
 							"description": "place_node_traces.node_id — an already-authored place_node id (workspace, live, or the active target) this call never creates. Rejected at commit if it does not resolve to a place_node (sk-9ll.8: no more silent fallback to bundle 'core')."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "place_node_traces rows binding this trace kind to already-authored place nodes as a standing, ambient trace. Omit to author only the vocabulary."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

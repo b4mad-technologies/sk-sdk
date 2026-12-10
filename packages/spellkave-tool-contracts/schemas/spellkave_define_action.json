@@ -39,7 +39,8 @@
 			"x-source": "derived"
 		},
 		"cost_time_ms": {
-			"type": "number",
+			"type": "integer",
+			"minimum": 0,
 			"description": "action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered.",
 			"x-source": "derived"
 		},
@@ -107,7 +108,8 @@
 			"x-source": "derived"
 		},
 		"reaction_window_ms": {
-			"type": "number",
+			"type": "integer",
+			"minimum": 0,
 			"description": "action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set.",
 			"x-source": "derived"
 		},
@@ -131,5 +133,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

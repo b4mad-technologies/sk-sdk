@@ -35,7 +35,8 @@
 				"description": "action_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
 			},
 			"cost_time_ms": {
-				"type": "number",
+				"type": "integer",
+				"minimum": 0,
 				"description": "action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered."
 			},
 			"resolution_mode": {
@@ -92,7 +93,8 @@
 				"description": "action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent)."
 			},
 			"reaction_window_ms": {
-				"type": "number",
+				"type": "integer",
+				"minimum": 0,
 				"description": "action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set."
 			},
 			"reaction_trigger": {
@@ -110,7 +112,8 @@
 				},
 				"description": "One action_definition_tag row per tag."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

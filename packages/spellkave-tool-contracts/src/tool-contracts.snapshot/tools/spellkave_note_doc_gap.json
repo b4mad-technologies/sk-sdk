@@ -22,7 +22,8 @@
 				"type": "string",
 				"description": "What the validator actually did — the discrepancy."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

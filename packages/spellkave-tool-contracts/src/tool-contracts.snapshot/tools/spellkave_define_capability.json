@@ -41,7 +41,8 @@
 				},
 				"description": "One capability_definition_tag row per tag."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

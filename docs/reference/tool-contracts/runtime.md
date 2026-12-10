@@ -82,6 +82,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`renderActResultLine`](#export-renderactresultline)
 - [`renderWorldEventLine`](#export-renderworldeventline)
 - [`shapeConsequences`](#export-shapeconsequences)
+- [`toolArgumentIssues`](#export-toolargumentissues)
 - [`truncateSceneNodePathPrefix`](#export-truncatescenenodepathprefix)
 
 ## Export declarations
@@ -1432,6 +1433,20 @@ Add the stable `consequences` result field only when a host wired a port.
 function shapeConsequences<TResult extends object>(result: TResult, port: WorldEventCoordinatorPort | undefined): TResult | (TResult & {
     consequences: WorldEvent[];
 });
+```
+
+<a id="export-toolargumentissues"></a>
+
+### `toolArgumentIssues`
+
+[Source](../../../packages/spellkave-tool-contracts/src/operation-errors.ts)
+
+Argument-validation findings for `value` against `schema`, in TypeBox order. A refused
+unknown key gets its own finding whose path names the key, so a caller sees which field
+to drop instead of only the object that holds it.
+
+```ts
+function toolArgumentIssues(schema: TSchema, value: unknown): ToolArgumentIssue[];
 ```
 
 <a id="export-truncatescenenodepathprefix"></a>

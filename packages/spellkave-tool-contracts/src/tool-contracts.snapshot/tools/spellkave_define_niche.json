@@ -46,7 +46,8 @@
 							"description": "spatial_niche_attachments.place_node_id — an authored place_node id. EXACTLY ONE of `node`/`edge` must be set per attachment (the two authored attachment shapes the corpus actually uses)."
 						},
 						"edge": {
-							"type": "number",
+							"type": "integer",
+							"minimum": 0,
 							"description": "spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`."
 						},
 						"visibility": {
@@ -61,11 +62,13 @@
 							"type": "boolean",
 							"description": "spatial_niche_attachments.ecological_invariant (default false)."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "spatial_niche_attachments rows binding this niche to place nodes/edges."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

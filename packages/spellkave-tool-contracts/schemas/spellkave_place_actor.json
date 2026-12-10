@@ -44,8 +44,9 @@
 			"x-source": "derived"
 		},
 		"count": {
-			"type": "number",
-			"description": "Flat shape: number of instances to place; use a positive whole number (default 1).",
+			"type": "integer",
+			"minimum": 1,
+			"description": "Flat shape: number of instances to place (default 1).",
 			"x-source": "derived"
 		},
 		"resources": {
@@ -63,11 +64,12 @@
 						"x-source": "derived"
 					},
 					"value": {
-						"type": "number",
-						"description": "Starting value written to object_state.value_int; use a whole number, e.g. 20.",
+						"type": "integer",
+						"description": "Starting value written to object_state.value_int, e.g. 20.",
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "Flat shape: starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds.",
@@ -96,8 +98,9 @@
 						"x-source": "derived"
 					},
 					"count": {
-						"type": "number",
-						"description": "Number of instances in this group; use a positive whole number (default 1).",
+						"type": "integer",
+						"minimum": 1,
+						"description": "Number of instances in this group (default 1).",
 						"x-source": "derived"
 					},
 					"resources": {
@@ -115,11 +118,12 @@
 									"x-source": "derived"
 								},
 								"value": {
-									"type": "number",
-									"description": "Starting value written to object_state.value_int; use a whole number, e.g. 20.",
+									"type": "integer",
+									"description": "Starting value written to object_state.value_int, e.g. 20.",
 									"x-source": "derived"
 								}
 							},
+							"additionalProperties": false,
 							"x-source": "derived"
 						},
 						"description": "Starting values seeded as object_state rows on every instance of this group; same form as the flat `resources`.",
@@ -161,6 +165,7 @@
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.",
@@ -198,5 +203,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

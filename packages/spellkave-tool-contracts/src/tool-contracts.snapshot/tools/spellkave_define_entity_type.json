@@ -80,14 +80,15 @@
 							"description": "Bool carrier (schema default true when neither value_int nor value_text is set). Carrier precedence at commit: value_int > value_text > value_bool."
 						},
 						"value_int": {
-							"type": "number",
+							"type": "integer",
 							"description": "Int carrier — highest commit precedence."
 						},
 						"value_text": {
 							"type": "string",
 							"description": "Text carrier — commit precedence between value_int and value_bool."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "entity_definition_initial_state rows — seeded onto every placed instance at admission/spawn."
 			},
@@ -111,7 +112,8 @@
 							"type": "string",
 							"description": "Extent reference paired with extent_kind_ref, copied to every spawned instance's innate capability grant."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "entity_definition_initial_capability rows — innate capability grants."
 			},
@@ -128,10 +130,12 @@
 							"description": "condition_definitions condition_definition_id seeded onto every placed instance of this entity_def."
 						},
 						"duration_ticks": {
-							"type": "number",
+							"type": "integer",
+							"minimum": 0,
 							"description": "Ticks until auto-expiry; 0 or omitted = permanent (schema default 0)."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "entity_definition_initial_condition rows — conditions born active on every placed instance."
 			},
@@ -148,10 +152,12 @@
 							"description": "entity_def_id of the child instance spawned and carried loose (entity_containment, slot_id = '') on every placed/spawned instance of this entity_def (an entity_definition_initial_containment seed row). Structural, not a flat-value copy: the child's OWN initial_* seeds apply to it first (recursion). The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission."
 						},
 						"quantity": {
-							"type": "number",
+							"type": "integer",
+							"minimum": 0,
 							"description": "Stack-vs-instance-count rule (ADR-0028 D-6): when the contained definition is stackable, ONE instance is spawned carrying this as its stack count; otherwise this many separate instances are spawned. Default 1."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "entity_definition_initial_containment rows — each spawns a child instance carried loose (no equipment slot) on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here)."
 			},
@@ -172,11 +178,13 @@
 							"type": "string",
 							"description": "equipment_slot_definitions slot_id the spawned child is equipped into."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "entity_definition_initial_equipment rows — each spawns a child instance and equips it into the named slot on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

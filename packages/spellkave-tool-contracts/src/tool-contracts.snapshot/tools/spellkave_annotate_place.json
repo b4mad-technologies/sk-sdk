@@ -54,7 +54,8 @@
 				"type": "string",
 				"description": "When target_kind=place_graph, stamp origin_cell_res10 (res7/res4 parents derived) as a resolution-10 H3 cell in decimal u64 form (it exceeds Number.MAX_SAFE_INTEGER). The server derives node cells from the projected positions."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Stamp terrain tags or H3 origin on place rows",

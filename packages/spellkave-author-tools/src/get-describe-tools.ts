@@ -62,7 +62,6 @@ export const describeToolDef = defineTool<
 	contract: DESCRIBE_TOOL,
 	schema: DESCRIBE_PARAMS,
 	exampleParams: {
-		kind: "entities",
 		key: "kavemouth/adventure/item/loft_chest_1",
 	},
 	run: async (context, params: Static<typeof DESCRIBE_PARAMS>) => {
@@ -78,8 +77,9 @@ export const describeToolDef = defineTool<
 				details,
 			} satisfies AuthorToolResult<OwnerDescribeAnswer>;
 		}
+		// The instance reader describes entities only; the tool offers no other kind.
 		const details = await port.describe({
-			kind: params.kind,
+			kind: "entities",
 			key: params.key,
 			bundle: params.bundle,
 			limit: params.limit,

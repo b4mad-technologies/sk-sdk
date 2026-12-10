@@ -1,5 +1,5 @@
-import { ToolArgumentValidationError } from "../operation-errors.ts";
-export { ToolArgumentValidationError, type ToolArgumentIssue } from "../operation-errors.ts";
+import { ToolArgumentValidationError, toolArgumentIssues } from "../operation-errors.ts";
+export { ToolArgumentValidationError, toolArgumentIssues, type ToolArgumentIssue } from "../operation-errors.ts";
 import {
 	admitsTool,
 	getToolContract,
@@ -8,7 +8,7 @@ import {
 	type ToolRole,
 } from "@spellkave/tool-contracts";
 import type { Static, TSchema } from "typebox";
-import { Check, Errors } from "typebox/value";
+import { Check } from "typebox/value";
 import { ToolCapabilityUnavailableError } from "./capabilities";
 import { shapeConsequences, type WorldEventCoordinatorPort } from "./world-events";
 
@@ -164,11 +164,7 @@ function assertValidArguments<P extends TSchema>(
 	params: unknown,
 ): asserts params is Static<P> {
 	if (Check(tool.parameters, params)) return;
-	const issues = [...Errors(tool.parameters, params)].map((issue) => ({
-		path: "path" in issue && typeof issue.path === "string" ? issue.path : "",
-		message: issue.message,
-	}));
-	throw new ToolArgumentValidationError(tool.name, issues);
+	throw new ToolArgumentValidationError(tool.name, toolArgumentIssues(tool.parameters, params));
 }
 
 /**

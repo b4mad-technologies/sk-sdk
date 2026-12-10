@@ -653,7 +653,6 @@
 | `nodes[].x` | `derived` |
 | `nodes[].y` | `derived` |
 | `nodes[].elevation` | `derived` |
-| `nodes[].cell_res10` | `derived` |
 | `nodes[].description` | `derived` |
 | `nodes[].extent_shape_id` | `derived` |
 | `nodes[].extent_params_json` | `derived` |
@@ -1192,8 +1191,6 @@
 | `turn_scheduler_id` | `derived` |
 | `auto_join_on_targeting` | `derived` |
 | `combat_grid_blueprint_id` | `derived` |
-| `grid_edge_affordance_template_id` | `derived` |
-| `grid_edge_affordance_bindings_json` | `derived` |
 | `turn_eligibility_pred` | `derived` |
 | `description` | `derived` |
 
@@ -1404,7 +1401,6 @@
 
 | Field | Source |
 | --- | --- |
-| `kind` | `derived` |
 | `key` | `derived` |
 | `bundle` | `derived` |
 | `limit` | `derived` |

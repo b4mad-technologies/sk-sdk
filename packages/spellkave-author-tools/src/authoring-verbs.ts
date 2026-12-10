@@ -2534,7 +2534,7 @@ function placeNodePositions(
 	);
 	if (allExplicit) {
 		for (const n of nodes) {
-			out.set(n.id, { x: Math.round(n.x as number), y: Math.round(n.y as number) });
+			out.set(n.id, { x: n.x as number, y: n.y as number });
 		}
 		return out;
 	}
@@ -2611,12 +2611,6 @@ export const authorPlaceToolDef = defineTool({
 		if (params.nodes.length === 0) {
 			throw new Error(`${AUTHOR_PLACE_TOOL}: \`nodes\` must include at least one place node.`);
 		}
-		if (params.nodes.some((node) => (node.cell_res10 ?? "") !== "")) {
-			throw new Error(
-				`${AUTHOR_PLACE_TOOL}: nodes[].cell_res10 is retired in world epoch 3. ` +
-					"Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells.",
-			);
-		}
 		const graphId = commonPlaceGraphId(
 			params.nodes.map((n) => n.id),
 			AUTHOR_PLACE_TOOL,
@@ -2665,12 +2659,7 @@ export const authorPlaceToolDef = defineTool({
 			// Every node below carries an inline elevation, which world epoch 3
 			// requires to name its pose component (MF-VAL-415).
 			elevation_component_id: SCAFFOLD_ELEVATION_COMPONENT_ID,
-			metres_per_unit:
-				typeof params.metres_per_unit === "number" &&
-				Number.isFinite(params.metres_per_unit) &&
-				params.metres_per_unit > 0
-					? params.metres_per_unit
-					: 1.0,
+			metres_per_unit: params.metres_per_unit ?? 1.0,
 			bearing:
 				typeof params.bearing === "number" && Number.isFinite(params.bearing)
 					? params.bearing
@@ -3097,8 +3086,7 @@ function placementToolDef(toolName: string, withActor: boolean) {
 			const identitySource = params.entity_def ?? params.kind;
 			const slug = resolvePlacementSlug(manifest, target, bundle, identitySource, entityDefId);
 			for (const placement of placements) {
-				const count =
-					placement.count !== undefined && placement.count > 0 ? Math.trunc(placement.count) : 1;
+				const count = placement.count ?? 1;
 				for (let i = 0; i < count; i++) {
 					let entityKey: string;
 					let ordinalLabel: number | undefined;
@@ -6763,17 +6751,6 @@ export const defineSessionToolDef = defineTool({
 			sessionDefId,
 		);
 
-		// World epoch 3 (MF-VAL-406): grid edges are configured on the
-		// combat_grid_blueprint, and the session row refuses both legacy fields.
-		if (
-			(params.grid_edge_affordance_template_id ?? "") !== "" ||
-			(params.grid_edge_affordance_bindings_json ?? "") !== ""
-		) {
-			throw new Error(
-				`${DEFINE_SESSION_TOOL}: grid_edge_affordance_template_id and grid_edge_affordance_bindings_json are retired (MF-VAL-406). ` +
-					"Set edge_affordance_template_id and edge_affordance_bindings_json on the combat_grid_blueprints row the session references.",
-			);
-		}
 		const sessionRow: Record<string, unknown> = {
 			session_def_id: sessionDefId,
 			bundle_id: bundle,

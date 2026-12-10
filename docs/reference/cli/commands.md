@@ -376,7 +376,7 @@ sk get — list or fetch an admitted authored instance row
 
 Usage:
   sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]
-  sk describe entities <key> [--bundle <id>]
+  sk describe <key> [--bundle <id>]
 
 Connects on the author path (no --live), using publisher closure when admitted
 or the caller's scoped reader with coverage. Exit 0 on a row or listing, 2 on
@@ -391,7 +391,7 @@ sk describe — one authored entity plus admitted belonging and place
 
 Usage:
   sk get <kind> [<key>] [--bundle <id>] [--pattern <text>] [--fields a,b] [--limit n]
-  sk describe entities <key> [--bundle <id>]
+  sk describe <key> [--bundle <id>]
 
 Connects on the author path (no --live), using publisher closure when admitted
 or the caller's scoped reader with coverage. Exit 0 on a row or listing, 2 on
@@ -1075,7 +1075,7 @@ Flags:
       entity_key of an already-placed actor (e.g. via spellkave_place_actor) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one.
   --identity <string>
       actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead.
-  --role <string>
+  --role <primary|co-pilot>
       actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone.
   --capabilities <json>
       actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role.
@@ -1159,7 +1159,7 @@ Flags:
       action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none (schema default: empty string).
   --display-name <string>
       action_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).
-  --cost-time-ms <number>
+  --cost-time-ms <integer>
       action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered.
   --resolution-mode <Deterministic|Stochastic|Deferred>
       action_definitions.resolution_mode. Omit for the schema default ('Deterministic').
@@ -1181,7 +1181,7 @@ Flags:
       action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent).
   --reaction-eligibility <string>
       action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent).
-  --reaction-window-ms <number>
+  --reaction-window-ms <integer>
       action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set.
   --reaction-trigger <string>
       action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent).
@@ -1217,7 +1217,7 @@ Flags:
       affordance_templates.range_m (ADR-0053 metric embedding). Default 0.
   --accepts-global-storm
       affordance_templates.accepts_global_storm — modder opt-in acknowledging this template's predicate classifies as Global. Default false.
-  --cost-time-ms <number>
+  --cost-time-ms <integer>
       action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered.
   --on-failure <string>
       action_definitions.on_failure — the consequence_templates id applied on failure. Omit for none (schema default: empty string) — this verb only ever AUTHORS the on_success consequence, never an on_failure one (neither grounding call site needs one; author it separately, e.g. via spellkave_define_consequence, if wanted).
@@ -1241,7 +1241,7 @@ Flags:
       action_definitions.spends_channel — an open FK into economy_channel_definitions.id (action-economy budgeting). Omit for unmetered (schema default: absent).
   --reaction-eligibility <string>
       action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent).
-  --reaction-window-ms <number>
+  --reaction-window-ms <integer>
       action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set.
   --reaction-trigger <string>
       action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent).
@@ -1541,11 +1541,11 @@ Flags:
       Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp').
   --display-name <string>
       resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).
-  --min-value <number>  (required)
+  --min-value <integer>  (required)
       resource_definitions.min_value.
-  --max-value <number>  (required)
+  --max-value <integer>  (required)
       resource_definitions.max_value.
-  --initial-value <number>
+  --initial-value <integer>
       resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full.
   --recovery-rule <none|persistent|long_rest|short_rest_partial_long_rest_full>
       resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018).
@@ -1592,7 +1592,7 @@ Flags:
       Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action').
   --turn-rule <string>
       session_definitions.turn_rule. Omit for 'Sequential' (smart default — the only rule `r_session_open`/`r_advance_turn` schedule today; other values pass through verbatim).
-  --round-duration-ms <number>
+  --round-duration-ms <integer>
       session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape).
   --termination-pred <string>
       session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on match the session terminates 'completed'. For a time-bound session use "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')". Omit for none (schema default: empty).
@@ -1620,10 +1620,6 @@ Flags:
       session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default (false).
   --combat-grid-blueprint-id <string>
       session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty).
-  --grid-edge-affordance-template-id <string>
-      Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused.
-  --grid-edge-affordance-bindings-json <string>
-      Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused.
   --turn-eligibility-pred <string>
       session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. "actor.status('<condition_id>') == false" or a Bool macro. Omit to hand every participant the turn.
   --description <string>
@@ -1646,7 +1642,7 @@ Flags:
       trace_kind_definitions.description — human-readable, for authors and operator tooling. Default ''.
   --schema-json <string>
       trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat object mapping a required key to its type name, '?' suffix marks it optional, e.g. '{"text":"string","addressee":"integer?"}'). Default '' (no contract — most trace kinds carry no structured payload).
-  --perceptible-for-ticks <number>
+  --perceptible-for-ticks <integer>
       trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16).
   --places <json>
       place_node_traces rows binding this trace kind to already-authored place nodes as a standing, ambient trace. Omit to author only the vocabulary.
@@ -1658,11 +1654,9 @@ Flags:
 ```text
 Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
 
-Positional parameters: kind, key
+Positional parameters: key
 
 Flags:
-  --kind <string>  (required)
-      Must be entities.
   --key <string>  (required)
       Authored entity_key or numeric id of an authored entity.
   --bundle <string>
@@ -1670,7 +1664,7 @@ Flags:
   --limit <integer>
       Belonging-list cap (default 50).
 
-sk describe entities kavemouth/adventure/item/loft_chest_1
+sk describe kavemouth/adventure/item/loft_chest_1
 describe the loft chest and its contents
 ```
 
@@ -2007,8 +2001,8 @@ Flags:
       Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem.
   --at <string>
       Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.
-  --count <number>
-      Flat shape: number of instances to place; use a positive whole number (default 1).
+  --count <integer>
+      Flat shape: number of instances to place (default 1).
   --resources <json>
       Flat shape: starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds.
       Structured — pass JSON, or supply the whole payload with --json.
@@ -2051,8 +2045,8 @@ Flags:
       Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem.
   --at <string>
       Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.
-  --count <number>
-      Flat shape: number of instances to place; use a positive whole number (default 1).
+  --count <integer>
+      Flat shape: number of instances to place (default 1).
   --resources <json>
       Flat shape: starting values seeded as object_state rows on every instance, e.g. [{resource: 'aoe_blast/hp', value: 20}]. Does not define the resource; use spellkave_define_resource for that. A re-run of the same key replaces the earlier seeds.
       Structured — pass JSON, or supply the whole payload with --json.

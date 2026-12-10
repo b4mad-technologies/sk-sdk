@@ -2620,15 +2620,14 @@ PoC : author ONE place_graph + its place_nodes (+ optional place_edges) in a sin
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `cell_res10` | no | string |  | Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres. |
 | `description` | no | string |  | Sets THIS node's own `place_nodes.description` column (T5 follow-up, pattern: a first-class field, never a metadata_attachments detour — same shape as the top-level `description` param below, which sets the GRAPH's own description instead). Read by movement-observation tools (e.g. spellkave_move) as the arrival prose for THIS node; falls back to the graph's own description only on a graph-crossing move when omitted. |
 | `elevation` | no | number |  | Optional graph-local pose_elevation (metres-ish via graph metres_per_unit). Use for floors/cellars (e.g. 0 ground, -3 cellar). Omit for 0 with pose_elevation_present=true. |
 | `extent_params_json` | no | string |  | place_nodes.extent_params_json — the params_json paired with `extent_shape_id` (e.g. '{"radius_m": 2.5}' for core/area/sphere). Only meaningful alongside `extent_shape_id`. |
 | `extent_shape_id` | no | string |  | place_nodes.extent_shape_id (place-node-extent D-2, sk-71u): an explicit spatial extent for THIS node — one of the KNOWN_AREA_SHAPE_IDS kernel shapes (e.g. 'core/area/sphere', 'core/area/cube'). Overrides the bundle's own default_extent_shape_id (spellkave_define_bundle) for this node only. Pair with `extent_params_json`; omit both to fall back to the bundle default. |
 | `id` | yes | string |  | Fully-qualified place-node id '<place_graph_id>/<local_id>' (e.g. 'aoe_blast/arena/center'). PoC boundary: bare local ids are not supported. |
 | `name` | no | string |  | display_name; defaults to a title-cased local id. |
-| `x` | no | number |  | Optional metric graph-local pos_x (integer graph units). When any node omits x/y, author_place auto-layouts all nodes on a circle (n>=3) or a line (n=1..2). |
-| `y` | no | number |  | Optional metric graph-local pos_y (integer graph units). See `x`. |
+| `x` | no | integer |  | Optional metric graph-local pos_x (integer graph units). When any node omits x/y, author_place auto-layouts all nodes on a circle (n>=3) or a line (n=1..2). |
+| `y` | no | integer |  | Optional metric graph-local pos_y (integer graph units). See `x`. |
 
 ### Example
 
@@ -2781,9 +2780,9 @@ PoC (FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style 
 | `description` | no | string |  | Sets the generated resource_definitions row's own `description` column . |
 | `display_name` | no | string |  | resource_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
 | `id` | yes | string |  | Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp'). |
-| `initial_value` | no | number |  | resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full. |
-| `max_value` | yes | number |  | resource_definitions.max_value. |
-| `min_value` | yes | number |  | resource_definitions.min_value. |
+| `initial_value` | no | integer |  | resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full. |
+| `max_value` | yes | integer |  | resource_definitions.max_value. |
+| `min_value` | yes | integer |  | resource_definitions.min_value. |
 | `recovery_rule` | no | "none" \\| "persistent" \\| "long_rest" \\| "short_rest_partial_long_rest_full" |  | resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018). |
 | `tags` | no | array<string> |  | One resource_definition_tag row per tag (verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call). |
 | `value_kind` | no | string |  | resource_definitions.value_kind (default 'int' — the only value observed corpus-wide). |
@@ -2825,7 +2824,7 @@ Place instances that are never steered, such as items or fixed props, at existin
 |---|---:|---|---|---|
 | `at` | no | string |  | Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required. |
 | `bundle` | no | string |  | bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added. |
-| `count` | no | number |  | Flat shape: number of instances to place; use a positive whole number (default 1). |
+| `count` | no | integer |  | Flat shape: number of instances to place (default 1). |
 | `description` | no | string |  | Text written to the `description` column of every placed instance in every group, e.g. 'the guard with the limp'. |
 | `entity_def` | no | string |  | Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem. |
 | `entity_key` | no | string |  | Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
@@ -2843,7 +2842,7 @@ Place instances that are never steered, such as items or fixed props, at existin
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `at` | yes | string |  | Id of an existing place node for this group, from spellkave_author_place. |
-| `count` | no | number |  | Number of instances in this group; use a positive whole number (default 1). |
+| `count` | no | integer |  | Number of instances in this group (default 1). |
 | `entity_key` | no | string |  | Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
 | `key_prefix` | no | string |  | Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
 | `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
@@ -2857,14 +2856,14 @@ Place instances that are never steered, such as items or fixed props, at existin
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
-| `value` | yes | number |  | Starting value written to object_state.value_int; use a whole number, e.g. 20. |
+| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
 
 #### `resources[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
-| `value` | yes | number |  | Starting value written to object_state.value_int; use a whole number, e.g. 20. |
+| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
 
 ### Example
 
@@ -2917,7 +2916,7 @@ Place actors, such as player characters or NPCs, at existing place nodes: per in
 |---|---:|---|---|---|
 | `at` | no | string |  | Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required. |
 | `bundle` | no | string |  | bundle_id written on every generated row, e.g. 'aoe_blast'. Omit to use the session's default bundle; the call fails if there is none. A missing `[[bundles]]` header for it is added. |
-| `count` | no | number |  | Flat shape: number of instances to place; use a positive whole number (default 1). |
+| `count` | no | integer |  | Flat shape: number of instances to place (default 1). |
 | `description` | no | string |  | Text written to the `description` column of every placed instance in every group, e.g. 'the guard with the limp'. |
 | `entity_def` | no | string |  | Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem. |
 | `entity_key` | no | string |  | Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
@@ -2935,7 +2934,7 @@ Place actors, such as player characters or NPCs, at existing place nodes: per in
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `at` | yes | string |  | Id of an existing place node for this group, from spellkave_author_place. |
-| `count` | no | number |  | Number of instances in this group; use a positive whole number (default 1). |
+| `count` | no | integer |  | Number of instances in this group (default 1). |
 | `entity_key` | no | string |  | Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`. |
 | `key_prefix` | no | string |  | Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`. |
 | `name` | no | string |  | Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set. |
@@ -2949,14 +2948,14 @@ Place actors, such as player characters or NPCs, at existing place nodes: per in
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
-| `value` | yes | number |  | Starting value written to object_state.value_int; use a whole number, e.g. 20. |
+| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
 
 #### `resources[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `resource` | yes | string |  | resource_definition_id (or other object_state state_id) to seed, e.g. 'aoe_blast/hp'. |
-| `value` | yes | number |  | Starting value written to object_state.value_int; use a whole number, e.g. 20. |
+| `value` | yes | integer |  | Starting value written to object_state.value_int, e.g. 20. |
 
 ### Example
 
@@ -3010,7 +3009,7 @@ verb-UX round 6: bind an already-placed actor's identity (actor_identities, upse
 | `capabilities` | no | array<object> |  | actor_capabilities grants issued to the SAME entity_key, alongside the identity bind. Default `[]` (identity-only bind — no grant). Ordinary capability rows are supported; frontier.* capability requests are refused with a pointer to spellkave_grant_role. |
 | `entity_key` | yes | string |  | entity_key of an already-placed actor (e.g. via spellkave_place_actor) — must already carry an actor_spatial_locations row (workspace, live, or the active target); this call does not place one. |
 | `identity` | no | string |  | actor_identities.identity. Default '$sender' resolves to whoever submits the applying delta. Pass a concrete identity hex string only when binding to a KNOWN, fixed identity instead. |
-| `role` | no | string |  | actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone. |
+| `role` | no | "primary" \\| "co-pilot" |  | actor_identities.role: the seat kind, 'primary' (default) or 'co-pilot'. World epoch 3 refuses any other value (MF-VAL-397), including the former 'dm'. A co-pilot binding is the kind r_offer_control grants; releasing the primary binding removes it. Visibility and write authority come from the capability grant alone. |
 
 #### `capabilities[]`
 
@@ -3171,7 +3170,7 @@ PoC : author ONE capability→affordance→action→outcome→consequence→fram
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `amount` | yes | number |  | How much to debit per cast. |
+| `amount` | yes | integer |  | How much to debit per cast. |
 | `pool` | yes | string |  | resource_definition_id debited on cast (e.g. a spell-slot pool). |
 
 #### `def_instance`
@@ -3364,14 +3363,14 @@ Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/ini
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `condition` | yes | string |  | condition_definitions condition_definition_id seeded onto every placed instance of this entity_def. |
-| `duration_ticks` | no | number |  | Ticks until auto-expiry; 0 or omitted = permanent (schema default 0). |
+| `duration_ticks` | no | integer |  | Ticks until auto-expiry; 0 or omitted = permanent (schema default 0). |
 
 #### `initial_containment[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `contained_entity_def_id` | yes | string |  | entity_def_id of the child instance spawned and carried loose (entity_containment, slot_id = '') on every placed/spawned instance of this entity_def (an entity_definition_initial_containment seed row). Structural, not a flat-value copy: the child's OWN initial_* seeds apply to it first (recursion). The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission. |
-| `quantity` | no | number |  | Stack-vs-instance-count rule (ADR-0028 D-6): when the contained definition is stackable, ONE instance is spawned carrying this as its stack count; otherwise this many separate instances are spawned. Default 1. |
+| `quantity` | no | integer |  | Stack-vs-instance-count rule (ADR-0028 D-6): when the contained definition is stackable, ONE instance is spawned carrying this as its stack count; otherwise this many separate instances are spawned. Default 1. |
 
 #### `initial_equipment[]`
 
@@ -3386,7 +3385,7 @@ Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/ini
 |---|---:|---|---|---|
 | `state` | yes | string |  | object_state_definitions OR resource_definitions state_id (MF-VAL-253 accepts either catalog) seeded as an object_state row onto every placed instance of this entity_def. Visibility caveat: a resource-only id has no default_visibility authoring surface, so the seeded row falls back to Public — author a parallel object_state_definitions row when Local/Hidden visibility is wanted. |
 | `value_bool` | no | boolean |  | Bool carrier (schema default true when neither value_int nor value_text is set). Carrier precedence at commit: value_int > value_text > value_bool. |
-| `value_int` | no | number |  | Int carrier — highest commit precedence. |
+| `value_int` | no | integer |  | Int carrier — highest commit precedence. |
 | `value_text` | no | string |  | Text carrier — commit precedence between value_int and value_bool. |
 
 ### Example
@@ -3472,7 +3471,7 @@ Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/ro
 |---|---:|---|---|---|
 | `result_ref` | yes | string |  | roll_table_entries.result_ref — the drawn value/reference text for this entry. |
 | `tags` | no | array<string> |  | One roll_table_entry_tag row per tag, for THIS entry. |
-| `weight` | no | number |  | roll_table_entries.weight (default 1). |
+| `weight` | no | integer |  | roll_table_entries.weight (default 1). |
 
 ### Example
 
@@ -3590,7 +3589,7 @@ Author ONE condition_definitions row (+ condition_definition_tag satellites) in 
 | `id` | yes | string |  | Local modifier_templates id stem; full id '<bundle>/<id>'. |
 | `modifier_expression_source` | yes | string |  | DSL expression producing the modifier's magnitude. |
 | `predicate_source` | no | string |  | DSL Bool gate; '' (default) means always-active. |
-| `priority` | no | number |  | modifier_templates.priority (default 0). |
+| `priority` | no | integer |  | modifier_templates.priority (default 0). |
 | `replace_template_id` | no | string |  | Required (by the validator) when delta_kind='Replace' — the modifier_template id this one replaces. |
 | `tags` | no | array<string> |  | One modifier_template_tag row per tag, for THIS modifier. |
 
@@ -3713,7 +3712,7 @@ Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_n
 |---|---:|---|---|---|
 | `condition_bool` | no | boolean |  | spatial_niche_attachments.condition_bool (default true). |
 | `ecological_invariant` | no | boolean |  | spatial_niche_attachments.ecological_invariant (default false). |
-| `edge` | no | number |  | spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`. |
+| `edge` | no | integer |  | spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`. |
 | `node` | no | string |  | spatial_niche_attachments.place_node_id — an authored place_node id. EXACTLY ONE of `node`/`edge` must be set per attachment (the two authored attachment shapes the corpus actually uses). |
 | `visibility` | no | string |  | spatial_niche_attachments.visibility (default 'Public'). |
 
@@ -4162,7 +4161,7 @@ Author ONE action_definitions row (+ action_definition_tag satellites) in a sing
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | bundle_id stamped on the action_definitions row. Omit to fall back to `context.defaultBundle` (smart default). |
-| `cost_time_ms` | no | number |  | action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered. |
+| `cost_time_ms` | no | integer |  | action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered. |
 | `description` | no | string |  | action_definitions.description (first-class column). |
 | `display_name` | no | string |  | action_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
 | `id` | yes | string |  | Local action_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup' -> 'core/pickup'). |
@@ -4171,7 +4170,7 @@ Author ONE action_definitions row (+ action_definition_tag satellites) in a sing
 | `on_success` | yes | string |  | action_definitions.on_success — the consequence_templates id (e.g. via spellkave_define_consequence) applied when this action resolves successfully. |
 | `reaction_eligibility` | no | string |  | action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent). |
 | `reaction_trigger` | no | string |  | action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent). |
-| `reaction_window_ms` | no | number |  | action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set. |
+| `reaction_window_ms` | no | integer |  | action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set. |
 | `required_capability` | yes | string |  | action_definitions.required_capability — an ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. via spellkave_define_capability) this call never creates. |
 | `resolution_mode` | no | "Deterministic" \\| "Stochastic" \\| "Deferred" |  | action_definitions.resolution_mode. Omit for the schema default ('Deterministic'). |
 | `resolution_predicate_source` | no | string |  | action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred). |
@@ -4283,14 +4282,12 @@ Author ONE session_definitions row in a single call — the first-class shape fo
 | `busy_break_pred` | no | string |  | session_definitions.busy_break_pred — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none. |
 | `combat_grid_blueprint_id` | no | string |  | session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty). |
 | `description` | no | string |  | session_definitions.description (first-class column). |
-| `grid_edge_affordance_bindings_json` | no | string |  | Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused. |
-| `grid_edge_affordance_template_id` | no | string |  | Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused. |
 | `id` | yes | string |  | Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action'). |
 | `initial_state` | no | string |  | session_definitions.initial_state (JSON). Omit for the schema default (empty). |
 | `legal_moves_csv` | no | string |  | session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` accepts. Omit for the schema default (empty). |
 | `on_terminate` | no | string |  | session_definitions.on_terminate — a consequence_templates id applied on 'completed' termination, before the originating action's own on_success (binding order). Omit for none (schema default: empty). |
 | `participants_pred` | no | string |  | session_definitions.participants_pred. Omit for the schema default (empty; currently not validated at open — architecture Phase E/F). |
-| `round_duration_ms` | no | number |  | session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape). |
+| `round_duration_ms` | no | integer |  | session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape). |
 | `stakes_required` | no | string |  | session_definitions.stakes_required. Omit for the schema default (empty). |
 | `termination_pred` | no | string |  | session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on match the session terminates 'completed'. For a time-bound session use "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')". Omit for none (schema default: empty). |
 | `turn_eligibility_pred` | no | string |  | session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. "actor.status('<condition_id>') == false" or a Bool macro. Omit to hand every participant the turn. |
@@ -4314,7 +4311,7 @@ Author ONE action-verb chain — action_definitions + outcome_templates + afford
 | `composes` | no | array<string> |  | sk-9ll.6: affordance_templates.composes — child affordance_template ids this template unrolls into on a successful manipulate (the action-composition slice, `r_manipulate`'s own composition unroll). Pass-through, verbatim, in AUTHORED order. Omit for the schema default (no composition, this verb's own consequence fires alone). |
 | `consequence` | no | object |  |  |
 | `consequence_id_suffix` | no | string |  | sk-9ll.6: the local suffix qualifying the generated consequence_templates id (and `action_definitions.on_success`) as '<action_id>/<consequence_id_suffix>'. Omit for the legacy default 'success'. Raw write_rows chains this verb is meant to fold use several different suffixes here (e.g. 'consequence') — set this to match an existing convention instead of falling back to spellkave_write_rows. |
-| `cost_time_ms` | no | number |  | action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered. |
+| `cost_time_ms` | no | integer |  | action_definitions.cost_time_ms in fiction milliseconds. With spends_channel, omit or set 0 to spend one full channel pool; without a channel, 0 is unmetered. |
 | `description` | no | string |  | action_definitions.description (first-class column). |
 | `display_name` | no | string |  | Overrides the derived title-cased `id` for the action/outcome/affordance rows alike (mirrors spellkave_define_affordance's own shared display_name). Omit for the smart default . |
 | `id` | yes | string |  | Local id stem every derived id qualifies against '<bundle>/<id>': action_id itself, plus '<action_id>/outcome' (outcome_templates), '<action_id>/affordance' (affordance_templates), and '<action_id>/success' (consequence_templates, also `action_definitions.on_success`) — matches both grounding call sites' own naming convention verbatim, never a caller override. |
@@ -4327,7 +4324,7 @@ Author ONE action-verb chain — action_definitions + outcome_templates + afford
 | `range_m` | no | number |  | affordance_templates.range_m (ADR-0053 metric embedding). Default 0. |
 | `reaction_eligibility` | no | string |  | action_definitions.reaction_eligibility — a DSL predicate over a candidate reactor (§8.4 WHO axis). Omit for not-a-reaction-candidate (schema default: absent). |
 | `reaction_trigger` | no | string |  | action_definitions.reaction_trigger — a DSL predicate over the triggering event (§8.4 WHAT axis). Omit to provoke on every co-located trigger (schema default: absent). |
-| `reaction_window_ms` | no | number |  | action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set. |
+| `reaction_window_ms` | no | integer |  | action_definitions.reaction_window_ms. Omit for an implementation default when `reaction_eligibility` is set. |
 | `required_capability` | no | string |  | An ALREADY-authored capability_definitions id (workspace, live, or the active target, e.g. via spellkave_define_capability) this call never creates — reused for BOTH action_definitions.required_capability AND affordance_templates.capability_id (this verb's own grounding call sites always use the SAME id in both places), UNLESS `affordance_capability_id` overrides the affordance half (see that param). sk-9ll.6: omit (or pass '') for an UNGATED verb — some authored chains (e.g. an always-hit attack with no gating capability at all) need no capability row, matching the schema's own empty-string default; an empty value is never existence-checked — only a non-empty value still requires a matching capability_definitions row. |
 | `resolution_mode` | no | "Deterministic" \\| "Stochastic" \\| "Deferred" |  | action_definitions.resolution_mode. Omit for the schema default ('Deterministic'). |
 | `resolution_predicate_source` | no | string |  | action_definitions.resolution_predicate_source — authored boolean DSL for Stochastic resolution. Omit for empty (Deterministic/Deferred). |
@@ -4478,7 +4475,7 @@ Author ONE trace_kind_definitions row (+ optional place_node_traces satellites p
 | `description` | no | string |  | trace_kind_definitions.description — human-readable, for authors and operator tooling. Default ''. |
 | `id` | yes | string |  | Local trace-kind id stem; full id '<bundle>/<id>'. |
 | `location_kinds` | no | string |  | trace_kind_definitions.location_kinds — comma-joined registered scopes this kind can attach to (e.g. "place_node", or "place_node,location_definition"). Default 'place_node' — the scope every corpus trace kind uses today, and the only scope `places[]` (below) can target. |
-| `perceptible_for_ticks` | no | number |  | trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16). |
+| `perceptible_for_ticks` | no | integer |  | trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16). |
 | `places` | no | array<object> |  | place_node_traces rows binding this trace kind to already-authored place nodes as a standing, ambient trace. Omit to author only the vocabulary. |
 | `schema_json` | no | string |  | trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat object mapping a required key to its type name, '?' suffix marks it optional, e.g. '{"text":"string","addressee":"integer?"}'). Default '' (no contract — most trace kinds carry no structured payload). |
 
@@ -4827,7 +4824,6 @@ Read one admitted authored entity, its place or containment chain and admitted c
 |---|---:|---|---|---|
 | `bundle` | no | string |  | bundle_id when the key is not unique. |
 | `key` | yes | string |  | Authored entity_key or numeric id of an authored entity. |
-| `kind` | yes | string |  | Must be entities. |
 | `limit` | no | integer |  | Belonging-list cap (default 50). |
 
 ## `spellkave_grant_role`

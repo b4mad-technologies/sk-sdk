@@ -2752,10 +2752,9 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     nodes: import("typebox").TArray<import("typebox").TObject<{
         id: import("typebox").TString;
         name: import("typebox").TOptional<import("typebox").TString>;
-        x: import("typebox").TOptional<import("typebox").TNumber>;
-        y: import("typebox").TOptional<import("typebox").TNumber>;
+        x: import("typebox").TOptional<import("typebox").TInteger>;
+        y: import("typebox").TOptional<import("typebox").TInteger>;
         elevation: import("typebox").TOptional<import("typebox").TNumber>;
-        cell_res10: import("typebox").TOptional<import("typebox").TString>;
         description: import("typebox").TOptional<import("typebox").TString>;
         extent_shape_id: import("typebox").TOptional<import("typebox").TString>;
         extent_params_json: import("typebox").TOptional<import("typebox").TString>;
@@ -2857,9 +2856,9 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    min_value: import("typebox").TNumber;
-    max_value: import("typebox").TNumber;
-    initial_value: import("typebox").TOptional<import("typebox").TNumber>;
+    min_value: import("typebox").TInteger;
+    max_value: import("typebox").TInteger;
+    initial_value: import("typebox").TOptional<import("typebox").TInteger>;
     recovery_rule: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"persistent">, import("typebox").TLiteral<"long_rest">, import("typebox").TLiteral<"short_rest_partial_long_rest_full">]>>;
     value_kind: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
@@ -2869,18 +2868,18 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
     entity_def: import("typebox").TOptional<import("typebox").TString>;
     at: import("typebox").TOptional<import("typebox").TString>;
-    count: import("typebox").TOptional<import("typebox").TNumber>;
+    count: import("typebox").TOptional<import("typebox").TInteger>;
     resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         resource: import("typebox").TString;
-        value: import("typebox").TNumber;
+        value: import("typebox").TInteger;
     }>>>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         at: import("typebox").TString;
-        count: import("typebox").TOptional<import("typebox").TNumber>;
+        count: import("typebox").TOptional<import("typebox").TInteger>;
         resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
             resource: import("typebox").TString;
-            value: import("typebox").TNumber;
+            value: import("typebox").TInteger;
         }>>>;
         key_prefix: import("typebox").TOptional<import("typebox").TString>;
         entity_key: import("typebox").TOptional<import("typebox").TString>;
@@ -2899,7 +2898,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
-    role: import("typebox").TOptional<import("typebox").TString>;
+    role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;
@@ -2944,7 +2943,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     action_class: import("typebox").TString;
     cost: import("typebox").TOptional<import("typebox").TObject<{
         pool: import("typebox").TString;
-        amount: import("typebox").TNumber;
+        amount: import("typebox").TInteger;
     }>>;
     effect: import("typebox").TObject<{
         primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ForEachActorInRadius">]>;
@@ -3028,7 +3027,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     initial_states: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         state: import("typebox").TString;
         value_bool: import("typebox").TOptional<import("typebox").TBoolean>;
-        value_int: import("typebox").TOptional<import("typebox").TNumber>;
+        value_int: import("typebox").TOptional<import("typebox").TInteger>;
         value_text: import("typebox").TOptional<import("typebox").TString>;
     }>>>;
     initial_capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
@@ -3038,11 +3037,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     }>>>;
     initial_conditions: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         condition: import("typebox").TString;
-        duration_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+        duration_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_containment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         contained_entity_def_id: import("typebox").TString;
-        quantity: import("typebox").TOptional<import("typebox").TNumber>;
+        quantity: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_equipment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         equipped_entity_def_id: import("typebox").TString;
@@ -3057,7 +3056,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     entries: import("typebox").TArray<import("typebox").TObject<{
         result_ref: import("typebox").TString;
-        weight: import("typebox").TOptional<import("typebox").TNumber>;
+        weight: import("typebox").TOptional<import("typebox").TInteger>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     }>>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3102,7 +3101,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
         applies_to: import("typebox").TString;
         modifier_expression_source: import("typebox").TString;
         predicate_source: import("typebox").TOptional<import("typebox").TString>;
-        priority: import("typebox").TOptional<import("typebox").TNumber>;
+        priority: import("typebox").TOptional<import("typebox").TInteger>;
         delta_kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Advantage">, import("typebox").TLiteral<"Disadvantage">, import("typebox").TLiteral<"Plus">, import("typebox").TLiteral<"Times">, import("typebox").TLiteral<"FlatSet">, import("typebox").TLiteral<"Replace">]>>;
         replace_template_id: import("typebox").TOptional<import("typebox").TString>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3116,7 +3115,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
-        edge: import("typebox").TOptional<import("typebox").TNumber>;
+        edge: import("typebox").TOptional<import("typebox").TInteger>;
         visibility: import("typebox").TOptional<import("typebox").TString>;
         condition_bool: import("typebox").TOptional<import("typebox").TBoolean>;
         ecological_invariant: import("typebox").TOptional<import("typebox").TBoolean>;
@@ -3152,7 +3151,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     on_success: import("typebox").TString;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
     resolution_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_scope: import("typebox").TOptional<import("typebox").TString>;
@@ -3163,7 +3162,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3171,7 +3170,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     turn_rule: import("typebox").TOptional<import("typebox").TString>;
-    round_duration_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    round_duration_ms: import("typebox").TOptional<import("typebox").TInteger>;
     termination_pred: import("typebox").TOptional<import("typebox").TString>;
     winner_predicate: import("typebox").TOptional<import("typebox").TString>;
     on_terminate: import("typebox").TOptional<import("typebox").TString>;
@@ -3185,8 +3184,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     turn_scheduler_id: import("typebox").TOptional<import("typebox").TString>;
     auto_join_on_targeting: import("typebox").TOptional<import("typebox").TBoolean>;
     combat_grid_blueprint_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_template_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_bindings_json: import("typebox").TOptional<import("typebox").TString>;
     turn_eligibility_pred: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, import("@spellkave/host/authoring").VerbResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
@@ -3200,7 +3197,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
@@ -3212,7 +3209,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     consequence: import("typebox").TOptional<import("typebox").TObject<{
@@ -3240,7 +3237,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     location_kinds: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
-    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;
@@ -3307,7 +3304,6 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     fields: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     limit: import("typebox").TOptional<import("typebox").TInteger>;
 }>, import("@spellkave/world-model/instance-read").OwnerGetAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
-    kind: import("typebox").TString;
     key: import("typebox").TString;
     bundle: import("typebox").TOptional<import("typebox").TString>;
     limit: import("typebox").TOptional<import("typebox").TInteger>;
@@ -3336,10 +3332,9 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     nodes: import("typebox").TArray<import("typebox").TObject<{
         id: import("typebox").TString;
         name: import("typebox").TOptional<import("typebox").TString>;
-        x: import("typebox").TOptional<import("typebox").TNumber>;
-        y: import("typebox").TOptional<import("typebox").TNumber>;
+        x: import("typebox").TOptional<import("typebox").TInteger>;
+        y: import("typebox").TOptional<import("typebox").TInteger>;
         elevation: import("typebox").TOptional<import("typebox").TNumber>;
-        cell_res10: import("typebox").TOptional<import("typebox").TString>;
         description: import("typebox").TOptional<import("typebox").TString>;
         extent_shape_id: import("typebox").TOptional<import("typebox").TString>;
         extent_params_json: import("typebox").TOptional<import("typebox").TString>;
@@ -3360,7 +3355,7 @@ const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
     bundle: import("typebox").TOptional<import("typebox").TString>;
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
-    role: import("typebox").TOptional<import("typebox").TString>;
+    role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;
@@ -3547,7 +3542,7 @@ const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
     on_success: import("typebox").TString;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
     resolution_predicate_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_scope: import("typebox").TOptional<import("typebox").TString>;
@@ -3558,7 +3553,7 @@ const defineActionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToo
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3583,7 +3578,7 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
-    cost_time_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    cost_time_ms: import("typebox").TOptional<import("typebox").TInteger>;
     on_failure: import("typebox").TOptional<import("typebox").TString>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     resolution_mode: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Deterministic">, import("typebox").TLiteral<"Stochastic">, import("typebox").TLiteral<"Deferred">]>>;
@@ -3595,7 +3590,7 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     self_only: import("typebox").TOptional<import("typebox").TBoolean>;
     spends_channel: import("typebox").TOptional<import("typebox").TString>;
     reaction_eligibility: import("typebox").TOptional<import("typebox").TString>;
-    reaction_window_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    reaction_window_ms: import("typebox").TOptional<import("typebox").TInteger>;
     reaction_trigger: import("typebox").TOptional<import("typebox").TString>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     consequence: import("typebox").TOptional<import("typebox").TObject<{
@@ -3658,7 +3653,7 @@ const defineBehaviorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
     action_class: import("typebox").TString;
     cost: import("typebox").TOptional<import("typebox").TObject<{
         pool: import("typebox").TString;
-        amount: import("typebox").TNumber;
+        amount: import("typebox").TInteger;
     }>>;
     effect: import("typebox").TObject<{
         primitive: import("typebox").TUnion<[import("typebox").TLiteral<"ForEachActorInRadius">]>;
@@ -3808,7 +3803,7 @@ const defineConditionToolDef: import("./tool-registry.ts").ToolDefinition<Author
         applies_to: import("typebox").TString;
         modifier_expression_source: import("typebox").TString;
         predicate_source: import("typebox").TOptional<import("typebox").TString>;
-        priority: import("typebox").TOptional<import("typebox").TNumber>;
+        priority: import("typebox").TOptional<import("typebox").TInteger>;
         delta_kind: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"Advantage">, import("typebox").TLiteral<"Disadvantage">, import("typebox").TLiteral<"Plus">, import("typebox").TLiteral<"Times">, import("typebox").TLiteral<"FlatSet">, import("typebox").TLiteral<"Replace">]>>;
         replace_template_id: import("typebox").TOptional<import("typebox").TString>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
@@ -3856,7 +3851,7 @@ const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     initial_states: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         state: import("typebox").TString;
         value_bool: import("typebox").TOptional<import("typebox").TBoolean>;
-        value_int: import("typebox").TOptional<import("typebox").TNumber>;
+        value_int: import("typebox").TOptional<import("typebox").TInteger>;
         value_text: import("typebox").TOptional<import("typebox").TString>;
     }>>>;
     initial_capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
@@ -3866,11 +3861,11 @@ const defineEntityTypeToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     }>>>;
     initial_conditions: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         condition: import("typebox").TString;
-        duration_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+        duration_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_containment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         contained_entity_def_id: import("typebox").TString;
-        quantity: import("typebox").TOptional<import("typebox").TNumber>;
+        quantity: import("typebox").TOptional<import("typebox").TInteger>;
     }>>>;
     initial_equipment: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         equipped_entity_def_id: import("typebox").TString;
@@ -3911,7 +3906,7 @@ const defineNicheToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
     attachments: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TOptional<import("typebox").TString>;
-        edge: import("typebox").TOptional<import("typebox").TNumber>;
+        edge: import("typebox").TOptional<import("typebox").TInteger>;
         visibility: import("typebox").TOptional<import("typebox").TString>;
         condition_bool: import("typebox").TOptional<import("typebox").TBoolean>;
         ecological_invariant: import("typebox").TOptional<import("typebox").TBoolean>;
@@ -3930,9 +3925,9 @@ const defineResourceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorT
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
-    min_value: import("typebox").TNumber;
-    max_value: import("typebox").TNumber;
-    initial_value: import("typebox").TOptional<import("typebox").TNumber>;
+    min_value: import("typebox").TInteger;
+    max_value: import("typebox").TInteger;
+    initial_value: import("typebox").TOptional<import("typebox").TInteger>;
     recovery_rule: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"persistent">, import("typebox").TLiteral<"long_rest">, import("typebox").TLiteral<"short_rest_partial_long_rest_full">]>>;
     value_kind: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
@@ -3956,7 +3951,7 @@ const defineRollTableToolDef: import("./tool-registry.ts").ToolDefinition<Author
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     entries: import("typebox").TArray<import("typebox").TObject<{
         result_ref: import("typebox").TString;
-        weight: import("typebox").TOptional<import("typebox").TNumber>;
+        weight: import("typebox").TOptional<import("typebox").TInteger>;
         tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     }>>;
 }>, VerbResult, NodeToolCapabilities>;
@@ -3973,7 +3968,7 @@ const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     turn_rule: import("typebox").TOptional<import("typebox").TString>;
-    round_duration_ms: import("typebox").TOptional<import("typebox").TNumber>;
+    round_duration_ms: import("typebox").TOptional<import("typebox").TInteger>;
     termination_pred: import("typebox").TOptional<import("typebox").TString>;
     winner_predicate: import("typebox").TOptional<import("typebox").TString>;
     on_terminate: import("typebox").TOptional<import("typebox").TString>;
@@ -3987,8 +3982,6 @@ const defineSessionToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTo
     turn_scheduler_id: import("typebox").TOptional<import("typebox").TString>;
     auto_join_on_targeting: import("typebox").TOptional<import("typebox").TBoolean>;
     combat_grid_blueprint_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_template_id: import("typebox").TOptional<import("typebox").TString>;
-    grid_edge_affordance_bindings_json: import("typebox").TOptional<import("typebox").TString>;
     turn_eligibility_pred: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
@@ -4007,7 +4000,7 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
     location_kinds: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
     schema_json: import("typebox").TOptional<import("typebox").TString>;
-    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TNumber>;
+    perceptible_for_ticks: import("typebox").TOptional<import("typebox").TInteger>;
     places: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         node: import("typebox").TString;
     }>>>;
@@ -4457,18 +4450,18 @@ const placeActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
     entity_def: import("typebox").TOptional<import("typebox").TString>;
     at: import("typebox").TOptional<import("typebox").TString>;
-    count: import("typebox").TOptional<import("typebox").TNumber>;
+    count: import("typebox").TOptional<import("typebox").TInteger>;
     resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         resource: import("typebox").TString;
-        value: import("typebox").TNumber;
+        value: import("typebox").TInteger;
     }>>>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         at: import("typebox").TString;
-        count: import("typebox").TOptional<import("typebox").TNumber>;
+        count: import("typebox").TOptional<import("typebox").TInteger>;
         resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
             resource: import("typebox").TString;
-            value: import("typebox").TNumber;
+            value: import("typebox").TInteger;
         }>>>;
         key_prefix: import("typebox").TOptional<import("typebox").TString>;
         entity_key: import("typebox").TOptional<import("typebox").TString>;
@@ -4498,18 +4491,18 @@ const placeEntityToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"player">, import("typebox").TLiteral<"npc">, import("typebox").TLiteral<"item">, import("typebox").TLiteral<"place">]>;
     entity_def: import("typebox").TOptional<import("typebox").TString>;
     at: import("typebox").TOptional<import("typebox").TString>;
-    count: import("typebox").TOptional<import("typebox").TNumber>;
+    count: import("typebox").TOptional<import("typebox").TInteger>;
     resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         resource: import("typebox").TString;
-        value: import("typebox").TNumber;
+        value: import("typebox").TInteger;
     }>>>;
     tags: import("typebox").TOptional<import("typebox").TArray<import("typebox").TString>>;
     placements: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         at: import("typebox").TString;
-        count: import("typebox").TOptional<import("typebox").TNumber>;
+        count: import("typebox").TOptional<import("typebox").TInteger>;
         resources: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
             resource: import("typebox").TString;
-            value: import("typebox").TNumber;
+            value: import("typebox").TInteger;
         }>>>;
         key_prefix: import("typebox").TOptional<import("typebox").TString>;
         entity_key: import("typebox").TOptional<import("typebox").TString>;

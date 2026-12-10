@@ -185,7 +185,7 @@ coverage reasons such as `outside_read_scope`, `unsupported_kind`,
 
 ## Inspect a connected world
 
-`sk get <kind> [<key>]` and `sk describe entities <key>` connect on the AUTHOR
+`sk get <kind> [<key>]` and `sk describe <key>` connect on the AUTHOR
 path without requiring `--live`. Ordinary callers use admitted caller-scoped
 instance projections. Publisher inspection uses detached HTTP SQL reads of
 raw tables; these are not subscriptions or an atomic snapshot across tables.
@@ -203,7 +203,7 @@ A failed scoped family remains incomplete while other families can still answer.
 
 ```sh
 sk --profile staging get entities
-sk --profile staging describe entities <authored-key>
+sk --profile staging describe <authored-key>
 ```
 
 `sk query --kind entities` reads the local workspace/target without connecting

@@ -80,7 +80,8 @@
 							"type": "string",
 							"description": "Inline-DSL Int sub-expression evaluated when the hook fires. Passed through verbatim."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "condition_definitions.hooks[]."
 			},
@@ -107,7 +108,8 @@
 						"type": "string",
 						"description": "DSL Bool expression; the removal path evaluates this instead of branching on the policy id."
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"stacking_rule": {
 				"type": "string",
@@ -137,7 +139,8 @@
 						"type": "string",
 						"description": "Int-valued DSL expression; -1 means 'leave the existing expiry unchanged'."
 					}
-				}
+				},
+				"additionalProperties": false
 			},
 			"modifier_template_id": {
 				"type": "string",
@@ -174,7 +177,9 @@
 							"description": "DSL Bool gate; '' (default) means always-active."
 						},
 						"priority": {
-							"type": "number",
+							"type": "integer",
+							"minimum": -2147483648,
+							"maximum": 2147483647,
 							"description": "modifier_templates.priority (default 0)."
 						},
 						"delta_kind": {
@@ -217,11 +222,13 @@
 							},
 							"description": "One modifier_template_tag row per tag, for THIS modifier."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "modifier_templates rows (+ their modifier_template_tag satellites) authored in this call."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

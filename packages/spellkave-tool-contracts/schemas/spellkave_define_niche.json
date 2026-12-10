@@ -52,7 +52,8 @@
 						"x-source": "derived"
 					},
 					"edge": {
-						"type": "number",
+						"type": "integer",
+						"minimum": 0,
 						"description": "spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`.",
 						"x-source": "derived"
 					},
@@ -72,11 +73,13 @@
 						"x-source": "derived"
 					}
 				},
+				"additionalProperties": false,
 				"x-source": "derived"
 			},
 			"description": "spatial_niche_attachments rows binding this niche to place nodes/edges.",
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

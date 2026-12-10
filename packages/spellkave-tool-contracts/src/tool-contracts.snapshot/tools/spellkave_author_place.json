@@ -31,6 +31,7 @@
 			},
 			"metres_per_unit": {
 				"type": "number",
+				"exclusiveMinimum": 0,
 				"description": "Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1."
 			},
 			"display_name": {
@@ -54,21 +55,16 @@
 							"description": "display_name; defaults to a title-cased local id."
 						},
 						"x": {
-							"type": "number",
+							"type": "integer",
 							"description": "Optional metric graph-local pos_x (integer graph units). When any node omits x/y, author_place auto-layouts all nodes on a circle (n>=3) or a line (n=1..2)."
 						},
 						"y": {
-							"type": "number",
+							"type": "integer",
 							"description": "Optional metric graph-local pos_y (integer graph units). See `x`."
 						},
 						"elevation": {
 							"type": "number",
 							"description": "Optional graph-local pose_elevation (metres-ish via graph metres_per_unit). Use for floors/cellars (e.g. 0 ground, -3 cellar). Omit for 0 with pose_elevation_present=true."
-						},
-						"cell_res10": {
-							"type": "string",
-							"maxLength": 0,
-							"description": "Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres."
 						},
 						"description": {
 							"type": "string",
@@ -82,7 +78,8 @@
 							"type": "string",
 							"description": "place_nodes.extent_params_json — the params_json paired with `extent_shape_id` (e.g. '{\"radius_m\": 2.5}' for core/area/sphere). Only meaningful alongside `extent_shape_id`."
 						}
-					}
+					},
+					"additionalProperties": false
 				},
 				"description": "One or more place nodes. Every id must share ONE common parent path (one place_graph per call — a PoC boundary); the FIRST node becomes the place_graph's anchor_node_id."
 			},
@@ -102,7 +99,8 @@
 				"type": "string",
 				"description": "Sets the generated place_graph's own `description` column (#1968 — a first-class, never load-bearing authoring field, not a metadata_attachments row)."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Author one place_graph with nodes and edges (outdoor or indoor)",

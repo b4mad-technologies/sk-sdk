@@ -15,11 +15,11 @@
 | `spellkave_affordance_targets` | Stop calling this removed tool. |
 | `spellkave_act_affordance` | Stop calling this removed tool. |
 | `spellkave_subscribe_affordance_cache` | Stop calling this removed tool. |
-| `spellkave_get` | Use `integer` instead of `number` for `limit`. Use `limit` ≥ `0`. |
-| `spellkave_describe` | Use `integer` instead of `number` for `limit`. Use `limit` ≥ `0`. |
-| `spellkave_define_consequence` | Accept `object` or `"BreakPlaceSeal"` for `frame_writes[]`. |
-| `spellkave_define_action_verb` | Accept `object` or `"BreakPlaceSeal"` for `consequence.frame_writes[]`. |
-| `spellkave_attach_map_layer` | Use a nonempty `asset_module`. Use a nonempty `posture`. Use a nonempty `source_kind`. Supply `asset_module`, `posture`, `source_kind` (now required). |
+| `spellkave_get` | Use `integer` instead of `number` for `limit`. Use `limit` ≥ `0`. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_describe` | Use `integer` instead of `number` for `limit`. Use `limit` ≥ `0`. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Remove `kind`. |
+| `spellkave_define_consequence` | Accept `object` or `"BreakPlaceSeal"` for `frame_writes[]`. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_define_action_verb` | Accept `object` or `"BreakPlaceSeal"` for `consequence.frame_writes[]`. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `cost_time_ms`. Use `cost_time_ms` ≥ `0`. Use `integer` instead of `number` for `reaction_window_ms`. Use `reaction_window_ms` ≥ `0`. |
+| `spellkave_attach_map_layer` | Use a nonempty `asset_module`. Use a nonempty `posture`. Use a nonempty `source_kind`. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Supply `asset_module`, `posture`, `source_kind` (now required). |
 | `spellkave_scene_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
 | `spellkave_item_detail` | Rename `target_id` to `target_ref`. Reject unknown detail parameter keys, including retired target_id, instead of silently ignoring them. Pass target_ref alone or handle with rev; runtime refuses empty, incomplete or mixed addressing. Remove legacy keys before calling. |
 | `spellkave_release_claim` | Rename `target_id` to `target_ref`. Supply `target_ref` (now required). |
@@ -27,8 +27,8 @@
 | `spellkave_session_close` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_session_move` | Use `string` instead of `number` for `session_id`. Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `act-player-result` | Use lossless decimal strings for DM session IDs and publish the required act outcomes and decimal ID constraints clients receive. Accept `"accepted"` or `"unobserved"` for `undescribable.outcome`. Accept `"ambiguous_handle"` or `"cross_domain"` or `"invalid_move_params"` or `"invalid_sensing_descriptor"` or `"malformed_args"` or `"move_in_flight"` or `"no_active_session"` or `"not_configured"` or `"not_connected"` or `"not_your_turn"` or `"option_unavailable"` or `"participant_context_conflict"` or `"participant_context_required"` or `"stale_handle"` or `"unknown_handle"` or `"unknown_participant_context"` or `"unsupported_manipulation_contract"` or `"unsupported_scene_action"` or `"unsupported_verb_class"` or `"utterance_required"` or `"unrecognized_host_code"` for `rejected.host_code`. |
-| `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. |
-| `spellkave_author_place` | World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead. |
+| `spellkave_annotate_place` | Use `string` instead of `number` for `h3_origin_res10`. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_author_place` | World epoch 3 retires independent node cell placement. Remove non-empty nodes[].cell_res10; set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes instead. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced. Use `integer` instead of `number` for `nodes[].x`. Use `integer` instead of `number` for `nodes[].y`. Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value). |
 | `spellkave_orient` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. |
 | `spellkave_self_summary` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. |
 | `spellkave_self_states` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
@@ -50,9 +50,47 @@
 | `spellkave_withdraw_control` | Reject undeclared PLAYER arguments so misspelled or obsolete keys cannot be silently ignored. Send only the keys declared in the schema, including inside control_token when supplied. |
 | `spellkave_take_npc_control` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
 | `spellkave_return_npc_control` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
-| `spellkave_grant_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
-| `spellkave_hand_over_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. |
+| `spellkave_grant_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_hand_over_role` | Use canonical decimal strings (zero or 1-20 digits without leading zeros) for SDK decimal IDs, including move.edge_id and occurrence_id. The pattern does not enforce the u64 maximum. Close host_code over 20 TypeScript tool diagnostics plus classifier-only unrecognized_host_code. Any nonempty raw local code preserves local origin; foreign codes use that sentinel without forwarding the string or reading server failure_kind/refusal_code. Luau diagnostic values stay separate. AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 | `world-client` | Read place_node_id instead of current_node_id for the copied actor_spatial_location.place_node_id fact. Scene node_id still identifies place_node.node_id. No alias. Live actor-location rows copy actor_spatial_location.place_node_id; use place_node_id instead of node_id. Place-node graph rows still use node_id. No alias. Read to_node_id instead of to_node for the copied place_edge.to_node_id destination. No alias. Read from_node_id instead of from_node for the copied place_edge.from_node_id origin. No alias. |
+| `spellkave_query` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_map_graph` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_declare_inexpressible` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_note_doc_gap` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_link_places` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_bind_edge_affordance` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_set_movement_default` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_define_resource` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `min_value`. Use `integer` instead of `number` for `max_value`. Use `integer` instead of `number` for `initial_value`. |
+| `spellkave_place_entity` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `count`. Use `count` ≥ `1`. Use `integer` instead of `number` for `resources[].value`. Use `integer` instead of `number` for `placements[].count`. Use `placements[].count` ≥ `1`. Use `integer` instead of `number` for `placements[].resources[].value`. |
+| `spellkave_place_actor` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `count`. Use `count` ≥ `1`. Use `integer` instead of `number` for `resources[].value`. Use `integer` instead of `number` for `placements[].count`. Use `placements[].count` ≥ `1`. Use `integer` instead of `number` for `placements[].resources[].value`. |
+| `spellkave_bind_actor` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Accept `"primary"` or `"co-pilot"` for `role`. |
+| `spellkave_tag_entity` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_equip_item` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_stow_item` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_define_behavior` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `cost.amount`. |
+| `spellkave_define_entity_type` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `initial_states[].value_int`. Use `integer` instead of `number` for `initial_conditions[].duration_ticks`. Use `initial_conditions[].duration_ticks` ≥ `0`. Use `integer` instead of `number` for `initial_containment[].quantity`. Use `initial_containment[].quantity` ≥ `0`. |
+| `spellkave_define_roll_table` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `entries[].weight`. Use `entries[].weight` ≥ `0`. AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced. |
+| `spellkave_define_modifier_target` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_define_condition` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `modifiers[].priority`. Use `modifiers[].priority` ≥ `-2147483648`. AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced. |
+| `spellkave_define_niche` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `attachments[].edge`. Use `attachments[].edge` ≥ `0`. |
+| `spellkave_define_affordance` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_define_capability` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_define_action` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `cost_time_ms`. Use `cost_time_ms` ≥ `0`. Use `integer` instead of `number` for `reaction_window_ms`. Use `reaction_window_ms` ≥ `0`. |
+| `spellkave_define_session` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `round_duration_ms`. Use `round_duration_ms` ≥ `0`. Remove `grid_edge_affordance_template_id`, `grid_edge_affordance_bindings_json`. |
+| `spellkave_define_bundle` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_define_trace_kind` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. Use `integer` instead of `number` for `perceptible_for_ticks`. Use `perceptible_for_ticks` ≥ `0`. |
+| `spellkave_write_rows` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_apply_manifest_delta` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_export` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_diff` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_applyset_diff` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_applyset_apply` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_can_i` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_explain` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_revoke_role` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_list_grants` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_export_grants` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
+| `spellkave_prepare_hand_over` | AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open. |
 
 ## Import paths
 
@@ -2100,5 +2138,1577 @@ Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_
 ```
 
 Both raw-edge results and scene-handle receipt.move expose from_node_id/to_node_id instead of from_node/to_node, copied from place_edge endpoints. No alias.
+
+</details>
+
+<details>
+<summary><code>spellkave_query</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_map_graph</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_declare_inexpressible</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_note_doc_gap</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_author_place</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_author_place</code> · <code>parameters.properties.metres_per_unit.exclusiveMinimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_author_place</code> · <code>parameters.properties.nodes.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_author_place</code> · <code>parameters.properties.nodes.items.properties.x.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_author_place</code> · <code>parameters.properties.nodes.items.properties.y.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_author_place</code> · <code>parameters.properties.nodes.items.properties.cell_res10</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string",
+  "maxLength": 0,
+  "description": "Retired in world epoch 3: a non-empty value is refused. Set origin_cell_res10 on the root graph and x/y (pos_x/pos_y) on nodes; the server derives node cells from their projected centres."
+}
+```
+
+**After** Absent.
+
+Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).
+
+</details>
+
+<details>
+<summary><code>spellkave_link_places</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_bind_edge_affordance</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_set_movement_default</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_attach_map_layer</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_annotate_place</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_resource</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_resource</code> · <code>parameters.properties.min_value.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_resource</code> · <code>parameters.properties.max_value.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_resource</code> · <code>parameters.properties.initial_value.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.count.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.count.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `1`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.resources.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.resources.items.properties.value.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.placements.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.placements.items.properties.count.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.placements.items.properties.count.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `1`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.placements.items.properties.resources.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_entity</code> · <code>parameters.properties.placements.items.properties.resources.items.properties.value.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.count.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.count.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `1`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.resources.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.resources.items.properties.value.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.placements.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.placements.items.properties.count.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.placements.items.properties.count.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `1`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.placements.items.properties.resources.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_place_actor</code> · <code>parameters.properties.placements.items.properties.resources.items.properties.value.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_bind_actor</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_bind_actor</code> · <code>parameters.properties.role.type</code></summary>
+
+**Before** `"string"`
+
+**After** Absent.
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_bind_actor</code> · <code>parameters.properties.role.anyOf</code></summary>
+
+**Before** Absent.
+
+**After**
+
+```json
+[
+  {
+    "type": "string",
+    "const": "primary"
+  },
+  {
+    "type": "string",
+    "const": "co-pilot"
+  }
+]
+```
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_bind_actor</code> · <code>parameters.properties.capabilities.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_tag_entity</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_equip_item</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_stow_item</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.offered_when.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.cost.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.cost.properties.amount.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.shape.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.write.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.write.properties.attacks.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.write.properties.branches.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.write.properties.schedule.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.write.properties.pulse.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.write.properties.tallies.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.effect.properties.write.properties.thresholds.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_behavior</code> · <code>parameters.properties.def_instance.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_states.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_states.items.properties.value_int.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_capabilities.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_conditions.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_conditions.items.properties.duration_ticks.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_conditions.items.properties.duration_ticks.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_containment.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_containment.items.properties.quantity.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_containment.items.properties.quantity.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_entity_type</code> · <code>parameters.properties.initial_equipment.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_roll_table</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_roll_table</code> · <code>parameters.properties.entries.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_roll_table</code> · <code>parameters.properties.entries.items.properties.weight.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_roll_table</code> · <code>parameters.properties.entries.items.properties.weight.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_roll_table</code> · <code>parameters.properties.entries.items.properties.weight.maximum</code></summary>
+
+**Before** Absent.
+
+**After** `4294967295`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_modifier_target</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.properties.hooks.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.properties.remove_policy.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.properties.stacking.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.properties.modifiers.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.properties.modifiers.items.properties.priority.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.properties.modifiers.items.properties.priority.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `-2147483648`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_condition</code> · <code>parameters.properties.modifiers.items.properties.priority.maximum</code></summary>
+
+**Before** Absent.
+
+**After** `2147483647`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_niche</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_niche</code> · <code>parameters.properties.attachments.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_niche</code> · <code>parameters.properties.attachments.items.properties.edge.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_niche</code> · <code>parameters.properties.attachments.items.properties.edge.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_affordance</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_capability</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_consequence</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action</code> · <code>parameters.properties.cost_time_ms.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action</code> · <code>parameters.properties.cost_time_ms.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action</code> · <code>parameters.properties.reaction_window_ms.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action</code> · <code>parameters.properties.reaction_window_ms.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_session</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_session</code> · <code>parameters.properties.round_duration_ms.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_session</code> · <code>parameters.properties.round_duration_ms.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_session</code> · <code>parameters.properties.grid_edge_affordance_template_id</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string",
+  "description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_template_id on the combat_grid_blueprints row instead. A non-empty value is refused."
+}
+```
+
+**After** Absent.
+
+Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).
+
+</details>
+
+<details>
+<summary><code>spellkave_define_session</code> · <code>parameters.properties.grid_edge_affordance_bindings_json</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string",
+  "description": "Retired in world epoch 3 (MF-VAL-406): set edge_affordance_bindings_json on the combat_grid_blueprints row instead. A non-empty value is refused."
+}
+```
+
+**After** Absent.
+
+Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action_verb</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action_verb</code> · <code>parameters.properties.cost_time_ms.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action_verb</code> · <code>parameters.properties.cost_time_ms.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action_verb</code> · <code>parameters.properties.reaction_window_ms.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action_verb</code> · <code>parameters.properties.reaction_window_ms.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_action_verb</code> · <code>parameters.properties.consequence.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_bundle</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_trace_kind</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_trace_kind</code> · <code>parameters.properties.perceptible_for_ticks.type</code></summary>
+
+**Before** `"number"`
+
+**After** `"integer"`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_trace_kind</code> · <code>parameters.properties.perceptible_for_ticks.minimum</code></summary>
+
+**Before** Absent.
+
+**After** `0`
+
+AUTHOR schemas state what the manifest parser and validator already enforce: integer column types with their unsigned or 32-bit bounds, and bind_actor role primary or co-pilot. Placement count and author_place x, y and metres_per_unit are refused instead of silently truncated, rounded or replaced.
+
+</details>
+
+<details>
+<summary><code>spellkave_define_trace_kind</code> · <code>parameters.properties.places.items.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_write_rows</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_apply_manifest_delta</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_export</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_diff</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_applyset_diff</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_applyset_apply</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_can_i</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_can_i</code> · <code>parameters.properties.target.anyOf</code></summary>
+
+**Before**
+
+```json
+[
+  {
+    "type": "string",
+    "description": "An authored entity key, entity id, or world."
+  },
+  {
+    "type": "object",
+    "required": [
+      "kind"
+    ],
+    "properties": {
+      "kind": {
+        "anyOf": [
+          {
+            "type": "string",
+            "const": "entity"
+          },
+          {
+            "type": "string",
+            "const": "place_node"
+          },
+          {
+            "type": "string",
+            "const": "place_edge"
+          },
+          {
+            "type": "string",
+            "const": "location"
+          },
+          {
+            "type": "string",
+            "const": "world"
+          }
+        ]
+      },
+      "id": {
+        "type": "string"
+      }
+    }
+  }
+]
+```
+
+**After**
+
+```json
+[
+  {
+    "type": "string",
+    "description": "An authored entity key, entity id, or world."
+  },
+  {
+    "type": "object",
+    "required": [
+      "kind"
+    ],
+    "properties": {
+      "kind": {
+        "anyOf": [
+          {
+            "type": "string",
+            "const": "entity"
+          },
+          {
+            "type": "string",
+            "const": "place_node"
+          },
+          {
+            "type": "string",
+            "const": "place_edge"
+          },
+          {
+            "type": "string",
+            "const": "location"
+          },
+          {
+            "type": "string",
+            "const": "world"
+          }
+        ]
+      },
+      "id": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  }
+]
+```
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_explain</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_get</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_describe</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_describe</code> · <code>parameters.properties.kind</code></summary>
+
+**Before**
+
+```json
+{
+  "type": "string",
+  "description": "Must be entities."
+}
+```
+
+**After** Absent.
+
+Removed AUTHOR parameters that did nothing or were always refused: author_place nodes[].cell_res10, define_session grid_edge_affordance_template_id and grid_edge_affordance_bindings_json, and describe kind (entities was the only accepted value).
+
+</details>
+
+<details>
+<summary><code>spellkave_grant_role</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_revoke_role</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_list_grants</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_export_grants</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_prepare_hand_over</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
+
+</details>
+
+<details>
+<summary><code>spellkave_hand_over_role</code> · <code>parameters.additionalProperties</code></summary>
+
+**Before** Absent.
+
+**After** `false`
+
+AUTHOR tool parameters reject unknown fields (additionalProperties false) instead of silently ignoring them; open maps such as metadata values, write_rows rows and free-form payloads stay open.
 
 </details>

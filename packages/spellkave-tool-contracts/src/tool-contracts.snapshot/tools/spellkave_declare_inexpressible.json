@@ -12,7 +12,8 @@
 				"type": "string",
 				"description": "Precisely why no documented row kind / DSL form can express this intent within the validator's surface."
 			}
-		}
+		},
+		"additionalProperties": false
 	},
 	"executionMode": "sequential",
 	"roles": [

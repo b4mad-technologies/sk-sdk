@@ -116,6 +116,7 @@
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		},
 		"action_class": {
@@ -136,11 +137,12 @@
 					"x-source": "derived"
 				},
 				"amount": {
-					"type": "number",
+					"type": "integer",
 					"description": "How much to debit per cast.",
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		},
 		"effect": {
@@ -187,6 +189,7 @@
 							"x-source": "derived"
 						}
 					},
+					"additionalProperties": false,
 					"x-source": "derived"
 				},
 				"per_target_gate": {
@@ -271,6 +274,7 @@
 										"x-source": "derived"
 									}
 								},
+								"additionalProperties": false,
 								"x-source": "derived"
 							},
 							"description": "One entry per sub-attack (2+ for an SRD Multiattack, but generalises to any N) — see this field's own top-level description for the full shape.",
@@ -366,6 +370,7 @@
 										"x-source": "derived"
 									}
 								},
+								"additionalProperties": false,
 								"x-source": "derived"
 							},
 							"description": "OutcomeGraph only: one entry per branch arm (2+ — see this field's own top-level description). Required, and must be non-empty, when effect.write.primitive is 'OutcomeGraph'.",
@@ -424,6 +429,7 @@
 									"x-source": "derived"
 								}
 							},
+							"additionalProperties": false,
 							"description": "ScheduledZone only: the ADR-0054 autonomy-pulse cadence + provenance. Every field optional — omit the whole object for compose.ts's defaults (repeats 10, frequency_ms 6000, requires_subject_alive false, source 'srd/<id>').",
 							"x-source": "derived"
 						},
@@ -458,6 +464,7 @@
 									"x-source": "derived"
 								}
 							},
+							"additionalProperties": false,
 							"description": "ScheduledZone only: the pulse's own write. Required when effect.write.primitive is 'ScheduledZone' — a zone with no pulse body would schedule a job that fires nothing.",
 							"x-source": "derived"
 						},
@@ -485,6 +492,7 @@
 										"x-source": "derived"
 									}
 								},
+								"additionalProperties": false,
 								"x-source": "derived"
 							},
 							"description": "Clock only: one entry per self-targeted tally ordinal, authored FIRST (array order = ordinal order, before every `thresholds` entry) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'.",
@@ -519,15 +527,18 @@
 										"x-source": "derived"
 									}
 								},
+								"additionalProperties": false,
 								"x-source": "derived"
 							},
 							"description": "Clock only: one entry per self-targeted threshold ordinal, authored AFTER every `tallies` entry (array order = ordinal order) — see this field's own top-level description. Required, non-empty, when effect.write.primitive is 'Clock'.",
 							"x-source": "derived"
 						}
 					},
+					"additionalProperties": false,
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		},
 		"bind_to_definition": {
@@ -558,8 +569,10 @@
 					"x-source": "derived"
 				}
 			},
+			"additionalProperties": false,
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }

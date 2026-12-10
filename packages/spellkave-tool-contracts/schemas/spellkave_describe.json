@@ -3,15 +3,9 @@
 	"title": "spellkave_describe",
 	"type": "object",
 	"required": [
-		"kind",
 		"key"
 	],
 	"properties": {
-		"kind": {
-			"type": "string",
-			"description": "Must be entities.",
-			"x-source": "derived"
-		},
 		"key": {
 			"type": "string",
 			"description": "Authored entity_key or numeric id of an authored entity.",
@@ -29,5 +23,6 @@
 			"x-source": "derived"
 		}
 	},
+	"additionalProperties": false,
 	"x-source": "derived"
 }
