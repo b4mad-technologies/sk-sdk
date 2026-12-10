@@ -14,20 +14,17 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`EXIT_OK`](#export-exit_ok)
 - [`EXIT_USAGE`](#export-exit_usage)
 - [`ExitCode`](#export-exitcode)
-- [`HostDeps`](#export-hostdeps)
 - [`OperationInterruptSource`](#export-operationinterruptsource)
 - [`OutputRecord`](#export-outputrecord)
 - [`OutputSink`](#export-outputsink)
 - [`PluginContractError`](#export-plugincontracterror)
 - [`ResolvedConnection`](#export-resolvedconnection)
-- [`RunResult`](#export-runresult)
 - [`SkContext`](#export-skcontext)
 - [`SkGroup`](#export-skgroup)
 - [`SkNode`](#export-sknode)
 - [`SkPlugin`](#export-skplugin)
 - [`SkVerb`](#export-skverb)
 - [`configValueMatchesSchema`](#export-configvaluematchesschema)
-- [`createNodeHost`](#export-createnodehost)
 - [`createNodeOperationHost`](#export-createnodeoperationhost)
 - [`defineGroup`](#export-definegroup)
 - [`definePlugin`](#export-defineplugin)
@@ -115,35 +112,6 @@ Shared command exit-status union used by the CLI and plugin verb return values.
 type ExitCode = typeof EXIT_OK | typeof EXIT_USAGE | typeof EXIT_IN_WORLD | typeof EXIT_LINT;
 ```
 
-<a id="export-hostdeps"></a>
-
-### `HostDeps`
-
-[Source](../../../packages/spellkave-cli-plugin/src/index.ts)
-
-Every side effect a verb needs that is not output. Injected so a verb runs
-in a test with no process, no real filesystem and no real clock. Keep it
-small: a verb that needs a new capability adds a named method here rather
-than importing `node:` directly (the `@spellkave/ops` `HostDeps` rule).
-
-```ts
-interface HostDeps {
-    readonly cwd: string;
-    readonly env: Readonly<Record<string, string | undefined>>;
-    /** File contents, or `null` when absent or unreadable. */
-    readFile(filePath: string): string | null;
-    exists(filePath: string): boolean;
-    /** Creates parent directories, then writes the file. */
-    writeFile(filePath: string, contents: string): void;
-    /** Runs a command and returns its exit status and captured output. Never throws on a non-zero exit. */
-    run(command: string, args: readonly string[], options?: {
-        cwd?: string;
-    }): RunResult;
-    /** Milliseconds since the epoch. */
-    now(): number;
-}
-```
-
 <a id="export-operationinterruptsource"></a>
 
 ### `OperationInterruptSource`
@@ -223,22 +191,6 @@ interface ResolvedConnection {
 }
 ```
 
-<a id="export-runresult"></a>
-
-### `RunResult`
-
-[Source](../../../packages/spellkave-cli-plugin/src/index.ts)
-
-Captured child-command status and text written to stdout and stderr.
-
-```ts
-interface RunResult {
-    readonly status: number;
-    readonly stdout: string;
-    readonly stderr: string;
-}
-```
-
 <a id="export-skcontext"></a>
 
 ### `SkContext`
@@ -251,7 +203,8 @@ plugin verb.
 ```ts
 interface SkContext {
     readonly out: OutputSink;
-    readonly host: HostDeps;
+    /** File/process/clock ports shared with operations. Captured runs require a signal and are awaited. */
+    readonly host: OperationHost;
     /** Effective configuration keyed by its dotted name (e.g. `output.format`). */
     readonly config: Readonly<Record<string, ConfigValue>>;
     /** Resolves the connection the same way `--live` does; throws a usage error when nothing resolves. */
@@ -344,20 +297,6 @@ Parse only for validation; callers keep the original string and its provenance.
 
 ```ts
 function configValueMatchesSchema(schema: TSchema, value: string): boolean;
-```
-
-<a id="export-createnodehost"></a>
-
-### `createNodeHost`
-
-[Source](../../../packages/spellkave-cli-plugin/src/node-host.ts)
-
-Supplies Node filesystem, process and clock ports with an explicit environment and command
-working directory. File reads return null when unreadable; spawn errors become captured
-status results.
-
-```ts
-function createNodeHost(env?: Readonly<Record<string, string | undefined>>, cwd?: string): HostDeps;
 ```
 
 <a id="export-createnodeoperationhost"></a>

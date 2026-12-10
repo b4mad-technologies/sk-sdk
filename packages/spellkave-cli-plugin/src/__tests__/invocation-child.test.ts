@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { expect, it, vi } from "vitest";
 const { spawn } = vi.hoisted(() => ({ spawn: vi.fn() }));
-vi.mock("node:child_process", () => ({ spawn, spawnSync: vi.fn() }));
+vi.mock("node:child_process", () => ({ spawn }));
 import { createNodeOperationHost, withOperationInvocation } from "../index.ts";
 
 it.each([false, true])("awaits child close after error (cancelled=%s)", async cancelled => {

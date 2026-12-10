@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { createNodeHost } from "@spellkave/cli-plugin";
+import { createNodeOperationHost } from "@spellkave/cli-plugin";
 import { parsePersonaProfile } from "@spellkave/world-client";
 import type { PlayerLookup, PlayerProvisioningClient } from "@spellkave/host/node";
 import { runCli, resolveLiveConnection } from "../cli.ts";
@@ -29,7 +29,7 @@ function setup() {
 	});
 	const close = vi.fn(() => { calls.push("close"); });
 	const open = vi.fn(async () => { calls.push("open"); return { client: { lookup, mint, bind }, close }; });
-	const host = createNodeHost({ SPELLKAVE_HOME: root }, root);
+	const host = createNodeOperationHost({ SPELLKAVE_HOME: root }, root);
 	const git = vi.spyOn(host, "run");
 	const lines: string[] = [];
 	const invoke = (args: string[] = [], name = "ada") => runCli([
@@ -111,4 +111,34 @@ it("redacts a thrown bind error and closes the setup connection", async () => {
  const h = setup(); h.bind.mockRejectedValue(new Error(secret));
  expect(await h.invoke()).toBe(1); expect(h.close).toHaveBeenCalledOnce();
  expect(h.lines.join("\n")).not.toContain(secret); expect(h.lines.join("\n")).toContain("Binding state is unknown");
+});
+
+it("uses the injected memory host for author-profile writes and credential reads", async () => {
+	const h = setup();
+	const { createMemoryOperationHost } = await import("@spellkave/tool-contracts/operation/testing");
+	const credential = join(h.root, "memory-operator.token");
+	const profile = join(h.root, "config/profiles/memory-author.toml");
+	const host = createMemoryOperationHost({ cwd: h.root, env: { SPELLKAVE_HOME: h.root }, files: { [credential]: "memory-bearer" } });
+	expect(await runCli(["--format", "jsonl", "config", "create-author", "memory-author", "--url", "http://world.invalid", "--db", "memory-world", "--credential-file", credential],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host })).toBe(0);
+	expect(parsePersonaProfile(host.readFile(profile)!)).toMatchObject({ identity: { credential: { kind: "file", path: credential } } });
+	expect(existsSync(profile)).toBe(false);
+	expect(h.lines.join("\n")).not.toContain("memory-bearer");
+});
+
+it("uses the same injected memory host for connected profile creation", async () => {
+	const h = setup();
+	const { createMemoryOperationHost } = await import("@spellkave/tool-contracts/operation/testing");
+	const host = createMemoryOperationHost({ cwd: h.root, env: { SPELLKAVE_HOME: h.root } });
+	const persist = vi.fn((path: string) => host.writeFile(path, secret, { exclusive: true, mode: 0o600 }));
+	const mint = vi.fn(async () => ({ identity: "a".repeat(64), persist, discard() { host.remove(h.tokenPath); } }));
+	const close = vi.fn();
+	const open = vi.fn(async () => ({ client: { lookup: h.lookup, mint, bind: async () => "bound" as const }, close }));
+	expect(await runCli(["--format", "jsonl", "config", "create-player", "ada", "--url", "http://world.invalid", "--db", "memory-world", "--body", "fixture/hero", "--operator-credential-file", "operator.token"],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host, openPlayerProvisioning: open })).toBe(0);
+	expect(persist).toHaveBeenCalledExactlyOnceWith(h.tokenPath);
+	expect(parsePersonaProfile(host.readFile(h.profilePath)!)).toMatchObject({ identity: { role: "player" } });
+	expect(existsSync(h.profilePath)).toBe(false);
+	expect(close).toHaveBeenCalledOnce();
+	expect(h.lines.join("\n")).not.toContain(secret);
 });

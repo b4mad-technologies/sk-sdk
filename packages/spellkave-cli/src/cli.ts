@@ -98,13 +98,12 @@ import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 // The exit ladder is shared with every plugin (ADR-0144 D-3); `EXIT_LINT` is
 // `sk lint --strict` only — findings are advisory by contract, so it is opt-in.
 import {
-	createNodeHost,
+	createNodeOperationHost,
 	runOperationCli,
 	EXIT_IN_WORLD,
 	EXIT_LINT,
 	EXIT_OK,
 	EXIT_USAGE,
-	type HostDeps,
 	type SkContext,
 	type SkPlugin,
 	type SkVerb,
@@ -194,7 +193,7 @@ import {
 } from "@spellkave/author-tools/node/authoring";
 import type { WorldEvent, RosterOperationOutcome } from "@spellkave/tool-contracts/runtime";
 import { ToolArgumentValidationError, projectRosterResponse, isRosterToolResult } from "@spellkave/tool-contracts/runtime";
-import { OperationError } from "@spellkave/tool-contracts/operation";
+import { OperationError, type OperationHost } from "@spellkave/tool-contracts/operation";
 import {
 	createOwnerInstanceRead,
 	readPublisherSnapshot,
@@ -1767,7 +1766,7 @@ async function runPluginVerb(
 	options: GlobalOptions,
 	plugin: SkPlugin,
 	argv: readonly string[],
-	host: HostDeps,
+	host: OperationHost,
 ): Promise<number> {
 	const resolved = resolveNode(plugin.root, argv);
 	const { path, consumed } = resolved;
@@ -3395,7 +3394,7 @@ export interface CliExtras {
 	/** Native AUTHOR invocation ports for embedded callers and offline tests. */
 	authorInvocation?: AuthorInvocationPorts;
 	plugins?: PluginSource;
-	host?: HostDeps;
+	host?: OperationHost;
 	/** `sk seed`'s connector; tests pass a fake so no node is needed. */
 	connectSeed?: ConnectSeed;
 	/** Explicit operator provisioning; offline tests supply a narrow client. */
@@ -3773,7 +3772,7 @@ async function runCliDispatch(
 		const groupEntry = pluginEntry(command);
 		if (groupEntry !== undefined) {
 			const plugin = await loadPlugin(plugins, groupEntry);
-			return await runPluginVerb(output, options, plugin, rest, extras.host ?? createNodeHost());
+			return await runPluginVerb(output, options, plugin, rest, extras.host ?? createNodeOperationHost(process.env, process.cwd()));
 		}
 		if (command === "diff" || command === "apply") {
 			// `sk diff -k` / `sk apply -k` (ADR-0144 D-2); plain `sk diff a b`
@@ -3784,7 +3783,7 @@ async function runCliDispatch(
 		if (command === "config") {
 			if (rest[1] === "create-player" || rest[1] === "create-author") {
 				return await runProfileCreate(rest[1], rest.slice(2), {
-					out: output, host: extras.host ?? createNodeHost(), config: configValues(options.config),
+					out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config),
 					resolveConnection: () => resolveLiveConnection(options.profileName),
 				}, extras.openPlayerProvisioning);
 			}

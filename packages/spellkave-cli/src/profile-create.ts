@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { Type } from "typebox";
 import { Check } from "typebox/value";
-import { createNodeOperationHost, operationVerb, runOperationCli, withOperationInvocation, type SkContext } from "@spellkave/cli-plugin";
+import { operationVerb, runOperationCli, withOperationInvocation, type SkContext } from "@spellkave/cli-plugin";
 import { OperationError, type Operation, type OperationWorld } from "@spellkave/tool-contracts/operation";
 import type { Static, TSchema } from "typebox";
 import {
@@ -28,7 +28,7 @@ async function runConnectedOperation<P extends TSchema, V, Client, Code extends 
 ) {
 	return withOperationInvocation({ open, close: opened => opened.close(), stderr: line => ctx.out.err(line) }, (opened, signal) =>
 		operation.run(params, {
-			host: createNodeOperationHost(ctx.host.env, ctx.host.cwd), config: ctx.config,
+			host: ctx.host, config: ctx.config,
 			signal, world: opened.world, progress: event => ctx.out.err(event.message),
 		}));
 }

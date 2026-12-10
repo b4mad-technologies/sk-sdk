@@ -118,7 +118,7 @@ Every plugin receives one shared context from the core:
 
 The shape generalises the `@spellkave/ops` precedent (sk-jay0.7.102): a
 verb table, verbs that return an exit code instead of calling
-`process.exit`, and one injected `HostDeps` interface so every verb is
+`process.exit`, and one injected `OperationHost` interface so every verb is
 testable without a process, a network or a clock.
 
 ### D-4: A context is a persona profile
@@ -458,8 +458,8 @@ All rendering goes through OutputSink.
 Context provides cancellation, effective configuration, filesystem/environment/
 clock seams and asynchronous process execution. A separate progress event reports
 transient updates; findings are advisory diagnostics carried by the returned
-success. Progress may be ignored and never replaces the result. Legacy
-HostDeps.run remains synchronous until migration. Plugins may declare named,
+success. Progress may be ignored and never replaces the result. Captured
+OperationHost.run is asynchronous and requires an AbortSignal. Plugins may declare named,
 described TypeBox configuration keys; the generic CLI owns no plugin-specific keys.
 
 Operations declare exactly one world need: none (files/processes), per-call
@@ -505,8 +505,8 @@ run accepts a replacement environment; writeFile supports creation mode and
 exclusive creation with fsync. Detached launches append logs, own a process
 group and outlive the operation; cleanup belongs to the operation. HTTP redirects
 are returned without following them. Operation bodies import no `node:` modules
-or `child_process`: all side effects use the injected host. Legacy HostDeps and
-SkContext.host remain unchanged. The portable operation/testing subpath supplies
+or `child_process`: all side effects use the injected OperationHost, including
+SkContext.host. The portable operation/testing subpath supplies
 an in-memory files/clock fake with explicitly injected process and HTTP handlers.
 
 ### Step d: lossless roster outcomes and shared classification
@@ -632,3 +632,18 @@ is preserved but not exposed as configuration. Core and scalar/table-prefix
 collisions name both owners. There are no implicit plugin defaults, environment
 bindings or path semantics. Previously ignored declarations are now enforced;
 existing core development keys remain built-ins until their separate migration.
+
+### Step j: one injected asynchronous host
+
+OperationHost is the only file/process/clock port supplied to plugin verbs and
+profile operations. SkContext.host and CliExtras.host now use that contract.
+operationVerb and both profile runners retain the caller's host object, including
+its fake effects, rather than constructing another Node host from its env/cwd.
+The shared Node implementation already owns filesystem and clock methods directly.
+
+This removes the cli-plugin exports HostDeps, RunResult and createNodeHost and
+its node-host source module. Consumers use createNodeOperationHost(env, cwd) or
+supply an OperationHost. Captured runs require options.signal and return
+Promise<OperationProcessResult> from tool-contracts/operation; callers await them.
+No alias, legacy host branch or synchronous process bridge remains. Bound-tool
+factory migration is a separate follow-up; this change does not alter their APIs.

@@ -112,7 +112,15 @@ progress and abort. Supervised/self-restarting services are not covered yet.
 ## Management operation ports
 
 Operation bodies import no `node:` modules or `child_process`; use `ctx.host`
-for every side effect. Legacy `HostDeps` and `SkContext.host` are unchanged.
+for every side effect. `SkContext.host` and `CliExtras.host` use `OperationHost`;
+`operationVerb` and the profile runner pass the supplied host through unchanged.
+Use `createNodeOperationHost(env, cwd)` for Node or
+`createMemoryOperationHost({ files, effects })` from
+`@spellkave/tool-contracts/operation/testing` for offline tests. A captured run
+requires `{ signal }` and returns `Promise<OperationProcessResult>`; await it.
+`OperationProcessResult` is exported by `@spellkave/tool-contracts/operation`.
+The synchronous `HostDeps`, `RunResult` and `createNodeHost` exports have been
+removed, with no aliases or synchronous process bridge.
 
 `run` captures stdout/stderr until exit and kills its child on abort. Its optional
 `env` replaces the whole child environment; omission uses the host environment.
