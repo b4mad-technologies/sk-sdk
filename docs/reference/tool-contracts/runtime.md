@@ -1443,7 +1443,8 @@ function shapeConsequences<TResult extends object>(result: TResult, port: WorldE
 
 Argument-validation findings for `value` against `schema`, in TypeBox order. A refused
 unknown key gets its own finding whose path names the key, so a caller sees which field
-to drop instead of only the object that holds it.
+to drop instead of only the object that holds it. Inside a discriminated union only the
+arm the value names is reported, or one finding when it names none.
 
 ```ts
 function toolArgumentIssues(schema: TSchema, value: unknown): ToolArgumentIssue[];

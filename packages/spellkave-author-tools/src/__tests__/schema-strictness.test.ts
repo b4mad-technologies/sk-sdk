@@ -172,3 +172,77 @@ describe("numbers and closed sets the tools enforce", () => {
 		expect(bound.details, JSON.stringify(bound.details)).toMatchObject({ ok: true });
 	});
 });
+
+describe("define_behavior takes one shape per effect primitive", () => {
+	const call = { bundle: "w", id: "bolt", grant_to: ["w/hero"], action_class: "spell" };
+	const hit = { primitive: "ModifyResource", resource: "w/hp", delta: "0 - 1d6" };
+
+	async function withCaster() {
+		const context = await setup();
+		await context.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/yard/a", entity_key: "w/hero" });
+		return context;
+	}
+
+	it("refuses a field of another primitive, naming only the chosen primitive's issues", async () => {
+		const { call: run } = await withCaster();
+		expect(await refusal(run("spellkave_define_behavior", { ...call, effect: { ...hit, condition: "w/held" } })))
+			.toEqual(["/effect/condition is not a parameter of this tool"]);
+		expect(await refusal(run("spellkave_define_behavior", {
+			...call, effect: { primitive: "EnvState", env_state_id: "w/fog", per_target_gate: "1 == 1" },
+		}))).toEqual(["/effect/per_target_gate is not a parameter of this tool"]);
+		expect(await refusal(run("spellkave_define_behavior", {
+			...call, effect: { primitive: "ScheduledZone", zone_state_id: "w/zone", pulse: { primitive: "ApplyStatus", delta: "1" } },
+		}))).toEqual(["/effect/pulse must have required properties condition", "/effect/pulse/delta is not a parameter of this tool"]);
+		const accepted = await run("spellkave_define_behavior", { ...call, effect: hit });
+		expect(accepted.details, JSON.stringify(accepted.details)).toMatchObject({ ok: true });
+	});
+
+	it("refuses an unknown primitive with one issue listing the primitives", async () => {
+		const { call: run } = await withCaster();
+		const [issue, ...rest] = await refusal(run("spellkave_define_behavior", { ...call, effect: { primitive: "ForEachActorInRadius" } }));
+		expect(rest).toEqual([]);
+		expect(issue).toMatch(/^\/effect\/primitive must be one of "ModifyResource", "Spawn", .*"Clock"$/);
+	});
+
+	it("refuses the removed shapes: a string grant_to, offered_when.reach and a nested effect.write", async () => {
+		const { call: run } = await withCaster();
+		expect(await refusal(run("spellkave_define_behavior", { ...call, grant_to: "w/hero", effect: hit })))
+			.toEqual(["/grant_to must be array"]);
+		expect(await refusal(run("spellkave_define_behavior", { ...call, offered_when: { reach: "same_node" }, effect: hit })))
+			.toEqual(["/offered_when/reach is not a parameter of this tool"]);
+		expect(await refusal(run("spellkave_define_behavior", { ...call, effect: { primitive: "ModifyResource", write: hit } })))
+			.toEqual(["/effect/write is not a parameter of this tool"]);
+		expect(await refusal(run("spellkave_define_behavior", { ...call, grant_to: [], effect: hit })))
+			.toEqual(["/grant_to must not have fewer than 1 items"]);
+		expect(await refusal(run("spellkave_define_behavior", { ...call, action_class: "", effect: hit })))
+			.toEqual(["/action_class must not have fewer than 1 characters"]);
+	});
+
+	it("refuses fractional or out-of-range numbers the generated rows cannot hold", async () => {
+		const { call: run } = await withCaster();
+		const zone = { primitive: "ScheduledZone", zone_state_id: "w/zone", pulse: { primitive: "ModifyResource", delta: "0 - 1" } };
+		const cases: [object, string][] = [
+			[{ ...hit, shape: { id: "core/area/node_ball", radius: 1.5 } }, "/effect/shape/radius must be integer"],
+			[{ ...hit, shape: { id: "core/area/sphere", radius: -1 } }, "/effect/shape/radius must be >= 0"],
+			[{ ...zone, zone_intensity: 2.5 }, "/effect/zone_intensity must be integer"],
+			[{ ...zone, schedule: { repeats: 0 } }, "/effect/schedule/repeats must be >= 1"],
+			[{ ...zone, schedule: { frequency_ms: 2.5 } }, "/effect/schedule/frequency_ms must be integer"],
+			[{ primitive: "OutcomeGraph", branches: [{ node: "hit", guard: "1 == 1", delta: "0", subject: "Caster" }] },
+				"/effect/branches/0/subject must be equal to constant"],
+		];
+		for (const [effect, first] of cases) {
+			expect((await refusal(run("spellkave_define_behavior", { ...call, effect })))[0]).toBe(first);
+		}
+		expect(await refusal(run("spellkave_define_behavior", { ...call, cost: { pool: "w/slot", amount: 0 }, effect: hit })))
+			.toEqual(["/cost/amount must be >= 1"]);
+	});
+
+	it("refuses attacks together with resource or delta instead of ignoring them", async () => {
+		const { call: run, toml } = await withCaster();
+		const before = toml();
+		await expect(run("spellkave_define_behavior", {
+			...call, effect: { primitive: "ModifyResource", attacks: [{ delta: "0 - 1d6" }], resource: "w/hp" },
+		})).rejects.toThrow(/effect\.resource does not combine with effect\.attacks — the offending param is `effect\.resource`/);
+		expect(toml()).toBe(before);
+	});
+});

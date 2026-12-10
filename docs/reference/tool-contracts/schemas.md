@@ -41,6 +41,7 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`DEFINE_ACTION_VERB_TOOL`](#export-define_action_verb_tool)
 - [`DEFINE_AFFORDANCE_PARAMS`](#export-define_affordance_params)
 - [`DEFINE_AFFORDANCE_TOOL`](#export-define_affordance_tool)
+- [`DEFINE_BEHAVIOR_EFFECT_PARAMS`](#export-define_behavior_effect_params)
 - [`DEFINE_BEHAVIOR_PARAMS`](#export-define_behavior_params)
 - [`DEFINE_BEHAVIOR_TOOL`](#export-define_behavior_tool)
 - [`DEFINE_BUNDLE_PARAMS`](#export-define_bundle_params)
@@ -73,7 +74,6 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`DOCS_PARAMS`](#export-docs_params)
 - [`DOCS_TOOL`](#export-docs_tool)
 - [`DOC_GAP_PARAMS`](#export-doc_gap_params)
-- [`EFFECT_PARAMS`](#export-effect_params)
 - [`END_TURN_PARAMS`](#export-end_turn_params)
 - [`ENTITY_BODY_PARAMS`](#export-entity_body_params)
 - [`ENTITY_CONTAINER_PARAMS`](#export-entity_container_params)
@@ -221,7 +221,6 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`TRACE_ENTRIES_PARAMS`](#export-trace_entries_params)
 - [`WAKE_UP_PARAMS`](#export-wake_up_params)
 - [`WITHDRAW_CONTROL_PARAMS`](#export-withdraw_control_params)
-- [`WRITE_PARAMS`](#export-write_params)
 - [`WRITE_ROWS_PARAMS`](#export-write_rows_params)
 - [`WRITE_ROWS_TOOL`](#export-write_rows_tool)
 
@@ -826,13 +825,106 @@ const DEFINE_AFFORDANCE_PARAMS: Type.TObject<{
 const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
 ```
 
+<a id="export-define_behavior_effect_params"></a>
+
+### `DEFINE_BEHAVIOR_EFFECT_PARAMS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+```ts
+const DEFINE_BEHAVIOR_EFFECT_PARAMS: Type.TUnion<[Type.TObject<{
+    primitive: Type.TLiteral<"ModifyResource">;
+    resource: Type.TOptional<Type.TString>;
+    delta: Type.TOptional<Type.TString>;
+    attacks: Type.TOptional<Type.TArray<Type.TObject<{
+        delta: Type.TString;
+        label: Type.TOptional<Type.TString>;
+    }>>>;
+    shape: Type.TOptional<Type.TUnion<[Type.TObject<{
+        id: Type.TLiteral<"core/area/node_ball">;
+        radius: Type.TInteger;
+    }>, Type.TObject<{
+        id: Type.TLiteral<"core/area/sphere">;
+        radius: Type.TNumber;
+    }>]>>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"Spawn">;
+    entity_def: Type.TString;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"Inscribe">;
+    trace_kind: Type.TString;
+    content: Type.TString;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"ApplyStatus">;
+    condition: Type.TString;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"RemoveCondition">;
+    condition: Type.TString;
+    remove_source: Type.TOptional<Type.TString>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"EnvState">;
+    env_state_id: Type.TString;
+    env_state_value: Type.TOptional<Type.TBoolean>;
+    env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"OutcomeGraph">;
+    branches: Type.TArray<Type.TObject<{
+        node: Type.TString;
+        guard: Type.TString;
+        delta: Type.TString;
+        label: Type.TOptional<Type.TString>;
+        subject: Type.TOptional<Type.TUnion<[Type.TLiteral<"TargetActor">, Type.TLiteral<"Actor">]>>;
+        resource: Type.TOptional<Type.TString>;
+    }>>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"ScheduledZone">;
+    zone_state_id: Type.TString;
+    zone_intensity: Type.TOptional<Type.TInteger>;
+    zone_visibility: Type.TOptional<Type.TString>;
+    zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+    schedule: Type.TOptional<Type.TObject<{
+        repeats: Type.TOptional<Type.TInteger>;
+        frequency_ms: Type.TOptional<Type.TInteger>;
+        requires_subject_alive: Type.TOptional<Type.TBoolean>;
+        source: Type.TOptional<Type.TString>;
+    }>>;
+    pulse: Type.TUnion<[Type.TObject<{
+        primitive: Type.TLiteral<"ModifyResource">;
+        delta: Type.TString;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"ApplyStatus">;
+        condition: Type.TString;
+    }>]>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>, Type.TObject<{
+    primitive: Type.TLiteral<"Clock">;
+    tallies: Type.TArray<Type.TObject<{
+        resource: Type.TString;
+        predicate: Type.TOptional<Type.TString>;
+        delta: Type.TOptional<Type.TString>;
+    }>>;
+    thresholds: Type.TArray<Type.TUnion<[Type.TObject<{
+        when: Type.TString;
+        apply_status: Type.TString;
+    }>, Type.TObject<{
+        when: Type.TString;
+        remove_condition: Type.TString;
+        remove_condition_source: Type.TOptional<Type.TString>;
+    }>]>>;
+    per_target_gate: Type.TOptional<Type.TString>;
+}>]>;
+```
+
 <a id="export-define_behavior_params"></a>
 
 ### `DEFINE_BEHAVIOR_PARAMS`
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an action nobody is granted, spellkave_define_affordance for an effect a place triggers, and spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and entity definitions the effect names must already exist; only `cost.pool` and the place states of EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.
 
 ```ts
 const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
@@ -846,76 +938,100 @@ const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
     observation: Type.TOptional<Type.TString>;
     tags: Type.TOptional<Type.TArray<Type.TString>>;
     communication_speech_act_id: Type.TOptional<Type.TString>;
-    grant_to: Type.TUnion<[Type.TString, Type.TArray<Type.TString>]>;
-    offered_when: Type.TObject<{
-        reach: Type.TUnion<[Type.TLiteral<"same_node">]>;
+    grant_to: Type.TArray<Type.TString>;
+    offered_when: Type.TOptional<Type.TObject<{
         range_m: Type.TOptional<Type.TNumber>;
         target: Type.TOptional<Type.TUnion<[Type.TLiteral<"self">, Type.TLiteral<"place">]>>;
-    }>;
+    }>>;
     action_class: Type.TString;
     cost: Type.TOptional<Type.TObject<{
         pool: Type.TString;
         amount: Type.TInteger;
     }>>;
-    effect: Type.TObject<{
-        primitive: Type.TUnion<[Type.TLiteral<"ForEachActorInRadius">]>;
-        shape: Type.TOptional<Type.TObject<{
-            id: Type.TUnion<[Type.TLiteral<"core/area/node_ball">, Type.TLiteral<"core/area/sphere">]>;
+    effect: Type.TUnion<[Type.TObject<{
+        primitive: Type.TLiteral<"ModifyResource">;
+        resource: Type.TOptional<Type.TString>;
+        delta: Type.TOptional<Type.TString>;
+        attacks: Type.TOptional<Type.TArray<Type.TObject<{
+            delta: Type.TString;
+            label: Type.TOptional<Type.TString>;
+        }>>>;
+        shape: Type.TOptional<Type.TUnion<[Type.TObject<{
+            id: Type.TLiteral<"core/area/node_ball">;
+            radius: Type.TInteger;
+        }>, Type.TObject<{
+            id: Type.TLiteral<"core/area/sphere">;
             radius: Type.TNumber;
-        }>>;
+        }>]>>;
         per_target_gate: Type.TOptional<Type.TString>;
-        write: Type.TObject<{
-            primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"Spawn">, Type.TLiteral<"Inscribe">, Type.TLiteral<"ApplyStatus">, Type.TLiteral<"RemoveCondition">, Type.TLiteral<"EnvState">, Type.TLiteral<"OutcomeGraph">, Type.TLiteral<"ScheduledZone">, Type.TLiteral<"Clock">]>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"Spawn">;
+        entity_def: Type.TString;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"Inscribe">;
+        trace_kind: Type.TString;
+        content: Type.TString;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"ApplyStatus">;
+        condition: Type.TString;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"RemoveCondition">;
+        condition: Type.TString;
+        remove_source: Type.TOptional<Type.TString>;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"EnvState">;
+        env_state_id: Type.TString;
+        env_state_value: Type.TOptional<Type.TBoolean>;
+        env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"OutcomeGraph">;
+        branches: Type.TArray<Type.TObject<{
+            node: Type.TString;
+            guard: Type.TString;
+            delta: Type.TString;
+            label: Type.TOptional<Type.TString>;
+            subject: Type.TOptional<Type.TUnion<[Type.TLiteral<"TargetActor">, Type.TLiteral<"Actor">]>>;
             resource: Type.TOptional<Type.TString>;
+        }>>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"ScheduledZone">;
+        zone_state_id: Type.TString;
+        zone_intensity: Type.TOptional<Type.TInteger>;
+        zone_visibility: Type.TOptional<Type.TString>;
+        zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
+        schedule: Type.TOptional<Type.TObject<{
+            repeats: Type.TOptional<Type.TInteger>;
+            frequency_ms: Type.TOptional<Type.TInteger>;
+            requires_subject_alive: Type.TOptional<Type.TBoolean>;
+            source: Type.TOptional<Type.TString>;
+        }>>;
+        pulse: Type.TUnion<[Type.TObject<{
+            primitive: Type.TLiteral<"ModifyResource">;
+            delta: Type.TString;
+        }>, Type.TObject<{
+            primitive: Type.TLiteral<"ApplyStatus">;
+            condition: Type.TString;
+        }>]>;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>, Type.TObject<{
+        primitive: Type.TLiteral<"Clock">;
+        tallies: Type.TArray<Type.TObject<{
+            resource: Type.TString;
+            predicate: Type.TOptional<Type.TString>;
             delta: Type.TOptional<Type.TString>;
-            attacks: Type.TOptional<Type.TArray<Type.TObject<{
-                delta: Type.TString;
-                label: Type.TOptional<Type.TString>;
-            }>>>;
-            entity_def: Type.TOptional<Type.TString>;
-            trace_kind: Type.TOptional<Type.TString>;
-            content: Type.TOptional<Type.TString>;
-            condition: Type.TOptional<Type.TString>;
-            remove_source: Type.TOptional<Type.TString>;
-            env_state_id: Type.TOptional<Type.TString>;
-            env_state_value: Type.TOptional<Type.TBoolean>;
-            env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-            branches: Type.TOptional<Type.TArray<Type.TObject<{
-                node: Type.TString;
-                guard: Type.TString;
-                delta: Type.TString;
-                label: Type.TOptional<Type.TString>;
-                subject: Type.TOptional<Type.TString>;
-                resource: Type.TOptional<Type.TString>;
-            }>>>;
-            zone_state_id: Type.TOptional<Type.TString>;
-            zone_intensity: Type.TOptional<Type.TNumber>;
-            zone_visibility: Type.TOptional<Type.TString>;
-            zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-            schedule: Type.TOptional<Type.TObject<{
-                repeats: Type.TOptional<Type.TNumber>;
-                frequency_ms: Type.TOptional<Type.TNumber>;
-                requires_subject_alive: Type.TOptional<Type.TBoolean>;
-                source: Type.TOptional<Type.TString>;
-            }>>;
-            pulse: Type.TOptional<Type.TObject<{
-                primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"ApplyStatus">]>;
-                delta: Type.TOptional<Type.TString>;
-                condition: Type.TOptional<Type.TString>;
-            }>>;
-            tallies: Type.TOptional<Type.TArray<Type.TObject<{
-                resource: Type.TString;
-                predicate: Type.TOptional<Type.TString>;
-                delta: Type.TOptional<Type.TString>;
-            }>>>;
-            thresholds: Type.TOptional<Type.TArray<Type.TObject<{
-                when: Type.TString;
-                apply_status: Type.TOptional<Type.TString>;
-                remove_condition: Type.TOptional<Type.TString>;
-                remove_condition_source: Type.TOptional<Type.TString>;
-            }>>>;
-        }>;
-    }>;
+        }>>;
+        thresholds: Type.TArray<Type.TUnion<[Type.TObject<{
+            when: Type.TString;
+            apply_status: Type.TString;
+        }>, Type.TObject<{
+            when: Type.TString;
+            remove_condition: Type.TString;
+            remove_condition_source: Type.TOptional<Type.TString>;
+        }>]>>;
+        per_target_gate: Type.TOptional<Type.TString>;
+    }>]>;
     bind_to_definition: Type.TOptional<Type.TString>;
     def_instance: Type.TOptional<Type.TObject<{
         entity_key: Type.TString;
@@ -931,7 +1047,7 @@ const DEFINE_BEHAVIOR_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an action nobody is granted, spellkave_define_affordance for an effect a place triggers, and spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and entity definitions the effect names must already exist; only `cost.pool` and the place states of EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.
 
 ```ts
 const DEFINE_BEHAVIOR_TOOL = "spellkave_define_behavior";
@@ -1232,7 +1348,7 @@ const DEFINE_NICHE_TOOL = "spellkave_define_niche";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
 
 ```ts
 const DEFINE_RESOURCE_PARAMS: Type.TObject<{
@@ -1255,7 +1371,7 @@ const DEFINE_RESOURCE_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
 
 ```ts
 const DEFINE_RESOURCE_TOOL = "spellkave_define_resource";
@@ -1491,74 +1607,6 @@ const DOC_GAP_PARAMS: Type.TObject<{
     doc: Type.TString;
     expected: Type.TString;
     actual: Type.TString;
-}>;
-```
-
-<a id="export-effect_params"></a>
-
-### `EFFECT_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-```ts
-const EFFECT_PARAMS: Type.TObject<{
-    primitive: Type.TUnion<[Type.TLiteral<"ForEachActorInRadius">]>;
-    shape: Type.TOptional<Type.TObject<{
-        id: Type.TUnion<[Type.TLiteral<"core/area/node_ball">, Type.TLiteral<"core/area/sphere">]>;
-        radius: Type.TNumber;
-    }>>;
-    per_target_gate: Type.TOptional<Type.TString>;
-    write: Type.TObject<{
-        primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"Spawn">, Type.TLiteral<"Inscribe">, Type.TLiteral<"ApplyStatus">, Type.TLiteral<"RemoveCondition">, Type.TLiteral<"EnvState">, Type.TLiteral<"OutcomeGraph">, Type.TLiteral<"ScheduledZone">, Type.TLiteral<"Clock">]>;
-        resource: Type.TOptional<Type.TString>;
-        delta: Type.TOptional<Type.TString>;
-        attacks: Type.TOptional<Type.TArray<Type.TObject<{
-            delta: Type.TString;
-            label: Type.TOptional<Type.TString>;
-        }>>>;
-        entity_def: Type.TOptional<Type.TString>;
-        trace_kind: Type.TOptional<Type.TString>;
-        content: Type.TOptional<Type.TString>;
-        condition: Type.TOptional<Type.TString>;
-        remove_source: Type.TOptional<Type.TString>;
-        env_state_id: Type.TOptional<Type.TString>;
-        env_state_value: Type.TOptional<Type.TBoolean>;
-        env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-        branches: Type.TOptional<Type.TArray<Type.TObject<{
-            node: Type.TString;
-            guard: Type.TString;
-            delta: Type.TString;
-            label: Type.TOptional<Type.TString>;
-            subject: Type.TOptional<Type.TString>;
-            resource: Type.TOptional<Type.TString>;
-        }>>>;
-        zone_state_id: Type.TOptional<Type.TString>;
-        zone_intensity: Type.TOptional<Type.TNumber>;
-        zone_visibility: Type.TOptional<Type.TString>;
-        zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-        schedule: Type.TOptional<Type.TObject<{
-            repeats: Type.TOptional<Type.TNumber>;
-            frequency_ms: Type.TOptional<Type.TNumber>;
-            requires_subject_alive: Type.TOptional<Type.TBoolean>;
-            source: Type.TOptional<Type.TString>;
-        }>>;
-        pulse: Type.TOptional<Type.TObject<{
-            primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"ApplyStatus">]>;
-            delta: Type.TOptional<Type.TString>;
-            condition: Type.TOptional<Type.TString>;
-        }>>;
-        tallies: Type.TOptional<Type.TArray<Type.TObject<{
-            resource: Type.TString;
-            predicate: Type.TOptional<Type.TString>;
-            delta: Type.TOptional<Type.TString>;
-        }>>>;
-        thresholds: Type.TOptional<Type.TArray<Type.TObject<{
-            when: Type.TString;
-            apply_status: Type.TOptional<Type.TString>;
-            remove_condition: Type.TOptional<Type.TString>;
-            remove_condition_source: Type.TOptional<Type.TString>;
-        }>>>;
-    }>;
 }>;
 ```
 
@@ -2990,10 +3038,13 @@ const SET_MOVEMENT_DEFAULT_TOOL = "spellkave_set_movement_default";
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
 ```ts
-const SHAPE_PARAMS: Type.TObject<{
-    id: Type.TUnion<[Type.TLiteral<"core/area/node_ball">, Type.TLiteral<"core/area/sphere">]>;
+const SHAPE_PARAMS: Type.TUnion<[Type.TObject<{
+    id: Type.TLiteral<"core/area/node_ball">;
+    radius: Type.TInteger;
+}>, Type.TObject<{
+    id: Type.TLiteral<"core/area/sphere">;
     radius: Type.TNumber;
-}>;
+}>]>;
 ```
 
 <a id="export-spellkave_actor_principals_tool"></a>
@@ -3864,66 +3915,6 @@ Withdraw steering consent from your primary body immediately. Pending steering w
 ```ts
 const WITHDRAW_CONTROL_PARAMS: Type.TObject<{
     identity: Type.TString;
-}>;
-```
-
-<a id="export-write_params"></a>
-
-### `WRITE_PARAMS`
-
-[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
-
-```ts
-const WRITE_PARAMS: Type.TObject<{
-    primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"Spawn">, Type.TLiteral<"Inscribe">, Type.TLiteral<"ApplyStatus">, Type.TLiteral<"RemoveCondition">, Type.TLiteral<"EnvState">, Type.TLiteral<"OutcomeGraph">, Type.TLiteral<"ScheduledZone">, Type.TLiteral<"Clock">]>;
-    resource: Type.TOptional<Type.TString>;
-    delta: Type.TOptional<Type.TString>;
-    attacks: Type.TOptional<Type.TArray<Type.TObject<{
-        delta: Type.TString;
-        label: Type.TOptional<Type.TString>;
-    }>>>;
-    entity_def: Type.TOptional<Type.TString>;
-    trace_kind: Type.TOptional<Type.TString>;
-    content: Type.TOptional<Type.TString>;
-    condition: Type.TOptional<Type.TString>;
-    remove_source: Type.TOptional<Type.TString>;
-    env_state_id: Type.TOptional<Type.TString>;
-    env_state_value: Type.TOptional<Type.TBoolean>;
-    env_state_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-    branches: Type.TOptional<Type.TArray<Type.TObject<{
-        node: Type.TString;
-        guard: Type.TString;
-        delta: Type.TString;
-        label: Type.TOptional<Type.TString>;
-        subject: Type.TOptional<Type.TString>;
-        resource: Type.TOptional<Type.TString>;
-    }>>>;
-    zone_state_id: Type.TOptional<Type.TString>;
-    zone_intensity: Type.TOptional<Type.TNumber>;
-    zone_visibility: Type.TOptional<Type.TString>;
-    zone_center: Type.TOptional<Type.TUnion<[Type.TLiteral<"actor">, Type.TLiteral<"target">]>>;
-    schedule: Type.TOptional<Type.TObject<{
-        repeats: Type.TOptional<Type.TNumber>;
-        frequency_ms: Type.TOptional<Type.TNumber>;
-        requires_subject_alive: Type.TOptional<Type.TBoolean>;
-        source: Type.TOptional<Type.TString>;
-    }>>;
-    pulse: Type.TOptional<Type.TObject<{
-        primitive: Type.TUnion<[Type.TLiteral<"ModifyResource">, Type.TLiteral<"ApplyStatus">]>;
-        delta: Type.TOptional<Type.TString>;
-        condition: Type.TOptional<Type.TString>;
-    }>>;
-    tallies: Type.TOptional<Type.TArray<Type.TObject<{
-        resource: Type.TString;
-        predicate: Type.TOptional<Type.TString>;
-        delta: Type.TOptional<Type.TString>;
-    }>>>;
-    thresholds: Type.TOptional<Type.TArray<Type.TObject<{
-        when: Type.TString;
-        apply_status: Type.TOptional<Type.TString>;
-        remove_condition: Type.TOptional<Type.TString>;
-        remove_condition_source: Type.TOptional<Type.TString>;
-    }>>>;
 }>;
 ```
 

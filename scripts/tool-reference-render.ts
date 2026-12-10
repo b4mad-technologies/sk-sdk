@@ -66,9 +66,27 @@ export function stripIssueRefs(text: string): string {
 		.trim();
 }
 
+/** The object arms of a union whose every arm is an object with properties, else `undefined`. */
+function objectArms(schema: JsonSchemaLike): JsonSchemaLike[] | undefined {
+	const arms = schema.anyOf;
+	if (arms === undefined || arms.length === 0) return undefined;
+	return arms.every((arm) => arm.type === "object" && arm.properties !== undefined) ? arms : undefined;
+}
+
+/** The property every arm of an object union fixes to a constant, such as `primitive`. */
+function discriminator(arms: readonly JsonSchemaLike[]): string | undefined {
+	return Object.keys(arms[0]?.properties ?? {}).sort(compareKey)
+		.find((key) => arms.every((arm) => arm.properties?.[key]?.const !== undefined));
+}
+
 /** A short, single-line type label — enum literals render as `"a" | "b"`, arrays as `array<...>`. */
 export function typeLabel(schema: JsonSchemaLike): string {
 	if (schema.const !== undefined) return JSON.stringify(schema.const);
+	const arms = objectArms(schema);
+	if (arms !== undefined) {
+		const key = discriminator(arms);
+		return key === undefined ? `one of ${arms.length} objects` : `object by \`${key}\``;
+	}
 	if (schema.anyOf !== undefined) {
 		const allLiterals = schema.anyOf.every((s) => s.const !== undefined);
 		if (allLiterals) return schema.anyOf.map((s) => JSON.stringify(s.const)).join(" \\| ");
@@ -87,8 +105,10 @@ function escapeCell(text: string): string {
 
 /**
  * Render a schema's own `properties` as a table, then recurse into every
- * object-shaped (or array-of-object-shaped) field as its own subsection —
- * `pathPrefix` accumulates the dotted field path (e.g. `effect.write.resource`)
+ * object-shaped (or array-of-object-shaped) field as its own subsection, and
+ * into every arm of a union of objects as one subsection per arm, named by its
+ * discriminating constant —
+ * `pathPrefix` accumulates the dotted field path (e.g. `effect.resource`)
  * so a deeply nested tool still reads as ONE flat walk instead of duplicated
  * ambiguous field names. Depth-capped generously (12) as a safety net only —
  * these schemas are finite TypeBox object literals with no self-reference, so
@@ -118,16 +138,39 @@ export function renderObjectSchema(
 
 	for (const [name, field] of entries) {
 		const childPath = pathPrefix.length > 0 ? `${pathPrefix}.${name}` : name;
+		const items = field.type === "array" ? field.items : undefined;
 		if (field.type === "object" && field.properties !== undefined) {
 			lines.push(`${"#".repeat(Math.min(headingLevel + 1, 6))} \`${childPath}\``);
 			lines.push("");
 			renderObjectSchema(field, headingLevel + 1, childPath, depth + 1, lines);
-		} else if (field.type === "array" && field.items?.type === "object" && field.items.properties !== undefined) {
+		} else if (items?.type === "object" && items.properties !== undefined) {
 			lines.push(`${"#".repeat(Math.min(headingLevel + 1, 6))} \`${childPath}[]\``);
 			lines.push("");
-			renderObjectSchema(field.items, headingLevel + 1, `${childPath}[]`, depth + 1, lines);
+			renderObjectSchema(items, headingLevel + 1, `${childPath}[]`, depth + 1, lines);
+		} else if (objectArms(field) !== undefined) {
+			renderArms(field, headingLevel + 1, childPath, depth + 1, lines);
+		} else if (items !== undefined && objectArms(items) !== undefined) {
+			renderArms(items, headingLevel + 1, `${childPath}[]`, depth + 1, lines);
 		}
 	}
+}
+
+/** One subsection per arm of a union of objects: its constant, its description, its fields. */
+function renderArms(union: JsonSchemaLike, headingLevel: number, path: string, depth: number, lines: string[]): void {
+	const arms = objectArms(union) ?? [];
+	const key = discriminator(arms);
+	arms.forEach((arm, index) => {
+		const label = key === undefined
+			? `shape ${index + 1} of ${arms.length}`
+			: `${key} ${JSON.stringify(arm.properties?.[key]?.const)}`;
+		lines.push(`${"#".repeat(Math.min(headingLevel, 6))} \`${path}\` (${label})`);
+		lines.push("");
+		if (arm.description !== undefined) {
+			lines.push(stripIssueRefs(arm.description));
+			lines.push("");
+		}
+		renderObjectSchema(arm, headingLevel, path, depth, lines);
+	});
 }
 
 /**

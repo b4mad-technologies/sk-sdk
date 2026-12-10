@@ -141,7 +141,13 @@ function migrationPage(schemas) {
     const fields = renames.get(tool) ?? [];
     const actions = new Set(fields.map(([, from, to]) => `Rename ${code(from)} to ${code(to)}`));
     const unionPaths = new Set(entries.filter(({ field }) => field.endsWith(".anyOf")).map(({ field }) => field.slice(0, -6)));
-    const union = (variants) => variants.map(({ type, const: literal }) => code(literal === undefined ? type : JSON.stringify(literal))).join(" or ");
+    // An object variant is named by the first property it fixes to a constant, such as `primitive: "Spawn"`.
+    const variantName = ({ type, const: literal, properties }) => {
+      if (literal !== undefined) return JSON.stringify(literal);
+      const tag = Object.entries(properties ?? {}).find(([, field]) => field.const !== undefined);
+      return tag ? `${tag[0]}: ${JSON.stringify(tag[1].const)}` : type;
+    };
+    const union = (variants) => variants.map((variant) => code(variantName(variant))).join(" or ");
     const required = [];
     const removed = [];
 
@@ -155,7 +161,9 @@ function migrationPage(schemas) {
       } else if (field.startsWith("parameters.properties.") && !path.includes(".") && to == null) {
         if (!fields.some(([, oldName]) => oldName === path)) removed.push(code(path));
       } else if (field.endsWith(".type") && typeof to === "string") {
-        actions.add(`Use ${code(to)} instead of ${code(from)} for ${code(path.slice(0, -5))}`);
+        actions.add(typeof from === "string"
+          ? `Use ${code(to)} instead of ${code(from)} for ${code(path.slice(0, -5))}`
+          : `Use ${code(to)} for ${code(path.slice(0, -5))}`);
       } else if (field.endsWith(".type") && unionPaths.has(field.slice(0, -5))) {
         // The replacement union is documented in its own acknowledgement.
       } else if (field.endsWith(".anyOf") && Array.isArray(to)) {

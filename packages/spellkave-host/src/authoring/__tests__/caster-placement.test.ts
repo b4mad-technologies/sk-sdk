@@ -12,23 +12,19 @@ const node = `${bundle}/hall`;
 const params = {
 	bundle,
 	id: "observe",
-	grant_to: caster,
+	grant_to: [caster],
 	action_class: "probe",
-	offered_when: { reach: "same_node" },
 	effect: {
-		primitive: "ForEachActorInRadius",
-		write: {
-			primitive: "OutcomeGraph",
-			branches: [
-				{
-					node: "observed",
-					guard: "1 == 1",
-					subject: "TargetActor",
-					resource: `${bundle}/value`,
-					delta: "1",
-				},
-			],
-		},
+		primitive: "OutcomeGraph",
+		branches: [
+			{
+				node: "observed",
+				guard: "1 == 1",
+				subject: "TargetActor",
+				resource: `${bundle}/value`,
+				delta: "1",
+			},
+		],
 	},
 };
 

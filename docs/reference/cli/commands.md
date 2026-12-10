@@ -1290,44 +1290,53 @@ Flags:
 ### `sk spellkave_define_behavior`
 
 ```text
-PoC (#1968): author ONE capability→affordance→action→outcome→consequence→frame_write chain (+ an optional cost debit) in a single call, granted to `grant_to`. Builds one bundle-namespaced behavior cluster from the supplied capability, action and consequence. `primitive` fields are CLOSED PoC enums — only the real kernel shapes the worked fireball/find_familiar/core-mark examples need are wired; anything else fails loudly naming the PoC boundary. #1968 US9 VERB EXPANSION: `effect.write.primitive` now also accepts 'Spawn' (Brief 26 EffectPrimitive::Spawn — instantiate an entity_def at the actor's own node) and 'Inscribe' (the raw FrameWriteOp::Inscribe trace idiom — a durable typed footprint, no resource delta); both require `offered_when.target: 'self'|'place'` (a target concept beyond 'hit others in a radius') and never combine with `effect.shape`/`effect.per_target_gate`. `target: 'self'` needs a `cost` (else this tool errors BEFORE validation with a hint, MF-VAL-263); `target: 'place'` needs none (self_eligible stays false, so the self-budget check never engages). `effect.write.resource` (ModifyResource) / `effect.write.entity_def` (Spawn) must already be authored (this PoC never auto-creates write-target resources/blueprints — use spellkave_define_resource / spellkave_define_entity_type first); `cost.pool`, if new, IS auto-created with generic bounds. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the whole generated cluster (capability/ outcome/affordance/action/consequence/frame-write/live-wiring rows) rather than duplicating it.
+Write a whole ability in one call: a capability, an action with its affordance, outcome and consequence, and the effect chosen by `effect.primitive`, granted to every actor in `grant_to`. Use it for spells, attacks and other abilities an actor holds; use spellkave_define_action_verb for an action nobody is granted, spellkave_define_affordance for an effect a place triggers, and spellkave_write_rows for row kinds this tool does not write. Ids derive from `bundle` and `id`, and calling again with the same pair replaces everything the earlier call wrote. Resources, conditions and entity definitions the effect names must already exist; only `cost.pool` and the place states of EnvState and ScheduledZone are created. Rows are saved to the scratch workspace only and the result counts them; without a target any diagnostic blocks the save, with one only fatal diagnostics do.
 
 Flags:
   --bundle <string>
-      bundle_id stamped on every generated row. Omit to fall back to `context.defaultBundle` (#1968 smart default).
+      Bundle of every generated row and prefix of the derived ids. Omit to use the session's default bundle; without one the call fails.
   --id <string>  (required)
-      Behavior key stem — derives capability_id '<bundle>/spell/<id>' and action_id '<bundle>/cast_<id>' (+ its outcome/affordance/consequence siblings), unless overridden by `capability_id`.
+      Key stem of the generated ids: capability '<bundle>/spell/<id>', action '<bundle>/cast_<id>' and the outcome, affordance and consequence ids under the action id.
   --capability-id <string>
-      #1968 verb-UX round 2: override the derived '<bundle>/spell/<id>' capability_id — e.g. for a CATALOG spell whose entity_definitions.entity_def_id already exists under a different id shape (mirrors compose.ts's ActorBehavior.capabilityId — for a catalog spell this MUST equal the catalog entity_def_id so the capability IS the catalog identity, #835). `action_id` is never touched by this — only the capability's own id changes.
+      Capability id to use instead of '<bundle>/spell/<id>'; the action ids still follow `id`.
   --action-prefix <string>
-      #1968 srd-migration round: override the derived action id's prefix — the full action id is '<bundle>/<action_prefix><id>' (default 'cast_', e.g. id='fireball' -> '<bundle>/cast_fireball'). Pass '' to derive a BARE '<bundle>/<id>' action id (e.g. the Hex/Bless/Bardic-Inspiration condition-modified-roll family's WRITER/CONSUMER pair, whose action ids are '<bundle>/<key>', not '<bundle>/cast_<key>') — mirrors compose.ts's BehaviorConfig.actionPrefix verbatim; outcome/affordance/success ids all derive from the SAME action id, so this affects all four.
+      Prefix in the action id '<bundle>/<action_prefix><id>', default 'cast_'; '' gives '<bundle>/<id>'. The outcome, affordance and consequence ids follow the action id.
   --emit-capability
-      #1968 srd-migration round: whether this call authors a capability_definitions row for `capability_id`/the derived id. Default true. Pass false when the capability ALREADY exists (authored by ANOTHER call/fragment, e.g. a feat grant that already created it) and this call should REUSE it — `required_capability`/`actor_capabilities`/the niche all still key on `capability_id` (which then MUST be set — omitting it AND setting false derives an id no prior call could have authored), but no duplicate capability_definitions row is emitted (mirrors compose.ts's ActorBehavior.emitCapability, a required field there, made an optional smart default here since every prior verb caller wanted true).
+      Default true. false reuses an existing capability instead of writing one; then set `capability_id` to its id.
   --display-name <string>
-      #1968 verb-UX round 2: overrides the derived 'Cast <TitleCase id>' display name stamped onto every generated row that carries one (capability/action/affordance/outcome). Omit for the smart default — naive per-word title-casing mangles a multi-word id containing a preposition (e.g. 'circle_of_death' -> 'Cast Circle Of Death' instead of 'Cast Circle of Death').
+      Display name of the generated capability, action and affordance, default 'Cast ' plus the id in title case, e.g. 'Cast Circle Of Death' for circle_of_death.
   --description <string>
-      Sets the generated capability_definitions row's own `description` column (#1968) — the capability is this behavior's natural authoring-identity anchor, so that is where the description lands (NOT the affordance/action/outcome/consequence/resource rows this verb also generates).
+      Description of the generated capability row only; text for players goes in `observation`.
   --observation <string>
-      #1968 B-9: authored PLAYER-facing prose for what a player perceives on a successful manipulate or sensing outcome — distinct from `description` above, which stays operator-only on capability_definitions. Sets the generated outcome_templates row's own `description` column (its actual authoring/read home — see outcome_template.rs's doc comment for why that table, not action_definitions/consequence_templates). May reference ONLY the frozen placeholders `{target_name}`, `{actor_name}`, `{place_name}` (resolved from data the player already sees, never a raw id) — a state-dereferencing value (HP, a resource, a condition) belongs in the DSL outcome expression, not here, and an unknown placeholder or a description over 500 chars is rejected at validation. Omit for the existing default: the tool result carries an honest `observation: null` + `observation_gap`, byte-identical to today.
+      What a player is told after a successful use, written to the generated outcome. Up to 500 characters; the only placeholders are {target_name}, {actor_name} and {place_name}.
   --tags <string-list>
-      #1968 verb-UX round 2: the FULL capability_definition_tag AND action_definition_tag row set — when set, REPLACES the single `action_class` tag as the authoritative list for BOTH satellites (include `action_class`'s own value in `tags` too, if wanted — it is not auto-prepended). Omit for the legacy default: `action_class` alone becomes the one action tag, no capability tags — `action_class` itself is REQUIRED either way (no default of its own, #1968 finding A1): this param only controls what ELSE joins it, never whether it is needed.
+      Full tag list for both the capability and the action, replacing the single action tag `action_class` gives; repeat that tag here to keep it.
   --communication-speech-act-id <string>
-      #1968 verb-UX round 4 (SPEECH-ACT lens, Searle) — when set, the generated action's outcome_templates row carries this `communication_speech_act_id`, so the affordance SURFACES as a communication speech act while r_manipulate still EXECUTES the gated consequence normally via `manipulation_action_id` (mirrors compose.ts's ActorBehavior.communicationSpeechActId — the Persuasion 'directive' worked example). Omit for the legacy default: no speech-act framing.
-  --grant-to <json>  (required)
-      entity_key of the caster (already placed via spellkave_place) granted the capability — or an ARRAY of entity_keys to grant the SAME capability to several actors in one call (#1968 finding B4: 'author once, grant twice' — e.g. two mechanically-identical monsters sharing one scimitar). The capability/action/affordance/outcome/consequence cluster is authored exactly ONCE regardless (keyed off the FIRST entry, which also becomes `defaultCaster` for any `[[actors]]`/entities the shape itself emits, e.g. Spawn's `def_instance`) — every entry gets its OWN `actor_capabilities` grant + `spatial_niche_attachments` row (attached to ITS OWN node, resolved independently per entity_key, exactly like the single-actor case). Each caster needs a nonblank place_node_id, resolved from the workspace before the active target. If a live AUTHOR cannot read the caster's placement, the call fails before writing scratch; supply its known current actor_spatial_locations workspace row. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the WHOLE grant set — an entity_key dropped from the array on a later call has its grant and attachment rows cleared, not left behind (mirrors every other satellite this verb folds).
-      Structured — pass JSON, or supply the whole payload with --json.
-  --offered-when <json>  (required)
+      Speech act the generated outcome is marked with, e.g. 'directive'; the effect still applies.
+  --grant-to <string-list>  (required)
+      Entity keys of placed actors that get the capability, each at its own place node; the first is the caster every generated row refers to. Each needs an actor_spatial_locations row in the scratch workspace or the active target (place it with spellkave_place). Calling again replaces the grants, so a key you leave out loses its grant.
+  --offered-when <json>
+      Reach and target of the action. Omit for the defaults.
       Structured — pass JSON, or supply the whole payload with --json.
   --action-class <string>  (required)
-      action_definition_tag applied to the generated action (e.g. 'spell'). REQUIRED — has no default (#1968 finding A1): omitting it throws a named-param error rather than silently authoring a corrupt row. Overridden (not supplemented) by `tags` when that param is set.
+      Tag of the generated action, stored as '<bundle>.<action_class>', e.g. 'spell'. `tags` replaces it.
   --cost <json>
+      What the caster spends per use: the action is offered only while the caster's `pool` is at least `amount`, and each use subtracts `amount`.
       Structured — pass JSON, or supply the whole payload with --json.
   --effect <json>  (required)
+      What a successful use does. `primitive` chooses the effect, and each primitive takes only its own fields.
       Structured — pass JSON, or supply the whole payload with --json.
   --bind-to-definition <string>
-      An already-authored entity_definitions catalog id (workspace, live, or the active target — same 3-way resolution as the placement tools' `entity_def`) that inherits this call's capability at instance birth via entity_definition_initial_capability. This PoC does not auto-create the definition (use spellkave_define_entity_type first).
+      Existing entity definition whose instances also get the capability, through an entity_definition_initial_capability row, e.g. 'srd/monster/polar-bear'.
   --def-instance <json>
+      Places one actor of `bind_to_definition` without its own grant, to check that the definition passes the capability on; requires `bind_to_definition`.
       Structured — pass JSON, or supply the whole payload with --json.
+
+sk define_behavior --bundle aoe_blast --id firebloom --grant-to '["aoe_blast/caster_1"]' --action-class spell --cost '{"pool":"aoe_blast/slot","amount":1}' --effect '{"primitive":"ModifyResource","resource":"aoe_blast/hp","delta":"0 - 1d6","shape":{"id":"core/area/node_ball","radius":0},"per_target_gate":"d20 < 13"}'
+Area damage with a save and a slot cost: action aoe_blast/cast_firebloom hits each actor at caster_1's node whose d20 is under 13.
+
+sk define_behavior --bundle aoe_blast --id acid_arrow --grant-to '["aoe_blast/caster_1"]' --action-class spell --effect '{"primitive":"OutcomeGraph","branches":[{"node":"hit","guard":"d20 >= 13","resource":"aoe_blast/hp","delta":"0 - 4d4"},{"node":"miss","guard":"1 == 1","resource":"aoe_blast/hp","delta":"0 - 2d4"}]}'
+A hit or a miss: action aoe_blast/cast_acid_arrow deals 4d4 on a hit and still 2d4 on a miss.
 ```
 
 ### `sk spellkave_define_bundle`
@@ -1532,7 +1541,7 @@ Flags:
 ### `sk spellkave_define_resource`
 
 ```text
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.write.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
 
 Flags:
   --bundle <string>

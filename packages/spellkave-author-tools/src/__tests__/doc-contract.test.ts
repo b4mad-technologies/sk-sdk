@@ -140,14 +140,14 @@ describe("getting-started-with-verbs.md — the fireball flow", () => {
 		await toolByName(context, "spellkave_define_behavior").execute("call-4", {
 			bundle: "aoe_blast",
 			id: "firebloom",
-			grant_to: "aoe_blast/npc_1",
-			offered_when: { reach: "same_node" },
+			grant_to: ["aoe_blast/npc_1"],
 			action_class: "spell",
 			effect: {
-				primitive: "ForEachActorInRadius",
+				primitive: "ModifyResource",
+				resource: "aoe_blast/hp",
+				delta: "-d6",
 				shape: { id: "core/area/node_ball", radius: 0 },
 				per_target_gate: "d20 < 13",
-				write: { primitive: "ModifyResource", resource: "aoe_blast/hp", delta: "-d6" },
 			},
 		});
 
