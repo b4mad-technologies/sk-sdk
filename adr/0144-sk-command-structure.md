@@ -547,7 +547,7 @@ usage errors; agent delivery translates them into malformed_args receipts.
 Pacing and acting-context selection remain authority-selected operations outside
 static role menus, with current grants rechecked at execution. The static union
 remains 93 and the full contract set 95. Existing delivery signatures stay usable;
-hosts migrate delivery onto operations with their dispatch, without invented hosts.
+hosts migrate delivery once they supply native ports (host cutover slice), without invented hosts.
 
 ### Step e: AUTHOR CLI dispatch
 
@@ -563,3 +563,31 @@ exits 2, except usage exits 1. Unknown refusal codes previously fell through to 
 The alias's absent-reader message now comes from the canonical operation body.
 Structured baseline_unavailable failures become rejections without interpreting
 message prefixes. Prefix-only exceptions remain infrastructure errors.
+
+### Step f: explicit native caller-session binding
+
+The host/session migration is split from the CLI/MCP consumer migration to keep
+review size bounded. createCallerSessionOperationTools takes explicit native
+OperationContextBase ports and reuses the caller's held session, authority and
+acting selector. The daemon adopts it; existing createCallerSessionTools and host
+player-tool factories remain until their hosts supply native ports (host cutover
+slice). No implicit host or factory signature break is introduced.
+
+The one Node OperationHost implementation moves to the separate
+@spellkave/tool-contracts/operation/node subpath. cli-plugin keeps its existing
+public re-export. The portable operation entry and browser closure stay Node-free.
+The native implementation no longer depends on the legacy synchronous HostDeps.
+
+One PLAYER/DM state belongs to the held context; call IDs and cancellation belong
+to individual invocations. Agent delivery retains original tool-result envelopes,
+including classified-act malformed_args receipts. The daemon continues to validate
+frames, render protocol errors, observe causal calls and drain pushes as before;
+wire payload schemas and PROTOCOL_VERSION do not change. CLI/MCP mapping follows
+in the separate consumer change.
+
+The native AUTHOR factory also returns structured baseline_unavailable as a
+refusal value. The daemon therefore returns ok:true with details.ok:false instead
+of a tool_error frame. During this host-first interval MCP leaves isError unset
+(effectively false); the next CLI/MCP consumer change must set it true for this
+refusal. This explicitly accepted interval changes classification, not the wire
+schema or framing.

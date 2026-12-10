@@ -24,6 +24,9 @@ for (const reference of forbiddenModuleReferences) {
 	if (reference.test(bundle)) throw new Error(`browser bundle reaches forbidden dependency ${reference}`);
 }
 for (const input of Object.keys(result.metafile.inputs)) {
+	if (input.endsWith("/operation-node.ts")) {
+		throw new Error("portable entries reached the separate Node operation host");
+	}
 	if (input.includes("node_modules") && !input.includes("/typebox/") && !input.includes("/spellkave-world-model/")) {
 		throw new Error(`browser bundle reaches unexpected transitive dependency '${input}'`);
 	}

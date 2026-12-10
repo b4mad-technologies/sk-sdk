@@ -1,0 +1,73 @@
+import { expect, it, vi } from "vitest";
+import { snapshotDbFromRows, type RowFixtureTables } from "@spellkave/world-client/testing";
+import type { SpellkaveSession } from "@spellkave/world-client";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
+import { createCallerSessionTools, createCallerSessionOperationTools } from "../authoring/index.ts";
+import type { LiveSession } from "../session.ts";
+
+function fixture() {
+	const identity = { toHexString: () => "mine" };
+	const rows: RowFixtureTables = {
+		world_time: [{ tick: 1n }], actor_identity: [{ actorId: 1n, identity: identity as never, role: "primary" }, { actorId: 2n, identity: identity as never, role: "presence" }],
+		actor: [{ actorId: 1n, currentBody: 10n }, { actorId: 2n, currentBody: 20n }], entity: [{ entityId: 10n, name: "Caller", kind: "actor" }],
+		entity_tag: [], entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
+		capability: [], role_binding: [{ subject: "mine", presenceEntityId: 20n, bindingId: "presence", realisedAtTick: 0n }], role_definition: [], role_aggregation: [], config: [], outcome_template: [], affordance_template: [],
+	};
+	const owner = new AbortController();
+	const liveDb = () => Object.fromEntries(Object.entries(snapshotDbFromRows(rows)).map(([name, handle]) => [name.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()), handle]));
+	const session = { conn: { identity, isActive: true, db: liveDb() }, readsAsPublisher: false } as unknown as SpellkaveSession;
+	const close = vi.fn();
+	const live = { session, binding: { url: "offline", db: "fixture", identity: "mine", actorId: "10" }, actorId: "10", world: { signal: owner.signal }, close } as unknown as LiveSession;
+	const player = { db: () => snapshotDbFromRows(rows), act: { actorId: "10" } };
+	const invocation = { host: createMemoryOperationHost(), config: {}, signal: owner.signal };
+	return { live, player, invocation, rows, owner, close, refresh() { Object.assign(session.conn, { db: liveDb() }); } };
+}
+function tool(binding: ReturnType<typeof createCallerSessionOperationTools>, name: string) {
+	const found = binding.tools().find(tool => tool.name === name);
+	if (!found) throw new Error(`Missing ${name}`);
+	return found;
+}
+
+it("retains the legacy authority-selected roster, order, schema and metadata", () => {
+	const f = fixture();
+	const legacy = createCallerSessionTools(f.live, f.player), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const descriptors = (binding: typeof legacy) => binding.tools().map(({ execute: _execute, ...descriptor }) => descriptor);
+	expect(descriptors(native)).toEqual(descriptors(legacy));
+	expect(native.tools().map(tool => tool.name)).toContain("spellkave_self_summary");
+	legacy.close(); native.close(); expect(f.close).not.toHaveBeenCalled();
+});
+
+it("returns the same real read results and keeps the held world open", async () => {
+	const f = fixture();
+	const legacy = createCallerSessionTools(f.live, f.player), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	for (const name of ["spellkave_self_summary", "spellkave_acting_context"]) {
+		const prior = legacy.tools().find(tool => tool.name === name)!;
+		expect(await tool(native, name).execute("read", {} as never)).toEqual(await prior.execute("read", {} as never));
+	}
+	legacy.close(); native.close(); expect(f.close).not.toHaveBeenCalled();
+});
+
+it("retains malformed_args receipts for classified act schema errors before selecting a body", async () => {
+	const f = fixture(), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const result = await tool(native, "spellkave_move").execute("invalid", { edge_id: [] } as never);
+	expect(result.details).toMatchObject({ receipt: { status: "rejected", outcome: "rejected", host_code: "malformed_args" } });
+	expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual(result.details);
+	native.close();
+});
+
+it("rechecks revoked authority on a cached native tool without opening another connection", async () => {
+	const f = fixture(), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const held = tool(native, "spellkave_self_summary");
+	Object.assign(f.rows, { actor_identity: [] }); f.refresh();
+	expect(native.tools().some(tool => tool.name === held.name)).toBe(false);
+	await expect(held.execute("revoked", {} as never)).rejects.toThrow("authority_unavailable");
+	native.close(); expect(f.close).not.toHaveBeenCalled();
+});
+
+it.each(["owner", "binding"] as const)("refuses native calls after %s close", async kind => {
+	const f = fixture(), native = createCallerSessionOperationTools(f.live, f.player, f.invocation);
+	const held = tool(native, "spellkave_self_summary");
+	if (kind === "owner") f.owner.abort(); else native.close();
+	await expect(held.execute("closed", {} as never)).rejects.toMatchObject({ reason: "aborted" });
+	native.close(); expect(f.close).not.toHaveBeenCalled();
+});

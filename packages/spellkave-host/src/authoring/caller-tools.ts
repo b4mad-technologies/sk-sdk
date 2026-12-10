@@ -13,8 +13,14 @@ import { toolContractsForAuthority } from "@spellkave/tool-contracts";
 import {
 	createPaceTimeTools,
 	createSpellkaveTools,
+	playerArgumentRefusal,
 	type SpellkaveToolContext,
 } from "@spellkave/play-tools";
+import type { BoundTool } from "@spellkave/tool-contracts/runtime";
+import type { TSchema } from "typebox";
+import { Check, Errors } from "typebox/value";
+import { OperationError, ToolArgumentValidationError, type OperationContextBase } from "@spellkave/tool-contracts/operation";
+import { bindCallerOperations, type CallerOperationPorts } from "./session-operation-tools.ts";
 import { createScopedInstanceRead } from "@spellkave/world-manifest";
 import {
 	callerToolAuthority,
@@ -34,7 +40,11 @@ import { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
  * Builds caller-scoped player and author tools on one live session. The returned roster and
  * each invocation recheck current authority; close releases the scoped author snapshot port.
  */
-export function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext) {
+function createCallerTools(
+	live: LiveSession, playerContext: SpellkaveToolContext,
+	bind: (ports: CallerOperationPorts) => readonly BoundTool<TSchema, unknown>[],
+	validate?: (tool: Pick<BoundTool<TSchema, unknown>, "name" | "parameters">, args: unknown) => void,
+) {
 	const session = live.session;
 	const selector = createActingContextSelector(session, { boundBodyId: live.actorId });
 	// Ordinary views are caller-filtered; the authored operator mapping is
@@ -129,7 +139,6 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 			actorClient: () => actorClient(invocationBody ?? selector.resolve().bodyId),
 		},
 	};
-	const selection = createActingContextTool(() => selector);
 	const ports = [
 		"canI",
 		"actingContext",
@@ -141,12 +150,10 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 		"grants",
 		"scenes",
 	];
-	const bound = [
-		...createSpellkaveTools(context),
-		...createAuthorFacingBoundTools(author),
-		...createPaceTimeTools({ connection: session.conn }),
-		selection,
-	];
+	const bound = bind({
+		player: context, author, pace: { connection: session.conn },
+		acting: { authority: () => callerToolAuthority(session, live.actorId), selector: () => selector },
+	});
 	function tools() {
 		const contracts = toolContractsForAuthority(callerToolAuthority(session, live.actorId), ports);
 		return contracts.flatMap((contract) => {
@@ -164,6 +171,7 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 							throw new Error(
 								"authority_unavailable: current authority no longer offers this tool",
 							);
+						validate?.(tool, args);
 						if (tool.name === "spellkave_manipulate") {
 							const action = (args as { action_id: string }).action_id;
 
@@ -224,4 +232,48 @@ export function createCallerSessionTools(live: LiveSession, playerContext: Spell
 		});
 	}
 	return { tools, close: () => scoped.close() };
+}
+
+
+/** Existing bound delivery; its caller supplies native ports at host cutover. */
+export function createCallerSessionTools(live: LiveSession, playerContext: SpellkaveToolContext) {
+	return createCallerTools(live, playerContext, ports => [
+		...createSpellkaveTools(ports.player), ...createAuthorFacingBoundTools(ports.author),
+		...createPaceTimeTools(ports.pace), createActingContextTool(ports.acting.selector),
+	]);
+}
+
+/**
+ * Native operation delivery over one held caller session. The host supplies real
+ * side-effect/config/cancellation ports; this factory never opens a connection.
+ * Tool envelopes and agent malformed_args receipts retain their delivery shapes.
+ */
+export function createCallerSessionOperationTools(
+	live: LiveSession, playerContext: SpellkaveToolContext, invocation: OperationContextBase,
+) {
+	const lifetime = new AbortController();
+	const signal = AbortSignal.any([invocation.signal, live.world.signal, lifetime.signal]);
+	const binding = createCallerTools(live, playerContext, ports => bindCallerOperations(ports,
+		{ url: live.binding.url, db: live.binding.db, profile: undefined }, { ...invocation, signal }), (tool, args) => {
+		if (signal.aborted) throw new OperationError("aborted", "Session operation binding closed.");
+		// Validate before acting-body selection reads arguments. The daemon's
+		// existing bad_request frame guard remains outside this delivery API.
+		if (!Check(tool.parameters, args)) throw new ToolArgumentValidationError(tool.name,
+			[...Errors(tool.parameters, args)].map(issue => ({ path: issue.instancePath, message: issue.message })));
+	});
+	return {
+		close() { lifetime.abort(); binding.close(); },
+		tools: () => binding.tools().map(tool => ({
+			...tool,
+			async execute(id: string, args: never) {
+				try {
+					return await tool.execute(id, args);
+				} catch (error) {
+					const refusal = playerArgumentRefusal(tool.name, error);
+					if (refusal) return refusal;
+					throw error;
+				}
+			},
+		})),
+	};
 }

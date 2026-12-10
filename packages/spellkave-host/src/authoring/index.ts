@@ -22,7 +22,7 @@ export function createLiveAuthorTarget(deps: SessionLiveAuthorTargetDeps) {
 	return createSessionLiveAuthorTarget(deps);
 }
 
-export { createCallerSessionTools } from "./caller-tools";
+export { createCallerSessionTools, createCallerSessionOperationTools } from "./caller-tools";
 export {
 	type ApplysetPortSession,
 	createLiveApplysetPort,

@@ -369,7 +369,8 @@ operation authorized. These tools keep their existing body/selector checks too.
 Existing tool factories, named bindings and createPlayerFacingToolMap retain their
 public delivery shapes. Shared role preparation now optionally accepts an existing
 PlayerToolState; existing calls keep their defaults. As with AUTHOR delivery, hosts
-move those delivery APIs onto native operations when their dispatch migrates.
+move those delivery APIs onto native operations when they supply explicit native
+ports (host cutover slice). The daemon uses the separate native caller binding now.
 Neither an implicit OperationHost nor a compatibility shim is created here.
 
 ## Native AUTHOR CLI lifetime
@@ -395,3 +396,48 @@ a preceding success record.
 runOperationCli accepts an output-only context and awaits async renderers. An
 optional renderError preserves an adapter's typed-error record shape while keeping
 the shared exit 1 policy. Existing signatures remain usable.
+
+## Native caller-session delivery
+
+`createCallerSessionOperationTools(live, playerContext, invocation)` from
+`@spellkave/host/authoring` requires an explicit OperationContextBase: real host,
+configuration provenance, cancellation and optional progress. It borrows the
+caller's existing held session; it opens no world and never supplies actor or
+publisher privilege. The daemon supplies its native Node host and session lifetime.
+Closing the tool binding cancels its operations and releases its scoped author
+port; the caller continues to own world teardown.
+
+PLAYER and DM descriptors share one PlayerToolState and keep their prepared
+observation/decorator pipeline across tool-list refreshes. Each invocation gets an
+isolated signal and call ID; overlapping reply windows cannot borrow another ID.
+AUTHOR descriptors receive per-call access to ports borrowed from the held caller
+session. Pacing and acting selection keep their independent held ports. Discovery
+and execution still recheck current authority and use the existing acting-body
+selection, event/provenance executor and early-release behavior.
+
+The delivery adapter unwraps ok/rejected outcomes to the complete original tool
+result, including text/image content, details, consequences, added tool names and
+termination flags. A native AUTHOR usage error retains its original result for
+agent delivery. `playerArgumentRefusal` shares the existing classified-act
+malformed_args receipt translation; other typed schema errors stay thrown. The
+daemon's bad_request validation guard, response frames and protocol version stay
+unchanged. CLI/MCP result classification is the next consumer migration.
+
+Existing createCallerSessionTools and host player-tool factories remain on bound
+delivery until their hosts migrate (host cutover slice); descriptor and result
+parity checks keep that boundary explicit. No factory signature breaks or implicit
+hosts are introduced.
+
+The single Node implementation now lives at
+`@spellkave/tool-contracts/operation/node`; `@spellkave/cli-plugin` re-exports
+createNodeOperationHost unchanged. It owns filesystem, clock, asynchronous process
+and HTTP ports directly. The portable operation entry and browser bundles never
+import this Node-only subpath. No synchronous process implementation is used by
+the native host.
+
+During the host-first migration, structured baseline_unavailable exceptions now
+return a native refusal ToolResult through an ok:true daemon response, rather than
+a tool_error frame. Its details.ok remains false. Until the separate CLI/MCP
+consumer migration, MCP forwards this native result without isError:true (the
+flag is unset, hence treated as false). The next consumer change must classify
+this refusal and set isError:true. No operation outcome wrapper enters the wire.

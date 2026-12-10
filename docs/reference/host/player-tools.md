@@ -118,6 +118,7 @@ Entry point: `packages/spellkave-host/src/player-tools/index.ts`
 - [`parseResolutionSummary`](#export-parseresolutionsummary)
 - [`parseStableHandle`](#export-parsestablehandle)
 - [`perceive`](#export-perceive)
+- [`playerArgumentRefusal`](#export-playerargumentrefusal)
 - [`playerFacingToolDefinitions`](#export-playerfacingtooldefinitions)
 - [`presenceActBodies`](#export-presenceactbodies)
 - [`presenceActRequiredTables`](#export-presenceactrequiredtables)
@@ -3021,6 +3022,18 @@ path) imports this back for its own cycle engine (bead sk-cdi).
 
 ```ts
 function perceive(actorId: string, toolMap: PlayerFacingToolMap, emitter: ToolRunEmitter, events?: WorldEventBuilder, resourceObservations?: readonly ResourceObservation[], selfTargetRef?: string): Promise<PlayerOrientationView>;
+```
+
+<a id="export-playerargumentrefusal"></a>
+
+### `playerArgumentRefusal`
+
+[Source](../../../packages/spellkave-play-tools/src/tools.ts)
+
+Agent delivery preserves classified act argument failures as self-correction receipts.
+
+```ts
+function playerArgumentRefusal(name: string, error: unknown): ToolResult<unknown> | undefined;
 ```
 
 <a id="export-playerfacingtooldefinitions"></a>
