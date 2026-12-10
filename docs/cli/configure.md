@@ -1,5 +1,29 @@
 # Configure the CLI and select a world
 
+## Install sk from a checkout
+
+Use Node.js 24.22.1 or later in the Node 24 series and pnpm 11.13.1
+(the versions required by the checkout):
+
+```sh
+git clone https://github.com/b4mad-technologies/sk-sdk.git
+cd sk-sdk
+pnpm install
+```
+
+Copy this launcher into a file named `sk` in a directory you already use for
+commands. Replace both absolute paths with your Node executable and checkout:
+
+```sh
+#!/bin/sh
+# Use the checkout's required Node version in every new shell.
+exec /absolute/path/to/node /absolute/path/to/sk-sdk/packages/spellkave-cli/bin/sk.js "$@"
+```
+
+Make your file executable with `chmod +x /absolute/path/to/sk`, then run
+`sk help`. You choose where to put it; no installer changes PATH or shell profiles.
+The npm package `@spellkave/cli` comes with the first release.
+
 Inspect the effective configuration before changing files or connecting:
 
 ```sh
@@ -11,7 +35,7 @@ sk config view
 Settings resolve through flags, environment, project config, global config,
 then built-ins. Project config is the nearest ancestor's gitignored
 `.spellkave/config.toml`. Use the reported paths for the global configuration.
-Project paths resolve from the project root; relative global dependency paths
+Project paths resolve from the project root; relative global dependency and plugin manifest paths
 resolve from the global config directory. A relative global author target
 instead resolves from the invocation directory; use an absolute global target
 when it must stay stable across directories.
@@ -102,16 +126,48 @@ create a body or authenticate the caller. See the
 
 ## Plugins
 
-`SPELLKAVE_PLUGIN_MANIFEST` selects another workspace's `package.json`.
-Its `sk.plugins` entries name a package and its command group; packages resolve
-relative to that manifest. Without it, the CLI uses its own manifest. There
-is no PATH scan. Root-name collisions fail before importing a plugin.
+### Register a plugin
+
+Register a workspace's `package.json` once:
 
 ```sh
+sk config set --global plugins.manifest /absolute/path/to/package.json
 sk plugin list
 sk help <group>
-sk help <group> <verb>
 ```
+
+The manifest's `sk.plugins` entries name a package and its command group;
+packages resolve relative to that manifest. Use `--project` instead of
+`--global` for a project-specific registration. Selection is
+`SPELLKAVE_PLUGIN_MANIFEST` environment override, project `plugins.manifest`,
+global `plugins.manifest`, then the CLI's own manifest. An empty environment
+variable falls through to configuration. Relative environment paths resolve
+from the invocation directory, project paths from the project root, and global
+paths from the global config directory. Literal `~`-prefixed configured paths
+are rejected; use an absolute path instead.
+
+`sk config show` reports the effective manifest path and source.
+`sk plugin list` reports them even when the manifest has no plugins, in human
+and record output. A missing or unreadable configured manifest is a usage error
+naming its path and configuration scope. There is no PATH scan. Root-name
+collisions fail before importing a plugin.
+
+### Configure a plugin
+
+Plugins declare their settings as `configKeys`. Set a declared key with the
+same configuration commands, using the plugin's documented key and value:
+
+```sh
+sk config set --global example.endpoint https://service.example
+sk config set --project example.endpoint https://project.example
+sk config show
+sk help example
+```
+
+Here `example` is a neutral example group; available keys and accepted values
+depend on the registered plugin. Project values override global values.
+Plugin-generated runtime state files are not configuration and should not be
+registered as config keys or manifests.
 
 Use the [plugin API](../reference/cli-plugin/index.md) to define groups and
 typed verbs. The [command reference](../reference/cli/commands.md#plugins) describes

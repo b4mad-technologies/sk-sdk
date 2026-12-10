@@ -20,7 +20,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 | `SPELLKAVE_AUTHOR_WORKSPACE` | AUTHOR scratch bundle directory. Overrides config files; `--workspace` wins. Defaults to `.local/sk-author-scratch`. |
 | `SPELLKAVE_AUTHOR_LOCAL_TARGET` | Local AUTHOR target directory. Overrides config files; `--target` or `--no-target` wins. Unset by default; `--live` selects the connected destination. |
 | `SPELLKAVE_AUTHOR_BUNDLE` | Default bundle for AUTHOR writes that omit one. Overrides config files; `--default-bundle` wins. Unset by default. |
-| `SPELLKAVE_PLUGIN_MANIFEST` | Package manifest supplying `sk.plugins` and plugin resolution. Defaults to this CLI package’s manifest; a relative override is resolved from the working directory. |
+| `SPELLKAVE_PLUGIN_MANIFEST` | Package manifest supplying `sk.plugins` and plugin resolution. Overrides project/global `plugins.manifest`, then this CLI package’s manifest; a relative override is resolved from the working directory. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL` | Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals. |
 | `SPELLKAVE_LIVE_DELTA_JOURNAL_DIR` | Live delta journal directory, resolved from the working directory. Unset/empty defaults to `.local/live-deltas`. |
 | `SK_EXTERNAL_DIFF` | Program for `sk diff -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff. |
@@ -77,7 +77,7 @@ Global options (must precede the tool name):
 
 ## Plugins
 
-Plugin groups and their flags depend on the active manifest's `sk.plugins`. Run `sk plugin list` to see loaded groups and `sk help <group> <verb>` for their flags. See the [plugin API](../cli-plugin/index.md).
+Plugin groups and their flags depend on the active manifest's `sk.plugins`. Register a manifest with `sk config set --global plugins.manifest /absolute/path/to/package.json`. The environment override wins over project config, global config, and the CLI manifest. Run `sk plugin list` to see the effective manifest path, source and loaded groups and `sk help <group> <verb>` for their flags. See the [plugin API](../cli-plugin/index.md).
 
 ## Core commands
 

@@ -35,7 +35,7 @@ export const cliEnvironment = {
 	authorWorkspace: setting("SPELLKAVE_AUTHOR_WORKSPACE", `AUTHOR scratch bundle directory. Overrides config files; \`--workspace\` wins. Defaults to \`${SK_SCRATCH_DIR}\`.`),
 	authorTarget: setting("SPELLKAVE_AUTHOR_LOCAL_TARGET", "Local AUTHOR target directory. Overrides config files; `--target` or `--no-target` wins. Unset by default; `--live` selects the connected destination."),
 	authorBundle: setting("SPELLKAVE_AUTHOR_BUNDLE", "Default bundle for AUTHOR writes that omit one. Overrides config files; `--default-bundle` wins. Unset by default."),
-	pluginManifest: setting("SPELLKAVE_PLUGIN_MANIFEST", "Package manifest supplying `sk.plugins` and plugin resolution. Defaults to this CLI package’s manifest; a relative override is resolved from the working directory."),
+	pluginManifest: setting("SPELLKAVE_PLUGIN_MANIFEST", "Package manifest supplying `sk.plugins` and plugin resolution. Overrides project/global `plugins.manifest`, then this CLI package’s manifest; a relative override is resolved from the working directory."),
 	journal: setting(LIVE_DELTA_JOURNAL_ENABLED_ENV, "Set to exactly `0` to disable the live AUTHOR delta journal. Other values keep applied TOML and attempt metadata, including refusals."),
 	journalDir: setting(LIVE_DELTA_JOURNAL_DIR_ENV, `Live delta journal directory, resolved from the working directory. Unset/empty defaults to \`${LIVE_DELTA_JOURNAL_DIR}\`.`),
 	externalDiff: setting("SK_EXTERNAL_DIFF", "Program for `sk diff -k` to compare temporary JSON row-value directories instead of the built-in unified diff. Receives the LIVE and FILES directories as its last two arguments, for example `diff -ru` or `meld`. Unset/empty uses the built-in diff."),

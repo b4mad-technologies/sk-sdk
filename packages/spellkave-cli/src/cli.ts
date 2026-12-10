@@ -3096,7 +3096,10 @@ function createCliMetadataServices(options: GlobalOptions, plugins: readonly SkP
 			...alphabetically(playerFacingToolDefinitions).map(def => playerToolSummary(def, options)),
 			...pluginVerbSummaries(plugins),
 		],
-		plugins: () => plugins.map(plugin => ({ kind: "plugin", package: plugin.package, group: plugin.root.name, description: plugin.root.description, verbs: verbPaths(plugin.root) })),
+		plugins: () => [
+			...(extras.plugins?.manifest ? [{ kind: "plugin_manifest", path: extras.plugins.manifest.value, source: extras.plugins.manifest.source }] : []),
+			...plugins.map(plugin => ({ kind: "plugin", package: plugin.package, group: plugin.root.name, description: plugin.root.description, verbs: verbPaths(plugin.root) })),
+		],
 		help(path) {
 			const lines: string[] = [], output = { err: (line: string) => lines.push(line) };
 			const plugin = plugins.find(candidate => candidate.root.name === path[0]);
@@ -3403,6 +3406,7 @@ async function runCliDispatch(
 		const loadedPlugins = await loadAllPlugins(plugins);
 		const registry = pluginConfigRegistry(loadedPlugins);
 		const { options, rest: parsedRest } = parseGlobals(argv, loadSkConfig(process.env, process.cwd(), registry));
+		extras = { ...extras, plugins };
 		options.authorInvocation = extras.authorInvocation;
 		// Help is read-only even when written after a verb's positional arguments/flags.
 		const helpFlag = parsedRest.findIndex((token) => token === "--help" || token === "-h");
