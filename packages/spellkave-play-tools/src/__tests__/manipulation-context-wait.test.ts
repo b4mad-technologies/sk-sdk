@@ -4,6 +4,7 @@
 // notification the communicate reply window uses (`waitForReply`), so these
 // cases drive a fake clock and a fake `onUpdate` and swap the snapshot the
 // tool reads between notifications, exactly as a cache delivery would.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import type { ReplyWindowClock } from "../reply-window";
@@ -68,7 +69,7 @@ function harness(options: { prompts?: FixtureRow<"manipulation_prompt">[]; reply
 				: { replyWindowCapMs: options.replyWindowCapMs }),
 		},
 	} as unknown as SpellkaveToolContext;
-	const map = createPlayerFacingToolMap(context);
+	const map = createPlayerFacingToolMap(sessionInvocation(context));
 	return {
 		map,
 		listeners,
@@ -202,13 +203,15 @@ describe("spellkave_manipulation_context wait_for_prompt_ms", () => {
 	});
 
 	it("says so instead of waiting when the host wired no cache-update subscription", async () => {
-		const map = createPlayerFacingToolMap({
+		const map = createPlayerFacingToolMap(sessionInvocation({
 			db: snapshot([]),
 			act: { actorId: "1" },
-		} as unknown as SpellkaveToolContext);
+		} as unknown as SpellkaveToolContext));
 		const result = await map.manipulationContext.execute("context", { wait_for_prompt_ms: 5000 });
 		expect(result).toMatchObject({
 			details: { prompt_wait: { status: "unsupported", waited_ms: 0 } },
 		});
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

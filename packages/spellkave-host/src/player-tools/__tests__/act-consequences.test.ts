@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 // sk-0m4.74: integration-level proof of the `consequences` register —
 // `spellkave_act_affordance` (manipulate) and `spellkave_move` take
@@ -28,7 +29,7 @@ function makeDb(parts: RowFixtureTables): SnapshotDb {
 }
 
 function toolByName(context: SpellkaveToolContext, name: string): AgentTool {
-	const tool = createSpellkaveTools(context).find((t) => t.name === name);
+	const tool = createSpellkaveTools(sessionInvocation(context)).find((t) => t.name === name);
 	if (!tool) throw new Error(`tool not found: ${name}`);
 	return tool as AgentTool;
 }
@@ -440,3 +441,5 @@ describe("sk-0m4.74: spellkave_move consequences register", () => {
 		expect(builder.diffAndAdvance()).toEqual([]);
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

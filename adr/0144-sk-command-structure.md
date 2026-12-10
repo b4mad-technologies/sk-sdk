@@ -670,3 +670,26 @@ use createCallerSessionOperationTools with explicit OperationContextBase ports;
 its name and signature stay unchanged. PLAYER/DM bound factories and Node
 adapters migrate in a separate follow-up. The operations guide lists old-to-new
 calls for later consumer migration.
+
+### Step l: native PLAYER/DM bound session delivery
+
+Portable role/map factories and their Node adapters now require explicit session
+OperationContext ports. The client is the held SpellkaveToolContext; host, config,
+signal and connection grant are supplied by the caller. Brain seats and public
+orientation take the same invocation instead of a bare context. Pacing and acting
+bindings likewise take native session grants, with their existing authority ports.
+No host, connection or subscription is created by a bound factory.
+
+Native descriptors share private preparation rather than calling public bound
+factories recursively. One PlayerToolState belongs to the held context and can be
+shared by PLAYER/DM rosters, maps and refreshes. Results are unwrapped losslessly;
+invalid classified-act receipts receive their observation decorations once too.
+A fresh per-call signal carries an independent ID, never a shared mutable current ID.
+
+The validation bypass is removed, including from Node adapters. Undeclared trace
+listing fields and non-string session IDs are now refused at the canonical schema
+boundary. Agent protocol errors retain the bad_request envelope with the bad field;
+classified acts retain malformed_args self-correction receipts. This invalid-input
+tightening is an observable break; valid results and underlying bodies are unchanged.
+The operations guide lists all changed calls. Standalone bindPlayerTool conversion
+follows separately, keeping that low-level API unchanged in this slice.

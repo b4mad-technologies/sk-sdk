@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/world-client/testing";
 import { DM_TOOL_NAMES, PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
@@ -74,11 +75,11 @@ describe("portable PLAYER and DM ownership", () => {
 		await expect(bindPlayerTool("spellkave_map", context).execute("browser-map", {})).resolves.toMatchObject({
 			details: { has_layout: false },
 		});
-		await expect(createPlayerFacingToolMap(context).orient.execute("browser-orient", {})).resolves.toMatchObject({
+		await expect(createPlayerFacingToolMap(sessionInvocation(context)).orient.execute("browser-orient", {})).resolves.toMatchObject({
 			details: { actorId: "actor:browser" },
 		});
 		await expect(
-			createPlayerFacingToolMap(context).map.execute("browser-invalid", {
+			createPlayerFacingToolMap(sessionInvocation(context)).map.execute("browser-invalid", {
 				output_type: "png",
 			} as never),
 		).rejects.toMatchObject({
@@ -153,7 +154,7 @@ describe("portable PLAYER and DM ownership", () => {
 			}),
 			act: { actorId: "1" },
 		} as SpellkaveToolContext;
-		const view = await perceive("1", createPlayerFacingToolMap(context), { emit: () => {} });
+		const view = await perceive("1", createPlayerFacingToolMap(sessionInvocation(context)), { emit: () => {} });
 		expect(contextActorId(context)).toBe("entity:1");
 		expect(view).toMatchObject({
 			kind: "turn",
@@ -275,7 +276,7 @@ describe("portable PLAYER and DM ownership", () => {
 			}),
 			act: { actorId: "1" },
 		} as SpellkaveToolContext;
-		const view = await perceive("1", createPlayerFacingToolMap(context), { emit: () => {} });
+		const view = await perceive("1", createPlayerFacingToolMap(sessionInvocation(context)), { emit: () => {} });
 		expect(view).toMatchObject({
 			kind: "turn",
 			manipulationContext: {
@@ -322,3 +323,5 @@ function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 		...parts,
 	});
 }
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

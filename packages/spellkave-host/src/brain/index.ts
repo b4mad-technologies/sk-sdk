@@ -1,3 +1,4 @@
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import { asEntityRef, travelSessionForActor } from "@spellkave/world-client";
 import {
 	readActorCoLocation,
@@ -252,11 +253,12 @@ export interface BrainSeat {
  * The caller owns the connection and decides when to call `step`. Invalid or
  * unoffered decisions reject without sending a tool call.
  */
-export function createBrainSeat(context: SpellkaveToolContext, decide: Brain): BrainSeat {
+export function createBrainSeat(invocation: OperationContext<"session", SpellkaveToolContext>, decide: Brain): BrainSeat {
+	const context = invocation.world.client;
 	const act = context.act;
 	if (!act) throw new BrainStepError("seat_unavailable", "Brain seat requires a configured actor");
 	const seatBody = typeof act.actorId === "function" ? act.actorId() : act.actorId;
-	const tools = createPlayerFacingToolMap({ ...context, act: { ...act, actorId: seatBody } });
+	const tools = createPlayerFacingToolMap({ ...invocation, world: { ...invocation.world, client: { ...context, act: { ...act, actorId: seatBody } } } });
 	let last: Observation["last"] = null;
 	let step = 0;
 	let inFlight = false;

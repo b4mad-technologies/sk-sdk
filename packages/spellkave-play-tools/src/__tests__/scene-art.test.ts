@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -45,7 +46,7 @@ it("carries a visible subject's public image in the scene list without revealing
 			}),
 		})),
 	});
-	const tools = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
+	const tools = createPlayerFacingToolMap(sessionInvocation({ db, act: { actorId: "1" } } as SpellkaveToolContext));
 	const result = await tools.scene.execute("scene", {});
 	expect(result).toMatchObject({
 		details: {
@@ -60,3 +61,5 @@ it("carries a visible subject's public image in the scene list without revealing
 	expect(JSON.stringify(result)).not.toContain("crew-3.webp");
 	expect(JSON.stringify(result)).not.toContain("author_note");
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

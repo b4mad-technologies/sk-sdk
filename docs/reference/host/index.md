@@ -1144,7 +1144,7 @@ Binds the acting-context selection tool to a host-owned selector getter, allowin
 to follow connection changes.
 
 ```ts
-function createActingContextTool(selector: () => ReturnType<typeof createActingContextSelector>): import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
+function createActingContextTool(invocation: OperationContext<"session", ActingContextPort>): import("@spellkave/tool-contracts/runtime").BoundTool<import("typebox").TObject<{
     binding_id: import("typebox").TOptional<import("typebox").TString>;
     character: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, {

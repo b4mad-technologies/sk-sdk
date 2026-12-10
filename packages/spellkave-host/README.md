@@ -34,22 +34,23 @@ export async function inspectHeldSeats(target: WorldTarget, credential: WorldCre
 `@spellkave/tool-contracts/brain`: `Observation`, `Decision`, `Last`,
 `isObservation`, and `isDecision`. The runtime is browser-safe and uses the
 existing player execution registry; it does not depend on host lifecycle.
-The caller supplies the connected player context and schedules each step.
+The caller supplies an explicit session invocation and schedules each step.
 Concurrent steps on the same seat are refused.
 
 ```ts
 import { createBrainSeat, type Brain } from "@spellkave/host/brain";
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import type { SpellkaveToolContext } from "@spellkave/play-tools";
 
-declare const context: SpellkaveToolContext;
+declare const invocation: OperationContext<"session", SpellkaveToolContext>;
 
 const decide: Brain = (observation) => observation.reaction
   ? { kind: "react", pending_id: observation.reaction.pending_id,
       response_intent: "decline", rule: "example/decline" }
   : { kind: "idle", rule: "example/wait" };
 
-// context is the caller's configured SpellkaveToolContext.
-const seat = createBrainSeat(context, decide);
+// invocation.world.client is the caller's configured SpellkaveToolContext.
+const seat = createBrainSeat(invocation, decide);
 const { observation, decision, last } = await seat.step();
 ```
 

@@ -123,5 +123,5 @@ The caller owns the connection and decides when to call `step`. Invalid or
 unoffered decisions reject without sending a tool call.
 
 ```ts
-function createBrainSeat(context: SpellkaveToolContext, decide: Brain): BrainSeat;
+function createBrainSeat(invocation: OperationContext<"session", SpellkaveToolContext>, decide: Brain): BrainSeat;
 ```

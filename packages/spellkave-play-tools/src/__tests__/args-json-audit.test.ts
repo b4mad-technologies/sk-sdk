@@ -3,6 +3,7 @@
 // the receipt instead of vanishing behind "accepted", and a malformed blob on
 // spellkave_communicate is rejected here instead of reaching the server as
 // `{}`.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 import { classifyActResult } from "@spellkave/tool-contracts/runtime";
@@ -77,10 +78,10 @@ function fixture(
 	const manipulate = vi.fn(async (_target: string, _action: string, _args: string) => ({
 		status,
 	}));
-	const map = createPlayerFacingToolMap({
+	const map = createPlayerFacingToolMap(sessionInvocation({
 		db,
 		act: { actorId: "1", actorClient: { manipulate } },
-	} as unknown as SpellkaveToolContext);
+	} as unknown as SpellkaveToolContext));
 	return { map, manipulate };
 }
 
@@ -248,3 +249,5 @@ function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 		...parts,
 	});
 }
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

@@ -55,8 +55,8 @@ it("exposes exactly 40 static gameplay operations and leaves the two authority t
 	expect(new Set([...staticNames, paceTimeToolDefinition.name, "spellkave_acting_context"]))
 		.toEqual(new Set(TOOL_CONTRACTS.map(contract => contract.name)));
 	for (const [operations, tools, definitions] of [
-		[f.player, createPlayerFacingTools(f.context), playerFacingToolDefinitions],
-		[f.dm, createDmExtensionTools(f.context), dmExtensionToolDefinitions],
+		[f.player, createPlayerFacingTools(sessionInvocation(f.context)), playerFacingToolDefinitions],
+		[f.dm, createDmExtensionTools(sessionInvocation(f.context)), dmExtensionToolDefinitions],
 	] as const) operations.forEach((operation, index) => {
 		expect(operation.world).toBe("session");
 		expect(operation.parameters).toEqual(tools[index]!.parameters);
@@ -79,7 +79,7 @@ it("keeps native schema errors thrown and legacy agent malformed_args receipts u
 	const f = fixture(), operation = f.find("spellkave_move");
 	await expect(operation.run({ edge_id: 7 }, f.invocation)).rejects.toMatchObject({ name: "ToolArgumentValidationError" });
 	expect(f.toolCallId).not.toHaveBeenCalled();
-	const legacy = createPlayerFacingTools(f.context).find(tool => tool.name === operation.name)!;
+	const legacy = createPlayerFacingTools(sessionInvocation(f.context)).find(tool => tool.name === operation.name)!;
 	expect(await legacy.execute("agent", { edge_id: 7 } as never)).toMatchObject({ details: { receipt: { outcome: "rejected", host_code: "malformed_args" } } });
 });
 
@@ -146,3 +146,5 @@ it("preserves offered steering schemas and refuses a disappeared grant before co
 	await expect(operation.run({ edge_id: "7", as_body_id: "2" }, f.invocation)).rejects.toThrow("frontier.impersonate");
 	expect(prepare).not.toHaveBeenCalled();
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

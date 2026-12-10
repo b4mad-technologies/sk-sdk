@@ -1,4 +1,5 @@
 /** A caller-owned selection; every resolution reads the current connection. */
+import { bindSessionOperations } from "@spellkave/play-tools";
 import {
 	connectionIdentity,
 	connectionIsActive,
@@ -8,7 +9,7 @@ import {
 } from "@spellkave/world-client";
 import { ACTING_CONTEXT_PARAMS, admitsTool, type LiveToolAuthority } from "@spellkave/tool-contracts";
 import { OperationError, ToolCapabilityUnavailableError, type OperationContext } from "@spellkave/tool-contracts/operation";
-import { bindTool, defineTool, operationFromTool, projectRosterResult } from "@spellkave/tool-contracts/runtime";
+import { defineTool, operationFromTool, projectRosterResult } from "@spellkave/tool-contracts/runtime";
 
 /**
  * Subscriptions used to derive acting choices and advertised tool authority from
@@ -238,14 +239,16 @@ export const actingContextToolDef = defineTool({
 		return { content: [{ type: "text" as const, text: JSON.stringify(details) }], details };
 	},
 });
+
 /**
  * Binds the acting-context selection tool to a host-owned selector getter, allowing the host
  * to follow connection changes.
  */
-export function createActingContextTool(
-	selector: () => ReturnType<typeof createActingContextSelector>,
-) {
-	return bindTool(actingContextToolDef, { context: { selector }, capabilities: {} });
+export function createActingContextTool(invocation: OperationContext<"session", ActingContextPort>) {
+	const tools = bindSessionOperations(invocation, toolCallId => createActingContextOperations(invocation.world.client, { toolCallId }));
+	const tool = tools[0];
+	if (!tool) throw new ToolCapabilityUnavailableError(actingContextToolDef.name, "actingContext");
+	return tool;
 }
 
 /** Host-owned acting selector for one held caller session; getters may follow reconnects. */

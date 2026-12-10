@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type FixtureRow, type RowFixtureTables } from "@spellkave/world-client/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -60,7 +61,7 @@ it.each([
 						: [],
 				} satisfies RowFixtureTables),
 	});
-	const tools = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
+	const tools = createPlayerFacingToolMap(sessionInvocation({ db, act: { actorId: "1" } } as SpellkaveToolContext));
 	const root = (await tools.sceneDetail.execute("root", { target_ref: "entity:2" })).details as {
 		target: { detail: { contents: { status: string; items: unknown[] } } };
 	};
@@ -100,3 +101,5 @@ it.each([
 		"3",
 	);
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

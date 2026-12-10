@@ -1,5 +1,6 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // embedded-manifest: {"category": "exact_text_oracle", "rationale": "The live pace-time proof seeds an exact authored world for its scheduler and turn assertions."}
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { invokeLiveReducer, readLiveRows } from "@spellkave/world-client";
 /** Ordered AUTH-40 journey; each behavioral case retains Vitest's default ceiling. */
 import { execFileSync } from "node:child_process";
@@ -210,7 +211,7 @@ describe.skipIf(
 		if (!a || !b) throw new Error("missing callers");
 		first = a;
 		second = b;
-		const t = createPaceTimeTools({ connection: first.conn })[0];
+		const t = createPaceTimeTools(sessionInvocation({ connection: first.conn }))[0];
 		if (!t) throw new Error("timekeeper absent");
 		tool = t;
 		const binding = readLiveRows(first.conn, "roleBinding").find(
@@ -344,7 +345,7 @@ describe.skipIf(
 			invokeLiveReducer(first.conn, "setTickIntervalBounds", { minimum: 1n, maximum: 86400n }),
 		).rejects.toThrow(/AUTH-DIRECT-001/);
 		expect(await observe()).toEqual(before);
-		const t2 = createPaceTimeTools({ connection: second.conn })[0];
+		const t2 = createPaceTimeTools(sessionInvocation({ connection: second.conn }))[0];
 		if (!t2) throw new Error("second holder absent");
 		const resumed = await t2.execute("second", { op: "resume" });
 		traces.push({
@@ -383,7 +384,7 @@ authored_key = "${bindingId}"
 `,
 		);
 		await syncConnection(first);
-		expect(createPaceTimeTools({ connection: first.conn })).toEqual([]);
+		expect(createPaceTimeTools(sessionInvocation({ connection: first.conn }))).toEqual([]);
 		const revoked = await observe();
 		await expect(invokeLiveReducer(first.conn, "resumeTick", {})).rejects.toThrow(
 			/AUTH-DIRECT-001/,
@@ -396,7 +397,7 @@ authored_key = "${bindingId}"
 			error: "pace_time: frontier.pace_time unavailable",
 		});
 		expect(await observe()).toEqual(revoked);
-		expect(createPaceTimeTools({ connection: publisher.conn })).toEqual([]);
+		expect(createPaceTimeTools(sessionInvocation({ connection: publisher.conn }))).toEqual([]);
 		traces.push({ scenario: "AUTH-40-02", outcome: "passed", postconditions: revoked });
 	});
 	afterAll(() => {
@@ -433,3 +434,5 @@ authored_key = "${bindingId}"
 		rmSync(profiles, { recursive: true, force: true });
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

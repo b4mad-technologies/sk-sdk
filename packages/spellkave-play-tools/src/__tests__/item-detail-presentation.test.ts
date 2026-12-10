@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -35,7 +36,7 @@ it("carries authored detail through the inventory handle contract", async () => 
 			{ targetKind: "entity", targetId: "2", stateId: "test/quality", value: { tag: "Text", value: "Fine" } },
 		],
 	});
-	const map = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
+	const map = createPlayerFacingToolMap(sessionInvocation({ db, act: { actorId: "1" } } as SpellkaveToolContext));
 	const inventory = (await map.inventory.execute("inventory", {})) as {
 		details: { items: { handle: string; rev: string }[] };
 	};
@@ -77,7 +78,7 @@ it("item_detail addresses a carried item by typed id and returns its handle and 
 		],
 		entity_definition: [{ entityDefId: "test/blade", description: "A carefully balanced blade." }],
 	});
-	const map = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
+	const map = createPlayerFacingToolMap(sessionInvocation({ db, act: { actorId: "1" } } as SpellkaveToolContext));
 	const byId = (await map.itemDetail.execute("detail", { target_ref: "item:2" })) as {
 		details: { status: string; handle: string; rev: string };
 	};
@@ -90,3 +91,5 @@ it("item_detail addresses a carried item by typed id and returns its handle and 
 		details: { status: "unknown_target" },
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { expect, it, vi } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -48,10 +49,10 @@ function fixture(status: string) {
 			? { provenance: { id: "refusal:1", failure_kind: "out_of_range", failure_detail: "" } }
 			: {}),
 	}));
-	const map = createPlayerFacingToolMap({
+	const map = createPlayerFacingToolMap(sessionInvocation({
 		db,
 		act: { actorId: "1", actorClient: { manipulate } },
-	} as unknown as SpellkaveToolContext);
+	} as unknown as SpellkaveToolContext));
 	return { map, manipulate, reason };
 }
 
@@ -109,3 +110,5 @@ for (const verb of verbs) {
 		expect(result.details).not.toHaveProperty("observation_gap");
 	});
 }
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

@@ -4,6 +4,7 @@
 // left of the reply window, so a creation choice costs one call instead of
 // communicate + manipulation_context(wait_for_prompt_ms). Same fake clock and
 // fake cache notification as manipulation-context-wait.test.ts.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 import type { ReplyWindowClock } from "../reply-window";
@@ -132,7 +133,7 @@ function harness(options: { prompts?: FixtureRow<"manipulation_prompt">[] } = {}
 			releaseInvokeLock: () => {},
 		},
 	} as unknown as SpellkaveToolContext;
-	const map = createPlayerFacingToolMap(context);
+	const map = createPlayerFacingToolMap(sessionInvocation(context));
 	const notifyAll = () => {
 		for (const notify of [...listeners]) notify();
 	};
@@ -354,3 +355,5 @@ describe("spellkave_communicate next_prompt", () => {
 		expect(h.listeners.size).toBe(0);
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

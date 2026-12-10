@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { expect, it } from "vitest";
 import { createPlayerFacingToolMap, type SpellkaveToolContext } from "../tools";
@@ -84,7 +85,7 @@ it("carries only owned state prose and available affordance explanations through
 			},
 		],
 	});
-	const map = createPlayerFacingToolMap({ db, act: { actorId: "1" } } as SpellkaveToolContext);
+	const map = createPlayerFacingToolMap(sessionInvocation({ db, act: { actorId: "1" } } as SpellkaveToolContext));
 	const states = await map.selfStates.execute("states", { kind: "state", state_tag: "quest" });
 	expect(states).toMatchObject({
 		details: { items: [{ state_id: "test/beacon", description: "Restore the distant beacon." }] },
@@ -107,3 +108,5 @@ it("carries only owned state prose and available affordance explanations through
 	});
 	expect(JSON.stringify(context)).not.toContain("hidden-operator");
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

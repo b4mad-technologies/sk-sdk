@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { manipulationArgsFromJson } from "@spellkave/world-client";
 import { snapshotDbFromRows as admittedFixtureSource } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
@@ -70,10 +71,10 @@ function fixture({ empty = false, factored = true, consumed = false }: { empty?:
 	const manipulate = vi.fn(async (_targetRef: string, _actionId: string, _argsJson: string) => ({
 		status: "rejected",
 	}));
-	const map = createPlayerFacingToolMap({
+	const map = createPlayerFacingToolMap(sessionInvocation({
 		db,
 		act: { actorId: "1", actorClient: { manipulate } },
-	} as unknown as SpellkaveToolContext);
+	} as unknown as SpellkaveToolContext));
 	return {
 		map,
 		directManipulate: bindPlayerTool("spellkave_manipulate", {
@@ -230,3 +231,5 @@ function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 		...parts,
 	});
 }
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

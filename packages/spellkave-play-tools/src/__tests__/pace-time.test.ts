@@ -39,10 +39,10 @@ function port(publisher = false) {
 
 describe("capability-owned time factory", () => {
 	it("does not expose time with an absent world connection", () =>
-		expect(createPaceTimeTools()).toEqual([]));
+		expect(createPaceTimeTools(sessionInvocation(undefined))).toEqual([]));
 	it("refuses the publisher before any RPC even if manually bound", async () => {
 		const p = port(true);
-		expect(createPaceTimeTools(p.port)).toEqual([]);
+		expect(createPaceTimeTools(sessionInvocation(p.port))).toEqual([]);
 		const tool = bindTool(paceTimeToolDefinition, { context: p.port, capabilities: {} });
 		await expect(tool.execute("publisher", { op: "pause" })).rejects.toThrow(
 			"publisher connection",
@@ -51,17 +51,17 @@ describe("capability-owned time factory", () => {
 	});
 	it("discovers by live capability without a role-name check", () => {
 		const p = port();
-		expect(createPaceTimeTools(p.port).map((t) => t.name)).toEqual(["spellkave_pace_time"]);
-		expect(createPaceTimeTools(p.port).map((t) => t.name)).toEqual(
+		expect(createPaceTimeTools(sessionInvocation(p.port)).map((t) => t.name)).toEqual(["spellkave_pace_time"]);
+		expect(createPaceTimeTools(sessionInvocation(p.port)).map((t) => t.name)).toEqual(
 			paceTimeToolDefinitions.map((definition) => definition.name),
 		);
 		p.capabilities.splice(0);
 		expect(hasPaceTimeAuthority(p.port)).toBe(false);
-		expect(createPaceTimeTools(p.port)).toEqual([]);
+		expect(createPaceTimeTools(sessionInvocation(p.port))).toEqual([]);
 	});
 	it("a cached tool refuses after revocation", async () => {
 		const p = port();
-		const tool = createPaceTimeTools(p.port)[0];
+		const tool = createPaceTimeTools(sessionInvocation(p.port))[0];
 		if (!tool) throw new Error("expected caller-owned pacing tool");
 		p.capabilities.splice(0);
 		await expect(tool.execute("revoked", { op: "resume" })).rejects.toThrow(
@@ -71,7 +71,7 @@ describe("capability-owned time factory", () => {
 	});
 	it("returns a structured refusal and preserves transport failures", async () => {
 		const p = port();
-		const tool = createPaceTimeTools(p.port)[0]!;
+		const tool = createPaceTimeTools(sessionInvocation(p.port))[0]!;
 		p.paceTime.mockRejectedValueOnce(refusalError("PACE-DUPLICATE-001"));
 		await expect(tool.execute("refused", { op: "pause" })).resolves.toMatchObject({ details: { status: "rejected", refusal_code: "PACE-DUPLICATE-001", retryable: false } });
 		const transport = new Error("disconnected");
@@ -81,7 +81,7 @@ describe("capability-owned time factory", () => {
 
 	it("returns its correlated id rather than a concurrent caller's newer header", async () => {
 		const p = port();
-		const tool = createPaceTimeTools(p.port)[0];
+		const tool = createPaceTimeTools(sessionInvocation(p.port))[0];
 		if (!tool) throw new Error("expected caller-owned pacing tool");
 		const result = await tool.execute("pause", { op: "pause" });
 		if (!("event_id" in result.details)) throw new Error("expected pacing receipt");
@@ -109,3 +109,5 @@ it("exposes pacing as an authority-selected session operation and rechecks revoc
 	expect(p.paceTime).toHaveBeenCalledTimes(2);
 	expect(createPaceTimeOperations(p.port, options)).toEqual([]);
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { SnapshotDb } from "@spellkave/world-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
@@ -87,7 +88,7 @@ function fixtureDb(): SnapshotDb {
 }
 
 function toolsByName(context: SpellkaveToolContext): Map<string, AgentTool> {
-	return new Map(createSpellkaveTools(context).map((tool) => [tool.name, tool]));
+	return new Map(createSpellkaveTools(sessionInvocation(context)).map((tool) => [tool.name, tool]));
 }
 
 describe("Spellkave companion AgentTool layer", () => {
@@ -318,3 +319,5 @@ describe("Spellkave companion AgentTool layer", () => {
 		expect(reducerCalls).toEqual([]);
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

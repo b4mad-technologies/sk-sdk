@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type FixtureRow } from "@spellkave/world-client/testing";
 import { describe, expect, it } from "vitest";
 import type { SpellkaveCompanionTool as AgentTool } from "../tools";
@@ -37,7 +38,7 @@ function tools(
 		trace: traces,
 	});
 	return new Map(
-		createSpellkaveTools({ db, act: { actorId: "test/hero" } }).map((tool) => [
+		createSpellkaveTools(sessionInvocation({ db, act: { actorId: "test/hero" } })).map((tool) => [
 			tool.name,
 			tool as AgentTool,
 		]),
@@ -76,13 +77,13 @@ describe("dual-shape traces tool (#1931 merge)", () => {
 		const first = await readPage();
 		const latest = await requiredTool(registry, "spellkave_trace_detail").execute(
 			"latest-detail",
-			first.entry,
+			{ rev: first.entry.rev, handle: first.entry.handle },
 		);
 		expect(latest.details).toMatchObject({ trace: { payload: { text: "new name prompt" } } });
 		const second = await readPage(first.next_cursor);
 		const older = await requiredTool(registry, "spellkave_trace_detail").execute(
 			"older-detail",
-			second.entry,
+			{ rev: second.entry.rev, handle: second.entry.handle },
 		);
 		expect(older.details).toMatchObject({ trace: { payload: { text: "old menu" } } });
 	});
@@ -103,7 +104,7 @@ describe("dual-shape traces tool (#1931 merge)", () => {
 
 	it("caps authored kind groups with truthful overflow metadata, in both branches", async () => {
 		const registry = new Map(
-			createSpellkaveTools({
+			createSpellkaveTools(sessionInvocation({
 				db: snapshotDbFromRows({
 					entity_tag: [],
 					entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -115,7 +116,7 @@ describe("dual-shape traces tool (#1931 merge)", () => {
 					),
 				}),
 				act: { actorId: "1" },
-			}).map((tool) => [tool.name, tool as AgentTool]),
+			})).map((tool) => [tool.name, tool as AgentTool]),
 		);
 		const complete = await requiredTool(registry, "spellkave_traces").execute("many", {});
 		expect(complete.details).toMatchObject({
@@ -253,3 +254,5 @@ describe("dual-shape traces tool (#1931 merge)", () => {
 		});
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

@@ -1,4 +1,5 @@
 // Context casts supply partial delivery stubs; row fixtures are checked before the context cast.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
 import { describe, expect, it, vi } from "vitest";
 
@@ -10,7 +11,7 @@ describe("PLAYER direct sensing", () => {
 			status: "success" as const,
 			provenance: { selected_template_ids: ["demo/look", "demo/look/outcome"] },
 		}));
-		const map = createPlayerFacingToolMap({
+		const map = createPlayerFacingToolMap(sessionInvocation({
 			db: snapshotDbFromRows({
 				entity_tag: [],
 				entity_tag_coverage: [{ status: "complete", projectionVersion: 1 }],
@@ -36,7 +37,7 @@ describe("PLAYER direct sensing", () => {
 				],
 			}),
 			act: { actorId: "1", actorClient: { sense } },
-		} as unknown as SpellkaveToolContext);
+		} as unknown as SpellkaveToolContext));
 
 		await expect(map.senseContext.execute("context", {})).resolves.toMatchObject({
 			details: {
@@ -50,3 +51,5 @@ describe("PLAYER direct sensing", () => {
 		expect(sense).toHaveBeenCalledExactlyOnceWith("look", "Local");
 	});
 });
+
+function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }
