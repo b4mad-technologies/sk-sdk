@@ -34,9 +34,11 @@ export type EnsureDaemon = (
 ) => Promise<DaemonAttachment>;
 
 /**
- * Overrides the response timeout for one daemon socket request.
+ * Overrides the response timeout and supplies cancellation for one daemon socket request.
  */
 export interface SendSessionRequestOptions {
+	/** Cancels only this request socket; the daemon and its held session stay alive. */
+	signal?: AbortSignal;
 	timeoutMs?: number;
 }
 
@@ -132,6 +134,7 @@ export function sendSessionRequest<R = unknown>(
 	options: SendSessionRequestOptions = {},
 ): Promise<Response<R>> {
 	return new Promise((resolve, reject) => {
+		if (options.signal?.aborted) { reject(options.signal.reason); return; }
 		const socket = net.createConnection(socketPath);
 		const decoder = new JsonlFrameDecoder();
 		const timeoutMs = options.timeoutMs ?? DEFAULT_SESSION_REQUEST_TIMEOUT_MS;
@@ -141,10 +144,12 @@ export function sendSessionRequest<R = unknown>(
 			if (settled) return;
 			settled = true;
 			clearTimeout(timer);
+			options.signal?.removeEventListener("abort", cancel);
 			socket.removeAllListeners();
 			socket.destroy();
 			operation();
 		};
+		const cancel = (): void => finish(() => reject(options.signal?.reason));
 		const failTransport = (message: string, cause?: unknown): void =>
 			finish(() => reject(new SessionDaemonTransportError(socketPath, message, cause)));
 		const timer = setTimeout(() => failTransport(`timed out after ${timeoutMs}ms`), timeoutMs);
@@ -181,6 +186,8 @@ export function sendSessionRequest<R = unknown>(
 		});
 		socket.once("error", (error) => failTransport(error.message, error));
 		socket.once("end", () => failTransport("connection ended before a response"));
+		options.signal?.addEventListener("abort", cancel, { once: true });
+		if (options.signal?.aborted) cancel();
 	});
 }
 

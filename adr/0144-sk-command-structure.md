@@ -806,3 +806,22 @@ at stage boundaries; raw messages/causes never reach either output stream, while
 built-in sanitized typed errors retain their diagnostics. This deliberate safety
 exception to error-message identity is documented in the guide, alongside the
 source signature change and additive configuration factory/service port.
+
+### Step s: native session management and event drain
+
+Session list/stop now run through native world-none operations over injected
+inventory/status/shutdown ports. Inventory is read-only and never starts a
+process; explicit stop sends shutdown only, without process signals or socket
+deletion. Batches retain every row and attempt every selected socket. Only
+ENOENT/ECONNREFUSED mean stale; other transport/protocol failures and shutdown
+refusals now report errors and exit 1, including `--all`. This is an observable
+correction to the former success exit for those failures.
+
+Event drain declares session need. The host supplies a narrow drain client and
+owns its local attachment disposal through the shared CLI invocation lifetime.
+Cancellation closes the local request socket; normal disposal never terminates
+the daemon or held PLAYER session. Ordered push records and empty-drain silence
+remain renderer policy. Ordinary gameplay one-shots retain their daemon. No host
+protocol or version changes, client export removal, or supervision policy changes
+are part of this step. The Node request port adds an optional AbortSignal; fake
+inventory/attachment/socket tests need no server or process signal.

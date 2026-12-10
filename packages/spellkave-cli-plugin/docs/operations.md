@@ -920,3 +920,30 @@ Acquisition and asynchronous close are awaited, listeners are restored, and
 cancellation cannot publish a success before cleanup. Config operations now use
 the established cooperative interrupt policy (first 1, forced second 130);
 configuration writes already started cannot be rolled back.
+
+## Native session management and event drain
+
+Session management uses `createSessionOperations(services)` from
+`@spellkave/cli`: `list` and `stop` are world-free operations over
+`SessionManagementServices.inventory/request`. Inventory returns `SessionSocket`
+entries; requests return `SessionReply` or `"stale"`. Listing never acquires or
+starts a daemon. Explicit stop sends the shutdown protocol request; it never
+signals a process or deletes a socket. Omitting `stop`'s `sockets` selects the
+inventory; an explicit array selects exactly those paths. `SessionManagementResult`
+contains the renderable rows. `SessionManagementError` retains all rows when any
+request fails, so a batch attempts every selected socket before exit 1. Only
+ENOENT/ECONNREFUSED are stale; timeouts, protocol failures, permission errors and
+shutdown refusals remain errors. This corrects the former success exit for
+transport failures and failed `--all` stops. Inventory ignores unrelated socket
+names. CLI selectors and output formats retain their existing spelling.
+
+`drainSessionEvents` declares `world: "session"` and receives a
+`SessionEventsClient` grant with only `drain(signal)`. Its host-owned
+`SessionEventsAttachment.close()` releases this invocation's local attachment;
+it does not terminate the held PLAYER session. The CLI acquires and disposes
+through `runOperationCli`, renders ordered pushes after disposal, and keeps an
+empty drain silent. Cancellation reaches the local socket request through the
+additive `SendSessionRequestOptions.signal` on `@spellkave/host/node`'s
+`sendSessionRequest`; settlement destroys that request socket and removes its
+abort listener. No daemon protocol change or automatic shutdown is involved.
+Ordinary gameplay one-shots keep their existing daemon lifetime.
