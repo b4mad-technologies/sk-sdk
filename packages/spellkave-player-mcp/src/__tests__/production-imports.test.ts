@@ -22,7 +22,10 @@ describe("production runtime imports", () => {
 		const relaySource = readFileSync(resolve(import.meta.dirname, "../daemon-handler.ts"), "utf8");
 		expect(descriptorSource).toContain('from "@spellkave/tool-contracts"');
 		expect(relaySource).toContain('from "@spellkave/host/player-tools"');
-		expect(relaySource).not.toContain("@spellkave/tool-contracts/runtime");
+		// MCP may project complete results, while construction/execution stays in the daemon.
+		const projectionImports = [...relaySource.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']@spellkave\/tool-contracts\/runtime["']/g)]
+			.flatMap(match => match[1]!.split(",").map(name => name.trim().replace(/^type\s+/, "")));
+		expect(new Set(projectionImports)).toEqual(new Set(["isRosterToolResult", "projectRosterResult", "RosterToolResult"]));
 		expect(`${descriptorSource}\n${relaySource}`).not.toContain("@spellkave/companion-agent");
 		const sessionDaemon = resolve(
 			import.meta.dirname,
@@ -34,7 +37,7 @@ describe("production runtime imports", () => {
 		);
 		const sessionPackage = resolve(import.meta.dirname, "../../../spellkave-host/package.json");
 		// Session is the serialized execution owner; MCP only attaches and relays.
-		expect(readFileSync(sessionDaemon, "utf8")).toContain("createPlayerFacingTools");
+		expect(readFileSync(sessionDaemon, "utf8")).toContain("createCallerSessionOperationTools");
 		expect(readFileSync(sessionDaemon, "utf8")).not.toContain("@spellkave/companion-agent");
 		expect(readFileSync(sessionObservability, "utf8")).toContain("PLAYER_TOOL_NAMES");
 		// MCP -> session must not gain a transitive Pi agent runtime edge.
@@ -56,7 +59,7 @@ describe("production runtime imports", () => {
 		const srcDir = resolve(import.meta.dirname, "..");
 		for (const path of productionSources(srcDir)) {
 			const contents = readFileSync(path, "utf8");
-			expect(contents, path).not.toContain("createPlayerFacingTools");
+			expect(contents, path).not.toContain("createCallerSessionOperationTools");
 			expect(contents, path).not.toContain("createToolRuntime");
 			expect(contents, path).not.toContain("openSession");
 		}

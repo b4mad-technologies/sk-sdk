@@ -61,3 +61,28 @@ it.each(["bad_request", "unknown_tool", "tool_error", "future_error"])("keeps da
 	expect(records[0]).toEqual({ kind: "error", tool: "spellkave_scene", scope: errorCode === "bad_request" || errorCode === "unknown_tool" ? "usage" : "infra", message: "Failure" });
 	expect(records[1]).toMatchObject({ kind: "push", event });
 });
+
+it.each(["ok", "rejected", "usage", "protocol"])("keeps lifecycle notices and available world events on %s", async kind => {
+	const notice = { kind: "world_reset" as const, text: "World reset." };
+	const response = kind === "protocol" ? { id: 1, ok: false as const, error: { code: "tool_error", message: "Supplied infrastructure failure" }, pushes: [event], notices: [notice] }
+		: { ...reply({ ok: kind === "ok", ...(kind === "usage" ? { code: "usage", message: "Bad input" } : {}), consequences: [event] }), notices: [notice] };
+	const { code, records } = await invoke(response);
+	expect(code).toBe(kind === "ok" ? 0 : kind === "rejected" ? 2 : 1);
+	expect(records[0]).toEqual({ kind: "notice", notice, text: notice.text });
+	expect(records.at(-1)).toMatchObject({ kind: "push", event });
+	if (kind !== "protocol") expect(records.at(-2)).toMatchObject({ kind: "consequence", event });
+});
+
+it("rejects malformed daemon results through the CLI adapter without losing notices or pushes", async () => {
+	const notice = { kind: "world_reset" as const, text: "World reset." };
+	const { code, records } = await invoke({ id: 1, ok: true, result: { content: [{ type: "image", data: "missing mime" }] }, pushes: [event], notices: [notice] });
+	expect(code).toBe(1);
+	expect(records.map(record => record.kind)).toEqual(["notice", "error", "push"]);
+	expect(records[1]).toMatchObject({ scope: "infra", tool: "spellkave_scene", message: expect.stringContaining("malformed tool result") });
+});
+
+it("uses exit 2 for the native baseline refusal while preserving its result", async () => {
+	const details = { ok: false, code: "baseline_unavailable", message: "Publisher baseline access required" };
+	const { code, records } = await invoke(reply(details));
+	expect(code).toBe(2); expect(records[0]).toMatchObject({ kind: "tool_result", ok: false, details });
+});

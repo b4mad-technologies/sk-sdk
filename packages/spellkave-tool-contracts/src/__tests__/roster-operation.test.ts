@@ -133,3 +133,14 @@ it("classifies a structured publisher-baseline refusal without parsing its messa
 	}
 	expect(render).not.toHaveBeenCalled();
 });
+
+it("validates text/image result envelopes without cloning or discarding metadata", async () => {
+	const { isRosterToolResult } = await import("../runtime/index.ts");
+	const raw = result({ ok: false });
+	expect(isRosterToolResult(raw)).toBe(true);
+	expect(isRosterToolResult({ content: [] })).toBe(true);
+	for (const malformed of [null, [], {}, { content: "text" }, { content: [null] }, { content: [{ type: "text", text: 7 }] }, { content: [{ type: "image", data: "missing mime" }] }]) {
+		expect(isRosterToolResult(malformed)).toBe(false);
+	}
+	expect(raw).toHaveProperty("addedToolNames", ["extra"]);
+});
