@@ -105,10 +105,10 @@ export function analyzeDeltaRows(delta: Manifest, context: Manifest) {
 	return { sensitiveRows, unkeyedKinds, additions };
 }
 
-async function gitStatus(path: string) {
+async function gitStatus(path: string, signal?: AbortSignal) {
 	const absolute = resolve(path);
 	try {
-		const { stdout } = await exec("git", ["-C", dirname(absolute), "rev-parse", "--show-toplevel"]);
+		const { stdout } = await exec("git", ["-C", dirname(absolute), "rev-parse", "--show-toplevel"], { signal });
 		const repo = stdout.trim();
 		const repoPath = relative(repo, absolute).split("\\").join("/");
 		const { stdout: tracked } = await exec("git", [
@@ -119,7 +119,7 @@ async function gitStatus(path: string) {
 			"-z",
 			"--",
 			repoPath,
-		]);
+		], { signal });
 		return { status: "known" as const, tracked: tracked.split("\0").includes(repoPath), repoPath };
 	} catch (error) {
 		return {
@@ -131,7 +131,7 @@ async function gitStatus(path: string) {
 	}
 }
 
-export async function inspectDelta(path: string, roots: string[]) {
+export async function inspectDelta(path: string, roots: string[], signal?: AbortSignal) {
 	const against = await Promise.all(
 		roots.map(async (root) =>
 			(await stat(root)).isDirectory() ? join(root, "manifest.toml") : root,
@@ -147,7 +147,7 @@ export async function inspectDelta(path: string, roots: string[]) {
 		}
 	}
 	const analysis = analyzeDeltaRows(delta, context);
-	const git = await gitStatus(path);
+	const git = await gitStatus(path, signal);
 	const expectedPath = path.endsWith(".toml")
 		? path.replace(/\.toml$/, ".expected.toml")
 		: `${path}.expected.toml`;
@@ -157,7 +157,7 @@ export async function inspectDelta(path: string, roots: string[]) {
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 	}
-	const expectedGit = expected === undefined ? null : await gitStatus(expectedPath);
+	const expectedGit = expected === undefined ? null : await gitStatus(expectedPath, signal);
 	const gatePath =
 		git.repoPath !== null &&
 		/^packages\/[^/]+\/fixtures\/live-deltas\/[^/]+\.toml$/.test(git.repoPath) &&
