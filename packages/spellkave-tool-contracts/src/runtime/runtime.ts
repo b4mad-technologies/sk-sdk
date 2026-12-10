@@ -44,13 +44,16 @@ export interface AuthoringOperationPort<TInput, TResult> {
 	execute(input: TInput): Promise<TResult>;
 }
 
-/** A canonical descriptor joined with an executable body. */
+/**
+ * A canonical descriptor joined with an executable body. The descriptor fields are
+ * read-only: the declared contract is the only source of the text a model sees.
+ */
 export interface ToolDefinition<
 	TContext,
 	P extends TSchema,
 	TResult,
 	TCapabilities extends object = Record<string, unknown>,
-> extends Omit<ToolContract, "parameters">,
+> extends Readonly<Omit<ToolContract, "parameters">>,
 		ToolExecutionDefinition<TContext, P, TResult, TCapabilities> {
 	parameters: P;
 }

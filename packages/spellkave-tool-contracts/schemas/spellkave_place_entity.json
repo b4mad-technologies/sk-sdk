@@ -40,7 +40,7 @@
 		},
 		"at": {
 			"type": "string",
-			"description": "Flat shape: id of an existing place node for every instance, e.g. 'aoe_blast/arena/center'. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.",
+			"description": "Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.",
 			"x-source": "derived"
 		},
 		"count": {
@@ -92,7 +92,7 @@
 				"properties": {
 					"at": {
 						"type": "string",
-						"description": "Id of an existing place node for this group, e.g. 'aoe_blast/arena/fringe' from spellkave_author_place.",
+						"description": "Id of an existing place node for this group, from spellkave_author_place.",
 						"x-source": "derived"
 					},
 					"count": {
@@ -127,22 +127,22 @@
 					},
 					"key_prefix": {
 						"type": "string",
-						"description": "Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.",
+						"description": "Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.",
 						"x-source": "derived"
 					},
 					"entity_key": {
 						"type": "string",
-						"description": "Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.",
+						"description": "Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.",
 						"x-source": "derived"
 					},
 					"name": {
 						"type": "string",
-						"description": "Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.",
+						"description": "Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.",
 						"x-source": "derived"
 					},
 					"name_prefix": {
 						"type": "string",
-						"description": "Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.",
+						"description": "Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.",
 						"x-source": "derived"
 					},
 					"quantity": {
@@ -163,7 +163,7 @@
 				},
 				"x-source": "derived"
 			},
-			"description": "Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields, e.g. [{at: 'aoe_blast/arena/center', count: 3}, {at: 'aoe_blast/arena/fringe'}]. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.",
+			"description": "Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.",
 			"x-source": "derived"
 		},
 		"description": {
@@ -173,22 +173,22 @@
 		},
 		"key_prefix": {
 			"type": "string",
-			"description": "Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.",
+			"description": "Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.",
 			"x-source": "derived"
 		},
 		"entity_key": {
 			"type": "string",
-			"description": "Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.",
+			"description": "Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.",
 			"x-source": "derived"
 		},
 		"name": {
 			"type": "string",
-			"description": "Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.",
+			"description": "Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.",
 			"x-source": "derived"
 		},
 		"name_prefix": {
 			"type": "string",
-			"description": "Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.",
+			"description": "Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.",
 			"x-source": "derived"
 		},
 		"quantity": {

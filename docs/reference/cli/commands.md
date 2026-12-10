@@ -2006,7 +2006,7 @@ Flags:
   --entity-def <string>
       Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem.
   --at <string>
-      Flat shape: id of an existing place node for every instance, e.g. 'aoe_blast/arena/center'. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.
+      Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.
   --count <number>
       Flat shape: number of instances to place; use a positive whole number (default 1).
   --resources <json>
@@ -2015,18 +2015,18 @@ Flags:
   --tags <string-list>
       Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`.
   --placements <json>
-      Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields, e.g. [{at: 'aoe_blast/arena/center', count: 3}, {at: 'aoe_blast/arena/fringe'}]. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.
+      Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.
       Structured — pass JSON, or supply the whole payload with --json.
   --description <string>
       Text written to the `description` column of every placed instance in every group, e.g. 'the guard with the limp'.
   --key-prefix <string>
-      Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.
+      Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.
   --entity-key <string>
-      Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.
+      Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.
   --name <string>
-      Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.
+      Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.
   --name-prefix <string>
-      Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.
+      Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.
   --quantity <integer>
       Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one.
 
@@ -2050,7 +2050,7 @@ Flags:
   --entity-def <string>
       Optional catalog entity_def_id containing '/', e.g. 'srd/monster/goblin'; if set, it must exist in the workspace or the active target (local folder or live world). Default keys use its last segment ('goblin_1'), or the whole id ('srd_monster_goblin_1') when an entity with a different or no entity_def already uses that stem.
   --at <string>
-      Flat shape: id of an existing place node for every instance, e.g. 'aoe_blast/arena/center'. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.
+      Flat shape: id of an existing place node for every instance. Use either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or `placements`, not both; one of the two is required.
   --count <number>
       Flat shape: number of instances to place; use a positive whole number (default 1).
   --resources <json>
@@ -2059,18 +2059,18 @@ Flags:
   --tags <string-list>
       Instance tags, one entity_tag row per tag on every instance, e.g. ['aoe_blast.leader']; not entity-type tags. Re-placing a key replaces its tags; to add tags to an already placed instance use spellkave_tag_entity. A tag outside the tag grammar is reported as a diagnostic; a tag with a tag_capability_grant is listed under `tag_capability_grants`.
   --placements <json>
-      Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields, e.g. [{at: 'aoe_blast/arena/center', count: 3}, {at: 'aoe_blast/arena/fringe'}]. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.
+      Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and name fields. Groups may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; the flat `name`, `name_prefix` and `quantity` act as defaults for every group.
       Structured — pass JSON, or supply the whole payload with --json.
   --description <string>
       Text written to the `description` column of every placed instance in every group, e.g. 'the guard with the limp'.
   --key-prefix <string>
-      Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.
+      Flat shape only; with `placements` set `placements[].key_prefix` instead. Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.
   --entity-key <string>
-      Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.
+      Flat shape only; with `placements` set `placements[].entity_key` instead. Exact key used as given; no bundle prefix or number is added, and a re-run replaces its rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with `key_prefix` or `name_prefix`.
   --name <string>
-      Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.
+      Display name written as given to every instance's `entities.name` (and `actors.name` with spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; never combined with `name_prefix` (see there). Default: the title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` is set.
   --name-prefix <string>
-      Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.
+      Display-name stem that keeps the instance number. A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from either level, is refused. Not with `entity_key`; not empty.
   --quantity <integer>
       Stack size written to every instance's `entities.quantity`, e.g. 10 for a purse of ten coins; omitted means 1, and more than 1 needs a stackable entity_def. Only spellkave_place_entity accepts it; spellkave_place_actor rejects it because actors have no stack. A group value overrides the flat one.
 

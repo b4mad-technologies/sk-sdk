@@ -725,10 +725,11 @@ class ToolCapabilityUnavailableError extends Error {
 
 [Source](../../../packages/spellkave-tool-contracts/src/runtime/runtime.ts)
 
-A canonical descriptor joined with an executable body.
+A canonical descriptor joined with an executable body. The descriptor fields are
+read-only: the declared contract is the only source of the text a model sees.
 
 ```ts
-interface ToolDefinition<TContext, P extends TSchema, TResult, TCapabilities extends object = Record<string, unknown>> extends Omit<ToolContract, "parameters">, ToolExecutionDefinition<TContext, P, TResult, TCapabilities> {
+interface ToolDefinition<TContext, P extends TSchema, TResult, TCapabilities extends object = Record<string, unknown>> extends Readonly<Omit<ToolContract, "parameters">>, ToolExecutionDefinition<TContext, P, TResult, TCapabilities> {
     parameters: P;
 }
 ```

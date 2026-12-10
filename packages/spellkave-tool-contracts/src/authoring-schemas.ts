@@ -2,6 +2,14 @@ import { type Static, Type } from "typebox";
 import { EXPLORE_PARAMS } from "./exploration";
 import { declareTool } from "./declare-tool";
 
+// Appended to the description of every AUTHOR tool whose live answer carries the
+// connection attribution built by connectedAuthorAnswer in @spellkave/author-tools.
+const CONNECTED_ANSWER_DESCRIPTION =
+	" When connected, the answer includes reads_as_publisher and connected_identity. " +
+	"reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. " +
+	"Caller-scoped instance reads use current role grants and report source and coverage. " +
+	"An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.";
+
 export const PLACE_SUBSTRATE_DEFAULT = "outdoor";
 
 // Used only by the placement tools (flat `tags` and `placements[].tags`).
@@ -175,7 +183,7 @@ export const EXPORT_MANIFEST_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_export",
 	label: "Export Manifest",
-	description: "Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=.",
+	description: "Reconstruct a live bundle via r_export_manifest (ADR-0086 snapshot semantics, ADR-0149 publisher only) and write TOML. The caller must be the module publisher; any other caller is refused with AUTH-DIRECT-001. Optional actor= keeps only that entity and what hangs off it (containment, owned_by, equipment). Requires a live connection. Pass exactly one of out= or out_dir=." + CONNECTED_ANSWER_DESCRIPTION,
 	executionMode: "sequential",
 	promptSnippet: "Export a live bundle (optionally one actor) to TOML via r_export_manifest",
 	promptGuidelines: [
@@ -230,7 +238,7 @@ export const GET_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_get",
 	label: "Get",
-	description: "Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch.",
+	description: "Read running-world instance rows from the publisher HTTP SQL snapshot or a separate caller-scoped reader. Scoped reads support entities, actors, actor_spatial_locations, actor_capabilities, actor_equipment_slots, entity_containment, entity_tag and object_state with binding-held Hidden/Internal read authority. Answers include caller/world source epochs and complete, masked or incomplete coverage; inaccessible keys report not_found_in_scope. Does not read files or workspace scratch." + CONNECTED_ANSWER_DESCRIPTION,
 	executionMode: "sequential",
 	promptSnippet: "Read instance rows from the running world by kind and authored key",
 	cli: {
@@ -273,7 +281,7 @@ export const DESCRIBE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_describe",
 	label: "Describe",
-	description: "Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information.",
+	description: "Read one admitted authored entity, its place or containment chain and admitted containment, ownership and equipment. Publisher closure and caller-scoped reads use separate sources. Scoped relationships require both endpoints; an outside endpoint is marked outside_scope without its identity or label. Answers carry source and coverage information." + CONNECTED_ANSWER_DESCRIPTION,
 	executionMode: "sequential",
 	promptSnippet: "Describe one placed authored entity and what belongs to it",
 	cli: {
@@ -337,7 +345,7 @@ export const CAN_I_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_can_i",
 	label: "Can I",
-	description: "Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority.",
+	description: "Ask a running world whether one body may perform one action on one target now, and which admission check decides. Calls the world's probe. Does not evaluate a predicate, select a template, or perform the act. admitted and disclosed are reported side by side. A refused caller result carries refusal_code; this distinguishes a broken seat pin from missing manifest authority." + CONNECTED_ANSWER_DESCRIPTION,
 	executionMode: "sequential",
 	promptSnippet: "Ask the world whether this actor may perform this action, and which check decides",
 	cli: {
@@ -463,7 +471,7 @@ export const APPLYSET_DIFF_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_applyset_diff",
 	label: "Diff Applyset",
-	description: "Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection.",
+	description: "Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection." + CONNECTED_ANSWER_DESCRIPTION,
 	executionMode: "sequential",
 	promptSnippet: "Show what sk apply would change: files vs the world's applyset memory",
 	promptGuidelines: [
@@ -527,7 +535,7 @@ export const APPLYSET_APPLY_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_applyset_apply",
 	label: "Apply Applyset",
-	description: "Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection.",
+	description: "Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection." + CONNECTED_ANSWER_DESCRIPTION,
 	executionMode: "sequential",
 	promptSnippet: "Apply only the difference between an applyset root and the world",
 	promptGuidelines: [
@@ -581,7 +589,7 @@ export const APPLY_MANIFEST_DELTA_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_apply_manifest_delta",
 	label: "Apply Manifest Delta",
-	description: "Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll.",
+	description: "Commit/flush authored rows to the ACTIVE connection-level target (#1968 'connection-level target' decision): default (no params) reads the workspace scratch and flushes it — the transaction end after write verbs (author_place/spawn/define_*). Optional `toml` is an escape hatch for an external delta string. `live` dispatches through r_apply_manifest_delta (upsert semantics, ADR-0085); `local` renders/merges into the target folder's manifest.toml. Falls back to the legacy `context.applyDelta` live port when no `target` is wired (back-compat). Requires EITHER to be wired — throws if neither is (offline authoring with no target has no flush destination). A live apply waits for a subscribed outcome: a new digest seal (ok) or a manifest_apply_outcome row (MF-APPLY code). A mid-segment commit error rolls the world back but may publish no failure row; the waiter then hits the scheduler watchdog, not a short poll." + CONNECTED_ANSWER_DESCRIPTION,
 	executionMode: "sequential",
 	promptSnippet: "Commit the workspace scratch (or an optional toml escape hatch) to the active live/local authoring target",
 	promptGuidelines: [
@@ -1016,13 +1024,13 @@ export const RESOURCE_SEED_PARAMS = Type.Object({
 // `resources[].value` is a number but lands in the integer value_int column.
 
 const PLACE_KEY_PREFIX_TEXT =
-	"Stem for reproducible keys '<bundle>/<key_prefix>_<n>', e.g. 'boss' gives 'aoe_blast/boss_1'. n starts at 1 " +
+	"Stem for reproducible keys '<bundle>/<key_prefix>_<n>'. n starts at 1 " +
 	"on every call (groups sharing a stem continue it), so a re-run replaces those keys' rows; a smaller `count` " +
 	"leaves the higher-numbered ones in place. Without `key_prefix` or `entity_key`, keys continue after those in " +
 	"the scratch workspace only, so set one when the target may already hold instances. Not with `entity_key`.";
 
 const PLACE_ENTITY_KEY_TEXT =
-	"Exact key used as given, e.g. 'fastlane/hero'; no bundle prefix or number is added, and a re-run replaces its " +
+	"Exact key used as given; no bundle prefix or number is added, and a re-run replaces its " +
 	"rows. One instance only (omit `count` or set it to 1) and a different key in each group; not with " +
 	"`key_prefix` or `name_prefix`.";
 
@@ -1031,13 +1039,13 @@ const PLACE_FLAT_ONLY = (field: string) =>
 
 const PLACE_NAME_TEXT =
 	"Display name written as given to every instance's `entities.name` (and `actors.name` with " +
-	"spellkave_place_actor), e.g. 'Fast-lane Hero'; no number is added. A group `name` overrides the flat `name`; " +
+	"spellkave_place_actor); no number is added. A group `name` overrides the flat `name`; " +
 	"never combined with `name_prefix` (see there). Default: the " +
 	"title-cased `entity_def` or `kind` plus the instance number, e.g. 'Npc 1', with no number when `entity_key` " +
 	"is set.";
 
 const PLACE_NAME_PREFIX_TEXT =
-	"Display-name stem that keeps the instance number, e.g. 'Road Wolf' gives 'Road Wolf 1', 'Road Wolf 2'. " +
+	"Display-name stem that keeps the instance number. " +
 	"A group `name_prefix` overrides the flat one; a group that ends up with both `name` and `name_prefix`, from " +
 	"either level, is refused. Not with `entity_key`; not empty.";
 
@@ -1049,7 +1057,7 @@ const PLACE_QUANTITY_TEXT =
 export const PLACEMENT_PARAMS = Type.Object({
 	at: Type.String({
 		description:
-			"Id of an existing place node for this group, e.g. 'aoe_blast/arena/fringe' from spellkave_author_place.",
+			"Id of an existing place node for this group, from spellkave_author_place.",
 	}),
 	count: Type.Optional(
 		Type.Number({ description: "Number of instances in this group; use a positive whole number (default 1)." }),
@@ -1098,7 +1106,7 @@ export const PLACE_PARAMS = Type.Object({
 	at: Type.Optional(
 		Type.String({
 			description:
-				"Flat shape: id of an existing place node for every instance, e.g. 'aoe_blast/arena/center'. Use " +
+				"Flat shape: id of an existing place node for every instance. Use " +
 				"either the flat fields (`at`, `count`, `resources`, `tags`, `key_prefix`, `entity_key`) or " +
 				"`placements`, not both; one of the two is required.",
 		}),
@@ -1121,7 +1129,7 @@ export const PLACE_PARAMS = Type.Object({
 		Type.Array(PLACEMENT_PARAMS, {
 			description:
 				"Group shape: one or more groups, each with its own `at` and optional count, resources, tags, key and " +
-				"name fields, e.g. [{at: 'aoe_blast/arena/center', count: 3}, {at: 'aoe_blast/arena/fringe'}]. Groups " +
+				"name fields. Groups " +
 				"may share a node; an empty array is refused. All groups share `kind`, `entity_def` and `description`; " +
 				"the flat `name`, `name_prefix` and `quantity` act as defaults for every group.",
 		}),
@@ -1173,7 +1181,7 @@ declareTool({
 			"from the target.",
 		nextTools: "spellkave_tag_entity or spellkave_stow_item",
 	}),
-	// Run against an offline workspace in @spellkave/author-tools' tool-examples test,
+	// Run against an offline workspace in @spellkave/author-tools' contract-examples test,
 	// which also checks the keys each description names.
 	examples: [
 		{
@@ -1219,7 +1227,7 @@ declareTool({
 			"spellkave_bind_actor, spellkave_stow_item then spellkave_equip_item, or spellkave_define_behavior " +
 			"`grant_to`",
 	}),
-	// Run against an offline workspace in @spellkave/author-tools' tool-examples test,
+	// Run against an offline workspace in @spellkave/author-tools' contract-examples test,
 	// which also checks the keys each description names.
 	examples: [
 		{

@@ -35,7 +35,6 @@ export const explainToolDef = defineTool<
 >({
 	contract: EXPLAIN_TOOL,
 	schema: EXPLAIN_PARAMS,
-	exampleParams: { kind: "role", id: "dm" },
 	run: async (context, params) => {
 		if (params.kind === "verb" || params.kind === "persona") {
 			const details =

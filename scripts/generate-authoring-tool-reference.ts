@@ -37,6 +37,10 @@
 // delta` is the one AUTHOR tool with no `exampleParams` (it REQUIRES a live
 // connection/target) — it renders an honest "requires an active connection"
 // marker instead of a fabricated result.
+//
+// A tool that declares contract `examples` runs its `examples[0].args` here;
+// `exampleParams` remains only for tools without contract examples (and the
+// two placement tools in CHAIN_EXAMPLE_PARAMS, below).
 import { readFile, writeFile } from "node:fs/promises";
 import {
 	AUTHOR_PLACE_TOOL,
@@ -129,6 +133,7 @@ const EXAMPLE_EXECUTION_ORDER: readonly string[] = [
 /** Minimal structural shape this module needs from a `ToolDefinition` to execute its example — avoids importing the internal `ToolDefinition`/`TSchema` types, which the package does not expose publicly. */
 type ExampleRunnable = {
 	name: string;
+	examples?: readonly { args: unknown }[];
 	exampleParams?: unknown;
 	run: (
 		context: AuthorToolContext,
@@ -137,6 +142,26 @@ type ExampleRunnable = {
 		capabilities: NodeToolCapabilities,
 	) => Promise<{ details: unknown }>;
 };
+
+/**
+ * Tools that keep `exampleParams` although they declare contract examples. This page runs one
+ * shared chain, and later calls (bind_actor, tag_entity, stow_item, equip_item, define_behavior)
+ * use the keys these calls create: aoe_blast/caster_1 and aoe_blast/lever_1. The contract
+ * examples create other keys.
+ */
+const CHAIN_EXAMPLE_PARAMS: ReadonlySet<string> = new Set([PLACE_ENTITY_TOOL, PLACE_ACTOR_TOOL]);
+
+/** The call this page executes: the contract's first example, else `exampleParams`. */
+function exampleCall(def: ExampleRunnable): unknown {
+	const contractArgs = def.examples?.[0]?.args;
+	if (contractArgs === undefined || CHAIN_EXAMPLE_PARAMS.has(def.name)) return def.exampleParams;
+	if (def.exampleParams !== undefined) {
+		throw new Error(
+			`${def.name} declares contract examples and exampleParams; drop exampleParams, this page runs examples[0].args.`,
+		);
+	}
+	return contractArgs;
+}
 
 async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>> {
 	const byName = new Map<string, AuthorFacingToolDefinition>(
@@ -147,7 +172,8 @@ async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>
 
 	for (const name of EXAMPLE_EXECUTION_ORDER) {
 		const def = byName.get(name) as ExampleRunnable | undefined;
-		if (def?.exampleParams === undefined) continue;
+		const params = def === undefined ? undefined : exampleCall(def);
+		if (def === undefined || params === undefined) continue;
 		// Walking is authored vocabulary too; seed it before binding the actor.
 		if (name === BIND_ACTOR_TOOL) {
 			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable;
@@ -189,7 +215,7 @@ async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>
 		}
 		const result = await def.run(
 			context,
-			def.exampleParams,
+			params,
 			`doc-example-${name}`,
 			{ node: canonicalNodeToolCapability },
 		);
@@ -200,13 +226,13 @@ async function computeExamples(): Promise<ReadonlyMap<string, ToolExampleRender>
 		const stableResult = JSON.parse(JSON.stringify(result.details, (key, value) =>
 			key === "corpus_revision" ? "<packaged-corpus-revision>" : value,
 		));
-		examples.set(name, { kind: "executed", params: def.exampleParams, result: stableResult });
+		examples.set(name, { kind: "executed", params, result: stableResult });
 	}
 
-	// Every AUTHOR tool without `exampleParams` needs a live connection/target
+	// Every AUTHOR tool without an example call needs a live connection/target
 	// (today: spellkave_apply_manifest_delta) — never fabricate a result.
 	for (const def of authorFacingToolDefinitions) {
-		if (!examples.has(def.name) && (def as ExampleRunnable).exampleParams === undefined) {
+		if (!examples.has(def.name) && exampleCall(def as ExampleRunnable) === undefined) {
 			examples.set(def.name, { kind: "requires_connection" });
 		}
 	}

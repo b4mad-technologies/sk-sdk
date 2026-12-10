@@ -1455,26 +1455,6 @@ export function connectedAuthorAnswer(input: {
 	return answer;
 }
 
-const CONNECTED_ANSWER_DESCRIPTION =
-	" When connected, the answer includes reads_as_publisher and connected_identity. " +
-	"reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. " +
-	"Caller-scoped instance reads use current role grants and report source and coverage. " +
-	"An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.";
-
-for (const def of [
-	applyManifestDeltaToolDef,
-	exportManifestToolDef,
-	applysetDiffToolDef,
-	applysetApplyToolDef,
-	canIToolDef,
-	getToolDef,
-	describeToolDef,
-]) {
-	if (!def.description.includes("reads_as_publisher")) {
-		def.description = `${def.description}${CONNECTED_ANSWER_DESCRIPTION}`;
-	}
-}
-
 /**
  * Execution definitions in canonical AUTHOR presentation-roster order. Live composition
  * separately determines the tools currently admitted for the caller.
