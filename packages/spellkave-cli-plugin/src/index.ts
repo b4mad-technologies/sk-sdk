@@ -15,13 +15,11 @@
 import type { Static, TSchema } from "typebox";
 import { assertPluginConfigKeys } from "./config.ts";
 export { configValueMatchesSchema } from "./config.ts";
-import type { OperationConfigKey } from "@spellkave/tool-contracts/operation";
+import type { OperationConfigKey, OperationHost } from "@spellkave/tool-contracts/operation";
 
 export { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
 export { operationVerb, runOperationCli } from "./operation.ts";
 export { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
-
-export { createNodeHost } from "./node-host.ts";
 
 // --- Exit codes: one ladder for the core and every plugin. ---
 
@@ -63,35 +61,6 @@ export interface OutputSink {
 	readonly format: "human" | "jsonl" | "toon";
 }
 
-/**
- * Every side effect a verb needs that is not output. Injected so a verb runs
- * in a test with no process, no real filesystem and no real clock. Keep it
- * small: a verb that needs a new capability adds a named method here rather
- * than importing `node:` directly (the `@spellkave/ops` `HostDeps` rule).
- */
-export interface HostDeps {
-	readonly cwd: string;
-	readonly env: Readonly<Record<string, string | undefined>>;
-	/** File contents, or `null` when absent or unreadable. */
-	readFile(filePath: string): string | null;
-	exists(filePath: string): boolean;
-	/** Creates parent directories, then writes the file. */
-	writeFile(filePath: string, contents: string): void;
-	/** Runs a command and returns its exit status and captured output. Never throws on a non-zero exit. */
-	run(command: string, args: readonly string[], options?: { cwd?: string }): RunResult;
-	/** Milliseconds since the epoch. */
-	now(): number;
-}
-
-/**
- * Captured child-command status and text written to stdout and stderr.
- */
-export interface RunResult {
-	readonly status: number;
-	readonly stdout: string;
-	readonly stderr: string;
-}
-
 /** A world connection as the core resolves it for this invocation. */
 export interface ResolvedConnection {
 	readonly url: string;
@@ -113,7 +82,8 @@ export interface ConfigValue {
  */
 export interface SkContext {
 	readonly out: OutputSink;
-	readonly host: HostDeps;
+	/** File/process/clock ports shared with operations. Captured runs require a signal and are awaited. */
+	readonly host: OperationHost;
 	/** Effective configuration keyed by its dotted name (e.g. `output.format`). */
 	readonly config: Readonly<Record<string, ConfigValue>>;
 	/** Resolves the connection the same way `--live` does; throws a usage error when nothing resolves. */

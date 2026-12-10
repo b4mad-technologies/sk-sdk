@@ -7,7 +7,6 @@ import {
 	defineVerb, EXIT_OK, EXIT_USAGE, EXIT_IN_WORLD, EXIT_LINT,
 	type SkContext, type SkVerb, type ExitCode,
 } from "./index.ts";
-import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 import { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
 
 /** CLI adapter for file/process operations; connected adapters await host lifecycle support. */
@@ -39,7 +38,7 @@ export function operationVerb<P extends TSchema, V, Code extends string = never>
 					...(options.exit ? { exit: options.exit } : {}),
 					stderr: line => ctx.out.err(line),
 					open: () => supplied ?? {
-						host: createNodeOperationHost(ctx.host.env, ctx.host.cwd), config: ctx.config,
+						host: ctx.host, config: ctx.config,
 					},
 					close() {},
 				}, (context, signal) => operation.run(params, {

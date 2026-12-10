@@ -6,7 +6,8 @@
 // Decided in ADR-0144 D-3.
 import { readFileSync } from "node:fs";
 
-import type { HostDeps } from "@spellkave/cli-plugin";
+import type { OperationHost } from "@spellkave/tool-contracts/operation";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { describe, expect, it } from "vitest";
 
 import { CORE_COMMANDS, EXIT_IN_WORLD, EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
@@ -22,23 +23,11 @@ const demoSource: PluginSource = {
 	},
 };
 
-function fakeHost(files: Record<string, string> = {}): HostDeps {
-	return {
-		cwd: "/fake",
-		env: {},
-		readFile: (path) => files[path] ?? null,
-		exists: (path) => path in files,
-		writeFile: () => {
-			throw new Error("writeFile not expected");
-		},
-		run: () => {
-			throw new Error("run not expected");
-		},
-		now: () => 1234,
-	};
+function fakeHost(files: Record<string, string> = {}): OperationHost {
+	return { ...createMemoryOperationHost({ cwd: "/fake", files }), now: () => 1234 };
 }
 
-async function sk(argv: string[], source: PluginSource = demoSource, host: HostDeps = fakeHost()) {
+async function sk(argv: string[], source: PluginSource = demoSource, host: OperationHost = fakeHost()) {
 	const io = collect();
 	const code = await runCli(argv, io.io, undefined, undefined, { plugins: source, host });
 	const records =

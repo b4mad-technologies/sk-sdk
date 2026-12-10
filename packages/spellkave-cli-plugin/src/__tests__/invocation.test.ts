@@ -73,7 +73,7 @@ it.each(["human", "jsonl", "toon"] as const)("streams progress to stderr before 
 	const events = interrupts(), started = deferred<void>(), finish = deferred<void>();
 	const err = vi.fn(), record = vi.fn(), host = createMemoryOperationHost();
 	const ctx: SkContext = { out: { format, err, record, hint() {} }, config: {},
-		host: { ...host, run() { throw new Error("sync run"); } }, resolveConnection() { throw new Error("connection"); } };
+		host, resolveConnection() { throw new Error("connection"); } };
 	const operation = defineOperation({ name: "progress", description: "Progress", world: "none", parameters: Type.Object({}),
 		async run(_, context) { context.progress?.({ message: "Working" }); started.resolve(); await finish.promise; return { kind: "ok", value: 42 }; } });
 	const running = operationVerb(operation, { interrupts: events.source }).run({}, ctx);
@@ -88,7 +88,7 @@ it("operationVerb cancels its default context and maps cancellation to exit 1", 
 	const events = interrupts(), started = deferred<void>(), record = vi.fn();
 	const host = createMemoryOperationHost();
 	const ctx: SkContext = { out: { format: "jsonl", err() {}, record, hint() {} }, config: {},
-		host: { ...host, run() { throw new Error("sync run"); } }, resolveConnection() { throw new Error("connection"); } };
+		host, resolveConnection() { throw new Error("connection"); } };
 	const operation = defineOperation({ name: "cancel", description: "Cancel", world: "none", parameters: Type.Object({}),
 		async run(_, { signal }) { started.resolve(); await new Promise<void>(resolve => signal.addEventListener("abort", () => resolve(), { once: true })); return { kind: "ok", value: true }; } });
 	const running = operationVerb(operation, { interrupts: events.source }).run({}, ctx);
@@ -149,7 +149,7 @@ it.each(["human", "jsonl", "toon"] as const)("second interrupt warns on CLI stde
 	const events = interrupts(), started = deferred<void>(), finish = deferred<void>();
 	const err = vi.fn(), record = vi.fn(), exit = vi.fn(), host = createMemoryOperationHost();
 	const ctx: SkContext = { out: { format, err, record, hint() {} }, config: {},
-		host: { ...host, run() { throw new Error("sync run"); } }, resolveConnection() { throw new Error("connection"); } };
+		host, resolveConnection() { throw new Error("connection"); } };
 	const operation = defineOperation({ name: "cancel", description: "Cancel", world: "none", parameters: Type.Object({}),
 		async run(_, { signal }) { started.resolve(); await finish.promise; expect(signal.aborted).toBe(true); return { kind: "ok", value: true }; } });
 	const running = operationVerb(operation, { interrupts: events.source, exit }).run({}, ctx);

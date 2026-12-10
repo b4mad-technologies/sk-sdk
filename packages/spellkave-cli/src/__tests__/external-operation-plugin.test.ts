@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, it } from "vitest";
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { runCli } from "../cli.ts";
 import { collect } from "./helpers.ts";
 
@@ -27,11 +28,12 @@ it.each(["human", "jsonl", "toon"] as const)("loads an external operation plugin
 		writeFileSync(join(pluginDir, "index.mjs"), `
 			import { definePlugin, defineGroup, operationVerb } from '@spellkave/cli-plugin';
 			import { defineOperation } from '@spellkave/tool-contracts/operation';
-			const operation = defineOperation({ world: "none", name: 'hello', description: 'Greet', parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] }, async run({ name }, context) { context.progress?.({ message: "Working before completion" }); return { kind: 'ok', value: { greeting: 'Hello ' + name, backend: context.config['example.backend'], timeout: context.config['example.timeout-ms'] } }; } });
+			const operation = defineOperation({ world: "none", name: 'hello', description: 'Greet', parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] }, async run({ name }, context) { context.progress?.({ message: "Working before completion" }); context.host.writeFile("operation-output", "Hello " + name); return { kind: 'ok', value: { greeting: 'Hello ' + name, backend: context.config['example.backend'], timeout: context.config['example.timeout-ms'] } }; } });
 			export default definePlugin({ package: 'example-operation-plugin', configKeys: [{ name: 'example.backend', description: 'World backend', schema: { anyOf: [{ type: 'string', const: 'local' }, { type: 'string', const: 'pool' }] } }, { name: 'example.timeout-ms', description: 'Timeout in ms', schema: { type: 'integer', minimum: 1 } }], root: defineGroup({ name: 'example', description: 'Example', children: [operationVerb(operation, {})] }) });
 		`);
 		process.env.SPELLKAVE_PLUGIN_MANIFEST = manifest;
 		const io = collect();
+		const host = createMemoryOperationHost({ cwd: "/memory", env: { SPELLKAVE_HOME: dir } });
 		let progressSeen = false;
 		const code = await runCli(["--format", format, "example", "hello", "--name", "Ada"], {
 			...io.io, err(line) {
@@ -41,7 +43,8 @@ it.each(["human", "jsonl", "toon"] as const)("loads an external operation plugin
 				}
 				io.io.err(line);
 			},
-		});
+		}, undefined, undefined, { host });
+		expect(host.files.get("operation-output")).toBe("Hello Ada");
 		expect(code, JSON.stringify(io)).toBe(0);
 		expect(progressSeen).toBe(true);
 		expect(io.out.join("\n")).not.toContain("Working before completion");

@@ -3,10 +3,12 @@ import { Type } from "typebox";
 import { defineOperation, OperationError, ToolArgumentValidationError, ToolCapabilityUnavailableError, type OperationOutcome } from "@spellkave/tool-contracts/operation";
 import { operationVerb, createNodeOperationHost, type SkContext } from "../index.ts";
 
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
+
 const parameters = Type.Object({});
 const host = createNodeOperationHost(process.env, process.cwd());
 const record = vi.fn();
-const ctx: SkContext = { out: { record, err() {}, hint() {}, format: "jsonl" }, host: { ...host, run() { throw new Error("sync process called"); } }, config: {}, resolveConnection() { throw new Error("no connection"); } };
+const ctx: SkContext = { out: { record, err() {}, hint() {}, format: "jsonl" }, host: createMemoryOperationHost(), config: {}, resolveConnection() { throw new Error("no connection"); } };
 
 describe("operation CLI adapter", () => {
 	it.each<[OperationOutcome<number, "world_exists">, boolean, number]>([
