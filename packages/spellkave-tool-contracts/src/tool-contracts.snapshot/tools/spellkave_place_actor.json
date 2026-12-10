@@ -170,6 +170,43 @@
 		}
 	},
 	"executionMode": "sequential",
+	"examples": [
+		{
+			"description": "One actor under an exact key, with a display name and starting hp: key aoe_blast/mage.",
+			"args": {
+				"bundle": "aoe_blast",
+				"kind": "npc",
+				"at": "aoe_blast/arena/center",
+				"entity_key": "aoe_blast/mage",
+				"name": "Arena Mage",
+				"resources": [
+					{
+						"resource": "aoe_blast/hp",
+						"value": 20
+					}
+				]
+			}
+		},
+		{
+			"description": "Groups sharing a key_prefix continue its numbering: aoe_blast/target_1 and target_2 at the center, aoe_blast/target_3 on the fringe.",
+			"args": {
+				"bundle": "aoe_blast",
+				"kind": "npc",
+				"name_prefix": "Target",
+				"placements": [
+					{
+						"at": "aoe_blast/arena/center",
+						"count": 2,
+						"key_prefix": "target"
+					},
+					{
+						"at": "aoe_blast/arena/fringe",
+						"key_prefix": "target"
+					}
+				]
+			}
+		}
+	],
 	"roles": [
 		"AUTHOR"
 	],

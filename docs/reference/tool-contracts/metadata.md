@@ -15,6 +15,7 @@ Entry point: `packages/spellkave-tool-contracts/src/metadata.ts`
 - [`ToolCliMetadata`](#export-toolclimetadata)
 - [`ToolContract`](#export-toolcontract)
 - [`ToolContractData`](#export-toolcontractdata)
+- [`ToolExample`](#export-toolexample)
 - [`ToolExecutionMode`](#export-toolexecutionmode)
 - [`ToolRole`](#export-toolrole)
 - [`getToolContract`](#export-gettoolcontract)
@@ -127,7 +128,27 @@ interface ToolContractData {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: ToolCliMetadata;
+    /** Example calls for complex tools, at most two. */
+    examples?: readonly ToolExample[];
     roles: readonly ToolRole[];
+}
+```
+
+<a id="export-toolexample"></a>
+
+### `ToolExample`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+One example call: arguments that validate against the tool's own parameter schema and a
+one-line description of what the call does. Hosts that present a tool to a model append
+the examples to the description (see `modelToolDescription`); the stored `description`
+stays prose.
+
+```ts
+interface ToolExample {
+    args: Readonly<Record<string, unknown>>;
+    description: string;
 }
 ```
 

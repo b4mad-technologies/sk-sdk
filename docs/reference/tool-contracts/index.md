@@ -245,6 +245,8 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`TAG_ENTITY_TOOL`](#export-tag_entity_tool)
 - [`TAKE_NPC_CONTROL_PARAMS`](#export-take_npc_control_params)
 - [`TOOL_CONTRACTS`](#export-tool_contracts)
+- [`TOOL_EXAMPLES_MAX`](#export-tool_examples_max)
+- [`TOOL_EXAMPLE_MAX_CHARS`](#export-tool_example_max_chars)
 - [`TOOL_EXECUTION_MODES`](#export-tool_execution_modes)
 - [`TOOL_ROLES`](#export-tool_roles)
 - [`TOOL_ROLE_ROSTERS`](#export-tool_role_rosters)
@@ -256,6 +258,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`ToolContract`](#export-toolcontract)
 - [`ToolContractData`](#export-toolcontractdata)
 - [`ToolContractDataFile`](#export-toolcontractdatafile)
+- [`ToolExample`](#export-toolexample)
 - [`ToolExecutionMode`](#export-toolexecutionmode)
 - [`ToolRole`](#export-toolrole)
 - [`WAKE_UP_PARAMS`](#export-wake_up_params)
@@ -268,6 +271,9 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`getToolContract`](#export-gettoolcontract)
 - [`getToolParameters`](#export-gettoolparameters)
 - [`isDecimalId`](#export-isdecimalid)
+- [`modelToolDescription`](#export-modeltooldescription)
+- [`renderToolExample`](#export-rendertoolexample)
+- [`renderToolExamples`](#export-rendertoolexamples)
 - [`toolContractsForAuthority`](#export-toolcontractsforauthority)
 - [`toolContractsForRole`](#export-toolcontractsforrole)
 - [`withDocsVersionEvidence`](#export-withdocsversionevidence)
@@ -4345,6 +4351,30 @@ Canonical descriptor list joined to each tool’s actual TypeBox parameter schem
 const TOOL_CONTRACTS: readonly ToolContract[];
 ```
 
+<a id="export-tool_examples_max"></a>
+
+### `TOOL_EXAMPLES_MAX`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-examples.ts)
+
+Most example calls one tool may declare.
+
+```ts
+const TOOL_EXAMPLES_MAX = 2;
+```
+
+<a id="export-tool_example_max_chars"></a>
+
+### `TOOL_EXAMPLE_MAX_CHARS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-examples.ts)
+
+Most characters one rendered example (its description line plus its arguments line) may have.
+
+```ts
+const TOOL_EXAMPLE_MAX_CHARS = 500;
+```
+
 <a id="export-tool_execution_modes"></a>
 
 ### `TOOL_EXECUTION_MODES`
@@ -4634,6 +4664,8 @@ interface ToolContractData {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: ToolCliMetadata;
+    /** Example calls for complex tools, at most two. */
+    examples?: readonly ToolExample[];
     roles: readonly ToolRole[];
 }
 ```
@@ -4652,6 +4684,24 @@ interface ToolContractDataFile {
     format: "spellkave-tool-contracts/v1";
     tools: readonly Omit<ToolContractData, "parameters">[];
     rosters: Readonly<Record<ToolRole, readonly string[]>>;
+}
+```
+
+<a id="export-toolexample"></a>
+
+### `ToolExample`
+
+[Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
+
+One example call: arguments that validate against the tool's own parameter schema and a
+one-line description of what the call does. Hosts that present a tool to a model append
+the examples to the description (see `modelToolDescription`); the stored `description`
+stays prose.
+
+```ts
+interface ToolExample {
+    args: Readonly<Record<string, unknown>>;
+    description: string;
 }
 ```
 
@@ -4865,6 +4915,47 @@ Whether a value uses canonical decimal ID syntax (not a u64 range check).
 
 ```ts
 function isDecimalId(value: unknown): value is string;
+```
+
+<a id="export-modeltooldescription"></a>
+
+### `modelToolDescription`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-examples.ts)
+
+The description text a model is given for a tool: the prose description followed by its
+example calls, if any. Every host that presents a tool to a model uses this instead of
+`description`; human help prints `description` and the CLI examples.
+
+```ts
+function modelToolDescription(tool: {
+    description: string;
+    examples?: readonly ToolExample[];
+}): string;
+```
+
+<a id="export-rendertoolexample"></a>
+
+### `renderToolExample`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-examples.ts)
+
+One example as a model reads it: `- <description>` and the arguments as compact JSON.
+
+```ts
+function renderToolExample(example: ToolExample): string;
+```
+
+<a id="export-rendertoolexamples"></a>
+
+### `renderToolExamples`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-examples.ts)
+
+The block appended to a tool description, or "" when the tool has no examples.
+
+```ts
+function renderToolExamples(examples: readonly ToolExample[] | undefined): string;
 ```
 
 <a id="export-toolcontractsforauthority"></a>

@@ -170,6 +170,38 @@
 		}
 	},
 	"executionMode": "sequential",
+	"examples": [
+		{
+			"description": "Two items at one node: keys aoe_blast/torch_1 and aoe_blast/torch_2, names 'Torch 1' and 'Torch 2'.",
+			"args": {
+				"bundle": "aoe_blast",
+				"kind": "item",
+				"at": "aoe_blast/arena/center",
+				"count": 2,
+				"key_prefix": "torch",
+				"name_prefix": "Torch"
+			}
+		},
+		{
+			"description": "One exact key and one numbered group: aoe_blast/lever, then aoe_blast/stone_1 and aoe_blast/stone_2.",
+			"args": {
+				"bundle": "aoe_blast",
+				"kind": "item",
+				"placements": [
+					{
+						"at": "aoe_blast/arena/center",
+						"entity_key": "aoe_blast/lever",
+						"name": "Brass Lever"
+					},
+					{
+						"at": "aoe_blast/arena/fringe",
+						"count": 2,
+						"key_prefix": "stone"
+					}
+				]
+			}
+		}
+	],
 	"roles": [
 		"AUTHOR"
 	],

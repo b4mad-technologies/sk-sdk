@@ -152,6 +152,10 @@ interface SerialisedContract {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: Record<string, unknown>;
+    examples?: readonly {
+        args: Record<string, unknown>;
+        description: string;
+    }[];
     roles: readonly ToolRole[];
 }
 ```
@@ -186,6 +190,10 @@ function captureSnapshot(contracts: readonly {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: object;
+    examples?: readonly {
+        args: object;
+        description: string;
+    }[];
     roles: readonly ToolRole[];
 }[], rosters: Readonly<Record<ToolRole, readonly string[]>>): ContractSnapshotFile;
 ```
@@ -247,6 +255,10 @@ function serialiseContract(contract: {
     promptSnippet?: string;
     promptGuidelines?: readonly string[];
     cli?: object;
+    examples?: readonly {
+        args: object;
+        description: string;
+    }[];
     authority?: object;
     admission?: object;
     roles: readonly ToolRole[];

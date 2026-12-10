@@ -3611,6 +3611,7 @@ function createCallerSessionOperationTools(live: LiveSession, playerContext: Spe
         promptSnippet?: string | undefined;
         promptGuidelines?: readonly string[] | undefined;
         cli?: import("@spellkave/tool-contracts").ToolCliMetadata | undefined;
+        examples?: readonly import("@spellkave/tool-contracts").ToolExample[] | undefined;
         roles: readonly import("@spellkave/tool-contracts").ToolRole[];
     }[];
 };

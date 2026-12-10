@@ -1,7 +1,11 @@
-// Removes fixed findings from the tool-text exception list and lowers the
-// per-roster ceilings to today's totals. It never adds a finding or raises a
-// ceiling: a new finding makes it fail, like the gate test. Without an
+// Removes fixed findings from the tool-text exception list. It never adds a
+// finding: a new finding makes it fail, like the gate test. Without an
 // existing file it writes the current state, which is how the list was frozen.
+//
+// Ceilings change only on request: with --lower-ceilings it lowers each roster
+// ceiling to the roster's current total. Nothing raises a ceiling; that is a
+// reviewed hand edit. Lowering on every run made a later, legitimate text
+// addition fail the gate, so it is a separate, deliberate step.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { TOOL_ROLES, type ToolRole } from "../src/contract-data";
@@ -9,6 +13,7 @@ import { TOOL_CONTRACTS, toolContractsForRole } from "../src/metadata";
 import {
 	TOOL_TEXT_CEILINGS_FILE,
 	TOOL_TEXT_EXCEPTIONS_FILE,
+	TOOL_TEXT_LOWER_CEILINGS_FLAG,
 	TOOL_TEXT_RULES,
 	addedFindingsMessage,
 	compareToolTextExceptions,
@@ -23,6 +28,7 @@ const root = resolve(import.meta.dirname, "../../..");
 const exceptionsPath = join(root, TOOL_TEXT_EXCEPTIONS_FILE);
 const ceilingsPath = join(root, TOOL_TEXT_CEILINGS_FILE);
 
+const lowerCeilings = process.argv.slice(2).includes(TOOL_TEXT_LOWER_CEILINGS_FLAG);
 const findings = TOOL_CONTRACTS.flatMap(toolTextFindings);
 let failed = false;
 
@@ -51,9 +57,15 @@ for (const role of TOOL_ROLES) {
 		console.error(`${role} roster: ${totals[role]} model-visible characters exceed the ceiling ${ceiling}. Shorten tool text in this roster.`);
 		failed = true;
 	}
-	ceilings[role] = Math.min(ceiling ?? totals[role], totals[role]);
+	ceilings[role] = ceiling === undefined ? totals[role] : lowerCeilings ? Math.min(ceiling, totals[role]) : ceiling;
 }
-if (!failed) writeFileSync(ceilingsPath, JSON.stringify(ceilings, null, "\t") + "\n");
+const ceilingsChanged = TOOL_ROLES.some((role) => ceilings[role] !== previous[role]);
+if (!failed && ceilingsChanged) {
+	writeFileSync(ceilingsPath, JSON.stringify(ceilings, null, "\t") + "\n");
+	console.log(`${TOOL_TEXT_CEILINGS_FILE}: ${TOOL_ROLES.map((role) => `${role} ${previous[role] ?? "new"} -> ${ceilings[role]}`).join(", ")}.`);
+} else if (!lowerCeilings) {
+	console.log(`Ceilings unchanged; pass ${TOOL_TEXT_LOWER_CEILINGS_FLAG} to lower them to the current totals.`);
+}
 
 console.log("Open findings by rule:");
 for (const rule of TOOL_TEXT_RULES) console.log(`  ${rule}: ${findings.filter((finding) => finding.rule === rule).length}`);

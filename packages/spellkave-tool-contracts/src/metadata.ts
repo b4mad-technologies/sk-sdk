@@ -10,6 +10,7 @@ export {
 	type ToolCliMetadata,
 	type ToolContractData,
 	type ToolExecutionMode,
+	type ToolExample,
 	type ToolRole,
 } from "./contract-data";
 

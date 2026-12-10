@@ -22,6 +22,7 @@ export function bindRosterOperations<W extends OperationWorldNeed, Client, P ext
 		...(operation.roster.promptSnippet === undefined ? {} : { promptSnippet: operation.roster.promptSnippet }),
 		...(operation.roster.promptGuidelines === undefined ? {} : { promptGuidelines: operation.roster.promptGuidelines }),
 		...(operation.roster.cli === undefined ? {} : { cli: operation.roster.cli }),
+		...(operation.roster.examples === undefined ? {} : { examples: operation.roster.examples }),
 		parameters: operation.parameters,
 		async execute(id, params) {
 			const signal = AbortSignal.any([invocation.signal]);

@@ -27,6 +27,17 @@ export interface ToolCliMetadata {
 }
 
 /**
+ * One example call: arguments that validate against the tool's own parameter schema and a
+ * one-line description of what the call does. Hosts that present a tool to a model append
+ * the examples to the description (see `modelToolDescription`); the stored `description`
+ * stays prose.
+ */
+export interface ToolExample {
+	args: Readonly<Record<string, unknown>>;
+	description: string;
+}
+
+/**
  * Plain JSON-compatible object representation of a tool parameter schema.
  */
 export type SerializedToolSchema = Record<string, unknown>;
@@ -46,6 +57,8 @@ export interface ToolContractData {
 	promptSnippet?: string;
 	promptGuidelines?: readonly string[];
 	cli?: ToolCliMetadata;
+	/** Example calls for complex tools, at most two. */
+	examples?: readonly ToolExample[];
 	roles: readonly ToolRole[];
 }
 
