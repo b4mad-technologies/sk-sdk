@@ -91,6 +91,11 @@ export interface SkContext extends CliInvocationPorts {
 	resolveConnection(): ResolvedConnection;
 }
 
+/** Plugin descriptor/operation contract revision, independent of the npm package version.
+ * Bump for every breaking descriptor or operation change; additive changes keep it stable.
+ */
+export const PLUGIN_CONTRACT_VERSION = 1;
+
 // --- The tree. ---
 
 /** Operation descriptor and CLI metadata; a verb has no execution/status-returning method. */
@@ -133,6 +138,8 @@ export type SkNode = SkGroup | (Omit<SkVerb<any, any, any, any, any>, "render" |
  * Package-identified command tree mounted beneath the root group’s name.
  */
 export interface SkPlugin {
+	/** Stamped by definePlugin; absent on plugins built before version stamping. */
+	readonly contractVersion?: number;
 	/** Declarative plugin-owned keys; hosts validate effective values against each schema. */
 	readonly configKeys?: readonly OperationConfigKey[];
 	/** The package that exports this plugin; echoed in `sk plugin list` and errors. */
@@ -157,10 +164,10 @@ export function defineGroup(group: Omit<SkGroup, "kind">): SkGroup {
 }
 
 /**
- * Typed identity helper for exporting a plugin definition.
+ * Export a plugin definition stamped with this SDK’s plugin contract version.
  */
-export function definePlugin(plugin: SkPlugin): SkPlugin {
-	return plugin;
+export function definePlugin(plugin: Omit<SkPlugin, "contractVersion">): SkPlugin {
+	return { ...plugin, contractVersion: PLUGIN_CONTRACT_VERSION };
 }
 
 // --- Validation of an imported plugin module. ---

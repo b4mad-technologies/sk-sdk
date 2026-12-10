@@ -6,6 +6,7 @@
 // Decided in ADR-0144 D-3.
 import { readFileSync } from "node:fs";
 
+import { PLUGIN_CONTRACT_VERSION } from "@spellkave/cli-plugin";
 import type { OperationHost } from "@spellkave/tool-contracts/operation";
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { describe, expect, it } from "vitest";
@@ -169,6 +170,8 @@ describe("plugin list, list, help, tool", () => {
 		expect(records).toEqual([
 			{
 				kind: "plugin",
+				contract_version: PLUGIN_CONTRACT_VERSION,
+				cli_contract_version: PLUGIN_CONTRACT_VERSION,
 				package: "@example/demo",
 				group: "demo",
 				description: "Demo plugin for the sk plugin contract tests.",

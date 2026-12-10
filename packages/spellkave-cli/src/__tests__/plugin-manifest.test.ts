@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PLUGIN_CONTRACT_VERSION } from "@spellkave/cli-plugin";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EXIT_OK, EXIT_USAGE, runCli } from "../cli.ts";
 import { UsageError } from "../args.ts";
@@ -127,13 +128,13 @@ it("registers through config set and resolves modules relative to the selected m
 	mkdirSync(moduleDir, { recursive: true });
 	writeFileSync(join(moduleDir, "package.json"), '{"type":"module","exports":"./index.js"}');
 	writeFileSync(join(moduleDir, "index.js"), `export const marker = "manifest-relative";
-export default { package: "example-plugin", root: { kind: "group", name: "example", description: "Example commands", children: [] },
+export default { contractVersion: ${PLUGIN_CONTRACT_VERSION}, package: "example-plugin", root: { kind: "group", name: "example", description: "Example commands", children: [] },
 configKeys: [{ name: "example.endpoint", description: "Service endpoint", schema: { type: "string" } }] };`);
 	writeFileSync(path, '{"sk":{"plugins":[{"package":"example-plugin","group":"example"}]}}');
 	expect(await defaultPluginSource().load("example-plugin")).toMatchObject({ marker: "manifest-relative" });
 	const listed = await invoke("--format", "jsonl", "plugin", "list");
 	expect(listed.code).toBe(EXIT_OK);
-	expect(listed.records()).toContainEqual({ kind: "plugin", package: "example-plugin", group: "example", description: "Example commands", verbs: [] });
+	expect(listed.records()).toContainEqual({ kind: "plugin", package: "example-plugin", group: "example", contract_version: PLUGIN_CONTRACT_VERSION, cli_contract_version: PLUGIN_CONTRACT_VERSION, description: "Example commands", verbs: [] });
 	const help = await invoke("help", "example");
 	expect(help.code).toBe(EXIT_OK); expect(help.text).toContain("Example commands");
 	expect((await invoke("config", "set", "--project", "example.endpoint", "https://service.example")).code).toBe(EXIT_OK);

@@ -7,6 +7,7 @@ import {
 	definePlugin,
 	defineVerb,
 	PluginContractError,
+	PLUGIN_CONTRACT_VERSION,
 	validatePlugin,
 	verbPaths,
 } from "../index.ts";
@@ -24,6 +25,14 @@ const plugin = definePlugin({
 		description: "Demo group.",
 		children: [hello, defineGroup({ name: "inner", description: "Nested.", children: [hello] })],
 	}),
+});
+
+it("definePlugin stamps the SDK contract without mutating its input", () => {
+	const definition = { package: "@example/demo", root: plugin.root };
+	const stamped = definePlugin(definition);
+	expect(stamped.contractVersion).toBe(PLUGIN_CONTRACT_VERSION);
+	expect(stamped).not.toBe(definition);
+	expect(definition).not.toHaveProperty("contractVersion");
 });
 
 describe("validatePlugin", () => {

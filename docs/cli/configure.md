@@ -148,7 +148,11 @@ are rejected; use an absolute path instead.
 
 `sk config show` reports the effective manifest path and source.
 `sk plugin list` reports them even when the manifest has no plugins, in human
-and record output. A missing or unreadable configured manifest is a usage error
+and record output. It also reports each plugin’s contract version and warns
+about mismatched or unstamped plugins. A stamped mismatch blocks that plugin’s
+commands; an unstamped plugin is still attempted with a warning on stderr.
+See the [plugin contract version rules](../../packages/spellkave-cli-plugin/README.md#plugin-contract-versions).
+A missing or unreadable configured manifest is a usage error
 naming its path and configuration scope. There is no PATH scan. Root-name
 collisions fail before importing a plugin.
 

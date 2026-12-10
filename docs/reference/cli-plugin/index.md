@@ -21,6 +21,7 @@ Entry point: `packages/spellkave-cli-plugin/src/index.ts`
 - [`OperationInterruptSource`](#export-operationinterruptsource)
 - [`OutputRecord`](#export-outputrecord)
 - [`OutputSink`](#export-outputsink)
+- [`PLUGIN_CONTRACT_VERSION`](#export-plugin_contract_version)
 - [`PluginContractError`](#export-plugincontracterror)
 - [`ResolvedConnection`](#export-resolvedconnection)
 - [`SkContext`](#export-skcontext)
@@ -231,6 +232,19 @@ interface OutputSink {
 }
 ```
 
+<a id="export-plugin_contract_version"></a>
+
+### `PLUGIN_CONTRACT_VERSION`
+
+[Source](../../../packages/spellkave-cli-plugin/src/index.ts)
+
+Plugin descriptor/operation contract revision, independent of the npm package version.
+Bump for every breaking descriptor or operation change; additive changes keep it stable.
+
+```ts
+const PLUGIN_CONTRACT_VERSION = 1;
+```
+
 <a id="export-plugincontracterror"></a>
 
 ### `PluginContractError`
@@ -332,6 +346,8 @@ Package-identified command tree mounted beneath the root group’s name.
 
 ```ts
 interface SkPlugin {
+    /** Stamped by definePlugin; absent on plugins built before version stamping. */
+    readonly contractVersion?: number;
     /** Declarative plugin-owned keys; hosts validate effective values against each schema. */
     readonly configKeys?: readonly OperationConfigKey[];
     /** The package that exports this plugin; echoed in `sk plugin list` and errors. */
@@ -402,10 +418,10 @@ function defineGroup(group: Omit<SkGroup, "kind">): SkGroup;
 
 [Source](../../../packages/spellkave-cli-plugin/src/index.ts)
 
-Typed identity helper for exporting a plugin definition.
+Export a plugin definition stamped with this SDK’s plugin contract version.
 
 ```ts
-function definePlugin(plugin: SkPlugin): SkPlugin;
+function definePlugin(plugin: Omit<SkPlugin, "contractVersion">): SkPlugin;
 ```
 
 <a id="export-defineverb"></a>

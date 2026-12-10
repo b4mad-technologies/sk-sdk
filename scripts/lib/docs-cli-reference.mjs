@@ -31,7 +31,7 @@ export function cliReferencePage() {
     "| Code | Meaning |", "| --- | --- |",
     ...exitCodes.map(([code, meaning]) => `| \`${code}\` | ${meaning} |`), "",
     "## Plugins", "",
-    "Plugin groups and their flags depend on the active manifest's `sk.plugins`. Register a manifest with `sk config set --global plugins.manifest /absolute/path/to/package.json`. The environment override wins over project config, global config, and the CLI manifest. Run `sk plugin list` to see the effective manifest path, source and loaded groups and `sk help <group> <verb>` for their flags. See the [plugin API](../cli-plugin/index.md).", "",
+    "Plugin groups and their flags depend on the active manifest's `sk.plugins`. Register a manifest with `sk config set --global plugins.manifest /absolute/path/to/package.json`. The environment override wins over project config, global config, and the CLI manifest. Run `sk plugin list` to see the effective manifest path, source, loaded groups, contract versions and compatibility warnings, and `sk help <group> <verb>` for their flags. See the [plugin API](../cli-plugin/index.md).", "",
     ...group("Core commands", core),
     ...group("File commands and packaged metadata", files),
     ...group("Author registry", author),
