@@ -55,3 +55,5 @@ export { prepareAuthoring, type AuthoringPreparationPorts, type AuthoringPrepara
 export { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";
 
 export { createSessionOperations, drainSessionEvents, SessionManagementError, type SessionReply, type SessionSocket, type SessionManagementServices, type SessionManagementResult, type SessionEventsClient, type SessionEventsAttachment } from "./session-operations.ts";
+
+export { createMetadataOperations, type MetadataServices, type MetadataValue } from "./metadata-operations.ts";
