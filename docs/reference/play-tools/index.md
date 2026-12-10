@@ -67,7 +67,6 @@ Entry point: `packages/spellkave-play-tools/src/index.ts`
 - [`WorldEventBuilderOptions`](#export-worldeventbuilderoptions)
 - [`XpGainedEvent`](#export-xpgainedevent)
 - [`bindPlayerTool`](#export-bindplayertool)
-- [`bindSessionOperations`](#export-bindsessionoperations)
 - [`buildActObservation`](#export-buildactobservation)
 - [`buildConversationResult`](#export-buildconversationresult)
 - [`buildObservation`](#export-buildobservation)
@@ -1364,19 +1363,7 @@ Bind one tool by its canonical registry name, with argument validation and act-r
 classification. Role factories additionally apply shared observation decorators.
 
 ```ts
-function bindPlayerTool(name: SpellkaveToolDefinition["name"], context: SpellkaveToolContext, capabilities?: NodeToolCapabilities, validateArguments?: boolean): SpellkaveCompanionTool;
-```
-
-<a id="export-bindsessionoperations"></a>
-
-### `bindSessionOperations`
-
-[Source](../../../packages/spellkave-play-tools/src/operation-delivery.ts)
-
-Bind native session operations for agent delivery with explicit grants, independent call IDs and lossless envelopes.
-
-```ts
-function bindSessionOperations<Client, P extends TSchema, Value extends ToolResult<unknown>>(invocation: OperationContext<"session", Client>, create: (toolCallId: (ctx: OperationContext<"session", Client>) => string) => readonly RosterOperation<P, Value, "session", Client>[], failure?: (name: string, error: unknown) => Value | undefined | Promise<Value | undefined>): BoundTool<P, Value>[];
+function bindPlayerTool(name: SpellkaveToolDefinition["name"], invocation: OperationContext<"session", SpellkaveToolContext>, capabilities?: NodeToolCapabilities): SpellkaveCompanionTool;
 ```
 
 <a id="export-buildactobservation"></a>

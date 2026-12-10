@@ -1,5 +1,5 @@
 /** A caller-owned selection; every resolution reads the current connection. */
-import { bindSessionOperations } from "@spellkave/play-tools";
+import { bindRosterOperations } from "@spellkave/tool-contracts/runtime";
 import {
 	connectionIdentity,
 	connectionIsActive,
@@ -245,7 +245,7 @@ export const actingContextToolDef = defineTool({
  * to follow connection changes.
  */
 export function createActingContextTool(invocation: OperationContext<"session", ActingContextPort>) {
-	const tools = bindSessionOperations(invocation, toolCallId => createActingContextOperations(invocation.world.client, { toolCallId }));
+	const tools = bindRosterOperations(invocation, toolCallId => createActingContextOperations(invocation.world.client, { toolCallId }));
 	const tool = tools[0];
 	if (!tool) throw new ToolCapabilityUnavailableError(actingContextToolDef.name, "actingContext");
 	return tool;

@@ -1,3 +1,4 @@
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { snapshotDbFromRows, type RowFixtureTables, type FixtureRow } from "@spellkave/world-client/testing";
 import type { SnapshotDb } from "@spellkave/world-client";
 import { SESSION_STATUS_PARAMS } from "@spellkave/tool-contracts/schemas";
@@ -18,7 +19,7 @@ describe("spellkave_session_status", () => {
 			lifecycle: "active",
 			originatingAction: "",
 		}));
-		const tool = bindPlayerTool("spellkave_session_status", {
+		const tool = bindPlayerTool("spellkave_session_status", singleInvocation({
 			db: makeDb({
 				session: sessions,
 				session_participant: sessions.map(({ sessionId }): FixtureRow<"session_participant"> => ({
@@ -27,7 +28,7 @@ describe("spellkave_session_status", () => {
 				})),
 			}),
 			act: { actorId: "10" },
-		});
+		}));
 		const first = (await tool.execute("first", { limit: 1 })).details as {
 			ongoing: { matched: number; items: { session_id: string }[]; next_cursor: string };
 		};
@@ -68,7 +69,7 @@ describe("spellkave_session_status", () => {
 				{ sessionId: 7n, actorId: "20", ordinal: 0, joinedAt: 0n },
 			],
 		});
-		const result = await bindPlayerTool("spellkave_session_status", { db, act: { actorId: "core/hero" } }).execute(
+		const result = await bindPlayerTool("spellkave_session_status", singleInvocation({ db, act: { actorId: "core/hero" } })).execute(
 			"session-status",
 			{},
 		);
@@ -100,7 +101,7 @@ describe("spellkave_session_status", () => {
 			ordinal,
 			joinedAt: 0n,
 		}));
-		const result = await bindPlayerTool("spellkave_session_status", {
+		const result = await bindPlayerTool("spellkave_session_status", singleInvocation({
 			db: makeDb({
 				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 				manifest_authored_entity: [],
@@ -116,7 +117,7 @@ describe("spellkave_session_status", () => {
 				session_participant: participants,
 			}),
 			act: { actorId: "1" },
-		}).execute("large-roster", {});
+		})).execute("large-roster", {});
 		expect(result.details).toMatchObject({
 			session: { roster_total: 14, roster_shown: 12, roster_truncated: true },
 		});
@@ -124,7 +125,7 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("bounds a detailed participant roster with explicit overflow metadata", async () => {
-		const tool = bindPlayerTool("spellkave_session_status", {
+		const tool = bindPlayerTool("spellkave_session_status", singleInvocation({
 			db: makeDb({
 				session: [{ sessionId: 9n, sessionDefId: "test/work", lifecycle: "active" }],
 				session_participant: Array.from({ length: 14 }, (_, ordinal) => ({
@@ -134,7 +135,7 @@ describe("spellkave_session_status", () => {
 				})),
 			}),
 			act: { actorId: "1" },
-		});
+		}));
 		const result = (await tool.execute("detail-roster", { detail: true })).details as {
 			session: { roster: unknown[] };
 		};
@@ -145,10 +146,10 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("returns an explicit no-session result", async () => {
-		const result = await bindPlayerTool("spellkave_session_status", {
+		const result = await bindPlayerTool("spellkave_session_status", singleInvocation({
 			db: makeDb({ session: [], session_participant: [] }),
 			act: { actorId: "10" },
-		}).execute("session-status", {});
+		})).execute("session-status", {});
 		expect(result.details).toEqual({ status: "no_session", session: null });
 		expect(result.content).toEqual(
 			expect.arrayContaining([
@@ -161,7 +162,7 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("fails closed when the implicit authored alias is unresolved", async () => {
-		const result = await bindPlayerTool("spellkave_session_status", {
+		const result = await bindPlayerTool("spellkave_session_status", singleInvocation({
 			db: makeDb({
 				manifest_authored_entity_coverage: [{ status: "complete", projectionVersion: 1 }],
 				manifest_authored_entity: [],
@@ -177,7 +178,7 @@ describe("spellkave_session_status", () => {
 				session_participant: [{ sessionId: 7n, actorId: "10", ordinal: 0, joinedAt: 0n }],
 			}),
 			act: { actorId: "core/missing" },
-		}).execute("session-status", {});
+		})).execute("session-status", {});
 		// #1932 (audit row 53): identity-binding failure must not collapse into the
 		// same shape as a legitimate empty session (that regression is proven
 		// below in "returns an explicit no-session result", which resolves the
@@ -195,10 +196,10 @@ describe("spellkave_session_status", () => {
 		// empty) from "actor never resolved" (actor_unresolved, above) — both
 		// numeric ids, both empty session tables, so resolution success/failure is
 		// the only variable.
-		const result = await bindPlayerTool("spellkave_session_status", {
+		const result = await bindPlayerTool("spellkave_session_status", singleInvocation({
 			db: makeDb({ manifest_authored_entity: [], session: [], session_participant: [] }),
 			act: { actorId: "10" },
-		}).execute("session-status", {});
+		})).execute("session-status", {});
 		expect(result.details).toEqual({ status: "no_session", session: null });
 		expect(result.content).toEqual(
 			expect.arrayContaining([
@@ -220,7 +221,7 @@ describe("spellkave_session_status", () => {
 	});
 
 	it("follows a participating external-wait session only through the detail route", async () => {
-		const tool = bindPlayerTool("spellkave_session_status", {
+		const tool = bindPlayerTool("spellkave_session_status", singleInvocation({
 			db: makeDb({
 				session: [
 					{
@@ -238,7 +239,7 @@ describe("spellkave_session_status", () => {
 				world_time: [{ tick: 6n }],
 			}),
 			act: { actorId: "10" },
-		});
+		}));
 		expect((await tool.execute("compact", {})).details).toEqual({
 			status: "no_session",
 			session: null,
@@ -253,3 +254,5 @@ describe("spellkave_session_status", () => {
 		});
 	});
 });
+
+function singleInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

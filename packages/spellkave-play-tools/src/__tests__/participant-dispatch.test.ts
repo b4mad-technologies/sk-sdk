@@ -77,13 +77,13 @@ function fixture({ empty = false, factored = true, consumed = false }: { empty?:
 	} as unknown as SpellkaveToolContext));
 	return {
 		map,
-		directManipulate: bindPlayerTool("spellkave_manipulate", {
+		directManipulate: bindPlayerTool("spellkave_manipulate", singleInvocation({
 			db,
 			act: { actorId: "1", actorClient: { manipulate } },
-		} as unknown as SpellkaveToolContext),
-		directCommunicate: bindPlayerTool("spellkave_communicate", {
+		} as unknown as SpellkaveToolContext)),
+		directCommunicate: bindPlayerTool("spellkave_communicate", singleInvocation({
 			db, act: { actorId: "1", actorClient: { manipulate } },
-		} as unknown as SpellkaveToolContext),
+		} as unknown as SpellkaveToolContext)),
 		manipulate,
 	};
 }
@@ -233,3 +233,5 @@ function admittedFixture(parts: Parameters<typeof admittedFixtureSource>[0]) {
 }
 
 function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }
+
+function singleInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

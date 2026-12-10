@@ -1,18 +1,19 @@
 import type { TSchema } from "typebox";
-import { OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
-import type { BoundTool, RosterOperation } from "@spellkave/tool-contracts/runtime";
-import type { ToolResult } from "./tool-registry.ts";
+import { OperationError, type OperationContext, type OperationWorldNeed } from "../operation.ts";
+import type { BoundTool } from "./runtime.ts";
+import type { RosterOperation } from "./operation.ts";
+import type { RosterToolResult } from "./result-projection.ts";
 
-/** Bind native session operations for agent delivery with explicit grants, independent call IDs and lossless envelopes. */
-export function bindSessionOperations<Client, P extends TSchema, Value extends ToolResult<unknown>>(
-	invocation: OperationContext<"session", Client>,
-	create: (toolCallId: (ctx: OperationContext<"session", Client>) => string) => readonly RosterOperation<P, Value, "session", Client>[],
+/** Bind native roster operations for agent delivery with explicit grants, independent call IDs and lossless envelopes. */
+export function bindRosterOperations<W extends OperationWorldNeed, Client, P extends TSchema, Value extends RosterToolResult>(
+	invocation: OperationContext<W, Client>,
+	create: (toolCallId: (ctx: OperationContext<W, Client>) => string) => readonly RosterOperation<P, Value, W, Client>[],
 	failure?: (name: string, error: unknown) => Value | undefined | Promise<Value | undefined>,
 ): BoundTool<P, Value>[] {
 	const callIds = new WeakMap<AbortSignal, string>();
 	return create(ctx => {
 		const id = callIds.get(ctx.signal);
-		if (id === undefined) throw new OperationError("configuration", "Missing session invocation ID.");
+		if (id === undefined) throw new OperationError("configuration", "Missing roster invocation ID.");
 		return id;
 	}).map(operation => ({
 		name: operation.roster.name, label: operation.roster.label,

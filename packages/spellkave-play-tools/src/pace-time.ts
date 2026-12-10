@@ -1,5 +1,5 @@
 /** Time controls use the caller's own connection; publisher ports are refused. */
-import { bindSessionOperations } from "./operation-delivery.ts";
+import { bindRosterOperations } from "@spellkave/tool-contracts/runtime";
 import {
 	connectionIdentity,
 	invokeLiveReducer,
@@ -106,7 +106,7 @@ export function createPaceTimeTools(invocation: OperationContext<"session", Pace
 	const port = invocation.world.client;
 	if (!port) return [];
 	const granted = { ...invocation, world: { ...invocation.world, client: port } };
-	return bindSessionOperations(granted, toolCallId => createPaceTimeOperations(port, { toolCallId }), (_name, error) => {
+	return bindRosterOperations(granted, toolCallId => createPaceTimeOperations(port, { toolCallId }), (_name, error) => {
 		// Agent delivery keeps the existing revoked-grant diagnostic.
 		if (error instanceof ToolCapabilityUnavailableError && error.capability === "paceTime") throw new Error("pace_time: frontier.pace_time unavailable");
 		return undefined;

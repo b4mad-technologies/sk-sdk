@@ -1,6 +1,6 @@
 import { OperationError, type OperationContext } from "@spellkave/tool-contracts/operation";
 import { operationFromTool, projectRosterResult, type RosterOperation } from "@spellkave/tool-contracts/runtime";
-import { bindSessionOperations } from "./operation-delivery.ts";
+import { bindRosterOperations } from "@spellkave/tool-contracts/runtime";
 import { isDecimalId } from "@spellkave/world-model";
 import { isHostCode, type HostCode } from "@spellkave/world-model";
 import { readMapGeometry } from "./map-geometry";
@@ -5430,18 +5430,14 @@ export type PlayerFacingToolMap = ReturnType<typeof createPlayerFacingToolMap>;
  */
 export function bindPlayerTool(
 	name: SpellkaveToolDefinition["name"],
-	context: SpellkaveToolContext,
+	invocation: OperationContext<"session", SpellkaveToolContext>,
 	capabilities: NodeToolCapabilities = {},
-	validateArguments = true,
 ): SpellkaveCompanionTool {
-	const definition = spellkaveToolDefinitions.find((candidate) => candidate.name === name);
-	if (definition === undefined) throw new Error(`Unknown PLAYER/DM tool '${name}'.`);
-	return bindPlayerDefinition(
-		definition as ToolDefinition<SpellkaveToolContext, TSchema, unknown>,
-		context,
-		capabilities,
-		validateArguments,
-	) as SpellkaveCompanionTool;
+	const definition = spellkaveToolDefinitions.find(candidate => candidate.name === name);
+	if (!definition) throw new Error(`Unknown PLAYER/DM tool '${name}'.`);
+	const context = invocation.world.client;
+	const prepared = bindPlayerDefinition(definition as Definition, context, capabilities, false);
+	return bindRosterOperations(invocation, toolCallId => [preparedOperation(definition as Definition, prepared, context, { capabilities, toolCallId })], playerArgumentRefusal)[0]! as SpellkaveCompanionTool;
 }
 
 /** Explicit ports and observation state belonging to one held PLAYER/DM context. */
@@ -5458,22 +5454,26 @@ function operations(
 	definitions: readonly Definition[], context: SpellkaveToolContext, options: PlayerOperationOptions,
 ): RosterOperation<TSchema, ToolResult<unknown>, "session", SpellkaveToolContext>[] {
 	const prepared = wrapToolsWithWorldDeltas(definitions.map(definition => bindPlayerDefinition(definition, context, options.capabilities, false)), context, options.state);
-	return definitions.map((definition, index) => {
-		const tool = prepared[index]!;
-		return operationFromTool({
-			...definition, parameters: tool.parameters, schema: tool.parameters,
-			// Bind classification/decorators once above the invocation boundary;
-			// operationFromTool's per-call wrapper owns no observation cursors.
-			run: (_context, params, id) => tool.execute(id, params),
-		}, {
-			world: "session",
-			ports(ctx) {
-				if (ctx.world.client !== context) throw new OperationError("configuration", "Operation requires its held PLAYER/DM context.");
-				return { context, capabilities: options.capabilities ?? {}, validateArguments: false };
-			},
-			toolCallId: options.toolCallId,
-			outcome: result => projectRosterResult(result),
-		});
+	return definitions.map((definition, index) => preparedOperation(definition, prepared[index]!, context, options));
+}
+
+function preparedOperation(
+	definition: Definition, tool: BoundTool<TSchema, ToolResult<unknown>>,
+	context: SpellkaveToolContext, options: Pick<PlayerOperationOptions, "capabilities" | "toolCallId">,
+) {
+	return operationFromTool({
+		...definition, parameters: tool.parameters, schema: tool.parameters,
+		// Bind classification/decorators once above the invocation boundary;
+		// operationFromTool's per-call wrapper owns no observation cursors.
+		run: (_context, params, id) => tool.execute(id, params),
+	}, {
+		world: "session",
+		ports(ctx) {
+			if (ctx.world.client !== context) throw new OperationError("configuration", "Operation requires its held PLAYER/DM context.");
+			return { context, capabilities: options.capabilities ?? {}, validateArguments: false };
+		},
+		toolCallId: options.toolCallId,
+		outcome: result => projectRosterResult(result),
 	});
 }
 
@@ -5507,7 +5507,7 @@ function bindRoleOperations(
 	capabilities: NodeToolCapabilities, state: PlayerToolState,
 ) {
 	const context = invocation.world.client;
-	return bindSessionOperations(invocation, toolCallId => operations(definitions, context, { capabilities, state, toolCallId }), async (name, error) => {
+	return bindRosterOperations(invocation, toolCallId => operations(definitions, context, { capabilities, state, toolCallId }), async (name, error) => {
 		const receipt = playerArgumentRefusal(name, error);
 		if (!receipt) return undefined;
 		// Schema refusals occur before native execution; retain the agent result decorators once.

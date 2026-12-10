@@ -1,4 +1,5 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
+import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 /** AUTH-48-01: existing portable tools reach the authored production transition. */
 import { randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -88,7 +89,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				action_id: "core/act/break-seal",
 				utterance,
 			};
-			const communicated = await bindPlayerTool("spellkave_communicate", context).execute(
+			const communicated = await bindPlayerTool("spellkave_communicate", singleInvocation(context)).execute(
 				"seal-utterance",
 				utteranceRequest,
 			);
@@ -101,7 +102,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 			expect(await audit()).toMatchObject([
 				{ place_graph_id: `${b}/closed`, break_reason: utterance },
 			]);
-			const manipulate = bindPlayerTool("spellkave_manipulate", context);
+			const manipulate = bindPlayerTool("spellkave_manipulate", singleInvocation(context));
 			// Malformed JSON refusal and zero dispatch are proved offline in
 			// args-json-audit.test.ts; this journey observes real seal transitions.
 			const reason = "  Exact manipulate reason é.  ";
@@ -153,7 +154,7 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 				},
 			});
 			const uncertainContext = { ...context, act: { actorId, actorClient: uncertainClient } };
-			const deferred = await bindPlayerTool("spellkave_communicate", uncertainContext).execute(
+			const deferred = await bindPlayerTool("spellkave_communicate", singleInvocation(uncertainContext)).execute(
 				"seal-deferred-utterance",
 				deferredRequest,
 			);
@@ -236,3 +237,5 @@ it.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")(
 		}
 	},
 );
+
+function singleInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

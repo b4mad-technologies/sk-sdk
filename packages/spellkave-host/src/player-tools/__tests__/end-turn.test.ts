@@ -19,7 +19,7 @@ describe("spellkave_end_turn", () => {
 	it("is constructible in the general registry with no model arguments", async () => {
 		const endTurn = vi.fn(async () => ({ status: "success" as const, sessionId: 7n }));
 		const context = { db, act: { actorId: "1", actorClient: { endTurn } } };
-		const tool = bindPlayerTool("spellkave_end_turn", context);
+		const tool = bindPlayerTool("spellkave_end_turn", singleInvocation(context));
 
 		expect(tool.name).toBe("spellkave_end_turn");
 		expect(tool.parameters).toMatchObject({ type: "object", properties: {} });
@@ -70,10 +70,10 @@ describe("spellkave_end_turn", () => {
 				{ sessionId: 7n, actorId: "20", ordinal: 0, joinedAt: 0n },
 			],
 		});
-		const tool = bindPlayerTool("spellkave_end_turn", {
+		const tool = bindPlayerTool("spellkave_end_turn", singleInvocation({
 			db: piggybackDb,
 			act: { actorId: "core/hero", actorClient: { endTurn } },
-		});
+		}));
 		await expect(tool.execute("end", {})).resolves.toMatchObject({
 			details: {
 				receipt: { status: "dispatched" },
@@ -88,7 +88,7 @@ describe("spellkave_end_turn", () => {
 			sessionId: 7n,
 			reason: "not your turn",
 		}));
-		const tool = bindPlayerTool("spellkave_end_turn", { db, act: { actorId: "1", actorClient: { endTurn } } });
+		const tool = bindPlayerTool("spellkave_end_turn", singleInvocation({ db, act: { actorId: "1", actorClient: { endTurn } } }));
 		const result = await tool.execute("end", {});
 		expect((result.details as { session?: unknown }).session).toBeUndefined();
 	});
@@ -99,7 +99,7 @@ describe("spellkave_end_turn", () => {
 			sessionId: 7n,
 			reason: "not your turn",
 		}));
-		const tool = bindPlayerTool("spellkave_end_turn", { db, act: { actorId: "1", actorClient: { endTurn } } });
+		const tool = bindPlayerTool("spellkave_end_turn", singleInvocation({ db, act: { actorId: "1", actorClient: { endTurn } } }));
 
 		await expect(tool.execute("end", {})).resolves.toMatchObject({
 			details: {
@@ -118,3 +118,5 @@ describe("spellkave_end_turn", () => {
 });
 
 function sessionInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }
+
+function singleInvocation<Client>(client: Client) { return { host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal, world: { kind: "session" as const, connection: { url: "offline", db: "fixture", profile: undefined }, client } }; }

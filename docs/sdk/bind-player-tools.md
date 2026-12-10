@@ -22,13 +22,19 @@ use the generic binder instead of the removed per-tool factories:
 
 ```ts
 import { bindPlayerTool, type SpellkaveToolContext } from "@spellkave/play-tools";
+import type { OperationContext } from "@spellkave/tool-contracts/operation";
 
-export function bindScene(context: SpellkaveToolContext) {
-  return bindPlayerTool("spellkave_scene", context);
+export function bindScene(invocation: OperationContext<"session", SpellkaveToolContext>) {
+  return bindPlayerTool("spellkave_scene", invocation);
 }
 ```
 
-`bindPlayerTool` resolves a canonical registry name, validates arguments and classifies act refusals. It does not
+`invocation` supplies the host, configuration, cancellation signal and owned session
+grant; its world client is the configured `SpellkaveToolContext`. Factories open no
+connection and do not close that client.
+
+`bindPlayerTool` resolves a canonical registry name, runs the native operation,
+validates arguments and classifies act refusals. It does not
 apply the role registry's observation decorators. Node hosts can pass explicit
 capabilities as the third argument, including `companionNodeCapabilities` from
 `@spellkave/host/player-tools`.

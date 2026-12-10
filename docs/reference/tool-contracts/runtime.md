@@ -64,6 +64,7 @@ Entry point: `packages/spellkave-tool-contracts/src/runtime/index.ts`
 - [`WorldSessionPort`](#export-worldsessionport)
 - [`XpGainedEvent`](#export-xpgainedevent)
 - [`appendWorldDeltas`](#export-appendworlddeltas)
+- [`bindRosterOperations`](#export-bindrosteroperations)
 - [`bindTool`](#export-bindtool)
 - [`classifyActResult`](#export-classifyactresult)
 - [`collectConsequences`](#export-collectconsequences)
@@ -1161,6 +1162,18 @@ function appendWorldDeltas<TContent, TResult extends {
     content: readonly TContent[];
     details: unknown;
 }>(result: TResult, deltas: WorldDeltas, port: WorldDeltaContentPort<TContent>): TResult;
+```
+
+<a id="export-bindrosteroperations"></a>
+
+### `bindRosterOperations`
+
+[Source](../../../packages/spellkave-tool-contracts/src/runtime/operation-delivery.ts)
+
+Bind native roster operations for agent delivery with explicit grants, independent call IDs and lossless envelopes.
+
+```ts
+function bindRosterOperations<W extends OperationWorldNeed, Client, P extends TSchema, Value extends RosterToolResult>(invocation: OperationContext<W, Client>, create: (toolCallId: (ctx: OperationContext<W, Client>) => string) => readonly RosterOperation<P, Value, W, Client>[], failure?: (name: string, error: unknown) => Value | undefined | Promise<Value | undefined>): BoundTool<P, Value>[];
 ```
 
 <a id="export-bindtool"></a>

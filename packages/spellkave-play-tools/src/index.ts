@@ -18,5 +18,3 @@ export * from "./spawn-observation.ts";
 export * from "./tool-registry.ts";
 export * from "./tools.ts";
 export { readMapGeometry } from "./map-geometry.ts";
-
-export { bindSessionOperations } from "./operation-delivery.ts";

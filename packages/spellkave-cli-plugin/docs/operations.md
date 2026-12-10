@@ -341,6 +341,8 @@ code: "baseline_unavailable", message } }`. Other infrastructure errors stay thr
 | `createBrowserAuthorFacingBoundTools(author)` | `createBrowserAuthorFacingBoundTools(author, invocation)` |
 | `driveManifestScene(calls, target?)` | `driveManifestScene(calls, invocation, target?)` |
 | `createCallerSessionTools(live, player)` | Removed; use `createCallerSessionOperationTools(live, player, invocationBase)` |
+| `bindPlayerTool(name, context, caps?, validate?)` | `bindPlayerTool(name, invocation, caps?)` |
+| `bindSessionOperations` from `@spellkave/play-tools` | `bindRosterOperations` from `@spellkave/tool-contracts/runtime` (none/per-call/session) |
 | Portable `createPlayerFacingTools(context, caps?, validate?, state?)` (also `createSpellkaveTools` and `createDmExtensionTools`) | `createPlayerFacingTools(invocation, caps?, state?)` (same change for all three) |
 | Portable `createPlayerFacingToolMap(context, caps?, validate?, state?)` | `createPlayerFacingToolMap(invocation, caps?, state?)` |
 | Node role factories `(context)` and Node map `(context, state?)` | Role factories `(invocation)` and map `(invocation, state?)` |
@@ -618,9 +620,16 @@ supplies current authority as well as the selector. An unadmitted acting binding
 raises the native capability error. The pacing agent adapter retains its existing
 revoked-grant diagnostic. Native authority factories retain their APIs.
 
-`bindSessionOperations` in `@spellkave/play-tools` is the shared lossless session
-adapter, used by these bindings. Its callback constructs native descriptors with
+`bindRosterOperations` in `@spellkave/tool-contracts/runtime` is the shared
+lossless adapter for none, per-call and session world needs, used by AUTHOR and
+PLAYER/DM delivery. The former play-tools `bindSessionOperations` export and
+source module are removed, without an alias. Its callback constructs native descriptors with
 the invocation-local call-ID resolver. It preserves canonical execution metadata
 and result identity; an optional failure projector belongs to agent delivery.
-Standalone `bindPlayerTool` migration is a separate follow-up; its API is unchanged
-in this change. Operation bodies retain their existing reader/actor policies.
+`bindPlayerTool(name, invocation, capabilities?)` now uses that native adapter too.
+Its invocation is `OperationContext<"session", SpellkaveToolContext>`; its validation
+bypass is removed. It deliberately adds no role-level world-delta, scene-suppression
+or session-termination wrappers, preserving the standalone result contract.
+Classified argument failures retain `malformed_args` receipts; other invalid
+arguments are typed errors handled by the agent protocol. Operation bodies retain
+their existing reader/actor policies.
