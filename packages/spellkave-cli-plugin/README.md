@@ -28,8 +28,9 @@ expectations. Additive changes that preserve existing plugins keep the revision.
 Rebuild plugins with the matching SDK after a bump; do not just edit the stamp
 on an incompatible descriptor.
 
-`sk plugin list` reports `contract_version`, `cli_contract_version`, and a
-`warning` for mismatched or unstamped plugins in both record and human output.
+`sk plugin list` reports each plugin’s contract version, the CLI’s contract
+version, and a warning for mismatched or unstamped plugins in both record and
+human output.
 A stamped mismatch refuses the plugin's commands (and group help) before
 validating its descriptor, with both versions in the error. Other plugins and
 core commands remain available. A missing stamp identifies an older plugin:
