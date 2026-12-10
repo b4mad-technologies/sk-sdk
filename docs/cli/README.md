@@ -5,6 +5,7 @@ into shell workflows.
 
 ## How-to guides
 
+- [From an empty world to DM and player agents](../guides/run-and-test/first-world.md)
 - [Installed CLI workflows](../guides/run-and-test/cli-workflows.md)
 - [Start a player or DM in pi](../guides/run-and-test/pi-roles.md)
 - [Command overview and exploration](commands.md)
