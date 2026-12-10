@@ -967,18 +967,20 @@ Flags:
   --parent-graph-id <string>
       Composition parent place_graph_id (ADR-0029 / Item 25). Empty/omit = root. Nested outdoor graphs project into the parent frame on the world map.
   --origin-cell-res10 <string>
-      Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; res7/res4 parents are derived. Nested graphs omit (origin stays 0). Each call rewrites the graph row and every node and edge it lists; nodes and edges it does not list stay. To add an origin to an existing graph, pass the graph's other fields again and restate its nodes, anchor first, with their positions, descriptions and extents. A later call without this field, or with '0', sets the origin back to 0.
+      Root outdoor H3 resolution-10 cell as a decimal string; the resolution-7 and -4 cells are derived. Only composition roots set it. A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. To set only the origin of an existing graph, use place_graph_id.
+  --place-graph-id <string>
+      Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', to set only its origin: with origin_cell_res10 and bundle only, the call changes the three origin cells of that row and nothing else. It refuses an unknown id, a graph of another bundle and a blank or '0' origin.
   --bearing <number>
       Clockwise rotation degrees relative to parent/world frame (ADR-0029). Default 0.
   --metres-per-unit <number>
       Graph unit → metres (ADR-0029). Default 1. Outdoor world maps often use >1.
   --display-name <string>
       place_graph display_name; default title-cased graph local id.
-  --nodes <json>  (required)
-      One or more place nodes. Every id must share ONE common parent path (one place_graph per call — a PoC boundary); the FIRST node becomes the place_graph's anchor_node_id.
+  --nodes <json>
+      One or more place nodes sharing one place graph path, the graph id; the first becomes the graph's anchor_node_id. Required unless place_graph_id is given.
       Structured — pass JSON, or supply the whole payload with --json.
-  --edges <json>  (required)
-      [from_node_id, to_node_id] pairs; both ends must be in `nodes`. Pass [] for disconnected nodes (e.g. two same-radius cells with no traversal edge between them, as the worked example does).
+  --edges <json>
+      [from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none.
       Structured — pass JSON, or supply the whole payload with --json.
   --description <string>
       Sets the generated place_graph's own `description` column (#1968 — a first-class, never load-bearing authoring field, not a metadata_attachments row).
@@ -2036,7 +2038,7 @@ Revoke role
 ### `sk spellkave_set_metadata`
 
 ```text
-Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 Flags:
   --bundle <string>

@@ -897,11 +897,16 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	origin_cell_res10: Type.Optional(
 		Type.String({
 			description:
-				"Root outdoor H3 res10 anchor as decimal u64 string. Only composition roots should set this; " +
-				"res7/res4 parents are derived. Nested graphs omit (origin stays 0). " +
-				"Each call rewrites the graph row and every node and edge it lists; nodes and edges it does not list stay. " +
-				"To add an origin to an existing graph, pass the graph's other fields again and restate its nodes, anchor first, with their positions, descriptions and extents. " +
-				"A later call without this field, or with '0', sets the origin back to 0.",
+				"Root outdoor H3 resolution-10 cell as a decimal string; the resolution-7 and -4 cells are derived. Only composition roots set it. " +
+				"A call with nodes rewrites the graph row: without this field, or with '0', the origin becomes 0. " +
+				"To set only the origin of an existing graph, use place_graph_id.",
+		}),
+	),
+	place_graph_id: Type.Optional(
+		Type.String({
+			description:
+				"Id of a place graph in the scratch workspace, e.g. 'aoe_blast/arena', to set only its origin: with origin_cell_res10 and bundle only, " +
+				"the call changes the three origin cells of that row and nothing else. It refuses an unknown id, a graph of another bundle and a blank or '0' origin.",
 		}),
 	),
 	bearing: Type.Optional(
@@ -919,18 +924,21 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	display_name: Type.Optional(
 		Type.String({ description: "place_graph display_name; default title-cased graph local id." }),
 	),
-	nodes: Type.Array(PLACE_NODE_PARAMS, {
-		description:
-			"One or more place nodes. Every id must share ONE common parent path (one place_graph per call — a " +
-			"PoC boundary); the FIRST node becomes the place_graph's anchor_node_id.",
-	}),
+	nodes: Type.Optional(
+		Type.Array(PLACE_NODE_PARAMS, {
+			description:
+				"One or more place nodes sharing one place graph path, the graph id; the first becomes the graph's anchor_node_id. " +
+				"Required unless place_graph_id is given.",
+		}),
+	),
 	// Use min/maxItems array (not Type.Tuple): TypeBox tuples emit draft-04
 	// `items: [schema, schema]`, which xAI/OpenAI tool schema validation rejects.
-	edges: Type.Array(Type.Array(Type.String(), { minItems: 2, maxItems: 2 }), {
-		description:
-			"[from_node_id, to_node_id] pairs; both ends must be in `nodes`. Pass [] for disconnected nodes " +
-			"(e.g. two same-radius cells with no traversal edge between them, as the worked example does).",
-	}),
+	edges: Type.Optional(
+		Type.Array(Type.Array(Type.String(), { minItems: 2, maxItems: 2 }), {
+			description:
+				"[from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none.",
+		}),
+	),
 	description: Type.Optional(
 		Type.String({
 			description:
@@ -3824,7 +3832,7 @@ declareTool({
 		"target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. " +
 		"An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. " +
 		"On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. " +
-		"A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).",
+		"A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

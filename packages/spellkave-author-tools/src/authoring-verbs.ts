@@ -2586,6 +2586,80 @@ function commonPlaceGraphId(nodeIds: string[], toolName: string): string {
 	return graphId;
 }
 
+/** Fields the origin-only form of author_place accepts besides place_graph_id. */
+const PLACE_ORIGIN_FORM_FIELDS = new Set(["place_graph_id", "origin_cell_res10", "bundle"]);
+
+/**
+ * The origin-only form of author_place: stamp the three H3 origin cells on a
+ * place graph already in the scratch workspace, leaving its other columns,
+ * nodes and edges as they are. The checks and the written cells are those of
+ * the retired annotate_place origin path; it additionally refuses a graph
+ * owned by another bundle.
+ */
+async function setPlaceGraphOrigin(
+	context: AuthorToolContext,
+	manifest: Record<string, unknown>,
+	bundle: string,
+	params: Static<typeof AUTHOR_PLACE_PARAMS>,
+): Promise<AuthorToolResult<VerbResult>> {
+	const graphId = params.place_graph_id ?? "";
+	const extra = Object.keys(params).filter(
+		(key) => !PLACE_ORIGIN_FORM_FIELDS.has(key) && params[key as keyof typeof params] !== undefined,
+	);
+	if (extra.length > 0) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: place_graph_id sets only a graph's origin; pass it with origin_cell_res10 and bundle ` +
+				`only (got ${extra.join(", ")}). To author nodes, leave place_graph_id out.`,
+		);
+	}
+	if (params.origin_cell_res10 === undefined) {
+		throw new Error(`${AUTHOR_PLACE_TOOL}: place_graph_id needs origin_cell_res10.`);
+	}
+	let cells: Awaited<ReturnType<typeof resolveH3CellFamily>>;
+	try {
+		cells = await resolveH3CellFamily(params.origin_cell_res10);
+	} catch (err) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: origin_cell_res10 must be a resolution-10 H3 cell as a decimal string ` +
+				`(got ${params.origin_cell_res10}): ${err instanceof Error ? err.message : String(err)}`,
+		);
+	}
+	if (cells === null) {
+		throw new Error(`${AUTHOR_PLACE_TOOL}: origin_cell_res10 must be a nonzero H3 cell.`);
+	}
+	const graph = stringRows(manifest, "place_graphs").find((r) => r.place_graph_id === graphId);
+	if (graph === undefined) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: place_graph '${graphId}' not found in the scratch workspace; author it with nodes first.`,
+		);
+	}
+	if (graph.bundle_id !== bundle) {
+		throw new Error(
+			`${AUTHOR_PLACE_TOOL}: place_graph '${graphId}' belongs to bundle '${String(graph.bundle_id)}', not '${bundle}'.`,
+		);
+	}
+	const rowsAdded = ensureBundleScaffold(manifest, bundle) + 1;
+	// The server derives node cells from the projected positions (world epoch
+	// 3), so only the graph's datum is stamped.
+	graph.origin_cell_res10 = cells.cell_res10;
+	graph.origin_cell_res7 = cells.cell_res7;
+	graph.origin_cell_res4 = cells.cell_res4;
+	return commitOrReport(
+		context,
+		manifest,
+		rowsAdded,
+		1,
+		AUTHOR_PLACE_TOOL,
+		(d) => (d.path.includes(graphId) ? "origin_cell_res10" : undefined),
+		{
+			place_graph_id: graphId,
+			origin_cell_res10: cells.cell_res10,
+			origin_cell_res7: cells.cell_res7,
+			origin_cell_res4: cells.cell_res4,
+		},
+	);
+}
+
 export const authorPlaceToolDef = defineTool({
 	contract: AUTHOR_PLACE_TOOL,
 	schema: AUTHOR_PLACE_PARAMS,
@@ -2602,8 +2676,16 @@ export const authorPlaceToolDef = defineTool({
 	run: async (context: AuthorToolContext, params: Static<typeof AUTHOR_PLACE_PARAMS>) => {
 		const bundle = resolveBundle(context, params.bundle, AUTHOR_PLACE_TOOL);
 		const manifest = requireManifest(context);
-		if (params.nodes.length === 0) {
+		if (params.place_graph_id !== undefined) {
+			return setPlaceGraphOrigin(context, manifest, bundle, params);
+		}
+		if (params.nodes === undefined || params.nodes.length === 0) {
 			throw new Error(`${AUTHOR_PLACE_TOOL}: \`nodes\` must include at least one place node.`);
+		}
+		if (params.edges === undefined) {
+			throw new Error(
+				`${AUTHOR_PLACE_TOOL}: \`edges\` is required with \`nodes\`; pass [] for nodes without a traversal edge.`,
+			);
 		}
 		const graphId = commonPlaceGraphId(
 			params.nodes.map((n) => n.id),

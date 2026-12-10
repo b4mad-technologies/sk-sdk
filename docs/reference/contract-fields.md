@@ -643,6 +643,7 @@
 | `substrate` | `derived` |
 | `parent_graph_id` | `derived` |
 | `origin_cell_res10` | `derived` |
+| `place_graph_id` | `derived` |
 | `bearing` | `derived` |
 | `metres_per_unit` | `derived` |
 | `display_name` | `derived` |

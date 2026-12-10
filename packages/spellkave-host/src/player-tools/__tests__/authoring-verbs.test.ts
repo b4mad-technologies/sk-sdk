@@ -11965,6 +11965,94 @@ describe("spatial toolbox — link / map_layer / metadata", () => {
 		]);
 	});
 
+	// annotate_place {target_kind: place_graph, target_ref, h3_origin_res10} set the three
+	// origin cells on the existing graph row and nothing else; place_graph_id with
+	// origin_cell_res10 writes the same rows without restating nodes.
+	it("author_place with place_graph_id sets only the origin cells annotate_place set", async () => {
+		const workspace = fakeWorkspace(null);
+		const graph = {
+			bundle: "tb",
+			substrate: "outdoor",
+			display_name: "G",
+			metres_per_unit: 2,
+			nodes: [
+				{ id: "tb/g/a", name: "A", x: 0, y: 0 },
+				{ id: "tb/g/b", name: "B", x: 3, y: 0 },
+			],
+			edges: [["tb/g/a", "tb/g/b"]] as [string, string][],
+		};
+		await authorPlaceToolDef.run(contextWith({ workspace }), graph, "g");
+		// Edit a node after authoring: new name, position and description.
+		await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ ...graph, nodes: [graph.nodes[0]!, { id: "tb/g/b", name: "B2", x: 9, y: 4, description: "Ford." }] },
+			"edit",
+		);
+		const before = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(before, "place_nodes").find((n) => n.node_id === "tb/g/b")).toMatchObject({
+			display_name: "B2",
+			pos_x: 9,
+			description: "Ford.",
+		});
+
+		const origin = await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", place_graph_id: "tb/g", origin_cell_res10: "622051492129996799" },
+			"origin",
+		);
+		expect(origin.details).toMatchObject({
+			ok: true,
+			rows_added: 1,
+			rows_replaced: 1,
+			place_graph_id: "tb/g",
+			origin_cell_res10: "622051492129996799",
+		});
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(manifest, "place_graphs")).toEqual([
+			{
+				...tableRows(before, "place_graphs")[0],
+				origin_cell_res10: "622051492129996799",
+				origin_cell_res7: "608540693257781247",
+				origin_cell_res4: "595029897378791423",
+			},
+		]);
+		for (const table of ["place_nodes", "place_edges", "bundles"])
+			expect(tableRows(manifest, table), table).toEqual(tableRows(before, table));
+	});
+
+	it("author_place with place_graph_id refuses what annotate_place refused and leaves the scratch alone", async () => {
+		const workspace = fakeWorkspace(null);
+		await authorPlaceToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", nodes: [{ id: "tb/g/a", name: "A", x: 0, y: 0 }], edges: [] },
+			"g",
+		);
+		const scratch = workspace.current();
+		const run = (params: Record<string, unknown>) =>
+			authorPlaceToolDef.run(contextWith({ workspace }), { bundle: "tb", ...params } as never, "origin");
+		await expect(run({ place_graph_id: "tb/missing", origin_cell_res10: "622051492129996799" })).rejects.toThrow(
+			/place_graph 'tb\/missing' not found in the scratch workspace/,
+		);
+		await expect(run({ place_graph_id: "tb/g", origin_cell_res10: "631049724520936959" })).rejects.toThrow(
+			/resolution 12, not 10/,
+		);
+		for (const cell of ["", "0"])
+			await expect(run({ place_graph_id: "tb/g", origin_cell_res10: cell })).rejects.toThrow(/nonzero H3 cell/);
+		await expect(run({ place_graph_id: "tb/g" })).rejects.toThrow(/needs origin_cell_res10/);
+		await expect(
+			run({ place_graph_id: "tb/g", origin_cell_res10: "622051492129996799", display_name: "X" }),
+		).rejects.toThrow(/sets only a graph's origin.*display_name/);
+		await expect(
+			run({ place_graph_id: "tb/g", origin_cell_res10: "622051492129996799", nodes: [{ id: "tb/g/a" }], edges: [] }),
+		).rejects.toThrow(/sets only a graph's origin.*nodes, edges/);
+		await expect(
+			run({ bundle: "other", place_graph_id: "tb/g", origin_cell_res10: "622051492129996799" }),
+		).rejects.toThrow(/belongs to bundle 'tb', not 'other'/);
+		await expect(run({ nodes: [{ id: "tb/g/a" }] })).rejects.toThrow(/`edges` is required with `nodes`/);
+		await expect(run({ origin_cell_res10: "622051492129996799" })).rejects.toThrow(/`nodes` must include/);
+		expect(workspace.current()).toBe(scratch);
+	});
+
 	it("a later author_place call keeps the H3 origin only when it passes origin_cell_res10 again", async () => {
 		const workspace = fakeWorkspace(null);
 		const graph = {

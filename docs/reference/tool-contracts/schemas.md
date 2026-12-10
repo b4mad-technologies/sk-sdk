@@ -378,10 +378,11 @@ const AUTHOR_PLACE_PARAMS: Type.TObject<{
     substrate: Type.TOptional<Type.TString>;
     parent_graph_id: Type.TOptional<Type.TString>;
     origin_cell_res10: Type.TOptional<Type.TString>;
+    place_graph_id: Type.TOptional<Type.TString>;
     bearing: Type.TOptional<Type.TNumber>;
     metres_per_unit: Type.TOptional<Type.TNumber>;
     display_name: Type.TOptional<Type.TString>;
-    nodes: Type.TArray<Type.TObject<{
+    nodes: Type.TOptional<Type.TArray<Type.TObject<{
         id: Type.TString;
         name: Type.TOptional<Type.TString>;
         x: Type.TOptional<Type.TInteger>;
@@ -390,8 +391,8 @@ const AUTHOR_PLACE_PARAMS: Type.TObject<{
         description: Type.TOptional<Type.TString>;
         extent_shape_id: Type.TOptional<Type.TString>;
         extent_params_json: Type.TOptional<Type.TString>;
-    }>>;
-    edges: Type.TArray<Type.TArray<Type.TString>>;
+    }>>>;
+    edges: Type.TOptional<Type.TArray<Type.TArray<Type.TString>>>;
     description: Type.TOptional<Type.TString>;
 }>;
 ```
@@ -2897,7 +2898,7 @@ const SET_METADATA_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 const SET_METADATA_TOOL = "spellkave_set_metadata";
@@ -3578,7 +3579,7 @@ const SUGGEST_NEXT_ACTION_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with origin_cell_res10, and that call rewrites the graph row and every node and edge it lists (see that field).
+Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. Pass target, key and value for one update, or updates[] for several; nothing is saved unless every update is valid. target 'manifest' replaces one root key; target 'namespace' replaces this bundle's whole registration of a namespace; target {kind, ref} sets the annotation in namespace key, registering that namespace first when audience is given and it is not registered yet. An annotation is identified by target, namespace and bundle: calling again replaces its value and source, and an identity that already has more than one row is refused. On success the answer reports ok, rows_added, rows_replaced when above zero, diagnostics and the number of updates. A place graph's H3 origin is not metadata: spellkave_author_place sets it with place_graph_id and origin_cell_res10.
 
 ```ts
 type SetMetadataParams = Static<typeof SET_METADATA_PARAMS>;
