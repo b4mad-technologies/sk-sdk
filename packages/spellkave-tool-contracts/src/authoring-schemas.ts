@@ -1156,64 +1156,35 @@ export const LINK_PLACES_PARAMS = Type.Object({
 	bundle: Type.Optional(
 		Type.String({
 			description:
-				"bundle_id stamped on generated edges. Omit to fall back to `context.defaultBundle`.",
+				"Bundle that owns the new edges, e.g. 'tb'. Omit only when the session has a default bundle; otherwise the call fails naming bundle.",
 		}),
 	),
 	from: Type.String({
-		description: "Fully-qualified place_node id (must already exist in workspace/target).",
+		description:
+			"Exact id of the place node where the edge starts, e.g. 'tb/out/pad'. It must already be in the scratch workspace.",
 	}),
 	to: Type.String({
-		description: "Fully-qualified place_node id (must already exist in workspace/target).",
+		description:
+			"Exact id of the place node where the edge ends; it must already be in the scratch workspace and differ from from.",
 	}),
 	bidirectional: Type.Optional(
 		Type.Boolean({
-			description: "Author reverse edge too (default true).",
+			description: "Also create the edge from to back to from. Defaults to true; pass false for a one-way edge.",
 		}),
 	),
 	substrate_crossing: Type.Optional(
 		Type.Boolean({
 			description:
-				"Force substrate_crossing. Omit to auto: true when the two nodes' substrates differ, " +
-				"or when they belong to different place_graphs (cross-graph portal).",
+				"Mark the edges as crossing between substrates, such as outdoor to indoor. " +
+				"Omit to set it when the two nodes are in different graphs or have different substrates.",
 		}),
 	),
-	portal: Type.Optional(
-		Type.Boolean({
-			description:
-				"Attach a place_edge_affordance on each edge (default FALSE, ADR-0101 — ordinary " +
-				"edges inherit the bundle/graph movement_default instead, no per-edge row needed). " +
-				"Pass true only to attach a special affordance right at creation time; template " +
-				"defaults to core/affordance/traverse_open_portal unless affordance_template_id is set.",
-		}),
-	),
-	affordance_template_id: Type.Optional(
-		Type.String({
-			description:
-				"place_edge_affordance.affordance_template_id when portal is true (portal defaults " +
-				'to false — see that field). Default "core/affordance/traverse_open_portal" when ' +
-				'portal is true and this is omitted. Self-sufficient packs pass e.g. "srd/affordance/step".',
-		}),
-	),
-	bindings_json: Type.Optional(
-		Type.String({
-			description:
-				'place_edge_affordance.bindings_json when portal is true (default ""). ' +
-				'e.g. \'{"movement_reach_resource":"srd/speed-walk","long_running_move_session":"srd/long_running_move"}\' for srd Step.',
-		}),
-	),
-	/** E-prep: stamp metadata door=true on edges (no lock mechanics yet). */
-	door: Type.Optional(
-		Type.Boolean({
-			description:
-				"If true, attach metadata namespace place.door on each edge_key (inert; locks later).",
-		}),
-	),
-	description: Type.Optional(Type.String({ description: "Optional edge description." })),
+	description: Type.Optional(Type.String({ description: "Text stored on each new edge, e.g. 'a drafty doorway'." })),
 	cell_anchor: Type.Optional(
 		Type.String({
 			description:
-				"H3 res10 cell anchor as decimal u64 string for substrate_crossing edges (MF-VAL-102). " +
-				"Omit to use dummy 1 (legacy); outdoor portals should pass a real cell.",
+				"Resolution-10 H3 cell of the crossing as a decimal string, e.g. '622051492129996799'; used only on substrate-crossing edges. " +
+				"Pass the real cell: omitted or '0', the edges get the placeholder 1.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -1221,15 +1192,17 @@ export const LINK_PLACES_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_link_places",
 	label: "Link Places",
-	description: "Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id \"\" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.",
+	description:
+		"Create walkable edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. " +
+		"An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs or the nodes' substrates differ, unless substrate_crossing says otherwise. " +
+		"The new edges carry no affordance of their own and inherit the movement default of their bundle or graph (spellkave_set_movement_default); calling again with the same nodes replaces those edges. " +
+		"The answer lists edge_keys, cross_graph and substrate_crossing. " +
+		"To give an edge its own affordance use spellkave_bind_edge_affordance, and to annotate it, for example as a door, use spellkave_set_metadata with target {kind: 'place_edge', ref: <edge key>}.",
 	executionMode: "sequential",
-	promptSnippet: "Link two place nodes with a walkable portal (cross-graph OK)",
+	promptSnippet: "Link two existing place nodes with walkable edges (cross-graph OK)",
 	promptGuidelines: [
-		"Both from/to node ids must already exist (author_place first).",
-		"Cross-graph links leave place_graph_id empty; outdoor↔indoor sets substrate_crossing=true.",
-		"door:true only stamps metadata — no lock/secret mechanics yet (E prep).",
-		"ADR-0101: ordinary walking needs NO affordance row here — author one spellkave_set_movement_default per bundle/graph instead, once.",
-		"portal:true is the exception path — a special per-edge affordance right at creation time (e.g. a template that differs from the bundle default). For an edge that already exists, prefer spellkave_bind_edge_affordance (FK-validated).",
+		"spellkave_link_places: author both nodes first with spellkave_author_place; it only finds nodes in the scratch workspace.",
+		"spellkave_link_places: for an edge that crosses substrates, pass cell_anchor with the real resolution-10 cell of the crossing.",
 	],
 	roles: ["AUTHOR"],
 	admission: {

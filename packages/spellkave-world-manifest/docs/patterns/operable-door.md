@@ -11,7 +11,7 @@ door should refuse a step, while the usual movement budget still applies.
 
 ## Forces
 
-- `link_places --door` supplies a map tag. Traversal needs a predicate too.
+- A `place.door` attachment on the edge (`spellkave_set_metadata`) supplies a map tag. Traversal needs a predicate too.
 - The two directed edges represent one physical door. Changes at either
   endpoint must affect both directions.
 - Spatial-state definitions supply typed facts to location actions and to

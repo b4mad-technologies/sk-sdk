@@ -93,6 +93,17 @@ describe("removed fields are refused", () => {
 		expect(defined.details, JSON.stringify(defined.details)).toMatchObject({ ok: true });
 	});
 
+	it("refuses link_places portal, affordance_template_id, bindings_json and door", async () => {
+		const { call } = await setup();
+		const link = { bundle: "w", from: "w/yard/a", to: "w/yard/b" };
+		for (const [field, value] of [["portal", true], ["affordance_template_id", "w/step"], ["bindings_json", ""], ["door", true]] as const) {
+			expect(await refusal(call("spellkave_link_places", { ...link, [field]: value })))
+				.toEqual([`/${field} is not a parameter of this tool`]);
+		}
+		const linked = await call("spellkave_link_places", link);
+		expect(linked.details).toMatchObject({ ok: true, edge_keys: ["w/yard/a->w/yard/b", "w/yard/b->w/yard/a"] });
+	});
+
 	it("refuses author_place nodes[].cell_res10", async () => {
 		const { call } = await setup();
 		expect(await refusal(call("spellkave_author_place", {

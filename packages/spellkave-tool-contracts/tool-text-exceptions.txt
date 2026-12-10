@@ -15,11 +15,6 @@ guideline-names-tool spellkave_bind_edge_affordance promptGuidelines[1]
 guideline-names-tool spellkave_bind_edge_affordance promptGuidelines[2]
 guideline-names-tool spellkave_bind_edge_affordance promptGuidelines[3]
 guideline-names-tool spellkave_bind_edge_affordance promptGuidelines[4]
-guideline-names-tool spellkave_link_places promptGuidelines[0]
-guideline-names-tool spellkave_link_places promptGuidelines[1]
-guideline-names-tool spellkave_link_places promptGuidelines[2]
-guideline-names-tool spellkave_link_places promptGuidelines[3]
-guideline-names-tool spellkave_link_places promptGuidelines[4]
 guideline-names-tool spellkave_map promptGuidelines[0]
 guideline-names-tool spellkave_map promptGuidelines[1]
 guideline-names-tool spellkave_map promptGuidelines[2]
@@ -139,9 +134,6 @@ history-marker spellkave_equip_item description
 history-marker spellkave_equip_item parameters.bundle
 history-marker spellkave_export description
 history-marker spellkave_export parameters.bundle
-history-marker spellkave_link_places description
-history-marker spellkave_link_places parameters.portal
-history-marker spellkave_link_places promptGuidelines[3]
 history-marker spellkave_manipulate parameters.target_ref
 history-marker spellkave_map_graph parameters.output_type
 history-marker spellkave_observer_trace_knowledge description

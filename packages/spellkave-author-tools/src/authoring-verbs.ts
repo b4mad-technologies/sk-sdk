@@ -3135,7 +3135,7 @@ export const linkPlacesToolDef = defineTool({
 		from: "srd_playing_the_game_proof/hamlet/inn_front",
 		to: "srd_playing_the_game_proof/inn/foyer",
 		bidirectional: true,
-		description: "ADR-0101: no per-edge affordance — relies on a bundle-wide movement_default.",
+		description: "The inn's front door.",
 	},
 	run: async (context: AuthorToolContext, params: Static<typeof LINK_PLACES_PARAMS>) => {
 		const bundle = resolveBundle(context, params.bundle, LINK_PLACES_TOOL);
@@ -3163,16 +3163,10 @@ export const linkPlacesToolDef = defineTool({
 		const crossing =
 			params.substrate_crossing !== undefined ? params.substrate_crossing : autoCrossing;
 		const bidirectional = params.bidirectional !== false;
-		// ADR-0101 D-7: opt-IN, not opt-out — an ordinary edge now inherits the
-		// bundle/graph movement_default (place_edges.inherit_movement_default
-		// defaults to true) instead of getting its own place_edge_affordance row.
-		const portal = params.portal === true;
-		const affordanceTemplateId =
-			typeof params.affordance_template_id === "string" &&
-			params.affordance_template_id.trim().length > 0
-				? params.affordance_template_id.trim()
-				: "core/affordance/traverse_open_portal";
-		const bindingsJson = typeof params.bindings_json === "string" ? params.bindings_json : "";
+		// ADR-0101 D-7: an edge inherits the bundle/graph movement_default
+		// (place_edges.inherit_movement_default defaults to true). A per-edge
+		// affordance is spellkave_bind_edge_affordance's job, an edge
+		// annotation spellkave_set_metadata's.
 		const pairs: Array<[string, string]> = bidirectional
 			? [
 					[from, to],
@@ -3219,37 +3213,6 @@ export const linkPlacesToolDef = defineTool({
 				...(params.description !== undefined ? { description: params.description } : {}),
 			});
 			rowsAdded += 1;
-			if (portal) {
-				patchManifest(manifest, "add-place-edge-affordance", {
-					edge_key: edgeKey,
-					affordance_template_id: affordanceTemplateId,
-					bindings_json: bindingsJson,
-				});
-				rowsAdded += 1;
-			}
-			if (params.door === true) {
-				rowsAdded += ensureMetadataNamespace(
-					manifest,
-					bundle,
-					"place.door",
-					AUTHOR_AUDIENCE,
-					"Door/portal annotation (locks not enforced yet).",
-				);
-				rowArray(manifest, "metadata_attachments").push({
-					bundle_id: bundle,
-					namespace: "place.door",
-					target_kind: "place_edge",
-					target_ref: edgeKey,
-					source: "manifest",
-					payload_json: JSON.stringify({
-						kind: "door",
-						locked: false,
-						secret: false,
-						note: "E-prep: lock/secret mechanics not wired yet",
-					}),
-				});
-				rowsAdded += 1;
-			}
 		}
 
 		return commitOrReport(
@@ -3263,10 +3226,6 @@ export const linkPlacesToolDef = defineTool({
 				edge_keys: edgeKeys,
 				cross_graph: crossGraph,
 				substrate_crossing: crossing,
-				portal,
-				affordance_template_id: portal ? affordanceTemplateId : null,
-				bindings_json: portal ? bindingsJson : null,
-				door: params.door === true,
 			},
 		);
 	},
@@ -3275,8 +3234,8 @@ export const linkPlacesToolDef = defineTool({
 // ---------------------------------------------------------------------------
 // 2b-1. spellkave_bind_edge_affordance — attach a place_edge_affordance to
 // an edge that already exists. sk-9ll.2 (child of sk-9ll, the author-tool gap
-// review): `spellkave_link_places` only wires a `place_edge_affordance` when
-// it ALSO creates the edge (the `portal` branch above); attaching to an
+// review): `spellkave_link_places` once wired a `place_edge_affordance` only
+// while it created the edge (its removed `portal` option); attaching to an
 // edge some EARLIER call already created was write_rows-only, so a typo'd
 // `edge_key` validated against nothing (the Rust `add-place-edge-affordance`
 // patch op upserts by (edge_key, affordance_template_id) but deliberately
@@ -3298,7 +3257,7 @@ export const linkPlacesToolDef = defineTool({
 // `inherit_movement_default` (a per-edge REPLACE of whether the edge also
 // receives the resolved bundle/graph movement_default) land here rather than
 // on `spellkave_link_places`, per the design's own split: link_places only
-// creates edges now, this verb owns everything about what stands on one.
+// creates edges, this verb owns everything about what stands on one.
 // ---------------------------------------------------------------------------
 
 /** Does `edgeKeyValue` resolve to an authored place_edges row (workspace, live db, or the

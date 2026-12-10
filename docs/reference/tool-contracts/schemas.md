@@ -2013,7 +2013,7 @@ const ITEM_DETAIL_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id "" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.
+Create walkable edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs or the nodes' substrates differ, unless substrate_crossing says otherwise. The new edges carry no affordance of their own and inherit the movement default of their bundle or graph (spellkave_set_movement_default); calling again with the same nodes replaces those edges. The answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance use spellkave_bind_edge_affordance, and to annotate it, for example as a door, use spellkave_set_metadata with target {kind: 'place_edge', ref: <edge key>}.
 
 ```ts
 const LINK_PLACES_PARAMS: Type.TObject<{
@@ -2022,11 +2022,6 @@ const LINK_PLACES_PARAMS: Type.TObject<{
     to: Type.TString;
     bidirectional: Type.TOptional<Type.TBoolean>;
     substrate_crossing: Type.TOptional<Type.TBoolean>;
-    portal: Type.TOptional<Type.TBoolean>;
-    affordance_template_id: Type.TOptional<Type.TString>;
-    bindings_json: Type.TOptional<Type.TString>;
-    /** E-prep: stamp metadata door=true on edges (no lock mechanics yet). */
-    door: Type.TOptional<Type.TBoolean>;
     description: Type.TOptional<Type.TString>;
     cell_anchor: Type.TOptional<Type.TString>;
 }>;
@@ -2038,7 +2033,7 @@ const LINK_PLACES_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Author a portal between two existing place_nodes (same graph or cross-graph). Writes place_edges with place_graph_id "" when graphs differ (Stonehill pattern), sets substrate_crossing automatically for outdoor↔indoor. Does NOT attach a place_edge_affordance by default (ADR-0101): an ordinary edge just inherits the bundle/graph movement_default (spellkave_set_movement_default) via place_edges.inherit_movement_default, which defaults to true — zero per-edge rows for ordinary walking. Pass portal:true (+ affordance_template_id / bindings_json) only for a special affordance you want attached to THIS edge at creation time; spellkave_bind_edge_affordance is the preferred (FK-validated) path for that, including after the edge already exists. Use after spellkave_author_place on both sides.
+Create walkable edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. An edge between two graphs gets an empty place_graph_id, and the edges are marked as substrate crossings when the graphs or the nodes' substrates differ, unless substrate_crossing says otherwise. The new edges carry no affordance of their own and inherit the movement default of their bundle or graph (spellkave_set_movement_default); calling again with the same nodes replaces those edges. The answer lists edge_keys, cross_graph and substrate_crossing. To give an edge its own affordance use spellkave_bind_edge_affordance, and to annotate it, for example as a door, use spellkave_set_metadata with target {kind: 'place_edge', ref: <edge key>}.
 
 ```ts
 const LINK_PLACES_TOOL = "spellkave_link_places";

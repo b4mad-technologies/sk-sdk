@@ -60,6 +60,7 @@ import {
 	type QuerySummaryResult,
 	queryToolDef,
 	placeToolDef,
+	setMetadataToolDef,
 	setMovementDefaultToolDef,
 	stowItemToolDef,
 	tagEntityToolDef,
@@ -11187,33 +11188,6 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		expect(edge?.description).toBe("a drafty doorway");
 	});
 
-	it("link_places(portal:true) still attaches a place_edge_affordance when explicitly requested", async () => {
-		const workspace = fakeWorkspace(null);
-		await twoGraphs(workspace);
-		const result = await linkPlacesToolDef.run(
-			contextWith({ workspace }),
-			{
-				bundle: "tb",
-				from: "tb/out/pad",
-				to: "tb/in/foyer",
-				bidirectional: false,
-				portal: true,
-				affordance_template_id: "srd/affordance/step",
-			},
-			"link",
-		);
-		expect((result.details as VerbResult).ok).toBe(true);
-		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
-		const aff = tableRows(manifest, "place_edge_affordance");
-		expect(
-			aff.some(
-				(a) =>
-					a.edge_key === "tb/out/pad->tb/in/foyer" &&
-					a.affordance_template_id === "srd/affordance/step",
-			),
-		).toBe(true);
-	});
-
 	async function seedStepTemplate(workspace: AuthorWorkspace) {
 		// The step template is an actor-provided traversal affordance. Declare
 		// its niche as such: without a niche_definitions row the validator's
@@ -11262,14 +11236,120 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		);
 	}
 
+	// link_places once took portal/affordance_template_id/bindings_json and door. The
+	// rows below are what one such call wrote (bidirectional, with a cell anchor and a
+	// description); link_places + bind_edge_affordance + set_metadata write exactly them.
+	it("link_places then bind_edge_affordance and set_metadata write the rows the removed portal and door options wrote", async () => {
+		const workspace = fakeWorkspace(null);
+		await twoGraphs(workspace);
+		await seedStepTemplate(workspace);
+		const forward = "tb/out/pad->tb/in/foyer";
+		const reverse = "tb/in/foyer->tb/out/pad";
+		const bindings = '{"movement_reach_resource":"srd/speed-walk"}';
+		const linked = await linkPlacesToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", cell_anchor: "622051492129996799", description: "d" },
+			"link",
+		);
+		expect(linked.details).toMatchObject({ ok: true, edge_keys: [forward, reverse], cross_graph: true, substrate_crossing: true });
+		const bound = await bindEdgeAffordanceToolDef.run(
+			contextWith({ workspace }),
+			{ from: "tb/out/pad", to: "tb/in/foyer", affordance_template_id: "tb/affordance/step", bindings_json: bindings },
+			"bind",
+		);
+		expect((bound.details as VerbResult).ok).toBe(true);
+		// The payload the removed door option wrote.
+		const door = { kind: "door", locked: false, secret: false, note: "E-prep: lock/secret mechanics not wired yet" };
+		const annotated = await setMetadataToolDef.run(
+			contextWith({ workspace }),
+			{
+				bundle: "tb",
+				updates: [
+					{
+						target: { kind: "place_edge", ref: forward },
+						key: "place.door",
+						value: door,
+						audience: "frontier.apply_manifest",
+						description: "Door/portal annotation (locks not enforced yet).",
+					},
+					{ target: { kind: "place_edge", ref: reverse }, key: "place.door", value: door },
+				],
+			},
+			"door",
+		);
+		expect((annotated.details as VerbResult).ok).toBe(true);
+
+		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		const crossing = (key: string, from: string, to: string) => ({
+			edge_key: key,
+			bundle_id: "tb",
+			place_graph_id: "",
+			from_node_id: from,
+			to_node_id: to,
+			pose_dt_elevation: 0,
+			pose_dt_elevation_present: false,
+			substrate_crossing: true,
+			cell_anchor: "622051492129996799",
+			cell_anchor_u: 0,
+			cell_anchor_v: 0,
+			cell_anchor_present: true,
+			from_anchor_side: "north",
+			from_anchor_offset: 0.5,
+			to_anchor_side: "south",
+			to_anchor_offset: 0.5,
+			description: "d",
+			inherit_movement_default: true,
+		});
+		expect(tableRows(manifest, "place_edges").filter((r) => r.place_graph_id === "")).toEqual([
+			crossing(forward, "tb/out/pad", "tb/in/foyer"),
+			crossing(reverse, "tb/in/foyer", "tb/out/pad"),
+		]);
+		expect(tableRows(manifest, "place_edge_affordance")).toEqual(
+			[forward, reverse].map((edge_key) => ({
+				edge_key,
+				affordance_template_id: "tb/affordance/step",
+				bindings_json: bindings,
+				mode_id: "",
+			})),
+		);
+		expect(tableRows(manifest, "metadata_namespaces")).toEqual([
+			{
+				namespace: "place.door",
+				audience: "frontier.apply_manifest",
+				bundle_id: "tb",
+				description: "Door/portal annotation (locks not enforced yet).",
+			},
+		]);
+		expect(tableRows(manifest, "metadata_attachments")).toEqual(
+			[forward, reverse].map((target_ref) => ({
+				target_kind: "place_edge",
+				target_ref,
+				namespace: "place.door",
+				payload_json: JSON.stringify(door),
+				bundle_id: "tb",
+				source: "manifest",
+			})),
+		);
+
+		// A second identical link replaces the two edges instead of adding more.
+		const again = await linkPlacesToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", cell_anchor: "622051492129996799", description: "d" },
+			"link-again",
+		);
+		expect(again.details).toMatchObject({ ok: true, rows_replaced: 2 });
+		const after = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
+		expect(tableRows(after, "place_edges").filter((r) => r.place_graph_id === "")).toHaveLength(2);
+	});
+
 	it("bind_edge_affordance attaches to an edge created by an EARLIER call (not link_places)", async () => {
 		const workspace = fakeWorkspace(null);
 		await twoGraphs(workspace);
 		await seedStepTemplate(workspace);
-		// Create the edge via link_places WITHOUT its own affordance (portal: false).
+		// Create the edge via link_places, which writes no affordance of its own.
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true },
 			"link",
 		);
 		const result = await bindEdgeAffordanceToolDef.run(
@@ -11325,7 +11405,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		await twoGraphs(workspace);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false },
 			"link",
 		);
 		await expect(
@@ -11348,7 +11428,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		await seedStepTemplate(workspace);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false },
 			"link",
 		);
 		await bindEdgeAffordanceToolDef.run(
@@ -11411,7 +11491,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: false },
 			"link",
 		);
 		await bindEdgeAffordanceToolDef.run(
@@ -11451,7 +11531,7 @@ describe("spatial toolbox — link / map_layer / annotate", () => {
 		await seedStepTemplate(workspace);
 		await linkPlacesToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true, portal: false },
+			{ bundle: "tb", from: "tb/out/pad", to: "tb/in/foyer", bidirectional: true },
 			"link",
 		);
 		const result = await bindEdgeAffordanceToolDef.run(
