@@ -1,10 +1,12 @@
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { afterEach, expect, it, vi } from "vitest";
-import { createNodeOperationHost } from "../node-operation-host.ts";
+import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 
 const roots: string[] = [];
 const signal = new AbortController().signal;
@@ -79,7 +81,7 @@ it("uses host defaults for detached processes and rejects launch failures", asyn
 
 it("lets a detached child survive the process that launched it", async () => {
 	const { root, host } = fixture(); const pidFile = join(root, "pid");
-	const moduleUrl = new URL("../node-operation-host.ts", import.meta.url).href;
+	const moduleUrl = pathToFileURL(createRequire(import.meta.url).resolve("@spellkave/tool-contracts/operation/node")).href;
 	const script = `import { createNodeOperationHost } from ${JSON.stringify(moduleUrl)};
 		const host = createNodeOperationHost({}, ${JSON.stringify(root)});
 		const { pid } = await host.spawnDetached(process.execPath, ["-e", "setInterval(()=>{},1000)"],
@@ -133,4 +135,10 @@ it("returns HTTP statuses and bodies, forwards request fields, refuses redirects
 		await expect(host.http(url, { signal: AbortSignal.abort(), timeoutMs: 2000 })).rejects.toMatchObject({ reason: "aborted" });
 	} finally { server.closeAllConnections(); await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
 	await expect(host.http(url, { signal, timeoutMs: 2000 })).rejects.toMatchObject({ reason: "connection" });
+});
+
+
+it("retains the CLI plugin API as the same shared Node implementation", async () => {
+	const cli = await import("../index.ts");
+	expect(cli.createNodeOperationHost).toBe(createNodeOperationHost);
 });

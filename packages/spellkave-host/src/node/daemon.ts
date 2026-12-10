@@ -1,3 +1,4 @@
+import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 // Session daemon host (#1990 decision 3/4): one process, one binding, one
 // live session, dispatching `invoke` frames against the PLAYER tool registry
 // over a unix socket. Split into two layers so the protocol logic is
@@ -27,7 +28,7 @@ import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import type { TSchema } from "typebox";
 import { Check as typeboxCheck, Errors as typeboxErrors } from "typebox/value";
 
-import { createCallerSessionTools } from "../authoring/caller-tools";
+import { createCallerSessionOperationTools } from "../authoring/caller-tools";
 import type { SessionBinding } from "../binding.ts";
 import type { ToolResult } from "../player-tools/tool-registry.ts";
 import { refusalResult } from "@spellkave/play-tools";
@@ -616,7 +617,7 @@ export async function startDaemon(options: StartDaemonOptions): Promise<DaemonHa
 		builder: live.session.worldEvents,
 		...(causalTelemetry === undefined ? {} : { telemetry: causalTelemetry.tracer }),
 	});
-	const callerTools = createCallerSessionTools(live, {
+	const callerTools = createCallerSessionOperationTools(live, {
 		controlReducers: liveReducerPorts(live.session.conn),
 		db: () => snapshotDb(live.session),
 		act: {
@@ -634,7 +635,8 @@ export async function startDaemon(options: StartDaemonOptions): Promise<DaemonHa
 			// `serveDaemon` below returns, and the tools must be built first.
 			releaseInvokeLock: () => handle?.dispatcher.releaseCurrentInvoke(),
 		},
-	});
+	}, { host: createNodeOperationHost(env, process.cwd()), config: {}, signal: replyLifetime.signal });
+
 	handle = await serveDaemon({
 		binding: options.binding,
 		tools: callerTools.tools,

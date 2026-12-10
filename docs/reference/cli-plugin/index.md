@@ -351,7 +351,7 @@ function createNodeHost(env?: Readonly<Record<string, string | undefined>>, cwd?
 
 ### `createNodeOperationHost`
 
-[Source](../../../packages/spellkave-cli-plugin/src/node-operation-host.ts)
+[Source](../../../packages/spellkave-tool-contracts/src/operation-node.ts)
 
 Node filesystem/clock ports with asynchronous, cancellable process execution.
 

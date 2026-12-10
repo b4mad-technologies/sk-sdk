@@ -45,6 +45,10 @@
 			"types": "./src/operation-testing.ts",
 			"default": "./src/operation-testing.ts"
 		},
+		"./operation/node": {
+			"types": "./src/operation-node.ts",
+			"default": "./src/operation-node.ts"
+		},
 		"./operation": {
 			"types": "./src/operation.ts",
 			"default": "./src/operation.ts"

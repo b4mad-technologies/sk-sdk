@@ -17,7 +17,7 @@ import type { OperationConfigKey } from "@spellkave/tool-contracts/operation";
 
 export { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
 export { operationVerb, runOperationCli } from "./operation.ts";
-export { createNodeOperationHost } from "./node-operation-host.ts";
+export { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 
 export { createNodeHost } from "./node-host.ts";
 

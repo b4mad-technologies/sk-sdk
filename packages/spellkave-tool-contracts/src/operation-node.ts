@@ -1,18 +1,20 @@
-import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+/// <reference types="node" />
+import { closeSync, existsSync, readFileSync, fsyncSync, mkdirSync, openSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { spawn } from "node:child_process";
-import { OperationError, type OperationHost } from "@spellkave/tool-contracts/operation";
-import { createNodeHost } from "./node-host.ts";
+import { OperationError, type OperationHost } from "./operation.ts";
 
 /** Node filesystem/clock ports with asynchronous, cancellable process execution. */
 export function createNodeOperationHost(
 	env: Readonly<Record<string, string | undefined>>,
 	cwd: string,
 ): OperationHost {
-	const host = createNodeHost(env, cwd);
 	return {
-		...host,
+		cwd, env,
+		readFile(filePath) { try { return readFileSync(filePath, "utf8"); } catch { return null; } },
+		exists: filePath => existsSync(filePath),
+		now: () => Date.now(),
 		writeFile(filePath, contents, options) {
 			try {
 				mkdirSync(dirname(filePath), { recursive: true, ...(options?.mode === undefined ? {} : { mode: 0o700 }) });

@@ -4860,6 +4860,12 @@ const classifiedActTools = new Set<string>([
 	SPELLKAVE_END_TURN_TOOL,
 ]);
 
+/** Agent delivery preserves classified act argument failures as self-correction receipts. */
+export function playerArgumentRefusal(name: string, error: unknown): ToolResult<unknown> | undefined {
+	if (!classifiedActTools.has(name) || !(error instanceof ToolArgumentValidationError)) return undefined;
+	return toolResult({ receipt: { status: "rejected", outcome: "rejected", host_code: "malformed_args", reason: error.message } });
+}
+
 /** Bind a canonical definition with argument validation and act-refusal classification. */
 function bindPlayerDefinition<TContext, P extends TSchema, R>(
 	definition: ToolDefinition<TContext, P, R>,
@@ -4887,7 +4893,9 @@ function bindPlayerDefinition<TContext, P extends TSchema, R>(
 				if (!(error instanceof ReducerPreDispatchError || error instanceof ToolArgumentValidationError)) {
 					throw error;
 				}
-				const hostCode = error instanceof ReducerPreDispatchError ? error.host_code : "malformed_args";
+				const malformed = playerArgumentRefusal(definition.name, error);
+				if (malformed) return malformed as ToolResult<R>;
+				const hostCode = (error as ReducerPreDispatchError).host_code;
 				return toolResult({
 					receipt: {
 						status: "rejected",

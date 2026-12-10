@@ -7,7 +7,7 @@ import {
 	defineVerb, EXIT_OK, EXIT_USAGE, EXIT_IN_WORLD, EXIT_LINT,
 	type SkContext, type SkVerb, type ExitCode,
 } from "./index.ts";
-import { createNodeOperationHost } from "./node-operation-host.ts";
+import { createNodeOperationHost } from "@spellkave/tool-contracts/operation/node";
 import { withOperationInvocation, type OperationInterruptSource } from "./invocation.ts";
 
 /** CLI adapter for file/process operations; connected adapters await host lifecycle support. */
