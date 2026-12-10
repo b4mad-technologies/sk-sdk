@@ -593,7 +593,7 @@
 | `fields` | `derived` |
 | `fields[]` | `derived` |
 | `refs` | `derived` |
-| `target` | `derived` |
+| `source` | `derived` |
 | `schema` | `derived` |
 
 ### spellkave_eval
@@ -619,7 +619,7 @@
 | `output_type` | `derived` |
 | `output_dir` | `derived` |
 | `output_name` | `derived` |
-| `target` | `derived` |
+| `source` | `derived` |
 
 ### spellkave_declare_inexpressible
 
@@ -1295,7 +1295,7 @@
 | --- | --- |
 | `kind` | `derived` |
 | `id` | `derived` |
-| `target` | `derived` |
+| `source` | `derived` |
 
 ### spellkave_get
 

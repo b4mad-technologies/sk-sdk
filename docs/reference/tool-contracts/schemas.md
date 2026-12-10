@@ -131,6 +131,7 @@ Entry point: `packages/spellkave-tool-contracts/src/schemas.ts`
 - [`REACTION_OPTIONS_PARAMS`](#export-reaction_options_params)
 - [`REACT_OPTION_PARAMS`](#export-react_option_params)
 - [`READ_ONLY_TOOL_NAMES`](#export-read_only_tool_names)
+- [`READ_SOURCE`](#export-read_source)
 - [`RELEASE_CLAIM_PARAMS`](#export-release_claim_params)
 - [`REMOVE_ENTITY_PARAMS`](#export-remove_entity_params)
 - [`REMOVE_ENTITY_TOOL`](#export-remove_entity_tool)
@@ -1667,13 +1668,13 @@ const EVENTS_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `target: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_PARAMS: Type.TObject<{
     kind: Type.TUnion<[Type.TLiteral<"verb">, Type.TLiteral<"persona">, Type.TLiteral<"role">, Type.TLiteral<"binding">, Type.TLiteral<"capability">, Type.TLiteral<"extent-kind">, Type.TLiteral<"place">]>;
     id: Type.TString;
-    target: Type.TOptional<Type.TUnion<[Type.TLiteral<"files">, Type.TLiteral<"live">]>>;
+    source: Type.TOptional<Type.TUnion<[Type.TLiteral<"files">, Type.TLiteral<"live">]>>;
 }>;
 ```
 
@@ -1683,7 +1684,7 @@ const EXPLAIN_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `target: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
+Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: "live"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.
 
 ```ts
 const EXPLAIN_TOOL = "spellkave_explain";
@@ -2078,7 +2079,7 @@ const MANIPULATION_CONTEXT_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Render the authored place-graph as the shared spatial-graph view. Reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the same sources as spellkave_query, set by the same `source` parameter. output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
 
 ```ts
 const MAP_GRAPH_PARAMS: Type.TObject<{
@@ -2090,7 +2091,7 @@ const MAP_GRAPH_PARAMS: Type.TObject<{
     output_type: Type.TOptional<Type.TUnion<[Type.TLiteral<"utf8">, Type.TLiteral<"ascii">, Type.TLiteral<"braille">, Type.TLiteral<"inventory">, Type.TLiteral<"svg">, Type.TLiteral<"jpg">]>>;
     output_dir: Type.TOptional<Type.TString>;
     output_name: Type.TOptional<Type.TString>;
-    target: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
+    source: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
 }>;
 ```
 
@@ -2100,7 +2101,7 @@ const MAP_GRAPH_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Render the authored place-graph as the shared spatial-graph view. Reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the same sources as spellkave_query, set by the same `source` parameter. output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
 
 ```ts
 const MAP_GRAPH_TOOL = "spellkave_map_graph";
@@ -2407,7 +2408,7 @@ const PREPARE_HAND_OVER_TOOL = "spellkave_prepare_hand_over";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `source` overrides the source for THIS call only (read-only — write verbs offer no such override).
 
 ```ts
 const QUERY_PARAMS: Type.TObject<{
@@ -2445,7 +2446,7 @@ const QUERY_PARAMS: Type.TObject<{
     bundle: Type.TOptional<Type.TString>;
     fields: Type.TOptional<Type.TUnion<[Type.TLiteral<"preferred">, Type.TArray<Type.TString>]>>;
     refs: Type.TOptional<Type.TUnion<[Type.TLiteral<"none">, Type.TLiteral<"outbound">, Type.TLiteral<"both">]>>;
-    target: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
+    source: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
     schema: Type.TOptional<Type.TBoolean>;
 }>;
 ```
@@ -2456,7 +2457,7 @@ const QUERY_PARAMS: Type.TObject<{
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `source` overrides the source for THIS call only (read-only — write verbs offer no such override).
 
 ```ts
 const QUERY_TOOL = "spellkave_query";
@@ -2502,6 +2503,21 @@ const REACT_OPTION_PARAMS: Type.TObject<{
 
 ```ts
 const READ_ONLY_TOOL_NAMES: readonly ["spellkave_status", "spellkave_events", "spellkave_suggest_next_action", "spellkave_manipulation_context", "spellkave_sense_context", "spellkave_entity_container", "spellkave_observer_knowledge", "spellkave_observer_place_knowledge", "spellkave_observer_trace_knowledge", "spellkave_traces", "spellkave_trace_detail", "spellkave_session_status", "spellkave_reaction_options", "spellkave_intervention_windows", "spellkave_entity_body", "spellkave_actor_principals"];
+```
+
+<a id="export-read_source"></a>
+
+### `READ_SOURCE`
+
+[Source](../../../packages/spellkave-tool-contracts/src/authoring-schemas.ts)
+
+Where a read looks, shared by spellkave_query and spellkave_map_graph: the
+scratch workspace alone, or the workspace plus one named source. The
+`explore` reads of spellkave_query read exactly one source instead, and
+spellkave_explain reads files or the world; each has its own text.
+
+```ts
+const READ_SOURCE: Type.TOptional<Type.TUnion<[Type.TLiteral<"workspace">, Type.TLiteral<"local">, Type.TLiteral<"live">]>>;
 ```
 
 <a id="export-release_claim_params"></a>

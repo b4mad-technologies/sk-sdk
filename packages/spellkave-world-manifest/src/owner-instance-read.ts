@@ -111,7 +111,7 @@ export function createInstanceProjector(args: {
 				return {
 					ok: false,
 					code: "usage",
-					message: `kind '${input.kind}' is not read from a world by this tool; use sk query --target live`,
+					message: `kind '${input.kind}' is not read from a world by this tool; use sk query --source live`,
 				};
 			}
 			const snap = args.snapshot();

@@ -138,7 +138,6 @@ history-marker spellkave_observer_trace_knowledge description
 history-marker spellkave_observer_trace_knowledge parameters.observer_id
 history-marker spellkave_query description
 history-marker spellkave_query parameters.schema
-history-marker spellkave_query parameters.target
 history-marker spellkave_set_movement_default description
 history-marker spellkave_stow_item description
 history-marker spellkave_stow_item parameters.bundle
@@ -213,7 +212,6 @@ missing-description spellkave_query parameters.explore.ref
 missing-description spellkave_query parameters.explore.ref.bundle
 missing-description spellkave_query parameters.explore.ref.id
 missing-description spellkave_query parameters.explore.ref.kind
-missing-description spellkave_query parameters.explore.source
 missing-description spellkave_query parameters.explore.text
 missing-description spellkave_query parameters.explore.within
 missing-description spellkave_query parameters.explore.within.bundle

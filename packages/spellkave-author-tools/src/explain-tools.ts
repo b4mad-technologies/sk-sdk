@@ -55,11 +55,11 @@ export const explainToolDef = defineTool<
 						})();
 			return { content: [{ type: "text", text: JSON.stringify(details) }], details };
 		}
-		const source = params.target ?? "files";
+		const source = params.source ?? "files";
 		const target = resolveAuthorTarget(context.target);
 		if (source === "live" && target?.kind !== "live") {
 			throw new Error(
-				"spellkave_explain: target live requires a connected public vocabulary target.",
+				"spellkave_explain: source live requires a connected public vocabulary target.",
 			);
 		}
 		const local = target?.kind === "local" ? target : resolveAuthorTarget(context.localTarget);

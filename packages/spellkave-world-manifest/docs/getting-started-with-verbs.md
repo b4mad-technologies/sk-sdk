@@ -216,7 +216,7 @@ Other defaults worth knowing before you pass a value you don't need to:
 
 - `spellkave_author_place`'s node `name` defaults to a title-cased local id
   when omitted.
-- `spellkave_query`'s `target` parameter, when omitted, reads the UNION of
+- `spellkave_query`'s `source` parameter, when omitted, reads the UNION of
   the workspace scratch manifest plus whatever connection-level target or
   live db is configured — `result.source` always says which sources were
   actually consulted (`"workspace"`, `"workspace+local"`, or
@@ -342,7 +342,7 @@ no `mode` flag:
 
 - **Omit `kind`** for a summary: bundle ids + a row-kind → count map (what
   `spellkave_manifest_inspect` used to answer alone) — generalized across
-  `target`, and optionally scoped to one `bundle`.
+  `source`, and optionally scoped to one `bundle`.
 - **Pass `kind`** (optionally with `pattern`, a substring filter) for a
   bounded, ids-only catalog list for that row kind — what `spellkave_lookup`
   used to answer, generalized from 4 hardcoded kinds to ANY

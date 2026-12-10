@@ -100,7 +100,7 @@
 			"description": "output_type='jpg' only; ignored otherwise. Base filename (no extension) for the JPEG written under output_dir. Optional: omit for a name derived from graph, or 'map' when graph itself is also omitted (a world-compose call).",
 			"x-source": "derived"
 		},
-		"target": {
+		"source": {
 			"anyOf": [
 				{
 					"type": "string",
@@ -115,7 +115,7 @@
 					"const": "live"
 				}
 			],
-			"description": "Same read-only source override as spellkave_query (`workspace` | `local` | `live`). Omit for the default workspace+configured-target union.",
+			"description": "Where to read: 'workspace' only the scratch workspace; 'local' adds the local folder target and 'live' the connected world, each refused when unavailable. Omit for the scratch workspace plus the configured target; the answer's source field says which.",
 			"x-source": "derived"
 		}
 	},

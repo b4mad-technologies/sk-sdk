@@ -682,7 +682,7 @@ interface AuthorToolContext {
     /**
      * Optional configured local-folder target, independent of {@link target}.
      * When a PLAYER/live connection is active, hosts often wire `target` to
-     * `live` — `spellkave_query`/`map_graph` with `target: "local"` still need
+     * `live` — `spellkave_query`/`map_graph` with `source: "local"` still need
      * the configured author.target directory. Absent = local override unavailable.
      */
     localTarget?: AuthorTargetRef;
@@ -1767,7 +1767,7 @@ interface LocalAuthorTargetOptions {
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
+Render the authored place-graph as the shared spatial-graph view. Reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the same sources as spellkave_query, set by the same `source` parameter. output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.
 
 ```ts
 const MAP_GRAPH_TOOL = "spellkave_map_graph";
@@ -1909,7 +1909,7 @@ const QUERY_LIST_PREFERRED_FIELDS: Readonly<Record<string, readonly string[]>>;
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).
+Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `source` overrides the source for THIS call only (read-only — write verbs offer no such override).
 
 ```ts
 const QUERY_TOOL = "spellkave_query";
@@ -1967,7 +1967,7 @@ interface QueryListResult {
     fields?: "preferred" | string[];
     /**
      * Optional guidance when neither a live db nor a local target is available and no
-     * explicit `target: "workspace"` override was requested.
+     * explicit `source: "workspace"` override was requested.
      */
     guidance?: string;
 }
@@ -2078,7 +2078,7 @@ interface QuerySummaryResult {
     row_kinds: Record<string, number>;
     /**
      * Optional guidance when neither a live db nor a local target is available and no
-     * explicit `target: "workspace"` override was requested.
+     * explicit `source: "workspace"` override was requested.
      */
     guidance?: string;
 }
@@ -2806,7 +2806,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     fields: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"preferred">, import("typebox").TArray<import("typebox").TString>]>>;
     refs: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"outbound">, import("typebox").TLiteral<"both">]>>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
     schema: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, import("@spellkave/tool-contracts").ExplorationResult | import("@spellkave/host/authoring").QueryResult, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     expression: import("typebox").TString;
@@ -2822,7 +2822,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
     output_dir: import("typebox").TOptional<import("typebox").TString>;
     output_name: import("typebox").TOptional<import("typebox").TString>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     reason: import("typebox").TString;
 }>, {
@@ -3391,7 +3391,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
 }>, import("@spellkave/world-model/instance-read").OwnerDescribeAnswer, never> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     kind: import("typebox").TUnion<[import("typebox").TLiteral<"verb">, import("typebox").TLiteral<"persona">, import("typebox").TLiteral<"role">, import("typebox").TLiteral<"binding">, import("typebox").TLiteral<"capability">, import("typebox").TLiteral<"extent-kind">, import("typebox").TLiteral<"place">]>;
     id: import("typebox").TString;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"files">, import("typebox").TLiteral<"live">]>>;
 }>, Record<string, unknown> | import("@spellkave/world-manifest").ExplainAnswer, never>)[];
 ```
 
@@ -4556,7 +4556,7 @@ const mapGraphToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCon
     output_type: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"utf8">, import("typebox").TLiteral<"ascii">, import("typebox").TLiteral<"braille">, import("typebox").TLiteral<"inventory">, import("typebox").TLiteral<"svg">, import("typebox").TLiteral<"jpg">]>>;
     output_dir: import("typebox").TOptional<import("typebox").TString>;
     output_name: import("typebox").TOptional<import("typebox").TString>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
 }>, unknown, NodeToolCapabilities>;
 ```
 
@@ -4833,7 +4833,7 @@ const queryToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
     bundle: import("typebox").TOptional<import("typebox").TString>;
     fields: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"preferred">, import("typebox").TArray<import("typebox").TString>]>>;
     refs: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"none">, import("typebox").TLiteral<"outbound">, import("typebox").TLiteral<"both">]>>;
-    target: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
+    source: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"workspace">, import("typebox").TLiteral<"local">, import("typebox").TLiteral<"live">]>>;
     schema: import("typebox").TOptional<import("typebox").TBoolean>;
 }>, ExplorationResult | QueryResult, NodeToolCapabilities>;
 ```

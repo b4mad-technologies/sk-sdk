@@ -180,9 +180,9 @@ describe("tool runtime", () => {
 			capabilities: {},
 		});
 		await expect(
-			bound.execute("invalid", { kind: "verb", id: "look", source: "live" } as never),
+			bound.execute("invalid", { kind: "verb", id: "look", target: "live" } as never),
 		).rejects.toMatchObject({
-			issues: [{ path: "/source", message: "is not a parameter of this tool" }],
+			issues: [{ path: "/target", message: "is not a parameter of this tool" }],
 		});
 	});
 

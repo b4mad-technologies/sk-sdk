@@ -1,10 +1,12 @@
 import { type Static, Type } from "typebox";
 
-const sources = Type.Union([
-	Type.Literal("live"),
-	Type.Literal("workspace"),
-	Type.Literal("local"),
-]);
+const sources = Type.Union(
+	[Type.Literal("live"), Type.Literal("workspace"), Type.Literal("local")],
+	{
+		description:
+			"Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace or 'local' the local folder target.",
+	},
+);
 const collections = Type.Union([
 	Type.Literal("places"),
 	Type.Literal("definitions"),

@@ -597,6 +597,20 @@ declareTool({
 	parameters: APPLY_MANIFEST_DELTA_PARAMS,
 });
 
+/**
+ * Where a read looks, shared by spellkave_query and spellkave_map_graph: the
+ * scratch workspace alone, or the workspace plus one named source. The
+ * `explore` reads of spellkave_query read exactly one source instead, and
+ * spellkave_explain reads files or the world; each has its own text.
+ */
+export const READ_SOURCE = Type.Optional(
+	Type.Union([Type.Literal("workspace"), Type.Literal("local"), Type.Literal("live")], {
+		description:
+			"Where to read: 'workspace' only the scratch workspace; 'local' adds the local folder target and 'live' the connected world, each refused when unavailable. " +
+			"Omit for the scratch workspace plus the configured target; the answer's source field says which.",
+	}),
+);
+
 export const QUERY_PARAMS = Type.Object({
 	explore: Type.Optional(EXPLORE_PARAMS),
 	kind: Type.Optional(
@@ -661,17 +675,7 @@ export const QUERY_PARAMS = Type.Object({
 				"traversal tool needed. Default: 'both' when `id` is set.",
 		}),
 	),
-	target: Type.Optional(
-		Type.Union([Type.Literal("workspace"), Type.Literal("local"), Type.Literal("live")], {
-			description:
-				"#1968 connection-level target override (READ-only — no write verb offers this): 'workspace' " +
-				"reads ONLY the workspace scratch manifest, ignoring any connection-level target/live db this call " +
-				"would otherwise consult. 'local' reads ONLY the active local folder target — errors if none is " +
-				"configured. 'live' reads ONLY the active live target (or the legacy live db when no target is " +
-				"wired at all) — errors if neither is available. Omit for the default union: workspace + whatever " +
-				"is configured (result.source says which).",
-		}),
-	),
+	source: READ_SOURCE,
 	schema: Type.Optional(
 		Type.Boolean({
 			description:
@@ -681,7 +685,7 @@ export const QUERY_PARAMS = Type.Object({
 				"tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 " +
 				"`id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite " +
 				"kinds and `tag_capability_grant` with a two-field composite key (finding #9; sk-bwd). Ignores " +
-				"`id`/`pattern`/`bundle`/`target`: a " +
+				"`id`/`pattern`/`bundle`/`source`: a " +
 				"row kind's shape is the same everywhere, so no source is consulted.",
 		}),
 	),
@@ -690,7 +694,7 @@ export const QUERY_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_query",
 	label: "Query Manifest / Definitions",
-	description: "Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `target` overrides the source for THIS call only (read-only — write verbs offer no such override).",
+	description: "Read the authored world — merges the former spellkave_manifest_inspect + spellkave_lookup, plus the #1968 definition-lookup gap's missing single-row detail/ref-traversal capability, into ONE tool. Dispatch is inferred from which fields you pass (no mode flag): omit `kind` for a workspace/target summary (bundle ids + row-kind -> count map); pass `kind` alone (or with `pattern`) for a bounded catalog list (default ids-only; add fields:'preferred' or fields:[col,…] to project extra scalars — e.g. entities preferred yields name+place_node_id for who-is-where in one call); pass `kind` + `id` for the complete authored row, its source, and (by default) its outbound/inbound refs — chase a ref by re-calling this tool with its own {kind, id} (e.g. a capability -> its affordance_templates -> their action_definitions -> outcome_templates). Sources, in order: the workspace scratch manifest, plus the active connection-level `target` when wired, or the legacy live `context.db` when no target is configured (result.source says which). Offline with neither, this is workspace-only. `source` overrides the source for THIS call only (read-only — write verbs offer no such override).",
 	executionMode: "parallel",
 	promptSnippet: "Inspect authored/live rows and definitions by kind and id, or list what exists",
 	promptGuidelines: [
@@ -793,18 +797,13 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 				"graph itself is also omitted (a world-compose call).",
 		}),
 	),
-	target: Type.Optional(
-		Type.Union([Type.Literal("workspace"), Type.Literal("local"), Type.Literal("live")], {
-			description:
-				"Same read-only source override as spellkave_query (`workspace` | `local` | `live`). Omit for the default workspace+configured-target union.",
-		}),
-	),
+	source: READ_SOURCE,
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_map_graph",
 	label: "Map Graph",
-	description: "Render the authored place-graph as the shared spatial-graph view. Sources rows only through the same workspace/target/live resolution as spellkave_query (place_graphs, place_nodes, place_edges, actor_spatial_locations). output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.",
+	description: "Render the authored place-graph as the shared spatial-graph view. Reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the same sources as spellkave_query, set by the same `source` parameter. output_type picks the ONE artifact computed and returned: 'svg' (default) — this tool's picture-first interactive use case: the raw SVG in details.svg plus an ImageContent PNG for hosts that render tool images (Pi TUI / Ghostty Kitty). 'utf8'/'ascii'/'braille' return that text variant in the like-named details field instead (no image). 'inventory' skips the graph picture entirely, details.inventory only. 'jpg' writes a backdrop-composed JPEG to output_dir/output_name and returns its path as details.jpg_path — no svg/ascii/utf8/braille text in the response.",
 	executionMode: "parallel",
 	promptSnippet: "Draw the place-graph from existing query sources",
 	promptGuidelines: [
@@ -4056,7 +4055,7 @@ export const EXPLAIN_PARAMS = Type.Object({
 			"'place_graph' (extent-kind), a place graph or node id (place), an existing tool name with or without " +
 			"'spellkave_' (verb), or a persona name such as 'Dungeon Master' (any case; spaces or underscores stand for hyphens).",
 	}),
-	target: Type.Optional(
+	source: Type.Optional(
 		Type.Union([Type.Literal("files"), Type.Literal("live")], {
 			description:
 				"Where to read: 'files' (default) reads the built-in bootstrap rows, the local folder and the scratch workspace; " +
@@ -4072,7 +4071,7 @@ export const EXPLAIN_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_explain",
 	label: "Spellkave Explain",
-	description: "Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `target: \"live\"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
+	description: "Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
 	executionMode: "parallel",
 	roles: ["AUTHOR"],
 	cli: { positionals: ["kind", "id"] },

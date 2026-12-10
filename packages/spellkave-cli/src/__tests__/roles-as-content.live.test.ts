@@ -250,7 +250,7 @@ capability_ids = ["roles_owner/weather"]
 				["extent-kind", "place_graph"],
 			] as const) {
 				const files = await cli(["--no-target", "explain", kind, id]);
-				const live = await cli(["explain", kind, id, "--target", "live"], unbound.token!);
+				const live = await cli(["explain", kind, id, "--source", "live"], unbound.token!);
 				expect(files.exitCode).toBe(0);
 				expect(live.exitCode).toBe(0);
 				const fileAnswer = files.out.find((r) => r.kind === "explain_result")!;
@@ -442,7 +442,7 @@ capability_ids = ["roles_owner/weather"]
 				differences: false,
 				counts: { create: 0, configure: 0, prune: 0 },
 			});
-			const explained = await cli(["explain", "role", "dm", "--target", "live"], unbound.token!);
+			const explained = await cli(["explain", "role", "dm", "--source", "live"], unbound.token!);
 			expect(explained.exitCode).toBe(0);
 			const answer = explained.out.find((r) => r.kind === "explain_result")!;
 			expect(answer.capability_ids).toContain("roles_owner/weather");
@@ -479,7 +479,7 @@ capability_ids = ["roles_owner/weather"]
 					'depends_on = ["roles_owner"]\n',
 			);
 			expect((await cli(["apply", "-k", root, "--prune"])).exitCode).toBe(0);
-			const pruned = await cli(["explain", "role", "dm", "--target", "live"], unbound.token!);
+			const pruned = await cli(["explain", "role", "dm", "--source", "live"], unbound.token!);
 			const after = pruned.out.find((r) => r.kind === "explain_result")!;
 			expect(after.capability_ids).not.toContain("roles_owner/weather");
 			expect(after.definition).toMatchObject({ role_id: "dm", bundle_id: "core" });

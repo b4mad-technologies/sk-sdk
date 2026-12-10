@@ -115,7 +115,7 @@ describe("sk get / sk describe routing", () => {
 				ok: false,
 				code: "usage",
 				message:
-					"kind 'place_nodes' is not read from a world by this tool; use sk query --target live",
+					"kind 'place_nodes' is not read from a world by this tool; use sk query --source live",
 			}),
 			describe: () => ({
 				ok: false,
@@ -491,7 +491,7 @@ describe("sk get and sk describe answer like the spellkave_get and spellkave_des
 				ok: false,
 				code: "usage",
 				message:
-					"kind 'place_nodes' is not read from a world by this tool; use sk query --target live",
+					"kind 'place_nodes' is not read from a world by this tool; use sk query --source live",
 			}),
 			describe: () => ({
 				ok: false,

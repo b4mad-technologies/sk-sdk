@@ -53,6 +53,7 @@
 							"const": "local"
 						}
 					],
+					"description": "Where to read, never combined: 'live' (default) the connected world, 'workspace' the scratch workspace or 'local' the local folder target.",
 					"x-source": "derived"
 				},
 				"source_id": {
@@ -274,7 +275,7 @@
 			"description": "Detail shape only (`kind`+`id`; ignored otherwise). 'outbound': fields on this row pointing elsewhere (already-computed string-ref heuristic). 'both' additionally computes inbound_refs — every OTHER row anywhere in the resolved source whose own outbound ref points AT this row, grouped by referencing kind — so a caller traverses a chain (e.g. capability -> affordance -> action -> outcome) by re-calling spellkave_query with a ref's own {kind, id}, no separate traversal tool needed. Default: 'both' when `id` is set.",
 			"x-source": "derived"
 		},
-		"target": {
+		"source": {
 			"anyOf": [
 				{
 					"type": "string",
@@ -289,12 +290,12 @@
 					"const": "live"
 				}
 			],
-			"description": "#1968 connection-level target override (READ-only — no write verb offers this): 'workspace' reads ONLY the workspace scratch manifest, ignoring any connection-level target/live db this call would otherwise consult. 'local' reads ONLY the active local folder target — errors if none is configured. 'live' reads ONLY the active live target (or the legacy live db when no target is wired at all) — errors if neither is available. Omit for the default union: workspace + whatever is configured (result.source says which).",
+			"description": "Where to read: 'workspace' only the scratch workspace; 'local' adds the local folder target and 'live' the connected world, each refused when unavailable. Omit for the scratch workspace plus the configured target; the answer's source field says which.",
 			"x-source": "derived"
 		},
 		"schema": {
 			"type": "boolean",
-			"description": "Ask what a row of `kind` may CONTAIN instead of which rows exist (#1983): with `kind`, that row kind's required fields, field types, and natural/composite key; without `kind`, the row-kind vocabulary itself (every kind the manifest schema defines, flagged for whether this tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 `id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite kinds and `tag_capability_grant` with a two-field composite key (finding #9). Ignores `id`/`pattern`/`bundle`/`target`: a row kind's shape is the same everywhere, so no source is consulted.",
+			"description": "Ask what a row of `kind` may CONTAIN instead of which rows exist (#1983): with `kind`, that row kind's required fields, field types, and natural/composite key; without `kind`, the row-kind vocabulary itself (every kind the manifest schema defines, flagged for whether this tool can also list its rows). Schema covers all 79 manifest row kinds — a superset of the ~53 `id`/`pattern` can address: the 40 with a single-column natural key, plus the `*_tag` satellite kinds and `tag_capability_grant` with a two-field composite key (finding #9). Ignores `id`/`pattern`/`bundle`/`source`: a row kind's shape is the same everywhere, so no source is consulted.",
 			"x-source": "derived"
 		}
 	},

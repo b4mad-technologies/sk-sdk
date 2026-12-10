@@ -207,9 +207,9 @@ retain that state when their adventure bundle is reapplied.
 
 ```sh
 sk explain role dm
-sk explain binding house/alice-dm --target live
-sk explain capability frontier.pace_time --target live
-sk explain extent-kind place_graph --target files
+sk explain binding house/alice-dm --source live
+sk explain capability frontier.pace_time --source live
+sk explain extent-kind place_graph --source files
 sk explain role dm --human
 ```
 
@@ -255,7 +255,7 @@ combined privileged-namespace security floor must remain in force.
 ## Verified local examples
 
 On an admitted local world, an ordinary caller can use
-`sk --format jsonl explain role dm --target live` to inspect the public role
+`sk --format jsonl explain role dm --source live` to inspect the public role
 vocabulary. The same installed CLI can explain a custom role and list the
 bundles contributing capabilities to it. A role definition alone grants no
 authority: an unbound caller's valid `sk apply -k <manifest>` attempt is refused
@@ -345,7 +345,7 @@ Bundle extent and for a PlaceGraph extent covered entirely by an ancestor seal;
 an own-bundle extent stays silent. Extent kinds resolve through their authored
 `resolution_shape`, including custom kind IDs. A warning does not change a grant.
 
-`sk explain place <graph-or-node> --target files` names the sealing ancestor.
+`sk explain place <graph-or-node> --source files` names the sealing ancestor.
 Live explanations use publisher observations; other callers see `server decides`
 because policy rows are private. Publisher `spellkave seal list|inspect` includes
 break provenance and descendant graph IDs. See the local proof (internal record, not in this repository)
