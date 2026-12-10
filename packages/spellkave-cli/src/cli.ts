@@ -120,7 +120,6 @@ import {
 	type ResolvedConnection,
 } from "@spellkave/world-client";
 import {
-	listProfileNames,
 	loadProfileFromDisk,
 	readCurrentContext,
 	readLastUsedProfile,
@@ -130,7 +129,6 @@ import {
 	resolveSpacetimeClientCredentialToken,
 	resolveSpacetimeConfigPathToken,
 	resolveSpacetimeLoginToken,
-	writeCurrentContext,
 	writeLastUsedProfile,
 } from "@spellkave/world-client/node";
 import type { SessionBinding } from "@spellkave/host";
@@ -162,7 +160,9 @@ import {
 	playerFacingToolDefinitions,
 	renderWorldEventLine,
 } from "@spellkave/host/player-tools";
-import { PROFILE_CREATE_HELP, runProfileCreate } from "./profile-create.ts";
+import { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";
+import { createNodeConfigServices } from "./config-management-services.ts";
+import { PROFILE_CREATE_HELP, prepareProfileCreate } from "./profile-create.ts";
 import type { PlayerProvisioningOptions, PlayerProvisioning } from "@spellkave/host/node";
 import {
 	type ApplysetPort,
@@ -227,12 +227,9 @@ import { createSeedOperations, prepareSeedRoots, closeSeedInvocation, seedInvoca
 import { nodeSeedServices } from "./preparation-services.ts";
 import { createLiveCanIPort } from "./can-i-port";
 import {
-	configRows,
 	configValues,
 	loadSkConfig,
 	type ResolvedSkConfig,
-	setConfigValue,
-	unsetConfigValue,
 } from "./config.ts";
 import { createValidationFileOperations, createRenderingFileOperations, type ValidationFileServices, type RenderingFileServices } from "./file-operations.ts";
 import { nodeValidationFileServices, nodeRenderingFileServices } from "./file-operation-services.ts";
@@ -2996,52 +2993,6 @@ const CONFIG_COMMON_CHANGES = `Common changes:
   Find the files:
     sk config path`;
 
-/** The current context, or undefined when unset or unreadable (config display only). */
-function safeCurrentContext(): string | undefined {
-	try {
-		return readCurrentContext(resolveCliPaths());
-	} catch {
-		return undefined;
-	}
-}
-
-/**
- * `sk config view`: the connection the author path would use now and where it
- * comes from, without connecting and without failing when nothing resolves.
- * Tokens are never printed.
- */
-function authorConnectionView(profileName: string | undefined): Record<string, unknown> {
-	const context = safeCurrentContext();
-	try {
-		const r = resolveLiveConnection(profileName);
-		return {
-			kind: "config_view",
-			url: r.url,
-			db: r.db,
-			source: r.source,
-			profile: r.profile ?? null,
-			context: context ?? null,
-			credential: r.token === undefined ? "none" : "resolved",
-			...(r.overriddenContext === undefined
-				? {}
-				: {
-						overridden_context: r.overriddenContext,
-						reason: "the environment (SPELLKAVE_URL/SPELLKAVE_DB) wins over the current context",
-					}),
-			...(r.danglingContext === undefined ? {} : { dangling_context: r.danglingContext }),
-		};
-	} catch (err) {
-		return {
-			kind: "config_view",
-			url: null,
-			db: null,
-			source: null,
-			context: context ?? null,
-			error: err instanceof Error ? err.message : String(err),
-		};
-	}
-}
-
 /** A leftover arg after `config <verb>` is almost always a global option placed too late. */
 function configTakesNoArguments(verb: string): UsageError {
 	return new UsageError(
@@ -3049,120 +3000,79 @@ function configTakesNoArguments(verb: string): UsageError {
 	);
 }
 
-async function runConfigCommand(
-	io: RecordIo,
-	options: GlobalOptions,
-	argv: string[],
-): Promise<number> {
+function prepareConfigCommand(argv: string[], operations: ReturnType<typeof createConfigOperations>): {
+	params: unknown; verb: Extract<SkNode, { kind: "verb" }>;
+} {
 	const subcommand = argv[0];
 	if (subcommand === undefined || subcommand === "show") {
 		if (argv.length > 1) {
 			throw configTakesNoArguments("show");
 		}
-		const currentContext = safeCurrentContext();
-		io.record({
-			kind: "config",
-			values: configRows(options.config),
-			current_context: currentContext ?? null,
-		});
-		io.hint(
-			`World connection: context ${currentContext === undefined ? "none" : `'${currentContext}'`} (details: sk config view)`,
-		);
-		io.hint(CONFIG_COMMON_CHANGES);
-		return EXIT_OK;
+		return { params: {}, verb: operationVerb(operations.show, {
+			render(outcome, { out: io }) {
+				if (outcome.kind !== "ok") return;
+				const { values, current_context } = outcome.value, currentContext = current_context ?? undefined;
+				io.record({ kind: "config", values, current_context });
+				io.hint(
+					`World connection: context ${currentContext === undefined ? "none" : `'${currentContext}'`} (details: sk config view)`,
+				);
+				io.hint(CONFIG_COMMON_CHANGES);
+			},
+		}) };
 	}
 	if (subcommand === "get-contexts") {
 		if (argv.length !== 1) throw configTakesNoArguments("get-contexts");
-		const paths = resolveCliPaths();
-		const current = safeCurrentContext();
-		const contexts = listProfileNames(paths).map((name) => {
-			try {
-				const profile = loadProfileFromDisk(checkedProfileFile(paths, name));
-				return {
-					name,
-					current: name === current,
-					url: profile.connection.url,
-					db: profile.connection.db,
-				};
-			} catch (err) {
-				return {
-					name,
-					current: name === current,
-					error: err instanceof Error ? err.message : String(err),
-				};
-			}
-		});
-		io.record({ kind: "config_contexts", current: current ?? null, contexts });
-		if (contexts.length === 0) {
-			io.hint("No profiles yet. Configure one with `sk profile`.");
-		}
-		return EXIT_OK;
+		return { params: {}, verb: operationVerb(operations.contexts, {
+			render(outcome, { out: io }) {
+				if (outcome.kind !== "ok") return;
+				const { current, contexts } = outcome.value;
+				io.record({ kind: "config_contexts", current: current ?? null, contexts });
+				if (contexts.length === 0) io.hint("No profiles yet. Configure one with `sk profile`.");
+			},
+		}) };
 	}
 	if (subcommand === "use-context") {
 		const name = argv[1];
 		if (name === undefined || argv.length !== 2) {
 			throw new UsageError("sk config use-context: expected exactly <name>.");
 		}
-		const paths = resolveCliPaths();
-		const available = listProfileNames(paths);
-		if (!available.includes(name)) {
-			throw new UsageError(
-				`sk config use-context: no profile named '${name}'. Available: ${
-					available.length === 0 ? "(none; configure one with `sk profile`)" : available.join(", ")
-				}.`,
-			);
-		}
-		let path: string;
-		try {
-			path = writeCurrentContext(paths, name);
-		} catch (err) {
-			throw new UsageError(
-				`sk config use-context: ${err instanceof Error ? err.message : String(err)}`,
-			);
-		}
-		io.record({ kind: "config_context_change", context: name, path });
-		io.hint("Next: run sk config view to see the connection the author path now uses.");
-		return EXIT_OK;
+		return { params: { name }, verb: operationVerb(operations.useContext, {
+			render(outcome, { out: io }) {
+				if (outcome.kind !== "ok") return;
+				const { context, path } = outcome.value;
+				io.record({ kind: "config_context_change", context, path });
+				io.hint("Next: run sk config view to see the connection the author path now uses.");
+			},
+		}) };
 	}
 	if (subcommand === "current-context") {
 		if (argv.length !== 1) throw configTakesNoArguments("current-context");
-		const current = safeCurrentContext();
-		io.record({ kind: "config_current_context", context: current ?? null });
-		if (current === undefined)
-			io.hint("No context set. Select one with sk config use-context <name>.");
-		return EXIT_OK;
+		return { params: {}, verb: operationVerb(operations.currentContext, {
+			render(outcome, { out: io }) {
+				if (outcome.kind !== "ok") return;
+				const current = outcome.value.context ?? undefined;
+				io.record({ kind: "config_current_context", context: current ?? null });
+				if (current === undefined) io.hint("No context set. Select one with sk config use-context <name>.");
+			},
+		}) };
 	}
 	if (subcommand === "view") {
 		if (argv.length !== 1) throw configTakesNoArguments("view");
-		io.record(authorConnectionView(options.profileName));
-		return EXIT_OK;
+		return { params: {}, verb: operationVerb(operations.view, {
+			render(outcome, { out }) { if (outcome.kind === "ok") out.record({ kind: "config_view", ...outcome.value }); },
+		}) };
 	}
 	if (subcommand === "path") {
 		if (argv.length !== 1) {
 			throw configTakesNoArguments("path");
 		}
-		io.record({
-			kind: "config_paths",
-			paths: [
-				{
-					scope: "project",
-					path: options.config.paths.project,
-					exists: existsSync(options.config.paths.project),
-				},
-				{
-					scope: "global",
-					path: options.config.paths.global,
-					exists: existsSync(options.config.paths.global),
-				},
-				{
-					scope: "defaults",
-					path: options.config.paths.defaults,
-					exists: existsSync(options.config.paths.defaults),
-				},
-			],
-		});
-		io.hint("Next: run sk config set --project <key> <value> for repository defaults.");
-		return EXIT_OK;
+		return { params: {}, verb: operationVerb(operations.path, {
+			render(outcome, { out: io }) {
+				if (outcome.kind !== "ok") return;
+				io.record({ kind: "config_paths", paths: outcome.value.paths });
+				io.hint("Next: run sk config set --project <key> <value> for repository defaults.");
+			},
+		}) };
 	}
 	if (subcommand === "set") {
 		const scopeFlag = argv[1];
@@ -3177,10 +3087,13 @@ async function runConfigCommand(
 			throw new UsageError(`sk config set ${scopeFlag}: expected exactly <key> <value>.`);
 		}
 		const scope = scopeFlag.slice(2) as "project" | "global";
-		const path = setConfigValue(scope, key, value, options.config.paths, options.config.registry);
-		io.record({ kind: "config_change", scope, key, value, path });
-		io.hint("Next: run sk config show to verify the effective value and source.");
-		return EXIT_OK;
+		return { params: { scope, key, value }, verb: operationVerb(operations.set, {
+			render(outcome, { out: io }) {
+				if (outcome.kind !== "ok") return;
+				io.record({ kind: "config_change", ...outcome.value });
+				io.hint("Next: run sk config show to verify the effective value and source.");
+			},
+		}) };
 	}
 	if (subcommand === "unset") {
 		const scopeFlag = argv[1];
@@ -3192,10 +3105,13 @@ async function runConfigCommand(
 			throw new UsageError(`sk config unset ${scopeFlag}: expected exactly <key>.`);
 		}
 		const scope = scopeFlag.slice(2) as "project" | "global";
-		const { path, removed } = unsetConfigValue(scope, key, options.config.paths, options.config.registry);
-		io.record({ kind: "config_change", scope, key, value: null, removed, path });
-		io.hint("Next: run sk config show to verify the effective value and source.");
-		return EXIT_OK;
+		return { params: { scope, key }, verb: operationVerb(operations.unset, {
+			render(outcome, { out: io }) {
+				if (outcome.kind !== "ok") return;
+				io.record({ kind: "config_change", ...outcome.value });
+				io.hint("Next: run sk config show to verify the effective value and source.");
+			},
+		}) };
 	}
 	throw new UsageError(
 		`sk config: unknown subcommand ${JSON.stringify(subcommand ?? "")} — expected show, path, set, unset, get-contexts, use-context, current-context, view, create-player, or create-author.`,
@@ -3397,6 +3313,8 @@ async function quickStartContext(options: GlobalOptions): Promise<string[]> {
 
 /** Test seams for plugin loading and the host every plugin verb receives. */
 export interface CliExtras {
+	/** Profile/file services use the resolved config snapshot; no second configuration load. */
+	configManagement?: (config: ResolvedSkConfig) => ConfigManagementServices;
 	/** Explicit file/validator effects; defaults to the Node services. */
 	fileServices?: ValidationFileServices;
 	/** Seed preflight/apply effects; acquisition remains host-owned. */
@@ -3799,13 +3717,24 @@ async function runCliDispatch(
 			if (verb !== undefined) return await runApplysetVerb(output, options, verb, connectLive);
 		}
 		if (command === "config") {
+			const context: SkContext = { ...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()),
+				config: configValues(options.config), resolveConnection: () => resolveLiveConnection(options.profileName) };
 			if (rest[1] === "create-player" || rest[1] === "create-author") {
-				return await runProfileCreate(rest[1], rest.slice(2), {
-					...extras.invocation, out: output, host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config),
-					resolveConnection: () => resolveLiveConnection(options.profileName),
-				}, extras.openPlayerProvisioning);
+				try {
+					const prepared = prepareProfileCreate(rest[1], rest.slice(2), context.host, extras.openPlayerProvisioning);
+					return prepared.kind === "outcome"
+						? await projectOperationCli({ name: prepared.name }, context, Promise.resolve(prepared.outcome))
+						: await runOperationCli(prepared.verb.operation, prepared.params, context, prepared.verb);
+				} catch (error) { return await projectOperationCli({ name: rest[1] }, context, Promise.reject(error)); }
 			}
-			return await runConfigCommand(output, options, rest.slice(1));
+			const services = extras.configManagement?.(options.config) ?? createNodeConfigServices(options.config, () => resolveLiveConnection(options.profileName));
+			const prepared = prepareConfigCommand(rest.slice(1), createConfigOperations(services));
+			return await runOperationCli(prepared.verb.operation, prepared.params, context, { ...prepared.verb,
+				renderError(error) {
+					if (error instanceof ToolArgumentValidationError) renderAuthorError(output, error);
+					else output.record({ kind: "error", scope: error instanceof OperationError && error.reason === "configuration" ? "usage" : "infra", message: error.message });
+				},
+			});
 		}
 		if (command === "session") return await runSessionCommand(output, options, rest.slice(1));
 		if (command === "events") {

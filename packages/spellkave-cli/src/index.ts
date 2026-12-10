@@ -52,3 +52,4 @@ export {
 export { createSeedOperations, prepareSeedRoots, closeSeedInvocation, type SeedServices, type SeedOperation, type SeedOperationValue, type SeedInvocation } from "./seed-operations.ts";
 export { createPreparationOperations, type PreparationServices } from "./preparation-operations.ts";
 export { prepareAuthoring, type AuthoringPreparationPorts, type AuthoringPreparationResult, type AuthoringDiagnostic } from "./authoring-prepare.ts";
+export { createConfigOperations, type ConfigManagementServices } from "./config-operations.ts";

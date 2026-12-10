@@ -5,7 +5,6 @@
 # Guide vocabulary outside the workspace API
 docs/authoring/world-map.md:tspan # SVG element rendered by the map package.
 docs/authoring/world-map.md:textContent # DOM property used to describe rendered SVG.
-docs/authoring/world-map.md:display # CSS property used to hide SVG markup.
 docs/sdk/bind-player-tools.md:window_key # Reaction and intervention listing output emitted by play-tools/tools.ts.
 docs/guides/run-and-test/cli-workflows.md:dispatch # Internal operation dispatcher named in the patch command help.
 docs/guides/run-and-test/cli-workflows.md:counts_by_kind # TOON output from the CLI exploration formatter.

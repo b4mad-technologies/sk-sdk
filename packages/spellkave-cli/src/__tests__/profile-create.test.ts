@@ -32,8 +32,8 @@ function setup() {
 	const host = createNodeOperationHost({ SPELLKAVE_HOME: root }, root);
 	const git = vi.spyOn(host, "run");
 	const lines: string[] = [];
-	const invoke = (args: string[] = [], name = "ada") => runCli([
-		"--format", "jsonl", "config", "create-player", name, "--url", "http://world.invalid:3000", "--db", "named-world",
+	const invoke = (args: string[] = [], name = "ada", format: "human" | "jsonl" | "toon" = "jsonl") => runCli([
+		"--format", format, "config", "create-player", name, "--url", "http://world.invalid:3000", "--db", "named-world",
 		"--body", "fixture/hero", "--operator-credential-file", "operator.token", ...args,
 	], { out: (s) => lines.push(s), err: (s) => lines.push(s) }, undefined, undefined, { host, openPlayerProvisioning: open });
 	return { root, tokenPath, profilePath, calls, lookup, mint, bind, close, open, host, git, lines, invoke };
@@ -141,4 +141,97 @@ it("uses the same injected memory host for connected profile creation", async ()
 	expect(existsSync(h.profilePath)).toBe(false);
 	expect(close).toHaveBeenCalledOnce();
 	expect(h.lines.join("\n")).not.toContain(secret);
+});
+
+it.each(["open", "lookup", "mint", "persist", "close"] as const)("redacts credential-like raw %s errors in both streams", async stage => {
+	const h = setup(), error = new Error(secret);
+	if (stage === "open") h.open.mockRejectedValue(error);
+	if (stage === "lookup") h.lookup.mockRejectedValue(error);
+	if (stage === "mint") h.mint.mockRejectedValue(error);
+	if (stage === "persist") h.mint.mockResolvedValue({ identity: "a".repeat(64), persist() { throw error; }, discard() {} });
+	if (stage === "close") h.close.mockImplementation(() => { throw error; });
+	expect(await h.invoke()).toBe(1);
+	expect(h.lines.join("\n")).not.toContain(secret);
+	expect(h.lines.map(line => JSON.parse(line))).toEqual([{ kind: "error", scope: "infra", message: `Profile provisioning failed at ${stage}.` }]);
+	expect(h.close).toHaveBeenCalledTimes(stage === "open" ? 0 : 1);
+});
+
+it("successful player and author creation preserve an existing selected context", async () => {
+	const h = setup(), context = join(h.root, "state/current_context");
+	mkdirSync(join(h.root, "state"), { recursive: true }); writeFileSync(context, "keep-this-context\n");
+	expect(await h.invoke()).toBe(0); expect(readFileSync(context, "utf8")).toBe("keep-this-context\n");
+	const credential = join(h.root, "operator.token"); writeFileSync(credential, secret);
+	expect(await runCli(["--format", "jsonl", "config", "create-author", "operator", "--url", "http://world.invalid", "--db", "test", "--credential-file", credential],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host })).toBe(0);
+	expect(readFileSync(context, "utf8")).toBe("keep-this-context\n"); expect(h.lines.join("\n")).not.toContain(secret);
+});
+
+
+it.each(["human", "jsonl", "toon"] as const)("keeps credential contents out of %s output, including typed injected failures", async format => {
+	const h = setup();
+	const { OperationError } = await import("@spellkave/tool-contracts/operation");
+	h.mint.mockRejectedValue(new OperationError("connection", secret));
+	expect(await h.invoke([], "ada", format)).toBe(1);
+	expect(h.lines.join("\n")).not.toContain(secret); expect(h.lines.join("\n")).toContain("Profile provisioning failed at mint.");
+});
+
+it("retains a raw provisioning error only as the native in-memory cause", async () => {
+	const h = setup(), error = new Error(secret); h.mint.mockRejectedValue(error);
+	const { prepareProfileCreate } = await import("../profile-create.ts");
+	const prepared = prepareProfileCreate("create-player", ["ada", "--url", "http://world.invalid", "--db", "test", "--body", "fixture/hero", "--operator-credential-file", "operator.token"], h.host, h.open);
+	if (prepared.kind !== "invocation") throw new Error("expected invocation");
+	const context = { host: h.host, config: {}, out: { format: "jsonl" as const, err() {}, hint() {}, record() {} }, resolveConnection() { throw new Error("unused"); } };
+	const signal = new AbortController().signal;
+	const resource = await prepared.verb.acquire!(prepared.params, context, signal);
+	try {
+		await expect(prepared.verb.operation.run(prepared.params, { host: h.host, config: {}, signal, world: resource.world })).rejects.toMatchObject({
+			message: "Profile provisioning failed at mint.", cause: error,
+		});
+	} finally { await resource.close(); }
+	expect(h.close).toHaveBeenCalledOnce();
+});
+
+it("cancels late profile acquisition, closes once and never mints or selects context", async () => {
+	const h = setup(); let started!: () => void, finish!: (value: Awaited<ReturnType<typeof h.open>>) => void;
+	const starting = new Promise<void>(resolve => { started = resolve; });
+	const acquired = new Promise<Awaited<ReturnType<typeof h.open>>>(resolve => { finish = resolve; });
+	const listeners = new Set<() => void>();
+	const running = runCli(["config", "create-player", "ada", "--url", "http://world.invalid", "--db", "test", "--body", "fixture/hero", "--operator-credential-file", "operator.token"],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host,
+			invocation: { interrupts: { subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } } },
+			openPlayerProvisioning: async options => { expect(options.signal.aborted).toBe(false); started(); return acquired; },
+		});
+	await starting; for (const listener of listeners) listener(); finish({ client: { lookup: h.lookup, mint: h.mint, bind: h.bind }, close: h.close });
+	expect(await running).toBe(1); expect(h.close).toHaveBeenCalledOnce(); expect(h.mint).not.toHaveBeenCalled(); expect(listeners.size).toBe(0);
+	expect(existsSync(join(h.root, "state/current_context"))).toBe(false); expect(h.lines.join("\n")).not.toContain(secret);
+});
+
+it("awaits provisioning close before publishing a successful profile result", async () => {
+	const h = setup(); let started!: () => void, finish!: () => void;
+	const closing = new Promise<void>(resolve => { started = resolve; }), finished = new Promise<void>(resolve => { finish = resolve; });
+	const running = runCli(["config", "create-player", "ada", "--url", "http://world.invalid", "--db", "test", "--body", "fixture/hero", "--operator-credential-file", "operator.token"],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host,
+			openPlayerProvisioning: async () => ({ client: { lookup: h.lookup, mint: h.mint, bind: h.bind }, async close() { h.close(); started(); await finished; } }),
+		});
+	await closing; expect(h.lines).toEqual([]); finish(); expect(await running).toBe(0);
+	expect(h.close).toHaveBeenCalledOnce(); expect(h.lines.join("\n")).not.toContain(secret);
+});
+
+it.each(["human", "jsonl", "toon"] as const)("shows profile/config metadata in %s without reading credential contents into output", async format => {
+	const h = setup(); expect(await h.invoke()).toBe(0);
+	for (const command of [["--profile", "ada", "config", "view"], ["config", "get-contexts"], ["config", "show"]]) {
+		const lines: string[] = [];
+		expect(await runCli(["--format", format, ...command], { out: line => lines.push(line), err: line => lines.push(line) })).toBe(0);
+		expect(lines.join("\n")).not.toContain(secret);
+		if (format === "jsonl" && command.includes("view")) expect(JSON.parse(lines[0]!)).toMatchObject({ kind: "config_view", credential: "resolved" });
+	}
+	expect(existsSync(join(h.root, "state/current_context"))).toBe(false);
+});
+
+it("refuses unavailable operator credentials before any world can be opened", async () => {
+	const h = setup();
+	expect(await runCli(["--format", "jsonl", "config", "create-player", "ada", "--url", "http://world.invalid", "--db", "test", "--body", "fixture/hero", "--operator-credential-file", "missing-operator.token"],
+		{ out: s => h.lines.push(s), err: s => h.lines.push(s) }, undefined, undefined, { host: h.host })).toBe(1);
+	expect(h.lines.map(line => JSON.parse(line))).toEqual([{ kind: "error", scope: "usage", command: "create-player", message: "Cannot read an operator bearer from the explicit credential file.", reason: "configuration" }]);
+	expect(existsSync(h.profilePath)).toBe(false); expect(existsSync(join(h.root, "state/current_context"))).toBe(false);
 });
