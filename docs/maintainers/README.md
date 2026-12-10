@@ -23,4 +23,5 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Gateway behaviour litmus](../../packages/spellkave-player-mcp/behaviour/litmus.md)
 - [Gateway identity litmus](../../packages/spellkave-player-mcp/behaviour/identity/litmus.md)
 - [Gateway font assets](../../packages/spellkave-player-mcp/static/fonts/README.md)
+- [Tool prompt measurement and ratchets](tool-prompt-weight.md)
 - [SDK test fixtures](../../packages/spellkave-world-client/src/__tests__/fixtures/README.md)
