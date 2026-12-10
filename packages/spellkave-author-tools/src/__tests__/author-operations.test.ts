@@ -22,13 +22,13 @@ function find<W extends "none" | "per-call", Client>(operations: ReturnType<type
 }
 const connection = { url: "offline", db: "fixture", profile: undefined };
 
-it.each(["none", "per-call"] as const)("derives all 52 AUTHOR operations in canonical order for %s", world => {
+it.each(["none", "per-call"] as const)("derives all 51 AUTHOR operations in canonical order for %s", world => {
 	const { author, context: invocation } = fixture();
 	const context = vi.fn(() => author), capabilities = vi.fn(() => ({})), toolCallId = vi.fn(() => "test");
 	const operations = createAuthorFacingOperations({ world, context, capabilities, toolCallId });
 	const bound = createAuthorFacingBoundTools(author, invocation);
-	expect(operations).toHaveLength(52);
-	expect(new Set(operations.map(operation => operation.name)).size).toBe(52);
+	expect(operations).toHaveLength(51);
+	expect(new Set(operations.map(operation => operation.name)).size).toBe(51);
 	expect(operations.map(operation => operation.name)).toEqual(AUTHOR_TOOL_NAMES);
 	expect(bound.map(tool => tool.name)).toEqual(operations.map(operation => operation.name));
 	operations.forEach((operation, index) => {

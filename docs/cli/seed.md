@@ -43,8 +43,8 @@ ruleset, then shared content, then the adventure. `sk seed` does not read
 
 ## Which world, and as whom
 
-`sk seed` uses the author connection, the same one as `sk --live`,
-`sk diff -k` and `sk apply -k`:
+`sk seed` uses the author connection, the same one as `sk --live`
+and `sk apply -k`:
 
 1. `--profile <name>`,
 2. else `SPELLKAVE_URL` and `SPELLKAVE_DB` from the environment,

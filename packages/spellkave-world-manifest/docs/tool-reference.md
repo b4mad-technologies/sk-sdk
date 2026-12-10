@@ -64,7 +64,6 @@ a different audience, not served through `spellkave_docs` — see
 - [`spellkave_apply_manifest_delta`](#spellkave_apply_manifest_delta) — Apply Manifest Delta
 - [`spellkave_export`](#spellkave_export) — Export Manifest
 - [`spellkave_diff`](#spellkave_diff) — Diff Manifests
-- [`spellkave_applyset_diff`](#spellkave_applyset_diff) — Diff Applyset
 - [`spellkave_applyset_apply`](#spellkave_applyset_apply) — Apply Applyset
 - [`spellkave_can_i`](#spellkave_can_i) — Can I
 - [`spellkave_explain`](#spellkave_explain) — Spellkave Explain
@@ -4796,67 +4795,35 @@ Result:
 }
 ```
 
-## `spellkave_applyset_diff`
-
-**Diff Applyset** — execution mode `sequential`.
-
-Compare an applyset root (its manifest.toml and includes) with what the world remembers applying from it (the applyset memory, ADR-0145), like kubectl diff. Every row is create (not applied yet), configure (applied with other content), move (same content, other file), prune (applied before, in no file now) or unchanged. Rows the world holds but this applyset never applied are left alone. Publisher export or complete caller-scoped instance projections supply live comparison. Rows whose live value differs from the files carry a drift warning (information only); incomplete, masked, unsupported or unavailable observations are explicit. With prune=true, previews world-added rows on each entity candidate; unreadable contents are refused explicitly, and entity-content inspection requires publisher closure. Sends nothing. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `dep` | no | array<string> |  | Repeatable dependency root manifests (or their directories), loaded for validation only and never sent. |
-| `dir` | no | string |  | The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent. |
-| `prune` | no | boolean |  | Preview an apply with pruning: inspect world-added rows on each removed entity, without writing. Requires publisher closure to inspect entity contents; an unreadable candidate is reported as a refusal. Off by default. |
-| `source` | no | object |  |  |
-
-#### `source`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `fragments` | yes | array<object> |  |  |
-| `root_path` | yes | string |  | Stable logical relative root name recorded in applyset provenance; never a server file path. |
-| `root_toml` | yes | string |  |  |
-
-##### `source.fragments[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `path` | yes | string |  |  |
-| `toml` | yes | string |  |  |
-
-### Example
-
-_Requires an active connection — no offline example; this tool cannot be demonstrated without a live/local target wired._
-
 ## `spellkave_applyset_apply`
 
 **Apply Applyset** — execution mode `sequential`.
 
-Apply an applyset root to the world like kubectl apply: compute the same difference as spellkave_applyset_diff, send only the create and configure rows (and, with prune, retractions for rows the files no longer name) in one r_apply_bundle call with the changed part lists and the memory generation it read, and wait for the seal. Refuses before sending when a changed row cannot be updated by a delta or the validator rejects the built root plus retractions. A concurrent apply (stale generation), another root path owning the name (without force) or a world without apply authority is refused by the world. Scoped ordinary writes need a fresh complete comparable observation and a known baseline, or complete authorized Bundle absence for a new row. Force overrides known conflicts only; it cannot supply missing read coverage. Scoped entity-prune and whole-world export require publisher closure. Binding-only deltas retain their separate authority lane; mixed unchecked rows refuse. Comparison remains optimistic against later world changes. Requires a live connection. When connected, the answer includes reads_as_publisher and connected_identity. reads_as_publisher is true when the authenticated identity matches the configured publisher; ordinary views remain caller-scoped. Caller-scoped instance reads use current role grants and report source and coverage. An unavailable reader needs an appropriate read grant or connection selection (`sk config view`). Export and entity prune require publisher closure.
+Compare an applyset root, a manifest that declares `applyset = "<name>"` with the files it includes, against the world's record of what this applyset applied before, then send only what differs in one call and wait until the world accepts or refuses it. Pass dry_run=true first to see the difference without sending anything: the answer lists each changed or drifted row with its class (create, adopt, configure, move or prune), the counts, diagnostics, conflicts and the rows it could not check. Rows the files no longer name stay on the world, listed in prune_candidates, unless prune=true. It refuses before sending when the files fail validation, when a row changed in the world since the last apply and force is not set, or when a caller without publisher access has rows whose world state it could not compare. It needs a live connection; to write rows staged in the scratch workspace, use spellkave_apply_manifest_delta instead.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `dep` | no | array<string> |  | Repeatable dependency root manifests (or their directories), loaded for validation only and never sent. |
-| `dir` | no | string |  | The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent. |
-| `dry_run` | no | boolean |  | Compute and report the difference; send nothing (same as diff). |
-| `force` | no | boolean |  | Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows. |
-| `prune` | no | boolean |  | Also retract rows the applyset applied before and the files no longer name. Retracting an entity covers its authored containment, state, resource bound, equipment (the wearer side), actor, position, identity, and capability rows (those kinds cannot be removed alone); tag rows stay. Pruning an equipped item together with its slot row while the wearer stays is refused. A containment row the files replace with another containment for the same contained entity needs no retraction. Retracting an entity on which the world holds rows beyond what the files put there, or any entity prune when those rows cannot be read, is refused unless --force. Off by default. |
-| `source` | no | object |  |  |
+| `dep` | no | array<string> |  | Local paths of dependency roots (a root manifest or its directory), read only to validate the root; their rows are never sent. Not allowed with source. |
+| `dir` | no | string |  | Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files. |
+| `dry_run` | no | boolean |  | Report the difference and send nothing. Use it before an apply to review rows, conflicts, not_checked and prune_candidates. |
+| `force` | no | boolean |  | Let the files win over rows changed in the world since the last apply, let this root take over an applyset name recorded under another root path, and prune an entity with world-added or unreadable rows. The answer lists what it overrode in force_used (world_changed, root_takeover, world_added_rows). It cannot replace a comparison the caller could not read. |
+| `prune` | no | boolean |  | Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, the answer lists those rows per entity in world_added_rows. |
+| `source` | no | object |  | The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together. |
 
 #### `source`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `fragments` | yes | array<object> |  |  |
-| `root_path` | yes | string |  | Stable logical relative root name recorded in applyset provenance; never a server file path. |
-| `root_toml` | yes | string |  |  |
+| `fragments` | yes | array<object> |  | Every file the root includes; a missing one is refused. |
+| `root_path` | yes | string |  | Relative logical path of the root manifest, recorded as this applyset's root path. No leading slash, no '..' segment, no backslash or colon. |
+| `root_toml` | yes | string |  | Text of the root manifest; it must declare `applyset = "<name>"`. |
 
 ##### `source.fragments[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `path` | yes | string |  |  |
-| `toml` | yes | string |  |  |
+| `path` | yes | string |  | Logical path of the included file: the directory of root_path joined with the include path as the root writes it. |
+| `toml` | yes | string |  | Text of the included file. |
 
 ### Example
 

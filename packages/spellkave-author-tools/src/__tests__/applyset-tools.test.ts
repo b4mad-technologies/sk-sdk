@@ -6,7 +6,7 @@ import type { FilesystemPort } from "@spellkave/tool-contracts/runtime";
 import { bindTool } from "@spellkave/tool-contracts/runtime";
 import { classifyAndBuildDelta, type ApplysetMemory, type ScopedInstanceSnapshot } from "@spellkave/world-manifest/tooling";
 import { describe, expect, it, vi } from "vitest";
-import { type ApplyBundleCall, applysetApplyToolDef, applysetDiffToolDef } from "../applyset-tools";
+import { type ApplyBundleCall, applysetApplyToolDef } from "../applyset-tools";
 import type { WorldRowsOnEntity } from "../applyset-world-rows.ts";
 
 const EIGHT_WORLD_ROWS: WorldRowsOnEntity = {
@@ -171,9 +171,10 @@ function tools(context: AuthorToolContext, files: Record<string, string>) {
 			execute(id: string, params: unknown): Promise<{ details: Record<string, unknown> }>;
 		};
 	return {
+		/** The dry run: the difference an apply would send, sending nothing. */
 		diff: (params: Record<string, unknown>) =>
-			bind(applysetDiffToolDef)
-				.execute("t", params)
+			bind(applysetApplyToolDef)
+				.execute("t", { ...params, dry_run: true })
 				.then((r) => r.details),
 		apply: (params: Record<string, unknown>) =>
 			bind(applysetApplyToolDef)
@@ -223,7 +224,7 @@ function scopedChest(place = "", status = "complete"): ScopedInstanceSnapshot {
 	};
 }
 
-describe("spellkave_applyset_diff / spellkave_applyset_apply", () => {
+describe("spellkave_applyset_apply", () => {
 	it("portable source shares the local normalized plan and logical provenance without consulting host files", async () => {
 		const toml = root(entity("demo/torch"), ["part.toml"]);
 		const fragment = def("demo/torch", "Portable");

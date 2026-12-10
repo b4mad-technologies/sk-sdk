@@ -31,8 +31,8 @@ baseline access. Publisher reconciliation retains its operator-view route;
 regional comparable baseline delivery is tracked in sk-jay0.3.24.160. Scoped
 instance reads and direct binding tools retain their separate admission checks.
 
-With publisher baseline access, use the offered `spellkave_applyset_diff` and
-`spellkave_applyset_apply` contracts.
+With publisher baseline access, use the offered `spellkave_applyset_apply`
+contract; `dry_run: true` returns the difference without sending.
 Hosted input supplies `source` with `root_path`, `root_toml` and `fragments`.
 These are logical file names and content, not server paths. Supply every include
 fragment. A path-only request is refused with payload recovery guidance; source

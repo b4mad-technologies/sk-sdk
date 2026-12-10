@@ -48,7 +48,7 @@ export const DIFF_JUNCTION_IDENTITY: Readonly<Record<string, readonly string[]>>
  * Snapshot / enrichment noise every diff ignores by default: the fields
  * `r_export_manifest` does not round-trip, read from the Rust-owned list
  * (`spellkave_schema::export_round_trip`, sk-jay0.7.174.15) that
- * `sk diff -k` masks with too.
+ * `sk apply -k` masks with too.
  */
 export function defaultDiffIgnoreFields(kind: string): readonly string[] {
 	return exportNotRoundTrippedFields(kind);

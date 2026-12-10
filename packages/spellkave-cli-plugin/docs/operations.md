@@ -988,10 +988,10 @@ crossing that boundary have usage scope, and schema-root issues consistently use
 `/` in diagnostic text. Existing record kinds and other error messages remain.
 
 The native AUTHOR factory carries applyset differences as advisory
-`applyset_differences` findings for diff and dry-run, and extent refusals as
-lossless declared rejections. `sk diff -k` and apply dry-run opt into
+`applyset_differences` findings for a dry run, and extent refusals as
+lossless declared rejections. `sk apply -k` opts into
 `failOnFindings`; explicit raw registry calls keep findings advisory. Rejections
-always exit 2, including a refused diff that also reports differences; findings
+always exit 2, including a refused dry run that also reports differences; findings
 cannot override a rejection with 3. Raw applyset extent refusals now agree with
 aliases at exit 2. Successful operations and thrown errors remain 0 and 1.
 `EXIT_DIFFERENCES` remains the existing constant, derived from `EXIT_LINT`.

@@ -30,7 +30,6 @@ import {
 	APPLY_MANIFEST_DELTA_PARAMS,
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_TOOL,
 	CAN_I_TOOL,
 	DECLARE_INEXPRESSIBLE_TOOL,
 	DESCRIBE_TOOL,
@@ -86,7 +85,7 @@ import {
 import { type OperationContext } from "@spellkave/tool-contracts/operation";
 import { createAuthorFacingOperations } from "./operations.ts";
 import type { Static, TSchema } from "typebox";
-import { type ApplysetPort, applysetApplyToolDef, applysetDiffToolDef } from "./applyset-tools";
+import { type ApplysetPort, applysetApplyToolDef } from "./applyset-tools";
 import { type AuthorTargetRef, resolveAuthorTarget } from "./author-target";
 import {
 	ANNOTATE_PLACE_TOOL,
@@ -991,8 +990,8 @@ export interface AuthorToolContext {
 	exportManifest?: (bundleId: string) => Promise<ManifestExportRow>;
 	/**
 	 * Live applyset port (ADR-0145): reads the world's applyset memory and
-	 * sends one `r_apply_bundle` call. Absent = `spellkave_applyset_diff` and
-	 * `spellkave_applyset_apply` refuse as not connected.
+	 * sends one `r_apply_bundle` call. Absent = `spellkave_applyset_apply`
+	 * refuses as not connected.
 	 */
 	applyset?: ApplysetPort;
 	/** Live admission probe. Absent = spellkave_can_i refuses as no reachable world. */
@@ -1404,7 +1403,6 @@ const legacyAuthorFacingToolDefinitions = [
 	removeEntityToolDef,
 	exportManifestToolDef,
 	diffManifestToolDef,
-	applysetDiffToolDef,
 	applysetApplyToolDef,
 	canIToolDef,
 	getToolDef,
@@ -1478,7 +1476,6 @@ export const AUTHOR_CONNECTED_TOOL_NAMES: readonly string[] = [
 	REMOVE_ENTITY_TOOL,
 	APPLY_MANIFEST_DELTA_TOOL,
 	EXPORT_MANIFEST_TOOL,
-	APPLYSET_DIFF_TOOL,
 	APPLYSET_APPLY_TOOL,
 	CAN_I_TOOL,
 	GET_TOOL,
@@ -1505,7 +1502,6 @@ export const AUTHOR_OFFLINE_TOOL_NAMES: readonly string[] = authorFacingToolDefi
 			| typeof applyManifestDeltaToolDef
 			| typeof removeEntityToolDef
 			| typeof exportManifestToolDef
-			| typeof applysetDiffToolDef
 			| typeof applysetApplyToolDef
 			| typeof canIToolDef
 			| typeof getToolDef
@@ -1538,7 +1534,6 @@ export function createAuthorFacingBoundTools(
 export {
 	APPLY_MANIFEST_DELTA_TOOL,
 	APPLYSET_APPLY_TOOL,
-	APPLYSET_DIFF_TOOL,
 	CAN_I_TOOL,
 	DECLARE_INEXPRESSIBLE_TOOL,
 	DIFF_MANIFEST_TOOL,

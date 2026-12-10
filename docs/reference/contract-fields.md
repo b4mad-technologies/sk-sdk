@@ -1276,22 +1276,6 @@
 | `map_key` | `derived` |
 | `map_key[]` | `derived` |
 
-### spellkave_applyset_diff
-
-| Field | Source |
-| --- | --- |
-| `dir` | `derived` |
-| `source` | `derived` |
-| `source.root_path` | `derived` |
-| `source.root_toml` | `derived` |
-| `source.fragments` | `derived` |
-| `source.fragments[]` | `derived` |
-| `source.fragments[].path` | `derived` |
-| `source.fragments[].toml` | `derived` |
-| `dep` | `derived` |
-| `dep[]` | `derived` |
-| `prune` | `derived` |
-
 ### spellkave_applyset_apply
 
 | Field | Source |

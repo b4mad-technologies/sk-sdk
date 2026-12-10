@@ -51,7 +51,7 @@ identity. Runtime instance tags, including tags on unauthored spawned objects,
 use the separate caller-admitted gameplay membership view. They are not added
 to authored comparison. Definition tags remain public vocabulary.
 
-`sk diff -k`, `sk apply -k` and the shared MCP applyset diff/apply tools currently
+`sk apply -k` (with or without `--dry-run`) and the shared MCP applyset tool currently
 require the exact publisher's baseline access. Other callers receive the typed
 `baseline_unavailable` refusal before baseline subscription or enqueue, including
 with `--force` or a new logical root. This temporarily removes the non-publisher

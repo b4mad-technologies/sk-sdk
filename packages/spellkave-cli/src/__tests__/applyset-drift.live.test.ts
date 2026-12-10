@@ -1,6 +1,6 @@
 // Disabled by default: needs a live Spellkave node. Opt in with SPELLKAVE_LOCAL_NODE=1. sk-sdk tests run without a server; the fate of this file is tracked in sk-jay0.7.405.75.
 // A world author re-applies their manifest file after play changed something
-// the file also sets (an object's state, where it stands). `sk diff` must
+// the file also sets (an object's state, where it stands). `sk apply --dry-run` must
 // show that conflict, and `sk apply` must refuse to overwrite it until the
 // author passes `--force`, so play results are never wiped by accident. An
 // author bound to one bundle cannot read the world's apply memory: their
@@ -282,7 +282,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 					return [];
 				}
 			})
-			.find((r) => r.kind === "apply_result" || r.kind === "diff_result");
+			.find((r) => r.kind === "apply_result");
 		interactions.push({
 			consumer: installed ? "installed bin/sk process" : "production CLI runner subprocess",
 			elapsedMs: Math.round(performance.now() - commandStarted),
@@ -355,10 +355,10 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		).toBe("drift/ground/end");
 
 		writeFileSync(path, root("drift-proof", edited));
-		const diff = await cli(["diff", "-k", path]);
+		const diff = await cli(["apply", "-k", path, "--dry-run"]);
 		expect(diff.exit, diff.stdout + diff.stderr).toBe(3);
 		expect(diff.result?.conflicts).toHaveLength(2);
-		const humanDiff = await cli(["diff", "-k", path], token, "human");
+		const humanDiff = await cli(["apply", "-k", path, "--dry-run"], token, "human");
 		expect(humanDiff.exit, humanDiff.stdout + humanDiff.stderr).toBe(3);
 		expect(humanDiff.stdout).toContain("authored, changed in the world since the last apply:");
 		const refusal = await cli(["apply", "-k", path], token, "jsonl", true);
@@ -389,7 +389,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		expect(
 			rows(owner, "entityLocation").find((r) => String(r.entityId) === String(chest))?.placeNodeId,
 		).toBe("drift/ground/start");
-		const clean = await cli(["diff", "-k", path]);
+		const clean = await cli(["apply", "-k", path, "--dry-run"]);
 		expect(clean.exit, clean.stdout + clean.stderr).toBe(0);
 		expect(clean.result?.conflicts).toEqual([]);
 		assertions.push({
@@ -434,7 +434,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		);
 		if (!author.token) throw new Error("author claim token unavailable");
 		const beforeRegionalRead = await snapshot();
-		const observed = await cli(["diff", "-k", path], author.token);
+		const observed = await cli(["apply", "-k", path, "--dry-run"], author.token);
 		expect(observed.exit, observed.stdout + observed.stderr).toBe(2);
 		expect(observed.stdout + observed.stderr).toContain("baseline_unavailable");
 		expect(await snapshot()).toEqual(beforeRegionalRead);
@@ -483,7 +483,7 @@ describe.skipIf(process.env.SPELLKAVE_LOCAL_NODE !== "1")("applyset drift live",
 		});
 		const condition = `\n[[condition_definitions]]\ncondition_definition_id = "drift/condition"\nbundle_id = "drift"\ndisplay_name = "Condition"\ngate_predicate_source = ""\n`;
 		writeFileSync(path, root("fresh-adoption", adoptionOnly + condition));
-		const uncovered = await cli(["diff", "-k", path]);
+		const uncovered = await cli(["apply", "-k", path, "--dry-run"]);
 		expect(
 			(uncovered.result?.not_checked as Array<{ kind: string }>).some(
 				(r) => r.kind === "condition_definitions",

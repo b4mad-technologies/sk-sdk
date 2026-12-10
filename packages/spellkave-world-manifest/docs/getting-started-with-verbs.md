@@ -402,9 +402,9 @@ reader or apply port.
 
 `spellkave_apply_manifest_delta` commits a scratch delta. Editing the FILES
 of a root that is already on a world (a seeded root with an `applyset` line)
-is a different loop: `spellkave_applyset_diff` / `sk diff -k <dir>` shows
-what changed against the world's applyset memory, and
-`spellkave_applyset_apply` / `sk apply -k <dir>` sends only those rows — no
+is a different loop: `spellkave_applyset_apply` with `dry_run: true` /
+`sk apply -k <dir> --dry-run` shows what changed against the world's applyset
+memory, and `spellkave_applyset_apply` / `sk apply -k <dir>` sends only those rows — no
 hand-built delta, no wipe and reseed (ADR-0145; rules and limits in the `sk`
 README, "Applyset diff and apply").
 
@@ -501,7 +501,7 @@ pre-image. The original sender and its admitting bindings are rechecked before
 every mutation segment; a grant created by the same request cannot authorize a
 later segment.
 
-`sk diff -k <dir>` uses the shared Rust advisory to show ownership refusals
+`sk apply -k <dir> --dry-run` uses the shared Rust advisory to show ownership refusals
 before sending; placement remains "server decides" because it needs private
 live facts. `sk apply -k <dir>` uses the additive scoped applyset reducer.
 Raw delta consumers retain their existing signatures. The scoped and

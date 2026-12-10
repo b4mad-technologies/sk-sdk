@@ -160,7 +160,6 @@ export const RAW_TOOL_CONTRACT_DATA: ToolContractDataFile = {
 			"spellkave_apply_manifest_delta",
 			"spellkave_export",
 			"spellkave_diff",
-			"spellkave_applyset_diff",
 			"spellkave_applyset_apply",
 			"spellkave_can_i",
 			"spellkave_explain",

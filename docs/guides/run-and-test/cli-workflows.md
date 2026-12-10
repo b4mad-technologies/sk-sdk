@@ -68,7 +68,7 @@ the separate `actor_spatial_locations` row).
 | `0` | success |
 | `1` | usage or infrastructure error (bad flags, unresolvable connection, a tool that threw) |
 | `2` | in-world rejection — an explicit tool refusal or a rejected/unobserved PLAYER receipt, even with outer `ok: true` (invalid manifest, refused delta, rejected move) |
-| `3` | `sk lint --strict` — root-bundle findings present; `sk diff -k` — differences found (not `1` as in `kubectl diff`) |
+| `3` | `sk lint --strict` — root-bundle findings present; `sk apply -k --dry-run` — differences found (not `1` as in `kubectl diff`) |
 
 An unclassified tool exception is infrastructure (`1`). A structured
 `baseline_unavailable` error is a named AUTHOR refusal (`2`); its message alone
@@ -360,9 +360,9 @@ dispatches `r_apply_manifest_delta`). Until then nothing outside the
 workspace changes. `sk patch`, by contrast, writes the FILE you name.
 
 Files of a root that is already on a world (a seeded root with an
-`applyset = "<name>"` line) reach that world with `sk diff -k <dir>` and
-`sk apply -k <dir>`, like `kubectl diff -k` / `apply -k`: `diff` classifies
-every row against the world's applyset memory (`create`, `configure`,
+`applyset = "<name>"` line) reach that world with `sk apply -k <dir> --dry-run`
+and `sk apply -k <dir>`, like `kubectl diff -k` / `apply -k`: `--dry-run` classifies
+every row against the world's applyset memory (`create`, `adopt`, `configure`,
 `move`, `prune`, `unchanged`; exit `3` on differences), `apply` sends only
 the changed rows in one call and retracts dropped rows only with `--prune`; a placed entity's one `bundle_id:entity_key` retraction covers its authored instance rows (tag rows stay).
 With publisher closure on a played test world, `--prune` of an entity the player touched needs `--force` so the tool can retract world-added rows (a carried item, a claimed seat); without it the apply refuses and lists them. Caller-scoped entity prune refuses even with force because that closure is unavailable. Rows the world holds but the applyset never applied are left alone. Kinds
@@ -472,7 +472,7 @@ sk events --drain              # drain pending world-push events without running
 ## Connection resolution
 
 `sk get` and `sk describe` use the **AUTHOR** path and connect on their own
-(no `--live`), the same ladder as `sk can-i` / `sk diff -k` / `sk apply -k`.
+(no `--live`), the same ladder as `sk can-i` / `sk apply -k`.
 Publisher inspection uses a detached HTTP SQL snapshot of raw tables; ordinary
 views remain caller-scoped. Neither instance reader calls `r_export_manifest`.
 

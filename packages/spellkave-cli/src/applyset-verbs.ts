@@ -1,7 +1,7 @@
-// `sk diff -k <dir>` / `sk apply -k <dir>` (ADR-0144 D-2, ADR-0145): thin
-// projections of the `spellkave_applyset_diff` / `spellkave_applyset_apply`
-// registry tools. This module maps `-k` onto the tools' `dir` parameter and
-// renders what the tools return: unified row diffs, `SK_EXTERNAL_DIFF`, hints
+// `sk apply -k <dir>` (ADR-0144 D-2, ADR-0145): a thin projection of the
+// `spellkave_applyset_apply` registry tool; `--dry-run` is the diff. This
+// module maps `-k` onto the tool's `dir` parameter and renders what the tool
+// returns: unified row diffs, `SK_EXTERNAL_DIFF`, hints
 // and human follow-up guidance. It computes no difference itself.
 
 import { EXIT_LINT } from "@spellkave/cli-plugin";
@@ -13,41 +13,29 @@ import { UsageError } from "./args.ts";
 import type { RecordIo } from "./output.ts";
 import { cliEnvironment } from "./program-config.ts";
 
-/** `sk diff` exits 3 when it finds differences (kubectl diff exits 1). */
+/** `sk apply -k --dry-run` exits 3 when it finds differences (kubectl diff exits 1). */
 export const EXIT_DIFFERENCES = EXIT_LINT;
-export const APPLYSET_DIFF_USAGE = "usage: sk diff -k <dir> [--dep <manifest>]...";
 export const APPLYSET_APPLY_USAGE =
 	"usage: sk apply -k <dir> [--prune] [--dry-run] [--force] [--dep <manifest>]...";
 
 export interface ApplysetVerb {
-	verb: "diff" | "apply";
+	verb: "apply";
 	/** Registry tool name without the `spellkave_` prefix. */
-	tool: "applyset_diff" | "applyset_apply";
+	tool: "applyset_apply";
 	/** The tool's argv: `--dir <dir>` plus the remaining flags. */
 	argv: string[];
 }
 
-/**
- * Recognise `sk diff -k <dir> ...` / `sk apply -k <dir> ...`. `sk diff`
- * without `-k` stays the two-file `spellkave_diff` (returns `undefined`);
- * `sk apply` always needs `-k`.
- */
-export function applysetVerbArgs(verb: "diff" | "apply", argv: string[]): ApplysetVerb | undefined {
+/** Recognise `sk apply -k <dir> ...`; `sk apply` always needs `-k`. */
+export function applysetVerbArgs(argv: string[]): ApplysetVerb {
 	const at = argv.indexOf("-k");
-	if (at < 0) {
-		if (verb === "diff") return undefined;
-		throw new UsageError(APPLYSET_APPLY_USAGE);
-	}
+	if (at < 0) throw new UsageError(APPLYSET_APPLY_USAGE);
 	const dir = argv[at + 1];
 	if (dir === undefined || dir.startsWith("-")) {
-		throw new UsageError(`usage: sk ${verb} -k <dir> — -k takes the applyset root directory`);
+		throw new UsageError("usage: sk apply -k <dir> — -k takes the applyset root directory");
 	}
 	const rest = [...argv.slice(0, at), ...argv.slice(at + 2)];
-	return {
-		verb,
-		tool: verb === "diff" ? "applyset_diff" : "applyset_apply",
-		argv: ["--dir", dir, ...rest],
-	};
+	return { verb: "apply", tool: "applyset_apply", argv: ["--dir", dir, ...rest] };
 }
 
 interface RowValues {
@@ -257,7 +245,7 @@ export function finishApplysetVerb(
 		if (unreadable.length > 10) hints.push(`  … ${unreadable.length - 10} more`);
 	}
 	const candidates = d.prune_candidates ?? [];
-	if (verb.verb === "apply" && candidates.length > 0) {
+	if (candidates.length > 0) {
 		hints.push(
 			`${candidates.length} row(s) are in no file any more and stay on the world; ` +
 				"pass --prune to retract them.",
@@ -311,8 +299,8 @@ export function finishApplysetVerb(
 		}
 	}
 
-	if (verb.verb === "diff" && d.differences === true && refused.length === 0) {
-		hints.push("Next: sk apply -k <dir> — send these differences");
+	if (d.dry_run === true && d.differences === true && refused.length === 0) {
+		hints.push("Next: sk apply -k <dir> without --dry-run — send these differences");
 	}
 	if (hints.length > 0) io.hint(hints.join("\n"));
 }

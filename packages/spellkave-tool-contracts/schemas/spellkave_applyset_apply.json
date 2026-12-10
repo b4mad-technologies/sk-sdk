@@ -5,7 +5,7 @@
 	"properties": {
 		"dir": {
 			"type": "string",
-			"description": "The applyset root: a directory holding manifest.toml, or the root manifest file itself. Its includes are read too; only the root's own rows are compared and sent.",
+			"description": "Local path of the applyset's root manifest, or of the directory that holds it under the default root manifest name. The files the root includes are read too. Give exactly one of dir and source; dir needs a host that can read local files.",
 			"x-source": "derived"
 		},
 		"source": {
@@ -18,11 +18,12 @@
 			"properties": {
 				"root_path": {
 					"type": "string",
-					"description": "Stable logical relative root name recorded in applyset provenance; never a server file path.",
+					"description": "Relative logical path of the root manifest, recorded as this applyset's root path. No leading slash, no '..' segment, no backslash or colon.",
 					"x-source": "derived"
 				},
 				"root_toml": {
 					"type": "string",
+					"description": "Text of the root manifest; it must declare `applyset = \"<name>\"`.",
 					"x-source": "derived"
 				},
 				"fragments": {
@@ -36,20 +37,24 @@
 						"properties": {
 							"path": {
 								"type": "string",
+								"description": "Logical path of the included file: the directory of root_path joined with the include path as the root writes it.",
 								"x-source": "derived"
 							},
 							"toml": {
 								"type": "string",
+								"description": "Text of the included file.",
 								"x-source": "derived"
 							}
 						},
 						"additionalProperties": false,
 						"x-source": "derived"
 					},
+					"description": "Every file the root includes; a missing one is refused.",
 					"x-source": "derived"
 				}
 			},
 			"additionalProperties": false,
+			"description": "The applyset root passed as text, for a host that cannot read local files. Give exactly one of dir and source. At most 128 fragments, and at most 1 MiB for all paths and texts together.",
 			"x-source": "derived"
 		},
 		"dep": {
@@ -58,22 +63,22 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "Repeatable dependency root manifests (or their directories), loaded for validation only and never sent.",
+			"description": "Local paths of dependency roots (a root manifest or its directory), read only to validate the root; their rows are never sent. Not allowed with source.",
 			"x-source": "derived"
 		},
 		"prune": {
 			"type": "boolean",
-			"description": "Also retract rows the applyset applied before and the files no longer name. Retracting an entity covers its authored containment, state, resource bound, equipment (the wearer side), actor, position, identity, and capability rows (those kinds cannot be removed alone); tag rows stay. Pruning an equipped item together with its slot row while the wearer stays is refused. A containment row the files replace with another containment for the same contained entity needs no retraction. Retracting an entity on which the world holds rows beyond what the files put there, or any entity prune when those rows cannot be read, is refused unless --force. Off by default.",
+			"description": "Also retract rows this applyset applied before that the files no longer name; without it they stay on the world and are listed in prune_candidates. Pruning an entity on which the world holds rows the files did not put there, or whose rows cannot be read, is refused unless force=true; a caller without publisher access cannot prune entities. With dry_run, the answer lists those rows per entity in world_added_rows.",
 			"x-source": "derived"
 		},
 		"dry_run": {
 			"type": "boolean",
-			"description": "Compute and report the difference; send nothing (same as diff).",
+			"description": "Report the difference and send nothing. Use it before an apply to review rows, conflicts, not_checked and prune_candidates.",
 			"x-source": "derived"
 		},
 		"force": {
 			"type": "boolean",
-			"description": "Let the files win over observed world changes, let this root take over an applyset name recorded under another root path, and retract an entity with world-added rows or unreadable prune contents. The answer reports the meanings used as a force_used list containing world_changed, root_takeover, and/or world_added_rows.",
+			"description": "Let the files win over rows changed in the world since the last apply, let this root take over an applyset name recorded under another root path, and prune an entity with world-added or unreadable rows. The answer lists what it overrode in force_used (world_changed, root_takeover, world_added_rows). It cannot replace a comparison the caller could not read.",
 			"x-source": "derived"
 		}
 	},

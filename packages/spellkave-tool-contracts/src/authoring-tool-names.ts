@@ -6,7 +6,6 @@ export const DOCS_TOOL = "spellkave_docs";
 export const APPLY_MANIFEST_DELTA_TOOL = "spellkave_apply_manifest_delta";
 export const EXPORT_MANIFEST_TOOL = "spellkave_export";
 export const DIFF_MANIFEST_TOOL = "spellkave_diff";
-export const APPLYSET_DIFF_TOOL = "spellkave_applyset_diff";
 export const APPLYSET_APPLY_TOOL = "spellkave_applyset_apply";
 export const CAN_I_TOOL = "spellkave_can_i";
 export const EXPLAIN_TOOL = "spellkave_explain";
