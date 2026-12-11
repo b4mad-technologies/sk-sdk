@@ -32,6 +32,23 @@ describe("parseAppConfig", () => {
 		expect(() => parseAppConfig(`wat = 1`)).toThrow(/unknown field/);
 	});
 
+	it("skips CLI-owned tables in the shared global config", () => {
+		const text = [
+			`default_profile = "scout"`,
+			`[plugins]`,
+			`manifest = "/opt/sk-server/package.json"`,
+			`[author]`,
+			`tool-loading = "on-demand"`,
+			`[world.local]`,
+			`root = "/tmp/worlds"`,
+		].join("\n");
+		expect(parseAppConfig(text)).toEqual({ default_profile: "scout" });
+	});
+
+	it("rejects a table in place of default_profile", () => {
+		expect(() => parseAppConfig(`[default_profile]\nname = "scout"`)).toThrow(/must be a string/);
+	});
+
 	it("rejects non-string default_profile", () => {
 		expect(() => parseAppConfig(`default_profile = 42`)).toThrow();
 	});
