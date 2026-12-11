@@ -1,0 +1,103 @@
+name: Bump @spellkave/bindings
+
+# Opens a pull request when npm `latest` is newer than the pinned version.
+# Nothing merges it automatically.
+#
+# Needs the repository setting "Allow GitHub Actions to create and approve pull
+# requests". CI runs for a pull request opened with GITHUB_TOKEN wait until
+# someone with write access selects "Approve workflows to run" on it.
+# https://docs.github.com/en/actions/concepts/security/github_token
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bindings-bump
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+      - name: Compare the pin with npm latest
+        id: check
+        run: node scripts/bump-bindings.mjs check
+      # A closed pull request counts too: closing it rejects that version.
+      - name: Look for an existing pull request for this version
+        id: existing
+        if: steps.check.outputs.newer == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: bot/bindings-${{ steps.check.outputs.to }}
+        run: |
+          count=$(gh pr list --head "$BRANCH" --state all --json number --jq length)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Bump the pin and the lockfile
+        if: steps.existing.outputs.count == '0'
+        env:
+          VERSION: ${{ steps.check.outputs.to }}
+        run: |
+          npm install --global pnpm@11.13.1
+          node scripts/bump-bindings.mjs apply "$VERSION"
+          pnpm install --no-frozen-lockfile
+      # A release that breaks a generator still gets its pull request; CI then
+      # shows the failure there.
+      - name: Regenerate derived files
+        id: generate
+        if: steps.existing.outputs.count == '0'
+        run: |
+          failed=
+          pnpm --filter @spellkave/world-client run generate:kernel-contract || failed="$failed generate:kernel-contract"
+          pnpm docs:generate || failed="$failed docs:generate"
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+      - name: Push the branch and open the pull request
+        if: steps.existing.outputs.count == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ steps.check.outputs.from }}
+          VERSION: ${{ steps.check.outputs.to }}
+          FAILED: ${{ steps.generate.outputs.failed }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          branch="bot/bindings-$VERSION"
+          title="Pin @spellkave/bindings to $VERSION"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add --all
+          git commit -m "$title"
+          gh auth setup-git
+          # No pull request exists for this branch, so a leftover branch from a
+          # failed run is safe to overwrite.
+          git push --force origin "$branch"
+
+          body="$RUNNER_TEMP/body.md"
+          {
+            echo "npm \`latest\` of \`@spellkave/bindings\` is $VERSION; the SDK pinned $FROM."
+            echo
+            echo "**CI is waiting for approval:** select **Approve workflows to run** on this pull request."
+            echo
+            echo "Before merging, check that prose about the bindings (for example the world API epoch in \`docs/cli/seed.md\`) is still true."
+            if [[ -n "$FAILED" ]]; then
+              echo
+              echo "⚠️ These generators failed, so their output may be stale:$FAILED. See the [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            fi
+          } > "$body"
+          gh pr create --base "$BASE" --head "$branch" --title "$title" --body-file "$body"
