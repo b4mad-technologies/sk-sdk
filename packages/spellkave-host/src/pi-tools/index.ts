@@ -4,6 +4,7 @@ import { modelToolDescription } from "@spellkave/tool-contracts";
 import type { BoundTool } from "@spellkave/tool-contracts/runtime";
 import type { OperationContextBase } from "@spellkave/tool-contracts/operation";
 import type { SpellkaveToolContext, ToolResult } from "@spellkave/play-tools";
+import type { AuthorToolContext } from "@spellkave/author-tools";
 import { createCallerSessionOperationTools } from "../authoring/caller-tools.ts";
 import type { SessionScratch } from "../authoring/session-scratch.ts";
 import type { LiveSession } from "../session.ts";
@@ -152,9 +153,12 @@ export function createCallerPiTools(pi: CallerPiApi, options: CallerPiOptions & 
 	invocation: OperationContextBase;
 	/** The Pi session's author scratch; kept across transport renewals. */
 	scratch?: SessionScratch;
+	/** The host's local findings port for the AUTHOR finding tools. */
+	onFinding?: AuthorToolContext["onFinding"];
 }) {
 	return registerCallerPiTools(pi,
-		createCallerSessionOperationTools(options.live, options.playerContext, options.invocation, options.scratch), options);
+		createCallerSessionOperationTools(options.live, options.playerContext, options.invocation, options.scratch,
+			options.onFinding), options);
 }
 
 export { createLocalPublisherPiTools } from "./local-publisher.ts";

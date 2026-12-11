@@ -47,6 +47,7 @@ function createCallerTools(
 	bind: (ports: CallerOperationPorts) => readonly BoundTool<TSchema, unknown>[],
 	validate?: (tool: Pick<BoundTool<TSchema, unknown>, "name" | "parameters">, args: unknown) => void,
 	scratch: SessionScratch = createSessionScratch(),
+	onFinding?: AuthorToolContext["onFinding"],
 ) {
 	const session = live.session;
 	const selector = createActingContextSelector(session, { boundBodyId: live.actorId });
@@ -98,6 +99,7 @@ function createCallerTools(
 		}),
 		applyDelta: apply,
 		applyset,
+		...(onFinding === undefined ? {} : { onFinding }),
 		canI: createLiveCanIPort({
 			conn: session.conn as never,
 			db: () => ({}),
@@ -257,6 +259,8 @@ export function createCallerSessionOperationTools(
 	live: LiveSession, playerContext: SpellkaveToolContext, invocation: OperationContextBase,
 	/** Session-owned author scratch that outlives this binding (e.g. across a lease renewal). */
 	scratch?: SessionScratch,
+	/** The host's local findings port, e.g. `createAuthorFindingRecorder` from `@spellkave/host/node`. */
+	onFinding?: AuthorToolContext["onFinding"],
 ) {
 	const lifetime = new AbortController();
 	const signal = AbortSignal.any([invocation.signal, live.world.signal, lifetime.signal]);
@@ -267,7 +271,7 @@ export function createCallerSessionOperationTools(
 		// existing bad_request frame guard remains outside this delivery API.
 		if (!Check(tool.parameters, args)) throw new ToolArgumentValidationError(tool.name,
 			toolArgumentIssues(tool.parameters, args));
-	}, scratch);
+	}, scratch, onFinding);
 	return {
 		close() { lifetime.abort(); binding.close(); },
 		tools: () => binding.tools().map(tool => ({

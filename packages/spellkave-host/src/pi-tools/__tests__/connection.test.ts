@@ -1,11 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { openPiConnection } from "../connection.ts";
 import { openSession } from "../../session.ts";
 import { openWorldAuthorBinding } from "../../world-author-ports.ts";
 import { readPublisherSnapshot } from "@spellkave/world-manifest";
 import { createCallerPiTools, createLocalPublisherPiTools } from "../index.ts";
 import { SeatUnavailable } from "../profile.ts";
-import { explore } from "@spellkave/author-tools";
+import { createAuthorFacingBoundTools, explore } from "@spellkave/author-tools";
+import { AUTHOR_FINDINGS_WHERE, readAuthorFindings } from "../../node/author-findings.ts";
 
 vi.mock("../../session.ts", () => ({ openSession: vi.fn() }));
 vi.mock("../../world-author-ports.ts", () => ({ openWorldAuthorBinding: vi.fn(), createWorldAuthorManifestPort: () => ({ applyDelta: vi.fn(), exportManifest: vi.fn() }) }));
@@ -147,4 +151,48 @@ it("never extends or reconnects with an expired exp-bearing credential", async (
 		await expect(connection.refresh()).rejects.toMatchObject({ reason: "credential_expired" });
 		expect(openSession).toHaveBeenCalledOnce(); connection.close();
 	} finally { vi.useRealTimers(); }
+});
+
+describe("Pi findings land in the local findings log", () => {
+	// connection.ts resolves the state directory from process.env; point it at a temp dir.
+	let home: string;
+	beforeEach(() => {
+		home = mkdtempSync(join(tmpdir(), "sk-pi-findings-"));
+		vi.stubEnv("SPELLKAVE_HOME", home);
+		vi.stubEnv("XDG_CONFIG_HOME", join(home, "c"));
+		vi.stubEnv("XDG_STATE_HOME", join(home, "s"));
+	});
+	afterEach(() => {
+		vi.unstubAllEnvs();
+		rmSync(home, { recursive: true, force: true });
+	});
+
+	it("local publisher: the finding tools write a gap_report the reader counts", async () => {
+		const f = fixture();
+		const connection = await openPiConnection(f.pi, { ...f.options, role: "AUTHOR", localPublisher: true });
+		const { author, invocation } = vi.mocked(createLocalPublisherPiTools).mock.calls[0]![1];
+		const declare = createAuthorFacingBoundTools(author, invocation).find((tool) => tool.name === "spellkave_declare_inexpressible")!;
+		const answer = (await declare.execute("r", { reason: "no row kind" })) as { details: unknown };
+		expect(answer.details).toEqual({ reason: "no row kind", recorded: true, where: AUTHOR_FINDINGS_WHERE });
+		const read = readAuthorFindings();
+		expect(read.gap_reports).toBe(1);
+		expect(read.findings[0]?.data).toMatchObject({ surface: "pi-local-publisher", reason: "no row kind" });
+		expect(JSON.stringify(read.findings)).not.toContain("opaque-private-token");
+		connection.close();
+	});
+
+	it("caller mode: the caller tools get the same recorder, kept across lease renewals", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		try {
+			vi.setSystemTime(0);
+			const f = fixture();
+			const connection = await openPiConnection(f.pi, { ...f.options, role: "AUTHOR" });
+			vi.setSystemTime(3_600_001); await connection.refresh();
+			const [first, second] = vi.mocked(createCallerPiTools).mock.calls.map(([, options]) => options.onFinding);
+			expect(second).toBe(first);
+			expect(first?.({ kind: "doc_gap", doc: "d", expected: "e", actual: "a" })).toMatchObject({ recorded: true });
+			expect(readAuthorFindings().findings[0]?.data).toMatchObject({ surface: "pi-caller", tool: "spellkave_note_doc_gap" });
+			connection.close();
+		} finally { vi.useRealTimers(); }
+	});
 });
