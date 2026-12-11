@@ -135,6 +135,16 @@ describe("publisher exploration admission", () => {
 		expect(JSON.stringify(answer)).not.toContain("secret");
 	});
 
+	it("reads a publisher session through the scoped views when callerScoped", async () => {
+		scoped.read.mockResolvedValueOnce({ snapshot: {}, source: { authorized_scopes: [], identity: "caller" } });
+		const port = createLiveExplorationPort({ session, world, callerScoped: true });
+		expect(port.readsAsPublisher).toBe(false);
+		await expect(port.snapshot("live")).rejects.toThrow("no authorized scope");
+		expect(scoped.read).toHaveBeenCalled();
+		expect(() => createLiveExplorationPort({ session, world, callerScoped: true,
+			publisher: { snapshot: vi.fn(), query: vi.fn() } })).toThrow("callerScoped excludes publisher inspection");
+	});
+
 	it("never invokes publisher inspection for an ordinary caller without scopes", async () => {
 		scoped.read.mockResolvedValueOnce({ snapshot: {}, source: { authorized_scopes: [], identity: "caller" } });
 		const query = vi.fn();

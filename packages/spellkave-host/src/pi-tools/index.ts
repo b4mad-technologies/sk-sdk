@@ -5,6 +5,7 @@ import type { BoundTool } from "@spellkave/tool-contracts/runtime";
 import type { OperationContextBase } from "@spellkave/tool-contracts/operation";
 import type { SpellkaveToolContext, ToolResult } from "@spellkave/play-tools";
 import { createCallerSessionOperationTools } from "../authoring/caller-tools.ts";
+import type { SessionScratch } from "../authoring/session-scratch.ts";
 import type { LiveSession } from "../session.ts";
 
 export { createLocalPiMetricsSink } from "./metrics.ts";
@@ -149,9 +150,11 @@ export function createCallerPiTools(pi: CallerPiApi, options: CallerPiOptions & 
 	live: LiveSession;
 	playerContext: SpellkaveToolContext;
 	invocation: OperationContextBase;
+	/** The Pi session's author scratch; kept across transport renewals. */
+	scratch?: SessionScratch;
 }) {
 	return registerCallerPiTools(pi,
-		createCallerSessionOperationTools(options.live, options.playerContext, options.invocation), options);
+		createCallerSessionOperationTools(options.live, options.playerContext, options.invocation, options.scratch), options);
 }
 
 export { createLocalPublisherPiTools } from "./local-publisher.ts";

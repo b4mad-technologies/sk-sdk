@@ -33,3 +33,4 @@ export { createLiveExplorationPort } from "./live-exploration-port";
 export { createLiveGrantsPort } from "./live-grants-port";
 export { createLiveScenesPort } from "./live-scenes-port";
 export { createLiveScopedSnapshotPort } from "./live-scoped-instance-port";
+export { createSessionScratch, type SessionScratch } from "./session-scratch";

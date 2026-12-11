@@ -135,6 +135,8 @@ function createCallerPiTools(pi: CallerPiApi, options: CallerPiOptions & {
     live: LiveSession;
     playerContext: SpellkaveToolContext;
     invocation: OperationContextBase;
+    /** The Pi session's author scratch; kept across transport renewals. */
+    scratch?: SessionScratch;
 }): {
     refresh: () => string[];
     close(): void;
