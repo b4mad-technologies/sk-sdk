@@ -25,7 +25,7 @@
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
 
-import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	GENERATED_CORPUS_REVISION,
 	GENERATED_EXAMPLE_DOCS,
@@ -51,6 +51,12 @@ export interface AuthoringDoc {
 	body: string;
 	/** Repository-relative build input for a guide owned by another product package. */
 	source_path?: string;
+	/**
+	 * Readers the page is true for. Absent means author-only. A page tagged
+	 * `player` is served to callers without the AUTHOR role; tag it only when
+	 * every statement holds for a reader who has no AUTHOR tools.
+	 */
+	audience?: DocsAudience[];
 	/** Authored publication facts; omitted for established corpus material. */
 	publication?: Pick<
 		DocsMetadata,
@@ -959,6 +965,11 @@ export function mergeAuthoringDocExample(prose: AuthoringDoc, example: Authoring
 
 export function isSupportedAuthoringDoc(doc: AuthoringDoc): boolean {
 	return !doc.publication || doc.publication.content_status === "implemented";
+}
+
+/** The author view is the whole corpus; the player view holds only pages tagged `player`. */
+export function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean {
+	return audience === "author" || (doc.audience?.includes("player") ?? false);
 }
 
 /** Package-owned corpora cannot silently replace another package's document. */

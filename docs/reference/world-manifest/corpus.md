@@ -25,6 +25,7 @@ Entry point: `packages/spellkave-world-manifest/src/corpus.ts`
 - [`findAuthoringDocSection`](#export-findauthoringdocsection)
 - [`getAuthoringDoc`](#export-getauthoringdoc)
 - [`getAuthoringExample`](#export-getauthoringexample)
+- [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
@@ -54,6 +55,12 @@ interface AuthoringDoc {
     body: string;
     /** Repository-relative build input for a guide owned by another product package. */
     source_path?: string;
+    /**
+     * Readers the page is true for. Absent means author-only. A page tagged
+     * `player` is served to callers without the AUTHOR role; tag it only when
+     * every statement holds for a reader who has no AUTHOR tools.
+     */
+    audience?: DocsAudience[];
     /** Authored publication facts; omitted for established corpus material. */
     publication?: Pick<DocsMetadata, "content_status" | "supported_surfaces" | "feature_prerequisites">;
     /**
@@ -187,7 +194,7 @@ const DOC_LINK_LIMIT = 16;
 [Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
 
 ```ts
-const authoringCorpusRevision = "sha256:594dd5ffe1696877c6925939f1f700d59cbaaafd5be094751bb95015292c94a7";
+const authoringCorpusRevision = "sha256:469849363316c5cd4effdcad1942886aa45f2c7455e09f7ce6092f09f852b861";
 ```
 
 <a id="export-authoringdocmetadata"></a>
@@ -288,6 +295,18 @@ function getAuthoringDoc(id: string): AuthoringDoc | undefined;
 
 ```ts
 function getAuthoringExample(id: string): AuthoringExample | undefined;
+```
+
+<a id="export-isauthoringdocforaudience"></a>
+
+### `isAuthoringDocForAudience`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The author view is the whole corpus; the player view holds only pages tagged `player`.
+
+```ts
+function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean;
 ```
 
 <a id="export-issupportedauthoringdoc"></a>

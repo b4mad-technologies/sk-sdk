@@ -78,6 +78,7 @@ Entry point: `packages/spellkave-world-manifest/src/tooling.browser.ts`
 - [`inspectManifest`](#export-inspectmanifest)
 - [`inspectRowReferences`](#export-inspectrowreferences)
 - [`inspectSchemaManifest`](#export-inspectschemamanifest)
+- [`isAuthoringDocForAudience`](#export-isauthoringdocforaudience)
 - [`isSupportedAuthoringDoc`](#export-issupportedauthoringdoc)
 - [`listAuthoringDocSections`](#export-listauthoringdocsections)
 - [`listAuthoringDocs`](#export-listauthoringdocs)
@@ -1296,6 +1297,18 @@ retaining the supplied object without validating world admission.
 
 ```ts
 function inspectSchemaManifest(manifest: Record<string, unknown>): ManifestInspection;
+```
+
+<a id="export-isauthoringdocforaudience"></a>
+
+### `isAuthoringDocForAudience`
+
+[Source](../../../packages/spellkave-world-manifest/src/corpus.ts)
+
+The author view is the whole corpus; the player view holds only pages tagged `player`.
+
+```ts
+function isAuthoringDocForAudience(doc: AuthoringDoc, audience: DocsAudience): boolean;
 ```
 
 <a id="export-issupportedauthoringdoc"></a>

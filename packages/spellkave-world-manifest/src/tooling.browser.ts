@@ -42,6 +42,7 @@ import {
 	authoringDocMetadata,
 	extractAuthoringDocSection,
 	findAuthoringDocSection,
+	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -202,6 +203,7 @@ export function inspectRowReferences(manifest: Record<string, unknown>, kind: st
 
 export {
 	authoringDocMetadata,
+	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	diffManifests,
 	extractAuthoringDocSection,
