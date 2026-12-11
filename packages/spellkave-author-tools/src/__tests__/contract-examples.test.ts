@@ -109,6 +109,11 @@ async function runBehaviorExample(example: ToolExample, index: number) {
 async function actionChainWorkspace() {
 	const { tools, toml } = await placementWorkspace();
 	const run = (name: string, args: object, id: string) => tools.find((tool) => tool.name === name)!.execute(id, args as never);
+	const traceKinds = await run("spellkave_write_rows", {
+		bundle: "aoe_blast", kind: "trace_kind_definitions",
+		rows: ["trap_triggered", "trap_disarmed"].map((kind_id) => ({ kind_id, bundle_id: "aoe_blast", location_kinds: "place_node" })),
+	}, "setup-trace-kinds");
+	expect(traceKinds.details).toMatchObject({ ok: true });
 	await run("spellkave_define_capability", { bundle: "aoe_blast", id: "trigger/plate", actor_kind: "entity", description: "Can trip the plate." }, "setup-capability");
 	await run("spellkave_define_niche", { bundle: "aoe_blast", id: "trap/plate", description: "A hidden plate.", attachments: [{ node: "aoe_blast/arena/fringe" }] }, "setup-niche");
 	const rows = (kind: string) => ((inspectManifest(toml()).manifest as Record<string, unknown>)[kind] ?? []) as Record<string, unknown>[];

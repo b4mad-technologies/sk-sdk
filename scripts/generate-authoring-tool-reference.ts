@@ -228,6 +228,16 @@ async function computeExamples(): Promise<ReadonlyMap<string, readonly ToolExamp
 			);
 			assertNoFatalFindings("equipment-slot setup", seed.details);
 		}
+		// MF-VAL-417: the consequence example inscribes authored trace vocabulary.
+		if (name === DEFINE_CONSEQUENCE_TOOL) {
+			const writeRows = byName.get(WRITE_ROWS_TOOL) as ExampleRunnable;
+			const seed = await writeRows.run(context, {
+				bundle: "aoe_blast",
+				kind: "trace_kind_definitions",
+				rows: ["trap_triggered", "trap_disarmed"].map((kind_id) => ({ kind_id, bundle_id: "aoe_blast", location_kinds: "place_node", description: "A pressure plate event." })),
+			}, "doc-example-seed-trace-kind", { node: canonicalNodeToolCapability });
+			assertNoFatalFindings("trace-kind setup", seed.details);
+		}
 		const rendered: ToolExampleRender[] = [];
 		for (const [index, params] of calls.entries()) {
 			const result = await def.run(

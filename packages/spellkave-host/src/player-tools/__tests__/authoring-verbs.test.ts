@@ -2293,9 +2293,14 @@ describe("spellkave_define_behavior — US9 VERB EXPANSION: Spawn + Inscribe + o
 		expect(frameWrites).toHaveLength(0);
 	});
 
-	it("target: 'place' + Inscribe writes a bare trace at the actor's own location, no companion definition row", async () => {
+	it("target: 'place' + Inscribe uses an authored trace kind at the actor's own location without spatial state", async () => {
 		const { entityKeys, finalToml } = await runFireballSequence(false);
 		const workspace = fakeWorkspace(finalToml);
+		const traceKinds = await writeRowsToolDef.run(contextWith({ workspace }), {
+			bundle: "aoe_blast", kind: "trace_kind_definitions",
+			rows: [{ kind_id: "puddle_mark", bundle_id: "aoe_blast", location_kinds: "place_node" }],
+		}, "seed-trace-kind");
+		expect((traceKinds.details as VerbResult).ok, JSON.stringify(traceKinds.details)).toBe(true);
 		const result = await defineBehaviorToolDef.run(
 			contextWith({ workspace }),
 			{
@@ -6402,6 +6407,11 @@ describe("spellkave_define_capability (#1968 verb-UX round: the named missing ba
 describe("spellkave_define_consequence (#1968 backlog B-3 — action/consequence authoring gap)", () => {
 	it("authors a consequence_templates row + consequence_frame_writes satellites in one call", async () => {
 		const workspace = fakeWorkspace(null);
+		const traceKinds = await writeRowsToolDef.run(contextWith({ workspace }), {
+			bundle: "kernel_pack", kind: "trace_kind_definitions",
+			rows: ["trap_triggered"].map((kind_id) => ({ kind_id, bundle_id: "kernel_pack", location_kinds: "place_node" })),
+		}, "seed-trace-kinds");
+		expect((traceKinds.details as VerbResult).ok, JSON.stringify(traceKinds.details)).toBe(true);
 		const result = await defineConsequenceToolDef.run(
 			contextWith({ workspace }),
 			{
@@ -6481,6 +6491,11 @@ describe("spellkave_define_consequence (#1968 backlog B-3 — action/consequence
 
 	it("workspace idempotency: re-authoring the SAME bundle+id replaces the row + frame_writes wholesale (fewer frame_writes on a re-run drops the stale ones)", async () => {
 		const workspace = fakeWorkspace(null);
+		const traceKinds = await writeRowsToolDef.run(contextWith({ workspace }), {
+			bundle: "kernel_pack", kind: "trace_kind_definitions",
+			rows: ["a", "b", "c"].map((kind_id) => ({ kind_id, bundle_id: "kernel_pack", location_kinds: "place_node" })),
+		}, "seed-trace-kinds");
+		expect((traceKinds.details as VerbResult).ok, JSON.stringify(traceKinds.details)).toBe(true);
 		await defineConsequenceToolDef.run(
 			contextWith({ workspace }),
 			{
@@ -10762,6 +10777,11 @@ describe("spellkave_define_action_verb (executable finding #40 — action/afford
 
 	it("consequence.frame_writes authors consequence_frame_writes rows in AUTHORED order", async () => {
 		const workspace = fakeWorkspace(null);
+		const traceKinds = await writeRowsToolDef.run(contextWith({ workspace }), {
+			bundle: "srd", kind: "trace_kind_definitions",
+			rows: ["check_succeeded"].map((kind_id) => ({ kind_id, bundle_id: "srd", location_kinds: "place_node" })),
+		}, "seed-trace-kinds");
+		expect((traceKinds.details as VerbResult).ok, JSON.stringify(traceKinds.details)).toBe(true);
 		await seedCapability(workspace);
 		await defineActionVerbToolDef.run(
 			contextWith({ workspace }),
