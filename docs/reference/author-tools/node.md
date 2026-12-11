@@ -5538,9 +5538,10 @@ function writeBundle(context: Pick<AuthorToolContext, "defaultBundle">, provided
 [Source](../../../packages/spellkave-author-tools/src/node/atomic-write.ts)
 
 Write `content` to an exclusively created temporary file beside the replaced file, keep the
-replaced file's mode, and rename it over the file. A symlink stays a link: the write goes to
-its target. On failure the old file is untouched and the temporary file is removed; when that
-removal fails too, the error names the file left behind.
+replaced file's mode, and rename it over the file once every byte is written and synced. A
+symlink stays a link: the write goes to its target. A temporary name that already exists is
+left alone and another is tried. On failure the old file is untouched and only the temporary
+file this call created is removed; when that removal fails too, the error names the file.
 
 ```ts
 function writeFileAtomically(path: string, content: string): void;
