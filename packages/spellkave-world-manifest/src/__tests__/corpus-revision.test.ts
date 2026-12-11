@@ -16,6 +16,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { expect, it } from "vitest";
 
+// Each test starts the corpus generator as a child process three to eight times.
+// One start costs about 0.15 s on a developer machine and about 0.75 s on a CI
+// runner that runs other test files at the same time, so a whole test can pass
+// vitest's default limit of 5 s without anything being wrong.
+const GENERATOR_RUNS_TIMEOUT_MS = 30_000;
+
 // keep-file(K1): execute the generator against isolated source trees, including missing/stale build outputs.
 function createFixture(): string {
 	const root = join(dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -80,7 +86,7 @@ it("corpus revision changes when only curated metadata changes", () => {
 	} finally {
 		rmSync(fixture, { recursive: true, force: true });
 	}
-});
+}, GENERATOR_RUNS_TIMEOUT_MS);
 
 it("prepares an absent corpus and rejects missing or stale output without repairing it in check mode", () => {
 	const fixture = createFixture();
@@ -112,7 +118,7 @@ it("prepares an absent corpus and rejects missing or stale output without repair
 	} finally {
 		rmSync(fixture, { recursive: true, force: true });
 	}
-});
+}, GENERATOR_RUNS_TIMEOUT_MS);
 
 it("preserves reviewed diagnostics until an explicit update and never updates in check mode", () => {
 	const fixture = createFixture();
@@ -146,4 +152,4 @@ it("preserves reviewed diagnostics until an explicit update and never updates in
 	} finally {
 		rmSync(fixture, { recursive: true, force: true });
 	}
-});
+}, GENERATOR_RUNS_TIMEOUT_MS);
