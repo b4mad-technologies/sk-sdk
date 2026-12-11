@@ -1,7 +1,7 @@
 import { reportConnectionDiagnostic } from "@spellkave/host/node";
 import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
 import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
-import { AGENT_HELP, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
+import { AGENT_HELP, AGENT_ROLES, runAgentCommand, type AgentLaunchPorts } from "./agent.ts";
 import { pluginConfigRegistry, NO_PLUGIN_CONFIG, type PluginConfigRegistry } from "./plugin-config.ts";
 import { runAuthorOperation, authorUsageResult, type AuthorInvocationPorts } from "./author-operation-dispatch.ts";
 import { renderAuthorResult, resultText } from "./author-operation-render.ts";
@@ -1418,7 +1418,7 @@ function renderBuiltinHelp(
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
 	if (toolName === "agent") {
-		if (subcommand !== undefined && subcommand !== "dm" && subcommand !== "player") throw new UsageError(AGENT_HELP);
+		if (subcommand !== undefined && !Object.hasOwn(AGENT_ROLES, subcommand)) throw new UsageError(AGENT_HELP);
 		io.err(AGENT_HELP);
 		return true;
 	}
@@ -2939,6 +2939,7 @@ Usage:
   sk [global options] <tool> --json '{"param": "value"}'
   sk <file command> <manifest.toml> [...]
   sk agent <dm|player> [<profile>] [--model <provider/model>] [--local-publisher] [--print-command] [-- <extra pi args>]
+  sk agent tester [--cut <strict|wide>] [--headless --brief <file>]   a fresh agent that only knows sk
   sk explain <role|binding|capability|extent-kind|place|verb|persona> <id> [--source files|live] [--human]
   sk explore <search|detail|neighbors|references|field> ...   find and inspect world rows
   sk session list                session-daemon inventory
@@ -2989,7 +2990,7 @@ const CORE_REFERENCE_USAGE: Readonly<Record<string, string>> = {
 /** Static command reference from current help and registries; reads no user config or plugins. */
 export function cliReference() {
 	const variants: Record<string, readonly string[]> = {
-		agent: ["", "dm", "player"],
+		agent: ["", "dm", "player", "tester"],
 		explore: ["", ...EXPLORE_VERBS.map((verb) => verb.name)],
 		player: ["create"],
 		session: ["", "list", "stop"],

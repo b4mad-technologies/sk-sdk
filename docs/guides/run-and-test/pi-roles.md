@@ -50,6 +50,38 @@ For SDK checkout development, prepare dependencies with
 `direnv exec . pnpm install --frozen-lockfile` and
 `direnv exec . pnpm prepare:corpus`, then prefix commands with `direnv exec .`.
 
+## Tester: can a new user do it with sk alone?
+
+`sk agent tester` starts a fresh pi agent that is told to learn from `sk help`
+and `sk docs`. It takes no profile: `sk agent` passes it no world or credential,
+and removes the `SPELLKAVE_URL`, `DB`, `ACTOR`, token and session variables from
+its environment. Your saved `sk` configuration still applies.
+
+| Cut | Tools |
+| --- | --- |
+| `--cut strict` (default) | one tool, `sk`: runs one sk command from an argv array, without a shell |
+| `--cut wide` | pi's built-in read, bash, edit and write tools, plus `sk` |
+
+Neither cut loads your own extensions, MCP servers, skills, context files,
+prompt templates or system prompt files. The `sk` tool runs the same CLI that
+started the agent, and it cannot start another agent. **Neither cut is a
+sandbox:** the agent runs under your account, and sk commands can write files,
+change configuration and start processes.
+
+## Headless run
+
+```sh
+printf '%s\n' 'Find out how to create a first world and report the steps.' > brief.md
+sk agent tester --headless --brief brief.md --model "$MODEL" --transcript run.jsonl
+```
+
+pi runs once without the terminal UI (`--print --mode json --no-session`) with the
+brief file as its prompt. The JSON event stream goes to `--transcript` (a new,
+owner-readable file) or to stdout. `sk` returns pi's exit code. In JSON mode pi
+can exit 0 after a failed model call, so check the transcript, or better the
+resulting state. `--headless` also works for `dm` and `player`, with the same
+lock-down flags.
+
 ## What it runs: plain pi
 
 These complete interactive lines show the underlying flags. From an SDK checkout,
