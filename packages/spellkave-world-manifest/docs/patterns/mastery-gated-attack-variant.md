@@ -81,10 +81,9 @@ Vex mastery — `weapon-mastery-riders.toml` action `srd/attack/melee-vex`.
 
 ## Proof
 
-- Offline: `packages/spellkave-srd-cc/src/test/offline/martial-features-coverage.test.ts` (#101 evidence)
+- Offline: `packages/spellkave-srd-cc/src/test/offline/martial-features-coverage.test.ts`
 - Offline: mastery riders unit summaries in `weapon-mastery-riders.ts`
 - Live (when node up): `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/sneak-attack.ts`
-- Kernel facts demo: `openspec/specs/world-interaction-kernel/demos/sk-609b-ka-resolution-facts.demo.md`
 
 ## Related
 
@@ -98,7 +97,7 @@ Vex mastery — `weapon-mastery-riders.toml` action `srd/attack/melee-vex`.
 
 - Folding another class rider into the shared multi-type damage tower.
 - Putting `peers_near_target` / `core/resolution_roll_modifier` in an **offer**
-  predicate (materialiser seam does not populate them — ADR-0105 G-1).
+  predicate (materialiser seam does not populate them).
 - Expecting `ForEachActorInRadius` body predicates to see attacker
   `equipped_item(...)` tags.
 - Reading `actor.wielded_item` in a new gate: it is the legacy accessor that

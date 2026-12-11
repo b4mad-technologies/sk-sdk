@@ -10,13 +10,13 @@ I need an NPC conversation with a small fixed set of answers (a menu, a quest ac
 
 ## Forces
 
-- Free text **proposes**, it never commits (ADR-0096 D-7): "I choose
+- Free text **proposes**, it never commits: "I choose
   Ranger" must not draft Ranger. **Shipped exception:** character creation
   turns an *exact* spoken label of the open closed menu ("Ranger") and the
   words "confirm"/"discard" into a pick
   (`packages/spellkave-adventure-runtime/src/dm/creation/draft-state.ts:207-240,300-312`).
-  Whether that is parse-to-commit under D-7 is an open decision
-  (`sk-jay0.1.48`); do not copy it into new dialogs until it is settled.
+  Whether that is parse-to-commit is an open decision;
+  do not copy it into new dialogs until it is settled.
 - One affordance per class/species/quest answer explodes row counts and
   puts content in the palette that the NPC should be speaking.
 - The NPC, not the player, decides how many answers are open right now.

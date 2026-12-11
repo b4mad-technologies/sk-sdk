@@ -46,7 +46,7 @@ item, negates at its own write site.
 
 The slot is authored vocabulary, not a built-in weapon classification. Declare
 it and use the same slot for equipment seeds, offer gates, to-hit checks and
-damage reads. ADR-0126 supplies facts only for exactly one existing item in
+damage reads. Item facts exist only for exactly one existing item in
 that actor-slot relation; missing, dangling or ambiguous occupancy has no item
 facts and does not fall back to carried items. Item source expressions retain
 the surrounding Actor and Target. The legacy `actor.wielded_item` accessor

@@ -7,7 +7,7 @@ schema_version = "1.0.0"
 # Worked example: author ambient darkness and make traversal/manipulation
 # read it. Two shapes: PRESENCE-ONLY (dark_passage, forever) and DECAYING
 # (decaying_passage, fades after 5 ticks via `<state>@updated_tick` vs
-# world.tick — ADR-0056 D-4). The kernel does NOT know 'darkness expires';
+# world.tick). The kernel does NOT know 'darkness expires';
 # the decay is entirely authored DSL.
 
 [[actor_capabilities]]

@@ -54,7 +54,7 @@ shape, party is one kind.
 
 - Kernel: the world API
   unit tests `extent_membership_is_an_alternative_to_metric_range` and
-  `cross_graph_metric_still_rejects_without_extent` (`:1389-1437`).
+  `cross_graph_metric_still_rejects_without_extent`.
 - `packages/spellkave-srd-cc/src/test/live-self-seeding/mechanics/telepathy.ts`
   covers directed speech heard only by the addressee (range, not extent).
 - `packages/spellkave-adventure-kavemouth/npcs/__tests__/aldwin-xp-threshold.test.ts`

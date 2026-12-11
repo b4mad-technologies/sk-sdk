@@ -14,10 +14,6 @@ keeps [section 1](#1-capabilities-the-server-checks-by-name) complete.
 It does not see the host rule in section 2.
 
 Related: [`dm-oversight.md`](./dm-oversight.md) explains elevation in depth.
-ADR-0007 (DM role and trust elevation), ADR-0081 (epistemic visibility) and
-ADR-0084 (per-grant elevation ceiling) record the in-module decisions.
-ADR-0150 (Proposed, `specifications/adr/0150-publisher-reads-the-world-in-band.md`)
-records the publisher read.
 
 ## The reserved prefix
 
@@ -25,7 +21,7 @@ The reserved prefix is `frontier.`. Gameplay condition grants and suppressions,
 identity tags, equipped or carried items, and definition seeds cannot produce or
 remove authority under this prefix. Configure authority through a
 [`role_bindings`](./roles.md#bind-a-role-to-a-subject) row. Publisher/genesis
-explicit `actor_capabilities` grants remain a migration lane until .67.
+explicit `actor_capabilities` grants remain a migration lane until hosted migration.
 Blueprint cloning skips
 reserved grants. Offline validation warns (`MF-VAL-375`) when templates,
 action gates or compiled literal predicate checks name reserved capabilities.
@@ -65,11 +61,11 @@ a hold never transfers the Service edge or silently refreshes stale work.
 
 | Capability id | Unlocks | Special rule |
 |---|---|---|
-| `frontier.apply_manifest` | **Write:** apply a manifest or delta. **Read:** the "operator" bit of the spatial views, so the full place catalog without fog of war. | Genesis bootstrap; otherwise a live authored apply grant is required (`MF-APPLY-015`). Presence-held and explicit scoped requests additionally check each row and root against live extents; see codes below. The live apply-holder catalog-read arm remains through .82. |
-| `frontier.prune` | **Write:** ordinary scoped manifest tombstones, including their ownership and target cascade. | A live covering grant is required (`MF-APPLY-046`). Force does not bypass admission. Binding retractions use D6 instead; legacy ordinary-body holders retain the transitional adapter until .84. |
+| `frontier.apply_manifest` | **Write:** apply a manifest or delta. **Read:** the "operator" bit of the spatial views, so the full place catalog without fog of war. | Genesis bootstrap; otherwise a live authored apply grant is required (`MF-APPLY-015`). Presence-held and explicit scoped requests additionally check each row and root against live extents; see codes below. The live apply-holder catalog-read arm remains until cutover. |
+| `frontier.prune` | **Write:** ordinary scoped manifest tombstones, including their ownership and target cascade. | A live covering grant is required (`MF-APPLY-046`). Force does not bypass admission. Binding retractions use D6 instead; legacy ordinary-body holders retain the transitional adapter until universal activation. |
 | `frontier.escalate` | **Write:** maintain role rows and live reserved definitions over the defining bundle. | Alternative to holding all required ids (`MF-APPLY-045`). It does not waive affected-binding D6, clock introduction or reserved-definition introduction. |
 | `frontier.read_hidden` | **Read:** the existing Hidden see-as floor of a live extent grant. | No act authority. |
-| `frontier.read_internal` | **Read:** Internal depth inside a live extent. | Capability-derived depth works alongside the legacy scalar until hosted migration/cutover (.67/.82). |
+| `frontier.read_internal` | **Read:** Internal depth inside a live extent. | Capability-derived depth works alongside the legacy scalar until hosted migration/cutover. |
 | `frontier.pace_time` | **Write:** manual tick(s), pause, resume, start tick loop and bounded cadence; additive `pace_time` tool RPC. | Publisher or a live authored grant on the sender's current body. World-wide regardless of extent; presence attribution precedes a character; no genesis exemption. The tool uses the caller identity and refuses publisher ports. |
 | `frontier.spawn_entity_definition` | **Write:** spawn a new instance of an `entity_definition` at runtime. | Publisher maintenance, or a live realised binding grant covering the actual landing and seal; bare grants land nowhere. No genesis exemption. |
 | `frontier.impersonate` | **Act:** steer an ordinary Actor body's reviewed Layer-2 verbs and current session entries. | Owned non-steerable presence; complete place/body extent, seals, Person consent and original generation. It grants no direct control or character selection. |
@@ -97,9 +93,9 @@ covering live grants of every merged capability; publisher/genesis also admits
 it. This dynamic family is checked in
 the world API, separately from the named
 constant inventory above. Roles containing `frontier.apply_manifest` cannot use the holder paths until
-.82. `frontier.spawn_entity_definition` now uses the shared binding landing
-check and may participate in covered holder admission. The reference cases in
-`authority/verdict.rs` prove this distinction.
+cutover. `frontier.spawn_entity_definition` now uses the shared binding landing
+check and may participate in covered holder admission. Kernel reference cases
+prove this distinction.
 
 ### Manifest write refusals
 
@@ -117,7 +113,7 @@ modes or missing spatial fields are fatal `MF-VAL-381`. In args mode,
 `definition_ref` must resolve at execution to an entity definition carrying
 the tag; it cannot select a place-graph blueprint.
 
-The legacy ordinary-body delta/bundle adapter remains until `.67`/`.84`;
+The legacy ordinary-body delta/bundle adapter remains until hosted migration and universal activation;
 whole-world replacement already requires the publisher.
 
 An unlisted `object_state` row is a satellite of its entity. An owner-preserving
@@ -139,14 +135,14 @@ writes recheck their own landing, including any remaining ancestor seal. A stale
 copy cannot widen a changed binding. Bare explicit grants select no binding and
 land nowhere. Ordinary frames retain ordinary reach; an action with both ordinary
 and privileged candidate templates requires the ordinary actor location before
-selection. These rules are pinned by `authority/landing.rs`, the enum landing
+selection. These rules are pinned by kernel landing tests, the enum landing
 inventory, and the live privileged-act journey.
 
 The demo `core` bundle supplies these authored compositions. Adventures can
 compose existing primitives with their own content. The `afflict` family covers
 conditions and identity tags; `set_state` covers state, name and text. These compositions
-use ordinary mutation leaves and the bounded seal transition; `.92` owns the broader parameterized
-dispatch menus for those same families.
+use ordinary mutation leaves and the bounded seal transition; broader parameterized
+dispatch menus for those same families are not built yet.
 
 | Action | Capability suffix | Target and argument |
 |---|---|---|
@@ -166,8 +162,8 @@ have a landing graph and becomes its child. Each core act leaves a trace naming 
 Public `seal_break` trace at the selected sealing graph's anchor, associated with
 the same existing ApplyConsequence event as its durable break row.
 The shared creature and lockable-object niches represent physical target facts;
-remove-condition additionally requires prone. Unplant is transitional under `sk-jay0.3.24.131`;
-private hints are transitional under `sk-jay0.3.24.132`.
+remove-condition additionally requires prone. Unplant and
+private hints are transitional.
 
 Writing a privileged template requires holder-or-escalate authority over its
 bundle at both enqueue and cursor recheck (`MF-APPLY-039`). Offline `MF-VAL-375`
@@ -183,11 +179,11 @@ include the installed CLI outside the checkout, caller-owned presence selection,
 independent mutation assertions and whole-journey cost. The captured Plant argv
 uses `intent manipulate`, its selected presence and `args_json.dispatch_text`;
 use targets disclosed in your own manipulation context instead of fixture IDs.
-These packaged guides supply `.56`'s portable publication source; the evidence
+These packaged guides are the portable publication source; the evidence
 covers local behavior and leaves unaided discovery unverified.
 
 Local shared tools and the NPC presence seam are supported. Hosted MCP actor
-selection belongs to `.45`; this section does not imply a hosted invocation.
+selection is not built yet; this section does not imply a hosted invocation.
 
 ## Defined, not yet checked
 
@@ -196,16 +192,15 @@ role composition grant nothing by themselves. The corresponding implementation
 slice must supply the gate and binding semantics before these IDs authorize an
 operation; see [roles](./roles.md).
 
-| Capability id | Owning planned slice |
+| Capability id | Planned use |
 |---|---|
-| `frontier.impersonate` | `act-as-and-consent` (.41) |
-| `frontier.deliver_private_hint` | principal-pinned private delivery (`sk-jay0.3.24.132`) |
-| `frontier.open_session` | publisher maintenance integration (.49) |
+| `frontier.impersonate` | act-as and consent |
+| `frontier.deliver_private_hint` | principal-pinned private delivery |
+| `frontier.open_session` | publisher maintenance integration |
 
-The read IDs already derive the elevation class of realised presence grants
-(.34): Internal for `frontier.read_internal`, otherwise Hidden, including
+The read IDs already derive the elevation class of realised presence grants: Internal for `frontier.read_internal`, otherwise Hidden, including
 roles without read capabilities. The read-depth compatibility stage also reads `frontier.read_internal` directly;
-legacy scalar depth stays active until hosted migration (.67) and cutover (.82). Every extent-bearing grant retains the existing Hidden floor.
+legacy scalar depth stays active until hosted migration and cutover. Every extent-bearing grant retains the existing Hidden floor.
 
 ## 2. Privileges bound to an identity, not a capability
 
@@ -225,7 +220,7 @@ admits a non-publisher to raw maintenance; scoped authors use manifest apply.
 | `$sender` self-bind: an `actor_identities.identity` of `"$sender"` resolves to the applying connection | lets an admitted author write its ordinary seat binding; a role-bound NPC requires covering D6 bind authority and publisher-mediated durable host bootstrap |
 
 The publisher's read of private world-state tables is not an authored
-capability and not a reducer gate in `server/`. The host admits the database
+capability and not a server reducer gate. The host admits the database
 owner — the identity that published the module — to those tables, read-only,
 for SQL inspection. `sk` reads a detached HTTP SQL snapshot of raw tables;
 ordinary views remain caller-scoped. A
@@ -245,11 +240,11 @@ Neither reader calls the manifest export.
 ## 3. Elevation: capability grants that widen what you see
 
 Elevation is data. Any capability grant with a non-empty `extent_ref` widens
-the holder's view to the bodies in that extent (ADR-0007 D-4). A live `frontier.read_internal` row raises the reached bodies to Internal
+the holder's view to the bodies in that extent. A live `frontier.read_internal` row raises the reached bodies to Internal
 independently of its scalar class. During compatibility, a legacy Internal
-`elevation_class` still raises depth too (ADR-0084). Extent and exclusive
+`elevation_class` still raises depth too. Extent and exclusive
 expiry bound both paths; other grants retain the Hidden floor. The final
-scalar retirement is blocked on hosted backfill (.67) and owned by .82.
+scalar retirement is blocked on hosted backfill and cutover.
 
 | `elevation_class` | Reaches, through `owner_delivery_admits` |
 |---|---|

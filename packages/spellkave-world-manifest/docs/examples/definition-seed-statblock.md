@@ -9,7 +9,7 @@ instead of attaching stats per instance. The complete manifest form is
 
 This closes the gap where a definition-bulk authoring slice (a creature library:
 `entity_definitions` + taxonomy, no placement) structurally could not carry HP,
-ability scores (#729), or innate Multiattack (#728) — those only attached to a
+ability scores, or innate Multiattack — those only attached to a
 *placed* `[[entities]]` row.
 
 ## The three seed tables
@@ -20,13 +20,12 @@ gets the corresponding live row copied onto it:
 
 | Seed row | Copies onto the instance | For |
 |---|---|---|
-| `[[entity_definition_initial_state]]` | an `object_state` row | HP, AC-as-state, ability scores, counters (#729) |
-| `[[entity_definition_initial_capability]]` | a `capability` row | Multiattack, breath weapon, always-on traits (#728) |
+| `[[entity_definition_initial_state]]` | an `object_state` row | HP, AC-as-state, ability scores, counters |
+| `[[entity_definition_initial_capability]]` | a `capability` row | Multiattack, breath weapon, always-on traits |
 | `[[entity_definition_initial_condition]]` | a `target_condition` row | a starting condition (e.g. a torch born `burning`) |
 
 State-values use **typed carriers** — `value_int`, `value_text`, or
-`value_bool`, in that precedence. There is no `value_kind` enum column
-(ADR-0018).
+`value_bool`, in that precedence. There is no `value_kind` enum column.
 
 ```toml
 [[entity_definition_initial_state]]
@@ -45,8 +44,7 @@ The seed FK targets (`entity_def_id`, `state_id`, `capability_id`,
 `condition_definition_id`) must resolve in the same bundle or a declared
 dependency. A same-bundle typo fails loudly at validation (MF-VAL-252…255);
 a legitimate cross-bundle reference (a `phandelver` creature seeding `srd/hp`)
-resolves at live admission / the merge-gate per
-ADR-0044.
+resolves at live admission / the merge-gate.
 
 ## Structural seeds: containment and equipment
 
@@ -112,8 +110,8 @@ TOML tables above remain the form for manifest-file authors (and for a
 verb call is sugar over the exact same rows — same cycle check, same
 slot-compatibility check, same idempotent-replace-on-rerun semantics.
 
-`quantity` follows the same stack-vs-instance-count rule as `[[entities]].quantity`
-(ADR-0028 D-6): when the contained definition is `stackable = true`, ONE
+`quantity` follows the same stack-vs-instance-count rule as `[[entities]].quantity`:
+when the contained definition is `stackable = true`, ONE
 instance is spawned carrying `quantity` as its stack count; when `false`,
 `quantity` SEPARATE instances are spawned. Equipment carries an implicit
 `quantity = 1` — one child, one slot.
@@ -183,7 +181,7 @@ URL explicitly through `--url`.
 The seed is a generic **copy mechanism**, not new typology: `state_id` and
 `capability_id` are authored vocabulary row-ids, and the live rows it writes
 (`object_state`, `capability`) are the same content-neutral carriers the runtime
-already uses (ADR-0021). Innate capabilities live in a **seed table**, not a new
+already uses. Innate capabilities live in a **seed table**, not a new
 CSV column on `entity_definition` — the `grants_capability_while_*` CSV grant
-surface is frozen legacy per ADR-0028. The runtime consumer reuses the existing
+surface is frozen legacy. The runtime consumer reuses the existing
 `object_state` / `capability` write paths, adding no kernel enum variant.

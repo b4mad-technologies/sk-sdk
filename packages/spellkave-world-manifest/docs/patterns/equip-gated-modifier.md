@@ -16,7 +16,7 @@ An item (armor, shield, ring, magic item) provides a continuous numeric bonus or
 
 ## Solution
 
-1. Define the item in `[[entity_definitions]]` with its `slot_compatibility_predicate` using the closed three-form grammar (ADR-0118), e.g. `slot_id == "srd/slot/chest"` — not a bare slot id and not `spellkave-dsl`.
+1. Define the item in `[[entity_definitions]]` with its `slot_compatibility_predicate` using the closed three-form grammar, e.g. `slot_id == "srd/slot/chest"` — not a bare slot id and not `spellkave-dsl`.
 2. Author a `[[modifier_templates]]` row on the target axis (e.g. `srd/ac`), with the appropriate `delta_kind` (`FlatSet` for armor replacement, `Plus` for shield/bonus) and expression.
 3. Link the item definition to the modifier template in `[[entity_definition_equip_modifier]]`:
    - `entity_def_id` = the item definition ID (e.g. `srd/armor/chain-mail`)
@@ -99,7 +99,7 @@ through this EquipItem guard. Cyclic starting gear, as well as later state,
 tick or lifecycle changes, can still make its wearer unavailable. The checkout
 starting-gear audit found zero wearer-reading sets (312 seed rows, 311
 definitions); this does not constrain new authoring. Lazy Target evaluation
-is the commissioned P1 follow-up `sk-jay0.2.71`; do not use collection refusal
+is not built yet; do not use collection refusal
 as a protection mechanic.
 
 Composition uses the existing law: a `FlatSet` result absorbs `Plus`
@@ -178,4 +178,4 @@ modifier_template_id = "srd/armor/chain-mail/ac_bonus"
   but not wired: magic armor ships `modifier_templates` (e.g.
   `magic-items/armor/chain-mail-plus-2.toml`) with no
   `entity_definition_equip_modifier` link, so neither its base AC nor its
-  bonus applies (bug `sk-jay0.3.19.9`).
+  bonus applies.

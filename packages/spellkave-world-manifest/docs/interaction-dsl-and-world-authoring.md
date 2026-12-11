@@ -31,10 +31,10 @@ template_id = "my_bundle/check"
 predicate_source = "d20 + macro('srd/ability_modifier', actor.stat('srd/dex')) >= 15"
 ```
 
-> **Update (2026-07-31, #1891 / PR #2075):** the `d20` term above is retained
+> **Update (2026-07-31):** the `d20` term above is retained
 > only to demonstrate macro composition syntax — it is stale authoring
 > PRACTICE. `affordance_templates.predicate_source` is a deterministic
-> ELIGIBILITY gate: as of #1891, any stochastic COMPARISON anywhere in an
+> ELIGIBILITY gate: any stochastic COMPARISON anywhere in an
 > offer predicate — including a die laundered through a `let` binding, e.g.
 > `let roll = d20; roll >= 15` — is treated as SATISFIED at materialise time
 > without ever drawing. It can no longer gate whether the affordance offers.
@@ -107,13 +107,13 @@ The final substrate uses one instance table: `[[entities]]`.
 - Object facts are `[[object_state]]`.
 
 Ordinary manipulation discovery is the factored per-perceiver
-`manipulation_context` (ADR-0140). There is no entity flag to opt into a
+`manipulation_context`. There is no entity flag to opt into a
 generic affordance cache; that cache is retired. `r_manipulate` still
-revalidates every attempt (ADR-0011 D-3) from authored templates, equipment,
+revalidates every attempt from authored templates, equipment,
 and containment — discovery rows are never authority.
 
 `[[items]]`, `[[item_locations]]`, `[[item_inventory]]`, `[[world_objects]]`,
-and `[[world_object_locations]]` are retired (#1968 B-10) — the manifest
+and `[[world_object_locations]]` are retired — the manifest
 schema no longer accepts them at all. Use the `[[entities]]` +
 `[[entity_containment]]` + `[[object_state]]` shape above.
 
@@ -152,7 +152,7 @@ outcome_template_id = "core/traversal/move_outcome"
 Traversal predicate tables are gone; attach normal affordance templates to
 edges instead.
 
-**Edge endpoints may live in the committed world (#1666).** At apply
+**Edge endpoints may live in the committed world.** At apply
 admission (`r_apply_world_manifest`), `from_node_id`/`to_node_id` resolve
 against this manifest's `[[place_nodes]]` *plus* already-committed
 `place_node` rows — so a later apply can patch an edge onto nodes from an
@@ -162,7 +162,7 @@ call: instance node ids materialize at commit). An endpoint absent from both
 is a fatal `MF-VAL-105`. Two caveats: offline validation (`spellkave
 validate`, the merge-gate) has no live world and stays file-set-only, and the
 edge row's `bundle_id` must still be declared via `[[bundles]]` in the same
-manifest. Live replay: `openspec/specs/world-manifest-validation/demos/edge-endpoint-live-nodes.md`.
+manifest.
 
 ## Owning Instances And Their Defaults
 
@@ -175,21 +175,21 @@ owner (`MF-VAL-373`). Parent and anchor ownership do not choose it.
 
 Play-created clones and tactical grids carry the world owner (`""`), so authored
 bundle replacement preserves them. Apply-expanded clones belong to their applying
-bundle and are removed when that bundle is replaced. The OWN-91 survival tests
-prove both boundaries.
+bundle and are removed when that bundle is replaced. Survival tests prove both
+boundaries.
 
 A cloned node or edge with its instance graph's owner and a matching blueprint row
 inherits the original row's bundle defaults. A same-owner overwrite keeps that
 inheritance: set an explicit node extent, graph-scoped movement default or edge
 affordance to override or refine it. A new row with no original blueprint match,
 or a foreign-owner overwrite, uses its own bundle defaults. Graph-scoped movement
-defaults still take precedence over bundle defaults. The OWN-91 default-boundary
-live proof covers inherited traversal, explicit refinement, added edges and
+defaults still take precedence over bundle defaults. A default-boundary live
+proof covers inherited traversal, explicit refinement, added edges and
 foreign-owner overwrites.
 
 ## Actor↔Target Distance (`target.distance_to_actor_mm`)
 
-*(added 2026-07-31, #2077)* A predicate can read the acting actor's
+*(added 2026-07-31)* A predicate can read the acting actor's
 distance to the current target, in millimeters, measured under the place
 graph's authored metric shape, through the kernel-fact term
 `target.distance_to_actor_mm`. Since world epoch 3 the old spelling
@@ -223,7 +223,7 @@ the predicate simply never fires cross-graph).
 
 **Deterministic — gates for real under offer evaluation too.** Unlike a bare
 `d20`-shaped comparison, this is a plain fact read: `evaluate_offer_predicate_expression`
-(the materialiser's offer/attemptability path, #2075) evaluates it normally
+(the materialiser's offer/attemptability path) evaluates it normally
 and gates on it, it never short-circuits it as "satisfied by construction"
 the way a stochastic comparison is. A predicate mixing a distance conjunct
 with a real die (`target.distance_to_actor_mm <= 1524 && d20 + 5 >= 25`) is offered only when the distance gate genuinely holds; the die
@@ -235,7 +235,7 @@ reads it with its own operator (`ReadKernelFact`), not through
 
 ## Leave-Reach Geometry (`actor.distance_to_departed_mm`, `actor.distance_to_destination_mm`)
 
-*(added 2026-08-17, bead sk-0m4.26)* During a **reaction-eligibility**
+*(added 2026-08-17)* During a **reaction-eligibility**
 evaluation triggered by another actor's movement, the kernel populates two
 additional distance facts on the candidate reactor: the reactor's grid
 distance to the node the mover just **left**, and to the mover's
@@ -273,7 +273,7 @@ shadow them.
 
 ## Dispatch Argument Quantity (`actor.dispatch_arg_quantity`)
 
-*(added 2026-08-23, sk-609b.22 / K-D)* When a dispatching action carries a
+*(added 2026-08-23)* When a dispatching action carries a
 `quantity` argument (a split-quantity potion use, a Lay on Hands healing
 amount), a resolution predicate, an outcome-graph edge guard, or an
 apply-time `delta_source`/condition-gate composition can read it back through
@@ -305,8 +305,7 @@ reject. Both driving cases (split-quantity potion use, Lay on Hands) read
 this fact only as a `delta_source`, never in predicate/guard position, for
 exactly this reason.
 
-This is the **primary dispatch subject** rule (ADR-0045 Postscript 2026-08-23
-and the 2026-09-02 D-5 carve-out): `UnknownField` on a fact the *action*
+This is the **primary dispatch subject** rule: `UnknownField` on a fact the *action*
 was supposed to supply stays fatal. It is the opposite of a
 `ForEachActorInRadius` per-candidate skip, which applies only to a
 **bystander / non-opted-in occupant** that never bound the measured fact
@@ -339,7 +338,7 @@ spatial-binding token, cut for lack of a driving case).
 
 ## Session Participation (`target.session_id`)
 
-*(added 2026-08-27, sk-awlo.3)* Inside a **condition hook** — and only there —
+*(added 2026-08-27)* Inside a **condition hook** — and only there —
 a predicate can ask whether its holder is currently in a combat session:
 
 ```toml
@@ -394,7 +393,7 @@ It is **not** the way to make turn order skip a participant. `LeaveSession`
 removes the row `r_advance_turn` rotates over, which works, but it also
 relocates the leaver off the tactical grid as part of its contract, which makes
 a corpse untargetable. To skip a body that stays in the scene, author
-`turn_eligibility_pred` on the session definition (ADR-0143). See
+`turn_eligibility_pred` on the session definition. See
 [`leave-session-relocates`](./repairs/leave-session-relocates.md) for both.
 
 ## Runtime Ambient State On Incident Edges
@@ -439,7 +438,7 @@ target's incident edges are not authorable through this token.
 
 ### Node-Scoped Environment State On Traversal (`@from_node` / `@to_node`)
 
-*(added movement-defaults-modes-terrain-cost, ADR-0101 D-4)* `r_move` also
+`r_move` also
 projects `spatial_environment_state` onto the TWO place nodes an edge
 connects, alongside the edge-bound facts above. For every defined
 `spatial_state_definition`, a row whose `place_node_id` matches the edge's
@@ -553,13 +552,13 @@ carry_addressee = true
 
 A dispatch targeting entity 4 with the text "Well met." inscribes
 `{"text":"Well met.","addressee":4}` at the ADDRESSEE's current place-node
-(`TargetSpatialRef`). This is how directed speech is authored (sk-0m4.33):
+(`TargetSpatialRef`). This is how directed speech is authored:
 the trace sits where the addressee stands, ordinary co-location admission
 delivers it there, and the payload records who it was aimed at. A grant
-extent on the communicate capability (sk-0m4.34) is what lets the act reach
+extent on the communicate capability is what lets the act reach
 an addressee in another place graph; `range_m` alone cannot. Broadcast
 and self-shaped speech still use `ActorSpatialRef` (the speaker's place).
-Never `TargetEntityRef` — that glued the row to a person (sk-oj6).
+Never `TargetEntityRef` — that glued the row to a person.
 
 Unlike `carry_dispatch_text`, this one is **not** best-effort. Setting it on a
 dispatch with no entity target fails loudly at binding validation, before any
@@ -629,7 +628,7 @@ Tag response actions explicitly with `ui.response-slot=<positive integer>`.
 This is client syntax independent of action ids and labels. Keep the prompt
 metadata's response ordering consistent with the marker. Markers and static
 references grant no admission and expose no predicate results; the server
-decides attempts (ADR-0166).
+decides attempts.
 
 ### Declaring a payload contract (`trace_kind_definitions.schema_json`)
 
@@ -655,7 +654,7 @@ rather than a silent pass.
 
 ### How long a trace stays findable (`trace_kind_definitions.perceptible_for_ticks`)
 
-A trace is perceived at two moments (ADR-0040): at inscription, by whoever is
+A trace is perceived at two moments: at inscription, by whoever is
 co-located then, and on ARRIVAL, by a body that later walks onto its node.
 `perceptible_for_ticks` governs only the second one.
 
@@ -712,7 +711,7 @@ the second: see "Decay deletes; it does not un-tell" in
 > the trace travel with the anchor, so utterances ACCUMULATE on a person and
 > get handed to whoever later stands next to them: a hero walking into a
 > tavern perceived another character's entire creation dialogue because the
-> NPC it was addressed to happened to be standing there (bead sk-oj6). It
+> NPC it was addressed to happened to be standing there. It
 > bought nothing either — an entity anchor admits by co-location like any
 > other, so it was never addressee-exclusive delivery. For directed speech,
 > anchor at `TargetSpatialRef` (the addressee's place, never their entity)
@@ -724,13 +723,13 @@ the second: see "Decay deletes; it does not un-tell" in
 
 A trace can be pinned to a specific entity instead of a fixed place —
 `location_kind = "entity"`, `location_ref = "<entity_id>"`. The trace then
-travels with that entity: both ADR-0040 perception seams (inscription-time
+travels with that entity: both perception seams (inscription-time
 co-location and arrival-time co-location) admit whoever is co-located with the
 anchor entity's CURRENT position, re-resolved live — not the position it
 occupied at inscription time. This is explicitly **not** addressee-keyed
 delivery: there is still no recipient column on `trace`; anyone who ends up
 standing where the anchor currently is perceives it, the same free-overhearing
-shape a `place_node` anchor already has (ADR-0095).
+shape a `place_node` anchor already has.
 
 Use a literal entity id when the anchor is known at authoring time — a mark
 left on a specific chest, say:
@@ -1030,7 +1029,7 @@ removal.
 ## Epistemic Read Visibility: Internal, Discoverable, RevealState
 
 What the three base tokens mean for *delivery* — which clients receive a
-state row at all (ADR-0120 as amended by ADR-0133):
+state row at all:
 
 - **`Public`** — reaches every client that can *perceive* the owning body:
   its own controller, a DM whose extent covers it, anyone co-present (same
@@ -1048,7 +1047,7 @@ state row at all (ADR-0120 as amended by ADR-0133):
 - **`Hidden`** — reaches only the owning body's controller (and a covering
   DM extent); perceiving the body never opens it.
 
-ADR-0081 adds two
+Two more
 `VisibilityClass` tokens alongside `Public`/`Local`/`Hidden` (authored the same
 way — definition default via `default_visibility`, per-row override via
 `visibility`; see the DM-oversight guide below for how elevated scope reads
@@ -1058,10 +1057,8 @@ all five):
   body that owns the row. Use it for mechanical simulation state no character
   "knows": encounter flags, hidden-loot dedup guards, pacing/authoring
   counters. An `Internal` row reaches a client only through an
-  [ADR-0007 D-4 extent grant](dm-oversight.md) that explicitly authors
-  `elevation_class = "internal"`
-  (ADR-0084,
-  #1938) — an ordinary extent grant with no `elevation_class` (the default,
+  [extent grant](dm-oversight.md) that explicitly authors
+  `elevation_class = "internal"` — an ordinary extent grant with no `elevation_class` (the default,
   e.g. a `party` grant shared between ordinary party members) does NOT reach
   it.
 - **`Discoverable`** — delivered via the plain owner path only once the owning
@@ -1134,14 +1131,13 @@ frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_i
 - `actor = "Actor"` in the body is the *per-actor* binding (the selected actor),
   not the caster.
 - `predicate_source` is an authored per-target DSL **Bool** evaluated once per
-  selected actor (ADR-0045 D-2). `""` = no filter (hit everyone); `"d20 < 13"`
+  selected actor. `""` = no filter (hit everyone); `"d20 < 13"`
   is a flat per-target DEX save — the body runs only on a failed save.
   A per-candidate `UnknownField` (the occupant never bound a fact the
   predicate reads — e.g. an HP-less dummy next to a lethality guard) **skips
   that actor** and writes an `evaluation_provenance` `write_failure` row; it
-  does **not** abort the batch or roll back sibling writes (sk-pgsm;
-  ADR-0045 Postscript 2026-09-02). Parse errors, wrong value-type, and
-  draw-limit exceeded stay fatal for the whole consequence (ADR-0045 D-5).
+  does **not** abort the batch or roll back sibling writes. Parse errors, wrong value-type, and
+  draw-limit exceeded stay fatal for the whole consequence.
   This skip is the **bystander / non-opted-in occupant** rule; it does not
   soften `UnknownField` on the **primary dispatch subject** (a resolution
   predicate, an outcome-graph guard, or `actor.dispatch_arg_quantity` — see
@@ -1149,10 +1145,10 @@ frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_i
   above). Still author **membership before measurement**
   (`has_tag(...) && stat(...)`) so a bystander short-circuits before the
   missing-fact read, rather than relying on the skip.
-- `delta_source` is an authored DSL **Int** expression evaluated per target
-  (ADR-0045 D-1): a literal (`"-7"`), a dice roll (`"-d6"`), arithmetic
+- `delta_source` is an authored DSL **Int** expression evaluated per target:
+  a literal (`"-7"`), a dice roll (`"-d6"`), arithmetic
   (`"-d4 - 1"`), or a `cond` (save-for-half: `"cond(d20 >= 13, 0 - d6 / 2, 0 - d6)"`).
-- Dice expressions use a formula-aware draw budget (ADR-0059): the evaluator
+- Dice expressions use a formula-aware draw budget: the evaluator
   sizes the finite RNG draw allowance from the authored expression, so high-draw
   faithful save-for-half formulas such as `"cond(d20 >= 13, 0 - (20d6 + 20d6) / 2, 0 - (20d6 + 20d6))"`
   are authorable while oversized formulas still fail closed at the ceiling.
@@ -1161,12 +1157,11 @@ frame_write = { ForEachActorInRadius = { center_ref = "ActorSpatialRef", shape_i
   but does nothing" silent no-op.
 
 Worked, validating example: [`examples/aoe-damage-spell.toml`](./examples/aoe-damage-spell.md).
-Dice damage and per-target saving throws are now authorable (ADR-0045), and
-**ranged placement** is authorable via the affordance's `range_m` (ADR-0053): a
+Dice damage and per-target saving throws are now authorable, and
+**ranged placement** is authorable via the affordance's `range_m`: a
 ranged spell can act on a distant cell or entity within metric range, not only
 the caster's own node. What an AoE damage spell still **cannot** express —
-damage-type routing and level scaling — remains open under
-#266; per-caster range
+damage-type routing and level scaling — remains open; per-caster range
 *modifiers* (folding a caster bonus into the authored `range_m` literal) are
 also still deferred.
 
@@ -1203,7 +1198,7 @@ A creation blueprint is unplaced authoring data, so adventure re-apply does
 not redeclare the spawned body or its subsequently inserted inventory.
 
 The invoking actor is the caller's acting seat. One person may hold several
-seats in a world (ADR-0161 D-5); when the caller's token carries the consent
+seats in a world; when the caller's token carries the consent
 claim `urn:spellkave:seat`, the default `Actor` binding resolves to the pinned
 seat only, and a `Spawn` binds its summoner identity to the controlling actor
 only when that pin admits the controller. An unpinned caller keeps the
@@ -1242,7 +1237,7 @@ Equipment is entity-based:
 - `equipment_slot_definitions` defines slot vocabulary.
 - `entity_definitions.slot_compatibility_predicate` gates which entity
   definitions fit a slot. The field is a closed three-form grammar
-  (ADR-0118: `""`/`"true"`, `"false"`, `slot_id == "<id>"`), not a
+  (`""`/`"true"`, `"false"`, `slot_id == "<id>"`), not a
   `spellkave-dsl` expression.
 - `actor_equipment_slots.item_key` names an authored item entity key.
 
@@ -1257,7 +1252,7 @@ item_key = "srd/item/dagger"
 ### Reading an explicitly equipped item
 
 Use `actor.equipped_item('your-bundle/slot')` when a rule needs the item in a
-particular authored slot (ADR-0126). The argument is a nonempty literal slot
+particular authored slot. The argument is a nonempty literal slot
 identifier admitted in the bundle's reference scope, not a weapon category or
 an item selector inferred by the runtime. For example:
 
@@ -1277,7 +1272,7 @@ state and resource-bound accessors are not added by this subject.
 
 The legacy `actor.wielded_item` remains compatible: its current resolver picks
 the lowest-ID equipped item across slots, or the lowest-ID carried item when
-none is equipped (`selection/entity_facts.rs::resolve_wielded_item_entity`).
+none is equipped.
 It does not distinguish armor from weapons. Content adopting explicit slots
 must use the same authored slot across gates and attack/damage formulas; the
 new accessor does not automatically migrate existing SRD expressions.
@@ -1286,12 +1281,12 @@ new accessor does not automatically migrate existing SRD expressions.
 
 Attack damage is **attacker-sourced**: the generic melee/ranged archetypes read
 `actor.equipped_item('srd/slot/main-hand').source('srd/damage')` from the same
-authored slot used by their weapon eligibility predicates (ADR-0126;
-`spellkave-srd-cc/src/chapters/equipment/weapon-subject.ts`). A weapon-like `entity_definition` must
+authored slot used by their weapon eligibility predicates
+(`spellkave-srd-cc/src/chapters/equipment/weapon-subject.ts`). A weapon-like `entity_definition` must
 therefore ship a def-level `entity_definition_item_dsl_source` row for slot
 `srd/damage` — otherwise it materialises the attack affordance but fails closed
-at act time with `MissingItemDslSource` (ADR-0035 / ADR-0045 §D-5). That slot is
-macro-aware (#2218): `source` may call `macro('srd/strength_modifier')`; commit
+at act time with `MissingItemDslSource`. That slot is
+macro-aware: `source` may call `macro('srd/strength_modifier')`; commit
 persists the expanded AST and act time evaluates the cached tree:
 
 <!-- snippet: weapon-damage-source -->
@@ -1312,7 +1307,7 @@ bundle_id = "srd"
 The validator surfaces a missing slot as **`MF-VAL-268`** (a Warning, not a
 rejection — the runtime already fail-closes, and a decorative weapon prop may
 never be wielded). It fires for exact `srd.weapon`-tagged defs in the `srd`
-bundle or an srd-dependent bundle (sk-hml / #2184). An authored formula that
+bundle or an srd-dependent bundle. An authored formula that
 reads `stat`/`effective`/`resource_max`/`resource_min` for an id with no
 catalog row is **`MF-VAL-329`** — it names the owning row and the
 missing symbol rather than waiting for act-time `UnknownField`. It is Fatal
@@ -1337,7 +1332,7 @@ spellkave doctor
 ```
 
 `manipulation-context actions` emits the caller-visible available-action
-facts for one perceiver (ADR-0139; siblings `targets`, `participants`,
+facts for one perceiver (siblings `targets`, `participants`,
 `prompts`, `inspect`, `list`); the old per-actor affordance cache and its
 `affordance list` command are retired.
 
@@ -1352,7 +1347,7 @@ it does not retain a new `Failed/write_failure` receipt. Pre-frame admission
 refusals still retain their structured failure receipt. Composition child
 failure tolerance and scheduled-job isolation have separate caller policies;
 this guarantee does not extend to those paths. The live proof (`frame-failure-atomicity.live.test.ts`, in the TypeScript
-adventure-runtime live tier) was deleted with the TypeScript host (sk-jay0.1.55.60.8).
+adventure-runtime live tier) was deleted with the TypeScript host.
 
 Doctor's `retained_execution_failure` warning identifies caller-visible
 Affordance/Failed/write_failure provenance: a committed execution failure whose
@@ -1395,4 +1390,4 @@ gate_predicate_source: dsl`1 == 1`,
 
 The tag is `String.raw`: interpolations work, the returned string is identical
 to a plain template. Do not introduce a second grammar here — `crates/spellkave-dsl`
-is the language (ADR-0131).
+is the language.

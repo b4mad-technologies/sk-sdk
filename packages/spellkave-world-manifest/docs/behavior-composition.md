@@ -6,13 +6,12 @@ The composition layer in `@spellkave/world-manifest` turns **one declarative
 `consequence_templates`, `consequence_frame_writes`, plus the live-wiring rows
 (`actor_capabilities`, `spatial_niche_attachments`) that let it fire. It is the
 canonical way to author a spell, monster attack, zone, or condition effect
-programmatically (ADR-0072 D-1; promoted from the old `scripts/srd/behavior-cluster.ts`
-in #1526; that file's re-export shim was retired with the `spellkave-srd` package).
+programmatically.
 Everything renders through `renderSchemaManifestJson` and the same
 wasm validator crate the server runs at admission — the manifest stays the only
-admission contract (ADR-0025).
+admission contract.
 
-## When to use it (ADR-0072's boundary)
+## When to use it
 
 - **A behavior chain** (spell / attack / zone / summon / condition effect) →
   this layer. One typed declaration, one render, one validate.
@@ -55,7 +54,7 @@ const strike: ActorBehavior = {
   emitCapability: true,
   actionTags: ["srd", "monster-action"],
   shape: "single-target",
-  predicateSource: "", // OFFER: deterministic eligibility only — no die here (#1891)
+  predicateSource: "", // OFFER: deterministic eligibility only — no die here
   deltaSource: "0 - (1d6 + 2)", // negative = damage; positive would heal (max_value clamps)
   resolutionMode: "Stochastic", // ACT-TIME resolution: r_manipulate rolls for real
   resolutionPredicateSource: "d20 >= 15", // the to-hit roll now lives here
@@ -85,7 +84,7 @@ const strike: ActorBehavior = {
 Render it with `authorBehaviorFragment` from a driver run via
 a `just srd-cc-author-<driver>` recipe (e.g. `just srd-cc-author-dm`,
 `just srd-cc-author-kavemouth`; `just/authoring.just`) (freeze rule: prefer a data entry in an existing
-driver over a new `author-*.ts` file — ADR-0072 D-3).
+driver over a new `author-*.ts` file).
 
 ## Node-only
 

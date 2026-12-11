@@ -45,8 +45,8 @@ MODIFIED entity (whichever actor THIS write's own `actor` field binds), never
 the manipulation's other party.** This is easy to confuse with the same
 `target.*` syntax in a PREDICATE, where it genuinely does mean "the entity
 this action targets" — the two contexts bind the word differently. `dm/
-apply-level-up` (`packages/spellkave-adventure-runtime/src/dm/level-up/render.ts`,
-sk-tyhy) shipped `modifyResourceWrite({ actor: "Actor", ... deltaSource:
+apply-level-up` (`packages/spellkave-adventure-runtime/src/dm/level-up/render.ts`)
+shipped `modifyResourceWrite({ actor: "Actor", ... deltaSource:
 "target.stat('srd/level') - actor.stat('dm/aldwin/level-up-applied')" })` —
 a MANIPULATE action, Aldwin (`actor: "Actor"`) writing his own latch, trying
 to read the hero's (the manipulation target's) level to compute the delta.

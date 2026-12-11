@@ -5,8 +5,7 @@
 Two facts compound here. First, `evaluate_edge_traversal_affordances`
 (the world API) ANDs every
 `place_edge_affordance` row that shares a `mode_id` on one `edge_key` — every
-row this gotcha talks about, like every row authored before
-ADR-0101 (movement-defaults-modes-terrain-cost), carries the implicit default
+row this gotcha talks about carries the implicit default
 `mode_id = ""`, so "every row on the edge" and "every row in the edge's
 default mode" are the same set here. (A row with a *different* `mode_id`
 is a separate alternative — the edge is traversable if *either* mode passes,

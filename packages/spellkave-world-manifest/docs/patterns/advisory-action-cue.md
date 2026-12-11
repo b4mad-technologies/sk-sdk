@@ -85,7 +85,7 @@ target_ref = "srd/affordance/step"
 - `apps/play/src/lib/fact-composer.test.ts` proves prompt responses retain
   precedence over ranked ordinary actions.
 - The TypeScript explore scorer that proved an NPC uses rank only for an exact
-  affordance-score tie was deleted with the TypeScript host (sk-jay0.1.55.60.8).
+  affordance-score tie was deleted with the TypeScript host.
 
 ## Related
 

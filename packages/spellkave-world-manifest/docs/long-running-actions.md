@@ -76,7 +76,7 @@ clock-only Sequential sessions (`core/long_running_action` and a bundle's
 own long-running-move session, e.g. `core/long_running_move` or
 `srd/long_running_move`) author an empty `turn_scheduler_id` on purpose:
 the heartbeat still fires TurnStart/termination without pretending this
-is initiative combat (#2232). Combat Sequential sessions still need a
+is initiative combat. Combat Sequential sessions still need a
 real scheduler. Terminal
 consequences then fire in binding order: the session definition's
 `on_terminate` first (if authored), then the **originating action's**

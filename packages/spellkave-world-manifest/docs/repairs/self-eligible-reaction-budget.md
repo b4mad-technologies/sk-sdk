@@ -1,12 +1,12 @@
-# MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01, PR #2079) — a plain self-target action needs no `spends_channel` or `ModifyResource`
+# MF-VAL-263's budget requirement narrowed to self-eligible REACTIONS (2026-08-01) — a plain self-target action needs no `spends_channel` or `ModifyResource`
 
 **The rule, as it stands today.** `self_eligible = true` has two independent
 meanings on an `[[action_definitions]]` row (see `running-an-authored-act.md`'s
-"Self-targeting (ADR-0060)" section for the targeting half). MF-VAL-263
+"Self-targeting" section for the targeting half). MF-VAL-263
 (`validate_self_reaction_resource_refs`, `crates/spellkave-validate/src/refs.rs`)
 only cares about the OTHER half: whether this action is also wired into the
 §20 reaction producer, i.e. `reaction_eligibility` and/or `reaction_trigger` is
-set (ADR-0050 "self-reaction-resolution-flip" — the acting entity admitted as
+set (the acting entity admitted as
 its own reactor, e.g. Legendary Resistance or the shipped
 `srd/heroic_inspiration/reroll`). **Only for that reaction-wired shape** must
 the action spend a real `spends_channel`, or its `on_success` chain write a
@@ -25,20 +25,18 @@ opens. Do not add a peer merely to activate a self reaction: the production proo
 `packages/spellkave-live-test-kit/src/live.solo-self-reaction.local-node.test.ts`
 covers the solo case, the non-self negative control and peer deduplication.
 It also pins the existing seatless-self bypass after a previously admitted
-stochastic act loses its seat; the interim seatless-policy replacement is
-tracked by `sk-dhu`.
+stochastic act loses its seat; replacing that interim seatless policy is
+still open.
 
 **Why reactions still need a budget.** A reusable self reaction needs an
 authored cost rather than a free outcome flip. The commit-driven path does
-not use `REACTION_MAX_DEPTH` to meter later self-triggering acts (ADR-0050),
+not use `REACTION_MAX_DEPTH` to meter later self-triggering acts,
 so budget a self reaction with `spends_channel` or a `ModifyResource` write
 reachable from `on_success`, as `srd/heroic_inspiration/reroll` does. The
 validator's `validate_self_reaction_resource_refs` and MF-VAL-263 tests in
 `crates/spellkave-validate/src/refs.rs` anchor this requirement.
 
-**What changed 2026-08-01 (finding #73,
-`packages/spellkave-srd-cc/ledger/designs/prone-free-action.md` Slice A,
-PR #2079).** Before this date the same budget requirement fired on EVERY
+**What changed 2026-08-01.** Before this date the same budget requirement fired on EVERY
 `self_eligible` action, including ones with no reaction wiring at all — a
 plain self-targeted action like the SRD's Dropping Prone ("you can give
 yourself the Prone condition ... without using an action or any of your

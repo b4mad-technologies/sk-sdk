@@ -98,7 +98,7 @@ Macros are called as `macro('<id>', args…)`
 ## SRD features
 
 - Opportunity Attack (the shipped reaction shape, on `r_move`).
-- Deflect Attacks moved to `condition-hook-on-event` (sk-609b.12.2); the id
+- Deflect Attacks moved to `condition-hook-on-event`; the id
   `srd/monk/deflect-attacks` is now a self-only "ready" action, not a
   reaction (`fixtures/base/classes/monk.toml:1848-1861`).
 - Slow Fall needs a fall event (verdict when absent).
@@ -107,7 +107,7 @@ Macros are called as `macro('<id>', args…)`
 ## Misuse
 
 - A **forced** rule (concentration save, Relentless Endurance) as a reaction
-  window: ADR-0093 D-7 turn-bound windows have no timeout, so silence keeps
+  window: turn-bound windows have no timeout, so silence keeps
   the benefit forever. Forced rules are `condition-hook-on-event`.
 - Filing "no damage magnitude on the post-commit intent" as a kernel gap
   before reading `condition_definition.hooks` (`Layer2.ResourceDelta` carries

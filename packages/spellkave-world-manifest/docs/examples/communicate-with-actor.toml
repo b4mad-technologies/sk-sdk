@@ -6,7 +6,7 @@ schema_version = "1.0.0"
 #
 # Worked example: address a CO-LOCATED ACTOR with a speech act.
 # Full narrative (the 2 things an author must get right):
-# packages/spellkave-world-author/docs/examples/communicate-with-actor.md
+# the `communicate-with-actor` doc (`sk docs communicate-with-actor`)
 
 [[actor_capabilities]]
 actor_entity_key = "communicate_with_actor/herald"
