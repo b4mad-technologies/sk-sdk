@@ -34,7 +34,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/'].",
+			"description": "With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/'].",
 			"x-source": "derived"
 		},
 		"limit": {

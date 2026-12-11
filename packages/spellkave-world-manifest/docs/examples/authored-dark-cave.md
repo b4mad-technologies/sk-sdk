@@ -1,6 +1,6 @@
 # Example - author a dark cave passage
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 How to seed ambient state on a passage from TOML and make traversal and
 manipulation read it through authored predicates. The complete manifest form is

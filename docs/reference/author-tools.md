@@ -7,6 +7,8 @@
 ## Entry points
 
 - [`@spellkave/author-tools`](author-tools/index.md)
+- [`@spellkave/author-tools/docs`](author-tools/docs.md)
+- [`@spellkave/author-tools/docs/*`](author-tools/docs--all.md)
 - [`@spellkave/author-tools/browser`](author-tools/browser.md)
 - [`@spellkave/author-tools/node`](author-tools/node.md)
 - [`@spellkave/author-tools/node/authoring`](author-tools/node--authoring.md)

@@ -5,11 +5,11 @@ validate, or visualize world content.
 
 ## Start
 
-- [Authoring quick start](../../packages/spellkave-world-manifest/docs/README.md)
+- [Authoring quick start](../../packages/spellkave-author-tools/docs/README.md)
 
 ## How-to guides
 
-- [Write your first verb](../../packages/spellkave-world-manifest/docs/getting-started-with-verbs.md)
+- [Write your first verb](../../packages/spellkave-author-tools/docs/getting-started-with-verbs.md)
 - [Render a world manifest](render-manifest.md)
 - [Use authoring tools](../guides/build-tools/authoring-tools.md)
 - [Node filesystem adapter](node-adapters.md)

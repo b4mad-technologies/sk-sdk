@@ -17,6 +17,8 @@ export const pathSections = [
   { text: "Behaviour", exclusive: true, before: "Maintainers", prefixes: [
     "packages/spellkave-cli/docs/", "packages/spellkave-player-mcp/docs/", "packages/spellkave-player-mcp/behaviour/",
   ] },
+  // Server docs from the pinned bindings package, written at prepare (never committed).
+  { text: "Server", exclusive: true, prefixes: ["docs/server/client/"], before: "Maintainers" },
   { text: "Decisions", prefixes: ["adr/"], before: "Maintainers" },
   { text: "Agent skills", prefixes: ["packages/spellkave-cli/skill/"], before: "Maintainers" },
 ];

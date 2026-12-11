@@ -3,23 +3,29 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-	authoringDocMetadata,
-	authoringDocSourcePath,
 	composePublicDocCorpora,
 	findAuthoringDocSection,
 	getAuthoringExample,
 	listAuthoringDocSections,
-	listAuthoringDocs,
 	listAuthoringExamples,
-	queryAuthoringDocs,
 	queryAuthoringExamples,
 	validateManifestToml,
-} from "../index";
+} from "@spellkave/world-manifest";
+import {
+	authoringDocMetadata,
+	authoringDocSourcePath,
+	getAuthoringDoc,
+	isServerAuthoringDoc,
+	listAuthoringDocs,
+	queryAuthoringDocs,
+} from "../docs-corpus";
+import { TEST_BACKED_DOCS } from "../docs-verification";
+import { splitFrontMatter } from "../docs-front-matter";
 
-// Package root from this file: __tests__ → src → spellkave-world-manifest.
-const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const EXAMPLES_DIR = join(PACKAGE_ROOT, "docs/examples");
-const MODDING_DIR = join(PACKAGE_ROOT, "docs");
+// Repository root from this file: __tests__ → src → spellkave-author-tools → packages.
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const MODDING_DIR = join(REPO_ROOT, "packages/spellkave-world-manifest/docs");
+const EXAMPLES_DIR = join(MODDING_DIR, "examples");
 
 describe("authoring corpus", () => {
 	it("splits sections at headings, not at `#` lines inside fenced code", () => {
@@ -313,14 +319,12 @@ describe("authoring corpus single-source guards", () => {
 	it("every guide/reference doc body is byte-equal to its packaged .md source (full prose, not a summary)", () => {
 		for (const doc of listAuthoringDocs()) {
 			if (doc.kind === "example") continue; // covered by the TOML/walkthrough guards above
-			const sourcePath = authoringDocSourcePath(doc.id);
-			const source = readFileSync(
-				doc.source_path
-					? join(PACKAGE_ROOT, "../..", doc.source_path)
-					: join(MODDING_DIR, sourcePath),
-				"utf8",
-			);
-			expect(doc.body, `${doc.id}: corpus body drifted from docs/${sourcePath}`).toBe(source);
+			// Server pages come from the bindings package; their viewer copy is written at prepare.
+			if (doc.source_path?.startsWith("docs/server/")) continue;
+			const sourcePath = doc.source_path ?? "";
+			const text = readFileSync(join(REPO_ROOT, sourcePath), "utf8");
+			const source = splitFrontMatter(text, sourcePath)?.body ?? text;
+			expect(doc.body, `${doc.id}: corpus body drifted from ${sourcePath}`).toBe(source);
 		}
 	});
 
@@ -472,5 +476,32 @@ describe("authoring corpus single-source guards", () => {
 					.map((kind) => `${doc.id} (${kind})`),
 			);
 		expect(bad, `tracker references in: ${bad.join(", ")}`).toEqual([]);
+	});
+});
+
+describe("page origin and verification", () => {
+	it("verifies a page by origin only when the pinned bindings package ships it", () => {
+		expect(isServerAuthoringDoc("topics/first-place")).toBe(true);
+		expect(TEST_BACKED_DOCS["topics/first-place"]).toBeUndefined();
+		expect(getAuthoringDoc("topics/first-place")?.publication?.content_status).not.toBe("unverified");
+		// The server's audience is kept as written: this recipe is for authors only.
+		expect(getAuthoringDoc("topics/first-place")?.audience).toEqual(["author"]);
+		expect(isServerAuthoringDoc("first-place")).toBe(false);
+	});
+
+	it("holds every SDK page to the evidence rule, repository guides included", () => {
+		// first-world has a test; cli/workflows has none and stays out of the index.
+		expect(getAuthoringDoc("first-world")?.publication?.content_status).toBeUndefined();
+		expect(getAuthoringDoc("cli/workflows")?.publication?.content_status).toBe("unverified");
+		expect(queryAuthoringDocs("cli workflows", 50).map((hit) => hit.item.id)).not.toContain("cli/workflows");
+	});
+
+	it("names where an installed package ships each page", () => {
+		expect(authoringDocSourcePath("first-place")).toBe("@spellkave/author-tools/docs/first-place.md");
+		expect(authoringDocSourcePath("onramp")).toBe("@spellkave/author-tools/docs/README.md");
+		expect(authoringDocSourcePath("dm-oversight")).toBe("@spellkave/world-manifest/docs/dm-oversight.md");
+		expect(authoringDocSourcePath("topics/first-place")?.endsWith("/docs/client/topics/first-place.md")).toBe(true);
+		expect(authoringDocSourcePath("first-world")).toBeUndefined();
+		expect(authoringDocSourcePath("no-such-page")).toBeUndefined();
 	});
 });

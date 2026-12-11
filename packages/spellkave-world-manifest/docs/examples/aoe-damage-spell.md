@@ -1,6 +1,6 @@
 # Worked example — an area-of-effect damage spell
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 Companion to [`aoe-damage-spell.toml`](./aoe-damage-spell.toml). The TOML is a
 complete, self-contained bundle that validates clean

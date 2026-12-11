@@ -63,7 +63,6 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`DEFINE_TRACE_KIND_TOOL`](#export-define_trace_kind_tool)
 - [`DIFF_MANIFEST_TOOL`](#export-diff_manifest_tool)
 - [`DOCS_TOOL`](#export-docs_tool)
-- [`DOC_EXCERPT_CHARS`](#export-doc_excerpt_chars)
 - [`DOC_OVERSIZE_CHARS`](#export-doc_oversize_chars)
 - [`DefinitionSeeds`](#export-definitionseeds)
 - [`Diagnostic`](#export-diagnostic)
@@ -113,6 +112,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`NO_WRITE_BUNDLE_MESSAGE`](#export-no_write_bundle_message)
 - [`PLACED_INSTANCE_READ_TOOLS`](#export-placed_instance_read_tools)
 - [`PLACE_TOOL`](#export-place_tool)
+- [`PLAYER_DOCS_COLLECTION_ID`](#export-player_docs_collection_id)
 - [`QUERY_LIST_PREFERRED_FIELDS`](#export-query_list_preferred_fields)
 - [`QUERY_SCHEMA_MAX_KINDS`](#export-query_schema_max_kinds)
 - [`QUERY_TOOL`](#export-query_tool)
@@ -163,6 +163,9 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`attachMapLayerToolDef`](#export-attachmaplayertooldef)
 - [`authorFacingToolDefinitions`](#export-authorfacingtooldefinitions)
 - [`authorPlaceToolDef`](#export-authorplacetooldef)
+- [`authoringCollectionMetadata`](#export-authoringcollectionmetadata)
+- [`authoringCorpusRevision`](#export-authoringcorpusrevision)
+- [`authoringDocMetadata`](#export-authoringdocmetadata)
 - [`bindActorToolDef`](#export-bindactortooldef)
 - [`bindEdgeAffordanceToolDef`](#export-bindedgeaffordancetooldef)
 - [`boundAuthorFinding`](#export-boundauthorfinding)
@@ -204,7 +207,6 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`equipItemToolDef`](#export-equipitemtooldef)
 - [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
 - [`evalToolDef`](#export-evaltooldef)
-- [`excerptDocBody`](#export-excerptdocbody)
 - [`explorationDigest`](#export-explorationdigest)
 - [`explorationIdentityKey`](#export-explorationidentitykey)
 - [`explorationSourceId`](#export-explorationsourceid)
@@ -212,12 +214,15 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`exportGrants`](#export-exportgrants)
 - [`exportGrantsToolDef`](#export-exportgrantstooldef)
 - [`fetchDoc`](#export-fetchdoc)
+- [`getAuthoringDoc`](#export-getauthoringdoc)
 - [`grantRole`](#export-grantrole)
 - [`grantRoleToolDef`](#export-grantroletooldef)
 - [`grantSnapshot`](#export-grantsnapshot-2)
 - [`handOverRole`](#export-handoverrole)
 - [`handOverRoleToolDef`](#export-handoverroletooldef)
+- [`isIndexedAuthoringDoc`](#export-isindexedauthoringdoc)
 - [`linkPlacesToolDef`](#export-linkplacestooldef)
+- [`listAuthoringDocs`](#export-listauthoringdocs)
 - [`listGrantsToolDef`](#export-listgrantstooldef)
 - [`loadAuthoringDocs`](#export-loadauthoringdocs)
 - [`mapGraphToolDef`](#export-mapgraphtooldef)
@@ -232,6 +237,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`previewRestore`](#export-previewrestore)
 - [`previewScene`](#export-previewscene)
 - [`projectExplorationManifest`](#export-projectexplorationmanifest)
+- [`queryAuthoringDocs`](#export-queryauthoringdocs)
 - [`queryDocs`](#export-querydocs)
 - [`queryToolDef`](#export-querytooldef)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
@@ -1183,22 +1189,10 @@ const DIFF_MANIFEST_TOOL = "spellkave_diff";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with each page's summary; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 ```ts
 const DOCS_TOOL = "spellkave_docs";
-```
-
-<a id="export-doc_excerpt_chars"></a>
-
-### `DOC_EXCERPT_CHARS`
-
-[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
-
-Hit excerpt budget — enough to orient, cheap enough for top-N fanout.
-
-```ts
-const DOC_EXCERPT_CHARS = 600;
 ```
 
 <a id="export-doc_oversize_chars"></a>
@@ -1319,7 +1313,7 @@ interface DocIndexEntry {
     rel: string;
     /** Human-readable corpus title. */
     title: string;
-    /** Corpus kind (`guide` | `reference` | `example` | `repair`). */
+    /** Page kind, e.g. `overview`, `recipe`, `guide`, `repair` or `example`. */
     kind: string;
     /** One-line summary from corpus metadata. */
     summary: string;
@@ -1340,8 +1334,8 @@ interface DocIndexEntry {
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
 A scored doc hit from `queryDocs`.
-Progressive exposure: hits carry summary + short excerpt only — never the
-full body (pull that with `doc` / `section` / `full`).
+Progressive exposure: hits carry the page summary only — never the body
+(pull that with `doc` / `section` / `full`).
 
 ```ts
 interface DocQueryHit {
@@ -1352,12 +1346,9 @@ interface DocQueryHit {
     summary: string;
     /** Relevance score (higher = more keyword/heading matches). */
     score: number;
-    /**
-     * Short excerpt of the matched doc (token-cheap). Same text is also
-     * mirrored on `body` for older callers that still read `body`.
-     */
+    /** The page summary, kept under its older name for callers that read it. */
     excerpt: string;
-    /** Alias of {@link excerpt} — NOT the full packaged body. */
+    /** The page summary, kept under its older name — NOT the packaged body. */
     body: string;
     /** Full packaged body size in characters (so callers know the cost of `--doc`). */
     body_chars: number;
@@ -2070,6 +2061,18 @@ Place instances at one existing place node: per instance an entities row, plus o
 
 ```ts
 const PLACE_TOOL = "spellkave_place";
+```
+
+<a id="export-player_docs_collection_id"></a>
+
+### `PLAYER_DOCS_COLLECTION_ID`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Collection id of the player view's answers that are not about one page.
+
+```ts
+const PLAYER_DOCS_COLLECTION_ID = "player-help";
 ```
 
 <a id="export-query_list_preferred_fields"></a>
@@ -3717,6 +3720,47 @@ const authorPlaceToolDef: import("./tool-registry.ts").ToolDefinition<AuthorTool
 }>, VerbResult, NodeToolCapabilities>;
 ```
 
+<a id="export-authoringcollectionmetadata"></a>
+
+### `authoringCollectionMetadata`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Metadata for an answer about the collection rather than one page (index, hits,
+unknown id). The author view names its `index` page; the player view names the
+collection itself, so it points at no page the player cannot open.
+
+```ts
+function authoringCollectionMetadata(audience?: DocsAudience): DocsMetadata | undefined;
+```
+
+<a id="export-authoringcorpusrevision"></a>
+
+### `authoringCorpusRevision`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Content identity of the served corpus. Typed as `string`, not as the literal
+hash: generated API pages print the declared type, and a literal there
+changes with every corpus edit.
+
+```ts
+const authoringCorpusRevision: string;
+```
+
+<a id="export-authoringdocmetadata"></a>
+
+### `authoringDocMetadata`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Metadata for one page. `audience` limits structured links to pages that view
+serves, before they are counted or truncated.
+
+```ts
+function authoringDocMetadata(id: string, deliveredBody?: string, audience?: DocsAudience): DocsMetadata | undefined;
+```
+
 <a id="export-bindactortooldef"></a>
 
 ### `bindActorToolDef`
@@ -4505,9 +4549,8 @@ const defineTraceKindToolDef: import("./tool-registry.ts").ToolDefinition<Author
 
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
-Discover the Author's packaged reference set as stable corpus ids, sorted for
-determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
-the tool names stable while avoiding filesystem globbing.
+The indexed overview and topic pages as stable corpus ids, sorted for
+determinism. Reference pages stay fetchable by id but are not listed.
 
 ```ts
 function discoverDocs(_root?: string, audience?: DocsAudience): string[];
@@ -4607,18 +4650,6 @@ const evalToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContext
     facts: import("typebox").TOptional<import("typebox").TRecord<"^.*$", import("typebox").TUnknown>>;
     dice: import("typebox").TOptional<import("typebox").TArray<import("typebox").TInteger>>;
 }>, EvaluationResult, NodeToolCapabilities>;
-```
-
-<a id="export-excerptdocbody"></a>
-
-### `excerptDocBody`
-
-[Source](../../../packages/spellkave-author-tools/src/authoring.ts)
-
-First ~n chars of prose on a paragraph boundary when possible.
-
-```ts
-function excerptDocBody(body: string, maxChars?: number): string;
 ```
 
 <a id="export-explorationdigest"></a>
@@ -4724,6 +4755,18 @@ function fetchDoc(id: string, opts?: {
     /** Set when more than one heading matches; each as `Parent > Heading`. */
     matches?: string[];
 };
+```
+
+<a id="export-getauthoringdoc"></a>
+
+### `getAuthoringDoc`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+One served page by id, or `undefined` for an unknown id.
+
+```ts
+function getAuthoringDoc(id: string): AuthoringDoc | undefined;
 ```
 
 <a id="export-grantrole"></a>
@@ -4862,6 +4905,18 @@ const handOverRoleToolDef: import("./tool-registry").ToolDefinition<AuthorToolCo
 }, import("@spellkave/tool-contracts/runtime").NodeToolCapabilities>;
 ```
 
+<a id="export-isindexedauthoringdoc"></a>
+
+### `isIndexedAuthoringDoc`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Overview and topic pages: what the index lists and search returns.
+
+```ts
+function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean;
+```
+
 <a id="export-linkplacestooldef"></a>
 
 ### `linkPlacesToolDef`
@@ -4878,6 +4933,18 @@ const linkPlacesToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolC
     description: import("typebox").TOptional<import("typebox").TString>;
     cell_anchor: import("typebox").TOptional<import("typebox").TString>;
 }>, VerbResult, NodeToolCapabilities>;
+```
+
+<a id="export-listauthoringdocs"></a>
+
+### `listAuthoringDocs`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Every served page, with its publication verdict; unverified pages included.
+
+```ts
+function listAuthoringDocs(): AuthoringDoc[];
 ```
 
 <a id="export-listgrantstooldef"></a>
@@ -5137,14 +5204,28 @@ function projectExplorationManifest(manifest: Record<string, unknown>, identity:
 }): Promise<ExplorationSnapshot>;
 ```
 
+<a id="export-queryauthoringdocs"></a>
+
+### `queryAuthoringDocs`
+
+[Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
+
+Rank indexed pages for a query. Each term counts once, by the strongest
+field it appears in: title or id, then tags, then summary, then body. A term
+that names a tag exactly counts like a title word.
+
+```ts
+function queryAuthoringDocs(query: string, limit?: number, candidate?: (doc: AuthoringDoc) => boolean): CorpusQueryResult<AuthoringDoc>[];
+```
+
 <a id="export-querydocs"></a>
 
 ### `queryDocs`
 
 [Source](../../../packages/spellkave-author-tools/src/authoring.ts)
 
-Deterministic retrieval over the packaged authoring corpus. No LLM, no
-embeddings — offline-testable. Hits are summary + short excerpt only
+Deterministic retrieval over the indexed overview and topic pages. No LLM,
+no embeddings — offline-testable. Hits carry the page summary only
 (progressive exposure); pull a full/section body with `fetchDoc` / `--doc`.
 
 ```ts

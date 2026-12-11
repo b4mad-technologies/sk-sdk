@@ -1,13 +1,23 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
 
 export const excludedPages = ["**/allure-results/**", "**/allure-report/**"];
 
+/**
+ * Server docs from the pinned bindings package, written here at prepare and
+ * ignored by git. The viewer shows them; the server owns their text and links.
+ */
+export const serverDocsPrefix = "docs/server/";
+
 export function markdownPages(root) {
-  const files = execFileSync("git", [
-    "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md",
-  ], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
+  const listed = (...args) => execFileSync("git", ["ls-files", "-z", ...args], { cwd: root, encoding: "utf8" })
+    .split("\0").filter(Boolean);
+  const files = [
+    ...listed("--cached", "--others", "--exclude-standard", "--", "*.md"),
+    ...(existsSync(join(root, serverDocsPrefix))
+      ? listed("--others", "--ignored", "--exclude-standard", "--", `${serverDocsPrefix}*.md`) : []),
+  ];
   return new Set([...new Set(files)].sort().filter((file) => statSync(join(root, file), { throwIfNoEntry: false })?.isFile()));
 }
 
@@ -79,7 +89,7 @@ export function checkLinks(root, pages, markdown) {
     for (const target of linkedPages.get(page) ?? []) reachable.add(target);
   }
   for (const page of pages) {
-    if (!reachable.has(page)) problems.push(`${page}: unreachable from docs/README.md`);
+    if (!reachable.has(page) && !page.startsWith(serverDocsPrefix)) problems.push(`${page}: unreachable from docs/README.md`);
   }
   return problems;
 }

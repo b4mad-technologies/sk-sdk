@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	type AuthoringDoc,
-	getAuthoringDoc,
 	getAuthoringExample,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
+	listManifestPackageDocs,
 	mergeAuthoringDocExample,
 } from "../corpus";
 import { renderAuthoringDocsIndex } from "../docs-index";
@@ -14,7 +14,7 @@ describe("publication invariants from portable guidance review", () => {
 		"planned",
 		"historical",
 	] as const)("PG-1 preserves %s facts when merging a concept with its example", (status) => {
-		const concept = getAuthoringDoc("dm-oversight");
+		const concept = listManifestPackageDocs().find((doc) => doc.id === "dm-oversight");
 		const example = getAuthoringExample("dm-oversight");
 		if (!concept || !example) throw new Error("expected example-backed concept");
 		const publication = {

@@ -1,3 +1,11 @@
+---
+title: "Modding onramp"
+summary: "Start-here: AUTHOR + PLAYER tools, with TOML as the underlying model — not a gotcha encyclopedia."
+kind: overview
+tags: [bundle, seed, validate, manifest, author, player, tools, onramp]
+audience: author
+---
+
 # Modding Spellkave — onramp
 
 Start here. This page is the single door into authoring: what a world bundle

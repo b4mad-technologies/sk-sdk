@@ -26,7 +26,7 @@ sk validate packages/spellkave-world-manifest/docs/examples/spatial-minimal-cell
 This checks the complete manifest against the validator. It does not prove a
 live player journey. There are no edges or actors in this geometry example.
 For a playable graph with walking and an action, follow
-[your first place](../first-place.md).
+[your first place](../../../spellkave-author-tools/docs/first-place.md).
 
 ## Why this scores `fits`
 

@@ -1,6 +1,6 @@
 # Metadata Attachments
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 Metadata attachments are validated annotations on authored world objects. They
 are for humans, tools, and non-player clients, not for server behavior.

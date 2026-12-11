@@ -1,6 +1,6 @@
 # Privileges: who may do and see what
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 Most of what an actor may do is decided by authored data: an affordance's
 `gate_predicate` checks `actor.has_capability('garden/walk')`, and a bundle can
@@ -206,7 +206,7 @@ authenticated identity matches the configured publisher after the session is
 ready; it does not widen ordinary view scope. Non-publishers use separate
 indexed authoring views with
 binding-held Hidden/Internal read authority and per-kind coverage; an apply grant
-alone does not admit them to raw tables. See [reading a world](reading-a-world.md).
+alone does not admit them to raw tables. See [reading a world](../../spellkave-author-tools/docs/reading-a-world.md).
 Neither reader calls the manifest export.
 
 ## 3. Elevation: capability grants that widen what you see

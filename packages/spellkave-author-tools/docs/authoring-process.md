@@ -1,3 +1,11 @@
+---
+title: "Authoring process — shared agent contract"
+summary: "The shared query-first, pre-check, proof-then-escalate process every authoring agent role builds on."
+kind: guide
+tags: [process, pre-check, duplicate, query-first, proof, escalation]
+audience: author
+---
+
 # Authoring process — the shared agent contract
 
 <!-- BLAST RADIUS: this file is the single source for the SHARED authoring
@@ -23,11 +31,11 @@ everything below applies to all of them.
 **(MANDATORY before any authoring or gap filing.)**
 
 1. **Problem-indexed patterns first.** Open
-   [`patterns/index.md`](./patterns/index.md) and find the problem you are
+   [`patterns/index.md`](../../spellkave-world-manifest/docs/patterns/index.md) and find the problem you are
    solving (extra action this round, lingering hazard, kill XP, dialog slots,
    …). Try the documented composition before filing a `findingGap`, backlog
    item, or substrate verdict. Action Surge was filed three times as a kernel
-   gap although [`action-economy.md`](./action-economy.md) §ModifyChannel
+   gap although [`action-economy.md`](../../spellkave-world-manifest/docs/action-economy.md) §ModifyChannel
    already solved it — that miss is what the catalog exists to prevent.
 2. **Then** look for an existing identity before re-authoring one.
 
@@ -117,7 +125,7 @@ the default.
   live-prove — is the catalog's **Detection-timing** table.
 
 > **What "correct" means** is catalogued once, in
-> [`fixture-correctness.md`](fixture-correctness.md) — every recurring
+> [`fixture-correctness.md`](../../spellkave-world-manifest/docs/fixture-correctness.md) — every recurring
 > mistake, its failure class, and the gate that catches it. The read-only
 > `fixture-correctness-auditor` agent runs the whole catalog against a bundle.
 
@@ -126,7 +134,7 @@ the default.
 - **Stay in the owning package and declared work scope.** Follow its authoring
   documentation for reusable rules and adventure-specific content. A substrate
   change needs its own scoped work item; it is not an incidental content fix.
-  Enforcement rationale: [fixture-correctness.md](fixture-correctness.md),
+  Enforcement rationale: [fixture-correctness.md](../../spellkave-world-manifest/docs/fixture-correctness.md),
   catalog **S3** (generic-mechanic-in-content-bundle) and **C1**
   (reusable-bundle `base/**` is definitions-only).
 - **Record cross-layer findings before implementation.** Search the existing

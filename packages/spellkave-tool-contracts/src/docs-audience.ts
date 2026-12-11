@@ -57,7 +57,7 @@ const PLAYER_DOCS_TEXT = {
 	description:
 		"Read the packaged Spellkave help; reading needs no character or grant and changes nothing in the world, though the server offering this tool may itself need a world connection. " +
 		"Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); " +
-		"`query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; " +
+		"`query` returns ranked hits (shape 'hits') with each page's summary; " +
 		"`doc` returns that document (shape 'doc'). " +
 		"A document over 8,000 characters comes back as an outline unless `section` or `full` is set. " +
 		"An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings. " +

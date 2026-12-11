@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PLAYER_TOOL_NAMES } from "@spellkave/tool-contracts";
 import { expect, it } from "vitest";
-import { getAuthoringDoc } from "../corpus";
+import { listManifestPackageDocs } from "../corpus";
+
+const getAuthoringDoc = (id: string) => listManifestPackageDocs().find((doc) => doc.id === id);
 
 
 it("persona matrix preserves all task lenses and separates repository governance", () => {

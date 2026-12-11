@@ -1,6 +1,6 @@
 # An item-scoped place niche needs a `spatial_niche_attachment` (or `provider = "entity"`), however the manipulate ref is built
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 (The RH*/WE*/CC* worked examples on this page come from the retired
 Phandelver bundle and its walkthrough, deleted 2026-08-14; the rules still hold.)

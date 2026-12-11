@@ -29,11 +29,18 @@
 // `--check` rejects missing/stale bytes without writing them.
 //
 // Import the validator directly so corpus generation can run before world-author is loaded.
-import { readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validate_manifest_toml } from "@spellkave/validate-wasm";
+import { bindingsVersion, listBindingsDocs } from "../packages/spellkave-author-tools/src/node/bindings-docs.ts";
+import {
+	type BindingsDocsFile,
+	readSdkPages,
+	readServerPages,
+	SERVER_VIEWER_DIR,
+} from "../packages/spellkave-author-tools/scripts/docs-pages.ts";
 
 // Package scripts run in their own directory; all inputs belong to this checkout.
 process.chdir(fileURLToPath(new URL("..", import.meta.url)));
@@ -66,14 +73,13 @@ function checkedDiagnostics(id: string, toml: string): string[] {
 const DOCS_DIR = "packages/spellkave-world-manifest/docs";
 const EXAMPLES_DIR = `${DOCS_DIR}/examples`;
 const OUTPUT_PATH = "packages/spellkave-world-manifest/src/corpus.generated.ts";
+const PAGES_OUTPUT_PATH = "packages/spellkave-author-tools/src/docs-pages.generated.ts";
 // Not prose to ingest as a guide/reference doc: CLAUDE.md/AGENTS.md are
-// agent-context (editing conventions for this very directory), and README.md
-// is ingested separately under the special "onramp" id (below). `index.md`
+// agent-context (editing conventions for this very directory). `index.md`
 // (the generated corpus index, #1968 browsable docs) needs no special-casing
 // — its filename stem already matches its PROSE_DOCS id ("index"), same as
 // every other prose doc.
 const PROSE_EXCLUDED = new Set(["CLAUDE.md", "AGENTS.md", "README.md"]);
-const ONRAMP_ID = "onramp";
 
 interface ExampleSidecar {
 	title: string;
@@ -143,13 +149,9 @@ function build(): BuiltExample[] {
 /**
  * Discover every non-example prose doc's full body, keyed by filename stem —
  * the guide/reference half of R1's "full prose in the package" (#1968).
- * `README.md` (the onramp) is keyed specially since `corpus.ts`'s synthetic
- * `onramp` id has no matching stem.
  */
 function buildProseBodies(): Record<string, string> {
-	const bodies: Record<string, string> = {
-		[ONRAMP_ID]: readFileSync(join(DOCS_DIR, "README.md"), "utf8"),
-	};
+	const bodies: Record<string, string> = {};
 	const files = readdirSync(DOCS_DIR)
 		.filter((f) => f.endsWith(".md") && !PROSE_EXCLUDED.has(f))
 		.sort();
@@ -256,10 +258,9 @@ function render(examples: BuiltExample[], proseBodies: Record<string, string>): 
 	// Include authored title/summary/tags/publication facts and projection semantics,
 	// not only prose. These sources never read the generated digest, avoiding a cycle.
 	const metadataSource = readFileSync("packages/spellkave-world-manifest/src/corpus.ts", "utf8");
-	const verificationSource = readFileSync("packages/spellkave-world-manifest/src/corpus-verification.ts", "utf8");
 	const metadataContract = readFileSync("packages/spellkave-tool-contracts/src/docs-metadata.ts", "utf8");
 	const generatorSource = readFileSync("scripts/generate-authoring-corpus.ts", "utf8");
-	const revision = `sha256:${createHash("sha256").update(JSON.stringify({ examples, proseBodies, metadataSource, verificationSource, metadataContract, generatorSource, packageGuides })).digest("hex")}`;
+	const revision = `sha256:${createHash("sha256").update(JSON.stringify({ examples, proseBodies, metadataSource, metadataContract, generatorSource, packageGuides })).digest("hex")}`;
 	const patternDocs = Object.entries(proseBodies)
 		.filter(([id]) => id.startsWith("patterns/"))
 		.map(([id, body]) => {
@@ -339,43 +340,124 @@ ${EMITTED_RAW_SQL_ALLOW_END}
 `;
 }
 
-function main(): void {
+/** The package's docs/client tree, paths relative to docs/client, and its version. */
+async function bindingsClientDocs(): Promise<{ version: string; files: BindingsDocsFile[] }> {
+	const files = (await listBindingsDocs("client")).map((file) => ({
+		path: file.path.slice("client/".length),
+		text: file.text,
+	}));
+	return { version: bindingsVersion(), files };
+}
+
+/** The index module of front-matter pages: server topic pages and SDK tool pages. */
+function renderPages(legacyRevision: string, client: BindingsDocsFile[], version: string): string {
+	const pages = [...readServerPages(client, version), ...readSdkPages()];
+	const revision = `sha256:${createHash("sha256")
+		.update(JSON.stringify({
+			legacyRevision,
+			pages,
+			// Unverified marking and serving semantics change what a caller reads.
+			sources: [
+				"packages/spellkave-author-tools/scripts/docs-pages.ts",
+				"packages/spellkave-author-tools/src/docs-front-matter.ts",
+				"packages/spellkave-author-tools/src/docs-verification.ts",
+				"packages/spellkave-author-tools/src/docs-corpus.ts",
+			].map((path) => readFileSync(path, "utf8")),
+		}))
+		.digest("hex")}`;
+	return `// GENERATED by scripts/generate-authoring-corpus.ts — DO NOT EDIT BY HAND.
+// embedded-manifest: {"category":"generated_toml_corpus","rationale":"generated docs index; server topic pages carry their example manifests verbatim from the pinned package"}
+// Sources: server topic pages in @spellkave/bindings docs/client/topics and the
+// SDK tool pages in packages/spellkave-author-tools/docs, each with front matter.
+${EMITTED_RAW_SQL_ALLOW_START}
+import type { DocsPageRecord } from "./docs-front-matter";
+
+// Content identity of the whole served corpus, including the legacy half.
+export const DOCS_CORPUS_REVISION = ${lit(revision)};
+
+export const DOCS_PAGES: DocsPageRecord[] = ${lit(pages)};
+${EMITTED_RAW_SQL_ALLOW_END}
+`;
+}
+
+/**
+ * The viewer shows the package's docs/client tree from an ignored folder. Each
+ * page names the package and version it comes from; the text is otherwise unchanged.
+ */
+function writeServerViewerPages(version: string, client: BindingsDocsFile[]): void {
+	// Build the copy beside the folder and swap it in by rename, so a viewer
+	// build running at the same time never reads a half-written tree.
+	const fresh = `${SERVER_VIEWER_DIR}.${process.pid}.tmp`;
+	const stale = `${SERVER_VIEWER_DIR}.${process.pid}.old`;
+	rmSync(fresh, { recursive: true, force: true });
+	for (const file of client) {
+		const path = join(fresh, file.path);
+		mkdirSync(dirname(path), { recursive: true });
+		let text = file.text;
+		if (file.path.endsWith(".md")) {
+			const note = `<!-- Generated by @spellkave/bindings ${version} (docs/client/${file.path}). Do not edit. -->\n\n`;
+			const end = text.startsWith("---\n") ? text.indexOf("\n---\n", 3) + "\n---\n".length : 0;
+			text = `${text.slice(0, end)}${note}${text.slice(end)}`;
+		}
+		writeFileSync(path, text, "utf8");
+	}
+	mkdirSync(fresh, { recursive: true });
+	let replaced = false;
+	try {
+		renameSync(SERVER_VIEWER_DIR, stale);
+		replaced = true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+	}
+	renameSync(fresh, SERVER_VIEWER_DIR);
+	if (replaced) rmSync(stale, { recursive: true, force: true });
+}
+
+function writeAtomically(path: string, content: string): void {
+	// Readers and concurrent preparation see a complete old or new module.
+	const temporary = `${path}.${process.pid}.tmp`;
+	try {
+		writeFileSync(temporary, content, "utf8");
+		renameSync(temporary, path);
+	} finally {
+		rmSync(temporary, { force: true });
+	}
+}
+
+async function main(): Promise<void> {
 	const check = process.argv.includes("--check");
 	const prepare = process.argv.includes("--prepare");
 	if (check && process.argv.includes("--update-diagnostics")) {
 		throw new Error("--check cannot update diagnostics");
 	}
 	const content = render(build(), buildProseBodies());
-	let actual: string | null = null;
-	try {
-		actual = readFileSync(OUTPUT_PATH, "utf8");
-	} catch {
-		// An absent prepared file is actionable in check mode and generated otherwise.
-	}
+	const legacyRevision = /GENERATED_CORPUS_REVISION = "([^"]+)"/.exec(content)?.[1] ?? "";
+	const client = await bindingsClientDocs();
+	const outputs = new Map([
+		[OUTPUT_PATH, content],
+		[PAGES_OUTPUT_PATH, renderPages(legacyRevision, client.files, client.version)],
+	]);
+	const stale = [...outputs].filter(([path, expected]) => {
+		try {
+			return readFileSync(path, "utf8") !== expected;
+		} catch {
+			// An absent prepared file is actionable in check mode and generated otherwise.
+			return true;
+		}
+	});
 
 	if (check) {
-		if (actual !== content) {
-			console.error(
-				`${OUTPUT_PATH} is missing or stale; run: npx tsx scripts/generate-authoring-corpus.ts`,
-			);
-			process.exitCode = 1;
-			return;
+		for (const [path] of stale) {
+			console.error(`${path} is missing or stale; run: npx tsx scripts/generate-authoring-corpus.ts`);
 		}
-		console.log(`[authoring-corpus] OK — generated corpus matches ${DOCS_DIR}/**.`);
+		if (stale.length) process.exitCode = 1;
+		else console.log(`[authoring-corpus] OK — generated corpus matches its sources.`);
 		return;
 	}
 
-	if (actual !== content) {
-		// Readers and concurrent preparation see a complete old or new module.
-		const temporary = `${OUTPUT_PATH}.${process.pid}.tmp`;
-		try {
-			writeFileSync(temporary, content, "utf8");
-			renameSync(temporary, OUTPUT_PATH);
-		} finally {
-			rmSync(temporary, { force: true });
-		}
-	}
-	if (!prepare) console.log(`[authoring-corpus] wrote ${OUTPUT_PATH}`);
+	for (const [path, expected] of stale) writeAtomically(path, expected);
+	writeServerViewerPages(client.version, client.files);
+	if (!prepare) console.log(`[authoring-corpus] wrote ${OUTPUT_PATH} and ${PAGES_OUTPUT_PATH}`);
 }
 
-main();
+await main();

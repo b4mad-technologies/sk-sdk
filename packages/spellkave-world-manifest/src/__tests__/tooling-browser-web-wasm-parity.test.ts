@@ -161,9 +161,7 @@ describe("browser AUTHOR tooling real web-WASM parity", () => {
 		expect(browser.manifestTagPrefixFamilies(manifest)).toEqual(
 			nodeTooling.manifestTagPrefixFamilies(manifest),
 		);
-		expect(browser.queryAuthoringDocs("damage routing")).toEqual(
-			nodeTooling.queryAuthoringDocs("damage routing"),
-		);
+		expect(browser.listManifestPackageDocs()).toEqual(nodeTooling.listManifestPackageDocs());
 
 		const evalOptions: nodeTooling.EvaluateDslExpressionOptions = {
 			expression: "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')",

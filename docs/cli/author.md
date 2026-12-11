@@ -208,10 +208,10 @@ sk --profile staging describe <authored-key>
 `sk query --kind entities` reads the local workspace/target without connecting
 unless `--live` is selected. `sk get` presents authored keys with the
 `{bundle}:` prefix stripped; use the entity key and `--bundle` to disambiguate.
-See [Reading a world](../../packages/spellkave-world-manifest/docs/reading-a-world.md)
+See [Reading a world](../../packages/spellkave-author-tools/docs/reading-a-world.md)
 for the supported kinds and disclosure limits. `sk can-i` asks about current
 admission; the answer does not authorize a later action. See
-[Can I?](../../packages/spellkave-world-manifest/docs/can-i.md).
+[Can I?](../../packages/spellkave-author-tools/docs/can-i.md).
 
 ## Evaluate a rule offline
 
@@ -224,7 +224,7 @@ sk eval "1d20 + actor.stat('demo/bonus') >= target.stat('demo/threshold')" \
   --dice 12
 ```
 
-Use [Rule bench](../../packages/spellkave-world-manifest/docs/rule-bench.md)
+Use [Rule bench](../../packages/spellkave-author-tools/docs/rule-bench.md)
 for trace interpretation, and [Seed a world](seed.md) for loading roots.
 Before a content delta, `sk delta inspect <delta.toml> --against <roots...>`
 checks authored context offline; it cannot establish live progress or ownership.

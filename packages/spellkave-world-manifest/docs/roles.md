@@ -1,6 +1,6 @@
 # Roles as authored content
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 A role names capability definitions. A `role_definitions` row owns its
 `role_id`; another bundle contributes through `role_aggregations`, keyed by
@@ -138,7 +138,7 @@ bodies owned by the caller. Editing a realised binding also needs coverage of
 its existing extent. See the world API for
 the shared D6 decision and reference cases. Bundle grants cover the same bundle and graphs whose root it owns; Bundle grants cover a Party extent when its tag definition is owned by that bundle. Unknown kinds or missing ownership fail closed. Reducer admission and the filtered grant inventory share the registered extent-resolution adapter (`authority::verdict::covers_shapes`); pure tests and `grant-verb.live.test.ts` cover that parity.
 
-A realised subject change uses the [guarded handover](./grants.md#hand-over-one-binding)
+A realised subject change uses the [guarded handover](../../spellkave-author-tools/docs/grants.md#hand-over-one-binding)
 preview and a single subject-only delta with typed `binding_preconditions`.
 Raw unguarded subject edits refuse with `MF-APPLY-047`. Edit or retract a row
 separately to change its scope or revoke it. A positive expiry is exclusive: the binding
@@ -174,7 +174,7 @@ cover placeless definitions and graphs whose root that bundle owns. A state
 write also checks its target entity independently; root-graph ownership does
 not confer ownership of every body inside it. PlaceGraph and Party grants
 admit placed edits but cannot claim a placeless definition or an applyset root.
-See [extent-scoped apply](./getting-started-with-verbs.md#extent-scoped-apply)
+See [extent-scoped apply](../../spellkave-author-tools/docs/getting-started-with-verbs.md#extent-scoped-apply)
 for the row rules and compatibility boundary. Captured local author examples (internal record, not in this repository)
 record an admitted `sk apply -k` edit, a refused `sk apply -k --dry-run` takeover and
 independent live postconditions. The captures identify the
@@ -288,7 +288,7 @@ the bare-grant lane. Publishing alone does not backfill
 bindings. Preserve authored configuration and realised authority on rollback;
 an older module needs an explicit compatible migration. Legacy queued applies
 without a recorded sender/verdict fail closed and need resubmission; authors
-must not supply server admission hints. See the [live apply contract](./getting-started-with-verbs.md#authority-reconciliation-during-live-apply).
+must not supply server admission hints. See the [live apply contract](../../spellkave-author-tools/docs/getting-started-with-verbs.md#authority-reconciliation-during-live-apply).
 
 The privacy fix changes shipped live readers: subscribe to
 `role_binding`, including AUTHOR explain/MCP, live AuthorTarget and the

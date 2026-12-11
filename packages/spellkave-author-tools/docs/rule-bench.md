@@ -1,3 +1,11 @@
+---
+title: "Offline rule evaluation bench (`spellkave_eval` / `sk eval`)"
+summary: "Offline DSL expression and rule benching without a running node: facts shapes, chosen dice mechanics, traces, and resolution timing."
+kind: guide
+tags: [rule-bench, eval, dsl, predicate, offline, formula, trace, dice, facts, resolution]
+audience: author
+---
+
 # Offline rule evaluation bench (`spellkave_eval` / `sk eval`)
 
 Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
@@ -38,7 +46,7 @@ To author rules effectively, understand when each DSL formula is evaluated by th
    - Evaluated during `r_manipulate` candidate selection (the world API).
    - Evaluates `affordance_templates.predicate_source`.
    - If this evaluates to `false`, the attempt is **rejected** (`predicate_rejected`), not treated as an in-world miss. If no spatial niche attached to the location, the attempt fails with `niche_unresolved`.
-   - **Do not place attack rolls in the affordance template predicate** (see [`patterns/offer-vs-resolution-roll`](./patterns/offer-vs-resolution-roll.md)).
+   - **Do not place attack rolls in the affordance template predicate** (see [`patterns/offer-vs-resolution-roll`](../../spellkave-world-manifest/docs/patterns/offer-vs-resolution-roll.md)).
 
 3. **Resolution (Act execution):**
    - When an action has `resolution_mode = "Stochastic"`, the server evaluates `action_definitions.resolution_predicate_source` (the world API).

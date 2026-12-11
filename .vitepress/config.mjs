@@ -1,19 +1,25 @@
 import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { createDeclarationLineLookup, sourceLineLinks } from "../scripts/lib/docs-source-lines.mjs";
 import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
-import { excludedPages, githubSlug, localLink, markdownPages } from "../scripts/lib/docs-links.mjs";
+import { excludedPages, githubSlug, localLink, markdownPages, serverDocsPrefix } from "../scripts/lib/docs-links.mjs";
 
 import { publicationBanners } from "../scripts/lib/docs-publication.mjs";
-import { listAuthoringDocs, authoringDocSourcePath } from "../packages/spellkave-world-manifest/src/corpus.ts";
-
-const unverifiedSources = new Set(listAuthoringDocs()
-  .filter((doc) => doc.publication?.content_status === "unverified")
-  .map((doc) => doc.source_path ?? `packages/spellkave-world-manifest/docs/${authoringDocSourcePath(doc.id)}`));
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+// The served corpus imports workspace packages as TypeScript; the config
+// loader runs them natively, so read publication facts through tsx.
+const unverifiedSources = new Set(JSON.parse(execFileSync(process.execPath, [
+  "--import", "tsx", "--input-type=module", "-e",
+  `import { listAuthoringDocs } from "./packages/spellkave-author-tools/src/docs-corpus.ts";
+   console.log(JSON.stringify(listAuthoringDocs()
+     .filter((doc) => doc.publication?.content_status === "unverified").map((doc) => doc.source_path)));`,
+], { cwd: root, encoding: "utf8" })));
+
 // The repo is the source directory so links between packages keep their paths.
 const pages = markdownPages(root);
 const repository = "https://github.com/b4mad-technologies/sk-sdk";
@@ -54,6 +60,10 @@ function repositoryLinks(markdown) {
           ? repository + "/blob/" + revision + "/" + encodeURI(page)
           : "/" + encodeURI(path);
         if (!href.startsWith("#") || url.startsWith("https:")) tokens[index].attrSet("href", url + suffix);
+      } else if (target?.file?.startsWith(serverDocsPrefix) && !target.directory) {
+        // Files copied from server packages are ignored by git: the viewer
+        // serves them itself (copied into the build at buildEnd).
+        tokens[index].attrSet("href", "/" + encodeURI(target.file) + target.suffix);
       } else if (target?.file) {
         // GitHub serves repository files and directories such as TOML examples
         // and source listings that have no page in the viewer.
@@ -114,6 +124,19 @@ const config = withMermaid({
   vite: {
     server: { host: "127.0.0.1" },
   },
+  // Files beside the server pages are copied at buildEnd, after this check;
+  // scripts/lib/docs-links.mjs checks that each linked file exists.
+  ignoreDeadLinks: [/^\/docs\/server\/.+\.(?!md$)[a-z]+$/],
+  // Server pages link files beside them, such as example manifests; the dev
+  // server serves them from the source tree, a build needs a copy.
+  buildEnd({ outDir }) {
+    const source = join(root, serverDocsPrefix);
+    if (!existsSync(source)) return;
+    cpSync(source, join(outDir, serverDocsPrefix), {
+      recursive: true,
+      filter: (path) => statSync(path).isDirectory() || !path.endsWith(".md"),
+    });
+  },
   markdown: {
     config(markdown) {
       sourceLineLinks(markdown, (from, href) => {
@@ -149,7 +172,7 @@ const config = withMermaid({
     nav: [
       { text: "Start here", link: "/" },
       { text: "SDK reference", link: "/docs/reference/" },
-      { text: "World authoring", link: "/packages/spellkave-world-manifest/docs/README" },
+      { text: "World authoring", link: "/packages/spellkave-author-tools/docs/README" },
       { text: "Decisions", link: "/adr/" },
     ],
     notFound: {

@@ -1,6 +1,6 @@
 # Interaction DSL And World Authoring
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 Spellkave authoring is declarative. A bundle defines durable world rows; clients
 and reducers turn those rows into runtime interaction.

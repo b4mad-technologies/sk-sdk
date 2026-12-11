@@ -1,6 +1,6 @@
 ---
-title: From an empty world to DM and player agents
-summary: Start from an empty world, let a DM agent author a place, then let a player agent act in it.
+title: "From an empty world to DM and player agents"
+summary: "Start from an empty world, let a DM agent author a place, then let a player agent act in it."
 kind: tutorial
 tags: [getting-started, agents]
 audience: author

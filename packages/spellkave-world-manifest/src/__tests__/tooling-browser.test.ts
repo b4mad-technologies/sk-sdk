@@ -51,8 +51,7 @@ describe("browser AUTHOR tooling", () => {
 		await browser.loadBrowserAuthorTooling();
 		expect(wasm.validateInit).toHaveBeenCalledOnce();
 		expect(wasm.authoringInit).toHaveBeenCalledOnce();
-		expect(browser.listAuthoringDocs().length).toBeGreaterThan(20);
-		expect(browser.queryAuthoringDocs("damage routing")[0]?.item.id).toBe("damage-type-routing");
+		expect(browser.listManifestPackageDocs().length).toBeGreaterThan(20);
 		expect(browser.extractAuthoringDocSection("# Intro\nbody\n", "intro")?.body).toContain("body");
 		expect(browser.describeManifestSchema()).toEqual({ entities: { fields: ["entity_key"] } });
 		const minimalToml = ["schema", '_version = "1.0.0"'].join("");

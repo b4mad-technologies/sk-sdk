@@ -18,7 +18,7 @@ page containing its own digest; actual docs responses carry the current digest.
 
 For a narrative walkthrough of the calling PATTERN (which verbs to call in
 what order, smart defaults, stage-then-commit), see
-[`getting-started-with-verbs.md`](./getting-started-with-verbs.md). For the
+[`getting-started-with-verbs.md`](../../spellkave-author-tools/docs/getting-started-with-verbs.md). For the
 underlying TOML row shapes these verbs write, see
 [`manifest-format.md`](./manifest-format.md). For the PLAYER/DM tool surface —
 a different audience, not served through `spellkave_docs` — see
@@ -81,12 +81,12 @@ a different audience, not served through `spellkave_docs` — see
 
 **Modding Docs** — execution mode `parallel`.
 
-Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with a summary and an excerpt of about 600 characters; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
+Read the packaged Spellkave docs; no connection or world is needed. Without `query` or `doc` it returns the index (shape 'index'; each entry has rel, title, kind, summary and has_example); `query` returns ranked hits (shape 'hits') with each page's summary; `doc` returns that document (shape 'doc'), with its worked TOML when it has one and no `section` is set. A document over 8,000 characters comes back as an outline unless `section` or `full` is set, as does a `section` over 20,000 unless `full` is set. An unknown `doc` or an unknown or ambiguous `section` answers ok false with the index or the doc's headings.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `doc` | no | string |  | Exact doc id: the `rel` of an index entry or a hit. |
-| `doc_paths` | no | array<string> |  | With `query`: search only docs whose id equals or contains one of these strings, e.g. ['patterns/']. |
+| `doc_paths` | no | array<string> |  | With `query`: search only docs whose id equals one of these strings, or starts with one ending in '/', e.g. ['patterns/']. |
 | `full` | no | boolean |  | With `doc`: the whole doc or `section`, whatever its size; `outline` wins over it unless `section` is set. |
 | `limit` | no | number |  | With `query`: most hits returned, default 3. |
 | `outline` | no | boolean |  | With `doc`: the body becomes title, summary and the list of headings, with the doc's worked example kept; `section` wins over it. |
@@ -132,10 +132,48 @@ Result:
       },
       "topic": "Start here",
       "rel": "first-place",
-      "title": "Your first place in an empty world",
-      "kind": "guide",
-      "summary": "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
+      "title": "Your first place with AUTHOR tools",
+      "kind": "tutorial",
+      "summary": "Build a playable clearing with AUTHOR tools in a runner-provided empty world and leave a mark as its player.",
       "has_example": false
+    },
+    {
+      "metadata": {
+        "document_id": "first-world",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Start here",
+      "rel": "first-world",
+      "title": "From an empty world to DM and player agents",
+      "kind": "tutorial",
+      "summary": "Start from an empty world, let a DM agent author a place, then let a player agent act in it.",
+      "has_example": false
+    },
+    {
+      "metadata": {
+        "document_id": "topics/first-place",
+        "corpus_revision": "<packaged-corpus-revision>",
+        "content_status": "implemented",
+        "supported_surfaces": [
+          "cli",
+          "local-mcp"
+        ],
+        "server_revision": "unknown",
+        "compatibility": "unknown"
+      },
+      "topic": "Recipes",
+      "rel": "topics/first-place",
+      "title": "Your first place in an empty world",
+      "kind": "recipe",
+      "summary": "One manifest gives a new world a place with two spots and a path between them.",
+      "has_example": true
     },
     {
       "metadata": {
@@ -154,25 +192,6 @@ Result:
       "title": "Behavior composition — the ActorBehavior layer",
       "kind": "guide",
       "summary": "Turn one declarative ActorBehavior object into the full capability/outcome/affordance/action/consequence chain.",
-      "has_example": false
-    },
-    {
-      "metadata": {
-        "document_id": "cli/workflows",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "cli/workflows",
-      "title": "Installed CLI workflows",
-      "kind": "guide",
-      "summary": "Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI.",
       "has_example": false
     },
     {
@@ -210,28 +229,9 @@ Result:
       "rel": "dm-oversight",
       "title": "Defining a DM: region oversight (see-as extent)",
       "kind": "guide",
-      "summary": "Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover.",
-      "has_example": true
-    },
-    {
-      "metadata": {
-        "document_id": "getting-started-with-verbs",
-        "corpus_revision": "<packaged-corpus-revision>",
-        "content_status": "implemented",
-        "supported_surfaces": [
-          "cli",
-          "local-mcp"
-        ],
-        "server_revision": "unknown",
-        "compatibility": "unknown"
-      },
-      "topic": "Guides",
-      "rel": "getting-started-with-verbs",
-      "title": "Getting started with verbs",
-      "kind": "guide",
 ```
 
-Result shortened: the first 3,960 of 20,138 characters are shown.
+Result shortened: the first 3,885 of 18,804 characters are shown.
 
 ## `spellkave_query`
 

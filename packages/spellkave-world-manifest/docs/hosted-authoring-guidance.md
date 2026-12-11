@@ -4,11 +4,11 @@ Status: **local scene setup verified; atomic DM hand-over planned**.
 This combined reference retains planned publication status and is excluded from
 supported discovery while the hand-over story remains unexecuted. Public docs and
 caller-owned presence/payload tools are described in the supported
-[hosted workflow](./hosted-authoring-workflow.md).
+[hosted workflow](../../spellkave-author-tools/docs/hosted-authoring-workflow.md).
 
 ## Goal and remaining stories
 
-Named scene setup is implemented. The [scene guide](./parameterized-scenes.md) describes its
+Named scene setup is implemented. The [scene guide](../../spellkave-author-tools/docs/parameterized-scenes.md) describes its
 preview, separate graph/population commits, partial receipts and cleanup limits.
 The owning captures (internal record, not in this repository)
 verify installed CLI and real caller HTTP MCP on a disposable local node, including

@@ -10,8 +10,8 @@ render, no external site generator) instead of calling the tool or reading
 `corpus.ts` source. 125 docs, 7 of them worked
 `.toml` examples.
 
-New here? Start at [`first-place`](./first-place.md) to build a place in an empty world.
-AUTHOR verb deep-dive: [`getting-started-with-verbs.md`](./getting-started-with-verbs.md).
+New here? Start at [`first-place`](../../spellkave-author-tools/docs/first-place.md) to build a place in an empty world.
+AUTHOR verb deep-dive: [`getting-started-with-verbs.md`](../../spellkave-author-tools/docs/getting-started-with-verbs.md).
 Something broken? Troubleshooting repairs below, or `sk docs --query "<symptom>"`.
 
 The PLAYER/DM tool surface is a separate registry in a separate package, not
@@ -22,7 +22,7 @@ part of this corpus — see
 
 | Doc | Summary |
 |---|---|
-| [`first-place`](./first-place.md) | Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player. |
+| [`first-place`](../../spellkave-author-tools/docs/first-place.md) | Build your first place from zero bundles with AUTHOR tools: spatial vocabulary, elevation, graph, walk ability, movement default, action and player. |
 
 ### Guides
 
@@ -32,7 +32,7 @@ part of this corpus — see
 | [`cli/workflows`](./../../../docs/guides/run-and-test/cli-workflows.md) | Choose the authoring or player loop, inspect arguments, recover a refusal and prove a supported change using the installed CLI. |
 | [`damage-type-routing`](./damage-type-routing.md) | Author typed damage via a delta_source DSL expression that reads target resistance/immunity tags. |
 | [`dm-oversight`](./dm-oversight.md) | Bind a DM role to a principal through a separate presence body, with bounded read oversight and authorised handover. |
-| [`getting-started-with-verbs`](./getting-started-with-verbs.md) | AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door. |
+| [`getting-started-with-verbs`](../../spellkave-author-tools/docs/getting-started-with-verbs.md) | AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door. |
 | [`metadata-attachments`](./metadata-attachments.md) | Validated annotations (provenance, art, narration, persona) that are for humans/tools, never server behavior. |
 | [`patterns/consumable-inventory-consume`](./patterns/consumable-inventory-consume.md) | A stackable inventory item (potion, scroll dose) must apply its own effect to the carrier and remove one unit from the stack when used, and must fail cleanly when the carrier does… |
 | [`patterns/container-with-loot`](./patterns/container-with-loot.md) | A room needs a container (chest, cache, shelf) that visibly holds items a player can take, with no bespoke "search" or "open" action authored per adventure — reusing the SRD's own… |
@@ -40,8 +40,8 @@ part of this corpus — see
 | [`patterns/equip-gated-modifier`](./patterns/equip-gated-modifier.md) | An item (armor, shield, ring, magic item) provides a continuous numeric bonus or replacement (e.g. Armor Class, Speed, saving throw bonus) while equipped in a valid equipment slot… |
 | [`personas/access`](./../../../docs/guides/player-and-npc/persona-routes.md) | Route author, DM, player, observer and operator tasks to package-owned guidance using the available access surface, without inferring authority. |
 | [`player/workflows`](./../../../docs/guides/player-and-npc/player-loop.md) | Orient a connected actor, use offered observation and attempt tools, then recover a refusal without guessing hidden targets or broader credentials. |
-| [`rule-bench`](./rule-bench.md) | Offline DSL expression and rule benching without a running node: facts shapes, chosen dice mechanics, traces, and resolution timing. |
-| [`spell-authoring-best-practices`](./spell-authoring-best-practices.md) | How to add a spell without hand-wiring a dozen rows or drifting into lint-flagged duplication. |
+| [`rule-bench`](../../spellkave-author-tools/docs/rule-bench.md) | Offline DSL expression and rule benching without a running node: facts shapes, chosen dice mechanics, traces, and resolution timing. |
+| [`spell-authoring-best-practices`](../../spellkave-author-tools/docs/spell-authoring-best-practices.md) | How to add a spell without hand-wiring a dozen rows or drifting into lint-flagged duplication. |
 
 ### Planning references — unimplemented or historical
 
@@ -62,17 +62,17 @@ part of this corpus — see
 | [`affordance-needs-niche-attachment`](./repairs/affordance-needs-niche-attachment.md) | **Gotcha — granting a capability via actor_capabilities does not, by |
 | [`apply-status-claim-lock`](./repairs/apply-status-claim-lock.md) | r_manipulate classifies a resolved action's consequence as *steering-shaped* |
 | [`authoring-observability`](./repairs/authoring-observability.md) | Observer knowledge is the canonical read surface for fog-of-war style |
-| [`authoring-process`](./authoring-process.md) | The shared query-first, pre-check, proof-then-escalate process every authoring agent role builds on. |
-| [`can-i`](./can-i.md) | Ask a running world whether one body may perform one action now, and which check decides. |
+| [`authoring-process`](../../spellkave-author-tools/docs/authoring-process.md) | The shared query-first, pre-check, proof-then-escalate process every authoring agent role builds on. |
+| [`can-i`](../../spellkave-author-tools/docs/can-i.md) | Ask a running world whether one body may perform one action now, and which check decides. |
 | [`containment-policies`](./containment-policies.md) | Author definition defaults and instance overrides for perceived contents and removal access, preserving personal possession. |
 | [`edge-traversal-resource-seed`](./repairs/edge-traversal-resource-seed.md) | Two facts compound here. First, evaluate_edge_traversal_affordances |
 | [`effective-condition-modifiers`](./repairs/effective-condition-modifiers.md) | actor.stat("my/state") and target.stat("my/state") always read the authored |
 | [`empty-predicate-source`](./repairs/empty-predicate-source.md) | **Gotcha — predicate_bool is not a decorative default; it is the literal |
 | [`equip-item-target-ref`](./repairs/equip-item-target-ref.md) | **Gotcha — entity:<id> vs item:<id> target refs resolve through DIFFERENT |
-| [`find-an-authoring-pattern`](./find-an-authoring-pattern.md) | Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof. |
-| [`grants`](./grants.md) | Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery. |
+| [`find-an-authoring-pattern`](../../spellkave-author-tools/docs/find-an-authoring-pattern.md) | Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof. |
+| [`grants`](../../spellkave-author-tools/docs/grants.md) | Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery. |
 | [`grid-anchor-forfeits-kill-zone`](./repairs/grid-anchor-forfeits-kill-zone.md) | An actor's combat_grid_blueprint seat is normally snapped from its authored |
-| [`hosted-authoring-workflow`](./hosted-authoring-workflow.md) | Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files. |
+| [`hosted-authoring-workflow`](../../spellkave-author-tools/docs/hosted-authoring-workflow.md) | Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files. |
 | [`hosted-world-observability`](./repairs/hosted-world-observability.md) | A hosted world's NPC cycles and tool outcomes are visible to the world |
 | [`join-session-global-scope`](./repairs/join-session-global-scope.md) | A JoinSession { participant_ref: "Actor" } frame-write (mid-combat |
 | [`leave-session-relocates`](./repairs/leave-session-relocates.md) | Skip a body without removing it via turn_eligibility_pred; LeaveSession relocates the leaver |
@@ -85,10 +85,10 @@ part of this corpus — see
 | [`modify-resource-floored-noop`](./repairs/modify-resource-floored-noop.md) | Resources clamp at min_value (srd/hp's is 0). A consequence that deals |
 | [`no-knowledge-seed-primitive`](./repairs/no-knowledge-seed-primitive.md) | **Gotcha — the only manifest knowledge-writer is CopyKnowledgeRow |
 | [`npc-needs-driver`](./repairs/npc-needs-driver.md) | Spellkave's module has a hard rule: **it contains no actor decision |
-| [`onramp`](./README.md) | Start-here: AUTHOR + PLAYER tools, with TOML as the underlying model — not a gotcha encyclopedia. |
+| [`onramp`](../../spellkave-author-tools/docs/README.md) | Start-here: AUTHOR + PLAYER tools, with TOML as the underlying model — not a gotcha encyclopedia. |
 | [`ordered-resource-grants`](./repairs/ordered-resource-grants.md) | consequence_frame_writes execute by ascending ordinal, and each |
 | [`osm-mapping`](./osm-mapping.md) | What to author (origin cell, sheet positions, portal edges, floors, extents, map layers) for a place to appear on the OSM-native world map, and the tags external OSM tools see. |
-| [`parameterized-scenes`](./parameterized-scenes.md) | Preview a data package, explicitly stage separate graph and population phases, and inspect partial receipts and cleanup limits. |
+| [`parameterized-scenes`](../../spellkave-author-tools/docs/parameterized-scenes.md) | Preview a data package, explicitly stage separate graph and population phases, and inspect partial receipts and cleanup limits. |
 | [`patterns`](./patterns/index.md) | Problem-indexed pattern catalog (extra action, hazards, XP grants, dialog slots, …) — look here before filing a kernel gap. |
 | [`patterns/actor-carried-feature-verb`](./patterns/actor-carried-feature-verb.md) | A granted class feature (Second Wind, Rage, Channel Divinity) must be usable wherever the hero is — in the tomb, not only at the room where it was granted — and spend its own uses. |
 | [`patterns/advancement-choice`](./patterns/advancement-choice.md) | I need a choose-N menu (fighting style, subclass, ASI-or-feat, expertise) that a DM dialogue can render without hardcoding the member list in TypeScript. |
@@ -133,10 +133,10 @@ part of this corpus — see
 | [`patterns/tag-membership-menu`](./patterns/tag-membership-menu.md) | I need a list (all fighting styles, all wizard spells of level 1, every skill) for a menu or a filter, or a finite reference table (ability-score meaning bands, DC bands) for auth… |
 | [`patterns/trace-perceptibility-window`](./patterns/trace-perceptibility-window.md) | I need a perceivable thing that is either an event (heard only as it happens — speech) or a standing mark (a slime trail, a scorch — findable whenever someone walks in), or someth… |
 | [`patterns/watch-reader-manifest-closure`](./patterns/watch-reader-manifest-closure.md) | An NPC watch runs on one connection and declares that connection's tables once, in its own `subscribeReaders` call. Hosts then inject callbacks — "who is the hero", "who is presen… |
-| [`place-graph-occupancy`](./place-graph-occupancy.md) | Two-call playbook: map_graph for the picture, entities fields=preferred for names by place_node_id. |
-| [`playable-seats`](./playable-seats.md) | Distinguish authored SRD seat offers from current live claimed/embodied state, with Explorer searches and the existing seat reader. |
+| [`place-graph-occupancy`](../../spellkave-author-tools/docs/place-graph-occupancy.md) | Two-call playbook: map_graph for the picture, entities fields=preferred for names by place_node_id. |
+| [`playable-seats`](../../spellkave-author-tools/docs/playable-seats.md) | Distinguish authored SRD seat offers from current live claimed/embodied state, with Explorer searches and the existing seat reader. |
 | [`privileges`](./privileges.md) | Every authority gate compiled into the server: named capabilities, operator identity, and elevation grants. |
-| [`reading-a-world`](./reading-a-world.md) | get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace. |
+| [`reading-a-world`](../../spellkave-author-tools/docs/reading-a-world.md) | get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace. |
 | [`region-scale-geography`](./repairs/region-scale-geography.md) | **Gotcha — a beat brief's "region nodes: ZERO" open flank can go stale the |
 | [`relocate-entity-ungated`](./repairs/relocate-entity-ungated.md) | A consequence that must move an actor somewhere it did NOT choose to walk |
 | [`remove-item-deletes-stack`](./repairs/remove-item-deletes-stack.md) | `RemoveItem`'s quantity split has two |

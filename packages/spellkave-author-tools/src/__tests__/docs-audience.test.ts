@@ -3,7 +3,7 @@
 
 import { DOCS_TOOL, toolContractsForRole } from "@spellkave/tool-contracts";
 import { describe, expect, it } from "vitest";
-import { PLAYER_DOCS_COLLECTION_ID } from "@spellkave/world-manifest/tooling";
+import { PLAYER_DOCS_COLLECTION_ID } from "../docs-corpus";
 import { discoverDocs, docIndex, fetchDoc, queryDocs, resolveDocsResult } from "../authoring";
 
 const PLAYER_DOC_IDS = ["player/workflows"];
@@ -29,14 +29,14 @@ describe("docs audience", () => {
 	it("keeps the verified author index and ranking", () => {
 		const index = resolveDocsResult({});
 		if (index.shape !== "index") throw new Error("expected the index");
-		expect(index.index).toHaveLength(30);
+		expect(index.index).toHaveLength(28);
 		expect(index.index.slice(0, 6).map((entry) => entry.rel)).toEqual([
 			"first-place",
+			"first-world",
+			"topics/first-place",
 			"behavior-composition",
-			"cli/workflows",
 			"damage-type-routing",
 			"dm-oversight",
-			"getting-started-with-verbs",
 		]);
 		expect(index.metadata?.document_id).toBe("index");
 		const top = (query: string) => {
@@ -44,15 +44,13 @@ describe("docs audience", () => {
 			if (hits.shape !== "hits") throw new Error("expected hits");
 			return hits.hits.map((hit) => hit.rel);
 		};
-		expect(top("manifest format schema version")).toEqual([
-			"manifest-format",
-			"patterns/cross-party-capability-gate",
-			"behavior-composition",
-		]);
+		// Reference pages are fetched by id, never hits.
+		expect(top("manifest format schema version")).not.toContain("manifest-format");
+		expect(top("dm oversight")).toEqual(["dm-oversight", "first-world", "player/workflows"]);
 		expect(top("reaction window")).toEqual([
+			"getting-started-with-verbs",
 			"actor-identity-bindings",
 			"fixture-correctness",
-			"getting-started-with-verbs",
 		]);
 		expect(top("spell")).toEqual(["aoe-damage-spell", "behavior-composition", "damage-type-routing"]);
 	});

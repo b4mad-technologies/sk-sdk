@@ -1,3 +1,12 @@
+---
+title: "Author or run a session through hosted tools"
+summary: "Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files."
+kind: guide
+tags: [hosted, author, DM, presence, payload, task, recovery]
+audience: author
+supported_surfaces: [cli, local-mcp, hosted-mcp, web]
+---
+
 # Author or run a session through hosted tools
 
 Public help uses `spellkave_docs` without a character or author grant. It reads
@@ -71,7 +80,7 @@ evidence remains `unknown`.
 
 [Scene setup](./parameterized-scenes.md) has installed CLI and real caller HTTP MCP proof on a disposable local node;
 its captures do not certify a persistent hosted deployment. Atomic DM hand-over remains
-[planned](./hosted-authoring-guidance.md), with no passing badge for that
+[planned](../../spellkave-world-manifest/docs/hosted-authoring-guidance.md), with no passing badge for that
 unexecuted story. Inspect this connection's offered tools before attempting either
 operation.
 

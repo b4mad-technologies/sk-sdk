@@ -6,7 +6,7 @@ when adding a spell, then hang an effect body off the outcome (see
 [aoe-damage-spell](./aoe-damage-spell.md)).
 
 The full rationale lives in
-[spell-authoring-best-practices.md](../spell-authoring-best-practices.md); this is
+[spell-authoring-best-practices.md](../../../spellkave-author-tools/docs/spell-authoring-best-practices.md); this is
 the worked artifact.
 
 ## One spell = one identity

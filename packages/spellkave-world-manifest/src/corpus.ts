@@ -25,10 +25,8 @@
 // be self-contained within `src/` (ADR-0047 D-4). All single-sourcing happens
 // at generate/CI time, not import time.
 
-import { TEST_BACKED_DOCS } from "./corpus-verification";
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
-	GENERATED_CORPUS_REVISION,
 	GENERATED_EXAMPLE_DOCS,
 	GENERATED_EXAMPLES,
 	GENERATED_PACKAGE_GUIDES,
@@ -36,12 +34,20 @@ import {
 	GENERATED_PROSE_BODIES,
 } from "./corpus.generated";
 
-// Typed as `string`, not as the literal hash: the generated API reference prints
-// the declared type, and a literal there changes with every corpus edit and
-// makes unrelated branches conflict in generated pages.
-export const authoringCorpusRevision: string = GENERATED_CORPUS_REVISION;
-
-export type AuthoringDocKind = "reference" | "guide" | "example" | "repair";
+/**
+ * Page kinds. Front-matter pages use the server kinds (overview, recipe,
+ * pattern, repair, guide) and the SDK kinds tutorial and reference; pages
+ * still described in this file use guide, reference, example and repair.
+ */
+export type AuthoringDocKind =
+	| "overview"
+	| "recipe"
+	| "pattern"
+	| "repair"
+	| "guide"
+	| "tutorial"
+	| "reference"
+	| "example";
 
 export interface AuthoringDoc {
 	id: string;
@@ -109,48 +115,12 @@ type ProseDocMeta = Omit<AuthoringDoc, "body">;
 
 const PROSE_DOCS: ProseDocMeta[] = [
 	{
-		id: "first-place",
-		title: "Your first place in an empty world",
-		kind: "guide",
-		summary: "Build your first place from zero bundles: spatial vocabulary, elevation, graph, walk ability, movement default, action and player.",
-		tags: ["first", "place", "empty", "world", "start", "walk", "movement", "recipe"],
-	},
-	{
 		id: "containment-policies",
 		title: "Containment exposure and access",
 		kind: "guide",
 		summary:
 			"Author definition defaults and instance overrides for perceived contents and removal access, preserving personal possession.",
 		tags: ["containment", "policy", "visibility", "ownership", "inventory"],
-	},
-	{
-		id: "parameterized-scenes",
-		title: "Parameterized scene setup",
-		kind: "guide",
-		summary:
-			"Preview a data package, explicitly stage separate graph and population phases, and inspect partial receipts and cleanup limits.",
-		tags: ["scene", "blueprint", "setup", "figures", "cleanup", "author"],
-	},
-	{
-		id: "find-an-authoring-pattern",
-		title: "Find an authoring pattern without a checkout",
-		kind: "guide",
-		summary:
-			"Search by task, retrieve a complete pattern and worked example, and distinguish source evidence from installed or hosted proof.",
-		tags: ["task", "pattern", "search", "installed", "example", "evidence", "recovery"],
-	},
-	{
-		id: "hosted-authoring-workflow",
-		title: "Author or run a session through hosted tools",
-		kind: "guide",
-		summary:
-			"Retrieve public help, choose a caller-owned presence and use offered scoped portable tools without server files.",
-		tags: ["hosted", "author", "DM", "presence", "payload", "task", "recovery"],
-		publication: {
-			content_status: "implemented",
-			supported_surfaces: ["cli", "local-mcp", "hosted-mcp", "web"],
-			feature_prerequisites: [],
-		},
 	},
 	{
 		id: "hosted-authoring-guidance",
@@ -198,22 +168,6 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		],
 	},
 	{
-		id: "onramp",
-		title: "Modding onramp",
-		kind: "guide",
-		summary:
-			"Start-here: AUTHOR + PLAYER tools, with TOML as the underlying model — not a gotcha encyclopedia.",
-		tags: ["bundle", "seed", "validate", "manifest", "author", "player", "tools", "onramp"],
-	},
-	{
-		id: "authoring-process",
-		title: "Authoring process — shared agent contract",
-		kind: "guide",
-		summary:
-			"The shared query-first, pre-check, proof-then-escalate process every authoring agent role builds on.",
-		tags: ["process", "pre-check", "duplicate", "query-first", "proof", "escalation"],
-	},
-	{
 		id: "patterns",
 		title: "Patterns of Spellkave Manifest Authoring",
 		kind: "guide",
@@ -227,24 +181,6 @@ const PROSE_DOCS: ProseDocMeta[] = [
 			"composition",
 			"action-surge",
 			"authoring",
-		],
-	},
-	{
-		id: "place-graph-occupancy",
-		title: "Intent — place graph + occupancy (who is where)",
-		kind: "guide",
-		summary:
-			"Two-call playbook: map_graph for the picture, entities fields=preferred for names by place_node_id.",
-		tags: [
-			"intent",
-			"place-graph",
-			"map",
-			"occupancy",
-			"who-is-where",
-			"entities",
-			"map_graph",
-			"spatial",
-			"actors",
 		],
 	},
 	{
@@ -266,7 +202,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 	{
 		id: "interaction-dsl-and-world-authoring",
 		title: "Interaction model and world authoring",
-		kind: "reference",
+		kind: "guide",
 		summary:
 			"The broader interaction model: entities, containment, affordances, niches, outcomes, conditions, target refs.",
 		tags: [
@@ -359,22 +295,6 @@ const PROSE_DOCS: ProseDocMeta[] = [
 			"autonomy",
 			"modifier",
 			"fiction-time",
-		],
-	},
-	{
-		id: "spell-authoring-best-practices",
-		title: "Spell authoring best practices",
-		kind: "guide",
-		summary:
-			"How to add a spell without hand-wiring a dozen rows or drifting into lint-flagged duplication.",
-		tags: [
-			"spell",
-			"identity",
-			"emit-spell",
-			"lint",
-			"render-discipline",
-			"dedup",
-			"best-practice",
 		],
 	},
 	{
@@ -733,14 +653,6 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		],
 	},
 	{
-		id: "can-i",
-		title: "Ask whether an actor may act",
-		kind: "guide",
-		summary:
-			"Ask a running world whether one body may perform one action now, and which check decides.",
-		tags: ["probe", "admission", "can-i", "authority"],
-	},
-	{
 		id: "dm-oversight",
 		title: "Defining a DM: region oversight (see-as extent)",
 		kind: "guide",
@@ -759,14 +671,6 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		],
 	},
 	{
-		id: "grants",
-		title: "Granting and recovering runtime roles",
-		kind: "guide",
-		summary:
-			"Delegate roles as the caller, inspect private bindings, expand a complete world snapshot and export/restore with explicit expiry recovery.",
-		tags: ["role", "grant", "revoke", "binding", "extent", "export", "restore", "authority"],
-	},
-	{
 		id: "roles",
 		title: "Roles as authored content",
 		kind: "guide",
@@ -781,40 +685,6 @@ const PROSE_DOCS: ProseDocMeta[] = [
 		summary:
 			"Every authority gate compiled into the server: named capabilities, operator identity, and elevation grants.",
 		tags: ["privilege", "capability", "operator", "elevation", "authority", "visibility", "dm"],
-	},
-	{
-		id: "reading-a-world",
-		title: "Reading a running world",
-		kind: "guide",
-		summary:
-			"get and describe read admitted authored instances through publisher or role-scoped readers; inspect reads files; query reads definitions and the workspace.",
-		tags: ["get", "describe", "query", "inspect", "owner", "publisher"],
-	},
-	{
-		id: "playable-seats",
-		title: "Discovering playable seats",
-		kind: "guide",
-		summary:
-			"Distinguish authored SRD seat offers from current live claimed/embodied state, with Explorer searches and the existing seat reader.",
-		tags: ["playable", "seats", "claim", "player", "explore", "inventory"],
-	},
-	{
-		id: "getting-started-with-verbs",
-		title: "Getting started with verbs",
-		kind: "guide",
-		summary:
-			"AUTHOR verb deep-dive (fireball flow) linked from onramp — not a rival start-here door.",
-		tags: [
-			"verb",
-			"getting-started",
-			"fireball",
-			"smart-default",
-			"idempotent",
-			"upsert",
-			"target",
-			"stage-then-commit",
-			"agent",
-		],
 	},
 	{
 		id: "osm-mapping",
@@ -846,7 +716,7 @@ const PROSE_DOCS: ProseDocMeta[] = [
 	{
 		id: "fixture-correctness",
 		title: "Fixture correctness — the catalog",
-		kind: "reference",
+		kind: "guide",
 		summary:
 			"The single source of truth for authoring a world-fixtures bundle correctly — every enforcer points here.",
 		tags: [
@@ -860,29 +730,10 @@ const PROSE_DOCS: ProseDocMeta[] = [
 			"sourcing",
 		],
 	},
-	{
-		id: "rule-bench",
-		title: "Offline rule evaluation bench (`spellkave_eval` / `sk eval`)",
-		kind: "guide",
-		summary:
-			"Offline DSL expression and rule benching without a running node: facts shapes, chosen dice mechanics, traces, and resolution timing.",
-		tags: [
-			"rule-bench",
-			"eval",
-			"dsl",
-			"predicate",
-			"offline",
-			"formula",
-			"trace",
-			"dice",
-			"facts",
-			"resolution",
-		],
-	},
 ];
 
 /** Packaged source path relative to docs/ for a prose corpus id (tests + errors). */
-export function authoringDocSourcePath(id: string): string {
+function manifestDocPath(id: string): string {
 	if (id === "onramp") return "README.md";
 	// Problem-indexed pattern catalog lives under docs/patterns/ (sk-609b.12.7).
 	if (id === "patterns") return "patterns/index.md";
@@ -901,7 +752,7 @@ function proseBody(id: string): string {
 	if (body === undefined) {
 		throw new Error(
 			`corpus.ts: PROSE_DOCS entry "${id}" has no ingested prose — add ` +
-				`packages/spellkave-world-manifest/docs/${authoringDocSourcePath(id)} (or fix the id) and regenerate ` +
+				`packages/spellkave-world-manifest/docs/${manifestDocPath(id)} (or fix the id) and regenerate ` +
 				`(scripts/generate-authoring-corpus.ts)`,
 		);
 	}
@@ -958,23 +809,13 @@ function mergeCorpus(): AuthoringDoc[] {
 		}
 		byId.set(example.id, mergeAuthoringDocExample(prose, withToml));
 	}
-	return [...byId.values()].map((doc) => {
-		// Package-owned guides outside this directory retain their owner's facts.
-		const inCorpusDirectory = !doc.source_path || doc.source_path.startsWith("packages/spellkave-world-manifest/docs/");
-		if (
-			!inCorpusDirectory ||
-			(doc.publication && doc.publication.content_status !== "implemented") ||
-			doc.id === "tool-reference" || doc.toml !== undefined || TEST_BACKED_DOCS[doc.id]
-		) return doc;
-		return {
-			...doc,
-			publication: {
-				...doc.publication,
-				content_status: "unverified",
-				supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
-			},
-		};
-	});
+	// Every page names its source, so links between pages resolve by path.
+	return [...byId.values()].map((doc) => ({
+		...doc,
+		source_path:
+			doc.source_path ??
+			`packages/spellkave-world-manifest/docs/${doc.kind === "example" ? `examples/${doc.id}.md` : manifestDocPath(doc.id)}`,
+	}));
 }
 
 const DOCS: AuthoringDoc[] = mergeCorpus();
@@ -1026,143 +867,13 @@ function scoreText(queryTerms: string[], fields: string[]): number {
 	return queryTerms.reduce((score, term) => score + (haystack.includes(term) ? 1 : 0), 0);
 }
 
-export function listAuthoringDocs(): AuthoringDoc[] {
+/**
+ * The pages still kept in this package, with no publication verdict: the
+ * served corpus in `@spellkave/author-tools` merges them with the front-matter
+ * pages and decides which are verified.
+ */
+export function listManifestPackageDocs(): AuthoringDoc[] {
 	return [...DOCS];
-}
-
-export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
-	return DOCS.find((doc) => doc.id === id);
-}
-
-/** Resolve source-relative Markdown links into corpus IDs without IO. */
-export const DOC_LINK_LIMIT = 16;
-export const DOC_LINK_BYTES = 2000;
-
-/**
- * Metadata for one page. `audience` limits structured links to pages that view
- * serves, before they are counted or truncated.
- */
-export function authoringDocMetadata(
-	id: string,
-	deliveredBody?: string,
-	audience: DocsAudience = "author",
-): DocsMetadata | undefined {
-	const doc = getAuthoringDoc(id);
-	if (!doc) return undefined;
-	const docSource = (entry: AuthoringDoc) =>
-		entry.source_path ??
-		`packages/spellkave-world-manifest/docs/${entry.kind === "example" ? `examples/${entry.id}.md` : authoringDocSourcePath(entry.id)}`;
-	const source = docSource(doc);
-	const directory = source.split("/").slice(0, -1);
-	const links: NonNullable<DocsMetadata["links"]> = [];
-	const seen = new Set<string>();
-	let linksTotal = 0;
-	let linkBytes = 2;
-	for (const match of (deliveredBody ?? doc.body).matchAll(/\]\(([^\s)]+)\)/g)) {
-		const href = match[1];
-		if (!href) continue;
-		if (seen.has(href)) continue;
-		seen.add(href);
-		if (/^[a-z][a-z0-9+.-]*:|^\//i.test(href)) continue;
-		const [path, section] = href.split("#");
-		const parts = [...directory];
-		if (path)
-			for (const part of path.split("/")) {
-				if (part === "..") parts.pop();
-				else if (part && part !== ".") parts.push(part);
-			}
-		const target = path
-			? DOCS.find(
-					(candidate) =>
-						docSource(candidate) === parts.join("/") && isAuthoringDocForAudience(candidate, audience),
-				)
-			: doc;
-		if (target) {
-			linksTotal += 1;
-			const link = { href, document_id: target.id, ...(section ? { section } : {}) };
-			// UTF-8 byte budget, portable to browser builds without a Node import.
-			const bytes = new TextEncoder().encode(JSON.stringify(link)).length + 1;
-			if (links.length < DOC_LINK_LIMIT && linkBytes + bytes <= DOC_LINK_BYTES) {
-				links.push(link);
-				linkBytes += bytes;
-			}
-		}
-	}
-	return {
-		document_id: id,
-		corpus_revision: authoringCorpusRevision,
-		content_status: doc.publication?.content_status ?? "implemented",
-		// Surface claims are authored publication facts, not inferred from generation.
-		supported_surfaces: doc.publication?.supported_surfaces ?? ["cli", "local-mcp"],
-		...(doc.publication?.feature_prerequisites
-			? { feature_prerequisites: doc.publication.feature_prerequisites }
-			: {}),
-		server_revision: "unknown",
-		compatibility: "unknown",
-		...(links.length ? { links } : {}),
-		...(linksTotal ? { links_total: linksTotal } : {}),
-		...(linksTotal > links.length
-			? {
-					links_truncated: true,
-					links_hint:
-						"Retrieve a section by heading to resolve that section's links within the same budget.",
-				}
-			: {}),
-	};
-}
-
-/** Collection id of the player view's answers that are not about one page. */
-export const PLAYER_DOCS_COLLECTION_ID = "player-help";
-
-/**
- * Metadata for an answer about the collection rather than one page (index, hits,
- * unknown id). The author view names its `index` page; the player view names the
- * collection itself, so it points at no page the player cannot open.
- */
-export function authoringCollectionMetadata(audience: DocsAudience = "author"): DocsMetadata | undefined {
-	if (audience === "author") return authoringDocMetadata("index", "");
-	return {
-		document_id: PLAYER_DOCS_COLLECTION_ID,
-		corpus_revision: authoringCorpusRevision,
-		content_status: "implemented",
-		supported_surfaces: ["cli", "local-mcp"],
-		server_revision: "unknown",
-		compatibility: "unknown",
-	};
-}
-
-export function queryAuthoringDocs(query: string, limit = 5): CorpusQueryResult<AuthoringDoc>[] {
-	const queryTerms = terms(query);
-	return DOCS.filter(isSupportedAuthoringDoc)
-		.map((doc) => {
-			const base = scoreText(queryTerms, [
-				doc.id,
-				doc.title,
-				doc.kind,
-				doc.summary,
-				doc.tags.join(" "),
-				doc.body,
-			]);
-			// Prefer repair entries when scores are otherwise comparable so symptom
-			// queries surface a short fix sheet ahead of a long guide body.
-			let score = base;
-			if (base > 0 && doc.kind === "repair") score += 0.5;
-			// Exact tag / id hits beat incidental body mentions (symptom search).
-			const tagHay = new Set([doc.id, ...doc.tags.map((tag) => tag.toLowerCase())]);
-			for (const term of queryTerms) {
-				if (
-					tagHay.has(term) ||
-					tagHay.has(term.replace(/_/g, "-")) ||
-					tagHay.has(term.replace(/-/g, "_"))
-				) {
-					score += 2;
-				}
-			}
-			return { item: doc, score };
-		})
-		.filter((result) => result.score > 0)
-		.sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id))
-		.slice(0, limit);
 }
 
 /** Heading text → github-like anchor slug. */

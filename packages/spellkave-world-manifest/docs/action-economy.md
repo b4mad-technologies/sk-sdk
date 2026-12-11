@@ -1,6 +1,6 @@
 # Action economy: channels, boundaries, and fiction time
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 Spellkave meters an action in **fiction milliseconds**. A channel is an
 authored per-round pool, not a count of named actions: an action or affordance

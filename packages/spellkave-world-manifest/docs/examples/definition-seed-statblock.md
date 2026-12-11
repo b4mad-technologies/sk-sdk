@@ -1,6 +1,6 @@
 # Example — statblock stats & innate capability on a definition
 
-Examples name authored content. A fresh world has none: start with [your first place](../first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 Teaching: `sk get object_state <entity_key>::srd/hp` reads the *placed* seed copy; `sk query` reads the definition seed table.
 

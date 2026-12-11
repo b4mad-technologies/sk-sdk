@@ -1,8 +1,10 @@
 import { readFileSync, statSync } from "node:fs";
 import { expect, it } from "vitest";
-import { listAuthoringDocs } from "../corpus";
-import { TEST_BACKED_DOCS } from "../corpus-verification";
+import { listAuthoringDocs } from "../docs-corpus";
+import { TEST_BACKED_DOCS } from "../docs-verification";
 
+// One baseline for every SDK page folder: a new unverified page in either
+// packages/spellkave-world-manifest/docs or packages/spellkave-author-tools/docs fails here.
 it("keeps unverified pages within the shrink-only baseline and removes stale entries", () => {
 	const baseline = readFileSync(new URL("./unverified-pages.txt", import.meta.url), "utf8")
 		.split("\n").filter((line) => line && !line.startsWith("#"));

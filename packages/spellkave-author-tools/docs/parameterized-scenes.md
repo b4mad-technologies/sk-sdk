@@ -1,3 +1,11 @@
+---
+title: "Parameterized scene setup"
+summary: "Preview a data package, explicitly stage separate graph and population phases, and inspect partial receipts and cleanup limits."
+kind: guide
+tags: [scene, blueprint, setup, figures, cleanup, author]
+audience: author
+---
+
 # Parameterized scenes
 
 Use a scene package to start a named run from an existing empty place blueprint

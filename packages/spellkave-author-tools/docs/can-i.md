@@ -1,3 +1,11 @@
+---
+title: "Ask whether an actor may act"
+summary: "Ask a running world whether one body may perform one action now, and which check decides."
+kind: guide
+tags: [probe, admission, can-i, authority]
+audience: author
+---
+
 # Ask whether an actor may act
 
 Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.

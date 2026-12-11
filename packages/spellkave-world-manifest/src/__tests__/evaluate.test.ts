@@ -56,7 +56,7 @@ docEvidence(
 		claim: "The documented facts object evaluates with the shipped bench",
 	},
 	() => {
-		const guide = readFileSync(new URL("../../docs/rule-bench.md", import.meta.url), "utf8");
+		const guide = readFileSync(new URL("../../../spellkave-author-tools/docs/rule-bench.md", import.meta.url), "utf8");
 		const json = guide.match(/```json\n([\s\S]*?)\n```/)?.[1];
 		if (!json) throw new Error("guide facts example missing");
 		const facts = JSON.parse(json);

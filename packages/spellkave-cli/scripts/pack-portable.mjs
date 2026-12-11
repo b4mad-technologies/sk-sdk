@@ -51,8 +51,8 @@ try {
 	assertPortable(stage);
 	const baseRevision = run("git", ["rev-parse", "HEAD"]).trim();
 	const dirty = run("git", ["status", "--porcelain"]).trim().length > 0;
-	const corpusSource = readFileSync(join(repo, "packages/spellkave-world-manifest/src/corpus.generated.ts"), "utf8");
-	const corpusRevision = /GENERATED_CORPUS_REVISION = "([^"]+)"/.exec(corpusSource)?.[1] ?? "unknown";
+	const corpusSource = readFileSync(join(repo, "packages/spellkave-author-tools/src/docs-pages.generated.ts"), "utf8");
+	const corpusRevision = /DOCS_CORPUS_REVISION = "([^"]+)"/.exec(corpusSource)?.[1] ?? "unknown";
 	const provenance = {
 		artifact: "portable-cli-candidate", platform: process.platform, architecture: process.arch,
 		node_version: process.version, base_revision: baseRevision, source_dirty: dirty,

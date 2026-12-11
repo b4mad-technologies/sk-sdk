@@ -39,16 +39,13 @@ import type {
 	ApplysetRootInfo,
 } from "./applyset-diff-types";
 import {
-	authoringCollectionMetadata,
-	PLAYER_DOCS_COLLECTION_ID,
-	authoringDocMetadata,
+	composePublicDocCorpora,
 	extractAuthoringDocSection,
 	findAuthoringDocSection,
 	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
-	listAuthoringDocs,
-	queryAuthoringDocs,
+	listManifestPackageDocs,
 } from "./corpus";
 import { routeDamage, routeDamageMagnitude } from "./damage";
 import type { Diagnostic } from "./diagnostics";
@@ -204,9 +201,7 @@ export function inspectRowReferences(manifest: Record<string, unknown>, kind: st
 }
 
 export {
-	authoringCollectionMetadata,
-	PLAYER_DOCS_COLLECTION_ID,
-	authoringDocMetadata,
+	composePublicDocCorpora,
 	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	diffManifests,
@@ -218,12 +213,11 @@ export {
 	filterManifestForActor,
 	flattenManifestDiff,
 	inspectSchemaManifest,
-	listAuthoringDocs,
 	listAuthoringDocSections,
+	listManifestPackageDocs,
 	manifestTagPrefixFamilies,
 	outboundRefsExcluding,
 	parseMapKey,
-	queryAuthoringDocs,
 	refTagOutboundRefs,
 	resolveRefTagValue,
 	routeDamage,

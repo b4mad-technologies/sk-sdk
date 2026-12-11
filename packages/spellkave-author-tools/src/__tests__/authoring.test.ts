@@ -19,7 +19,8 @@ import {
 	resolveDocsResult,
 	SECTION_OUTLINE_CHARS,
 } from "../authoring";
-import { extractAuthoringDocSection, listAuthoringDocs, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
+import { extractAuthoringDocSection, listAuthoringDocSections } from "@spellkave/world-manifest/tooling";
+import { listAuthoringDocs } from "../docs-corpus";
 
 describe("unverified corpus publication", () => {
 	it("omits unverified pages from every automatic discovery surface", () => {
@@ -119,10 +120,14 @@ describe("AUTH-56-01 portable docs provenance", () => {
 describe("discoverDocs — packaged corpus ids for the Author", () => {
 	const docs = discoverDocs();
 
-	it("finds reference and guide corpus ids", () => {
-		expect(docs).toContain("dsl-grammar");
-		expect(docs).toContain("manifest-format");
+	it("finds guide ids and leaves reference pages out", () => {
 		expect(docs).toContain("first-place");
+		expect(docs).toContain("dm-oversight");
+		for (const id of ["dsl-grammar", "manifest-format", "tool-reference", "index"]) {
+			expect(docs).not.toContain(id);
+			// Reference stays one direct fetch away.
+			expect(fetchDoc(id, { outline: true })).toBeDefined();
+		}
 	});
 
 	it("reaches example corpus ids", () => {
@@ -138,8 +143,8 @@ describe("discoverDocs — packaged corpus ids for the Author", () => {
 describe("loadAuthoringDocs — concatenated reference context", () => {
 	it("includes the discovered set's content, framed per file", () => {
 		const ref = loadAuthoringDocs();
-		expect(ref).toContain("===== manifest-format =====");
-		expect(ref).toContain("===== dsl-grammar =====");
+		expect(ref).toContain("===== first-place =====");
+		expect(ref).not.toContain("===== manifest-format =====");
 		expect(ref.length).toBeGreaterThan(100);
 	});
 });
@@ -171,15 +176,11 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 	});
 
 	it("groups the index from general guidance to specific examples", () => {
+		const order = ["Start here", "Recipes", "Guides", "Patterns", "Troubleshooting", "Worked examples"];
 		const topics = [...new Set(docIndex().map((entry) => entry.topic))];
-		expect(topics).toEqual([
-			"Start here",
-			"Guides",
-			"Reference",
-			"Troubleshooting",
-			"Worked examples",
-		]);
-		expect(docIndex()[0]?.rel).toBe("first-place");
+		expect(topics.every((topic) => order.includes(topic))).toBe(true);
+		expect(topics).toEqual(order.filter((topic) => topics.includes(topic)));
+		expect(topics[0]).toBe("Start here");
 	});
 
 	it("carries a non-empty title per entry (heading or basename)", () => {
@@ -206,22 +207,24 @@ describe("docIndex — bounded catalogue derived from discoverDocs", () => {
 
 describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () => {
 	it("a known query surfaces the expected packaged doc among hits", () => {
-		const hits = queryDocs("manifest format schema version", { limit: 5 });
-		const mf = hits.find((hit) => hit.rel === "manifest-format");
-		expect(mf).toBeDefined();
-		expect((mf?.excerpt.length ?? 0) > 0).toBe(true);
-		expect(mf?.body).toBe(mf?.excerpt);
+		const hits = queryDocs("dm oversight", { limit: 5 });
+		expect(hits[0]?.rel).toBe("dm-oversight");
 	});
 
-	// Progressive exposure: hits are summary + short excerpt, never full body.
-	it("returns a short excerpt, not the full packaged prose", () => {
-		const mf = queryDocs("manifest format schema version", { limit: 5 }).find(
-			(hit) => hit.rel === "manifest-format",
-		);
-		expect(mf?.summary.length ?? 0).toBeGreaterThan(0);
-		expect(mf?.excerpt.length ?? 0).toBeGreaterThan(40);
-		expect(mf?.excerpt.length ?? 0).toBeLessThanOrEqual(700);
-		expect(mf?.body_chars ?? 0).toBeGreaterThan(mf?.excerpt.length ?? 0);
+	// Progressive exposure: a hit carries the page summary, never body text.
+	it("returns the summary, not body text", () => {
+		const hit = queryDocs("dm oversight", { limit: 1 })[0];
+		expect(hit?.summary.length ?? 0).toBeGreaterThan(0);
+		expect(hit?.excerpt).toBe(hit?.summary);
+		expect(hit?.body).toBe(hit?.summary);
+		expect(hit?.body_chars ?? 0).toBeGreaterThan(hit?.summary.length ?? 0);
+	});
+
+	it("ranks a title or tag match above a body mention", () => {
+		const hits = queryDocs("oversight", { limit: 50 });
+		const first = hits[0];
+		expect(first && `${first.rel} ${first.title}`.toLowerCase()).toContain("oversight");
+		expect(queryDocs("manifest format").some((hit) => hit.rel === "manifest-format")).toBe(false);
 	});
 
 	it("keeps the synthetic onramp id directly accessible while unverified", () => {
@@ -263,17 +266,37 @@ describe("queryDocs — deterministic DOCS-ONLY retrieval (pull, not dump)", () 
 		// still be reachable by naming it. Filtering after a limit-bounded
 		// query returned [] here — the filter silently did nothing except
 		// delete results, which is the opposite of "narrow the search".
-		const unfiltered = queryDocs("spell", { limit: 3 }).map((hit) => hit.rel);
-		const named = queryDocs("spell", { docPaths: ["dsl-grammar"], limit: 3 });
+		const ranked = queryDocs("spell", { limit: 1000 }).map((hit) => hit.rel);
+		const low = ranked[ranked.length - 1] ?? "";
+		const named = queryDocs("spell", { docPaths: [low], limit: 3 });
 
-		expect(unfiltered).not.toContain("dsl-grammar");
-		expect(named.map((hit) => hit.rel)).toEqual(["dsl-grammar"]);
+		expect(ranked.length).toBeGreaterThan(3);
+		expect(queryDocs("spell", { limit: 3 }).map((hit) => hit.rel)).not.toContain(low);
+		expect(named.map((hit) => hit.rel)).toContain(low);
 	});
 
 	it("applies limit to the narrowed set", () => {
-		const both = queryDocs("spell", { docPaths: ["dsl-grammar", "first-place"], limit: 2 });
+		const both = queryDocs("place", { docPaths: ["dm-oversight", "first-place"], limit: 2 });
 		expect(both).toHaveLength(2);
-		expect(queryDocs("spell", { docPaths: ["dsl-grammar", "first-place"], limit: 1 })).toHaveLength(1);
+		expect(queryDocs("place", { docPaths: ["dm-oversight", "first-place"], limit: 1 })).toHaveLength(1);
+	});
+
+	it("searches a reference page when doc_paths names it, though plain search leaves it out", () => {
+		expect(queryDocs("spell", { limit: 1000 }).map((hit) => hit.rel)).not.toContain("dsl-grammar");
+		expect(queryDocs("spell", { docPaths: ["dsl-grammar"], limit: 3 }).map((hit) => hit.rel)).toEqual(["dsl-grammar"]);
+		expect(queryDocs("verb", { docPaths: ["tool-reference"] }).map((hit) => hit.rel)).toEqual(["tool-reference"]);
+	});
+
+	it("matches doc_paths by exact id, or by folder when the path ends in '/'", () => {
+		const rels = (docPaths: string[]) => queryDocs("place", { docPaths, limit: 1000 }).map((hit) => hit.rel);
+		expect(rels(["first-place"])).toEqual(["first-place"]);
+		expect(rels(["topics/"])).toEqual(["topics/first-place"]);
+		expect(rels(["place"])).toEqual([]);
+	});
+
+	it("keeps test-backed concept pages in search", () => {
+		for (const id of ["fixture-correctness", "interaction-dsl-and-world-authoring"])
+			expect(discoverDocs(), id).toContain(id);
 	});
 });
 
@@ -301,16 +324,14 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 		}
 	});
 
-	it("a query returns excerpt hits, not full prose bodies", async () => {
+	it("a query returns summary hits, not full prose bodies", async () => {
 		const tool = createDocsTool();
-		const result = await tool.execute("id", { query: "manifest format schema version" });
+		const result = await tool.execute("id", { query: "dm oversight" });
 		expect(result.details.shape).toBe("hits");
 		if (result.details.shape === "hits") {
-			const hit =
-				result.details.hits.find((h) => h.rel === "manifest-format") ?? result.details.hits[0];
-			expect(hit?.excerpt.length ?? 0).toBeGreaterThan(40);
-			expect(hit?.excerpt.length ?? 0).toBeLessThanOrEqual(700);
-			expect(hit?.body_chars ?? 0).toBeGreaterThan(hit?.excerpt.length ?? 0);
+			const hit = result.details.hits[0];
+			expect(hit?.body).toBe(hit?.summary);
+			expect(hit?.body_chars ?? 0).toBeGreaterThan(hit?.summary.length ?? 0);
 		}
 	});
 

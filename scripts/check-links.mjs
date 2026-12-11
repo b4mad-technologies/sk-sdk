@@ -6,10 +6,12 @@
 //
 // Usage: node scripts/check-links.mjs
 // A line "<file>: <target>" in scripts/check-links.ignore skips that link.
+// Links into docs/server/ point at pages copied from server packages at
+// preparation; pnpm docs:check checks them once those copies exist.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,6 +74,10 @@ for (const file of files) {
     }
     const resolved = resolve(root, dirname(file), decoded);
     const inside = !relative(root, resolved).startsWith('..');
+    if (inside && relative(root, resolved).startsWith(`docs${sep}server${sep}`)) {
+      checked -= 1;
+      continue;
+    }
     if (!inside || !existsSync(resolved)) dead.push(`${file}:${line}: ${target}`);
   }
 }

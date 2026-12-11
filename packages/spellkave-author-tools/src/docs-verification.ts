@@ -2,6 +2,9 @@
 // link checks and search assertions do not execute a page's examples.
 export const TEST_BACKED_DOCS: Record<string, string> = {
 	"first-place": "spellkave-author-tools/src/__tests__/first-place.test.ts",
+	"first-world": "spellkave-cli/src/__tests__/tutorial-check.test.ts",
+	"personas/access": "spellkave-world-manifest/src/__tests__/portable-task-sources.test.ts",
+	"player/workflows": "spellkave-world-manifest/src/__tests__/portable-task-sources.test.ts",
 	"rule-bench": "spellkave-world-manifest/src/__tests__/evaluate.test.ts",
 	"interaction-dsl-and-world-authoring": "spellkave-world-manifest/src/__tests__/doc-evidence-interaction-dsl-snippets.test.ts",
 	"patterns/container-with-loot": "spellkave-world-manifest/src/__tests__/doc-evidence-interaction-dsl-snippets.test.ts",

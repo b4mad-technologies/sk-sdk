@@ -288,7 +288,7 @@ page containing its own digest; actual docs responses carry the current digest.
 
 For a narrative walkthrough of the calling PATTERN (which verbs to call in
 what order, smart defaults, stage-then-commit), see
-[\`getting-started-with-verbs.md\`](./getting-started-with-verbs.md). For the
+[\`getting-started-with-verbs.md\`](../../spellkave-author-tools/docs/getting-started-with-verbs.md). For the
 underlying TOML row shapes these verbs write, see
 [\`manifest-format.md\`](./manifest-format.md). For the PLAYER/DM tool surface —
 a different audience, not served through \`spellkave_docs\` — see

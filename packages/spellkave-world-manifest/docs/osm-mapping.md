@@ -1,6 +1,6 @@
 # OSM mapping — how authored places become a map
 
-Examples name authored content. A fresh world has none: start with [your first place](first-place.md), then define any additional referenced rows in your own bundle.
+Examples name authored content. A fresh world has none: start with [your first place](../../spellkave-author-tools/docs/first-place.md), then define any additional referenced rows in your own bundle.
 
 The world map (maps.spellkave.com, OSM API / Overpass endpoints, vector
 tiles) is a **projection of the rows you author** — nothing is drawn that is

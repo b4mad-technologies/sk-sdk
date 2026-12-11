@@ -148,7 +148,7 @@ export function checkHandwritten(root, pages, markdown) {
     }
   }
   for (const file of pages) {
-    if (!(file.startsWith("docs/") && !file.startsWith("docs/reference/"))
+    if (!(file.startsWith("docs/") && !file.startsWith("docs/reference/") && !file.startsWith("docs/server/"))
       && !/^packages\/[^/]+\/README\.md$/.test(file)) continue;
 
     const text = readFileSync(join(root, file), "utf8");
