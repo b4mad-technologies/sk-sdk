@@ -20,7 +20,7 @@ import { renderSceneToolDef, type ScenesPort, stageSceneToolDef } from "./scene-
 //
 
 import type { InstanceRead } from "@spellkave/world-model/instance-read";
-import type { DocsMetadata } from "@spellkave/world-model/docs-metadata";
+import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	AUTHOR_TOOL_NAMES,
 	type DocsVersionEvidence,
@@ -66,6 +66,7 @@ import {
 	filterManifestForActor,
 	flattenManifestDiff,
 	inspectManifest,
+	isAuthoringDocForAudience,
 	isSupportedAuthoringDoc,
 	listAuthoringDocSections,
 	listAuthoringDocs,
@@ -286,9 +287,9 @@ export function repoRoot(_filesystem: FilesystemPort): string {
  * determinism. The corpus lives in `@spellkave/world-manifest`; this package keeps
  * the tool names stable while avoiding filesystem globbing.
  */
-export function discoverDocs(_root?: string): string[] {
+export function discoverDocs(_root?: string, audience: DocsAudience = "author"): string[] {
 	return listAuthoringDocs()
-		.filter(isSupportedAuthoringDoc)
+		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => doc.id)
 		.sort();
 }
@@ -402,6 +403,8 @@ export interface DocQueryOptions {
 	docPaths?: string[];
 	/** Max number of doc slices to return. Default 3. */
 	limit?: number;
+	/** Host-fixed reader view; default `author`, the whole corpus. */
+	audience?: DocsAudience;
 }
 
 const DEFAULT_QUERY_LIMIT = 3;
@@ -460,9 +463,9 @@ function docTopic(doc: ReturnType<typeof listAuthoringDocs>[number]): string {
  * authoring doc. Topics run from general orientation to specific examples;
  * entries remain alphabetical within each topic.
  */
-export function docIndex(_root?: string): DocIndexEntry[] {
+export function docIndex(_root?: string, audience: DocsAudience = "author"): DocIndexEntry[] {
 	return listAuthoringDocs()
-		.filter(isSupportedAuthoringDoc)
+		.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
 		.map((doc) => ({
 			metadata: authoringDocMetadata(doc.id, ""),
 			topic: docTopic(doc),
@@ -588,6 +591,8 @@ export function fetchDoc(
 		outline?: boolean;
 		full?: boolean;
 		versionEvidence?: Readonly<DocsVersionEvidence>;
+		/** Host-fixed reader view; a doc outside it answers like an unknown id. */
+		audience?: DocsAudience;
 	} = {},
 ):
 	| DocFetchResult
@@ -600,7 +605,10 @@ export function fetchDoc(
 			/** Set when more than one heading matches; each as `Parent > Heading`. */
 			matches?: string[];
 	  } {
-	const doc = listAuthoringDocs().find((candidate) => candidate.id === id);
+	const doc = listAuthoringDocs().find(
+		(candidate) =>
+			candidate.id === id && isAuthoringDocForAudience(candidate, opts.audience ?? "author"),
+	);
 	if (doc === undefined) return undefined;
 	const headings = listAuthoringDocSections(doc.body).map((s) => s.heading);
 	const bodyChars = doc.body.length;
@@ -749,9 +757,11 @@ export function renderDocIndex(root?: string): string {
  */
 export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHit[] {
 	const limit = opts.limit && opts.limit > 0 ? Math.trunc(opts.limit) : DEFAULT_QUERY_LIMIT;
+	const audience = opts.audience ?? "author";
+	const visible = new Set(discoverDocs(undefined, audience));
 	const allowed = opts.docPaths
-		? new Set(discoverDocs().filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
-		: undefined;
+		? new Set([...visible].filter((id) => opts.docPaths?.some((p) => id === p || id.includes(p))))
+		: visible;
 	// Narrow FIRST, truncate second. `docPaths` is documented as restricting
 	// the SEARCH ("can only narrow the corpus"), so it has to be applied to the
 	// candidate set, not to an already-truncated result page.
@@ -761,7 +771,7 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 			qLower,
 		);
 	const ranked = queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER)
-		.filter((hit) => !allowed || allowed.has(hit.item.id))
+		.filter((hit) => allowed.has(hit.item.id))
 		.map((hit) => {
 			let score = hit.score;
 			const item = hit.item;
@@ -824,11 +834,13 @@ export type DocsResult = { metadata?: DocsMetadata } & (
 export function resolveDocsResult(
 	params: Static<typeof DOCS_PARAMS>,
 	versionEvidence?: Readonly<DocsVersionEvidence>,
+	/** Fixed by the host from the role it serves; never a model argument. */
+	audience: DocsAudience = "author",
 ): DocsResult {
 	const envelopeMetadata = (id = "index") =>
 		withDocsVersionEvidence(authoringDocMetadata(id, ""), versionEvidence);
 	const index = () =>
-		docIndex().map((entry) => ({
+		docIndex(undefined, audience).map((entry) => ({
 			...entry,
 			metadata: withDocsVersionEvidence(entry.metadata, versionEvidence),
 		}));
@@ -838,6 +850,7 @@ export function resolveDocsResult(
 			outline: params.outline,
 			full: params.full,
 			versionEvidence,
+			audience,
 		});
 		// An unknown id answers WITH the bounded index — the caller's next move
 		// is always "which ids exist", and making them ask again for it is a
@@ -874,7 +887,7 @@ export function resolveDocsResult(
 	return {
 		shape: "hits",
 		metadata: envelopeMetadata(),
-		hits: queryDocs(params.query, { docPaths: params.doc_paths, limit: params.limit }).map(
+		hits: queryDocs(params.query, { docPaths: params.doc_paths, limit: params.limit, audience }).map(
 			(hit) => ({ ...hit, metadata: withDocsVersionEvidence(hit.metadata, versionEvidence) }),
 		),
 	};
