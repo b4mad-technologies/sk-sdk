@@ -15,27 +15,27 @@
 		},
 		"id": {
 			"type": "string",
-			"description": "Local capability_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='walk' -> 'core/walk'). A handful of corpus capability ids are DELIBERATELY cross-namespace (e.g. 'frontier.apply_manifest' under bundle_id='core') — this verb always derives '<bundle>/<id>', so a cross-namespace id stays on spellkave_write_rows (mirrors spellkave_define_entity_type's own cross-namespace carve-out).",
+			"description": "Local part of the capability id: the call writes '<bundle>/<id>', e.g. 'trigger/plate' gives 'aoe_blast/trigger/plate'. Write an id without that prefix, such as 'frontier.apply_manifest', with spellkave_write_rows.",
 			"x-source": "derived"
 		},
 		"actor_kind": {
 			"type": "string",
-			"description": "capability_definitions.actor_kind — an open string (the corpus already uses more than one value, e.g. 'entity', 'operator'); no closed PoC enum.",
+			"description": "Free-text actor kind stored on the definition, e.g. 'entity'; '' passes validation too.",
 			"x-source": "derived"
 		},
 		"display_name": {
 			"type": "string",
-			"description": "capability_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			"description": "Name of the capability, default the id in title case, e.g. 'Trigger Plate' for 'trigger/plate'.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "capability_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): CapabilityDefinitionRow kept its own PRE-EXISTING required description column through the #1968 description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one (same carve-out as spellkave_define_niche's own required `description`).",
+			"description": "Description stored on the definition, e.g. 'Can trip the arena pressure plate.'; the row needs one, but '' is accepted.",
 			"x-source": "derived"
 		},
 		"default_visibility": {
 			"type": "string",
-			"description": "capability_definitions.default_visibility — the ADR-0120 read-visibility default concrete grants inherit unless overridden. Omit to default 'Public' (#1968 smart default — matches the schema's own `default_public()` serde default).",
+			"description": "Read visibility of grants of this capability whose actor_capabilities row sets none: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337).",
 			"x-source": "derived"
 		},
 		"tags": {
@@ -44,7 +44,7 @@
 				"type": "string",
 				"x-source": "derived"
 			},
-			"description": "One capability_definition_tag row per tag.",
+			"description": "One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.",
 			"x-source": "derived"
 		}
 	},

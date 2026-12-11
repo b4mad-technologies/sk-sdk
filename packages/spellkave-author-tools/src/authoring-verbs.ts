@@ -5870,20 +5870,6 @@ export const defineCapabilityToolDef = defineTool({
 export const defineConsequenceToolDef = defineTool({
 	contract: DEFINE_CONSEQUENCE_TOOL,
 	schema: DEFINE_CONSEQUENCE_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		id: "trap/plate/success",
-		frame_writes: [
-			{
-				Inscribe: {
-					kind: "trap_triggered",
-					location_kind: "binding",
-					location_ref: "ActorSpatialRef",
-					payload_json: '{"trap":"plate"}',
-				},
-			},
-		],
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CONSEQUENCE_PARAMS>) => {
 		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CONSEQUENCE_TOOL);
 		const manifest = requireManifest(context);
@@ -6090,14 +6076,6 @@ export const defineSessionToolDef = defineTool({
 export const defineActionVerbToolDef = defineTool({
 	contract: DEFINE_ACTION_VERB_TOOL,
 	schema: DEFINE_ACTION_VERB_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		id: "trap/plate/inspect",
-		required_capability: "aoe_blast/trigger/plate",
-		niche_id: "aoe_blast/trap/plate",
-		display_name: "Inspect Pressure Plate",
-		predicate_source: 'target.state("aoe_blast/plate_disarmed") == false',
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_ACTION_VERB_PARAMS>) => {
 		const bundle = requireWriteBundle(context, params.bundle, DEFINE_ACTION_VERB_TOOL);
 		const manifest = requireManifest(context);

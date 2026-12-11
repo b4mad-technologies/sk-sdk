@@ -267,12 +267,18 @@ Two things worth knowing before you author one:
 
 The folding verbs (`spellkave_define_resource`, `spellkave_define_entity_type`,
 `spellkave_define_roll_table`, `spellkave_define_condition`,
-`spellkave_define_niche`, `spellkave_define_capability`, and
-`spellkave_define_behavior`) merge by **upsert-by-key**: re-authoring the
+`spellkave_define_niche`, `spellkave_define_capability`,
+`spellkave_define_consequence`, `spellkave_define_action`,
+`spellkave_define_affordance`, and `spellkave_define_behavior`) merge by
+**upsert-by-key**: re-authoring the
 SAME `bundle` + `id` REPLACES the row and every satellite wholesale — a
 second call with fewer tags, say, drops the stale ones rather than leaving
 them behind. This is what makes "call the verb again to fix a mistake"
 safe: you never need to hand-delete a stale satellite row first.
+`spellkave_define_behavior` and `spellkave_define_action_verb` replace their
+rows only while the fields their ids derive from stay the same; see
+[Re-running a call](#choosing-an-effect-primitive) above and
+[Building an action chain](#building-an-action-chain) below.
 
 `spellkave_write_rows` — the generic escape hatch for any row kind the
 narrower verbs don't cover — upserts when the target `kind` has either a
@@ -295,6 +301,76 @@ source; a batch either persists together or leaves the scratch unchanged.
 Namespace registrations use their owner identity and reject a foreign owner.
 See [`metadata-attachments.md`](./metadata-attachments.md) for the three
 target shapes.
+
+## Building an action chain
+
+`spellkave_define_behavior` writes a whole ability and grants it. When you
+want no grant, or your own frame writes, write the chain with the smaller
+verbs instead. None of them grants a capability to an actor; use
+`spellkave_bind_actor` for that. Like every write verb they write to the
+scratch workspace, block the save only on fatal diagnostics, and leave the
+rows for `spellkave_apply_manifest_delta`.
+
+| Tool | Rows it writes | Ids |
+| --- | --- | --- |
+| `spellkave_define_capability` | one capability definition and its tags | `<bundle>/<id>` |
+| `spellkave_define_consequence` | one consequence template and its frame writes | `<bundle>/<id>` |
+| `spellkave_define_action` | one action definition and its tags | `<bundle>/<id>` |
+| `spellkave_define_affordance` | one outcome and one affordance | `<bundle>/<id>/outcome`, `<bundle>/<id>/affordance` |
+| `spellkave_define_action_verb` | action and tags, outcome, affordance, success consequence and its frame writes | `<bundle>/<id>`, then `/outcome`, `/affordance` and `/success` under the action id |
+
+**Order.** Write the capability first: `spellkave_define_action`,
+`spellkave_define_affordance`, and `spellkave_define_action_verb` with a
+non-empty `required_capability` or `affordance_capability_id` refuse a
+capability id that is in none of the scratch workspace, the live world or
+the active target. `spellkave_define_affordance` refuses its `niche_id` the
+same way when it has no niche definition. The consequence ids an action
+names in `on_success` and `on_failure` are not checked; write them with
+`spellkave_define_consequence`.
+
+**Niches.** `spellkave_define_action_verb` does not check `niche_id`. For a
+`capability:<capability id>` niche it writes the niche definition itself,
+with provider `actor`, when the scratch workspace has none. Every other
+niche needs its own definition: `spellkave_define_niche` writes one with
+provider `place` and its node or edge attachments, and
+`spellkave_write_rows` writes one with any other provider, such as
+`entity`.
+
+**Frame writes.** Each entry of `frame_writes` is an object keyed by the
+operation, such as `{ "Inscribe": { ... } }`, or the string
+`BreakPlaceSeal`; its array index becomes the row's `ordinal`. Copy an
+operation's fields from an existing row (`spellkave_query` with kind
+`consequence_frame_writes`) or from an example in
+[interaction-dsl-and-world-authoring](./interaction-dsl-and-world-authoring.md).
+`spellkave_write_rows` only appends frame writes; the two consequence
+verbs replace the whole list.
+
+**Re-running a call.** `spellkave_define_capability`,
+`spellkave_define_consequence` and `spellkave_define_action` replace their
+row and all its tags or frame writes; `spellkave_define_affordance`
+replaces both its rows. `spellkave_define_action_verb` derives the outcome
+and consequence ids from `outcome_id_suffix` and `consequence_id_suffix`:
+while they stay the same a second call replaces all its rows, but after a
+change the rows under the old suffix stay in the scratch workspace. The
+`capability:` niche definition it wrote is never removed.
+
+**Channels.** `spends_channel` exists on both the action and the
+affordance. The affordance's copy is the per-round budget an ordinary use
+draws from; the action's copy is the channel a reaction spends, and a
+reaction whose action row has none is unmetered.
+`spellkave_define_action_verb` writes both copies unless
+`spends_channel_placement` says `affordance` or `action`; see
+[action economy](./action-economy.md).
+
+**World-wide predicates.** An affordance predicate that reads world-wide
+state, such as `world.tick`, is refused with MF-VAL-202 unless the
+affordance sets `accepts_global_storm`. Only `spellkave_define_action_verb`
+has that field.
+
+The statements in this section are checked offline in
+`packages/spellkave-author-tools/src/__tests__/action-chain-text.test.ts`
+and the `spellkave_define_*` cases of
+`packages/spellkave-host/src/player-tools/__tests__/authoring-verbs.test.ts`.
 
 ## `spellkave_write_rows` and spatial niche attachments
 

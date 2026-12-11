@@ -13,17 +13,17 @@
 		},
 		"id": {
 			"type": "string",
-			"description": "Local consequence_template_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='pickup/success' -> 'core/pickup/success').",
+			"description": "Local part of the template id: the call writes '<bundle>/<id>', e.g. 'trap/plate/success' gives 'aoe_blast/trap/plate/success'.",
 			"x-source": "derived"
 		},
 		"effect_ref": {
 			"type": "string",
-			"description": "consequence_templates.effect_refs_csv — an already-authored effect_definitions id this consequence invokes (e.g. a scheduled-zone/summon effect). The corpus never joins more than one id here despite the column's '_csv' name — a single ref, not a real CSV list. Omit for a consequence with no effect_definitions reference.",
+			"description": "Effect definition id stored as the template's effect_refs_csv; omit for none.",
 			"x-source": "derived"
 		},
 		"description": {
 			"type": "string",
-			"description": "consequence_templates.description (#1968 first-class column).",
+			"description": "Free-text description stored on the row.",
 			"x-source": "derived"
 		},
 		"frame_writes": {
@@ -45,7 +45,7 @@
 				],
 				"x-source": "derived"
 			},
-			"description": "consequence_frame_writes rows, in AUTHORED order — each a raw FrameWriteOp body object or the unit string BreakPlaceSeal (e.g. {Inscribe: {...}}, {ModifyResource: {...}}, {PickupTargetItem: {...}}), mirroring spellkave_write_rows' own untyped row shape (the closed Rust FrameWriteOp enum is never modeled in TypeBox here). `ordinal` (0-based) is derived from array position — never hand-specified.",
+			"description": "Frame writes in order, the array index becoming each row's ordinal: an object keyed by the operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy each operation's fields from an existing row (spellkave_query, kind 'consequence_frame_writes') or a docs example. Omit for a consequence without frame writes.",
 			"x-source": "derived"
 		}
 	},
