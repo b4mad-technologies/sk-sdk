@@ -65,6 +65,8 @@ function checkConsumerAccess() {
 	// import nothing from it; generated member access remains guarded.
 	const namesOnly = new Set([
 		join(dirname(packagesDir), "scripts/lib/docs-reference.mjs"),
+		// Reads the world-client manifest's pin for benchmark provenance only.
+		join(dirname(packagesDir), "scripts/benchmark-dm-orientation.mjs"),
 		join(dirname(packagesDir), "scripts/__tests__/schema-contract.test.ts"),
 		join(dirname(packagesDir), "scripts/check-package-graph.mjs"),
 		join(dirname(packagesDir), "scripts/package-graph.allowed.mjs"),
