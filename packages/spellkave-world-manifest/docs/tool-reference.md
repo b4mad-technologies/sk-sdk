@@ -153,10 +153,14 @@ Result:
     "definition-seed-statblock",
     "spatial-minimal-cell",
     "spell-identity-minimal",
-    "weighted-int-roll-table"
+    "weighted-int-roll-table",
+    "dsl-grammar",
+    "manifest-format",
+    "privileges",
+    "tool-reference"
   ],
   "index_form": "full",
-  "total": 28
+  "total": 32
 }
 ```
 

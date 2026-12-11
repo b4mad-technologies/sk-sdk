@@ -331,7 +331,7 @@ export function discoverDocs(_root?: string, audience: DocsAudience = "author"):
  */
 export function loadAuthoringDocs(_root?: string): string {
 	return listAuthoringDocs()
-		.filter(isIndexedAuthoringDoc)
+		.filter((doc) => isIndexedAuthoringDoc(doc) && doc.kind !== "reference")
 		.map((doc) => `===== ${doc.id} =====\n${doc.body}`)
 		.join("\n\n");
 }
@@ -832,12 +832,11 @@ export function queryDocs(query: string, opts: DocQueryOptions = {}): DocQueryHi
 	const visible = new Set(discoverDocs(undefined, audience));
 	// Narrow FIRST, truncate second. `docPaths` restricts the SEARCH, so it
 	// applies to the candidate set, not to an already-truncated result page.
-	// Naming a reference page (e.g. 'dsl-grammar') searches it, though plain
-	// search leaves reference pages out. A path ending in '/' names a folder.
+	// Reference pages match metadata only. A path ending in '/' names a folder.
 	const candidate = opts.docPaths
 		? (doc: AuthoringDoc) =>
 				selectDocsPages([doc], opts.docPaths ?? []).length > 0 &&
-				isSupportedAuthoringDoc(doc) &&
+				isIndexedAuthoringDoc(doc) &&
 				isAuthoringDocForAudience(doc, audience)
 		: (doc: AuthoringDoc) => visible.has(doc.id);
 	return queryAuthoringDocs(query, Number.MAX_SAFE_INTEGER, candidate)
@@ -905,7 +904,7 @@ export function answerDocs(
 		// Keep failure semantics while giving the caller a small set of next steps.
 		if (doc === undefined) {
 			const ids = nearestDocNames(params.doc, listAuthoringDocs()
-				.filter((page) => isSupportedAuthoringDoc(page) && isAuthoringDocForAudience(page, audience))
+				.filter((page) => isIndexedAuthoringDoc(page) && isAuthoringDocForAudience(page, audience))
 				.map(({ id }) => id));
 			return {
 				text: [
@@ -960,15 +959,8 @@ export function answerDocs(
 				extra: { shape: "index" as const },
 			});
 		}
-		// `doc_paths` alone lists what it selects among the index pages, so a
-		// group's count is what this call lists; a reference page (never in the
-		// index) is listed when named by its exact id. Never an unverified page.
 		const listable = indexPages();
-		const references = listAuthoringDocs()
-			.filter((doc) => isSupportedAuthoringDoc(doc) && isAuthoringDocForAudience(doc, audience))
-			.filter((doc) => params.doc_paths?.includes(doc.id) && !listable.some((page) => page.id === doc.id))
-			.map(({ id, title, kind, summary }) => ({ id, title, kind, summary }));
-		const pages = [...selectDocsPages(listable, params.doc_paths), ...references];
+		const pages = selectDocsPages(listable, params.doc_paths);
 		const paths = echo(params.doc_paths.join(", "));
 		if (pages.length === 0) {
 			const folders = [...new Set(listable.flatMap(({ id }) => (id.includes("/") ? [id.slice(0, id.indexOf("/") + 1)] : [])))];

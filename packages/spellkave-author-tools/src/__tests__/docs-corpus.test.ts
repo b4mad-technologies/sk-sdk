@@ -567,7 +567,7 @@ describe("page origin and verification", () => {
 });
 
 describe("language reference pages from @spellkave/validate-wasm", () => {
-	it("serves manifest-format and dsl-grammar by id from the package text, never as hits", async () => {
+	it("serves manifest-format and dsl-grammar by id from the package text and finds their metadata", async () => {
 		const { fetchDoc, queryDocs } = await import("../authoring");
 		const wasmDocs = (id: string) =>
 			readFileSync(createRequire(import.meta.url).resolve(`@spellkave/validate-wasm/docs/${id}.md`), "utf8");
@@ -583,7 +583,7 @@ describe("language reference pages from @spellkave/validate-wasm", () => {
 			expect(doc?.kind).toBe("reference");
 			expect(doc?.publication?.content_status).toBeUndefined();
 			expect(fetchDoc(id, { outline: true }), id).toBeDefined();
-			expect(queryDocs(id, { limit: 50 }).map((hit) => hit.rel)).not.toContain(id);
+			expect(queryDocs(id, { limit: 50 }).map((hit) => hit.rel)).toContain(id);
 		}
 	});
 

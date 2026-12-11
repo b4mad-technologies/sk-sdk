@@ -45,7 +45,7 @@ function listedIds(listing: { text: string; details: { index_form: string; ids: 
 	if (listing.details.index_form === "groups") return [];
 	const lines = listing.text.split("\n");
 	const header = lines.findIndex((line) => line === "id" || line.startsWith("id | "));
-	const ids = lines.slice(header + 1).map((line) => line.split(" | ")[0]!);
+	const ids = lines.slice(header + 1).flatMap((line) => line.startsWith("Reference (doc_paths") ? line.split(": ")[1]!.split(", ") : [line.split(" | ")[0]!]);
 	expect(ids).toEqual(listing.details.ids);
 	return ids;
 }
@@ -364,6 +364,16 @@ describe("spellkave_docs answer size", () => {
 			expect(keys(details).filter((key) => textKeys.includes(key)), JSON.stringify(params)).toEqual([]);
 			for (const id of (details as { ids?: string[] }).ids ?? []) expect(text).toContain(id);
 		}
+	});
+
+	it("groups reference ids compactly and lists the group by kind", () => {
+		const ids = ["dsl-grammar", "manifest-format", "privileges", "tool-reference"];
+		const index = answerDocs({});
+		expect(index.text).toContain(`Reference (doc_paths ["reference"]): ${ids.join(", ")}`);
+		expect(index.text).not.toContain("manifest-format | ");
+		const group = answerDocs({ doc_paths: ["reference"] });
+		expect(group.details).toMatchObject({ ids, total: 4 });
+		for (const id of ids) expect(group.text).toContain(`${id} | `);
 	});
 
 	it("lists a reference page by name, and names the nearest for an unknown folder", () => {

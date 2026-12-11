@@ -5,7 +5,6 @@
 import type { DocsAudience, DocsMetadata } from "@spellkave/world-model/docs-metadata";
 import {
 	type AuthoringDoc,
-	type AuthoringDocKind,
 	type AuthoringExample,
 	composePublicDocCorpora,
 	isAuthoringDocForAudience,
@@ -21,10 +20,6 @@ import { servedDoc } from "./docs-served";
  * changes with every corpus edit.
  */
 export const authoringCorpusRevision: string = DOCS_CORPUS_REVISION;
-
-
-/** Kinds that are reference material: fetchable by id, never in the index or hits. */
-const REFERENCE_KINDS: ReadonlySet<AuthoringDocKind> = new Set(["reference"]);
 
 
 /**
@@ -93,9 +88,9 @@ export function getAuthoringDoc(id: string): AuthoringDoc | undefined {
 	return BY_ID.get(id);
 }
 
-/** Overview and topic pages: what the index lists and search returns. */
+/** Supported pages plus the privileges catalog metadata; its body keeps its warning. */
 export function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean {
-	return isSupportedAuthoringDoc(doc) && !REFERENCE_KINDS.has(doc.kind);
+	return isSupportedAuthoringDoc(doc) || (doc.kind === "reference" && doc.id === "privileges" && doc.publication?.content_status === "unverified");
 }
 
 /** A ranked search result: the page and its score (higher ranks first). */
@@ -130,11 +125,11 @@ export function queryAuthoringDocs(
 	const queryTerms = terms(query);
 	return DOCS.filter(candidate)
 		.map((doc) => {
-			const head = words(`${doc.id} ${doc.title} ${doc.kind}`);
+			const head = words(`${doc.id} ${doc.title}${doc.kind === "reference" ? "" : ` ${doc.kind}`}`);
 			const tags = doc.tags.map((tag) => tag.toLowerCase().replace(/_/g, "-"));
 			const tagWords = words(tags.join(" "));
-			const summary = words(doc.summary);
-			const body = words(doc.body);
+			const summary = words(doc.kind === "reference" ? "" : doc.summary);
+			const body = words(doc.kind === "reference" ? "" : doc.body);
 			let score = 0;
 			for (const rawTerm of queryTerms) {
 				const term = rawTerm.replace(/_/g, "-");

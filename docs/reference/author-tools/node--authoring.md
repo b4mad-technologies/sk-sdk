@@ -5305,7 +5305,7 @@ function insertAfter(text: string, part: string, extra: string): string;
 
 [Source](../../../packages/spellkave-author-tools/src/docs-corpus.ts)
 
-Overview and topic pages: what the index lists and search returns.
+Supported pages plus the privileges catalog metadata; its body keeps its warning.
 
 ```ts
 function isIndexedAuthoringDoc(doc: AuthoringDoc): boolean;
