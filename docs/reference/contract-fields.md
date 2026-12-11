@@ -776,6 +776,7 @@
 | `entity_key` | `derived` |
 | `identity` | `derived` |
 | `role` | `derived` |
+| `provenance` | `derived` |
 | `capabilities` | `derived` |
 | `capabilities[]` | `derived` |
 | `capabilities[].capability_id` | `derived` |

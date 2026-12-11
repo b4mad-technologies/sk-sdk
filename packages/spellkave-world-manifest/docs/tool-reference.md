@@ -719,7 +719,7 @@ Result:
 
 **Remove Entity** — execution mode `sequential`.
 
-Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment, actor, location, identity, capability and entity metadata rows, from the scratch workspace and, with an active local target, from its root manifest file, so a later apply cannot write it back. It never writes to a live world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an include file of the root names the entity, another row names it in a key field, such as an item stored inside it, the scratch workspace has include rows, rows hang on the key without an entities row, or the root would fail validation; a failed write is restored unless the refusal says the restore failed. There is no undo. The answer names `target`, 'local' or 'scratch', and counts the deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.
+Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment, actor, identity, capability and entity metadata rows, from the scratch workspace and, with an active local target, from its root manifest file, so a later apply cannot write it back. It never writes to a live world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an include file of the root names the entity, another row names it in a key field, such as an item stored inside it, the scratch has include rows, rows hang on the key without an entities row, or the root would fail validation; a failed write is restored unless the refusal says otherwise. There is no undo. The answer names `target` ('local' or 'scratch') and counts deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
@@ -733,24 +733,25 @@ _Requires an active connection — no offline example; this tool cannot be demon
 
 **Bind Actor (verb)** — execution mode `sequential`.
 
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written (see `identity`). A 'primary' call replaces the actor's non-co-pilot rows; a 'co-pilot' call adds a row beside them and refuses an identity that holds one. A repeat call for one identity replaces its row; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `capabilities` | no | array<object> |  | Capabilities to grant the actor, one actor_capabilities row each; default none. |
+| `capabilities` | no | array<object> |  | Grants, one actor_capabilities row each; default none. |
 | `entity_key` | yes | string |  | Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'. |
 | `identity` | no | string |  | Login identity as hex; default '$sender', the identity that applies the rows. |
+| `provenance` | no | "service" \\| "person" |  | 'person' for a human login, 'service' (the default when omitted) for a program. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377). |
 | `role` | no | "primary" \\| "co-pilot" |  | 'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection. |
 
 #### `capabilities[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `capability_id` | yes | string |  | Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365). A frontier.* id is refused: use spellkave_grant_role. |
+| `capability_id` | yes | string |  | Capability id, e.g. 'aoe_blast/walk'; validation refuses an unknown one (MF-VAL-365), and the call a frontier.* id (use spellkave_grant_role). |
 | `extent_kind_ref` | no | string |  | Kind of `extent_ref`, stored as given. |
 | `extent_ref` | no | string |  | Extent the grant is limited to, stored as given; omit for none. |
-| `source` | no | string |  | Grant source stored on the row, default 'manifest'. A repeat grant with the same capability_id and source replaces the row; another source for one capability_id gets warning WA-CAP-001. |
+| `source` | no | string |  | Grant source, default 'manifest'. A repeat with the same capability_id and source replaces the row; another source for that id warns WA-CAP-001. |
 | `visibility` | no | string |  | Read-visibility override stored on the grant; omit for none. |
 
 ### Example

@@ -762,7 +762,7 @@ type AuthoringFacetStep = (typeof AUTHORING_FACET_STEPS)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written (see `identity`). A 'primary' call replaces the actor's non-co-pilot rows; a 'co-pilot' call adds a row beside them and refuses an identity that holds one. A repeat call for one identity replaces its row; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_ACTOR_TOOL = "spellkave_bind_actor";
@@ -3007,6 +3007,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
     role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
+    provenance: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"service">, import("typebox").TLiteral<"person">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;
@@ -3489,6 +3490,7 @@ const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
     role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
+    provenance: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"service">, import("typebox").TLiteral<"person">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;

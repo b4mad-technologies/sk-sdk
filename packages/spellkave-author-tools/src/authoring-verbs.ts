@@ -3848,17 +3848,34 @@ export const bindActorToolDef = defineTool({
 			);
 		}
 
-		const existedIdentity = stringRows(manifest, "actor_identities").some(
-			(r) => r.entity_key === params.entity_key,
+		// actor_identities is keyed by (entity_key, identity): a co-pilot is an extra
+		// row beside the primary, never a replacement for it.
+		const identity = params.identity ?? "$sender";
+		const role = params.role ?? "primary";
+		const ownRow = (r: Record<string, unknown>) => r.entity_key === params.entity_key;
+		if (
+			role === "co-pilot" &&
+			stringRows(manifest, "actor_identities").some(
+				(r) => ownRow(r) && r.identity === identity && r.role !== "co-pilot",
+			)
+		) {
+			throw new Error(
+				`${BIND_ACTOR_TOOL}: identity '${identity}' already holds a direct binding of '${params.entity_key}'; ` +
+					"a co-pilot cannot replace it — name another login in the offending param `identity`.",
+			);
+		}
+		rowsReplaced += clearRowsWhere(manifest, "actor_identities", (r) =>
+			ownRow(r) &&
+			(r.identity === identity || (role !== "co-pilot" && r.role !== "co-pilot")),
 		);
-		patchManifest(manifest, "add-actor-identity", {
+		rowArray(manifest, "actor_identities").push({
 			bundle_id: bundle,
 			entity_key: params.entity_key,
-			identity: params.identity ?? "$sender",
-			role: params.role ?? "primary",
+			identity,
+			role,
+			...(params.provenance !== undefined ? { provenance: params.provenance } : {}),
 		});
 		rowsAdded += 1;
-		if (existedIdentity) rowsReplaced += 1;
 
 		for (const grant of params.capabilities ?? []) {
 			const source = grant.source ?? "manifest";

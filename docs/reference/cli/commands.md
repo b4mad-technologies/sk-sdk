@@ -1023,7 +1023,7 @@ Flags:
 ### `sk spellkave_bind_actor`
 
 ```text
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written (see `identity`). A 'primary' call replaces the actor's non-co-pilot rows; a 'co-pilot' call adds a row beside them and refuses an identity that holds one. A repeat call for one identity replaces its row; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
@@ -1034,8 +1034,10 @@ Flags:
       Login identity as hex; default '$sender', the identity that applies the rows.
   --role <primary|co-pilot>
       'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection.
+  --provenance <service|person>
+      'person' for a human login, 'service' (the default when omitted) for a program. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377).
   --capabilities <json>
-      Capabilities to grant the actor, one actor_capabilities row each; default none.
+      Grants, one actor_capabilities row each; default none.
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 
@@ -2075,7 +2077,7 @@ List the place node ids that contain 'arena', such as aoe_blast/arena/center.
 ### `sk spellkave_remove_entity`
 
 ```text
-Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment, actor, location, identity, capability and entity metadata rows, from the scratch workspace and, with an active local target, from its root manifest file, so a later apply cannot write it back. It never writes to a live world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an include file of the root names the entity, another row names it in a key field, such as an item stored inside it, the scratch workspace has include rows, rows hang on the key without an entities row, or the root would fail validation; a failed write is restored unless the refusal says the restore failed. There is no undo. The answer names `target`, 'local' or 'scratch', and counts the deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.
+Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment, actor, identity, capability and entity metadata rows, from the scratch workspace and, with an active local target, from its root manifest file, so a later apply cannot write it back. It never writes to a live world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an include file of the root names the entity, another row names it in a key field, such as an item stored inside it, the scratch has include rows, rows hang on the key without an entities row, or the root would fail validation; a failed write is restored unless the refusal says otherwise. There is no undo. The answer names `target` ('local' or 'scratch') and counts deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.
 
 Flags:
   --entity-key <string>  (required)

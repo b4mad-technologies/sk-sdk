@@ -1435,14 +1435,14 @@ declareTool({
 export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
 	capability_id: Type.String({
 		description:
-			"Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one " +
-			"(MF-VAL-365). A frontier.* id is refused: use spellkave_grant_role.",
+			"Capability id, e.g. 'aoe_blast/walk'; validation refuses an unknown one (MF-VAL-365), and the call a " +
+			"frontier.* id (use spellkave_grant_role).",
 	}),
 	source: Type.Optional(
 		Type.String({
 			description:
-					"Grant source stored on the row, default 'manifest'. A repeat grant with the same capability_id and " +
-					"source replaces the row; another source for one capability_id gets warning WA-CAP-001.",
+					"Grant source, default 'manifest'. A repeat with the same capability_id and source replaces the row; " +
+					"another source for that id warns WA-CAP-001.",
 		}),
 	),
 	visibility: Type.Optional(
@@ -1471,9 +1471,16 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 				"sight or character selection.",
 		}),
 	),
+	provenance: Type.Optional(
+		Type.Union([Type.Literal("service"), Type.Literal("person")], {
+			description:
+				"'person' for a human login, 'service' (the default when omitted) for a program. A co-pilot needs a " +
+				"'service' primary and no 'person' row (MF-VAL-377).",
+		}),
+	),
 	capabilities: Type.Optional(
 		Type.Array(BIND_ACTOR_CAPABILITY_PARAMS, {
-			description: "Capabilities to grant the actor, one actor_capabilities row each; default none.",
+			description: "Grants, one actor_capabilities row each; default none.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -1484,12 +1491,12 @@ declareTool({
 	label: "Bind Actor (verb)",
 	description:
 		"Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one " +
-		"actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an " +
-		"actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat " +
-		"stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* " +
-		"capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character " +
-		"instead (spellkave_docs doc=actor-identity-bindings). " +
-		"On success the answer names `bundle` and `entity_key`. " +
+		"actor_capabilities row each. The identity row is always written (see `identity`). A 'primary' call " +
+		"replaces the actor's non-co-pilot rows; a 'co-pilot' call adds a row beside them and refuses an identity " +
+		"that holds one. A repeat call for one identity replaces its row; grants it does not repeat stay. To grant " +
+		"without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities " +
+		"spellkave_grant_role; to offer the actor to players, tag it srd.player_character " +
+		"(spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. " +
 		PLACE_SAVE_TEXT,
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
@@ -4088,15 +4095,15 @@ declareTool({
 	label: "Remove Entity",
 	description:
 		"Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment, " +
-		"actor, location, identity, capability and entity metadata rows, from the scratch workspace and, with an " +
-		"active local target, from its root manifest file, so a later apply cannot write it back. It never writes " +
-		"to a live world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied " +
-		"and its files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing " +
-		"nothing, when an include file of the root names the entity, another row names it in a key field, such as " +
-		"an item stored inside it, the scratch workspace has include rows, rows hang on the key without an " +
-		"entities row, or the root would fail validation; a failed write is restored unless the refusal says the " +
-		"restore failed. There is no undo. The answer names `target`, 'local' or 'scratch', and counts the deleted " +
-		"rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.",
+		"actor, identity, capability and entity metadata rows, from the scratch workspace and, with an active local " +
+		"target, from its root manifest file, so a later apply cannot write it back. It never writes to a live " +
+		"world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its " +
+		"files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when " +
+		"an include file of the root names the entity, another row names it in a key field, such as an item stored " +
+		"inside it, the scratch has include rows, rows hang on the key without an entities row, or the root would " +
+		"fail validation; a failed write is restored unless the refusal says otherwise. There is no undo. The " +
+		"answer names `target` ('local' or 'scratch') and counts deleted rows per kind in `removed.root` and " +
+		"`removed.workspace`; a key no row names answers ok false.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

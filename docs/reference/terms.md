@@ -306,7 +306,7 @@ Each link opens the schema. Its tooltip names the field paths and their sources.
 | `presence_actor_id` | [`spellkave_take_npc_control`](../../packages/spellkave-tool-contracts/schemas/spellkave_take_npc_control.json "presence_actor_id (derived)") |
 | `primitive` | [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "effect.primitive (derived); effect.pulse.primitive (derived)") |
 | `priority` | [`spellkave_define_condition`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_condition.json "modifiers[].priority (derived)") |
-| `provenance` | [`spellkave_attach_map_layer`](../../packages/spellkave-tool-contracts/schemas/spellkave_attach_map_layer.json "provenance (derived)") |
+| `provenance` | [`spellkave_attach_map_layer`](../../packages/spellkave-tool-contracts/schemas/spellkave_attach_map_layer.json "provenance (derived)"), [`spellkave_bind_actor`](../../packages/spellkave-tool-contracts/schemas/spellkave_bind_actor.json "provenance (derived)") |
 | `provenance_id` | [`spellkave_self_states`](../../packages/spellkave-tool-contracts/schemas/spellkave_self_states.json "provenance_id (derived)") |
 | `prune` | [`spellkave_applyset_apply`](../../packages/spellkave-tool-contracts/schemas/spellkave_applyset_apply.json "prune (derived)") |
 | `pulse` | [`spellkave_define_behavior`](../../packages/spellkave-tool-contracts/schemas/spellkave_define_behavior.json "effect.pulse (derived)") |

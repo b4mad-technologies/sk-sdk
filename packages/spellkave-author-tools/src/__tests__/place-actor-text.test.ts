@@ -410,12 +410,42 @@ describe("spellkave_bind_actor writes what its text states", () => {
 		expect(s.codes(other)).toEqual(["warning:WA-CAP-001"]);
 	});
 
-	it("binding 'co-pilot' after 'primary' replaces the primary row", async () => {
+	it("a 'co-pilot' row is added beside the primary; a later 'primary' keeps it and replaces the direct row", async () => {
+		const s = setup();
+		await actor(s);
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", provenance: "service" });
+		const copilot = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c0", role: "co-pilot" });
+		expect(copilot).toMatchObject({ ok: true, rows_added: 1 });
+		expect(copilot.rows_replaced ?? 0).toBe(0);
+		expect(s.rows("actor_identities")).toEqual([
+			{ entity_key: "w/hero", identity: "$sender", role: "primary", provenance: "service", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: "c0", role: "co-pilot", bundle_id: "w" },
+		]);
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c0", role: "co-pilot" })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "abc" })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(s.rows("actor_identities")).toEqual([
+			{ entity_key: "w/hero", identity: "c0", role: "co-pilot", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: "abc", role: "primary", bundle_id: "w" },
+		]);
+	});
+
+	it("a 'co-pilot' call refuses an identity that holds the direct row", async () => {
 		const s = setup();
 		await actor(s);
 		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero" });
-		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "co-pilot" });
-		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "$sender", role: "co-pilot", bundle_id: "w" }]);
+		await expect(s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "co-pilot" })).rejects.toThrow(/`identity`/);
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "$sender", role: "primary", bundle_id: "w" }]);
+	});
+
+	it("writes `provenance` 'person' for a human login; a co-pilot beside a person primary fails MF-VAL-377", async () => {
+		const s = setup();
+		await actor(s);
+		const person = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "ab12", provenance: "person" });
+		expect(person).toMatchObject({ ok: true });
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "ab12", role: "primary", provenance: "person", bundle_id: "w" }]);
+		const refused = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c0", role: "co-pilot" });
+		expect(refused.ok).toBe(false);
+		expect(s.codes(refused)).toContain("fatal:MF-VAL-377");
 	});
 
 	it("does not look up a capability id; validation refuses an unknown one", async () => {
