@@ -4441,9 +4441,9 @@ const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
 Groups of AUTHOR tools that belong together, each with a one-line purpose. Every AUTHOR
-tool declares exactly one group; PLAYER and DM tools declare none. No host filters its
-roster by group yet: the groups feed the generated reference pages and
-`toolContractsForGroups`.
+tool declares exactly one group; PLAYER and DM tools declare none. The groups feed the
+generated reference pages, `toolContractsForGroups` and the opt-in on-demand tool
+loading in `tool-loading.ts`, where a session starts with `core` and loads the others.
 
 ```ts
 const TOOL_GROUPS: readonly [{

@@ -31,7 +31,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 
 ## AUTHOR tool groups
 
-Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packages/spellkave-tool-contracts/src/contract-data.ts`). No host filters its roster by group yet; the last two columns show what a roster of `core` plus that group would total.
+Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packages/spellkave-tool-contracts/src/contract-data.ts`). The last two columns show what a roster of `core` plus that group totals.
 
 | Group | Purpose | Tools | Characters | With core | Est. tokens with core |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -44,6 +44,16 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 | `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,653 | 44,245 | ≈ 17.7k |
 | `scenes` | Render and stage scenes. | 2 | 2,899 | 38,491 | ≈ 15.4k |
 | `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 36,820 | ≈ 14.7k |
+
+### On-demand tool loading
+
+By default every host offers the whole roster its caller may use. In the opt-in `on-demand` tool loading of the Pi DM extension and the local stdio MCP server (`packages/spellkave-tool-contracts/src/tool-loading.ts`), an AUTHOR session starts with `core` plus the loader tool `spellkave_load_tools`, which adds the other groups when the model asks for them. The loader's text is fixed for the session. The hosted MCP gateway always offers the whole roster.
+
+| First request | Tools | Characters | Est. tokens |
+| --- | ---: | ---: | ---: |
+| `all` (default): whole AUTHOR roster | 50 | 161,218 | ≈ 64.5k |
+| `on-demand`: `core` plus the loader | 12 | 37,341 | ≈ 14.9k |
+| the loader alone | 1 | 1,749 | ≈ 700 |
 
 ## Open findings
 
