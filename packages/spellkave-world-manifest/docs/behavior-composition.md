@@ -45,6 +45,19 @@ to generic kernel primitives (`ForEachActorInRadius`, `ModifyResource`,
 doc comments on the `ActorBehavior` interface in
 `packages/spellkave-world-manifest/src/compose.ts`.
 
+## Known geometry limit
+
+The composition backend still emits `core/area/node_ball` and `core/area/sphere`
+for implicit geometry. `clusterRows` rewrites those generated references to
+`<bundleId>/area/node_ball` and `<bundleId>/area/sphere` and emits the matching
+`area_shape_definitions` in that bundle. It preserves ids explicitly supplied
+through `ActorBehavior.areaShapeId`; define those shapes yourself.
+
+The map currently draws area footprints only for the exact ids `core/area/cube`
+and `core/area/sphere`. A generated bundle-owned sphere can therefore be valid
+manifest geometry while having no map footprint. See
+[the map footprint limit](./osm-mapping.md#known-footprint-limit).
+
 ## Minimal example
 
 ```ts
