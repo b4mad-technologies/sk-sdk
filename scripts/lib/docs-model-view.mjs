@@ -14,6 +14,7 @@ import {
 import {
   TOOL_EXAMPLE_MAX_CHARS, TOOL_EXAMPLES_MAX, renderToolExamples,
 } from "../../packages/spellkave-tool-contracts/src/tool-examples.ts";
+import { TOOL_LOADER } from "../../packages/spellkave-tool-contracts/src/tool-loading.ts";
 import { generated } from "./docs-reference.mjs";
 
 const directory = "docs/reference/model-view/";
@@ -172,10 +173,13 @@ function roleSummary(entries) {
   ];
 }
 
-// AUTHOR tool groups: what "core only" and "core plus one group" would cost.
+// AUTHOR tool groups: what "core only" and "core plus one group" cost, and the
+// first request of an on-demand session: core plus the loader tool.
 function groupSummary(entries) {
   const size = (tools) => tools.reduce((total, { name }) => total + entries.get(name).sizes.total, 0);
   const core = size(toolContractsForGroups("AUTHOR", ["core"]));
+  const loader = toolTextSize({ ...TOOL_LOADER, roles: ["AUTHOR"] }).total;
+  const all = size(AUTHOR_TOOL_CONTRACTS);
   const rows = TOOL_GROUPS.map(({ id, purpose }) => {
     const tools = toolContractsForGroups("AUTHOR", [id]);
     const own = size(tools);
@@ -183,10 +187,17 @@ function groupSummary(entries) {
     return `| \`${id}\` | ${inline(purpose)} | ${tools.length} | ${number(own)} | ${number(withCore)} | ${tokens(withCore)} |`;
   });
   return [
-    "Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packages/spellkave-tool-contracts/src/contract-data.ts`). No host filters its roster by group yet; the last two columns show what a roster of `core` plus that group would total.", "",
+    "Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packages/spellkave-tool-contracts/src/contract-data.ts`). The last two columns show what a roster of `core` plus that group totals.", "",
     "| Group | Purpose | Tools | Characters | With core | Est. tokens with core |",
     "| --- | --- | ---: | ---: | ---: | ---: |",
-    ...rows,
+    ...rows, "",
+    "### On-demand tool loading", "",
+    "By default every host offers the whole roster its caller may use. In the opt-in `on-demand` tool loading of the Pi DM extension and the local stdio MCP server (`packages/spellkave-tool-contracts/src/tool-loading.ts`), an AUTHOR session starts with `core` plus the loader tool `" + TOOL_LOADER.name + "`, which adds the other groups when the model asks for them. The loader's text is fixed for the session. The hosted MCP gateway always offers the whole roster.", "",
+    "| First request | Tools | Characters | Est. tokens |",
+    "| --- | ---: | ---: | ---: |",
+    `| \`all\` (default): whole AUTHOR roster | ${AUTHOR_TOOL_CONTRACTS.length} | ${number(all)} | ${tokens(all)} |`,
+    `| \`on-demand\`: \`core\` plus the loader | ${toolContractsForGroups("AUTHOR", ["core"]).length + 1} | ${number(core + loader)} | ${tokens(core + loader)} |`,
+    `| the loader alone | 1 | ${number(loader)} | ${tokens(loader)} |`,
   ];
 }
 

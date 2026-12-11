@@ -3,6 +3,7 @@ import {
 	fromJsonSchema,
 	type JsonSchemaType,
 	McpServer,
+	type RegisteredTool,
 } from "@modelcontextprotocol/server";
 import { readPublicDocs } from "@spellkave/host/public-docs";
 import {
@@ -15,7 +16,10 @@ import {
 	getToolContract,
 	modelToolDescription,
 	PLAYER_TOOL_CONTRACTS,
+	TOOL_LOADER,
 	type ToolContract,
+	type ToolLoadout,
+	toolLoadResultText,
 } from "@spellkave/tool-contracts";
 
 import {
@@ -138,6 +142,12 @@ export function createPlayerMcpServer(
 	 * roster the server offers the default PLAYER tools, so it is `player`.
 	 */
 	docsAudience: DocsAudience = toolNames === undefined ? "player" : docsAudienceForTools(toolNames),
+	/**
+	 * Which registered tools the model sees. Omitted or in mode `all`, every tool is listed.
+	 * In `on-demand` mode see {@link McpToolLoading}. Only a server that lives for the whole
+	 * session, such as the local stdio server, can keep loads.
+	 */
+	toolLoading?: McpToolLoading,
 ): McpServer {
 	const requestNames = requestedToolName === undefined ? (toolNames ?? []) : [requestedToolName];
 	const authorRequest = requestNames.some((name) =>
@@ -150,25 +160,24 @@ export function createPlayerMcpServer(
 		instructions: PLAYER_MCP_INITIALIZE_INSTRUCTIONS,
 	});
 	const docsDescriptor = docsMcpToolDescriptor(docsAudience);
-	server.registerTool(docsDescriptor.name, docsDescriptor, (args) =>
-		readPublicDocs(args, docsVersionEvidence, docsAudience),
-	);
+	// Every registration, in the SDK's insertion order, with what it takes to register it again.
+	const tools: ToolRegistry = new Map();
+	const add = (name: string, config: ToolConfig, callback: ToolCallback) =>
+		tools.set(name, { config, callback, tool: registerOn(server, name, config, callback) });
+	add(docsDescriptor.name, docsDescriptor, (args) => readPublicDocs(args, docsVersionEvidence, docsAudience));
+	const contractConfig = (descriptor: ReturnType<typeof mcpToolDescriptors>[number]): ToolConfig => ({
+		title: descriptor.title,
+		description: descriptor.description,
+		inputSchema: descriptor.inputSchema,
+		_meta: descriptor._meta,
+	});
 	for (const descriptor of toolNames === undefined
 		? playerMcpToolDescriptors
 		: mcpToolDescriptors(toolNames.filter((name) => name !== DOCS_TOOL).map(getToolContract))) {
-		server.registerTool(
-			descriptor.name,
-			{
-				title: descriptor.title,
-				description: descriptor.description,
-				inputSchema: descriptor.inputSchema,
-				_meta: descriptor._meta,
-			},
-			(args) => handler(descriptor.name, args),
-		);
+		add(descriptor.name, contractConfig(descriptor), (args) => handler(descriptor.name, args));
 	}
 	for (const descriptor of playerMcpGatewayToolDescriptors) {
-		server.registerTool(
+		add(
 			descriptor.name,
 			{
 				title: descriptor.title,
@@ -179,5 +188,91 @@ export function createPlayerMcpServer(
 			(args) => handler(descriptor.name, args),
 		);
 	}
+	if (toolLoading !== undefined && toolLoading.loadout.mode !== "all") {
+		// A contract tool granted after start registers like the ones above.
+		const addContract = (name: string) => {
+			const [descriptor] = mcpToolDescriptors([getToolContract(name)]);
+			add(name, contractConfig(descriptor!), (args) => handler(name, args));
+		};
+		registerToolLoader(server, tools, addContract, toolLoading);
+	}
 	return server;
+}
+
+/** On-demand tool loading for one long-lived MCP server. */
+export interface McpToolLoading {
+	loadout: ToolLoadout;
+	/**
+	 * The session's current tool roster, read before each load so the load reflects grants
+	 * and revocations since the server started. Undefined keeps the roster it has.
+	 */
+	roster?: () => Promise<readonly string[] | undefined>;
+}
+
+// Kept loose on purpose: the registry only hands back what was registered before.
+type ToolConfig = { title?: string; description?: string; inputSchema?: unknown; _meta?: Record<string, unknown> };
+type ToolCallback = (args: any) => CallToolResult | Promise<CallToolResult>;
+type ToolRegistry = Map<string, { config: ToolConfig; callback: ToolCallback; tool: RegisteredTool }>;
+const registerOn = (server: McpServer, name: string, config: ToolConfig, callback: ToolCallback): RegisteredTool =>
+	(server.registerTool as unknown as (name: string, config: ToolConfig, callback: ToolCallback) => RegisteredTool)
+		.call(server, name, config, callback);
+
+/**
+ * Keeps the listed tools equal to the loadout's visible list, in its order. A tool the
+ * loadout hides stays registered but disabled: this SDK lists only enabled tools and has no
+ * way to list a subset while still running a hidden tool's handler, so a call to it gets
+ * the SDK's disabled-tool answer. To append newly visible tools after the listed ones, they
+ * are registered again at the end; a tool the session is no longer offered is removed.
+ * Each change makes the SDK send `notifications/tools/list_changed` to a connected client.
+ */
+function registerToolLoader(
+	server: McpServer,
+	tools: ToolRegistry,
+	addContract: (name: string) => void,
+	{ loadout, roster }: McpToolLoading,
+): void {
+	let offered = [...tools.keys()];
+	const reregister = (name: string) => {
+		const entry = tools.get(name)!;
+		entry.tool.remove();
+		tools.delete(name);
+		tools.set(name, { ...entry, tool: registerOn(server, name, entry.config, entry.callback) });
+	};
+	const sync = () => {
+		const desired = loadout.visible(offered);
+		for (const [name, entry] of [...tools]) {
+			if (!offered.includes(name) && name !== TOOL_LOADER.name) { entry.tool.remove(); tools.delete(name); }
+		}
+		const listed = [...tools].filter(([, entry]) => entry.tool.enabled).map(([name]) => name);
+		let prefix = 0;
+		while (prefix < listed.length && listed[prefix] === desired[prefix]) prefix += 1;
+		for (const name of listed.slice(prefix)) if (!desired.includes(name)) tools.get(name)!.tool.disable();
+		for (const name of desired.slice(prefix)) {
+			const entry = tools.get(name)!;
+			if (!entry.tool.enabled || listed.slice(prefix).includes(name)) reregister(name);
+		}
+		for (const [name, entry] of tools) if (!desired.includes(name) && entry.tool.enabled) entry.tool.disable();
+	};
+	const loaderConfig: ToolConfig = {
+		title: TOOL_LOADER.label,
+		description: TOOL_LOADER.description,
+		inputSchema: fromJsonSchema(TOOL_LOADER.parameters as JsonSchemaType),
+	};
+	const loaderCallback = async (args: { groups: string[] }): Promise<CallToolResult> => {
+		const current = await roster?.();
+		if (current !== undefined) {
+			const names = current.filter((name) => name !== DOCS_TOOL);
+			for (const name of names) if (!tools.has(name)) addContract(name);
+			offered = [DOCS_TOOL, ...names, ...playerMcpGatewayToolDescriptors.map((tool) => tool.name)];
+		}
+		const result = loadout.load(args.groups, offered);
+		sync();
+		return { content: [{ type: "text", text: toolLoadResultText(result) }] };
+	};
+	tools.set(TOOL_LOADER.name, {
+		config: loaderConfig,
+		callback: loaderCallback,
+		tool: registerOn(server, TOOL_LOADER.name, loaderConfig, loaderCallback),
+	});
+	sync();
 }

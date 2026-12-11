@@ -1,3 +1,5 @@
+import { AUTHOR_TOOL_LOADING_ENV } from "@spellkave/tool-contracts";
+
 /**
  * Supplies the listener host used when the gateway environment has no override.
  */
@@ -50,6 +52,7 @@ export const gatewayEnvironment = {
 } as const;
 
 export const localEnvironment = {
+	toolLoading: setting(AUTHOR_TOOL_LOADING_ENV, "AUTHOR tool loading when `--tool-loading` is omitted: `all` (default) or `on-demand`. `on-demand` lists the core tools and `spellkave_load_tools`; the other AUTHOR tools stay disabled until it loads their group."),
 	profile: setting("SPELLKAVE_PLAYER_PROFILE", "Profile name when `--profile` is omitted. If both are absent, the worktree must contain exactly one profile."),
 	feedbackRepo: setting("SPELLKAVE_FEEDBACK_GH_REPO", "GitHub repository for feedback through the local `gh` CLI, with JSONL fallback."),
 	imageTag: gatewayEnvironment.imageTag,
@@ -60,6 +63,11 @@ export const feedbackAppSettings = {
 	appId: setting("APP_ID", "GitHub App ID."),
 	installationId: setting("APP_INSTALLATION_ID", "GitHub App installation ID."),
 	privateKeyFile: setting("APP_PRIVATE_KEY_FILE", "Path to the GitHub App private key."),
+} as const;
+
+export const LOCAL_TOOL_LOADING_OPTION = {
+	flag: "--tool-loading",
+	description: "Selects AUTHOR tool loading: `all` (default) lists every tool; `on-demand` starts with the core tools and a loader for the other groups.",
 } as const;
 
 export const LOCAL_PROFILE_OPTION = {

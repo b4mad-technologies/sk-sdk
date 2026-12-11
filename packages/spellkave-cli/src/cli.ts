@@ -228,6 +228,7 @@ import { createSeedOperations, prepareSeedRoots, closeSeedInvocation, seedInvoca
 import { nodeSeedServices } from "./preparation-services.ts";
 import { createLiveCanIPort } from "./can-i-port";
 import {
+	checkedToolLoading,
 	configValues,
 	loadSkConfig,
 	type ResolvedSkConfig,
@@ -1465,7 +1466,7 @@ function renderBuiltinHelp(
 		io.err("  overrides a context naming another world, sk warns once on stderr.");
 		io.err("");
 		io.err(
-			"Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, output.format",
+			"Common keys: author.workspace, author.target, author.dependencies.<bundle>, author.default-bundle, author.tool-loading, output.format",
 		);
 		if (registry.size) {
 			io.err("Plugin keys (project > global; original strings):");
@@ -3458,7 +3459,7 @@ async function runCliDispatch(
 			if (entry) await loadPlugin(plugins, entry);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
 		}
-		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
+		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, toolLoading: () => checkedToolLoading(options.config.toolLoading), env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
 		if (command === "plugin") {
 			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line), inspections);

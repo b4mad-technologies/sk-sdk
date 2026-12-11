@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+	checkedToolLoading,
 	configRows,
 	configValues,
 	loadSkConfig,
@@ -111,10 +112,38 @@ describe("sk configuration", () => {
 			{ key: "author.workspace", value: ".local/sk-author-scratch", source: "built-in" },
 			{ key: "author.target", value: "none", source: "built-in" },
 			{ key: "author.default-bundle", value: "none", source: "built-in" },
+			{ key: "author.tool-loading", value: "all", source: "built-in" },
 			{ key: "output.format", value: "auto", source: "built-in" },
 		]);
 		// Plugins see the value, not the display text: unset stays undefined.
 		expect(configValues(config)["author.target"]).toEqual({ value: undefined, source: "built-in" });
+	});
+
+	it("resolves author.tool-loading from project over global, then the environment, and refuses other modes", () => {
+		const root = tempRoot();
+		mkdirSync(join(root, ".git"));
+		const env = { SPELLKAVE_HOME: join(root, "home") };
+		const paths = resolveSkConfigPaths(root, env);
+		setConfigValue("global", "author.tool-loading", "on-demand", paths);
+		expect(loadSkConfig(env, root).toolLoading).toEqual({ value: "on-demand", display: "on-demand", source: "global" });
+		setConfigValue("project", "author.tool-loading", "all", paths);
+		expect(readFileSync(paths.project, "utf8")).toContain('tool_loading = "all"');
+		expect(loadSkConfig(env, root).toolLoading.source).toBe("project");
+		expect(loadSkConfig({ ...env, SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" }, root).toolLoading)
+			.toEqual({ value: "on-demand", display: "on-demand", source: "environment" });
+		expect(loadSkConfig({ ...env, SPELLKAVE_AUTHOR_TOOL_LOADING: "" }, root).toolLoading.value).toBe("all");
+		expect(() => setConfigValue("project", "author.tool-loading", "lazy", paths)).toThrow(/must be all or on-demand/);
+		expect(unsetConfigValue("project", "author.tool-loading", paths).removed).toBe(true);
+		expect(loadSkConfig(env, root).toolLoading.source).toBe("global");
+		expect(checkedToolLoading(loadSkConfig(env, root).toolLoading)).toBe("on-demand");
+		// A bad value loads, is shown as invalid, and fails only where it is used.
+		const fromEnv = loadSkConfig({ ...env, SPELLKAVE_AUTHOR_TOOL_LOADING: "lazy" }, root);
+		expect(configRows(fromEnv)).toContainEqual({ key: "author.tool-loading", value: "lazy (invalid: expected all or on-demand)", source: "environment" });
+		expect(() => checkedToolLoading(fromEnv.toolLoading)).toThrow('SPELLKAVE_AUTHOR_TOOL_LOADING must be all or on-demand; received "lazy".');
+		writeFileSync(paths.project, '[author]\ntool_loading = 3\n');
+		const fromFile = loadSkConfig(env, root);
+		expect(fromFile.toolLoading).toMatchObject({ value: "3", source: "project" });
+		expect(() => checkedToolLoading(fromFile.toolLoading)).toThrow("project config author.tool-loading must be all or on-demand");
 	});
 
 	it("unsets one key, drops an emptied table, keeps the rest, and tolerates an absent key", () => {
