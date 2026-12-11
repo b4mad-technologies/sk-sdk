@@ -71,12 +71,12 @@ declareTool({
 	executionMode: "parallel",
 	promptSnippet: "Query the packaged Spellkave authoring corpus or list its bounded index",
 	promptGuidelines: [
-		"Use spellkave_docs to read the relevant doc before guessing a manifest row or DSL form; doc 'onramp' starts modding, and doc 'tool-reference' lists the AUTHOR tools, with a tool name as `section` giving all its parameter tables and examples.",
+		"Read relevant docs with spellkave_docs before authoring; doc 'first-place' starts an empty world, and doc 'tool-reference' lists AUTHOR tools. Use a tool name as `section` for parameters and examples.",
 	],
 	cli: {
 		positionals: ["doc", "section"],
 		examples: [
-			{ command: "sk docs onramp", description: "open the start-here guide" },
+			{ command: "sk docs first-place", description: "open the start-here guide" },
 			{
 				command: "sk docs --query \"how do I author a spell?\"",
 				description: "search by authoring question",
@@ -86,7 +86,7 @@ declareTool({
 				description: "open one exact reference",
 			},
 			{
-				command: "sk docs --doc onramp --section \"AUTHOR path\"",
+				command: "sk docs --doc manifest-format --section \"Required header\"",
 				description: "open one section of a doc",
 			},
 			{

@@ -41,3 +41,7 @@ The log rotates to `agent-run-events.jsonl.1` at 1 MiB, so it holds two generati
 Read both generations with `readAuthorFindings()` from `@spellkave/host/node`; it
 resolves the state directory the same way the hosts do and returns the findings and
 their `gap_reports` count.
+
+## Corpus verification
+
+Pages in `packages/spellkave-world-manifest/docs` are verified when they are generated tool documentation or their examples run in a test; `corpus-verification.ts` records the prose evidence, and corpus tests validate every packaged TOML example. Preserve existing `planned` and `historical` statuses; otherwise pages without executable evidence receive `publication.content_status: "unverified"` and are excluded from agent search and indexes while remaining directly accessible and visible in the viewer with a warning. The unverified-page baseline in the world-manifest tests may only shrink as pages gain executable evidence; do not delete pages without an owner decision.

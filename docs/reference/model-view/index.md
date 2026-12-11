@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 161,275 | 161,519 | 40,476 | 72,803 | 42,230 | 1,822 | 3,944 | ≈ 64.5k | 0 |
+| [AUTHOR](author.md) | 50 | 161,234 | 161,519 | 40,476 | 72,803 | 42,230 | 1,781 | 3,944 | ≈ 64.5k | 0 |
 
 ## AUTHOR tool groups
 
@@ -35,15 +35,15 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 
 | Group | Purpose | Tools | Characters | With core | Est. tokens with core |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 36,342 | 36,342 | ≈ 14.5k |
-| `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,838 | 44,180 | ≈ 17.7k |
-| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,189 | 68,531 | ≈ 27.4k |
-| `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,297 | 83,639 | ≈ 33.5k |
-| `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,291 | ≈ 21.7k |
-| `release` | Diff, export and apply manifests. | 3 | 6,876 | 43,218 | ≈ 17.3k |
-| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,657 | 44,999 | ≈ 18.0k |
-| `scenes` | Render and stage scenes. | 2 | 2,899 | 39,241 | ≈ 15.7k |
-| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 37,570 | ≈ 15.0k |
+| `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 36,301 | 36,301 | ≈ 14.5k |
+| `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,838 | 44,139 | ≈ 17.7k |
+| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,189 | 68,490 | ≈ 27.4k |
+| `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,297 | 83,598 | ≈ 33.4k |
+| `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,250 | ≈ 21.7k |
+| `release` | Diff, export and apply manifests. | 3 | 6,876 | 43,177 | ≈ 17.3k |
+| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,657 | 44,958 | ≈ 18.0k |
+| `scenes` | Render and stage scenes. | 2 | 2,899 | 39,200 | ≈ 15.7k |
+| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 37,529 | ≈ 15.0k |
 
 ### On-demand tool loading
 
@@ -51,8 +51,8 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 
 | First request | Tools | Characters | Est. tokens |
 | --- | ---: | ---: | ---: |
-| `all`: whole AUTHOR roster | 50 | 161,275 | ≈ 64.5k |
-| `on-demand`: `core` plus the loader | 12 | 38,272 | ≈ 15.3k |
+| `all`: whole AUTHOR roster | 50 | 161,234 | ≈ 64.5k |
+| `on-demand`: `core` plus the loader | 12 | 38,231 | ≈ 15.3k |
 | the loader alone | 1 | 1,930 | ≈ 770 |
 
 ## Open findings
@@ -129,7 +129,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_can_i`](author.md#spellkave_can_i) | AUTHOR | 2,267 | ≈ 910 | 692 | 714 | 780 | 81 |  |  |  |  |  |  |
 | [`spellkave_react_option`](player.md#spellkave_react_option) | PLAYER | 2,208 | ≈ 880 | 1,216 | 636 | 356 | 0 |  |  |  |  |  |  |
 | [`spellkave_define_modifier_target`](author.md#spellkave_define_modifier_target) | AUTHOR | 2,151 | ≈ 860 | 957 | 691 | 503 | 0 |  |  |  |  |  |  |
-| [`spellkave_docs`](author.md#spellkave_docs) | AUTHOR | 2,051 | ≈ 820 | 647 | 727 | 365 | 312 |  |  |  |  |  |  |
+| [`spellkave_docs`](author.md#spellkave_docs) | AUTHOR | 2,010 | ≈ 800 | 647 | 727 | 365 | 271 |  |  |  |  |  |  |
 | [`spellkave_self_states`](player.md#spellkave_self_states) | PLAYER | 1,967 | ≈ 790 | 1,029 | 314 | 624 | 0 |  |  |  |  |  |  |
 | [`spellkave_set_movement_default`](author.md#spellkave_set_movement_default) | AUTHOR | 1,957 | ≈ 780 | 982 | 558 | 351 | 66 |  |  |  |  |  |  |
 | [`spellkave_write_rows`](author.md#spellkave_write_rows) | AUTHOR | 1,940 | ≈ 780 | 998 | 364 | 289 | 54 | 235 |  |  |  |  |  |

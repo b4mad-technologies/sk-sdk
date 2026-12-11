@@ -6,6 +6,13 @@ import { createProvenanceNote } from "../scripts/lib/docs-provenance.mjs";
 import { documentationSidebars } from "../scripts/lib/docs-sidebar.mjs";
 import { excludedPages, githubSlug, localLink, markdownPages } from "../scripts/lib/docs-links.mjs";
 
+import { publicationBanners } from "../scripts/lib/docs-publication.mjs";
+import { listAuthoringDocs, authoringDocSourcePath } from "../packages/spellkave-world-manifest/src/corpus.ts";
+
+const unverifiedSources = new Set(listAuthoringDocs()
+  .filter((doc) => doc.publication?.content_status === "unverified")
+  .map((doc) => doc.source_path ?? `packages/spellkave-world-manifest/docs/${authoringDocSourcePath(doc.id)}`));
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 // The repo is the source directory so links between packages keep their paths.
 const pages = markdownPages(root);
@@ -115,6 +122,7 @@ const config = withMermaid({
       }, declarationLine);
       repositoryLinks(markdown);
       provenance(markdown);
+      publicationBanners(markdown, unverifiedSources);
       // Treat command and schema placeholders as text while preserving the
       // HTML used by the guides, such as transcript disclosure sections.
       const tags = new Set("a b br details div em i img kbd li ol p pre span strong sub summary sup table tbody td th thead tr ul".split(" "));

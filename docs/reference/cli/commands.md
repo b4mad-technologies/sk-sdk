@@ -1715,7 +1715,7 @@ Flags:
   --limit <number>
       With `query`: most hits returned, default 3.
 
-sk docs onramp
+sk docs first-place
 open the start-here guide
 
 sk docs --query "how do I author a spell?"
@@ -1724,7 +1724,7 @@ search by authoring question
 sk docs manifest-format
 open one exact reference
 
-sk docs --doc onramp --section "AUTHOR path"
+sk docs --doc manifest-format --section "Required header"
 open one section of a doc
 
 sk docs --query has_item
