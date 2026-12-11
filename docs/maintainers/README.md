@@ -27,6 +27,13 @@ For contributors who build, test, package, and review the Spellkave SDK workspac
 - [Gateway font assets](../../packages/spellkave-player-mcp/static/fonts/README.md)
 - [SDK test fixtures](../../packages/spellkave-world-client/src/__tests__/fixtures/README.md)
 
+## Documentation publishing
+
+Cloudflare Workers Builds builds the public SDK docs on pushes to main with
+`pnpm docs:build`, using the `.vitepress/dist` output configured in
+[`wrangler.docs.jsonc`](../../wrangler.docs.jsonc). No deploy secrets live in GitHub;
+domains and access rules are managed outside this repository.
+
 ## Author findings
 
 The SDK's tool hosts (CLI, session daemon, Pi) keep each `spellkave_note_doc_gap` and
