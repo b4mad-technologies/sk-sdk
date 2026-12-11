@@ -1320,45 +1320,50 @@ Flags:
 ### `sk spellkave_define_condition`
 
 ```text
-Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before spellkave_define_behavior's ApplyStatus or RemoveCondition effect or an entity type's `initial_conditions` names it, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local condition_definition_id stem; full id '<bundle>/<id>'.
+      Local part of the condition id: the call writes '<bundle>/<id>', e.g. 'burning' gives 'aoe_blast/burning'.
   --display-name <string>
-      condition_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).
+      Name of the condition, default the id in title case, e.g. 'On Fire' for 'on_fire'.
   --description <string>
-      condition_definitions.description (#1968 first-class column).
+      Free-text description stored on the row.
   --tags <string-list>
-      One condition_definition_tag row per tag.
+      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --gate-predicate-source <string>
-      DSL Bool expression gating condition-triggered modifier application (default '').
+      Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201).
   --observable
-      condition_definitions.observable (default true).
+      Observable flag stored on the condition, default true.
   --grants-capability-while-active <string-list>
-      Capability ids GRANTED to the bearer while this condition is active (default []). Enforced in capability_ids_for_actor; use this rather than a status when the thing granted is an ability to act, because affordance_template.capability_id is a structural gate a status cannot reproduce.
+      Capability ids stored as grants_capability_while_active; validation refuses one it cannot find (MF-VAL-316). spellkave_docs doc=patterns/condition-grant-and-suppression explains grants and suppressions.
   --suppresses-capability-while-active <string-list>
-      Capability ids SUPPRESSED on the bearer AS AN ACTOR while this condition is active (default []). Suppression beats a grant of the same id. Applies to the bearer's own attempts to act only — it never makes the bearer an illegal TARGET, so a spell like Speak with Dead stays authorable against a corpse that cannot itself speak.
+      Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find (MF-VAL-316).
   --implies <string-list>
-      condition_definitions.implies — cascade edges (each id is ALSO applied when this condition is applied).
+      Condition ids stored as implies, e.g. ['aoe_blast/prone']. Without a target, validation refuses one the scratch workspace lacks (MF-VAL-226); with a target they are not checked.
   --hooks <json>
-      condition_definitions.hooks[].
+      Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one.
       Structured — pass JSON, or supply the whole payload with --json.
   --remove-time-policy <string>
-      condition_definitions.remove_time_policy — REFERENCE an existing policy id (default 'core/remove_policy/independent_lifetime'). Pass `remove_policy` instead to ALSO author the row.
+      Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime'; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused.
   --remove-policy <json>
+      Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row in the scratch workspace.
       Structured — pass JSON, or supply the whole payload with --json.
   --stacking-rule <string>
-      condition_definitions.stacking_rule — REFERENCE an existing discipline id (default 'core/stacking/single'). Pass `stacking` instead to ALSO author the row.
+      Stacking rule id stored on the condition, default 'core/stacking/single'; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused.
   --stacking <json>
+      Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row in the scratch workspace.
       Structured — pass JSON, or supply the whole payload with --json.
   --modifier-template-id <string>
-      condition_definitions.modifier_template_id — REFERENCE an existing modifier (default ''). Omit when `modifiers` has EXACTLY one entry (auto-wired to it); REQUIRED when `modifiers` has more than one entry (which one is the FK, otherwise ambiguous).
+      Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101).
   --modifiers <json>
-      modifier_templates rows (+ their modifier_template_tag satellites) authored in this call.
+      Modifier templates written with the condition, each '<bundle>/<id>' with its tags.
       Structured — pass JSON, or supply the whole payload with --json.
+
+sk define_condition --bundle aoe_blast --id blinded --modifiers '[{"id":"blinded/attack_penalty","applies_to":"aoe_blast/attack_roll","modifier_expression_source":"let bonus = 0; bonus","delta_kind":"Disadvantage"}]'
+Writes condition aoe_blast/blinded and modifier aoe_blast/blinded/attack_penalty, a Disadvantage on the target aoe_blast/attack_roll, which spellkave_define_modifier_target writes first.
 ```
 
 ### `sk spellkave_define_consequence`
@@ -1386,210 +1391,210 @@ Writes consequence aoe_blast/trap/plate/success with one Inscribe frame write of
 ### `sk spellkave_define_entity_type`
 
 ```text
-Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the #1968 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local entity_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='item/sword' -> 'core/item/sword'). May itself contain '/' for sub-namespacing (matches the corpus convention, e.g. 'npc/caravan', 'class/barbarian').
+      Local part of the entity definition id: the call writes '<bundle>/<id>', e.g. 'npc/goblin' gives 'aoe_blast/npc/goblin'.
   --display-name <string>
-      entity_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).
+      Name of the type, default the id in title case, e.g. 'Npc Goblin' for 'npc/goblin'.
   --description <string>
-      entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: Item detail reads fall back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md).
+      Text stored on the definition. spellkave_item_detail can show it to players, so keep rules and hidden facts out; spellkave_docs doc=metadata-attachments shows where rules text goes.
   --tags <string-list>
-      One entity_definition_tag row per tag.
+      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --stackable
-      entity_definitions.stackable — may authored instances use quantity>1 (default false).
+      true lets an instance carry a quantity above 1, such as a stack of coins; with the default false, validation refuses spellkave_place `quantity` above 1 (MF-VAL-339).
   --lineage-id <string>
-      entity_definitions.lineage_id (default '').
+      Lineage id stored on the row, default ''; not checked by validation.
   --affordance-seed-id <string>
-      entity_definitions.affordance_seed_id (default '').
+      Affordance seed id stored on the row, default ''; not checked by validation.
   --on-consume-consequence-id <string>
-      entity_definitions.on_consume_consequence_id (default '').
+      On-consume consequence template id stored on the row, default ''; not checked by validation.
   --on-destroy-consequence-id <string>
-      entity_definitions.on_destroy_consequence_id (default '').
+      On-destroy consequence template id stored on the row, default ''; not checked by validation.
   --grants-capability-while-equipped <string>
-      CSV capability ids granted to the bearer while it equips an entity of this definition (default '').
+      Comma-separated capability ids stored as grants_capability_while_equipped, e.g. 'aoe_blast/darkvision'; default '' and not checked by validation.
   --grants-capability-while-present-in-location <string>
-      CSV capability ids granted to entities at locations where an entity of this definition is present (default '').
+      Comma-separated capability ids stored as grants_capability_while_present_in_location, e.g. 'aoe_blast/darkvision'; default '' and not checked by validation.
   --slot-compatibility-predicate <string>
-      Closed three-form slot-compatibility grammar (not spellkave-dsl); '' or 'true' means any slot, 'false' means none, slot_id == <quoted id> means only that slot.
+      Slots an instance fits, in exactly one of four forms: '' (default) or 'true' for any slot, 'false' for none, or slot_id == "<slot id>" with double quotes for one, e.g. slot_id == "srd/slot/main-hand". It is no DSL expression.
   --initial-states <json>
-      entity_definition_initial_state rows — seeded onto every placed instance at admission/spawn.
+      Starting states, one entity_definition_initial_state row each, e.g. [{state: 'aoe_blast/hp', value_int: 30}].
       Structured — pass JSON, or supply the whole payload with --json.
   --initial-capabilities <json>
-      entity_definition_initial_capability rows — innate capability grants.
+      Starting capabilities, one entity_definition_initial_capability row each.
       Structured — pass JSON, or supply the whole payload with --json.
   --initial-conditions <json>
-      entity_definition_initial_condition rows — conditions born active on every placed instance.
+      Starting conditions, one entity_definition_initial_condition row each.
       Structured — pass JSON, or supply the whole payload with --json.
   --initial-containment <json>
-      entity_definition_initial_containment rows — each spawns a child instance carried loose (no equipment slot) on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here).
+      Starting contents, one entity_definition_initial_containment row each. Contents or equipment that lead back to this type are refused (MF-VAL-314).
       Structured — pass JSON, or supply the whole payload with --json.
   --initial-equipment <json>
-      entity_definition_initial_equipment rows — each spawns a child instance and equips it into the named slot on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here).
+      Starting equipment, one entity_definition_initial_equipment row each.
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 
 ### `sk spellkave_define_modifier_target`
 
 ```text
-Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --target-id <string>  (required)
-      Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool.
+      Exact target id, never prefixed by this call, e.g. 'aoe_blast/attack_roll' or 'ResolutionCheck'.
   --display-name <string>
-      Display name; omit to derive a title-cased target_id.
+      Name of the target, default the target_id in title case, e.g. 'Aoe Blast Attack Roll'.
   --shape <Numeric|Mode|Reference>  (required)
-      Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template.
+      Shape stored on the row; spellkave_docs doc=patterns/cross-party-capability-gate uses 'Numeric' for roll targets. The call does not check modifiers against it, and refuses `roll_axis` with 'Reference'.
   --roll-axis <Target|Actor>
-      Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis.
+      Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate explains the choice.
 ```
 
 ### `sk spellkave_define_niche`
 
 ```text
-Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all its attachments. Rows go to the scratch workspace; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local niche_id stem; full id '<bundle>/<id>'.
+      Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'.
   --display-name <string>
-      niche_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).
+      Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'.
   --description <string>  (required)
-      niche_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): NicheDefinitionRow kept its own PRE-EXISTING required description column through the #1968 description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one.
+      Description stored on the niche, e.g. 'A pressure plate in the floor.'; '' is accepted.
   --tags <string-list>
-      One niche_definition_tag row per tag.
+      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --predicate-source <string>
-      DSL Bool predicate (default '' = trivially-true, matches any candidate target).
+      Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201).
   --attachments <json>
-      spatial_niche_attachments rows binding this niche to place nodes/edges.
+      Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each.
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 
 ### `sk spellkave_define_resource`
 
 ```text
-PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp').
+      Local part of the resource id: the call writes '<bundle>/<id>', e.g. 'hp' gives 'aoe_blast/hp'.
   --display-name <string>
-      resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).
+      Name of the resource, default the id in title case, e.g. 'Hit Points' for 'hit_points'.
   --min-value <integer>  (required)
-      resource_definitions.min_value.
+      Lower bound of the pool, e.g. 0.
   --max-value <integer>  (required)
-      resource_definitions.max_value.
+      Upper bound of the pool, e.g. 30. The call does not compare the bounds and `initial_value`; keep `min_value` <= `initial_value` <= `max_value`.
   --initial-value <integer>
-      resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full.
+      Starting value stored on the definition, e.g. 30 for a pool that starts full; omit to store none.
   --recovery-rule <none|persistent|long_rest|short_rest_partial_long_rest_full>
-      resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018).
+      Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill shows how a rest refills a pool.
   --value-kind <string>
-      resource_definitions.value_kind (default 'int' — the only value observed corpus-wide).
+      Value kind stored on the row, default 'int'; the call accepts any string.
   --description <string>
-      Sets the generated resource_definitions row's own `description` column (#1968).
+      Free-text description stored on the row.
   --tags <string-list>
-      One resource_definition_tag row per tag (#1968 verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call).
+      One tag row per tag, e.g. 'aoe_blast.pool', namespaced by the bundle id. Without a target, a tag outside that namespace blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'.
 ```
 
 ### `sk spellkave_define_roll_table`
 
 ```text
-Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; spellkave_docs doc=patterns/loot-table-drop shows a table in use. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local roll_table_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='d20' -> 'core/d20').
+      Local part of the roll table id: the call writes '<bundle>/<id>', e.g. 'loot/scout_drops' gives 'aoe_blast/loot/scout_drops'.
   --display-name <string>
-      roll_tables.display_name. Omit to derive a title-cased `id` (#1968 smart default).
+      Name of the table, default the id in title case, e.g. 'Loot Scout Drops' for 'loot/scout_drops'.
   --result-kind <string>  (required)
-      roll_tables.result_kind — an open string (the corpus already uses more than one value, e.g. 'int', 'outcome_graph'); no closed PoC enum.
+      Kind of every `result_ref`, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); other kinds are not checked.
   --description <string>
-      roll_tables.description (#1968 first-class column).
+      Free-text description stored on the row.
   --tags <string-list>
-      One roll_table_tag row per tag.
+      One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.
   --entries <json>  (required)
-      One row per entry, in AUTHORED order. `authored_order` (1-based) and `roll_table_entry_id` ('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching the corpus convention verbatim — never hand-specified.
+      Entries in array order; entry n gets authored_order n and the id '<roll_table_id>:<n>'. An 'int' table whose entries are 1 to n, all of weight 1, is refused unless tagged 'die' (MF-VAL-317).
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 
 ### `sk spellkave_define_session`
 
 ```text
-Author ONE session_definitions row in a single call — the first-class shape for #2022 sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.
+Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action').
+      Local part of the session id: the call writes '<bundle>/<id>', e.g. 'channel_ritual' gives 'aoe_blast/channel_ritual'.
   --turn-rule <string>
-      session_definitions.turn_rule. Omit for 'Sequential' (smart default — the only rule `r_session_open`/`r_advance_turn` schedule today; other values pass through verbatim).
+      Turn rule stored on the row, default 'Sequential'; not checked by validation.
   --round-duration-ms <integer>
-      session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape).
+      Round duration in milliseconds, e.g. 6000; default 0. spellkave_docs doc=long-running-actions shows a timed session.
   --termination-pred <string>
-      session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on match the session terminates 'completed'. For a time-bound session use "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')". Omit for none (schema default: empty).
+      Termination predicate, e.g. "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')" for a timed session; default ''. Not checked by validation.
   --winner-predicate <string>
-      session_definitions.winner_predicate. Omit for the schema default (empty).
+      Winner predicate stored on the row, default ''; not checked by validation.
   --on-terminate <string>
-      session_definitions.on_terminate — a consequence_templates id applied on 'completed' termination, before the originating action's own on_success (#2022 binding order). Omit for none (schema default: empty).
+      On-terminate consequence template id stored on the row, default ''; not checked by validation.
   --participants-pred <string>
-      session_definitions.participants_pred. Omit for the schema default (empty; currently not validated at open — architecture Phase E/F).
+      Participants predicate stored on the row, default ''; one that does not parse is refused (MF-VAL-398).
   --busy-allow-pred <string>
-      session_definitions.busy_allow_pred (#2022) — actions matching this DSL predicate (attempted action tags via target.has_tag(...), id via target.text('action_id')) stay ALLOWED while a participant is busy in this session. Omit for none (with busy_break_pred also absent: full block).
+      Busy-policy allow predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy.
   --busy-break-pred <string>
-      session_definitions.busy_break_pred (#2022) — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none.
+      Busy-policy break predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy.
   --legal-moves-csv <string>
-      session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` accepts. Omit for the schema default (empty).
+      Comma-separated move-template ids stored on the row, default ''; not checked by validation.
   --initial-state <string>
-      session_definitions.initial_state (JSON). Omit for the schema default (empty).
+      Initial state as JSON text stored on the row, default ''; not checked by validation.
   --visibility-policy <string>
-      session_definitions.visibility_policy. Omit for 'Public' (smart default).
+      Visibility policy stored on the row, default 'Public'; not checked by validation.
   --stakes-required <string>
-      session_definitions.stakes_required. Omit for the schema default (empty).
+      Required stakes stored on the row, default ''; not checked by validation.
   --turn-scheduler-id <string>
-      session_definitions.turn_scheduler_id — FK into an ALREADY-authored turn_scheduler row (ADR-0037 D-3/D-4, e.g. a RolledOrder d20 initiative). Omit for the world-active scheduler (schema default: empty).
+      Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'.
   --auto-join-on-targeting
-      session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default (false).
+      auto_join_on_targeting flag stored on the row, default false.
   --combat-grid-blueprint-id <string>
-      session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty).
+      Combat grid blueprint id stored on the row, default ''; not checked by validation. spellkave_write_rows writes blueprints, kind 'combat_grid_blueprints'.
   --turn-eligibility-pred <string>
-      session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. "actor.status('<condition_id>') == false" or a Bool macro. Omit to hand every participant the turn.
+      Bool DSL predicate over each participant as `actor`, e.g. "actor.status('aoe_blast/prone') == false"; omit for none. Validation refuses one that does not parse or reads more than the actor, such as world.tick (MF-VAL-334).
   --description <string>
-      session_definitions.description (#1968 first-class column).
+      Free-text description stored on the row.
 ```
 
 ### `sk spellkave_define_trace_kind`
 
 ```text
-Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit: an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --id <string>  (required)
-      Local trace-kind id stem; full id '<bundle>/<id>'.
+      Local part of the trace kind id: the call writes '<bundle>/<id>', e.g. 'trace/slime_trail' gives 'aoe_blast/trace/slime_trail'.
   --location-kinds <string>
-      trace_kind_definitions.location_kinds — comma-joined registered scopes this kind can attach to (e.g. "place_node", or "place_node,location_definition"). Default 'place_node' — the scope every corpus trace kind uses today, and the only scope `places[]` (below) can target.
+      Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251).
   --description <string>
-      trace_kind_definitions.description — human-readable, for authors and operator tooling. Default ''.
+      Description stored on the kind, default ''.
   --schema-json <string>
-      trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat object mapping a required key to its type name, '?' suffix marks it optional, e.g. '{"text":"string","addressee":"integer?"}'). Default '' (no contract — most trace kinds carry no structured payload).
+      Payload schema as a JSON string, e.g. '{"text":"string"}'; default '' for none. Not checked by validation.
   --perceptible-for-ticks <integer>
-      trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16).
+      Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window explains what omitted, 0 and larger values mean.
   --places <json>
-      place_node_traces rows binding this trace kind to already-authored place nodes as a standing, ambient trace. Omit to author only the vocabulary.
+      Standing traces of this kind, one place_node_traces row per node; omit to write the kind only.
       Structured — pass JSON, or supply the whole payload with --json.
 ```
 

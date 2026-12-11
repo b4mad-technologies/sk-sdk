@@ -1642,27 +1642,47 @@ declareTool({
 	parameters: STOW_ITEM_PARAMS,
 });
 
+// Texts shared by the define_* tools, so the same thing reads the same in every
+// tool. The action-chain tools (spellkave_define_capability and its neighbours)
+// and the rule-definition tools (spellkave_define_resource, _entity_type,
+// _roll_table, _modifier_target, _condition, _niche, _session, _trace_kind) use
+// them; each claim is checked offline in
+// packages/spellkave-author-tools/src/__tests__/action-chain-text.test.ts,
+// rule-definition-text.test.ts or the host's authoring-verbs tests.
+/** Last two sentences of a description whose tool saves despite warnings: where rows go, what a successful answer names. */
+const chainWriteTail = (ids: string): string =>
+	`Rows go to the scratch workspace; a successful answer names ${ids} and counts the rows in ` +
+	"`rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come " +
+	"back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.";
+const CHAIN_TAGS_TEXT =
+	"One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' " +
+	"namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.";
+const CHAIN_ROW_DESCRIPTION_TEXT = "Free-text description stored on the row.";
+/** `id` of a rule-definition tool that writes '<bundle>/<id>'. */
+const localIdText = (what: string, id: string): string =>
+	`Local part of the ${what} id: the call writes '<bundle>/<id>', e.g. '${id}' gives 'aoe_blast/${id}'.`;
+/** `display_name` of a rule-definition tool. */
+const titleCaseNameText = (what: string, id: string, name: string): string =>
+	`Name of the ${what}, default the id in title case, e.g. '${name}' for '${id}'.`;
+/** Tags of a row nested in a rule-definition tool's call, such as one roll-table entry. */
+const nestedTagsText = (row: string, kind: string): string =>
+	`Tags of this ${row}, one ${kind} row each, namespaced like \`tags\`.`;
+
 export const DEFINE_RESOURCE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
-	id: Type.String({
-		description:
-			"Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', " +
-			"id='hp' -> 'aoe_blast/hp').",
-	}),
+	id: Type.String({ description: localIdText("resource", "hp") }),
 	display_name: Type.Optional(
-		Type.String({
-			description:
-				"resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
-		}),
+		Type.String({ description: titleCaseNameText("resource", "hit_points", "Hit Points") }),
 	),
-	min_value: Type.Integer({ description: "resource_definitions.min_value." }),
-	max_value: Type.Integer({ description: "resource_definitions.max_value." }),
+	min_value: Type.Integer({ description: "Lower bound of the pool, e.g. 0." }),
+	max_value: Type.Integer({
+		description:
+			"Upper bound of the pool, e.g. 30. The call does not compare the bounds and `initial_value`; keep " +
+			"`min_value` <= `initial_value` <= `max_value`.",
+	}),
 	initial_value: Type.Optional(
 		Type.Integer({
-			description:
-				"resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit " +
-				"to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an " +
-				"HP-shaped pool that must start full.",
+			description: "Starting value stored on the definition, e.g. 30 for a pool that starts full; omit to store none.",
 		}),
 	),
 	recovery_rule: Type.Optional(
@@ -1675,29 +1695,20 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 			],
 			{
 				description:
-					"resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own " +
-					"observed vocabulary — the field itself is open-string at the schema level (ADR-0018).",
+					"Recovery rule stored on the row, default 'none'. spellkave_docs " +
+					"doc=patterns/rest-boundary-resource-refill shows how a rest refills a pool.",
 			},
 		),
 	),
 	value_kind: Type.Optional(
-		Type.String({
-			description:
-				"resource_definitions.value_kind (default 'int' — the only value observed corpus-wide).",
-		}),
+		Type.String({ description: "Value kind stored on the row, default 'int'; the call accepts any string." }),
 	),
-	description: Type.Optional(
-		Type.String({
-			description:
-				"Sets the generated resource_definitions row's own `description` column (#1968).",
-		}),
-	),
+	description: Type.Optional(Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT })),
 	tags: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"One resource_definition_tag row per tag (#1968 verb-UX round 2 — mirrors " +
-				"spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate " +
-				"spellkave_write_rows call).",
+				"One tag row per tag, e.g. 'aoe_blast.pool', namespaced by the bundle id. Without a target, a tag " +
+				"outside that namespace blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -1705,7 +1716,15 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_resource",
 	label: "Define Resource (verb PoC)",
-	description: "PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	description:
+		"Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit " +
+		"points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or " +
+		"spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is " +
+		"created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the " +
+		"row and all its tags. Rows go to the scratch workspace; a successful answer names " +
+		"`resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Without " +
+		"a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; " +
+		"spellkave_apply_manifest_delta applies the rows.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2209,193 +2228,141 @@ declareTool({
 export const INITIAL_STATE_PARAMS = Type.Object({
 	state: Type.String({
 		description:
-			"object_state_definitions OR resource_definitions state_id (MF-VAL-253 accepts either catalog) " +
-			"seeded as an object_state row onto every placed instance of this entity_def. Visibility " +
-			"caveat: a resource-only id has no default_visibility authoring surface, so the seeded row " +
-			"falls back to Public — author a parallel object_state_definitions row when Local/Hidden " +
-			"visibility is wanted.",
+			"Resource or object-state definition id, e.g. 'aoe_blast/hp'; validation refuses one it cannot find " +
+			"(MF-VAL-253).",
 	}),
 	value_bool: Type.Optional(
-		Type.Boolean({
-			description:
-				"Bool carrier (schema default true when neither value_int nor value_text is set). Carrier " +
-				"precedence at commit: value_int > value_text > value_bool.",
-		}),
+		Type.Boolean({ description: "Boolean value; when none of the three values is set, the row stores true." }),
 	),
-	value_int: Type.Optional(
-		Type.Integer({ description: "Int carrier — highest commit precedence." }),
-	),
+	value_int: Type.Optional(Type.Integer({ description: "Integer value, e.g. 30." })),
 	value_text: Type.Optional(
-		Type.String({
-			description: "Text carrier — commit precedence between value_int and value_bool.",
-		}),
+		Type.String({ description: "Text value. Set only one of `value_int`, `value_text` and `value_bool`." }),
 	),
 }, { additionalProperties: false });
 
 export const INITIAL_CAPABILITY_PARAMS = Type.Object({
 	capability: Type.String({
 		description:
-			"capability_definitions capability_id granted unconditionally to every placed instance of this " +
-			"entity_def (an entity_definition_initial_capability seed row).",
+			"Capability id, e.g. 'aoe_blast/walk' from spellkave_define_capability; validation refuses one it cannot " +
+			"find (MF-VAL-254).",
 	}),
 	extent_kind_ref: Type.Optional(
 		Type.String({
 			description:
-				"Authored extent kind for this innate grant; preserve the same paired kind/ref contract as actor_capabilities. Omit both fields for an unscoped grant.",
+				"Extent kind that scopes the grant, set together with `extent_ref`; omit both for an unscoped grant. " +
+				"Validation refuses an unknown kind (MF-VAL-101).",
 		}),
 	),
-	extent_ref: Type.Optional(
-		Type.String({
-			description:
-				"Extent reference paired with extent_kind_ref, copied to every spawned instance's innate capability grant.",
-		}),
-	),
+	extent_ref: Type.Optional(Type.String({ description: "Extent reference paired with `extent_kind_ref`." })),
 }, { additionalProperties: false });
 
 export const INITIAL_CONDITION_PARAMS = Type.Object({
 	condition: Type.String({
 		description:
-			"condition_definitions condition_definition_id seeded onto every placed instance of this entity_def.",
+			"Condition id, e.g. 'aoe_blast/burning' from spellkave_define_condition. Without a target, validation " +
+			"refuses one the scratch workspace lacks (MF-VAL-255); with a target it is not checked.",
 	}),
 	duration_ticks: Type.Optional(
-		Type.Integer({
-			minimum: 0,
-			description: "Ticks until auto-expiry; 0 or omitted = permanent (schema default 0).",
-		}),
+		Type.Integer({ minimum: 0, description: "Duration in ticks stored on the row; omitted, 0 is stored." }),
 	),
 }, { additionalProperties: false });
 
 export const INITIAL_CONTAINMENT_PARAMS = Type.Object({
 	contained_entity_def_id: Type.String({
 		description:
-			"entity_def_id of the child instance spawned and carried loose (entity_containment, slot_id = '') " +
-			"on every placed/spawned instance of this entity_def (an entity_definition_initial_containment " +
-			"seed row). Structural, not a flat-value copy: the child's OWN initial_* seeds apply to it first " +
-			"(recursion). The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission.",
+			"Entity definition of the contained item, e.g. 'aoe_blast/item/coin'; validation refuses one it cannot " +
+			"find (MF-VAL-358).",
 	}),
-	quantity: Type.Optional(
-		Type.Integer({
-			minimum: 0,
-			description:
-				"Stack-vs-instance-count rule (ADR-0028 D-6): when the contained definition is stackable, ONE " +
-				"instance is spawned carrying this as its stack count; otherwise this many separate instances " +
-				"are spawned. Default 1.",
-		}),
-	),
+	quantity: Type.Optional(Type.Integer({ minimum: 0, description: "Quantity stored on the row, default 1." })),
 }, { additionalProperties: false });
 
 export const INITIAL_EQUIPMENT_PARAMS = Type.Object({
 	equipped_entity_def_id: Type.String({
 		description:
-			"entity_def_id of the child instance spawned and equipped into `slot_id` on every placed/spawned " +
-			"instance of this entity_def (an entity_definition_initial_equipment seed row) — a child, one slot, " +
-			"implicit quantity 1. The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at " +
-			"admission, and the equipped definition's slot_compatibility_predicate is checked at commit " +
-			"(MF-VAL-311/-312/-313).",
+			"Entity definition of the equipped item, e.g. 'aoe_blast/item/sword'; validation refuses one it cannot " +
+			"find (MF-VAL-359). Its `slot_compatibility_predicate` must admit `slot_id`.",
 	}),
 	slot_id: Type.String({
-		description: "equipment_slot_definitions slot_id the spawned child is equipped into.",
+		description:
+			"Equipment slot id, e.g. 'srd/slot/main-hand'; validation refuses one it cannot find (MF-VAL-360). " +
+			"spellkave_write_rows writes slots (kind 'equipment_slot_definitions').",
 	}),
 }, { additionalProperties: false });
 
+/** Entity-definition columns this call stores without validation checking them. */
+const uncheckedColumnText = (what: string): string => `${what} stored on the row, default ''; not checked by validation.`;
+const uncheckedCapabilitiesText = (column: string): string =>
+	`Comma-separated capability ids stored as ${column}, e.g. 'aoe_blast/darkvision'; default '' and not checked ` +
+	"by validation.";
+
 export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
-	id: Type.String({
-		description:
-			"Local entity_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='item/sword' -> " +
-			"'core/item/sword'). May itself contain '/' for sub-namespacing (matches the corpus convention, e.g. " +
-			"'npc/caravan', 'class/barbarian').",
-	}),
+	id: Type.String({ description: localIdText("entity definition", "npc/goblin") }),
 	display_name: Type.Optional(
-		Type.String({
-			description:
-				"entity_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
-		}),
+		Type.String({ description: titleCaseNameText("type", "npc/goblin", "Npc Goblin") }),
 	),
 	description: Type.Optional(
 		Type.String({
 			description:
-				"entity_definitions.description (#1968 first-class column). PLAYER-REACHABLE: " +
-				"Item detail reads fall back to this " +
-				"column whenever a placed instance has no per-instance `entity_description` row, so " +
-				"it must hold only what any observer may plausibly know on sight — never stat-block " +
-				"numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an " +
-				"`srd.text` `metadata_attachments` row instead, which keeps it out of description-" +
-				"reading tool responses — but that is not an access-control boundary today (audience " +
-				"enforcement doesn't exist yet, see metadata-attachments.md).",
+				"Text stored on the definition. spellkave_item_detail can show it to players, so keep rules and " +
+				"hidden facts out; spellkave_docs doc=metadata-attachments shows where rules text goes.",
 		}),
 	),
-	tags: Type.Optional(
-		Type.Array(Type.String(), { description: "One entity_definition_tag row per tag." }),
-	),
+	tags: Type.Optional(Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT })),
 	stackable: Type.Optional(
 		Type.Boolean({
 			description:
-				"entity_definitions.stackable — may authored instances use quantity>1 (default false).",
+				"true lets an instance carry a quantity above 1, such as a stack of coins; with the default false, " +
+				"validation refuses spellkave_place `quantity` above 1 (MF-VAL-339).",
 		}),
 	),
-	lineage_id: Type.Optional(
-		Type.String({ description: "entity_definitions.lineage_id (default '')." }),
-	),
-	affordance_seed_id: Type.Optional(
-		Type.String({ description: "entity_definitions.affordance_seed_id (default '')." }),
-	),
+	lineage_id: Type.Optional(Type.String({ description: uncheckedColumnText("Lineage id") })),
+	affordance_seed_id: Type.Optional(Type.String({ description: uncheckedColumnText("Affordance seed id") })),
 	on_consume_consequence_id: Type.Optional(
-		Type.String({ description: "entity_definitions.on_consume_consequence_id (default '')." }),
+		Type.String({ description: uncheckedColumnText("On-consume consequence template id") }),
 	),
 	on_destroy_consequence_id: Type.Optional(
-		Type.String({ description: "entity_definitions.on_destroy_consequence_id (default '')." }),
+		Type.String({ description: uncheckedColumnText("On-destroy consequence template id") }),
 	),
 	grants_capability_while_equipped: Type.Optional(
-		Type.String({
-			description:
-				"CSV capability ids granted to the bearer while it equips an entity of this definition (default '').",
-		}),
+		Type.String({ description: uncheckedCapabilitiesText("grants_capability_while_equipped") }),
 	),
 	grants_capability_while_present_in_location: Type.Optional(
-		Type.String({
-			description:
-				"CSV capability ids granted to entities at locations where an entity of this definition is " +
-				"present (default '').",
-		}),
+		Type.String({ description: uncheckedCapabilitiesText("grants_capability_while_present_in_location") }),
 	),
 	slot_compatibility_predicate: Type.Optional(
 		Type.String({
 			description:
-				"Closed three-form slot-compatibility grammar (not spellkave-dsl); '' or 'true' means any slot, 'false' means none, slot_id == <quoted id> means only that slot.",
+				"Slots an instance fits, in exactly one of four forms: '' (default) or 'true' for any slot, 'false' " +
+				"for none, or slot_id == \"<slot id>\" with double quotes for one, e.g. slot_id == " +
+				"\"srd/slot/main-hand\". It is no DSL expression.",
 		}),
 	),
 	initial_states: Type.Optional(
 		Type.Array(INITIAL_STATE_PARAMS, {
-			description:
-				"entity_definition_initial_state rows — seeded onto every placed instance at admission/spawn.",
+			description: "Starting states, one entity_definition_initial_state row each, e.g. [{state: 'aoe_blast/hp', value_int: 30}].",
 		}),
 	),
 	initial_capabilities: Type.Optional(
 		Type.Array(INITIAL_CAPABILITY_PARAMS, {
-			description: "entity_definition_initial_capability rows — innate capability grants.",
+			description: "Starting capabilities, one entity_definition_initial_capability row each.",
 		}),
 	),
 	initial_conditions: Type.Optional(
 		Type.Array(INITIAL_CONDITION_PARAMS, {
-			description:
-				"entity_definition_initial_condition rows — conditions born active on every placed instance.",
+			description: "Starting conditions, one entity_definition_initial_condition row each.",
 		}),
 	),
 	initial_containment: Type.Optional(
 		Type.Array(INITIAL_CONTAINMENT_PARAMS, {
 			description:
-				"entity_definition_initial_containment rows — each spawns a child instance carried loose (no " +
-				"equipment slot) on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 " +
-				"cycle-checked server-side at admission (not duplicated here).",
+				"Starting contents, one entity_definition_initial_containment row each. Contents or equipment that " +
+				"lead back to this type are refused (MF-VAL-314).",
 		}),
 	),
 	initial_equipment: Type.Optional(
 		Type.Array(INITIAL_EQUIPMENT_PARAMS, {
-			description:
-				"entity_definition_initial_equipment rows — each spawns a child instance and equips it into the " +
-				"named slot on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 " +
-				"cycle-checked server-side at admission (not duplicated here).",
+			description: "Starting equipment, one entity_definition_initial_equipment row each.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -2403,7 +2370,13 @@ export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_entity_type",
 	label: "Define Entity Type (verb)",
-	description: "Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the #1968 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.",
+	description:
+		"Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags " +
+		"and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; " +
+		"spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to " +
+		"exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting " +
+		"rows. " +
+		chainWriteTail("`entity_def_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2418,53 +2391,45 @@ declareTool({
 
 export const ROLL_TABLE_ENTRY_PARAMS = Type.Object({
 	result_ref: Type.String({
-		description: "roll_table_entries.result_ref — the drawn value/reference text for this entry.",
+		description: "Result of this entry as text, e.g. '4' in an 'int' table.",
 	}),
 	weight: Type.Optional(
-		Type.Integer({ minimum: 0, maximum: 4294967295, description: "roll_table_entries.weight (default 1)." }),
+		Type.Integer({ minimum: 0, maximum: 4294967295, description: "Weight stored on the entry, default 1." }),
 	),
 	tags: Type.Optional(
-		Type.Array(Type.String(), {
-			description: "One roll_table_entry_tag row per tag, for THIS entry.",
-		}),
+		Type.Array(Type.String(), { description: nestedTagsText("entry", "roll_table_entry_tag") }),
 	),
 }, { additionalProperties: false });
 
 export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
-	id: Type.String({
-		description:
-			"Local roll_table_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='d20' -> 'core/d20').",
-	}),
+	id: Type.String({ description: localIdText("roll table", "loot/scout_drops") }),
 	display_name: Type.Optional(
-		Type.String({
-			description:
-				"roll_tables.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
-		}),
+		Type.String({ description: titleCaseNameText("table", "loot/scout_drops", "Loot Scout Drops") }),
 	),
 	result_kind: Type.String({
 		description:
-			"roll_tables.result_kind — an open string (the corpus already uses more than one value, e.g. 'int', " +
-			"'outcome_graph'); no closed PoC enum.",
+			"Kind of every `result_ref`, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number " +
+			"and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); other kinds are not checked.",
 	}),
-	description: Type.Optional(
-		Type.String({ description: "roll_tables.description (#1968 first-class column)." }),
-	),
-	tags: Type.Optional(
-		Type.Array(Type.String(), { description: "One roll_table_tag row per tag." }),
-	),
+	description: Type.Optional(Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT })),
+	tags: Type.Optional(Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT })),
 	entries: Type.Array(ROLL_TABLE_ENTRY_PARAMS, {
 		description:
-			"One row per entry, in AUTHORED order. `authored_order` (1-based) and `roll_table_entry_id` " +
-			"('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching " +
-			"the corpus convention verbatim — never hand-specified.",
+			"Entries in array order; entry n gets authored_order n and the id '<roll_table_id>:<n>'. An 'int' " +
+			"table whose entries are 1 to n, all of weight 1, is refused unless tagged 'die' (MF-VAL-317).",
 	}),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_roll_table",
 	label: "Define Roll Table (verb)",
-	description: "Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).",
+	description:
+		"Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each " +
+		"entry; spellkave_docs doc=patterns/loot-table-drop shows a table in use. An empty `entries` is refused " +
+		"before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its " +
+		"entries and all their tags. " +
+		chainWriteTail("`roll_table_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2479,79 +2444,84 @@ declareTool({
 
 export const CONDITION_HOOK_PARAMS = Type.Object({
 	event_kind: Type.String({
-		description: "condition_definitions.hooks[].event_kind, e.g. 'Layer2.ApplyConsequence'.",
+		description: "Event kind the hook reacts to, e.g. 'Layer2.ResourceDelta'; an unknown kind is refused (MF-VAL-206).",
 	}),
 	detail_filter_source: Type.Optional(
-		Type.String({
-			description:
-				"Inline-DSL Bool sub-expression gating which event instances this hook fires for. Passed through " +
-				"verbatim (single-parse discipline is the server's job, not this verb's).",
-		}),
+		Type.String({ description: "Bool DSL filter on the event, stored as given; omit for none." }),
 	),
 	expression_source: Type.Optional(
 		Type.String({
 			description:
-				"Inline-DSL Int sub-expression evaluated when the hook fires. Passed through verbatim.",
+				"DSL expression of the hook, stored as given. Validation requires it on every hook (MF-VAL-209).",
 		}),
 	),
 }, { additionalProperties: false });
 
+/** Remove-policy and stacking rows of spellkave_define_condition share how their ids are written. */
+const conditionVocabularyIdText = (row: string, example: string): string =>
+	`Exact ${row} id, not prefixed, e.g. '${example}'. An id outside this bundle's namespace gets the ` +
+	"non-blocking warning MF-VAL-291.";
+const conditionVocabularyNameText = (row: string, example: string, name: string): string =>
+	`Name of the ${row}, default the full id in title case, e.g. '${name}' for '${example}'.`;
+
 export const REMOVE_POLICY_PARAMS = Type.Object({
-	id: Type.String({
-		description:
-			"The FULL condition_remove_policy_definitions policy_id (cross-bundle vocabulary — e.g. " +
-			"'core/remove_policy/independent_lifetime'; NOT bundle-prefixed by this verb, unlike `id`).",
-	}),
+	id: Type.String({ description: conditionVocabularyIdText("policy", "aoe_blast/remove_policy/on_save") }),
 	display_name: Type.Optional(
 		Type.String({
-			description:
-				"condition_remove_policy_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			description: conditionVocabularyNameText("policy", "aoe_blast/remove_policy/on_save", "Aoe Blast Remove Policy On Save"),
 		}),
 	),
 	remove_predicate_source: Type.String({
-		description:
-			"DSL Bool expression; the removal path evaluates this instead of branching on the policy id.",
+		description: "Bool DSL expression stored as the policy's remove predicate; this call does not parse it.",
 	}),
-}, { additionalProperties: false });
+}, {
+	additionalProperties: false,
+	description:
+		"Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that " +
+		"leaves it out keeps the row in the scratch workspace.",
+});
 
 export const STACKING_PARAMS = Type.Object({
-	id: Type.String({
-		description:
-			"The FULL stacking_discipline_definitions discipline_id (cross-bundle vocabulary — e.g. " +
-			"'core/stacking/single'; NOT bundle-prefixed by this verb, unlike `id`).",
-	}),
+	id: Type.String({ description: conditionVocabularyIdText("stacking rule", "aoe_blast/stacking/refresh") }),
 	display_name: Type.Optional(
 		Type.String({
-			description:
-				"stacking_discipline_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
+			description: conditionVocabularyNameText("stacking rule", "aoe_blast/stacking/refresh", "Aoe Blast Stacking Refresh"),
 		}),
 	),
 	stack_count_outcome_source: Type.String({
-		description:
-			"Int-valued DSL expression over the existing row state (facts: stack_count, expires_at_tick, world_tick).",
+		description: "Int DSL expression stored as the rule's stack-count outcome; this call does not parse it.",
 	}),
 	expires_at_tick_outcome_source: Type.String({
-		description: "Int-valued DSL expression; -1 means 'leave the existing expiry unchanged'.",
+		description: "Int DSL expression stored as the rule's expiry outcome; this call does not parse it.",
 	}),
-}, { additionalProperties: false });
+}, {
+	additionalProperties: false,
+	description:
+		"Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that " +
+		"leaves it out keeps the row in the scratch workspace.",
+});
 
 export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	target_id: Type.String({
 		minLength: 1,
-		description: "Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool.",
+		description: "Exact target id, never prefixed by this call, e.g. 'aoe_blast/attack_roll' or 'ResolutionCheck'.",
 	}),
 	display_name: Type.Optional(
-		Type.String({ description: "Display name; omit to derive a title-cased target_id." }),
+		Type.String({
+			description: "Name of the target, default the target_id in title case, e.g. 'Aoe Blast Attack Roll'.",
+		}),
 	),
 	shape: Type.Union([Type.Literal("Numeric"), Type.Literal("Mode"), Type.Literal("Reference")], {
 		description:
-			"Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template.",
+			"Shape stored on the row; spellkave_docs doc=patterns/cross-party-capability-gate uses 'Numeric' for " +
+			"roll targets. The call does not check modifiers against it, and refuses `roll_axis` with 'Reference'.",
 	}),
 	roll_axis: Type.Optional(
 		Type.Union([Type.Literal("Target"), Type.Literal("Actor")], {
 			description:
-				"Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis.",
+				"Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate " +
+				"explains the choice.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -2559,7 +2529,14 @@ export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_modifier_target",
 	label: "Define Modifier Target (verb)",
-	description: "Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.",
+	description:
+		"Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's " +
+		"`applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or " +
+		"that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch " +
+		"workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its " +
+		"target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a " +
+		"`roll_axis` left out is removed. " +
+		chainWriteTail("`target_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2573,29 +2550,31 @@ declareTool({
 });
 
 export const MODIFIER_PARAMS = Type.Object({
-	id: Type.String({ description: "Local modifier_templates id stem; full id '<bundle>/<id>'." }),
+	id: Type.String({
+		description: "Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'.",
+	}),
 	display_name: Type.Optional(
-		Type.String({
-			description:
-				"modifier_templates.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
-		}),
+		Type.String({ description: titleCaseNameText("template", "blinded/attack_penalty", "Blinded Attack Penalty") }),
 	),
 	applies_to: Type.String({
 		description:
-			"modifier_templates.applies_to — the composition-axis vocabulary id (an authored " +
-			"modifier_target_definitions row in this bundle or its depends_on closure; define it first with spellkave_define_modifier_target; open string).",
+			"Modifier target id, e.g. 'aoe_blast/attack_roll'. A target not defined in this bundle or its " +
+			"depends_on closure is refused before writing (spellkave_define_modifier_target writes one); '' skips " +
+			"the check.",
 	}),
 	modifier_expression_source: Type.String({
-		description: "DSL expression producing the modifier's magnitude.",
+		description:
+			"DSL expression for the modifier's value, written as a let binding, e.g. 'let bonus = 2; bonus'; a bare " +
+			"'2' is refused (MF-VAL-204).",
 	}),
 	predicate_source: Type.Optional(
-		Type.String({ description: "DSL Bool gate; '' (default) means always-active." }),
+		Type.String({ description: "Bool DSL gate of the modifier, default '' for none; a non-Bool expression is refused (MF-VAL-201)." }),
 	),
 	priority: Type.Optional(
 		Type.Integer({
 			minimum: -2147483648,
 			maximum: 2147483647,
-			description: "modifier_templates.priority (default 0).",
+			description: "Priority stored on the template, default 0.",
 		}),
 	),
 	delta_kind: Type.Optional(
@@ -2610,97 +2589,92 @@ export const MODIFIER_PARAMS = Type.Object({
 			],
 			{
 				description:
-					"modifier_templates.delta_kind (default 'Plus') — the validator's OWN closed vocabulary " +
-					"(MF-VAL-243), not a PoC-narrower enum.",
+					"How the value applies, stored on the template, default 'Plus'. The call does not check it against " +
+					"the target's shape.",
 			},
 		),
 	),
 	replace_template_id: Type.Optional(
-		Type.String({
-			description:
-				"Required (by the validator) when delta_kind='Replace' — the modifier_template id this one replaces.",
-		}),
+		Type.String({ description: "Template id stored for a 'Replace' modifier; not checked by validation." }),
 	),
 	tags: Type.Optional(
-		Type.Array(Type.String(), {
-			description: "One modifier_template_tag row per tag, for THIS modifier.",
-		}),
+		Type.Array(Type.String(), { description: nestedTagsText("modifier", "modifier_template_tag") }),
 	),
 }, { additionalProperties: false });
 
+/** remove_time_policy and stacking_rule: a reference by id, or the id of the row written alongside. */
+const conditionReferenceText = (row: string, field: string, fallback: string): string =>
+	`${row} id stored on the condition, default '${fallback}'; not checked by validation. With \`${field}\` set, omit it or give ` +
+	`the same id, as another id is refused.`;
+
 export const DEFINE_CONDITION_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
-	id: Type.String({ description: "Local condition_definition_id stem; full id '<bundle>/<id>'." }),
+	id: Type.String({ description: localIdText("condition", "burning") }),
 	display_name: Type.Optional(
-		Type.String({
-			description:
-				"condition_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
-		}),
+		Type.String({ description: titleCaseNameText("condition", "on_fire", "On Fire") }),
 	),
-	description: Type.Optional(
-		Type.String({ description: "condition_definitions.description (#1968 first-class column)." }),
-	),
-	tags: Type.Optional(
-		Type.Array(Type.String(), { description: "One condition_definition_tag row per tag." }),
-	),
+	description: Type.Optional(Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT })),
+	tags: Type.Optional(Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT })),
 	gate_predicate_source: Type.Optional(
 		Type.String({
 			description:
-				"DSL Bool expression gating condition-triggered modifier application (default '').",
+				"Bool DSL gate stored on the condition, e.g. \"actor.has_capability('aoe_blast/true_sight') == false\"; " +
+				"default '' for none. A non-Bool expression is refused (MF-VAL-201).",
 		}),
 	),
-	observable: Type.Optional(
-		Type.Boolean({ description: "condition_definitions.observable (default true)." }),
-	),
+	observable: Type.Optional(Type.Boolean({ description: "Observable flag stored on the condition, default true." })),
 	grants_capability_while_active: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"Capability ids GRANTED to the bearer while this condition is active (default []). Enforced in capability_ids_for_actor; use this rather than a status when the thing granted is an ability to act, because affordance_template.capability_id is a structural gate a status cannot reproduce.",
+				"Capability ids stored as grants_capability_while_active; validation refuses one it cannot find " +
+				"(MF-VAL-316). spellkave_docs doc=patterns/condition-grant-and-suppression explains grants and " +
+				"suppressions.",
 		}),
 	),
 	suppresses_capability_while_active: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"Capability ids SUPPRESSED on the bearer AS AN ACTOR while this condition is active (default []). Suppression beats a grant of the same id. Applies to the bearer's own attempts to act only — it never makes the bearer an illegal TARGET, so a spell like Speak with Dead stays authorable against a corpse that cannot itself speak.",
+				"Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find " +
+				"(MF-VAL-316).",
 		}),
 	),
 	implies: Type.Optional(
 		Type.Array(Type.String(), {
 			description:
-				"condition_definitions.implies — cascade edges (each id is ALSO applied when this condition is applied).",
+				"Condition ids stored as implies, e.g. ['aoe_blast/prone']. Without a target, validation refuses one " +
+				"the scratch workspace lacks (MF-VAL-226); with a target they are not checked.",
 		}),
 	),
 	hooks: Type.Optional(
-		Type.Array(CONDITION_HOOK_PARAMS, { description: "condition_definitions.hooks[]." }),
+		Type.Array(CONDITION_HOOK_PARAMS, {
+			description: "Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one.",
+		}),
 	),
 	remove_time_policy: Type.Optional(
 		Type.String({
-			description:
-				"condition_definitions.remove_time_policy — REFERENCE an existing policy id (default " +
-				"'core/remove_policy/independent_lifetime'). Pass `remove_policy` instead to ALSO author the row.",
+			description: conditionReferenceText(
+				"Remove policy",
+				"remove_policy",
+				"core/remove_policy/independent_lifetime",
+			),
 		}),
 	),
 	remove_policy: Type.Optional(REMOVE_POLICY_PARAMS),
 	stacking_rule: Type.Optional(
-		Type.String({
-			description:
-				"condition_definitions.stacking_rule — REFERENCE an existing discipline id (default " +
-				"'core/stacking/single'). Pass `stacking` instead to ALSO author the row.",
-		}),
+		Type.String({ description: conditionReferenceText("Stacking rule", "stacking", "core/stacking/single") }),
 	),
 	stacking: Type.Optional(STACKING_PARAMS),
 	modifier_template_id: Type.Optional(
 		Type.String({
 			description:
-				"condition_definitions.modifier_template_id — REFERENCE an existing modifier (default ''). Omit " +
-				"when `modifiers` has EXACTLY one entry (auto-wired to it); REQUIRED when `modifiers` has more " +
-				"than one entry (which one is the FK, otherwise ambiguous).",
+				"Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which " +
+				"it then names; with several, set it or the call is refused. Validation refuses an id it cannot find " +
+				"(MF-VAL-101).",
 		}),
 	),
 	modifiers: Type.Optional(
 		Type.Array(MODIFIER_PARAMS, {
-			description:
-				"modifier_templates rows (+ their modifier_template_tag satellites) authored in this call.",
+			description: "Modifier templates written with the condition, each '<bundle>/<id>' with its tags.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -2708,7 +2682,14 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_condition",
 	label: "Define Condition (verb)",
-	description: "Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	description:
+		"Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier " +
+		"templates, remove policy and stacking rule it uses. Write it before spellkave_define_behavior's " +
+		"ApplyStatus or RemoveCondition effect or an entity type's `initial_conditions` names it, and write a " +
+		"modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same " +
+		"`bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule " +
+		"are replaced by their own ids, and those a call leaves out stay in the scratch workspace. " +
+		chainWriteTail("`condition_definition_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2719,65 +2700,79 @@ declareTool({
 		ports: [],
 	},
 	parameters: DEFINE_CONDITION_PARAMS,
+	// Run against an offline workspace in @spellkave/author-tools' contract-examples test and, in
+	// order, by the generated AUTHOR tool reference after spellkave_define_modifier_target's
+	// example call, which writes the target.
+	examples: [
+		{
+			description:
+				"Writes condition aoe_blast/blinded and modifier aoe_blast/blinded/attack_penalty, a Disadvantage on " +
+				"the target aoe_blast/attack_roll, which spellkave_define_modifier_target writes first.",
+			args: {
+				bundle: "aoe_blast",
+				id: "blinded",
+				modifiers: [
+					{
+						id: "blinded/attack_penalty",
+						applies_to: "aoe_blast/attack_roll",
+						modifier_expression_source: "let bonus = 0; bonus",
+						delta_kind: "Disadvantage",
+					},
+				],
+			},
+		},
+	],
 });
 
 export const NICHE_ATTACHMENT_PARAMS = Type.Object({
 	node: Type.Optional(
 		Type.String({
 			description:
-				"spatial_niche_attachments.place_node_id — an authored place_node id. EXACTLY ONE of `node`/`edge` " +
-				"must be set per attachment (the two authored attachment shapes the corpus actually uses).",
+				"Place node id, e.g. 'aoe_blast/arena/fringe'; not checked by validation. Set exactly one of `node` " +
+				"and `edge`, or the call is refused.",
 		}),
 	),
 	edge: Type.Optional(
 		Type.Integer({
 			minimum: 0,
-			description:
-				"spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every " +
-				"edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`.",
+			description: "Numeric place edge id, stored as given; not checked by validation.",
 		}),
 	),
 	visibility: Type.Optional(
-		Type.String({ description: "spatial_niche_attachments.visibility (default 'Public')." }),
+		Type.String({
+			description:
+				"Visibility of the attachment: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; " +
+				"another value is refused (MF-VAL-337).",
+		}),
 	),
 	condition_bool: Type.Optional(
-		Type.Boolean({ description: "spatial_niche_attachments.condition_bool (default true)." }),
+		Type.Boolean({ description: "condition_bool flag stored on the attachment, default true." }),
 	),
 	ecological_invariant: Type.Optional(
-		Type.Boolean({
-			description: "spatial_niche_attachments.ecological_invariant (default false).",
-		}),
+		Type.Boolean({ description: "ecological_invariant flag stored on the attachment, default false." }),
 	),
 }, { additionalProperties: false });
 
 export const DEFINE_NICHE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
-	id: Type.String({ description: "Local niche_id stem; full id '<bundle>/<id>'." }),
+	id: Type.String({ description: localIdText("niche", "trap/plate") }),
 	display_name: Type.Optional(
-		Type.String({
-			description:
-				"niche_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default).",
-		}),
+		Type.String({ description: titleCaseNameText("niche", "trap/plate", "Trap Plate") }),
 	),
 	description: Type.String({
-		description:
-			"niche_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): " +
-			"NicheDefinitionRow kept its own PRE-EXISTING required description column through the #1968 " +
-			"description-column decision (no `#[serde(default)]` in the schema); omitting it would author an " +
-			"invalid row, not merely a less-documented one.",
+		description: "Description stored on the niche, e.g. 'A pressure plate in the floor.'; '' is accepted.",
 	}),
-	tags: Type.Optional(
-		Type.Array(Type.String(), { description: "One niche_definition_tag row per tag." }),
-	),
+	tags: Type.Optional(Type.Array(Type.String(), { description: CHAIN_TAGS_TEXT })),
 	predicate_source: Type.Optional(
 		Type.String({
 			description:
-				"DSL Bool predicate (default '' = trivially-true, matches any candidate target).",
+				"Bool DSL predicate stored on the niche, e.g. \"target.has_tag('aoe_blast.trap')\"; default '' for " +
+				"none. A non-Bool expression is refused (MF-VAL-201).",
 		}),
 	),
 	attachments: Type.Optional(
 		Type.Array(NICHE_ATTACHMENT_PARAMS, {
-			description: "spatial_niche_attachments rows binding this niche to place nodes/edges.",
+			description: "Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -2785,7 +2780,13 @@ export const DEFINE_NICHE_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_niche",
 	label: "Define Niche (verb)",
-	description: "Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).",
+	description:
+		"Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place " +
+		"nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose " +
+		"id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with " +
+		"spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all " +
+		"its attachments. " +
+		chainWriteTail("`niche_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -2802,16 +2803,9 @@ declareTool({
 // _consequence, _action, _affordance, _action_verb), so the same column reads
 // the same in every tool. Each claim is checked offline in
 // packages/spellkave-author-tools/src/__tests__/action-chain-text.test.ts or
-// the host's authoring-verbs tests.
-/** Last two sentences of each tool description: where rows go, what a successful answer names. */
-const chainWriteTail = (ids: string): string =>
-	`Rows go to the scratch workspace; a successful answer names ${ids} and counts the rows in ` +
-	"`rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come " +
-	"back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.";
-const CHAIN_TAGS_TEXT =
-	"One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' " +
-	"namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298.";
-const CHAIN_ROW_DESCRIPTION_TEXT = "Free-text description stored on the row.";
+// the host's authoring-verbs tests. chainWriteTail, CHAIN_TAGS_TEXT and
+// CHAIN_ROW_DESCRIPTION_TEXT are declared above spellkave_define_resource,
+// which uses them first.
 const CHAIN_LOOKUP_TEXT = "the scratch workspace, the live world or the active target";
 const CHAIN_PREDICATE_TEXT =
 	"Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, " +
@@ -3197,138 +3191,90 @@ declareTool({
 	parameters: DEFINE_ACTION_PARAMS,
 });
 
+/** Session columns this call stores without validation checking them. */
+const storedSessionText = (what: string, fallback: string): string =>
+	`${what} stored on the row, default ${fallback}; not checked by validation.`;
+const busyPredicateText = (which: string): string =>
+	`Busy-policy ${which} predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions ` +
+	"explains the busy policy.";
+
 export const DEFINE_SESSION_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
-	id: Type.String({
-		description:
-			"Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', " +
-			"id='long_running_action' -> 'core/long_running_action').",
-	}),
-	turn_rule: Type.Optional(
-		Type.String({
-			description:
-				"session_definitions.turn_rule. Omit for 'Sequential' (smart default — the only rule " +
-				"`r_session_open`/`r_advance_turn` schedule today; other values pass through verbatim).",
-		}),
-	),
+	id: Type.String({ description: localIdText("session", "channel_ritual") }),
+	turn_rule: Type.Optional(Type.String({ description: storedSessionText("Turn rule", "'Sequential'") })),
 	round_duration_ms: Type.Optional(
 		Type.Integer({
 			minimum: 0,
 			description:
-				"session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = " +
-				"unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every " +
-				"world tick (the `core/long_running_action` shape).",
+				"Round duration in milliseconds, e.g. 6000; default 0. spellkave_docs doc=long-running-actions shows " +
+				"a timed session.",
 		}),
 	),
 	termination_pred: Type.Optional(
 		Type.String({
 			description:
-				"session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on " +
-				"match the session terminates 'completed'. For a time-bound session use " +
-				"\"world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')\". Omit " +
-				"for none (schema default: empty).",
+				"Termination predicate, e.g. \"world.tick - session.stat('opened_at') >= " +
+				"session.stat('promoted_duration_ticks')\" for a timed session; default ''. Not checked by validation.",
 		}),
 	),
-	winner_predicate: Type.Optional(
-		Type.String({
-			description: "session_definitions.winner_predicate. Omit for the schema default (empty).",
-		}),
-	),
+	winner_predicate: Type.Optional(Type.String({ description: storedSessionText("Winner predicate", "''") })),
 	on_terminate: Type.Optional(
-		Type.String({
-			description:
-				"session_definitions.on_terminate — a consequence_templates id applied on 'completed' " +
-				"termination, before the originating action's own on_success (#2022 binding order). Omit for " +
-				"none (schema default: empty).",
-		}),
+		Type.String({ description: storedSessionText("On-terminate consequence template id", "''") }),
 	),
 	participants_pred: Type.Optional(
 		Type.String({
-			description:
-				"session_definitions.participants_pred. Omit for the schema default (empty; currently not " +
-				"validated at open — architecture Phase E/F).",
+			description: "Participants predicate stored on the row, default ''; one that does not parse is refused (MF-VAL-398).",
 		}),
 	),
-	busy_allow_pred: Type.Optional(
-		Type.String({
-			description:
-				"session_definitions.busy_allow_pred (#2022) — actions matching this DSL predicate (attempted " +
-				"action tags via target.has_tag(...), id via target.text('action_id')) stay ALLOWED while a " +
-				"participant is busy in this session. Omit for none (with busy_break_pred also absent: full " +
-				"block).",
-		}),
-	),
-	busy_break_pred: Type.Optional(
-		Type.String({
-			description:
-				"session_definitions.busy_break_pred (#2022) — actions matching this predicate ABANDON the " +
-				"session (abort semantics: on_failure + progress record), then proceed. Omit for none.",
-		}),
-	),
+	busy_allow_pred: Type.Optional(Type.String({ description: busyPredicateText("allow") })),
+	busy_break_pred: Type.Optional(Type.String({ description: busyPredicateText("break") })),
 	legal_moves_csv: Type.Optional(
-		Type.String({
-			description:
-				"session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` " +
-				"accepts. Omit for the schema default (empty).",
-		}),
+		Type.String({ description: storedSessionText("Comma-separated move-template ids", "''") }),
 	),
-	initial_state: Type.Optional(
-		Type.String({
-			description: "session_definitions.initial_state (JSON). Omit for the schema default (empty).",
-		}),
-	),
+	initial_state: Type.Optional(Type.String({ description: storedSessionText("Initial state as JSON text", "''") })),
 	visibility_policy: Type.Optional(
-		Type.String({
-			description: "session_definitions.visibility_policy. Omit for 'Public' (smart default).",
-		}),
+		Type.String({ description: storedSessionText("Visibility policy", "'Public'") }),
 	),
-	stakes_required: Type.Optional(
-		Type.String({
-			description: "session_definitions.stakes_required. Omit for the schema default (empty).",
-		}),
-	),
+	stakes_required: Type.Optional(Type.String({ description: storedSessionText("Required stakes", "''") })),
 	turn_scheduler_id: Type.Optional(
 		Type.String({
 			description:
-				"session_definitions.turn_scheduler_id — FK into an ALREADY-authored turn_scheduler row " +
-				"(ADR-0037 D-3/D-4, e.g. a RolledOrder d20 initiative). Omit for the world-active scheduler " +
-				"(schema default: empty).",
+				"Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none. Validation refuses an id with no " +
+				"turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'.",
 		}),
 	),
 	auto_join_on_targeting: Type.Optional(
-		Type.Boolean({
-			description:
-				"session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default " +
-				"(false).",
-		}),
+		Type.Boolean({ description: "auto_join_on_targeting flag stored on the row, default false." }),
 	),
 	combat_grid_blueprint_id: Type.Optional(
 		Type.String({
 			description:
-				"session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored " +
-				"combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema " +
-				"default: empty).",
+				`${storedSessionText("Combat grid blueprint id", "''")} spellkave_write_rows writes blueprints, kind ` +
+				"'combat_grid_blueprints'.",
 		}),
 	),
 	turn_eligibility_pred: Type.Optional(
 		Type.String({
 			description:
-				"session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per " +
-				"participant as `actor` when the turn advances; a false result skips that participant " +
-				"without removing it (it stays targetable and counted). Actor-subject reads only " +
-				"(MF-VAL-334), e.g. \"actor.status('<condition_id>') == false\" or a Bool macro. Omit to " +
-				"hand every participant the turn.",
+				"Bool DSL predicate over each participant as `actor`, e.g. \"actor.status('aoe_blast/prone') == " +
+				"false\"; omit for none. Validation refuses one that does not parse or reads more than the actor, such " +
+				"as world.tick (MF-VAL-334).",
 		}),
 	),
-	description: Type.Optional(
-		Type.String({ description: "session_definitions.description (#1968 first-class column)." }),
-	),
+	description: Type.Optional(Type.String({ description: CHAIN_ROW_DESCRIPTION_TEXT })),
 }, { additionalProperties: false });
 
 declareTool({
 	name: "spellkave_define_session",
 	label: "Define Session (verb)",
-	description: "Author ONE session_definitions row in a single call — the first-class shape for #2022 sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.",
+	description:
+		"Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and " +
+		"spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). " +
+		"spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a " +
+		"session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the " +
+		"other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a " +
+		"field left out returns to its default. " +
+		chainWriteTail("`session_def_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -3866,54 +3812,40 @@ declareTool({
 export const DEFINE_TRACE_KIND_PLACE_PARAMS = Type.Object({
 	node: Type.String({
 		description:
-			"place_node_traces.node_id — an already-authored place_node id (workspace, live, or the active " +
-			"target) this call never creates. Rejected at commit if it does not resolve to a place_node " +
-			"(sk-9ll.8: no more silent fallback to bundle 'core').",
+			"Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so " +
+			"write the node first with spellkave_author_place.",
 	}),
 }, { additionalProperties: false });
 
 export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
-	id: Type.String({ description: "Local trace-kind id stem; full id '<bundle>/<id>'." }),
+	id: Type.String({ description: localIdText("trace kind", "trace/slime_trail") }),
 	location_kinds: Type.Optional(
 		Type.String({
 			description:
-				"trace_kind_definitions.location_kinds — comma-joined registered scopes this kind can attach " +
-				'to (e.g. "place_node", or "place_node,location_definition"). Default \'place_node\' — the ' +
-				"scope every corpus trace kind uses today, and the only scope `places[]` (below) can target.",
+				"Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. " +
+				"Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251).",
 		}),
 	),
-	description: Type.Optional(
-		Type.String({
-			description:
-				"trace_kind_definitions.description — human-readable, for authors and operator tooling. " +
-				"Default ''.",
-		}),
-	),
+	description: Type.Optional(Type.String({ description: "Description stored on the kind, default ''." })),
 	schema_json: Type.Optional(
 		Type.String({
 			description:
-				"trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat " +
-				"object mapping a required key to its type name, '?' suffix marks it optional, e.g. " +
-				'\'{"text":"string","addressee":"integer?"}\'). Default \'\' (no contract — most trace kinds ' +
-				"carry no structured payload).",
+				"Payload schema as a JSON string, e.g. '{\"text\":\"string\"}'; default '' for none. Not checked by " +
+				"validation.",
 		}),
 	),
 	perceptible_for_ticks: Type.Optional(
 		Type.Integer({
 			minimum: 0,
 			description:
-				"trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind " +
-				"stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing " +
-				"mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription " +
-				"(an EVENT, not a mark — bead sk-n16).",
+				"Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs " +
+				"doc=patterns/trace-perceptibility-window explains what omitted, 0 and larger values mean.",
 		}),
 	),
 	places: Type.Optional(
 		Type.Array(DEFINE_TRACE_KIND_PLACE_PARAMS, {
-			description:
-				"place_node_traces rows binding this trace kind to already-authored place nodes as a standing, " +
-				"ambient trace. Omit to author only the vocabulary.",
+			description: "Standing traces of this kind, one place_node_traces row per node; omit to write the kind only.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -3921,7 +3853,13 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 declareTool({
 	name: "spellkave_define_trace_kind",
 	label: "Define Trace Kind (verb)",
-	description: "Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit (sk-9ll.8): an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.",
+	description:
+		"Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place " +
+		"nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write " +
+		"one to record where traces of the kind may attach, their payload schema and how long they can be " +
+		"perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces " +
+		"row of that kind. " +
+		chainWriteTail("`kind_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

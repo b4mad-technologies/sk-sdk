@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_modifier_target",
 	"label": "Define Modifier Target (verb)",
-	"description": "Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.",
+	"description": "Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -16,11 +16,11 @@
 			"target_id": {
 				"type": "string",
 				"minLength": 1,
-				"description": "Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool."
+				"description": "Exact target id, never prefixed by this call, e.g. 'aoe_blast/attack_roll' or 'ResolutionCheck'."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "Display name; omit to derive a title-cased target_id."
+				"description": "Name of the target, default the target_id in title case, e.g. 'Aoe Blast Attack Roll'."
 			},
 			"shape": {
 				"anyOf": [
@@ -37,7 +37,7 @@
 						"const": "Reference"
 					}
 				],
-				"description": "Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template."
+				"description": "Shape stored on the row; spellkave_docs doc=patterns/cross-party-capability-gate uses 'Numeric' for roll targets. The call does not check modifiers against it, and refuses `roll_axis` with 'Reference'."
 			},
 			"roll_axis": {
 				"anyOf": [
@@ -50,7 +50,7 @@
 						"const": "Actor"
 					}
 				],
-				"description": "Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis."
+				"description": "Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate explains the choice."
 			}
 		},
 		"additionalProperties": false
