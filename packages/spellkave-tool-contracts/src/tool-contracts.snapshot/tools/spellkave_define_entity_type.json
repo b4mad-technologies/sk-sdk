@@ -187,6 +187,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "catalog",
 	"roles": [
 		"AUTHOR"
 	],

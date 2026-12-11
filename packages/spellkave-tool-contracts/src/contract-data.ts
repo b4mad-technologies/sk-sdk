@@ -38,6 +38,32 @@ export interface ToolExample {
 }
 
 /**
+ * Groups of AUTHOR tools that belong together, each with a one-line purpose. Every AUTHOR
+ * tool declares exactly one group; PLAYER and DM tools declare none. No host filters its
+ * roster by group yet: the groups feed the generated reference pages and
+ * {@link toolContractsForGroups}.
+ */
+export const TOOL_GROUPS = [
+	{ id: "core", purpose: "Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta." },
+	{ id: "inventory", purpose: "Stow, equip, tag, remove and describe placed entities." },
+	{ id: "catalog", purpose: "Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches." },
+	{ id: "actions", purpose: "Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions." },
+	{ id: "map", purpose: "Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults." },
+	{ id: "release", purpose: "Diff, export and apply manifests." },
+	{ id: "access", purpose: "Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do." },
+	{ id: "scenes", purpose: "Render and stage scenes." },
+	{ id: "feedback", purpose: "Report a documentation gap or something the manifest cannot express." },
+] as const;
+/**
+ * Closed set of tool group ids, in {@link TOOL_GROUPS} order.
+ */
+export type ToolGroup = (typeof TOOL_GROUPS)[number]["id"];
+/**
+ * Tool group ids in presentation order.
+ */
+export const TOOL_GROUP_IDS: readonly ToolGroup[] = TOOL_GROUPS.map((group) => group.id);
+
+/**
  * Plain JSON-compatible object representation of a tool parameter schema.
  */
 export type SerializedToolSchema = Record<string, unknown>;
@@ -59,6 +85,8 @@ export interface ToolContractData {
 	cli?: ToolCliMetadata;
 	/** Example calls for complex tools, at most two. */
 	examples?: readonly ToolExample[];
+	/** The AUTHOR tool group this tool belongs to; metadata only, never shown to a model. */
+	group?: ToolGroup;
 	roles: readonly ToolRole[];
 }
 

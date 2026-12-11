@@ -30,6 +30,7 @@
 			}
 		]
 	},
+	"group": "access",
 	"roles": [
 		"AUTHOR"
 	],

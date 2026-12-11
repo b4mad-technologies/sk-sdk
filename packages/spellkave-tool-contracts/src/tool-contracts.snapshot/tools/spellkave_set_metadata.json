@@ -190,6 +190,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "map",
 	"roles": [
 		"AUTHOR"
 	],

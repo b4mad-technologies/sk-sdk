@@ -1,13 +1,21 @@
 import type { TSchema } from "typebox";
 import { admitsTool } from "./admission";
 
-import { RAW_TOOL_CONTRACT_DATA, type ToolContractData, type ToolRole } from "./contract-data";
+import {
+	RAW_TOOL_CONTRACT_DATA,
+	type ToolContractData,
+	type ToolGroup,
+	type ToolRole,
+} from "./contract-data";
 import { TOOL_DECLARATIONS } from "./tool-declarations";
 
 export {
 	TOOL_EXECUTION_MODES,
+	TOOL_GROUP_IDS,
+	TOOL_GROUPS,
 	TOOL_ROLES,
 	type ToolCliMetadata,
+	type ToolGroup,
 	type ToolContractData,
 	type ToolExecutionMode,
 	type ToolExample,
@@ -45,6 +53,19 @@ export function getToolContract(name: string): ToolContract {
  */
 export function toolContractsForRole(role: ToolRole): readonly ToolContract[] {
 	return TOOL_ROLE_ROSTERS[role].map(getToolContract);
+}
+
+/**
+ * The role roster's contracts whose group is one of `groups`, in roster order. Tools
+ * without a group (every PLAYER and DM tool) are never included.
+ */
+export function toolContractsForGroups(
+	role: ToolRole,
+	groups: readonly ToolGroup[],
+): readonly ToolContract[] {
+	return toolContractsForRole(role).filter(
+		(contract) => contract.group !== undefined && groups.includes(contract.group),
+	);
 }
 
 /** Canonical PLAYER order followed by admitted elevated contracts in registry order. */

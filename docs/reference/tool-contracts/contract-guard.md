@@ -216,6 +216,7 @@ interface SerialisedContract {
         args: Record<string, unknown>;
         description: string;
     }[];
+    group?: string;
     roles: readonly ToolRole[];
 }
 ```
@@ -381,6 +382,7 @@ function serialiseContract(contract: {
         args: object;
         description: string;
     }[];
+    group?: string;
     authority?: object;
     admission?: object;
     roles: readonly ToolRole[];

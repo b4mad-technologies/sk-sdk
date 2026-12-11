@@ -108,6 +108,7 @@
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Point a place graph at a backdrop map image",
+	"group": "map",
 	"roles": [
 		"AUTHOR"
 	],

@@ -65,6 +65,7 @@
 			}
 		}
 	],
+	"group": "actions",
 	"roles": [
 		"AUTHOR"
 	],

@@ -30,6 +30,7 @@ export const RENDER_SCENE_PARAMS = Type.Object(
 
 declareTool({
 	name: "spellkave_render_scene",
+	group: "scenes",
 	label: "Render scene",
 	description:
 		"Turn a scene package (a blueprint place graph plus figure groups) into a plan for one run: a copy of the blueprint at an anchor node, then figures, keyed under '<bundle_id>/<setup_name>'. " +
@@ -61,6 +62,7 @@ export const STAGE_SCENE_PARAMS = Type.Object(
 
 declareTool({
 	name: "spellkave_stage_scene",
+	group: "scenes",
 	label: "Stage scene",
 	description:
 		"Create a rendered scene in the connected world at once, as you, in two applies, graph then population; a later failure does not undo the first. " +

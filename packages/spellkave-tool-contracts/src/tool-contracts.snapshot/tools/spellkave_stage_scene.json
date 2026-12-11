@@ -27,6 +27,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "scenes",
 	"roles": [
 		"AUTHOR"
 	],

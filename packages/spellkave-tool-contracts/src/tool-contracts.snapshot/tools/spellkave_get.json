@@ -57,6 +57,7 @@
 			}
 		]
 	},
+	"group": "core",
 	"roles": [
 		"AUTHOR"
 	],

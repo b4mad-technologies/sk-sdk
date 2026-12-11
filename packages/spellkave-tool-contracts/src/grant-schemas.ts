@@ -43,6 +43,7 @@ export const GRANT_ROLE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_grant_role",
+	group: "access",
 	label: "Grant role",
 	description:
 		"Bind `subject` to role `role` over one extent; calling again with the same arguments rewrites the same binding. " +
@@ -78,6 +79,7 @@ export const REVOKE_ROLE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_revoke_role",
+	group: "access",
 	label: "Revoke role",
 	description:
 		"Remove one role binding from the connected world at once, as you; it throws when the binding is not visible to you or your grant inventory cannot manage it. " +
@@ -113,6 +115,7 @@ export const LIST_GRANTS_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_list_grants",
+	group: "access",
 	label: "List grants",
 	description:
 		"List the role bindings the connected world shows you, read only: ok, bindings (role binding rows) and coverage, 'complete' for a publisher, else 'scoped'. " +
@@ -149,6 +152,7 @@ export const EXPORT_GRANTS_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_export_grants",
+	group: "access",
 	label: "Export grants",
 	description:
 		"Return the role bindings no bundle owns that the connected world shows you, as artifact 'spellkave-grants/v1': a manifest, a receipt with endpoint, world instance, tick, original expiries, coverage and artifact digest, and an envelope digest. " +
@@ -186,6 +190,7 @@ export const PREPARE_HAND_OVER_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_prepare_hand_over",
+	group: "access",
 	label: "Prepare role handover",
 	description:
 		"Show what handing one role binding to a new holder involves, changing nothing: the binding, the expected_* values spellkave_hand_over_role needs, the normalised subject, and pending requests, scheduled jobs and held blockers with their coverage. " +
@@ -233,6 +238,7 @@ export const HAND_OVER_ROLE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_hand_over_role",
+	group: "access",
 	label: "Hand over role",
 	description:
 		"Give one role binding a new holder in the connected world at once, as you; role, extent and expiry stay. " +

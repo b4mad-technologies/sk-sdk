@@ -116,6 +116,7 @@
 	},
 	"executionMode": "parallel",
 	"promptSnippet": "Draw the place-graph from existing query sources",
+	"group": "map",
 	"roles": [
 		"AUTHOR"
 	],

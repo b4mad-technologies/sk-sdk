@@ -59,6 +59,7 @@ export const DOCS_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_docs",
+	group: "core",
 	label: "Modding Docs",
 	description:
 		"Read the packaged Spellkave docs; no connection or world is needed. " +
@@ -129,6 +130,7 @@ export const INEXPRESSIBLE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_declare_inexpressible",
+	group: "feedback",
 	label: "Declare Inexpressible",
 	description:
 		"State that no row kind or DSL form can express the intent you were given, and why; a well-argued finding is a valid result. " +
@@ -153,6 +155,7 @@ export const DOC_GAP_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_note_doc_gap",
+	group: "feedback",
 	label: "Note Doc Gap",
 	description:
 		"Report that a doc led you to expect something the validator or a tool did not do, then keep working. " +
@@ -190,6 +193,7 @@ export const EXPORT_MANIFEST_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_export",
+	group: "release",
 	label: "Export Manifest",
 	description:
 		"Write one bundle of the connected world to a manifest TOML file; the world builds the export, and only a publisher may call it. " +
@@ -255,6 +259,7 @@ export const GET_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_get",
+	group: "core",
 	label: "Get",
 	description:
 		"Read authored instance rows of the connected world: one whole row by `key`, or a listing. " +
@@ -306,6 +311,7 @@ export const DESCRIBE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_describe",
+	group: "inventory",
 	label: "Describe",
 	description:
 		"Describe one authored entity of the connected world: its row, the instance rows naming it (`slices`), its place and container chain, and what it contains, equips or owns (`belonging`). " +
@@ -381,6 +387,7 @@ export const CAN_I_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_can_i",
+	group: "access",
 	label: "Can I",
 	description:
 		"Ask the connected world's admission probe whether body `as` may perform `action` on `target` now; the scratch workspace is not read. " +
@@ -443,6 +450,7 @@ export const DIFF_MANIFEST_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_diff",
+	group: "release",
 	label: "Diff Manifests",
 	description:
 		"Compare two manifest TOML files, matching rows by identity and ignoring order: gaps are rows only in left, snapshot rows only in right, changes the differing fields of shared rows. " +
@@ -545,6 +553,7 @@ export const APPLYSET_APPLY_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_applyset_apply",
+	group: "release",
 	label: "Apply Applyset",
 	description:
 		"Compare an applyset root, a manifest declaring `applyset = \"<name>\"`, and its included files with the world's record of this applyset's last apply, then send only the difference to the connected world at once and wait for the verdict. " +
@@ -602,6 +611,7 @@ export const APPLY_MANIFEST_DELTA_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_apply_manifest_delta",
+	group: "core",
 	label: "Apply Manifest Delta",
 	description:
 		"Send the scratch workspace, or `toml`, to the active target at once: the connected world, or a local folder target's root manifest. " +
@@ -695,6 +705,7 @@ export const QUERY_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_query",
+	group: "core",
 	label: "Query Manifest / Definitions",
 	description:
 		"Read authored rows in one of two modes; mixing the flat fields with `explore` is refused. " +
@@ -792,6 +803,7 @@ export const MAP_GRAPH_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_map_graph",
+	group: "map",
 	label: "Map Graph",
 	description:
 		"Draw the place graph as a picture or a text map. It reads place_graphs, place_nodes, place_edges and actor_spatial_locations from the scratch workspace plus the source `source` names, like spellkave_query's flat mode. " +
@@ -948,6 +960,7 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_author_place",
+	group: "core",
 	label: "Author Place (verb PoC)",
 	description:
 		"Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed " +
@@ -1095,6 +1108,7 @@ export const PLACE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_place",
+	group: "core",
 	label: "Place",
 	description:
 		"Place instances at one existing place node: per instance an entities row, plus object_state and entity_tag " +
@@ -1185,6 +1199,7 @@ export const LINK_PLACES_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_link_places",
+	group: "core",
 	label: "Link Places",
 	description:
 		"Create edges between two place nodes that are already in the scratch workspace, in one graph or across two: an edge keyed '<from>-><to>' and, unless bidirectional is false, its reverse. " +
@@ -1244,6 +1259,7 @@ export const BIND_EDGE_AFFORDANCE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_bind_edge_affordance",
+	group: "map",
 	label: "Bind Edge Affordance",
 	description:
 		"Give existing place edges an affordance template of their own, one place_edge_affordance row per direction " +
@@ -1289,6 +1305,7 @@ export const SET_MOVEMENT_DEFAULT_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_set_movement_default",
+	group: "map",
 	label: "Set Movement Default",
 	description:
 		"Write one movement_defaults row: the affordance template that the bundle's edges, or with `place_graph_id` " +
@@ -1391,6 +1408,7 @@ export const ATTACH_MAP_LAYER_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_attach_map_layer",
+	group: "map",
 	label: "Attach Map Layer",
 	description:
 		"Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default " +
@@ -1462,6 +1480,7 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_bind_actor",
+	group: "core",
 	label: "Bind Actor (verb)",
 	description:
 		"Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one " +
@@ -1515,6 +1534,7 @@ export const TAG_ENTITY_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_tag_entity",
+	group: "inventory",
 	label: "Tag Entity (verb)",
 	description:
 		"Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another " +
@@ -1553,6 +1573,7 @@ export const EQUIP_ITEM_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_equip_item",
+	group: "inventory",
 	label: "Equip Item (verb)",
 	description:
 		"Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the " +
@@ -1605,6 +1626,7 @@ export const STOW_ITEM_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_stow_item",
+	group: "inventory",
 	label: "Stow Item (verb)",
 	description:
 		"Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` " +
@@ -1710,6 +1732,7 @@ export const DEFINE_RESOURCE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_resource",
+	group: "catalog",
 	label: "Define Resource (verb PoC)",
 	description:
 		"Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit " +
@@ -2154,6 +2177,7 @@ export const DEFINE_BEHAVIOR_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_behavior",
+	group: "actions",
 	label: "Define Behavior",
 	description:
 		"Write a whole ability in one call: a capability, an action with its affordance, outcome and " +
@@ -2365,6 +2389,7 @@ export const DEFINE_ENTITY_TYPE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_entity_type",
+	group: "catalog",
 	label: "Define Entity Type (verb)",
 	description:
 		"Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags " +
@@ -2421,6 +2446,7 @@ export const DEFINE_ROLL_TABLE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_roll_table",
+	group: "catalog",
 	label: "Define Roll Table (verb)",
 	description:
 		"Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each " +
@@ -2527,6 +2553,7 @@ export const DEFINE_MODIFIER_TARGET_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_modifier_target",
+	group: "catalog",
 	label: "Define Modifier Target (verb)",
 	description:
 		"Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's " +
@@ -2682,6 +2709,7 @@ export const DEFINE_CONDITION_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_condition",
+	group: "catalog",
 	label: "Define Condition (verb)",
 	description:
 		"Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier " +
@@ -2780,6 +2808,7 @@ export const DEFINE_NICHE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_niche",
+	group: "catalog",
 	label: "Define Niche (verb)",
 	description:
 		"Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place " +
@@ -2916,6 +2945,7 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_affordance",
+	group: "actions",
 	label: "Define Affordance (verb)",
 	description:
 		"Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing " +
@@ -2975,6 +3005,7 @@ export const DEFINE_CAPABILITY_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_capability",
+	group: "catalog",
 	label: "Define Capability (verb)",
 	description:
 		"Write one capability definition '<bundle>/<id>' with its tags; it grants the capability to nobody. " +
@@ -3024,6 +3055,7 @@ export const DEFINE_CONSEQUENCE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_consequence",
+	group: "actions",
 	label: "Define Consequence (verb)",
 	description:
 		"Write one consequence template '<bundle>/<id>' with its frame writes, for the ids that " +
@@ -3183,6 +3215,7 @@ export const DEFINE_ACTION_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_action",
+	group: "actions",
 	label: "Define Action (verb)",
 	description:
 		"Write one action definition '<bundle>/<id>' with its tags, naming the capability it requires and " +
@@ -3283,6 +3316,7 @@ export const DEFINE_SESSION_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_session",
+	group: "actions",
 	label: "Define Session (verb)",
 	description:
 		"Write one session definition '<bundle>/<id>'. An action whose `cost_time_ms` is above 5000 needs one " +
@@ -3515,6 +3549,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_action_verb",
+	group: "actions",
 	label: "Define Action Verb (verb)",
 	description:
 		"Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming " +
@@ -3599,6 +3634,7 @@ export const WRITE_ROWS_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_write_rows",
+	group: "core",
 	label: "Write Rows (generic escape hatch)",
 	description:
 		"Write rows of any row kind into the scratch workspace as given, plus a header for `bundle`; spellkave_apply_manifest_delta sends them. " +
@@ -3768,6 +3804,7 @@ export const SET_METADATA_PARAMS = Type.Object(
 
 declareTool({
 	name: "spellkave_set_metadata",
+	group: "map",
 	label: "Set Metadata",
 	description:
 		"Write open metadata into the scratch workspace: a top-level [metadata] key of the manifest, a namespace registration, or an annotation on one target such as a place node, place edge or place graph. " +
@@ -3821,6 +3858,7 @@ export const DEFINE_BUNDLE_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_bundle",
+	group: "core",
 	label: "Define Bundle",
 	description:
 		"Write a bundle's [[bundles]] header in the scratch workspace, replacing a header with the same bundle_id. " +
@@ -3887,6 +3925,7 @@ export const DEFINE_TRACE_KIND_PARAMS = Type.Object({
 
 declareTool({
 	name: "spellkave_define_trace_kind",
+	group: "catalog",
 	label: "Define Trace Kind (verb)",
 	description:
 		"Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place " +
@@ -3938,6 +3977,7 @@ export const EVAL_PARAMS = Type.Object(
 
 declareTool({
 	name: "spellkave_eval",
+	group: "actions",
 	label: "Evaluate DSL Expression",
 	description:
 		"Evaluate one DSL expression offline against the facts and dice you supply, not world state; macros and roll-table entries come from the scratch workspace, then the host's target (a local folder or the connected world), and facts.roll_tables overrides both. " +
@@ -4017,6 +4057,7 @@ export const EXPLAIN_PARAMS = Type.Object({
 // returning ok false; the text asks for an existing tool name instead.
 declareTool({
 	name: "spellkave_explain",
+	group: "core",
 	label: "Spellkave Explain",
 	description: "Explain one vocabulary entry: a role, role binding, capability, extent kind, place graph or node, tool (`verb`) or persona. Use it before granting to see what a role grants, which bindings hold it and which affordances and actions need a capability; to read other authored rows use spellkave_query instead. Returns JSON whose fields depend on `kind`; an unknown id returns ok false, with up to five nearest ids for role, binding, capability, extent-kind and place (graph ids only), and `verb` needs an existing tool name. Files hold no roles or capabilities unless an authored bundle defines them; `source: \"live\"` reads the connected world instead. The answer grants no authority; live answers show other callers' identities as 'another identity' unless your connection may see them. More in spellkave_docs doc=roles.",
 	executionMode: "parallel",
@@ -4048,6 +4089,7 @@ export const REMOVE_ENTITY_PARAMS = Type.Object(
 // src/__tests__/remove-entity.test.ts (no world write for any target kind).
 declareTool({
 	name: "spellkave_remove_entity",
+	group: "inventory",
 	label: "Remove Entity",
 	description:
 		"Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment and " +

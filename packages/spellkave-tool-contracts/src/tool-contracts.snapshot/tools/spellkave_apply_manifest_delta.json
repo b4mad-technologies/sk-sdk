@@ -14,6 +14,7 @@
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Send the scratch workspace, or given manifest text, to the live world or local target",
+	"group": "core",
 	"roles": [
 		"AUTHOR"
 	],

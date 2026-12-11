@@ -104,6 +104,7 @@
 	},
 	"executionMode": "sequential",
 	"promptSnippet": "Author one place graph with nodes and edges, or set its origin",
+	"group": "core",
 	"roles": [
 		"AUTHOR"
 	],

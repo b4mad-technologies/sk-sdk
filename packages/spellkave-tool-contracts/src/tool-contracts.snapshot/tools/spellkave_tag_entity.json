@@ -42,6 +42,7 @@
 		"additionalProperties": false
 	},
 	"executionMode": "sequential",
+	"group": "inventory",
 	"roles": [
 		"AUTHOR"
 	],
