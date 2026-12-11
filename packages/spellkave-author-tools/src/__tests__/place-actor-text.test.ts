@@ -13,6 +13,7 @@ import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
+import { planEntityRemoval, removalValidationDetail, removeEntityFromScratch } from "../remove-entity";
 import { createLocalAuthorTarget } from "../node/authoring/local-target.ts";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 
@@ -119,10 +120,11 @@ function setup(options: { target?: AuthorTarget; size?: { width: number; height:
 	const rows = (kind: string) =>
 		((toml === null ? {} : (inspectManifest(toml).manifest as Record<string, unknown>))[kind] ?? []) as Rows;
 	const codes = (details: Details) => (details.diagnostics ?? []).map((d) => `${d.severity}:${d.code}`);
+	const current = () => toml;
 	const seed = (seeded: Record<string, unknown>) => {
 		toml = renderSchemaManifest({ schema_version: "1.0.0", ...seeded } as never);
 	};
-	return { call, rows, codes, seed };
+	return { call, rows, codes, seed, toml: current };
 }
 
 type Setup = ReturnType<typeof setup>;
@@ -157,6 +159,9 @@ async function graphWithTemplate(s: Setup) {
 		edges: [["w/g/a", "w/g/b"], ["w/g/b", "w/g/a"]],
 	});
 }
+
+/** A 64-digit login identity ending in `hex`. */
+const login = (hex: string) => hex.padStart(64, "0");
 
 describe("spellkave_author_place writes what its text states", () => {
 	it("names bundle, place_graph_id, layout and edges, and adds the bundle header", async () => {
@@ -392,9 +397,9 @@ describe("spellkave_bind_actor writes what its text states", () => {
 		const first = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", capabilities: [{ capability_id: "w/walk" }] });
 		expect(first).toMatchObject({ ok: true, rows_added: 2, bundle: "w", entity_key: "w/hero" });
 		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "$sender", role: "primary", bundle_id: "w" }]);
-		const again = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "abc" });
+		const again = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("abc") });
 		expect(again).toMatchObject({ ok: true, rows_added: 1, rows_replaced: 1 });
-		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "abc", role: "primary", bundle_id: "w" }]);
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: login("abc"), role: "primary", bundle_id: "w" }]);
 		expect(s.rows("actor_capabilities")).toMatchObject([{ actor_entity_key: "w/hero", capability_id: "w/walk", source: "manifest" }]);
 	});
 
@@ -410,12 +415,105 @@ describe("spellkave_bind_actor writes what its text states", () => {
 		expect(s.codes(other)).toEqual(["warning:WA-CAP-001"]);
 	});
 
-	it("binding 'co-pilot' after 'primary' replaces the primary row", async () => {
+	it("a 'co-pilot' row is added beside the primary; a later 'primary' keeps it and replaces the direct row", async () => {
+		const s = setup();
+		await actor(s);
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", provenance: "service" });
+		const copilot = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" });
+		expect(copilot).toMatchObject({ ok: true, rows_added: 1 });
+		expect(copilot.rows_replaced ?? 0).toBe(0);
+		expect(s.rows("actor_identities")).toEqual([
+			{ entity_key: "w/hero", identity: "$sender", role: "primary", provenance: "service", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: login("c0"), role: "co-pilot", bundle_id: "w" },
+		]);
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("abc") })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(s.rows("actor_identities")).toEqual([
+			{ entity_key: "w/hero", identity: login("c0"), role: "co-pilot", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: login("abc"), role: "primary", bundle_id: "w" },
+		]);
+	});
+
+	it("a 'co-pilot' call refuses an identity that holds the direct row", async () => {
 		const s = setup();
 		await actor(s);
 		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero" });
-		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "co-pilot" });
-		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "$sender", role: "co-pilot", bundle_id: "w" }]);
+		await expect(s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "co-pilot" })).rejects.toThrow(/`identity`/);
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "$sender", role: "primary", bundle_id: "w" }]);
+	});
+
+	it("writes `provenance` 'person' for a human login; a co-pilot beside a person primary fails MF-VAL-377", async () => {
+		const s = setup();
+		await actor(s);
+		const person = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("ab12"), provenance: "person" });
+		expect(person).toMatchObject({ ok: true });
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: login("ab12"), role: "primary", provenance: "person", bundle_id: "w" }]);
+		const refused = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" });
+		expect(refused.ok).toBe(false);
+		expect(s.codes(refused)).toContain("fatal:MF-VAL-377");
+	});
+
+	it("an authored seat other than 'primary' or 'co-pilot', such as 'summoner', is refused (MF-VAL-397)", async () => {
+		const s = setup({ target: target() });
+		await actor(s);
+		const summoner = await s.call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "actor_identities",
+			rows: [{ bundle_id: "w", entity_key: "w/hero", identity: login("bb02"), role: "summoner" }],
+		});
+		expect(s.codes(summoner)).toContain("fatal:MF-VAL-397");
+	});
+
+	it("writes a hex login in lower case without '0x', compares it so, and keeps a row's provenance when it is omitted", async () => {
+		const s = setup();
+		await actor(s);
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("abcdef01"), provenance: "person" });
+		await expect(
+			s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: `0x${login("ABCDEF01")}`, role: "co-pilot" }),
+		).rejects.toThrow(/`identity`/);
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("ABCDEF01") })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(s.rows("actor_identities")).toEqual([
+			{ entity_key: "w/hero", identity: login("abcdef01"), role: "primary", provenance: "person", bundle_id: "w" },
+		]);
+	});
+
+	it("resolves '$sender' to the live connection's identity when comparing logins", async () => {
+		const tools = createAuthorFacingBoundTools(
+			{
+				workspace: (() => {
+					let toml: string | null = null;
+					return { readToml: () => toml, writeToml: (next: string) => { toml = next; return "<memory>"; } };
+				})(),
+				target: liveTarget([{ entity_key: "w/hero" }]),
+				explainDisclosure: { connectedIdentity: login("ab12") },
+			},
+			invocation(),
+			capabilities(),
+		);
+		const bind = tools.find((tool) => tool.name === "spellkave_bind_actor")!;
+		await bind.execute("one", { bundle: "w", entity_key: "w/hero" } as never);
+		await expect(bind.execute("two", { bundle: "w", entity_key: "w/hero", identity: login("ab12"), role: "co-pilot" } as never)).rejects.toThrow(/`identity`/);
+	});
+
+	it("a co-pilot as the first identity row answers ok with a warning that a live apply needs a Service primary", async () => {
+		const s = setup();
+		await actor(s);
+		const first = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" });
+		expect(first).toMatchObject({ ok: true });
+		expect(first.warning).toContain("no 'primary' binding of 'w/hero' is in the scratch workspace");
+		expect(first.warning).toContain("a live apply refuses a co-pilot without a Service primary, a local apply does not check it");
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("aa"), provenance: "service" });
+		const second = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c1"), role: "co-pilot" });
+		expect(second.warning).toBeUndefined();
+	});
+
+	it("refuses an identity that is not 64 hex digits or '$sender', naming `identity`", async () => {
+		const s = setup();
+		await actor(s);
+		for (const identity of ["1", "0001", "abc", "zz", login("ab").slice(2), "$caller", `0X${login("ab")}x`])
+			await expect(s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity })).rejects.toThrow(/`identity`/);
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: `0X${login("AB")}` });
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: login("ab"), role: "primary", bundle_id: "w" }]);
 	});
 
 	it("does not look up a capability id; validation refuses an unknown one", async () => {
@@ -585,25 +683,195 @@ describe("spellkave_stow_item and spellkave_equip_item write what their texts st
 });
 
 describe("spellkave_remove_entity", () => {
-	it("refuses without a local target, naming no CLI flag", async () => {
-		const s = setup();
-		const answer = await s.call("spellkave_remove_entity", { entity_key: "w/sword" });
-		expect(answer.ok).toBe(false);
-		expect(answer.detail).toContain("local target");
-		expect(answer.detail).not.toContain("--");
+	async function staged(s: Setup) {
+		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/hero" });
+		await s.call("spellkave_place", { as: "entity", bundle: "w", kind: "item", at: "w/g/a", entity_key: "w/sword" });
+		await s.call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "capability_definitions",
+			rows: [{ capability_id: "w/walk", bundle_id: "w", actor_kind: "any", display_name: "Walk", description: "" }],
+		});
+		await s.call("spellkave_write_rows", { bundle: "w", kind: "equipment_slot_definitions", rows: [{ slot_id: "w/hand", bundle_id: "w", label: "Hand" }] });
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", capabilities: [{ capability_id: "w/walk" }] })).toMatchObject({ ok: true });
+		expect(await s.call("spellkave_tag_entity", { bundle: "w", entity_key: "w/hero", tags: ["w.brave"] })).toMatchObject({ ok: true });
+		expect(await s.call("spellkave_stow_item", { bundle: "w", actor_entity_key: "w/hero", item_entity_key: "w/sword" })).toMatchObject({ ok: true });
+		expect(await s.call("spellkave_equip_item", { bundle: "w", actor_entity_key: "w/hero", item_entity_key: "w/sword", slot_id: "w/hand" })).toMatchObject({ ok: true });
+	}
+
+	it.each([
+		["no target", undefined],
+		["a live target", liveTarget()],
+	] as const)("with %s removes scratch rows the place, bind, tag, stow and equip tools wrote", async (_, t) => {
+		const s = setup({ target: t });
+		await staged(s);
+		const actor = await s.call("spellkave_remove_entity", { entity_key: "w/hero" });
+		expect(actor).toMatchObject({ ok: false, target: "scratch", sent: false });
+		expect(actor.detail).toContain("surviving entity_containment row");
+		const sword = await s.call("spellkave_remove_entity", { entity_key: "w/sword" });
+		expect(sword).toMatchObject({
+			ok: true,
+			target: "scratch",
+			sent: false,
+			removed: { root: {}, workspace: { entities: 1, entity_containment: 1, actor_equipment_slots: 1 } },
+		});
+		const hero = await s.call("spellkave_remove_entity", { entity_key: "w/hero" });
+		expect(hero).toMatchObject({
+			ok: true,
+			removed: {
+				root: {},
+				workspace: { entities: 1, actors: 1, actor_spatial_locations: 1, actor_identities: 1, actor_capabilities: 1, entity_tag: 1 },
+			},
+		});
+		for (const kind of ["entities", "actors", "actor_spatial_locations", "actor_identities", "actor_capabilities", "entity_tag", "entity_containment", "actor_equipment_slots"])
+			expect(s.rows(kind)).toEqual([]);
+		expect(s.rows("capability_definitions")).toHaveLength(1);
+		expect(s.rows("place_nodes")).toHaveLength(1);
 	});
 
-	it("an unknown key deletes nothing and answers ok with empty counts", async () => {
-		const root = localRoot({ entities: [rootEntity("v/torch")] });
+	it.each([
+		["no target", () => ({ target: undefined, done: () => {} }), "in the scratch workspace"],
+		["a local target", () => localRoot({ entities: [rootEntity("v/torch")] }), "in the local target or the scratch workspace"],
+	] as const)("an unknown key with %s deletes nothing and answers ok false", async (_, make, where) => {
+		const root = make();
 		try {
 			const s = setup({ target: root.target });
-			expect(await s.call("spellkave_remove_entity", { entity_key: "v/torhc" })).toMatchObject({
-				ok: true,
-				removed: { root: {}, workspace: {} },
-			});
+			const answer = await s.call("spellkave_remove_entity", { entity_key: "v/torhc" });
+			expect(answer).toMatchObject({ ok: false, removed: { root: {}, workspace: {} } });
+			expect(answer.detail).toContain(`no rows name entity_key 'v/torhc' ${where}; nothing was removed`);
 		} finally {
 			root.done();
 		}
+	});
+
+	/** A valid scratch: actor w/npc bound by a role binding whose `subject` is its key. */
+	async function boundNpc(s: Setup) {
+		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/npc" });
+		await s.call("spellkave_place", { as: "actor", bundle: "w", kind: "npc", at: "w/g/a", entity_key: "w/npc2" });
+		await s.call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "role_definitions",
+			rows: [{ role_id: "w/warden", bundle_id: "w", display_name: "Warden", description: "", capability_ids: [] }],
+		});
+		const bound = await s.call("spellkave_write_rows", {
+			bundle: "w",
+			kind: "role_bindings",
+			rows: [{ binding_id: "w/b", bundle_id: "w", description: "", role_id: "w/warden", subject: "w/npc", extent_kind_ref: "bundle", extent_ref: "w" }],
+		});
+		expect(bound.ok, JSON.stringify(bound)).toBe(true);
+	}
+
+	it("refuses an entity another row names in a field the key scan reads, and persists nothing", async () => {
+		const s = setup({ target: target() });
+		await boundNpc(s);
+		const before = s.rows("entities");
+		const refused = await s.call("spellkave_remove_entity", { entity_key: "w/npc" });
+		expect(refused).toMatchObject({ ok: false });
+		expect(refused.detail).toContain("surviving role_bindings row 'w/b' refers to it through 'subject'");
+		expect(s.rows("entities")).toEqual(before);
+		expect(s.rows("role_bindings")).toHaveLength(1);
+		// A key that is a prefix of another is not a reference to it.
+		const sibling = await s.call("spellkave_remove_entity", { entity_key: "w/npc2" });
+		expect(sibling).toMatchObject({ ok: true, removed: { workspace: { entities: 1, actors: 1, actor_spatial_locations: 1 } } });
+		expect(s.rows("entities").map((row) => row.entity_key)).toEqual(["w/npc"]);
+		expect(s.rows("role_bindings")).toHaveLength(1);
+		const valid = await s.call("spellkave_tag_entity", { bundle: "w", entity_key: "w/npc", tags: ["w.calm"] });
+		expect(valid, JSON.stringify(valid)).toMatchObject({ ok: true });
+	});
+
+	it("each entry of the reference table refuses; free text and a same-named capability do not", () => {
+		const entities = [{ entity_key: "w/hero" }, { entity_key: "w/hero2" }];
+		const plan = (rows: Record<string, unknown>) => planEntityRemoval({ entities, ...rows }, "w/hero");
+		expect(plan({ role_bindings: [{ binding_id: "w/b", subject: "w/hero" }] }).detail).toContain(
+			"surviving role_bindings row 'w/b' refers to it through 'subject'",
+		);
+		// The duties attachment as the NPC/DM compiler emits it: a bundle-targeted row whose
+		// document is canonical JSON in `payload_json`.
+		const duties = (initiative: Record<string, unknown>) => ({
+			metadata_attachments: [
+				{
+					bundle_id: "w",
+					target_kind: "bundle",
+					target_ref: "w",
+					namespace: "npc/dm/duties/v1",
+					payload_json: JSON.stringify({ watches: { initiative: { mode: "legacy", hostile_actor_keys: [], ...initiative } } }),
+					source: "manifest",
+				},
+			],
+		});
+		expect(plan(duties({ hostile_actor_keys: ["w/hero"] })).detail).toContain("hostile_actor_keys / on_sight.actor_keys");
+		expect(plan(duties({ hostile_actor_keys: ["w/hero2"], on_sight: { actor_keys: ["w/hero"] } })).detail).toContain(
+			"hostile_actor_keys / on_sight.actor_keys",
+		);
+		expect(
+			plan({ consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { InsertItem: { destination: { MachinePort: { machine_port_ref: "machine_port_key:w/hero" } } } } }] }).detail,
+		).toContain("machine_port_key:<entity_key>");
+		expect(plan({ entity_containment: [{ entity_key: "w/coin", container_entity_key: "w/hero" }] }).detail).toContain("container_entity_key");
+		for (const rows of [
+			{ metadata_attachments: [{ target_kind: "place", target_ref: "w/g", namespace: "w.note", value: "See w/hero here" }] },
+			{ role_definitions: [{ role_id: "w/r", capability_ids: ["w/hero"] }] },
+			{ capability_definitions: [{ capability_id: "w/hero" }] },
+			duties({ hostile_actor_keys: ["w/hero2"] }),
+			{ metadata_attachments: [{ namespace: "w.notes", payload_json: JSON.stringify({ watches: { initiative: { hostile_actor_keys: ["w/hero"] } } }) }] },
+			{ consequence_frame_writes: [{ template_id: "w/t", ordinal: 0, frame_write: { InsertItem: { destination: { MachinePort: { machine_port_ref: "machine_port_key:w/hero2" } } } } }] },
+		])
+			expect(plan(rows)).toMatchObject({ removed: { entities: 1 } });
+		// A 64-hex subject is a login identity, even when an entity has the same key.
+		const hexKey = login("ab");
+		expect(planEntityRemoval({ entities: [{ entity_key: hexKey }], role_bindings: [{ binding_id: "w/b", subject: hexKey }] }, hexKey)).toMatchObject({
+			removed: { entities: 1 },
+		});
+		expect(planEntityRemoval({ entities }, "")).toMatchObject({ removed: {}, detail: expect.stringContaining("empty") });
+	});
+
+	it("validates the planned scratch before persisting and refuses a removal that adds a fatal", async () => {
+		const s = setup({ target: target() });
+		await boundNpc(s);
+		let toml = "";
+		await s.call("spellkave_tag_entity", { bundle: "w", entity_key: "w/npc", tags: ["w.calm"] });
+		const workspace = { readToml: () => s.toml(), writeToml: (next: string) => { toml = next; return "x"; } };
+		// A planner that misses the binding leaves a dangling subject: validation catches it.
+		const blind = (manifest: Record<string, unknown>, key: string) => {
+			const plan = planEntityRemoval({ ...manifest, role_bindings: [] }, key);
+			return { ...plan, manifest: { ...plan.manifest, role_bindings: manifest.role_bindings } };
+		};
+		const detail = removalValidationDetail("w/npc", workspace, undefined, blind);
+		expect(detail).toContain("would fail validation without it; nothing was removed");
+		expect(detail).toContain("MF-VAL-370");
+		expect(toml).toBe("");
+		expect(removalValidationDetail("w/npc2", workspace, undefined)).toBeUndefined();
+	});
+
+	it("restores the scratch when its writer saves part of the text and fails", () => {
+		let scratch = renderSchemaManifest({
+			schema_version: "1.0.0",
+			entities: [rootEntity("v/torch")],
+			entity_tag: [{ entity_key: "v/torch", tag: "v.lit", bundle_id: "v" }],
+		} as never);
+		const original = scratch;
+		let writes = 0;
+		const truncating = (failRestore: boolean) => ({
+			readToml: () => scratch,
+			writeToml: (next: string) => {
+				writes++;
+				if (writes === 1 || failRestore) {
+					scratch = next.slice(0, 20);
+					throw new Error("disk full");
+				}
+				scratch = next;
+				return "x";
+			},
+		});
+		expect(removeEntityFromScratch("v/torch", truncating(false))).toEqual({
+			ok: false,
+			detail: "scratch write failed: Error: disk full; the previous scratch was restored",
+		});
+		expect(scratch).toBe(original);
+		writes = 0;
+		expect(removeEntityFromScratch("v/torch", truncating(true)).detail).toContain(
+			"restoring the previous scratch also failed: Error: disk full",
+		);
 	});
 
 	it("refuses dependent rows without an entities row, and a scratch workspace with include rows", async () => {

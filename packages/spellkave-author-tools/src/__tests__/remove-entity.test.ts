@@ -61,8 +61,9 @@ describe("remove_entity target boundary", () => {
 		expect(answer.ok).toBe(kind === "local");
 		if (kind === "local") expect(removeEntity).toHaveBeenCalledWith("demo/torch", workspace);
 		else {
+			// Other hosts edit the empty scratch alone and find nothing to remove.
 			expect(removeEntity).not.toHaveBeenCalled();
-			expect(answer.detail).toContain("local target");
+			expect(answer.detail).toContain("in the scratch workspace; nothing was removed");
 		}
 		expect(applyDelta).not.toHaveBeenCalled();
 	});

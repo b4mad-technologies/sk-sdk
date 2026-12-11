@@ -1437,13 +1437,13 @@ export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
 	capability_id: Type.String({
 		description:
 			"Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one " +
-			"(MF-VAL-365). A frontier.* id is refused: use spellkave_grant_role.",
+			"(MF-VAL-365), and the call refuses a frontier.* id (use spellkave_grant_role).",
 	}),
 	source: Type.Optional(
 		Type.String({
 			description:
-					"Grant source stored on the row, default 'manifest'. A repeat grant with the same capability_id and " +
-					"source replaces the row; another source for one capability_id gets warning WA-CAP-001.",
+					"Grant source, default 'manifest'. A repeat with the same capability_id and source replaces the row; " +
+					"another source for that id warns WA-CAP-001.",
 		}),
 	),
 	visibility: Type.Optional(
@@ -1462,7 +1462,7 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 	entity_key: Type.String({ description: placedActorText("aoe_blast/caster_1") }),
 	identity: Type.Optional(
 		Type.String({
-			description: "Login identity as hex; default '$sender', the identity that applies the rows.",
+			description: "Login identity: 64 hex digits ('0x' and case optional), written as lower-case hex; or '$sender' (default), the applying login.",
 		}),
 	),
 	role: Type.Optional(
@@ -1472,9 +1472,16 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 				"sight or character selection.",
 		}),
 	),
+	provenance: Type.Optional(
+		Type.Union([Type.Literal("service"), Type.Literal("person")], {
+			description:
+				"'person' for a human login, 'service' (default) for a program; omitted on a repeat call, the row's " +
+				"own is kept. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377).",
+		}),
+	),
 	capabilities: Type.Optional(
 		Type.Array(BIND_ACTOR_CAPABILITY_PARAMS, {
-			description: "Capabilities to grant the actor, one actor_capabilities row each; default none.",
+			description: "Grants, one actor_capabilities row each; default none.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -1485,12 +1492,14 @@ declareTool({
 	label: "Bind Actor (verb)",
 	description:
 		"Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one " +
-		"actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an " +
-		"actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat " +
-		"stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* " +
-		"capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character " +
-		"instead (spellkave_docs doc=actor-identity-bindings). " +
-		"On success the answer names `bundle` and `entity_key`. " +
+		"actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call " +
+		"replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct " +
+		"row, and warns without a primary. A repeat call for one login replaces its row. " +
+		"These checks read scratch rows only; '$sender' matches a hex login only on " +
+		"a live connection naming it. Grants it does not repeat stay. To grant without binding use " +
+		"spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to " +
+		"offer the actor to players, tag it srd.player_character instead (spellkave_docs " +
+		"doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. " +
 		PLACE_SAVE_TEXT,
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
@@ -2842,15 +2851,20 @@ const CHAIN_PREDICATE_TEXT =
 	"Bool DSL condition on the affordance, e.g. \"actor.has_capability('core/walk')\"; omit for none, " +
 	"which sets predicate_bool true. Keep dice rolls out of it; spellkave_docs " +
 	"doc=interaction-dsl-and-world-authoring explains why.";
+const NO_CAPABILITY_GATE_TEXT =
+	"true writes the affordance without a capability gate of its own, as the answer reports; its action may " +
+	"still require one. Not with a capability id.";
+const ACCEPTS_GLOBAL_STORM_TEXT =
+	"true allows a `predicate_source` that reads world-wide state, such as world.tick, which is otherwise " +
+	"refused (MF-VAL-202); default false.";
 const CHAIN_RANGE_TEXT =
 	"Reach in metres stored on the affordance, default 0; e.g. 1.524 for 5 feet. spellkave_docs " +
 	"doc=interaction-dsl-and-world-authoring explains the distance it gates.";
 const CHAIN_EFFECT_REF_TEXT = "Effect definition id stored as the template's effect_refs_csv; omit for none.";
 const CHAIN_FRAME_WRITES_TEXT =
-	"Frame writes in order, the array index becoming each row's ordinal: an object keyed by the " +
-	"operation, e.g. {\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. " +
-	"Copy each operation's fields from a docs example, such as the Inscribe writes in spellkave_docs " +
-	"doc=interaction-dsl-and-world-authoring. Omit for a consequence without frame writes.";
+	"Frame writes in order, each index becoming its row's ordinal: an object keyed by the operation, e.g. " +
+	"{\"Inscribe\": {...}} or {\"ModifyResource\": {...}}, or the string 'BreakPlaceSeal'. Copy the fields from a " +
+	"docs example, such as spellkave_docs doc=interaction-dsl-and-world-authoring; omit for none.";
 
 /** Field texts of the action_definitions columns spellkave_define_action and spellkave_define_action_verb share. */
 const ACTION_ROW_TEXT = {
@@ -2894,20 +2908,22 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	bundle: Type.Optional(Type.String({ description: WRITE_BUNDLE_TEXT })),
 	id: Type.String({
 		description:
-			"Key stem of both rows: outcome '<bundle>/<id>/outcome' and affordance '<bundle>/<id>/affordance', " +
-			"e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and `id` writes the same two " +
-			"ids, so each call replaces the other's rows.",
+			"Key stem of both rows, e.g. 'trap/plate'. spellkave_define_action_verb with the same `bundle` and " +
+			"`id` writes the same two ids, so each call replaces the other's rows.",
 	}),
 	niche_id: Type.String({
 		description:
 			`Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a ` +
 			`niche_definitions row in ${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
 	}),
-	capability_id: Type.String({
-		description:
-			`Capability the affordance requires, e.g. 'core/walk'. It must already exist in ${CHAIN_LOOKUP_TEXT}, ` +
-			"or the call is refused; the call grants it to nobody.",
-	}),
+	capability_id: Type.Optional(
+		Type.String({
+			description:
+				"Capability the affordance requires, granted to nobody here; it must exist like " +
+				"`niche_id`. Required unless `no_capability_gate` is true; '' is refused.",
+		}),
+	),
+	no_capability_gate: Type.Optional(Type.Boolean({ description: NO_CAPABILITY_GATE_TEXT })),
 	display_name: Type.Optional(
 		Type.String({
 			description:
@@ -2917,11 +2933,10 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	predicate_source: Type.Optional(
 		Type.String({
 			description:
-				`${CHAIN_PREDICATE_TEXT} A condition reading world-wide state, such as world.tick, needs ` +
-				"`accepts_global_storm` (MF-VAL-202), which this call cannot set: use spellkave_define_action_verb " +
-				"or spellkave_write_rows.",
+				CHAIN_PREDICATE_TEXT,
 		}),
 	),
+	accepts_global_storm: Type.Optional(Type.Boolean({ description: ACCEPTS_GLOBAL_STORM_TEXT })),
 	range_m: Type.Optional(
 		Type.Number({
 			description: CHAIN_RANGE_TEXT,
@@ -2937,8 +2952,8 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	manipulation_action_id: Type.Optional(
 		Type.String({
 			description:
-				"Action the outcome names, e.g. 'aoe_blast/trigger_plate'; the call does not check that it exists, " +
-				"so write it with spellkave_define_action. The outcome also gets outcome_bool true. Set this or " +
+				"Action the outcome names, e.g. 'aoe_blast/trigger_plate'; not checked, so write it with " +
+				"spellkave_define_action. The outcome also gets outcome_bool true. Set this or " +
 				"`outcome_expression_source`, not both.",
 		}),
 	),
@@ -2950,11 +2965,11 @@ declareTool({
 	label: "Define Affordance (verb)",
 	description:
 		"Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing " +
-		`niche for holders of an existing capability (both looked up in ${CHAIN_LOOKUP_TEXT}), such as a ` +
-		"pressure plate; it grants nothing. The outcome names an action in `manipulation_action_id`, which is " +
-		"not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. " +
-		"It cannot set the affordance's `spends_channel`, `accepts_global_storm` or `composes`; " +
-		"spellkave_define_action_verb writes those with the action, outcome and success consequence, " +
+		"niche for holders of `capability_id` or, with `no_capability_gate`, without " +
+		"a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and " +
+		"`outcome_expression_source` for the outcome, or the call is refused. " +
+		"It cannot set the affordance's `spends_channel` or `composes`; " +
+		"spellkave_define_action_verb writes those, " +
 		"spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to " +
 		"actors. Calling again with the same `bundle` and `id` replaces both rows. " +
 		chainWriteTail("`outcome_template_id` and `template_id`"),
@@ -3370,33 +3385,31 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 		description:
 			"Local part of the action id '<bundle>/<id>'; the outcome, affordance and consequence ids extend it, " +
 			"e.g. 'trap/plate/inspect' gives affordance 'aoe_blast/trap/plate/inspect/affordance'. With the " +
-			"default `outcome_id_suffix`, spellkave_define_affordance with the same `bundle` and `id` writes the " +
-			"same outcome and affordance ids, so each call replaces the other's rows.",
+			"default `outcome_id_suffix` it shares these ids with spellkave_define_affordance, so each call " +
+			"replaces the other's rows.",
 	}),
 	required_capability: Type.Optional(
 		Type.String({
 			description:
-				"Capability the action requires, and the affordance unless `affordance_capability_id` is set, e.g. " +
-				"'aoe_blast/trigger/plate'. Omit or pass '' for none; a non-empty id must already exist in " +
-				`${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
+				"Capability the action requires, and the affordance unless `affordance_capability_id` or " +
+				"`no_capability_gate` is set, e.g. 'aoe_blast/trigger/plate'; omit or '' for none. A non-empty id " +
+				`must exist in ${CHAIN_LOOKUP_TEXT}, or the call is refused.`,
 		}),
 	),
 	affordance_capability_id: Type.Optional(
 		Type.String({
 			description:
-				"Capability the affordance requires instead of `required_capability`, e.g. one only a single " +
-				"creature holds while the action keeps a shared one; '' leaves the affordance without one. A " +
-				"non-empty id must already exist like `required_capability`.",
+				"Capability the affordance requires instead of `required_capability`; '' leaves the affordance without one. A non-empty id must exist like " +
+				"`required_capability`.",
 		}),
 	),
+	no_capability_gate: Type.Optional(Type.Boolean({ description: NO_CAPABILITY_GATE_TEXT })),
 	niche_id: Type.String({
 		description:
-			"Niche the affordance sits at; the call does not check that it exists. For 'capability:<capability " +
-			"id>' it writes that niche with provider 'actor' when the scratch workspace has none, without looking " +
-			"in the live world or target; a scratch row that names a provider, such as 'place' from " +
-			"spellkave_define_behavior, keeps it. Give any other niche its own row with spellkave_define_niche " +
-			"(place) or spellkave_write_rows (entity); spellkave_docs doc=getting-started-with-verbs explains " +
-			"providers.",
+			"Niche the affordance sits at; not checked. For 'capability:<capability id>' it writes that niche " +
+			"with provider 'actor' when the scratch workspace has none, without looking in the live world or " +
+			"target, so it can shadow a target-only 'place' row; a scratch row's provider is kept. Give any other niche a row with spellkave_define_niche (place) or spellkave_write_rows " +
+			"(entity); spellkave_docs doc=getting-started-with-verbs explains providers.",
 	}),
 	display_name: Type.Optional(
 		Type.String({
@@ -3410,8 +3423,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	predicate_source: Type.Optional(
 		Type.String({
 			description:
-				`${CHAIN_PREDICATE_TEXT} A condition reading world-wide state, such as world.tick, needs ` +
-				"`accepts_global_storm` (MF-VAL-202).",
+				CHAIN_PREDICATE_TEXT,
 		}),
 	),
 	range_m: Type.Optional(
@@ -3419,13 +3431,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 			description: CHAIN_RANGE_TEXT,
 		}),
 	),
-	accepts_global_storm: Type.Optional(
-		Type.Boolean({
-			description:
-				"true acknowledges that `predicate_source` reads world-wide state, such as world.tick; without it " +
-				"such a predicate is refused (MF-VAL-202). Default false.",
-		}),
-	),
+	accepts_global_storm: Type.Optional(Type.Boolean({ description: ACCEPTS_GLOBAL_STORM_TEXT })),
 	cost_time_ms: Type.Optional(
 		Type.Integer({
 			minimum: 0,
@@ -3559,9 +3565,9 @@ declareTool({
 		"already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability " +
 		"granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing " +
 		"action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a " +
-		`consequence. A non-empty \`required_capability\` or \`affordance_capability_id\` must already exist ` +
-		`in ${CHAIN_LOOKUP_TEXT}. Calling again with the same \`bundle\` and \`id\` replaces the earlier rows ` +
-		"only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. " +
+		"consequence. Calling again with the same `bundle` and `id` replaces the earlier rows " +
+		"only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed " +
+		"gate in `replaced_required_capability` or `replaced_affordance_capability_id`. " +
 		chainWriteTail("`action_id`, `outcome_template_id`, `template_id` and `consequence_template_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
@@ -4093,16 +4099,16 @@ declareTool({
 	group: "inventory",
 	label: "Remove Entity",
 	description:
-		"Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment and " +
-		"entity metadata, from the local target's root manifest file and from the scratch workspace, so a later apply " +
-		"cannot write it back. It needs an active local target and refuses otherwise; it never writes to a live " +
-		"world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files " +
-		"no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an " +
-		"include file of the root names the entity, another row names it in a key field, such as an item stored " +
-		"inside it, the scratch workspace has include rows, rows hang on the key without an entities row, or the " +
-		"root would fail validation; a failed write is restored unless the refusal says the restore failed. There is " +
-		"no undo. On success the answer counts the deleted rows per kind in `removed.root` and `removed.workspace`; " +
-		"an unknown or misspelt key deletes nothing and still answers ok with empty counts, so check them.",
+		"Delete a placed entity and the rows that hang on it, such as its tags, states, actor, location, " +
+		"identity and metadata rows, from the scratch and, with a local target, from its root file, " +
+		"so a later apply cannot write it back. It never writes to a live world, which keeps an entity applied " +
+		"there; without a local target the answer has target 'scratch' and references only the live world " +
+		"holds are not checked. spellkave_applyset_apply with `prune` retracts only an entity an applyset " +
+		"applied and its files no longer name. It refuses, writing nothing, when another row names the entity, " +
+		"as a binding's `subject` does, the scratch has include rows, rows hang on a key with no entities " +
+		"row, or the result fails validation, applied to the local target or else as the scratch; a failed " +
+		"write is restored unless the refusal says otherwise. No undo. The answer counts deleted rows per kind " +
+		"in `removed.root` and `removed.workspace`; a key no row names answers ok false.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {
@@ -4110,7 +4116,7 @@ declareTool({
 			{ kind: "all", capabilities: ["frontier.apply_manifest"] },
 			{ kind: "publisher" },
 		],
-		ports: ["node"],
+		ports: [],
 	},
 	parameters: REMOVE_ENTITY_PARAMS,
 });

@@ -63,7 +63,7 @@ versioned live evidence is linked from the implementing change.
 | spellkave_attach_map_layer | AUTHOR | frontier.apply_manifest OR publisher | node | local host only |
 | spellkave_define_resource | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_place | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
-| spellkave_remove_entity | AUTHOR | frontier.apply_manifest OR publisher | node | local host only |
+| spellkave_remove_entity | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_bind_actor | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_tag_entity | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |
 | spellkave_equip_item | AUTHOR | frontier.apply_manifest OR publisher | portable | current authority and ports |

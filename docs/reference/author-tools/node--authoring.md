@@ -33,6 +33,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`AuthorTargetLookupFilter`](#export-authortargetlookupfilter)
 - [`AuthorTargetRef`](#export-authortargetref)
 - [`AuthorTargetRemoveResult`](#export-authortargetremoveresult)
+- [`AuthorTargetUnreadableError`](#export-authortargetunreadableerror)
 - [`AuthorToolContext`](#export-authortoolcontext)
 - [`AuthorToolResult`](#export-authortoolresult)
 - [`AuthorWorkspace`](#export-authorworkspace)
@@ -196,6 +197,8 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`discoverDocs`](#export-discoverdocs)
 - [`docIndex`](#export-docindex)
 - [`driveManifestScene`](#export-drivemanifestscene)
+- [`entityMentionFields`](#export-entitymentionfields)
+- [`entityReferenceFields`](#export-entityreferencefields)
 - [`equipItemToolDef`](#export-equipitemtooldef)
 - [`equipmentSlotsFromEntries`](#export-equipmentslotsfromentries)
 - [`evalToolDef`](#export-evaltooldef)
@@ -217,9 +220,11 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`loadAuthoringDocs`](#export-loadauthoringdocs)
 - [`mapGraphToolDef`](#export-mapgraphtooldef)
 - [`memoryViewFromEntries`](#export-memoryviewfromentries)
+- [`newFatalDiagnostics`](#export-newfataldiagnostics)
 - [`offeredGrantTools`](#export-offeredgranttools)
 - [`parseToolReferenceCatalog`](#export-parsetoolreferencecatalog)
 - [`placeToolDef`](#export-placetooldef)
+- [`planEntityRemoval`](#export-planentityremoval)
 - [`prepareHandOver`](#export-preparehandover)
 - [`prepareHandOverToolDef`](#export-preparehandovertooldef)
 - [`previewRestore`](#export-previewrestore)
@@ -228,6 +233,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`queryDocs`](#export-querydocs)
 - [`queryToolDef`](#export-querytooldef)
 - [`refTagOutboundRefs`](#export-reftagoutboundrefs)
+- [`removeEntityFromScratch`](#export-removeentityfromscratch)
 - [`renderDocIndex`](#export-renderdocindex)
 - [`renderManifestInclude`](#export-rendermanifestinclude)
 - [`renderManifestIncludeRoot`](#export-rendermanifestincluderoot)
@@ -259,6 +265,7 @@ Entry point: `packages/spellkave-author-tools/src/node/authoring/index.ts`
 - [`stripManifestHeaders`](#export-stripmanifestheaders)
 - [`tagEntityToolDef`](#export-tagentitytooldef)
 - [`validateManifestToml`](#export-validatemanifesttoml)
+- [`validateScratchAgainstTarget`](#export-validatescratchagainsttarget)
 - [`withoutRedundantScaffoldBundles`](#export-withoutredundantscaffoldbundles)
 - [`worldRowSnapshotAccessors`](#export-worldrowsnapshotaccessors)
 - [`writeBundle`](#export-writebundle)
@@ -597,10 +604,23 @@ interface AuthorTarget {
     resolveRef(rowKind: string, id: string): boolean;
     lookup(rowKind: string, filter?: AuthorTargetLookupFilter): ManifestRow[];
     applyBatch(toml: string): Promise<AuthorTargetApplyResult>;
+    /**
+     * Apply a scratch workspace: drop the scaffold headers of bundles the target defines, judged
+     * against the target as read in this same call, then apply like `applyBatch`. Absent: the
+     * caller strips them with `withoutRedundantScaffoldBundles` and calls `applyBatch`.
+     */
+    applyScratch?(toml: string): Promise<AuthorTargetApplyResult>;
+    /**
+     * Rows of `rowKind` an apply replaces in place: a local target's root file rows. Rows outside
+     * it, such as an include's or a dependency's, are not replaced. Absent: every lookup row is.
+     */
+    ownRows?(rowKind: string): ManifestRow[];
     /** Local file edit, including staged rows that would otherwise resurrect the entity. */
     removeEntity?(entityKey: string, workspace: {
         readToml(): string | null;
         writeToml(toml: string): string;
+        /** The file the scratch is stored in, when it is one. */
+        filePath?(): string | undefined;
     }): Promise<AuthorTargetRemoveResult>;
 }
 ```
@@ -663,6 +683,21 @@ interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
         root: Record<string, number>;
         workspace: Record<string, number>;
     };
+}
+```
+
+<a id="export-authortargetunreadableerror"></a>
+
+### `AuthorTargetUnreadableError`
+
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
+
+Thrown by a target's `lookup` or `resolveRef` when it cannot be read at all. A write tool
+answers it with ok false and a detail; any other error keeps its own path.
+
+```ts
+class AuthorTargetUnreadableError extends Error {
+    constructor(message: string, options?: ErrorOptions);
 }
 ```
 
@@ -811,6 +846,11 @@ interface AuthorWorkspace {
      * as a rejection rather than writing a poisoned bundle.
      */
     writeToml(toml: string): string;
+    /**
+     * The file the scratch is stored in, when it is one. A local target refuses a removal that
+     * would write a file it also reads as an include or dependency.
+     */
+    filePath?(): string | undefined;
 }
 ```
 
@@ -830,7 +870,7 @@ type AuthoringFacetStep = (typeof AUTHORING_FACET_STEPS)[number];
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 ```ts
 const BIND_ACTOR_TOOL = "spellkave_bind_actor";
@@ -961,7 +1001,7 @@ const DEFINE_ACTION_TOOL = "spellkave_define_action";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. A non-empty `required_capability` or `affordance_capability_id` must already exist in the scratch workspace, the live world or the active target. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed gate in `replaced_required_capability` or `replaced_affordance_capability_id`. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
@@ -973,7 +1013,7 @@ const DEFINE_ACTION_VERB_TOOL = "spellkave_define_action_verb";
 
 [Source](../../../packages/spellkave-tool-contracts/src/authoring-tool-names.ts)
 
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of an existing capability (both looked up in the scratch workspace, the live world or the active target), such as a pressure plate; it grants nothing. The outcome names an action in `manipulation_action_id`, which is not checked, or an expression in `outcome_expression_source`: set exactly one, or the call is refused. It cannot set the affordance's `spends_channel`, `accepts_global_storm` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 ```ts
 const DEFINE_AFFORDANCE_TOOL = "spellkave_define_affordance";
@@ -3169,6 +3209,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
     role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
+    provenance: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"service">, import("typebox").TLiteral<"person">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;
@@ -3418,9 +3459,11 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     niche_id: import("typebox").TString;
-    capability_id: import("typebox").TString;
+    capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
+    accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     manipulation_action_id: import("typebox").TOptional<import("typebox").TString>;
@@ -3485,6 +3528,7 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     id: import("typebox").TString;
     required_capability: import("typebox").TOptional<import("typebox").TString>;
     affordance_capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     niche_id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
@@ -3543,7 +3587,18 @@ const authorFacingToolDefinitions: (ToolDefinition<AuthorToolContext, import("ty
     toml: import("typebox").TOptional<import("typebox").TString>;
 }>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     entity_key: import("typebox").TString;
-}>, unknown, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
+}>, {
+    entity_key: string;
+    target: string;
+    sent: boolean;
+    ok: boolean;
+    detail?: string;
+    removed?: {
+        root: Record<string, number>;
+        workspace: Record<string, number>;
+    };
+    applyset?: string;
+}, NodeToolCapabilities> | ToolDefinition<AuthorToolContext, import("typebox").TObject<{
     bundle: import("typebox").TString;
     actor: import("typebox").TOptional<import("typebox").TString>;
     out: import("typebox").TOptional<import("typebox").TString>;
@@ -3639,6 +3694,7 @@ const bindActorToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolCo
     entity_key: import("typebox").TString;
     identity: import("typebox").TOptional<import("typebox").TString>;
     role: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"primary">, import("typebox").TLiteral<"co-pilot">]>>;
+    provenance: import("typebox").TOptional<import("typebox").TUnion<[import("typebox").TLiteral<"service">, import("typebox").TLiteral<"person">]>>;
     capabilities: import("typebox").TOptional<import("typebox").TArray<import("typebox").TObject<{
         capability_id: import("typebox").TString;
         source: import("typebox").TOptional<import("typebox").TString>;
@@ -3949,6 +4005,7 @@ const defineActionVerbToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     id: import("typebox").TString;
     required_capability: import("typebox").TOptional<import("typebox").TString>;
     affordance_capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     niche_id: import("typebox").TString;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     description: import("typebox").TOptional<import("typebox").TString>;
@@ -3994,9 +4051,11 @@ const defineAffordanceToolDef: import("./tool-registry.ts").ToolDefinition<Autho
     bundle: import("typebox").TOptional<import("typebox").TString>;
     id: import("typebox").TString;
     niche_id: import("typebox").TString;
-    capability_id: import("typebox").TString;
+    capability_id: import("typebox").TOptional<import("typebox").TString>;
+    no_capability_gate: import("typebox").TOptional<import("typebox").TBoolean>;
     display_name: import("typebox").TOptional<import("typebox").TString>;
     predicate_source: import("typebox").TOptional<import("typebox").TString>;
+    accepts_global_storm: import("typebox").TOptional<import("typebox").TBoolean>;
     range_m: import("typebox").TOptional<import("typebox").TNumber>;
     outcome_expression_source: import("typebox").TOptional<import("typebox").TString>;
     manipulation_action_id: import("typebox").TOptional<import("typebox").TString>;
@@ -4449,6 +4508,30 @@ accumulated manifest TOML.
 function driveManifestScene(calls: readonly VerbCall[], invocation: OperationContext<"none" | "per-call">, target?: AuthorTarget): Promise<string>;
 ```
 
+<a id="export-entitymentionfields"></a>
+
+### `entityMentionFields`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fields of `row` that the reference table names as pointing at `entityKey`.
+
+```ts
+function entityMentionFields(kind: string, row: ManifestRow, entityKey: string): string[];
+```
+
+<a id="export-entityreferencefields"></a>
+
+### `entityReferenceFields`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fields of `row` that name `entityKey` as an entity reference.
+
+```ts
+function entityReferenceFields(row: ManifestRow, entityKey: string): string[];
+```
+
 <a id="export-equipitemtooldef"></a>
 
 ### `equipItemToolDef`
@@ -4828,6 +4911,20 @@ Applyset-memory entries that name `entityKey`, for D-8's expected set.
 function memoryViewFromEntries(entries: readonly MemoryEntry[], entityKey: string, bundleId?: string): MemoryEntityView;
 ```
 
+<a id="export-newfataldiagnostics"></a>
+
+### `newFatalDiagnostics`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Fatal diagnostics of `after` that `before` does not have, compared one by one by code,
+message and path (the message names the row or key), so a new fatal cannot hide behind an
+existing one with the same code.
+
+```ts
+function newFatalDiagnostics(before: Diagnostic[], after: Diagnostic[]): Diagnostic[];
+```
+
 <a id="export-offeredgranttools"></a>
 
 ### `offeredGrantTools`
@@ -4884,6 +4981,27 @@ const placeToolDef: import("./tool-registry.ts").ToolDefinition<AuthorToolContex
     name_prefix: import("typebox").TOptional<import("typebox").TString>;
     quantity: import("typebox").TOptional<import("typebox").TInteger>;
 }>, VerbResult, NodeToolCapabilities>;
+```
+
+<a id="export-planentityremoval"></a>
+
+### `planEntityRemoval`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Plan the removal of one entity from a manifest: rows it owns (identity fields entity_key or
+actor_entity_key) and dependent placed-item references go. A surviving row that names the
+entity through a field of ENTITY_REFERENCE_RULES refuses the plan without mutating the input
+and names that row's kind and key; other references are caught by validating the result.
+
+```ts
+function planEntityRemoval(manifest: Record<string, unknown>, entityKey: string, options?: {
+    refuseReferences?: boolean;
+}): {
+    manifest: Record<string, unknown>;
+    removed: Record<string, number>;
+    detail?: string;
+};
 ```
 
 <a id="export-preparehandover"></a>
@@ -5077,6 +5195,23 @@ proposed via OpenSpec) gets no ref-tag resolution, not a crash.
 
 ```ts
 function refTagOutboundRefs(manifest: Record<string, unknown>, row: Record<string, unknown>, refTagFamilies?: readonly RefTagFamily[]): OutboundRowRef[];
+```
+
+<a id="export-removeentityfromscratch"></a>
+
+### `removeEntityFromScratch`
+
+[Source](../../../packages/spellkave-author-tools/src/remove-entity.ts)
+
+Remove one entity's rows from the scratch workspace alone, for hosts without a local
+target. Refusals write nothing; a scratch without the entity answers ok with empty counts,
+which the tool reports as nothing found.
+
+```ts
+function removeEntityFromScratch(entityKey: string, workspace: {
+    readToml(): string | null;
+    writeToml(toml: string): string;
+}): AuthorTargetRemoveResult;
 ```
 
 <a id="export-renderdocindex"></a>
@@ -5547,6 +5682,19 @@ to the wasm validate call it protects).
 
 ```ts
 function validateManifestToml(toml: string, containmentContextJson?: string): Diagnostic[];
+```
+
+<a id="export-validatescratchagainsttarget"></a>
+
+### `validateScratchAgainstTarget`
+
+[Source](../../../packages/spellkave-author-tools/src/authoring-verbs.ts)
+
+Validate a scratch manifest the way the write verbs do: against (target ∪ scratch) when a
+target is wired, closed-world otherwise, with target-deferred diagnostics dropped.
+
+```ts
+function validateScratchAgainstTarget(manifest: Record<string, unknown>, target: AuthorTarget | undefined, toml?: string): Diagnostic[];
 ```
 
 <a id="export-withoutredundantscaffoldbundles"></a>

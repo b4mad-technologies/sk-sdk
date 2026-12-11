@@ -776,6 +776,7 @@
 | `entity_key` | `derived` |
 | `identity` | `derived` |
 | `role` | `derived` |
+| `provenance` | `derived` |
 | `capabilities` | `derived` |
 | `capabilities[]` | `derived` |
 | `capabilities[].capability_id` | `derived` |
@@ -1041,8 +1042,10 @@
 | `id` | `derived` |
 | `niche_id` | `derived` |
 | `capability_id` | `derived` |
+| `no_capability_gate` | `derived` |
 | `display_name` | `derived` |
 | `predicate_source` | `derived` |
+| `accepts_global_storm` | `derived` |
 | `range_m` | `derived` |
 | `outcome_expression_source` | `derived` |
 | `manipulation_action_id` | `derived` |
@@ -1131,6 +1134,7 @@
 | `id` | `derived` |
 | `required_capability` | `derived` |
 | `affordance_capability_id` | `derived` |
+| `no_capability_gate` | `derived` |
 | `niche_id` | `derived` |
 | `display_name` | `derived` |
 | `description` | `derived` |

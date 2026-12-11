@@ -197,7 +197,7 @@ import {
 import type { Static } from "typebox";
 import { Check, Errors } from "typebox/value";
 import type { AuthorSnapshotDb } from "./author-target";
-import { type AuthorTarget, resolveAuthorTarget } from "./author-target";
+import { type AuthorTarget, AuthorTargetUnreadableError, resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext, AuthorToolResult } from "./authoring";
 import { requireWriteBundle } from "./write-bundle.ts";
 import { defineTool } from "./tool-registry.ts";
@@ -1264,6 +1264,39 @@ function setNamespaceRow(
 	return { added: 0, replaced: 1 };
 }
 
+/**
+ * Validate a scratch manifest the way the write verbs do: against (target ∪ scratch) when a
+ * target is wired, closed-world otherwise, with target-deferred diagnostics dropped.
+ */
+export function validateScratchAgainstTarget(
+	manifest: Record<string, unknown>,
+	target: AuthorTarget | undefined,
+	toml: string = renderSchemaManifest(manifest),
+): Diagnostic[] {
+	let validationToml = toml;
+	if (target !== undefined) {
+		try {
+			const augmented = sanitizeForSchemaRender(augmentForValidation(manifest, target)) as Record<
+				string,
+				unknown
+			>;
+			validationToml = renderSchemaManifest(augmented);
+		} catch (err) {
+			// Live projection may still carry non-round-trippable shapes; fall back to
+			// workspace-only validation (depends_on fatals still deferred when target set).
+			validationToml = toml;
+			void err;
+		}
+	}
+	const diagnostics = validateManifestToml(
+		validationToml,
+		containmentValidationContext(manifest, target),
+	);
+	return target !== undefined
+		? dropTargetDeferredDiagnostics(diagnostics, manifest, target)
+		: diagnostics;
+}
+
 function commitOrReport(
 	context: AuthorToolContext,
 	manifest: Record<string, unknown>,
@@ -1282,29 +1315,18 @@ function commitOrReport(
 	// standalone, honest fatal — offline single-file authoring stays exactly
 	// as strict as today.
 	const target = resolveAuthorTarget(context.target);
-	assertLiveScaffoldPrerequisites(manifest, target);
-	assertModifierTargetAdmission(manifest, target, toolName);
-	let validationToml = toml;
-	if (target !== undefined) {
-		try {
-			const augmented = sanitizeForSchemaRender(augmentForValidation(manifest, target)) as Record<
-				string,
-				unknown
-			>;
-			validationToml = renderSchemaManifest(augmented);
-		} catch (err) {
-			// Live projection may still carry non-round-trippable shapes; fall back to
-			// workspace-only validation (depends_on fatals still deferred when target set).
-			validationToml = toml;
-			void err;
-		}
+	let diagnostics: Diagnostic[];
+	try {
+		assertLiveScaffoldPrerequisites(manifest, target);
+		assertModifierTargetAdmission(manifest, target, toolName);
+		diagnostics = validateScratchAgainstTarget(manifest, target, toml);
+	} catch (error) {
+		// Only a target that reports it cannot be read becomes an answer; every other error,
+		// typed refusals included, keeps its own path.
+		if (!(error instanceof AuthorTargetUnreadableError)) throw error;
+		const detail = `${toolName}: the target could not be read, so nothing was saved: ${error.message}`;
+		return { content: [{ type: "text", text: detail }], details: { ok: false, detail } as VerbResult };
 	}
-	let diagnostics = validateManifestToml(
-		validationToml,
-		containmentValidationContext(manifest, target),
-	);
-	if (target !== undefined)
-		diagnostics = dropTargetDeferredDiagnostics(diagnostics, manifest, target);
 	// A target's own already-committed content may carry pre-existing, accepted
 	// WARNINGS (the SAME "empirically confirmed... every one of them" posture
 	// `spellkave_write_rows`'s own `blockOn: "fatal"` doc comment names for
@@ -3819,6 +3841,23 @@ function ensureWorkspaceEntityForLiveActor(
 	);
 }
 
+// A SpacetimeDB identity is 32 bytes. Sessions report it, and role handover compares it, as
+// 64 hex digits without '0x' in lower case; that is the form a binding is written in.
+const IDENTITY_HEX = /^(?:0x)?[0-9a-f]{64}$/i;
+
+/** The canonical form of a login: 64 lower-case hex digits; anything else as given. */
+function canonicalIdentity(identity: string): string {
+	const value = identity.trim();
+	return IDENTITY_HEX.test(value) ? value.replace(/^0x/i, "").toLowerCase() : identity;
+}
+
+/** Comparison key of a login: its canonical form; '$sender' as `sender` when known. */
+function loginKey(identity: string, sender: string | undefined): string {
+	return canonicalIdentity(
+		identity === "$sender" && sender !== undefined && sender !== "" ? sender : identity,
+	);
+}
+
 export const bindActorToolDef = defineTool({
 	contract: BIND_ACTOR_TOOL,
 	schema: BIND_ACTOR_PARAMS,
@@ -3848,17 +3887,52 @@ export const bindActorToolDef = defineTool({
 			);
 		}
 
-		const existedIdentity = stringRows(manifest, "actor_identities").some(
+		// actor_identities is keyed by (entity_key, identity): a co-pilot is an extra
+		// row beside the primary, never a replacement for it. Logins compare by
+		// canonical hex; '$sender' resolves only when a live connection names it.
+		const given = params.identity ?? "$sender";
+		if (given !== "$sender" && !IDENTITY_HEX.test(given.trim()))
+			throw new Error(
+				`${BIND_ACTOR_TOOL}: identity '${given}' is not a login identity; give 64 hex digits, optionally ` +
+					"with '0x', or '$sender' — the offending param is `identity`.",
+			);
+		const identity = canonicalIdentity(given);
+		const role = params.role ?? "primary";
+		const sender =
+			target?.kind === "live" ? context.explainDisclosure?.connectedIdentity : undefined;
+		const sameLogin = (a: unknown, b: unknown) =>
+			loginKey(String(a), sender) === loginKey(String(b), sender);
+		const ownRows = stringRows(manifest, "actor_identities").filter(
 			(r) => r.entity_key === params.entity_key,
 		);
-		patchManifest(manifest, "add-actor-identity", {
+		if (role === "co-pilot" && ownRows.some((r) => sameLogin(r.identity, identity) && r.role !== "co-pilot")) {
+			throw new Error(
+				`${BIND_ACTOR_TOOL}: identity '${identity}' already holds a direct binding of '${params.entity_key}'; ` +
+					"a co-pilot cannot replace it — name another login in the offending param `identity`.",
+			);
+		}
+		const replaces = (r: Record<string, unknown>) =>
+			r.entity_key === params.entity_key &&
+			(sameLogin(r.identity, identity) || (role === "primary" && r.role === "primary"));
+		// An omitted `provenance` keeps the one this login's row already carries.
+		const provenance =
+			params.provenance ??
+			ownRows.find((r) => sameLogin(r.identity, identity) && typeof r.provenance === "string")
+				?.provenance;
+		rowsReplaced += clearRowsWhere(manifest, "actor_identities", replaces);
+		rowArray(manifest, "actor_identities").push({
 			bundle_id: bundle,
 			entity_key: params.entity_key,
-			identity: params.identity ?? "$sender",
-			role: params.role ?? "primary",
+			identity,
+			role,
+			...(provenance !== undefined ? { provenance } : {}),
 		});
 		rowsAdded += 1;
-		if (existedIdentity) rowsReplaced += 1;
+		const noPrimary =
+			role === "co-pilot" &&
+			!stringRows(manifest, "actor_identities").some(
+				(r) => r.entity_key === params.entity_key && r.role === "primary",
+			);
 
 		for (const grant of params.capabilities ?? []) {
 			const source = grant.source ?? "manifest";
@@ -3888,7 +3962,17 @@ export const bindActorToolDef = defineTool({
 			rowsReplaced,
 			BIND_ACTOR_TOOL,
 			(d) => (d.path.includes(params.entity_key) ? "entity_key" : undefined),
-			{ bundle, entity_key: params.entity_key },
+			{
+				bundle,
+				entity_key: params.entity_key,
+				...(noPrimary
+					? {
+							warning:
+								`no 'primary' binding of '${params.entity_key}' is in the scratch workspace; a live ` +
+								"apply refuses a co-pilot without a Service primary, a local apply does not check it.",
+						}
+					: {}),
+			},
 		);
 	},
 });
@@ -5718,9 +5802,23 @@ export const defineAffordanceToolDef = defineTool({
 					"param is `niche_id`.",
 			);
 		}
-		if (!capabilityExists(manifest, db, params.capability_id, target)) {
+		// No gate is an explicit choice: a blank capability_id is refused, never read as "none".
+		const noGate = params.no_capability_gate === true;
+		const capabilityId = params.capability_id ?? "";
+		if (params.capability_id === "" || noGate === (capabilityId !== "")) {
 			throw new Error(
-				`${DEFINE_AFFORDANCE_TOOL}: capability_id '${params.capability_id}' has no matching ` +
+				`${DEFINE_AFFORDANCE_TOOL}: ` +
+					(params.capability_id === ""
+						? "capability_id '' is refused; omit it and set no_capability_gate true for an affordance without a capability gate"
+						: noGate
+							? `no_capability_gate true and capability_id '${capabilityId}' contradict each other`
+							: "capability_id is required; for an affordance without a capability gate set no_capability_gate true") +
+					" — the offending param is `capability_id`.",
+			);
+		}
+		if (!noGate && !capabilityExists(manifest, db, capabilityId, target)) {
+			throw new Error(
+				`${DEFINE_AFFORDANCE_TOOL}: capability_id '${capabilityId}' has no matching ` +
 					`capability_definitions row in the workspace${db ? " or live world" : ""}` +
 					`${target ? ` or the active ${target.kind} target` : ""} — this verb does not auto-create the ` +
 					"capability (use spellkave_define_capability first) — the offending param is `capability_id`.",
@@ -5741,6 +5839,9 @@ export const defineAffordanceToolDef = defineTool({
 			"outcome_template_id",
 			outcomeId,
 		);
+		const previousGate = stringRows(manifest, "affordance_templates").find(
+			(row) => row.template_id === templateId,
+		)?.capability_id;
 		rowsReplaced += clearRowsByKey(manifest, "affordance_templates", "template_id", templateId);
 
 		const outcomeRow: Record<string, unknown> = {
@@ -5759,13 +5860,16 @@ export const defineAffordanceToolDef = defineTool({
 			template_id: templateId,
 			bundle_id: bundle,
 			niche_id: params.niche_id,
-			capability_id: params.capability_id,
+			capability_id: capabilityId,
 			display_name: displayName,
 			...(gateOnAffordance
 				? { predicate_source: params.predicate_source }
 				: { predicate_bool: true }),
 			outcome_template_id: outcomeId,
 			range_m: params.range_m ?? 0,
+			...(params.accepts_global_storm !== undefined
+				? { accepts_global_storm: params.accepts_global_storm }
+				: {}),
 		};
 		rowArray(manifest, "affordance_templates").push(affordanceRow);
 		rowsAdded += 1;
@@ -5781,7 +5885,15 @@ export const defineAffordanceToolDef = defineTool({
 					{ kind: "outcome_templates", rows: [outcomeRow], param: "id", isArray: false },
 					{ kind: "affordance_templates", rows: [affordanceRow], param: "id", isArray: false },
 				]),
-			{ bundle, outcome_template_id: outcomeId, template_id: templateId },
+			{
+				bundle,
+				outcome_template_id: outcomeId,
+				template_id: templateId,
+				...(noGate ? { no_capability_gate: true } : {}),
+				...(typeof previousGate === "string" && previousGate !== capabilityId
+					? { replaced_capability_id: previousGate }
+					: {}),
+			},
 			"fatal",
 		);
 	},
@@ -6080,6 +6192,12 @@ export const defineActionVerbToolDef = defineTool({
 					"`required_capability`.",
 			);
 		}
+		if (params.no_capability_gate === true && (params.affordance_capability_id ?? "") !== "") {
+			throw new Error(
+				`${DEFINE_ACTION_VERB_TOOL}: no_capability_gate true and affordance_capability_id ` +
+					`'${params.affordance_capability_id}' contradict each other — the offending param is \`no_capability_gate\`.`,
+			);
+		}
 		if (
 			params.affordance_capability_id !== undefined &&
 			params.affordance_capability_id !== "" &&
@@ -6117,6 +6235,22 @@ export const defineActionVerbToolDef = defineTool({
 		const spendsChannelOnAffordance =
 			params.spends_channel !== undefined &&
 			(spendsChannelPlacement === "affordance" || spendsChannelPlacement === "both");
+
+		// A repeat call rewrites both gates; the answer names each earlier one it changed, from
+		// the scratch row or else a target row an apply replaces (not an include's or a
+		// dependency's), when the target can be read.
+		const earlier = (kind: string, key: string, id: string, field: string): unknown => {
+			const own = stringRows(manifest, kind).find((r) => r[key] === id);
+			if (own !== undefined) return own[field];
+			try {
+				return (target?.ownRows?.(kind) ?? target?.lookup(kind))?.find((r) => r[key] === id)?.[field];
+			} catch (error) {
+				if (error instanceof AuthorTargetUnreadableError) return undefined;
+				throw error;
+			}
+		};
+		const previousRequired = earlier("action_definitions", "action_id", actionId, "required_capability");
+		const previousAffordanceGate = earlier("affordance_templates", "template_id", affordanceId, "capability_id");
 
 		// #1968 workspace idempotency: clear every one of the four rows + their
 		// satellites, scoped to THIS call's own derived ids, BEFORE pushing the
@@ -6184,7 +6318,8 @@ export const defineActionVerbToolDef = defineTool({
 			template_id: affordanceId,
 			bundle_id: bundle,
 			niche_id: params.niche_id,
-			capability_id: params.affordance_capability_id ?? requiredCapability,
+			capability_id:
+				params.no_capability_gate === true ? "" : (params.affordance_capability_id ?? requiredCapability),
 			display_name: displayName,
 			...(gateOnAffordance
 				? { predicate_source: params.predicate_source }
@@ -6255,6 +6390,14 @@ export const defineActionVerbToolDef = defineTool({
 				outcome_template_id: outcomeId,
 				template_id: affordanceId,
 				consequence_template_id: consequenceId,
+				...(affordanceRow.capability_id === "" ? { no_capability_gate: true } : {}),
+				...(typeof previousRequired === "string" && previousRequired !== requiredCapability
+					? { replaced_required_capability: previousRequired }
+					: {}),
+				...(typeof previousAffordanceGate === "string" &&
+				previousAffordanceGate !== affordanceRow.capability_id
+					? { replaced_affordance_capability_id: previousAffordanceGate }
+					: {}),
 			},
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",

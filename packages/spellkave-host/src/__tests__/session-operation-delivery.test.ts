@@ -1,4 +1,5 @@
 // embedded-manifest: {"category":"exact_text_oracle","rationale":"A row-free schema header reaches the supplied baseline-refusal port without a server or manifest admission."}
+// embedded-manifest: {"category":"schema_object_oracle","rationale":"A typed scratch entity shows removal through caller delivery without a Node capability."}
 import { afterEach, expect, it, vi } from "vitest";
 import { createPlayerFacingOperations, createDmExtensionOperations } from "@spellkave/play-tools";
 import { createAuthorFacingOperations } from "@spellkave/author-tools";
@@ -7,6 +8,7 @@ import { defineTool, operationFromTool, projectRosterResult } from "@spellkave/t
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { OperationContext } from "@spellkave/tool-contracts/operation";
 import { snapshotDbFromRows } from "@spellkave/world-client/testing";
+import { renderSchemaManifest } from "@spellkave/world-manifest";
 import { bindCallerOperations, type CallerOperationPorts } from "../authoring/session-operation-tools.ts";
 
 vi.mock("@spellkave/play-tools", async original => ({ ...await original<object>(), createPlayerFacingOperations: vi.fn(), createDmExtensionOperations: vi.fn(), createPaceTimeOperations: vi.fn(() => []) }));
@@ -84,4 +86,25 @@ it("returns a structured native baseline refusal through the unchanged daemon re
 	const dispatcher = new SessionDispatcher({ binding: { url: "offline", db: "fixture", actorId: "1", identity: "mine" }, tools });
 	const response = await dispatcher.handle({ id: 1, op: "invoke", tool: "spellkave_apply_manifest_delta", args: { toml: 'schema_version = "1.0.0"\n' } });
 	expect(response).toEqual({ id: 1, ok: true, result: { content: [{ type: "text", text: error.message }], details: { ok: false, code: "baseline_unavailable", message: error.message } } });
+});
+
+it("removes a scratch-only entity through caller delivery, which supplies no Node capability", async () => {
+	const actual = await vi.importActual<typeof import("@spellkave/author-tools")>("@spellkave/author-tools");
+	vi.mocked(createAuthorFacingOperations).mockImplementation(actual.createAuthorFacingOperations);
+	const f = fixture(async () => result);
+	let scratch: string | null = renderSchemaManifest({
+		schema_version: "1.0.0",
+		entities: [{ entity_key: "v/torch", bundle_id: "v", name: "Torch", kind: "item", place_node_id: "" }],
+		entity_tag: [{ entity_key: "v/torch", tag: "v.lit", bundle_id: "v" }],
+	} as never);
+	f.ports.author.workspace = { readToml: () => scratch, writeToml: next => { scratch = next; return "scratch"; } };
+	f.ports.author.target = { kind: "live", resolveRef: () => false, lookup: () => [], applyBatch: async () => { throw new Error("no world write"); } };
+	const tools = bindCallerOperations(f.ports, { url: "offline", db: "fixture", profile: undefined }, f.invocation);
+	const tool = tools.find(tool => tool.name === "spellkave_remove_entity")!;
+	const removed = (await tool.execute("remove", { entity_key: "v/torch" })).details;
+	expect(removed).toMatchObject({
+		ok: true, target: "scratch", sent: false, removed: { root: {}, workspace: { entities: 1, entity_tag: 1 } },
+	});
+	expect(scratch).not.toContain("v/torch");
+	expect((await tool.execute("again", { entity_key: "v/torch" })).details).toMatchObject({ ok: false });
 });

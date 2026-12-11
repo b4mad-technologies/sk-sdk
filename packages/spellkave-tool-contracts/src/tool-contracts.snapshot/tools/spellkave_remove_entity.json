@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_remove_entity",
 	"label": "Remove Entity",
-	"description": "Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment and entity metadata, from the local target's root manifest file and from the scratch workspace, so a later apply cannot write it back. It needs an active local target and refuses otherwise; it never writes to a live world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an include file of the root names the entity, another row names it in a key field, such as an item stored inside it, the scratch workspace has include rows, rows hang on the key without an entities row, or the root would fail validation; a failed write is restored unless the refusal says the restore failed. There is no undo. On success the answer counts the deleted rows per kind in `removed.root` and `removed.workspace`; an unknown or misspelt key deletes nothing and still answers ok with empty counts, so check them.",
+	"description": "Delete a placed entity and the rows that hang on it, such as its tags, states, actor, location, identity and metadata rows, from the scratch and, with a local target, from its root file, so a later apply cannot write it back. It never writes to a live world, which keeps an entity applied there; without a local target the answer has target 'scratch' and references only the live world holds are not checked. spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. It refuses, writing nothing, when another row names the entity, as a binding's `subject` does, the scratch has include rows, rows hang on a key with no entities row, or the result fails validation, applied to the local target or else as the scratch; a failed write is restored unless the refusal says otherwise. No undo. The answer counts deleted rows per kind in `removed.root` and `removed.workspace`; a key no row names answers ok false.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -33,8 +33,6 @@
 				"kind": "publisher"
 			}
 		],
-		"ports": [
-			"node"
-		]
+		"ports": []
 	}
 }

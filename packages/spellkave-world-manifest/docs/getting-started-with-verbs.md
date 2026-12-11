@@ -326,9 +326,9 @@ rows shows up, and blocks, here too.
 
 **Order.** Write the capability first: `spellkave_define_action`,
 `spellkave_define_affordance`, and `spellkave_define_action_verb` with a
-non-empty `required_capability` or `affordance_capability_id` refuse a
-capability id that is in none of the scratch workspace, the live world or
-the active target. `spellkave_define_affordance` refuses its `niche_id` the
+non-empty `required_capability`, `capability_id` or
+`affordance_capability_id` refuse a capability id that is in none of the
+scratch workspace, the live world or the active target. `spellkave_define_affordance` refuses its `niche_id` the
 same way when it has no niche definition. `spellkave_define_action` refuses
 an empty `required_capability`; write an action without a capability with
 `spellkave_define_action_verb` or `spellkave_write_rows`. Not checked: the
@@ -380,8 +380,8 @@ action's copy and `spellkave_define_affordance` writes none.
 
 **World-wide predicates.** An affordance predicate that reads world-wide
 state, such as `world.tick`, is refused with MF-VAL-202 unless the
-affordance sets `accepts_global_storm`. Of these five verbs only
-`spellkave_define_action_verb` has that field; `spellkave_write_rows` can
+affordance sets `accepts_global_storm`. `spellkave_define_affordance` and
+`spellkave_define_action_verb` have that field; `spellkave_write_rows` can
 set it on any affordance row.
 
 **A reaction.** Write the capability, the success consequence with
@@ -402,11 +402,15 @@ outcome and affordance alone. A later run of the verb that wrote the
 action, such as `spellkave_define_action_verb`, writes its own consequence
 again.
 
-**A lever anyone can pull.** Not shown here.
-`spellkave_define_affordance` requires a capability, and nothing in this
-repository shows whether an affordance that `spellkave_define_action_verb`
-writes without one (`capability_id` `''`) is offered to every actor. Give
-the lever a capability and grant it to the actors who may pull it.
+**A lever anyone can pull.** Set `no_capability_gate` to true on
+`spellkave_define_affordance` or `spellkave_define_action_verb`;
+`spellkave_define_affordance` refuses a blank `capability_id`. The
+affordance then has no capability gate of its own, which the answer
+reports. The action it names may still require a capability, and its niche
+and predicate still decide where and for whom it is offered.
+[Running an authored act](./running-an-authored-act.md) describes an empty
+`capability_id` as ungated at act time; this repository's tests check only
+the rows these tools write, not admission in a live world.
 
 The refusals, defaults, replacements and the two worked routes in this
 section are checked offline in

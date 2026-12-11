@@ -18,7 +18,7 @@
 		},
 		"identity": {
 			"type": "string",
-			"description": "Login identity as hex; default '$sender', the identity that applies the rows.",
+			"description": "Login identity: 64 hex digits ('0x' and case optional), written as lower-case hex; or '$sender' (default), the applying login.",
 			"x-source": "derived"
 		},
 		"role": {
@@ -35,6 +35,20 @@
 			"description": "'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection.",
 			"x-source": "derived"
 		},
+		"provenance": {
+			"anyOf": [
+				{
+					"type": "string",
+					"const": "service"
+				},
+				{
+					"type": "string",
+					"const": "person"
+				}
+			],
+			"description": "'person' for a human login, 'service' (default) for a program; omitted on a repeat call, the row's own is kept. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377).",
+			"x-source": "derived"
+		},
 		"capabilities": {
 			"type": "array",
 			"items": {
@@ -45,12 +59,12 @@
 				"properties": {
 					"capability_id": {
 						"type": "string",
-						"description": "Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365). A frontier.* id is refused: use spellkave_grant_role.",
+						"description": "Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365), and the call refuses a frontier.* id (use spellkave_grant_role).",
 						"x-source": "derived"
 					},
 					"source": {
 						"type": "string",
-						"description": "Grant source stored on the row, default 'manifest'. A repeat grant with the same capability_id and source replaces the row; another source for one capability_id gets warning WA-CAP-001.",
+						"description": "Grant source, default 'manifest'. A repeat with the same capability_id and source replaces the row; another source for that id warns WA-CAP-001.",
 						"x-source": "derived"
 					},
 					"visibility": {
@@ -72,7 +86,7 @@
 				"additionalProperties": false,
 				"x-source": "derived"
 			},
-			"description": "Capabilities to grant the actor, one actor_capabilities row each; default none.",
+			"description": "Grants, one actor_capabilities row each; default none.",
 			"x-source": "derived"
 		}
 	},

@@ -2,10 +2,10 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
+import { inspectManifest, renderSchemaManifest, validateManifestToml } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import { createLocalAuthorTarget } from "../authoring/local-target.ts";
-import { planEntityRemoval } from "../authoring/remove-entity.ts";
+import { newFatalDiagnostics, planEntityRemoval } from "@spellkave/author-tools";
 import { nodeFilesystem } from "../filesystem.ts";
 
 describe("local entity removal plan", () => {
@@ -183,5 +183,51 @@ describe("local target removal persistence", () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
+	});
+});
+
+describe("local target removal validates root, includes and scratch together", () => {
+	const bundle = { bundle_id: "w", display_name: "W", author: "test", version: "1", depends_on: [] };
+	const role = { role_id: "w/warden", bundle_id: "w", display_name: "Warden", description: "", capability_ids: [] };
+	const binding = { binding_id: "w/b", bundle_id: "w", description: "", role_id: "w/warden", subject: "w/hero", extent_kind_ref: "bundle", extent_ref: "w" };
+	const hero = {
+		entities: [{ entity_key: "w/hero", bundle_id: "w", name: "Hero", kind: "npc", place_node_id: "" }],
+		actors: [{ entity_key: "w/hero", bundle_id: "w", name: "Hero" }],
+	};
+
+	// keep(K2): the reviewer's reproduction — an include binds the NPC that only the scratch supplies.
+	it("refuses removing a scratch NPC that a root include binds, writing nothing", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "sk-remove-include-binding-"));
+		const rootText = renderSchemaManifest({ schema_version: "1.0.0", bundles: [bundle], role_definitions: [role], include: [{ path: "bindings.toml" }] });
+		const include = renderSchemaManifest({ schema_version: "1.0.0", role_bindings: [binding] }).split("\n").slice(3).join("\n");
+		writeFileSync(join(dir, "manifest.toml"), rootText);
+		writeFileSync(join(dir, "bindings.toml"), include);
+		let scratch = renderSchemaManifest({ schema_version: "1.0.0", bundles: [bundle], ...hero });
+		const initialScratch = scratch;
+		const combined = (withHero: boolean) =>
+			validateManifestToml(
+				renderSchemaManifest({ schema_version: "1.0.0", bundles: [bundle], role_definitions: [role], role_bindings: [binding], ...(withHero ? hero : {}) }),
+			).filter((d) => d.code === "MF-VAL-370");
+		expect(combined(true)).toEqual([]);
+		expect(combined(false)).not.toEqual([]);
+		try {
+			const remove = createLocalAuthorTarget(dir).removeEntity;
+			if (!remove) throw new Error("local removal missing");
+			const result = await remove("w/hero", { readToml: () => scratch, writeToml: (next) => { scratch = next; return "scratch"; } });
+			expect(result.ok).toBe(false);
+			expect(result.detail).toContain("bindings.toml");
+			expect(scratch).toBe(initialScratch);
+			expect(readFileSync(join(dir, "manifest.toml"), "utf8")).toBe(rootText);
+			expect(readFileSync(join(dir, "bindings.toml"), "utf8")).toBe(include);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	// keep(K1): one new fatal must not hide behind an existing one with the same code.
+	it("compares fatal diagnostics one by one", () => {
+		const fatal = (message: string) => ({ code: "MF-VAL-370", severity: "fatal", message, path: "role_bindings" }) as never;
+		expect(newFatalDiagnostics([fatal("binding 'w/a'")], [fatal("binding 'w/a'"), fatal("binding 'w/b'")])).toEqual([fatal("binding 'w/b'")]);
+		expect(newFatalDiagnostics([fatal("binding 'w/a'")], [fatal("binding 'w/a'")])).toEqual([]);
 	});
 });

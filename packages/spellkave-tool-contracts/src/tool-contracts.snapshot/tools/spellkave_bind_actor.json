@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_bind_actor",
 	"label": "Bind Actor (verb)",
-	"description": "Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
+	"description": "Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -18,7 +18,7 @@
 			},
 			"identity": {
 				"type": "string",
-				"description": "Login identity as hex; default '$sender', the identity that applies the rows."
+				"description": "Login identity: 64 hex digits ('0x' and case optional), written as lower-case hex; or '$sender' (default), the applying login."
 			},
 			"role": {
 				"anyOf": [
@@ -33,6 +33,19 @@
 				],
 				"description": "'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection."
 			},
+			"provenance": {
+				"anyOf": [
+					{
+						"type": "string",
+						"const": "service"
+					},
+					{
+						"type": "string",
+						"const": "person"
+					}
+				],
+				"description": "'person' for a human login, 'service' (default) for a program; omitted on a repeat call, the row's own is kept. A co-pilot needs a 'service' primary and no 'person' row (MF-VAL-377)."
+			},
 			"capabilities": {
 				"type": "array",
 				"items": {
@@ -43,11 +56,11 @@
 					"properties": {
 						"capability_id": {
 							"type": "string",
-							"description": "Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365). A frontier.* id is refused: use spellkave_grant_role."
+							"description": "Capability id, e.g. 'aoe_blast/walk'. The call does not look it up; validation refuses an unknown one (MF-VAL-365), and the call refuses a frontier.* id (use spellkave_grant_role)."
 						},
 						"source": {
 							"type": "string",
-							"description": "Grant source stored on the row, default 'manifest'. A repeat grant with the same capability_id and source replaces the row; another source for one capability_id gets warning WA-CAP-001."
+							"description": "Grant source, default 'manifest'. A repeat with the same capability_id and source replaces the row; another source for that id warns WA-CAP-001."
 						},
 						"visibility": {
 							"type": "string",
@@ -64,7 +77,7 @@
 					},
 					"additionalProperties": false
 				},
-				"description": "Capabilities to grant the actor, one actor_capabilities row each; default none."
+				"description": "Grants, one actor_capabilities row each; default none."
 			}
 		},
 		"additionalProperties": false

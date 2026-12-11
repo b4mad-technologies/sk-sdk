@@ -9515,7 +9515,7 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		]);
 	});
 
-	it("workspace idempotency: re-binding the SAME entity_key REPLACES the identity row, never duplicates", async () => {
+	it("workspace idempotency: a re-bound primary REPLACES the direct row; a co-pilot is added beside it", async () => {
 		const workspace = fakeWorkspace(null);
 		await spawnOne(workspace);
 		await bindActorToolDef.run(
@@ -9525,20 +9525,22 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		);
 		const second = await bindActorToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", role: "co-pilot" },
+			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: `0x${"AB01".padStart(64, "0")}` },
 			"bind-2",
 		);
 		const details = second.details as VerbResult;
 		expect(details.ok, JSON.stringify(details)).toBe(true);
 		expect(details.rows_replaced).toBe(1);
+		const copilot = await bindActorToolDef.run(
+			contextWith({ workspace }),
+			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: "cd02".padStart(64, "0"), role: "co-pilot", provenance: "service" },
+			"bind-3",
+		);
+		expect((copilot.details as VerbResult).ok).toBe(true);
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
 		expect(tableRows(manifest, "actor_identities")).toEqual([
-			{
-				entity_key: "us_dungeon/npc_1",
-				identity: "$sender",
-				role: "co-pilot",
-				bundle_id: "us_dungeon",
-			},
+			{ entity_key: "us_dungeon/npc_1", identity: "ab01".padStart(64, "0"), role: "primary", bundle_id: "us_dungeon" },
+			{ entity_key: "us_dungeon/npc_1", identity: "cd02".padStart(64, "0"), role: "co-pilot", provenance: "service", bundle_id: "us_dungeon" },
 		]);
 	});
 
