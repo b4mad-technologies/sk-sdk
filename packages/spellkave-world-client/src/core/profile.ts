@@ -15,7 +15,8 @@
 // The Rust code uses `serde(deny_unknown_fields)`. We mirror that here by
 // rejecting any top-level / table keys that are not in the schema. This
 // prevents host-private extensions to the profile shape from drifting away
-// from the Rust contract.
+// from the Rust contract. The one exception is app-config tables: that file is
+// also the sk CLI's global config, whose layer owns its sections.
 
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 
@@ -70,15 +71,15 @@ const IDENTITY_KEYS = new Set(["role", "in_world_self", "credential"]);
 const DEFAULTS_KEYS = new Set(["mode"]);
 
 /**
- * Parses application TOML and rejects unknown keys or a non-string default_profile. An omitted
- * default remains absent.
+ * Parses application TOML and rejects unknown top-level values or a non-string default_profile.
+ * An omitted default remains absent. Tables are skipped: the same file is the CLI's global config,
+ * whose own layer owns and validates sections such as `[plugins]`, `[author]` and plugin keys.
  */
 export function parseAppConfig(text: string): AppConfig {
 	const raw = parseToml(text) as Record<string, unknown>;
-	for (const k of Object.keys(raw)) {
-		if (!APP_CONFIG_KEYS.has(k)) {
-			throw new Error(`unknown field in config.toml: '${k}'`);
-		}
+	for (const [k, v] of Object.entries(raw)) {
+		if (APP_CONFIG_KEYS.has(k) || isTable(v)) continue;
+		throw new Error(`unknown field in config.toml: '${k}'`);
 	}
 	const out: AppConfig = {};
 	if (raw.default_profile !== undefined) {
@@ -88,6 +89,10 @@ export function parseAppConfig(text: string): AppConfig {
 		out.default_profile = raw.default_profile;
 	}
 	return out;
+}
+
+function isTable(value: unknown): boolean {
+	return typeof value === "object" && value !== null && !Array.isArray(value) && !(value instanceof Date);
 }
 
 /**

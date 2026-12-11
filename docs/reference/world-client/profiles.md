@@ -463,8 +463,9 @@ function localNodeProfileName(worktreeRoot: string): string;
 
 [Source](../../../packages/spellkave-world-client/src/core/profile.ts)
 
-Parses application TOML and rejects unknown keys or a non-string default_profile. An omitted
-default remains absent.
+Parses application TOML and rejects unknown top-level values or a non-string default_profile.
+An omitted default remains absent. Tables are skipped: the same file is the CLI's global config,
+whose own layer owns and validates sections such as `[plugins]`, `[author]` and plugin keys.
 
 ```ts
 function parseAppConfig(text: string): AppConfig;
