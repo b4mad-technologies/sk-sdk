@@ -160,6 +160,9 @@ async function graphWithTemplate(s: Setup) {
 	});
 }
 
+/** A 64-digit login identity ending in `hex`. */
+const login = (hex: string) => hex.padStart(64, "0");
+
 describe("spellkave_author_place writes what its text states", () => {
 	it("names bundle, place_graph_id, layout and edges, and adds the bundle header", async () => {
 		const s = setup();
@@ -394,9 +397,9 @@ describe("spellkave_bind_actor writes what its text states", () => {
 		const first = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", capabilities: [{ capability_id: "w/walk" }] });
 		expect(first).toMatchObject({ ok: true, rows_added: 2, bundle: "w", entity_key: "w/hero" });
 		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "$sender", role: "primary", bundle_id: "w" }]);
-		const again = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "abc" });
+		const again = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("abc") });
 		expect(again).toMatchObject({ ok: true, rows_added: 1, rows_replaced: 1 });
-		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "abc", role: "primary", bundle_id: "w" }]);
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: login("abc"), role: "primary", bundle_id: "w" }]);
 		expect(s.rows("actor_capabilities")).toMatchObject([{ actor_entity_key: "w/hero", capability_id: "w/walk", source: "manifest" }]);
 	});
 
@@ -416,18 +419,18 @@ describe("spellkave_bind_actor writes what its text states", () => {
 		const s = setup();
 		await actor(s);
 		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", provenance: "service" });
-		const copilot = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c0", role: "co-pilot" });
+		const copilot = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" });
 		expect(copilot).toMatchObject({ ok: true, rows_added: 1 });
 		expect(copilot.rows_replaced ?? 0).toBe(0);
 		expect(s.rows("actor_identities")).toEqual([
 			{ entity_key: "w/hero", identity: "$sender", role: "primary", provenance: "service", bundle_id: "w" },
-			{ entity_key: "w/hero", identity: "c0", role: "co-pilot", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: login("c0"), role: "co-pilot", bundle_id: "w" },
 		]);
-		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c0", role: "co-pilot" })).toMatchObject({ ok: true, rows_replaced: 1 });
-		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "abc" })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("abc") })).toMatchObject({ ok: true, rows_replaced: 1 });
 		expect(s.rows("actor_identities")).toEqual([
-			{ entity_key: "w/hero", identity: "c0", role: "co-pilot", bundle_id: "w" },
-			{ entity_key: "w/hero", identity: "abc", role: "primary", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: login("c0"), role: "co-pilot", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: login("abc"), role: "primary", bundle_id: "w" },
 		]);
 	});
 
@@ -442,10 +445,10 @@ describe("spellkave_bind_actor writes what its text states", () => {
 	it("writes `provenance` 'person' for a human login; a co-pilot beside a person primary fails MF-VAL-377", async () => {
 		const s = setup();
 		await actor(s);
-		const person = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "ab12", provenance: "person" });
+		const person = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("ab12"), provenance: "person" });
 		expect(person).toMatchObject({ ok: true });
-		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "ab12", role: "primary", provenance: "person", bundle_id: "w" }]);
-		const refused = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c0", role: "co-pilot" });
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: login("ab12"), role: "primary", provenance: "person", bundle_id: "w" }]);
+		const refused = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" });
 		expect(refused.ok).toBe(false);
 		expect(s.codes(refused)).toContain("fatal:MF-VAL-377");
 	});
@@ -456,21 +459,21 @@ describe("spellkave_bind_actor writes what its text states", () => {
 		const summoner = await s.call("spellkave_write_rows", {
 			bundle: "w",
 			kind: "actor_identities",
-			rows: [{ bundle_id: "w", entity_key: "w/hero", identity: "bb02", role: "summoner" }],
+			rows: [{ bundle_id: "w", entity_key: "w/hero", identity: login("bb02"), role: "summoner" }],
 		});
 		expect(s.codes(summoner)).toContain("fatal:MF-VAL-397");
 	});
 
-	it("compares hex logins case-insensitively and keeps a row's provenance when it is omitted", async () => {
+	it("writes a hex login in lower case without '0x', compares it so, and keeps a row's provenance when it is omitted", async () => {
 		const s = setup();
 		await actor(s);
-		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "abcdef01", provenance: "person" });
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("abcdef01"), provenance: "person" });
 		await expect(
-			s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "0xABCDEF01", role: "co-pilot" }),
+			s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: `0x${login("ABCDEF01")}`, role: "co-pilot" }),
 		).rejects.toThrow(/`identity`/);
-		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "ABCDEF01" })).toMatchObject({ ok: true, rows_replaced: 1 });
+		expect(await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("ABCDEF01") })).toMatchObject({ ok: true, rows_replaced: 1 });
 		expect(s.rows("actor_identities")).toEqual([
-			{ entity_key: "w/hero", identity: "ABCDEF01", role: "primary", provenance: "person", bundle_id: "w" },
+			{ entity_key: "w/hero", identity: login("abcdef01"), role: "primary", provenance: "person", bundle_id: "w" },
 		]);
 	});
 
@@ -482,25 +485,35 @@ describe("spellkave_bind_actor writes what its text states", () => {
 					return { readToml: () => toml, writeToml: (next: string) => { toml = next; return "<memory>"; } };
 				})(),
 				target: liveTarget([{ entity_key: "w/hero" }]),
-				explainDisclosure: { connectedIdentity: "AB12" },
+				explainDisclosure: { connectedIdentity: login("ab12") },
 			},
 			invocation(),
 			capabilities(),
 		);
 		const bind = tools.find((tool) => tool.name === "spellkave_bind_actor")!;
 		await bind.execute("one", { bundle: "w", entity_key: "w/hero" } as never);
-		await expect(bind.execute("two", { bundle: "w", entity_key: "w/hero", identity: "ab12", role: "co-pilot" } as never)).rejects.toThrow(/`identity`/);
+		await expect(bind.execute("two", { bundle: "w", entity_key: "w/hero", identity: login("ab12"), role: "co-pilot" } as never)).rejects.toThrow(/`identity`/);
 	});
 
-	it("a co-pilot as the first identity row answers ok with a warning that no primary is in the scratch", async () => {
+	it("a co-pilot as the first identity row answers ok with a warning that a live apply needs a Service primary", async () => {
 		const s = setup();
 		await actor(s);
-		const first = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c0", role: "co-pilot" });
+		const first = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c0"), role: "co-pilot" });
 		expect(first).toMatchObject({ ok: true });
 		expect(first.warning).toContain("no 'primary' binding of 'w/hero' is in the scratch workspace");
-		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "aa", provenance: "service" });
-		const second = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: "c1", role: "co-pilot" });
+		expect(first.warning).toContain("a live apply refuses a co-pilot without a Service primary, a local apply does not check it");
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("aa"), provenance: "service" });
+		const second = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: login("c1"), role: "co-pilot" });
 		expect(second.warning).toBeUndefined();
+	});
+
+	it("refuses an identity that is not 64 hex digits or '$sender', naming `identity`", async () => {
+		const s = setup();
+		await actor(s);
+		for (const identity of ["1", "0001", "abc", "zz", login("ab").slice(2), "$caller", `0X${login("ab")}x`])
+			await expect(s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity })).rejects.toThrow(/`identity`/);
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", identity: `0X${login("AB")}` });
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: login("ab"), role: "primary", bundle_id: "w" }]);
 	});
 
 	it("does not look up a capability id; validation refuses an unknown one", async () => {

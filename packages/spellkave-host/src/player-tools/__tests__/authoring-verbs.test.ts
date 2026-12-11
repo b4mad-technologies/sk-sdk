@@ -9525,7 +9525,7 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		);
 		const second = await bindActorToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: "ab01" },
+			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: `0x${"AB01".padStart(64, "0")}` },
 			"bind-2",
 		);
 		const details = second.details as VerbResult;
@@ -9533,14 +9533,14 @@ describe("spellkave_bind_actor (#1968 verb-UX round 6, item 1 — character iden
 		expect(details.rows_replaced).toBe(1);
 		const copilot = await bindActorToolDef.run(
 			contextWith({ workspace }),
-			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: "cd02", role: "co-pilot", provenance: "service" },
+			{ bundle: "us_dungeon", entity_key: "us_dungeon/npc_1", identity: "cd02".padStart(64, "0"), role: "co-pilot", provenance: "service" },
 			"bind-3",
 		);
 		expect((copilot.details as VerbResult).ok).toBe(true);
 		const manifest = inspectManifest(workspace.current() ?? "").manifest as Record<string, unknown>;
 		expect(tableRows(manifest, "actor_identities")).toEqual([
-			{ entity_key: "us_dungeon/npc_1", identity: "ab01", role: "primary", bundle_id: "us_dungeon" },
-			{ entity_key: "us_dungeon/npc_1", identity: "cd02", role: "co-pilot", provenance: "service", bundle_id: "us_dungeon" },
+			{ entity_key: "us_dungeon/npc_1", identity: "ab01".padStart(64, "0"), role: "primary", bundle_id: "us_dungeon" },
+			{ entity_key: "us_dungeon/npc_1", identity: "cd02".padStart(64, "0"), role: "co-pilot", provenance: "service", bundle_id: "us_dungeon" },
 		]);
 	});
 

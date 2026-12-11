@@ -1023,7 +1023,7 @@ Flags:
 ### `sk spellkave_bind_actor`
 
 ```text
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login (hex in any case) replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct row, and warns without a primary. A repeat call for one login replaces its row. These checks read scratch rows only; '$sender' matches a hex login only on a live connection naming it. Grants it does not repeat stay. To grant without binding use spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to offer the actor to players, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). The answer names `bundle`, `entity_key` and any `warning`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
@@ -1031,7 +1031,7 @@ Flags:
   --entity-key <string>  (required)
       Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'.
   --identity <string>
-      Login identity as hex; default '$sender', the identity that applies the rows.
+      Login identity: 64 hex digits ('0x' and case optional), written as lower-case hex; or '$sender' (default), the applying login.
   --role <primary|co-pilot>
       'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection.
   --provenance <service|person>

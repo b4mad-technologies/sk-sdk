@@ -18,7 +18,7 @@
 		},
 		"identity": {
 			"type": "string",
-			"description": "Login identity as hex; default '$sender', the identity that applies the rows.",
+			"description": "Login identity: 64 hex digits ('0x' and case optional), written as lower-case hex; or '$sender' (default), the applying login.",
 			"x-source": "derived"
 		},
 		"role": {

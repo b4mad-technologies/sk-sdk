@@ -3832,10 +3832,21 @@ function ensureWorkspaceEntityForLiveActor(
 	);
 }
 
-/** Comparison key of a login: hex without '0x' in lower case; '$sender' as `sender` when known. */
+// A SpacetimeDB identity is 32 bytes. Sessions report it, and role handover compares it, as
+// 64 hex digits without '0x' in lower case; that is the form a binding is written in.
+const IDENTITY_HEX = /^(?:0x)?[0-9a-f]{64}$/i;
+
+/** The canonical form of a login: 64 lower-case hex digits; anything else as given. */
+function canonicalIdentity(identity: string): string {
+	const value = identity.trim();
+	return IDENTITY_HEX.test(value) ? value.replace(/^0x/i, "").toLowerCase() : identity;
+}
+
+/** Comparison key of a login: its canonical form; '$sender' as `sender` when known. */
 function loginKey(identity: string, sender: string | undefined): string {
-	const value = identity === "$sender" && sender !== undefined && sender !== "" ? sender : identity;
-	return /^(0x)?[0-9a-fA-F]+$/.test(value) ? value.toLowerCase().replace(/^0x/, "") : value;
+	return canonicalIdentity(
+		identity === "$sender" && sender !== undefined && sender !== "" ? sender : identity,
+	);
 }
 
 export const bindActorToolDef = defineTool({
@@ -3870,7 +3881,13 @@ export const bindActorToolDef = defineTool({
 		// actor_identities is keyed by (entity_key, identity): a co-pilot is an extra
 		// row beside the primary, never a replacement for it. Logins compare by
 		// canonical hex; '$sender' resolves only when a live connection names it.
-		const identity = params.identity ?? "$sender";
+		const given = params.identity ?? "$sender";
+		if (given !== "$sender" && !IDENTITY_HEX.test(given.trim()))
+			throw new Error(
+				`${BIND_ACTOR_TOOL}: identity '${given}' is not a login identity; give 64 hex digits, optionally ` +
+					"with '0x', or '$sender' — the offending param is `identity`.",
+			);
+		const identity = canonicalIdentity(given);
 		const role = params.role ?? "primary";
 		const sender =
 			target?.kind === "live" ? context.explainDisclosure?.connectedIdentity : undefined;
@@ -3942,8 +3959,8 @@ export const bindActorToolDef = defineTool({
 				...(noPrimary
 					? {
 							warning:
-								`no 'primary' binding of '${params.entity_key}' is in the scratch workspace; a co-pilot ` +
-								"needs a Service primary, which is checked when the rows are applied.",
+								`no 'primary' binding of '${params.entity_key}' is in the scratch workspace; a live ` +
+								"apply refuses a co-pilot without a Service primary, a local apply does not check it.",
 						}
 					: {}),
 			},

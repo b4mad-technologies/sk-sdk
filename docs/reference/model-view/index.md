@@ -27,7 +27,7 @@ Ceiling is the most characters the roster may total; it is stored in `packages/s
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [PLAYER](player.md) | 23 | 42,938 | 42,938 | 20,887 | 13,261 | 8,127 | 663 | 0 | ≈ 17.2k | 26 |
 | [DM](dm.md) | 17 | 7,939 | 7,939 | 3,035 | 1,726 | 3,178 | 0 | 0 | ≈ 3.2k | 23 |
-| [AUTHOR](author.md) | 50 | 161,133 | 161,239 | 40,477 | 72,750 | 42,451 | 1,516 | 3,939 | ≈ 64.5k | 0 |
+| [AUTHOR](author.md) | 50 | 161,164 | 161,239 | 40,459 | 72,799 | 42,451 | 1,516 | 3,939 | ≈ 64.5k | 0 |
 
 ## AUTHOR tool groups
 
@@ -35,15 +35,15 @@ Every AUTHOR tool declares one `group` in its contract (`TOOL_GROUPS` in `packag
 
 | Group | Purpose | Tools | Characters | With core | Est. tokens with core |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 36,060 | 36,060 | ≈ 14.4k |
-| `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,833 | 43,893 | ≈ 17.6k |
-| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,141 | 68,201 | ≈ 27.3k |
-| `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,494 | 83,554 | ≈ 33.4k |
-| `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,009 | ≈ 21.6k |
-| `release` | Diff, export and apply manifests. | 3 | 6,876 | 42,936 | ≈ 17.2k |
-| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,653 | 44,713 | ≈ 17.9k |
-| `scenes` | Render and stage scenes. | 2 | 2,899 | 38,959 | ≈ 15.6k |
-| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 37,288 | ≈ 14.9k |
+| `core` | Read docs and the manifest, write rows, build and link places, place entities, bind actors and apply a delta. | 11 | 36,091 | 36,091 | ≈ 14.4k |
+| `inventory` | Stow, equip, tag, remove and describe placed entities. | 5 | 7,833 | 43,924 | ≈ 17.6k |
+| `catalog` | Define entity types, resources, capabilities, conditions, modifier targets, roll tables, trace kinds and niches. | 8 | 32,141 | 68,232 | ≈ 27.3k |
+| `actions` | Define behaviors, action verbs, actions, affordances, consequences and sessions, and evaluate DSL expressions. | 7 | 47,494 | 83,585 | ≈ 33.4k |
+| `map` | Draw the place graph, attach map layers, write metadata, bind edge affordances and set movement defaults. | 5 | 17,949 | 54,040 | ≈ 21.6k |
+| `release` | Diff, export and apply manifests. | 3 | 6,876 | 42,967 | ≈ 17.2k |
+| `access` | Grant, revoke, list, export and hand over runtime roles, and ask what a caller may do. | 7 | 8,653 | 44,744 | ≈ 17.9k |
+| `scenes` | Render and stage scenes. | 2 | 2,899 | 38,990 | ≈ 15.6k |
+| `feedback` | Report a documentation gap or something the manifest cannot express. | 2 | 1,228 | 37,319 | ≈ 14.9k |
 
 ## Open findings
 
@@ -102,7 +102,7 @@ The last five columns count open findings per rule (see [Findings](#findings)).
 | [`spellkave_map_graph`](author.md#spellkave_map_graph) | AUTHOR | 3,756 | ≈ 1.5k | 818 | 1,831 | 1,059 | 48 |  |  |  |  |  |  |
 | [`spellkave_manipulate`](player.md#spellkave_manipulate) | PLAYER | 3,664 | ≈ 1.5k | 747 | 2,025 | 892 | 0 |  | 5 | 1 |  | 1 |  |
 | [`spellkave_define_affordance`](author.md#spellkave_define_affordance) | AUTHOR | 3,491 | ≈ 1.4k | 1,036 | 1,796 | 659 | 0 |  |  |  |  |  |  |
-| [`spellkave_bind_actor`](author.md#spellkave_bind_actor) | AUTHOR | 3,095 | ≈ 1.2k | 1,046 | 1,210 | 839 | 0 |  |  |  |  |  |  |
+| [`spellkave_bind_actor`](author.md#spellkave_bind_actor) | AUTHOR | 3,126 | ≈ 1.3k | 1,028 | 1,259 | 839 | 0 |  |  |  |  |  |  |
 | [`spellkave_define_niche`](author.md#spellkave_define_niche) | AUTHOR | 3,079 | ≈ 1.2k | 910 | 1,397 | 772 | 0 |  |  |  |  |  |  |
 | [`spellkave_define_roll_table`](author.md#spellkave_define_roll_table) | AUTHOR | 3,069 | ≈ 1.2k | 900 | 1,434 | 735 | 0 |  |  |  |  |  |  |
 | [`spellkave_scene_detail`](player.md#spellkave_scene_detail) | PLAYER | 3,049 | ≈ 1.2k | 1,941 | 855 | 253 | 0 |  |  |  |  | 1 |  |

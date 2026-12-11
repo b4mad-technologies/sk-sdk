@@ -1461,7 +1461,7 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 	entity_key: Type.String({ description: placedActorText("aoe_blast/caster_1") }),
 	identity: Type.Optional(
 		Type.String({
-			description: "Login identity as hex; default '$sender', the identity that applies the rows.",
+			description: "Login identity: 64 hex digits ('0x' and case optional), written as lower-case hex; or '$sender' (default), the applying login.",
 		}),
 	),
 	role: Type.Optional(
@@ -1493,7 +1493,7 @@ declareTool({
 		"Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one " +
 		"actor_capabilities row each; the identity row is always written (see `identity`). A 'primary' call " +
 		"replaces the actor's primary row; a 'co-pilot' call adds one beside it, refuses a login holding a direct " +
-		"row, and warns without a primary. A repeat call for one login (hex in any case) replaces its row. " +
+		"row, and warns without a primary. A repeat call for one login replaces its row. " +
 		"These checks read scratch rows only; '$sender' matches a hex login only on " +
 		"a live connection naming it. Grants it does not repeat stay. To grant without binding use " +
 		"spellkave_write_rows kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role; to " +
