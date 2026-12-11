@@ -1,3 +1,5 @@
+import { createVersionOperation } from "./version-operation.ts";
+import { cliPackageVersion } from "./package-version.ts";
 import { reportConnectionDiagnostic } from "@spellkave/host/node";
 import { grantRestoreOperation, grantRestoreValue, playerRequestOperation, type PlayerInvocation, type PlayerSessionAttachment } from "./orchestration-operations.ts";
 import { CliUsageError, projectCliFailure } from "./cli-errors.ts";
@@ -536,6 +538,8 @@ function parseGlobals(argv: string[], config: ResolvedSkConfig): { options: Glob
 				options.config.format = { value: resolved, display: resolved, source: "flag" };
 				break;
 			}
+			case "--version":
+				return { options, rest: ["version", ...argv.slice(i + 1)] };
 			case "--help":
 			case "-h":
 				return { options, rest: ["help", ...argv.slice(i + 1)] };
@@ -1420,6 +1424,13 @@ function renderBuiltinHelp(
 	subcommand?: string,
 	registry: PluginConfigRegistry = NO_PLUGIN_CONFIG,
 ): boolean {
+	if (toolName === "version") {
+		io.err("sk version — print CLI and loaded plugin package versions as JSON (alias: sk --version).");
+		io.err("Always emits one JSON record, including on a TTY or with --format human/toon.");
+		io.err("Versions come from each package.json at runtime; unavailable versions are null.");
+		io.err("Plugin source is the package.json path, or null if unavailable. Checkout builds also include cli.commit when readable.");
+		return true;
+	}
 	if (toolName === "agent") {
 		if (subcommand !== undefined && !Object.hasOwn(AGENT_ROLES, subcommand)) throw new UsageError(AGENT_HELP);
 		io.err(AGENT_HELP);
@@ -1658,6 +1669,7 @@ function renderFlags(io: Pick<RecordIo, "err">, schema: TSchema, positionals: re
  */
 export const CORE_COMMANDS: readonly string[] = [
 	"agent",
+	"version",
 	"list",
 	"tools",
 	"help",
@@ -2933,6 +2945,7 @@ function prepareConfigCommand(argv: string[], operations: ReturnType<typeof crea
 }
 
 const GLOBAL_OPTIONS_HELP = `Global options (must precede the tool name):
+  --version              print CLI and loaded plugin package versions as JSON
   --format <mode>         auto (TTY human, pipes JSONL), human, jsonl, or toon  [default: auto]
                           \`sk explore\` and \`sk spire\` prefer toon when the mode is auto
   --workspace <dir>       scratch bundle dir      [$SPELLKAVE_AUTHOR_WORKSPACE, default ${SK_SCRATCH_DIR}]
@@ -2973,6 +2986,7 @@ Usage:
   sk config set --project <key> <value>
   sk config get-contexts        profiles to author against; use-context <name> selects one
   sk config view                the world --live / apply would use, and why
+  sk version                    CLI and loaded plugin versions as JSON (also --version)
   sk list                       tool registry
   sk help [<tool|command>]      this text, or one tool's schema-derived flags
 
@@ -3456,6 +3470,16 @@ async function runCliDispatch(
 		const pluginEntry = (name: string | undefined): PluginEntry | undefined =>
 			plugins.entries.find((entry) => entry.group === name);
 		const command = rest[0];
+		if (command === "version") {
+			if (rest.length !== 1) throw new UsageError("sk version: takes no arguments.");
+			const operation = createVersionOperation(() => ({ cli: cliPackageVersion(), plugins: inspections.map(info =>
+				info.packageVersion ?? { name: info.entry.package, version: null, source: null }) }));
+			return await runOperationCli(operation, {}, { ...extras.invocation, out: output,
+				host: extras.host ?? createNodeOperationHost(process.env, process.cwd()), config: configValues(options.config),
+				resolveConnection: () => resolveLiveConnection(options.profileName) }, {
+				render(outcome) { if (outcome.kind === "ok") io.out(JSON.stringify(outcome.value)); },
+			});
+		}
 		if (command === undefined) return await runMetadataCommand(output, options, extras, loadedPlugins, "quickStart", [], line => io.err(line));
 		if (command === "list" || command === "tools") return await runMetadataCommand(output, options, extras, loadedPlugins, "list", [], line => io.out(line));
 		if (command === "help") {

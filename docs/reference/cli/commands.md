@@ -45,6 +45,7 @@ Environment inputs for CLI calls and their connected session daemon. Each entry 
 
 ```text
 Global options (must precede the tool name):
+  --version              print CLI and loaded plugin package versions as JSON
   --format <mode>         auto (TTY human, pipes JSONL), human, jsonl, or toon  [default: auto]
                           `sk explore` and `sk spire` prefer toon when the mode is auto
   --workspace <dir>       scratch bundle dir      [$SPELLKAVE_AUTHOR_WORKSPACE, default .local/sk-author-scratch]
@@ -229,6 +230,15 @@ Extra pi arguments follow --. Extensions, tool selection, resource/trust enablin
 role/profile overrides, and credential arguments are refused. Keep authentication
 in pi's credential store or environment. The child exit code is returned;
 Ctrl-C uses sk's shared invocation handling (a second interrupt forces exit 130).
+```
+
+### `sk version`
+
+```text
+sk version — print CLI and loaded plugin package versions as JSON (alias: sk --version).
+Always emits one JSON record, including on a TTY or with --format human/toon.
+Versions come from each package.json at runtime; unavailable versions are null.
+Plugin source is the package.json path, or null if unavailable. Checkout builds also include cli.commit when readable.
 ```
 
 ### `sk list`

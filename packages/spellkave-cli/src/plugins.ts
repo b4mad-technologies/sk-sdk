@@ -2,9 +2,12 @@
 
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { type SkGroup, type SkNode, type SkPlugin, PLUGIN_CONTRACT_VERSION, validatePlugin, verbPaths } from "@spellkave/cli-plugin";
+
+import { readPackageVersion } from "./package-version.ts";
+import type { PackageVersion } from "./version-operation.ts";
 
 import { UsageError } from "./args.ts";
 import { resolvePluginManifest, type ResolvedConfigValue } from "./config.ts";
@@ -19,6 +22,7 @@ export interface PluginSource {
 	readonly entries: readonly PluginEntry[];
 	readonly manifest?: ResolvedConfigValue<string>;
 	load(packageName: string): Promise<unknown>;
+	packageVersion?(packageName: string): PackageVersion;
 }
 
 /** Parse the `sk.plugins` list out of a `package.json` text. */
@@ -55,15 +59,17 @@ export function defaultPluginSource(env = process.env, cwd = process.cwd()): Plu
 		}
 		throw error;
 	}
-	if (manifest.source === "built-in") return { manifest, entries, load: (packageName) => import(packageName) };
+	if (manifest.source === "built-in") return { manifest, entries, load: (packageName) => import(packageName),
+		packageVersion: name => readPackageVersion(fileURLToPath(import.meta.resolve(name)), name) };
 	const require = createRequire(manifest.value);
-	return { manifest, entries, load: (packageName) => import(pathToFileURL(require.resolve(packageName)).href) };
+	return { manifest, entries, load: (packageName) => import(pathToFileURL(require.resolve(packageName)).href),
+		packageVersion: name => readPackageVersion(require.resolve(name), name) };
 }
 
 /** One module load promise per package for this invocation, including failed imports. */
 export function cachePluginSource(source: PluginSource): PluginSource {
 	const pending = new Map<string, Promise<unknown>>();
-	return { manifest: source.manifest, entries: source.entries, load(packageName) {
+	return { manifest: source.manifest, entries: source.entries, packageVersion: source.packageVersion?.bind(source), load(packageName) {
 		let imported = pending.get(packageName);
 		if (!imported) { imported = Promise.resolve().then(() => source.load(packageName)); pending.set(packageName, imported); }
 		return imported;
@@ -95,6 +101,7 @@ export function checkRootCollisions(
 /** Version metadata is read before descriptor validation, which may have changed. */
 export interface PluginInspection {
 	readonly entry: PluginEntry;
+	readonly packageVersion?: PackageVersion;
 	readonly contractVersion: unknown;
 	readonly mismatch: boolean;
 	readonly warning?: string;
@@ -142,7 +149,7 @@ export async function loadPlugin(source: PluginSource, entry: PluginEntry, warn?
 export async function inspectPlugins(source: PluginSource): Promise<PluginInspection[]> {
 	return Promise.all(source.entries.map(async entry => {
 		const imported = await importPlugin(source, entry);
-		const info = contractInfo(entry, imported);
+		const info = { ...contractInfo(entry, imported), packageVersion: source.packageVersion?.(entry.package) };
 		return info.mismatch ? info : { ...info, plugin: validatedPlugin(entry, imported) };
 	}));
 }

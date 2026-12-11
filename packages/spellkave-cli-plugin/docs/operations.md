@@ -1005,6 +1005,20 @@ in the CLI invocation, so documentation generation cannot depend on a user's
 installed plugins or selected world. The final orchestration/error-policy
 consolidation is a separate step.
 
+`createVersionOperation(read)` from `@spellkave/cli` is a world-none operation
+returning `{ cli: { name, version, commit? }, plugins: [{ name, version, source }] }`.
+The caller supplies the installation metadata reader. `sk version` and its global
+`--version` alias use that operation and always print one JSON record, independently
+of the selected output format. Package versions are read from runtime manifests;
+missing versions are null. Plugin source is its resolved package.json path, or
+null for loaders without package metadata. Checkout commit discovery reads Git
+files, including worktree and packed refs, without starting a process.
+
+MCP and Pi currently bind roster operations, not the CLI management registry or
+its local plugin loader. They therefore do not expose this installation operation
+as a tool. Direct consumers can invoke the exported operation with their own
+metadata reader and operation context, as for other CLI management operations.
+
 ## Final CLI orchestration and exit ownership
 
 All CLI execution routes now select native operations or project typed parsing

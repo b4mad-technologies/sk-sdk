@@ -61,3 +61,5 @@ export { createSessionOperations, drainSessionEvents, SessionManagementError, ty
 
 export { tutorialCheckOperation, TUTORIAL_IDS, type TutorialWorldReader, type TutorialCheck, type TutorialCheckResult } from "./tutorial-operations.ts";
 export { createMetadataOperations, type MetadataServices, type MetadataValue } from "./metadata-operations.ts";
+
+export { createVersionOperation, type VersionRecord, type PackageVersion } from "./version-operation.ts";
