@@ -121,22 +121,22 @@ jobs:
         run: |
           npm install --global pnpm@11.13.1
           pnpm install --frozen-lockfile
+      - run: node --test scripts/__tests__/sdk-npm-version.test.mjs
       - run: pnpm build
       - name: Pack and test isolated npm installs
         id: pack
         shell: bash
         run: |
-          version=$(node -p 'require("./package.json").version')
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Release tag $GITHUB_REF_NAME must match root package.json version: expected v$version"
-            exit 1
-          fi
+          version=$(node scripts/sdk-npm-ci-version.mjs)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           artifacts="$RUNNER_TEMP/sdk-npm"
           tarballs=$(node scripts/pack-sdk-npm.mjs "$version" "$artifacts")
           node scripts/check-packed-sdk-npm.mjs "$artifacts"
           echo "tarballs=$tarballs" >> "$GITHUB_OUTPUT"
       - name: Dry-run publishing every packed tarball (no credentials)
-        run: node scripts/dry-run-sdk-npm.mjs "$(node -p 'require("./package.json").version')" "$RUNNER_TEMP/sdk-npm"
+        env:
+          VERSION: ${{ steps.pack.outputs.version }}
+        run: node scripts/dry-run-sdk-npm.mjs "$VERSION" "$RUNNER_TEMP/sdk-npm"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sdk-npm

@@ -20,6 +20,9 @@ The legacy @spellkave/sdk name is outside this release set.
    isolated installs. It validates the exact package set, shared versions and
    public metadata, then runs `npm publish --dry-run --access public` per tarball
    on PRs, main and tags, without a token or OIDC permission in the build job.
+   PRs and main pushes pack, check and dry-run `<root-version>-ci.<GITHUB_RUN_NUMBER>`
+   with `--tag ci`, so an already published root version does not block CI; these prereleases are never published.
+   Tag runs retain the exact root version and require a matching `v<root-version>` tag.
    Only `v*` tag pushes can reach real publishing, after all checks pass.
    The publish matrix uses OIDC and `--provenance --access public`.
 4. Check every matrix job, then [verify the published release](#post-publish-verification).
