@@ -39,7 +39,7 @@ Set the bundle extent, then create the graph with two nodes and an edge. `substr
 ```
 
 ```json
-{"tool":"spellkave_author_place","params":{"bundle":"garden","substrate":"garden/ground","nodes":[{"id":"garden/clearing/start","name":"Clearing","x":0,"y":0},{"id":"garden/clearing/path","name":"Path","x":1,"y":0}],"edges":[["garden/clearing/start","garden/clearing/path"]]}}
+{"tool":"spellkave_author_place","params":{"bundle":"garden","substrate":"garden/ground","nodes":[{"id":"garden/clearing/start","name":"Clearing","x":0,"y":0},{"id":"garden/clearing/path","name":"Path","x":1,"y":0}],"edges":[["garden/clearing/start","garden/clearing/path"],["garden/clearing/path","garden/clearing/start"]]}}
 ```
 
 Geometry alone is not walking. Define a walk capability, an edge niche and a movement outcome, then connect them through an affordance and the bundle movement default.

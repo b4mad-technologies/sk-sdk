@@ -43,6 +43,18 @@ function banner(page) {
 	return `<!-- Synced by ${SCRIPT_PATH} from ${GRIMOIRE_REPOSITORY} docs/${page} at commit ${GRIMOIRE_COMMIT}. Do not edit by hand. -->`;
 }
 
+/** Keep reference examples consistent with an empty world's authored vocabulary. */
+function emptyWorldReference(text) {
+	const kernelOrRuntime = ["core/remove_policy/", "core/stacking/", "core/dispatch_arg_", "core/entity_id", "core/session_id", "core/distance_to_actor_mm", "core/resolution_roll_modifier", "core/<term>", "core/owned", "core/grounded", "core/contained"];
+	return text.replace(/core\/[A-Za-z0-9_*\/<>.-]+/g, id =>
+		kernelOrRuntime.some(prefix => id.startsWith(prefix)) ? id : id.replace("core/", "garden/"))
+		.replaceAll("authored or core field id", "authored field id")
+		.replace('Core anchor kinds ship as seeded rows under `bundle_id="core"` — modders should NOT re-author those.', "No anchor-kind vocabulary is preloaded; define the kinds your bundle needs.")
+		.replace('The `core` bootstrap ships `standard`/`bonus`/`reaction`/`free`; modders may author their own (e.g. a "swift" channel) with no Rust change (ADR-0018).', "No channels are preloaded; author the channels your rules need (e.g. a primary or swift channel).")
+		.replace('The `core` bootstrap ships `garden/turn/round_robin_scheduler`; exactly one row with `active = true` must exist per world.', "No scheduler is preloaded. Author a scheduler before using turn-based sessions.")
+		.replace('| `parameter_schema_json` | yes | `string` |  |  |', '| `parameter_schema_json` | yes | `string` |  | JSON object mapping parameter names to type hints, e.g. `{"ball_radius":"u32"}` for NodeBall; parameters then use `{"ball_radius":0}`. |');
+}
+
 function render(page, upstream) {
 	const lines = upstream.replaceAll("\r\n", "\n").split("\n");
 	const hits = lines.flatMap((line, index) => (UPSTREAM_BANNER.test(line) ? [index] : []));
@@ -54,10 +66,10 @@ function render(page, upstream) {
 	lines[hits[0]] = banner(page);
 	// The pinned language reference links back into this repository. Retarget
 	// those links when the SDK-owned package directory moves; keep the pin.
-	return lines.join("\n").replaceAll(
+	return emptyWorldReference(lines.join("\n").replaceAll(
 		"packages/spellkave-world-author/",
 		"packages/spellkave-world-manifest/",
-	);
+	));
 }
 
 async function fetchUpstream(page, sourceDir) {
