@@ -61,8 +61,8 @@ hero. The island-suite test harness (`apps/world-walkthrough`'s
 `--only <beat>` islands) instead spawns a fresh per-island party, built by
 `packages/world-explorer/src/endurance/manifest.ts`'s `partyObjectState(...)`
 calls — a second, hand-maintained list of hero-tracked state ids. A resource
-missing from that list reads as `UnknownField` for the party hero (ADR-0035:
-unknown reads as predicate-false, never a default), so any affordance gated on
+missing from that list reads as `UnknownField` for the party hero (an
+unknown read as predicate-false, never a default), so any affordance gated on
 `actor.stat("your/new_pool") < 1` never materializes for island-driven beats
 even though the canonical hero and `just validate` both look fine. Add the new
 `state_id` to both `manifest.ts`'s hero `partyObjectState` chain and its
@@ -85,15 +85,14 @@ any future clone mechanism — with no hand-maintained TS list to keep in sync.
 Needs a same-bundle `state_id` that resolves against **either**
 `[[object_state_definitions]]` (the TOML section is plural — not the singular
 table name) **or** `[[resource_definitions]]` — `MF-VAL-253` accepts either
-catalog (widened for executable finding #10,
-`packages/spellkave-srd-cc/ledger/designs/finding-10-definition-time-resource-seed.md`:
+catalog (widened because
 the runtime materializer already copied `state_id`/`value` verbatim
 regardless of which catalog it came from, so a single authored row in either
 table is sufficient — a `resource_definitions` row no longer also needs a
 parallel `object_state_definitions` row just to pass this check). The
 `sildar/lifecycle` pair in `sildar-companion.toml` predates the widening and
 authors both for an unrelated reason (see that file's own comment); it is not
-required going forward for a resource-only id. **Visibility caveat (ADR-0120):**
+required going forward for a resource-only id. **Visibility caveat:**
 `entity_definition_initial_state` has no `visibility` column of its own — the
 materialized `object_state` row's `VisibilityClass` falls back to `Public`
 unless the `state_id` also resolves against `[[object_state_definitions]]`,
@@ -103,7 +102,7 @@ resource-only id has no such surface, so author a parallel
 `[[object_state]]` row for
 one specific `entity_key` still supersedes the seed for that one instance
 (author-override precedence, same file) — keep both when the canonical
-instance already has its own row; there is no conflict. LR-93 fix:
+instance already has its own row; there is no conflict. Example:
 `we10-nezznar-terminal.toml`'s `phandelver/w19_collapsed` statue-trap gate
 (this file and `sildar-companion.toml` belonged to the retired Phandelver
 bundle, deleted in `fd2288bdea`; recover via `git show`).

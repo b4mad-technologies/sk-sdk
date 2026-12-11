@@ -16,13 +16,13 @@ always `false`, silently — it validates, seeds, and never fires. (Other
 evaluation paths differ: reaction eligibility adds the target's folded
 capabilities, the world API,
 and roll-bias condition gates add its raw `capability` rows,
-`selection/entity_facts.rs:83-110`; decision `sk-jay0.2.48`.) Author "this target entity affords being acted on as an
+`selection/entity_facts.rs:83-110`.) Author "this target entity affords being acted on as an
 X" the way `ambush-loot.toml`'s `gatherable_horses` niche already does: tag
 the target's `entity_def_id` with an `entity_definition_tag` row and gate on
 `target.has_niche('<the tag string>')` — entity-def tags DO feed the `Target`
 niche facts `manipulation_facts` builds. Capabilities stay Actor-only by
 design (they answer "can the ACTOR do X", not "does the TARGET afford X").
-**Caught automatically since #1846:** `sk lint`'s
+**Caught automatically:** `sk lint`'s
 `dead-target-capability` rule flags `target.has_capability(` in any
 `*predicate_source` field.
 

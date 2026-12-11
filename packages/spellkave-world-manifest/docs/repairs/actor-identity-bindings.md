@@ -21,7 +21,7 @@ control, sight or character selection. See [DM control](../dm-oversight.md#steer
 idempotent re-claim preserves an existing Service row. Manifest bindings
 default to `provenance = "service"`; author human logins explicitly as
 `provenance = "person"`. Operator binding defaults to Person. A merge can
-promote Service to Person but cannot demote Person (ADR-0146 D-5). Offline
+promote Service to Person but cannot demote Person. Offline
 `MF-VAL-376` rejects other values; `MF-VAL-377` rejects authored co-pilots on
 any Person row. A manifest co-pilot needs a durable authored Service primary;
 live commit checks ownership when that primary is absent from the document.
@@ -51,49 +51,47 @@ caller cannot read the needed private rows. Tests in
 `client/src/doctor/actor_control_tests.rs` distinguish those failures from a
 healthy empty result.
 
-**`actor.has_item(...)` works inside an action predicate (`r_manipulate`) —
-since sk-vjh.7.** `manipulation_facts`
+**`actor.has_item(...)` works inside an action predicate (`r_manipulate`).**
+`manipulation_facts`
 (the world API)
 builds the DSL `items` fact pool from the items the acting body directly
 carries (`entity_containment.container_id == body`, equipped or loose), so a
 possession gate on a self-eligible or targeted action reads true at offer
 (materialiser) and act time. Proof anchor: the unit test
-`manipulation_facts_expose_carried_items_to_has_item` in that file. Before
-sk-vjh.7 the pool was empty outside `r_move`'s edge traversal, the clause was
+`manipulation_facts_expose_carried_items_to_has_item` in that file. Formerly
+the pool was empty outside `r_move`'s edge traversal, the clause was
 dead weight in any `&&` chain, and a `dead-manipulate-has-item` lint rule
 warned about it; both the gotcha and the rule are retired — see
 [`has-item-dead-in-manipulate`](./has-item-dead-in-manipulate.md).
 
 **Gotcha — a self-eligible REACTION needs a `ModifyResource` write
-(narrowed 2026-08-01, PR #2079).** The validator (`MF-VAL-263`) rejects a
+(narrowed 2026-08-01).** The validator (`MF-VAL-263`) rejects a
 `self_eligible = true` action_definition that carries reaction wiring
 (`reaction_eligibility`/`reaction_trigger`) whose `on_success` consequence
 has no `ModifyResource` frame_write budget resource — the depleting budget
 is the only terminator against an unbounded free self-triggered reaction
-loop (ADR-0050). Add a second frame_write bumping a dedicated resource by 1
+loop. Add a second frame_write bumping a dedicated resource by 1
 (Klarg's `klarg_wriggle_free` → `klarg_allies_down`/`klarg_fled` is the
 canonical precedent). A PLAIN self-targeted action with no reaction wiring
-is exempt since PR #2079 — a genuinely free self action (`ApplyStatus`-only,
+is exempt since that date — a genuinely free self action (`ApplyStatus`-only,
 the SRD Dropping Prone shape) now validates; see
 [`self-eligible-reaction-budget.md`](self-eligible-reaction-budget.md).
 
 **Gotcha — gate an ALREADY-EXISTING edge (including a Foundry-generated one)
 by adding a SECOND `place_edge_affordance` row on the same `edge_key`, not a
-new node.** RH1/RH6 established the AND-chain (two rows sharing one
+new node.** The rows form an AND-chain (two rows sharing one
 `mode_id` on one `edge_key` both must pass — every row this gotcha touches
 carries the implicit default `mode_id = ""`, so plain "two rows on one
 `edge_key`" is the same claim here; a row under a *different* `mode_id`
-would instead be an alternative the edge OR's against, ADR-0101
-movement-defaults-modes-terrain-cost); TT3 confirms it works identically on
-a `#1696`-imported generated edge, not just a hand-authored bundle edge — no
+would instead be an alternative the edge OR's against); it works identically
+on an importer-generated edge, not just a hand-authored bundle edge — no
 need to touch the generated scene file or invent an intermediate node.
 Author a custom
 `affordance_template` (`niche_id = "core/passable_portal"`,
 `capability_id = "core/walk"`, predicate reading your own resource flag,
 `outcome_template_id = "core/move_outcome"`), then a `[[place_edge_affordance]]`
 row pointing at the target direction's existing `edge_key` only — leave the
-reverse-direction `edge_key` untouched so exiting never re-triggers the gate
-(P6/RH1 precedent).
+reverse-direction `edge_key` untouched so exiting never re-triggers the gate.
 
 **Gotcha — NPC monster defs lack `core/walk`.** An entity built from an
 `srd/monster/*` def cannot traverse place edges until you explicitly grant
@@ -109,9 +107,7 @@ isn't classified as `NonSteering` (`r_apply_consequence/steering_claim.rs`);
 `srd/attack/melee`'s generic outcome (HP `ModifyResource` + a conditional
 death `ApplyStatus`) does NOT classify as non-steering, so every hero attack
 against an NPC acquires/renews a `core/condition/controlled` claim-lock on
-it (claims, Item 20; TTL 10 ticks, renewed on each hit). No prior
-combat beat needed the SAME entity to act on itself moments later. Since #2411,
-an action authored with `self_only = true` skips target-claim acquisition, so
+it (TTL 10 ticks, renewed on each hit). An action authored with `self_only = true` skips target-claim acquisition, so
 the carrier can use a self-heal or another genuinely self-only verb while the
 attacker's claim remains intact. `self_eligible` alone is not this assertion:
 if another actor may also target the verb, its steering-shaped attempts still
@@ -236,7 +232,7 @@ thousands of ms) and narrate the longer duration in
 `display_name`/description text instead.
 
 **Playable seats come from the authored tag `srd.player_character`, not from
-a kind or a Rust enum (sk-pka5.4, ADR-0102 D-2).** The public `seat` table
+a kind or a Rust enum.** The public `seat` table
 lists every actor whose current body carries that tag (on the entity or its
 definition): `actor_id`, `entity_id`, `name`, `embodied`, `claimed` — never the
 occupant identity. It is re-materialised on manifest commit, claim, release,

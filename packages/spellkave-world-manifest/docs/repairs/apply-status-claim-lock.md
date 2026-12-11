@@ -7,7 +7,7 @@ whenever any of its frame writes is `ApplyStatus`, `RemoveCondition`,
 (`steering_claim.rs`). A steering-shaped consequence makes the ACTING actor
 acquire a `core/condition/controlled` claim-lock (`controlled_by:<actor
 entity id>`, 10-tick TTL) on its TARGET as a side effect — this has been true
-of every lethal attack since #1508 (the ordinal-1 `ApplyStatus` write), not
+of every lethal attack (the ordinal-1 `ApplyStatus` write), not
 something a new beat introduces. In normal (unpaused) play the claim expires
 naturally between actions; anything that pauses world ticks (the SDK's
 `pauseWorldTicks()`) freezes the world clock, so the claim never expires on

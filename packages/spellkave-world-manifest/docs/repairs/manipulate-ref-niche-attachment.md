@@ -54,8 +54,8 @@ rather than one combined multi-enemy session — the reacting NPC gets a
 real, in-range window after each individual defeat.
 
 **Gotcha — a SECOND `combat_grid` session opened while an actor from the
-FIRST session is still seated still yields two disconnected grids**
-(#1814 ISS1814 / BL-76). `session_grid_<N>` is keyed by the OPENING session's
+FIRST session is still seated still yields two disconnected grids**.
+`session_grid_<N>` is keyed by the OPENING session's
 own numeric id (`r_session_open.rs`, `format!("session_grid_{session_id}")`),
 so two DIFFERENT sessions get two DIFFERENT grid graphs even when they share
 the same `session_def_id`. Session-open no longer treats a leftover ephemeral

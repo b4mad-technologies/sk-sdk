@@ -24,7 +24,7 @@ edge would make "shove someone through a wall" inexpressible. Unlike
 `JoinSession`/`LeaveSession`, `RelocateEntity` reads no
 `turn_state.scope_session_id` and touches no `session_participant` row — it
 works identically in and out of a session, and the target does not need one
-open (#1706 leg 4, ADR-0079).
+open.
 
 ---
 
