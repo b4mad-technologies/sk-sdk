@@ -1408,7 +1408,7 @@ interface LintManifestOptions {
 Author-time lint rule identifier for structural, vocabulary and duplication findings.
 
 ```ts
-type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-capability" | "spell-delimiter-drift" | "tag-repetition" | "dead-target-capability" | "dangling-ref-tag" | "ambiguous-ref-tag" | "duplicate-exit-label" | "movement-outcome-descriptor" | "movement-edge-attachment" | "movement-actor-status";
+type LintRule = "twin-action" | "dangling-required-capability" | "orphan-spell-capability" | "spell-delimiter-drift" | "tag-repetition" | "dead-target-capability" | "dangling-ref-tag" | "ambiguous-ref-tag" | "duplicate-exit-label" | "movement-outcome-descriptor" | "movement-edge-attachment";
 ```
 
 <a id="export-loadbundlechaindetailedoptions"></a>

@@ -237,8 +237,8 @@ its first hour chasing the wrong one before finding this).
    edge (`place_edge_key`) or all edges (`place_edge_id = 0`). A node attachment
    alone cannot satisfy it. Grant the authored capability to the moving actor.
    See [your first place](first-place.md) for executable calls.
-   Movement predicates cannot read `actor.status(...)`; use a condition's
-   capability grant and `actor.has_capability(...)` instead.
+   Movement predicates can read `actor.status(...)`; condition-granted
+   capabilities remain another way to gate traversal.
 2. **Reach gate — the OPTIONAL `movement_reach_resource` binding.** The
    binding is read off the edge's *resolved traversal mode* — a
    `place_edge_affordance` row's `bindings_json` (or a combat-grid

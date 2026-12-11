@@ -37,8 +37,7 @@ export type LintRule =
 	| "ambiguous-ref-tag"
 	| "duplicate-exit-label"
 	| "movement-outcome-descriptor"
-	| "movement-edge-attachment"
-	| "movement-actor-status";
+	| "movement-edge-attachment";
 
 /**
  * Non-fatal authoring warning with rule, subject identifier, message and optional authored
@@ -541,17 +540,6 @@ function lintMovementTemplates(manifest: Record<string, unknown>): LintFinding[]
 				`movement template '${id}' has no edge spatial_niche_attachments row for niche '${niche ?? "(missing)"}' in the manifest closure. Attach it per edge or use place_edge_id = 0 for all edges; place-node attachments do not count.`,
 			);
 		}
-		// Ignore quoted literals so text mentioning actor.status is not treated as a call.
-		const predicate = (str(template, "predicate_source") ?? "").replace(
-			/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g,
-			"",
-		);
-		if (/\bactor\s*\.\s*status\s*\(/.test(predicate)) {
-			warn(
-				"movement-actor-status",
-				`movement template '${id}' reads actor.status(...). Currently movement predicates cannot read actor conditions; grant a capability with grants_capability_while_active and test actor.has_capability(...) instead.`,
-			);
-		}
 	}
 	return findings;
 }
@@ -610,5 +598,4 @@ export const LINT_RULES: LintRule[] = [
 	"duplicate-exit-label",
 	"movement-outcome-descriptor",
 	"movement-edge-attachment",
-	"movement-actor-status",
 ];

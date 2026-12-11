@@ -393,17 +393,17 @@ sk lint <manifest.toml> [--bundle [--dep <dep>]...] --strict
 duplication patterns the validator doesn't flag (twin actions, dangling
 capability bindings, tag repetition, dead-predicate branches, and movement
 outcome/edge-attachment requirements). Movement checks inspect templates referenced
-by `place_edge_affordance` rows or movement defaults in the supplied closure; they
-warn on `actor.status(...)` reads because movement currently reads capabilities
-rather than actor conditions. An edge-attachment warning checks presence for the
-niche, not coverage of every traversable edge. By default
+by `place_edge_affordance` rows or movement defaults in the supplied closure.
+Movement predicates can read actor statuses through `actor.status(...)` and
+capabilities through `actor.has_capability(...)`. An edge-attachment warning checks
+presence for the niche, not coverage of every traversable edge. By default
 findings alone exit `0`; pass `--strict` in any flow that gates on `$?` so
 findings on the root and its includes exit `3`. Dependency findings remain in
 the report with their `bundleId`, but do not fail the root check. A finding
 without bundle provenance still fails strict mode. The complete,
 current rule-id list — regenerated from the lint engine's own rule table,
 never hand-copied — is:
-<!-- GENERATED:lint-rule-ids:start -->`twin-action`, `dangling-required-capability`, `orphan-spell-capability`, `spell-delimiter-drift`, `tag-repetition`, `dead-target-capability`, `dangling-ref-tag`, `ambiguous-ref-tag`, `duplicate-exit-label`, `movement-outcome-descriptor`, `movement-edge-attachment`, `movement-actor-status`<!-- GENERATED:lint-rule-ids:end -->.
+<!-- GENERATED:lint-rule-ids:start -->`twin-action`, `dangling-required-capability`, `orphan-spell-capability`, `spell-delimiter-drift`, `tag-repetition`, `dead-target-capability`, `dangling-ref-tag`, `ambiguous-ref-tag`, `duplicate-exit-label`, `movement-outcome-descriptor`, `movement-edge-attachment`<!-- GENERATED:lint-rule-ids:end -->.
 
 6. **Audit before shipping.** `validate` + `lint` are the floor — by
    construction they miss the silent-at-seed and semantic failure classes
