@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_resource",
 	"label": "Define Resource (verb PoC)",
-	"description": "PoC (#1968 FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (#1968 verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).",
+	"description": "Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -16,23 +16,23 @@
 			},
 			"id": {
 				"type": "string",
-				"description": "Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp')."
+				"description": "Local part of the resource id: the call writes '<bundle>/<id>', e.g. 'hp' gives 'aoe_blast/hp'."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "resource_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+				"description": "Name of the resource, default the id in title case, e.g. 'Hit Points' for 'hit_points'."
 			},
 			"min_value": {
 				"type": "integer",
-				"description": "resource_definitions.min_value."
+				"description": "Lower bound of the pool, e.g. 0."
 			},
 			"max_value": {
 				"type": "integer",
-				"description": "resource_definitions.max_value."
+				"description": "Upper bound of the pool, e.g. 30. The call does not compare the bounds and `initial_value`; keep `min_value` <= `initial_value` <= `max_value`."
 			},
 			"initial_value": {
 				"type": "integer",
-				"description": "resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full."
+				"description": "Starting value stored on the definition, e.g. 30 for a pool that starts full; omit to store none."
 			},
 			"recovery_rule": {
 				"anyOf": [
@@ -53,22 +53,22 @@
 						"const": "short_rest_partial_long_rest_full"
 					}
 				],
-				"description": "resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018)."
+				"description": "Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill shows how a rest refills a pool."
 			},
 			"value_kind": {
 				"type": "string",
-				"description": "resource_definitions.value_kind (default 'int' — the only value observed corpus-wide)."
+				"description": "Value kind stored on the row, default 'int'; the call accepts any string."
 			},
 			"description": {
 				"type": "string",
-				"description": "Sets the generated resource_definitions row's own `description` column (#1968)."
+				"description": "Free-text description stored on the row."
 			},
 			"tags": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "One resource_definition_tag row per tag (#1968 verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call)."
+				"description": "One tag row per tag, e.g. 'aoe_blast.pool', namespaced by the bundle id. Without a target, a tag outside that namespace blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'."
 			}
 		},
 		"additionalProperties": false

@@ -2751,20 +2751,20 @@ Author a [[map_layers]] backdrop pointer for a place_graph. Does NOT vendor the 
 
 **Define Resource (verb PoC)** — execution mode `sequential`.
 
-PoC (FIX②): author ONE resource_definitions row (a spell-slot/HP/charge-style pool) + its resource_definition_tag satellites (verb-UX round 2) in a single call — the scaffolding step placement-tool `resources` seeds and spellkave_define_behavior's `effect.resource`/`cost.pool` both need to already resolve against (neither verb fabricates bounds for a pool it didn't create). Self-scaffolds the `[[bundles]]` header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY tag satellite wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
+Write one resource definition '<bundle>/<id>' with its tags: a pool with integer bounds, such as hit points, spell slots or charges. Write it before spellkave_place `resources` seeds a starting value or spellkave_define_behavior names it in `effect.resource`; a `cost.pool` that does not exist yet is created by spellkave_define_behavior itself. Calling again with the same `bundle` and `id` replaces the row and all its tags. Rows go to the scratch workspace; a successful answer names `resource_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Without a target any diagnostic blocks the save, warnings included, with one only fatal diagnostics do; spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `description` | no | string |  | Sets the generated resource_definitions row's own `description` column . |
-| `display_name` | no | string |  | resource_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local resource stem; the full resource_definition_id is '<bundle>/<id>' (e.g. bundle='aoe_blast', id='hp' -> 'aoe_blast/hp'). |
-| `initial_value` | no | integer |  | resource_definitions.initial_value — the object_state seed for an un-instantiated pool. Omit to fall back to min_value at runtime (a charges/gold-shaped pool); set e.g. to max_value for an HP-shaped pool that must start full. |
-| `max_value` | yes | integer |  | resource_definitions.max_value. |
-| `min_value` | yes | integer |  | resource_definitions.min_value. |
-| `recovery_rule` | no | "none" \\| "persistent" \\| "long_rest" \\| "short_rest_partial_long_rest_full" |  | resource_definitions.recovery_rule (default 'none'). Closed PoC enum over the corpus's own observed vocabulary — the field itself is open-string at the schema level (ADR-0018). |
-| `tags` | no | array<string> |  | One resource_definition_tag row per tag (verb-UX round 2 — mirrors spellkave_define_entity_type/_condition/_niche's own `tags` fold instead of a separate spellkave_write_rows call). |
-| `value_kind` | no | string |  | resource_definitions.value_kind (default 'int' — the only value observed corpus-wide). |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `display_name` | no | string |  | Name of the resource, default the id in title case, e.g. 'Hit Points' for 'hit_points'. |
+| `id` | yes | string |  | Local part of the resource id: the call writes '<bundle>/<id>', e.g. 'hp' gives 'aoe_blast/hp'. |
+| `initial_value` | no | integer |  | Starting value stored on the definition, e.g. 30 for a pool that starts full; omit to store none. |
+| `max_value` | yes | integer |  | Upper bound of the pool, e.g. 30. The call does not compare the bounds and `initial_value`; keep `min_value` <= `initial_value` <= `max_value`. |
+| `min_value` | yes | integer |  | Lower bound of the pool, e.g. 0. |
+| `recovery_rule` | no | "none" \\| "persistent" \\| "long_rest" \\| "short_rest_partial_long_rest_full" |  | Recovery rule stored on the row, default 'none'. spellkave_docs doc=patterns/rest-boundary-resource-refill shows how a rest refills a pool. |
+| `tags` | no | array<string> |  | One tag row per tag, e.g. 'aoe_blast.pool', namespaced by the bundle id. Without a target, a tag outside that namespace blocks the save with warning MF-VAL-298, plus MF-VAL-297 when it has no '.'. |
+| `value_kind` | no | string |  | Value kind stored on the row, default 'int'; the call accepts any string. |
 
 ### Example
 
@@ -3362,66 +3362,66 @@ Result:
 
 **Define Entity Type (verb)** — execution mode `sequential`.
 
-Author ONE entity_definitions catalog blueprint (+ its entity_definition_tag/initial_state/initial_capability/initial_condition/initial_containment/initial_equipment satellites) in a single call — the 53%-of-authored-rows cluster, folding what would otherwise be a per-tag/per-seed spellkave_write_rows call each. Self-scaffolds the [[bundles]] header if `bundle` has none yet. This authors the CATALOG blueprint only (placement tools instantiate entities that may reference it via entity_def). workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/seeds on a re-run means the stale ones are gone, not left behind). initial_containment/initial_equipment are structural (each spawns a child instance), not a flat-value copy like the other three satellites — the equipment/containment graph is cycle-checked server-side (MF-VAL-314) at admission, not re-validated here.
+Write one entity definition '<bundle>/<id>', the type an instance names in `entity_def`, with its tags and starting rows: states, capabilities, conditions, contents and equipment. It writes no instance; spellkave_place places instances of the type, and spellkave_define_behavior's Spawn effect needs it to exist. Calling again with the same `bundle` and `id` replaces the row, its tags and all its starting rows. Rows go to the scratch workspace; a successful answer names `entity_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `affordance_seed_id` | no | string |  | entity_definitions.affordance_seed_id (default ''). |
+| `affordance_seed_id` | no | string |  | Affordance seed id stored on the row, default ''; not checked by validation. |
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `description` | no | string |  | entity_definitions.description (first-class column). PLAYER-REACHABLE: Item detail reads fall back to this column whenever a placed instance has no per-instance `entity_description` row, so it must hold only what any observer may plausibly know on sight — never stat-block numbers, hidden mechanics, or spoilers. Stat-block/rules prose belongs in an `srd.text` `metadata_attachments` row instead, which keeps it out of description-reading tool responses — but that is not an access-control boundary today (audience enforcement doesn't exist yet, see metadata-attachments.md). |
-| `display_name` | no | string |  | entity_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `grants_capability_while_equipped` | no | string |  | CSV capability ids granted to the bearer while it equips an entity of this definition (default ''). |
-| `grants_capability_while_present_in_location` | no | string |  | CSV capability ids granted to entities at locations where an entity of this definition is present (default ''). |
-| `id` | yes | string |  | Local entity_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='item/sword' -> 'core/item/sword'). May itself contain '/' for sub-namespacing (matches the corpus convention, e.g. 'npc/caravan', 'class/barbarian'). |
-| `initial_capabilities` | no | array<object> |  | entity_definition_initial_capability rows — innate capability grants. |
-| `initial_conditions` | no | array<object> |  | entity_definition_initial_condition rows — conditions born active on every placed instance. |
-| `initial_containment` | no | array<object> |  | entity_definition_initial_containment rows — each spawns a child instance carried loose (no equipment slot) on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here). |
-| `initial_equipment` | no | array<object> |  | entity_definition_initial_equipment rows — each spawns a child instance and equips it into the named slot on every placed/spawned instance. Structural, not a flat-value copy; MF-VAL-314 cycle-checked server-side at admission (not duplicated here). |
-| `initial_states` | no | array<object> |  | entity_definition_initial_state rows — seeded onto every placed instance at admission/spawn. |
-| `lineage_id` | no | string |  | entity_definitions.lineage_id (default ''). |
-| `on_consume_consequence_id` | no | string |  | entity_definitions.on_consume_consequence_id (default ''). |
-| `on_destroy_consequence_id` | no | string |  | entity_definitions.on_destroy_consequence_id (default ''). |
-| `slot_compatibility_predicate` | no | string |  | Closed three-form slot-compatibility grammar (not spellkave-dsl); '' or 'true' means any slot, 'false' means none, slot_id == <quoted id> means only that slot. |
-| `stackable` | no | boolean |  | entity_definitions.stackable — may authored instances use quantity>1 (default false). |
-| `tags` | no | array<string> |  | One entity_definition_tag row per tag. |
+| `description` | no | string |  | Text stored on the definition. spellkave_item_detail can show it to players, so keep rules and hidden facts out; spellkave_docs doc=metadata-attachments shows where rules text goes. |
+| `display_name` | no | string |  | Name of the type, default the id in title case, e.g. 'Npc Goblin' for 'npc/goblin'. |
+| `grants_capability_while_equipped` | no | string |  | Comma-separated capability ids stored as grants_capability_while_equipped, e.g. 'aoe_blast/darkvision'; default '' and not checked by validation. |
+| `grants_capability_while_present_in_location` | no | string |  | Comma-separated capability ids stored as grants_capability_while_present_in_location, e.g. 'aoe_blast/darkvision'; default '' and not checked by validation. |
+| `id` | yes | string |  | Local part of the entity definition id: the call writes '<bundle>/<id>', e.g. 'npc/goblin' gives 'aoe_blast/npc/goblin'. |
+| `initial_capabilities` | no | array<object> |  | Starting capabilities, one entity_definition_initial_capability row each. |
+| `initial_conditions` | no | array<object> |  | Starting conditions, one entity_definition_initial_condition row each. |
+| `initial_containment` | no | array<object> |  | Starting contents, one entity_definition_initial_containment row each. Contents or equipment that lead back to this type are refused (MF-VAL-314). |
+| `initial_equipment` | no | array<object> |  | Starting equipment, one entity_definition_initial_equipment row each. |
+| `initial_states` | no | array<object> |  | Starting states, one entity_definition_initial_state row each, e.g. [{state: 'aoe_blast/hp', value_int: 30}]. |
+| `lineage_id` | no | string |  | Lineage id stored on the row, default ''; not checked by validation. |
+| `on_consume_consequence_id` | no | string |  | On-consume consequence template id stored on the row, default ''; not checked by validation. |
+| `on_destroy_consequence_id` | no | string |  | On-destroy consequence template id stored on the row, default ''; not checked by validation. |
+| `slot_compatibility_predicate` | no | string |  | Slots an instance fits, in exactly one of four forms: '' (default) or 'true' for any slot, 'false' for none, or slot_id == "<slot id>" with double quotes for one, e.g. slot_id == "srd/slot/main-hand". It is no DSL expression. |
+| `stackable` | no | boolean |  | true lets an instance carry a quantity above 1, such as a stack of coins; with the default false, validation refuses spellkave_place `quantity` above 1 (MF-VAL-339). |
+| `tags` | no | array<string> |  | One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
 
 #### `initial_capabilities[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `capability` | yes | string |  | capability_definitions capability_id granted unconditionally to every placed instance of this entity_def (an entity_definition_initial_capability seed row). |
-| `extent_kind_ref` | no | string |  | Authored extent kind for this innate grant; preserve the same paired kind/ref contract as actor_capabilities. Omit both fields for an unscoped grant. |
-| `extent_ref` | no | string |  | Extent reference paired with extent_kind_ref, copied to every spawned instance's innate capability grant. |
+| `capability` | yes | string |  | Capability id, e.g. 'aoe_blast/walk' from spellkave_define_capability; validation refuses one it cannot find (MF-VAL-254). |
+| `extent_kind_ref` | no | string |  | Extent kind that scopes the grant, set together with `extent_ref`; omit both for an unscoped grant. Validation refuses an unknown kind (MF-VAL-101). |
+| `extent_ref` | no | string |  | Extent reference paired with `extent_kind_ref`. |
 
 #### `initial_conditions[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `condition` | yes | string |  | condition_definitions condition_definition_id seeded onto every placed instance of this entity_def. |
-| `duration_ticks` | no | integer |  | Ticks until auto-expiry; 0 or omitted = permanent (schema default 0). |
+| `condition` | yes | string |  | Condition id, e.g. 'aoe_blast/burning' from spellkave_define_condition. Without a target, validation refuses one the scratch workspace lacks (MF-VAL-255); with a target it is not checked. |
+| `duration_ticks` | no | integer |  | Duration in ticks stored on the row; omitted, 0 is stored. |
 
 #### `initial_containment[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `contained_entity_def_id` | yes | string |  | entity_def_id of the child instance spawned and carried loose (entity_containment, slot_id = '') on every placed/spawned instance of this entity_def (an entity_definition_initial_containment seed row). Structural, not a flat-value copy: the child's OWN initial_* seeds apply to it first (recursion). The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission. |
-| `quantity` | no | integer |  | Stack-vs-instance-count rule (ADR-0028 D-6): when the contained definition is stackable, ONE instance is spawned carrying this as its stack count; otherwise this many separate instances are spawned. Default 1. |
+| `contained_entity_def_id` | yes | string |  | Entity definition of the contained item, e.g. 'aoe_blast/item/coin'; validation refuses one it cannot find (MF-VAL-358). |
+| `quantity` | no | integer |  | Quantity stored on the row, default 1. |
 
 #### `initial_equipment[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `equipped_entity_def_id` | yes | string |  | entity_def_id of the child instance spawned and equipped into `slot_id` on every placed/spawned instance of this entity_def (an entity_definition_initial_equipment seed row) — a child, one slot, implicit quantity 1. The containment/equipment graph is cycle-checked server-side (MF-VAL-314) at admission, and the equipped definition's slot_compatibility_predicate is checked at commit (MF-VAL-311/-312/-313). |
-| `slot_id` | yes | string |  | equipment_slot_definitions slot_id the spawned child is equipped into. |
+| `equipped_entity_def_id` | yes | string |  | Entity definition of the equipped item, e.g. 'aoe_blast/item/sword'; validation refuses one it cannot find (MF-VAL-359). Its `slot_compatibility_predicate` must admit `slot_id`. |
+| `slot_id` | yes | string |  | Equipment slot id, e.g. 'srd/slot/main-hand'; validation refuses one it cannot find (MF-VAL-360). spellkave_write_rows writes slots (kind 'equipment_slot_definitions'). |
 
 #### `initial_states[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `state` | yes | string |  | object_state_definitions OR resource_definitions state_id (MF-VAL-253 accepts either catalog) seeded as an object_state row onto every placed instance of this entity_def. Visibility caveat: a resource-only id has no default_visibility authoring surface, so the seeded row falls back to Public — author a parallel object_state_definitions row when Local/Hidden visibility is wanted. |
-| `value_bool` | no | boolean |  | Bool carrier (schema default true when neither value_int nor value_text is set). Carrier precedence at commit: value_int > value_text > value_bool. |
-| `value_int` | no | integer |  | Int carrier — highest commit precedence. |
-| `value_text` | no | string |  | Text carrier — commit precedence between value_int and value_bool. |
+| `state` | yes | string |  | Resource or object-state definition id, e.g. 'aoe_blast/hp'; validation refuses one it cannot find (MF-VAL-253). |
+| `value_bool` | no | boolean |  | Boolean value; when none of the three values is set, the row stores true. |
+| `value_int` | no | integer |  | Integer value, e.g. 30. |
+| `value_text` | no | string |  | Text value. Set only one of `value_int`, `value_text` and `value_bool`. |
 
 ### Example
 
@@ -3489,25 +3489,25 @@ Result:
 
 **Define Roll Table (verb)** — execution mode `sequential`.
 
-Author ONE roll_tables row + its ordered roll_table_entries (+ roll_table_tag/roll_table_entry_tag satellites) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer/reordered entries on a re-run means the stale ones are gone, not left behind).
+Write one roll table '<bundle>/<id>' with its entries in order and the tags of the table and of each entry; spellkave_docs doc=patterns/loot-table-drop shows a table in use. An empty `entries` is refused before anything is written. Calling again with the same `bundle` and `id` replaces the table, all its entries and all their tags. Rows go to the scratch workspace; a successful answer names `roll_table_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `description` | no | string |  | roll_tables.description (first-class column). |
-| `display_name` | no | string |  | roll_tables.display_name. Omit to derive a title-cased `id` (smart default). |
-| `entries` | yes | array<object> |  | One row per entry, in AUTHORED order. `authored_order` (1-based) and `roll_table_entry_id` ('<roll_table_id>:<authored_order>') are BOTH derived from array position + the parent id, matching the corpus convention verbatim — never hand-specified. |
-| `id` | yes | string |  | Local roll_table_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='d20' -> 'core/d20'). |
-| `result_kind` | yes | string |  | roll_tables.result_kind — an open string (the corpus already uses more than one value, e.g. 'int', 'outcome_graph'); no closed PoC enum. |
-| `tags` | no | array<string> |  | One roll_table_tag row per tag. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `display_name` | no | string |  | Name of the table, default the id in title case, e.g. 'Loot Scout Drops' for 'loot/scout_drops'. |
+| `entries` | yes | array<object> |  | Entries in array order; entry n gets authored_order n and the id '<roll_table_id>:<n>'. An 'int' table whose entries are 1 to n, all of weight 1, is refused unless tagged 'die' (MF-VAL-317). |
+| `id` | yes | string |  | Local part of the roll table id: the call writes '<bundle>/<id>', e.g. 'loot/scout_drops' gives 'aoe_blast/loot/scout_drops'. |
+| `result_kind` | yes | string |  | Kind of every `result_ref`, e.g. 'int'. Validation refuses an 'int' entry that is not a whole number and an 'outcome_graph' entry that names no outcome template (MF-VAL-210); other kinds are not checked. |
+| `tags` | no | array<string> |  | One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
 
 #### `entries[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `result_ref` | yes | string |  | roll_table_entries.result_ref — the drawn value/reference text for this entry. |
-| `tags` | no | array<string> |  | One roll_table_entry_tag row per tag, for THIS entry. |
-| `weight` | no | integer |  | roll_table_entries.weight (default 1). |
+| `result_ref` | yes | string |  | Result of this entry as text, e.g. '4' in an 'int' table. |
+| `tags` | no | array<string> |  | Tags of this entry, one roll_table_entry_tag row each, namespaced like `tags`. |
+| `weight` | no | integer |  | Weight stored on the entry, default 1. |
 
 ### Example
 
@@ -3572,80 +3572,15 @@ Result:
 
 **Define Modifier Target (verb)** — execution mode `sequential`.
 
-Author ONE modifier_target_definitions row in the authoring bundle. target_id is exact and never qualified. Choose Numeric, Mode or Reference composition and optionally Target (rolls against bearer) or Actor (rolls by bearer) routing; Reference cannot set roll_axis. Omit roll_axis for no roll routing, including action-specific actor scopes. Repeating the same target_id in the same workspace bundle replaces its row; a visible workspace or target row owned by another bundle is refused, naming its owner and directing the author to add it to depends_on or pick another id. No modifier targets are silently created. Define each target before a condition modifier names it; targets in the transitive depends_on closure may be reused. Self-scaffolds the bundle header if absent.
+Write one modifier target under the exact `target_id`, without a bundle prefix: the id a modifier's `applies_to` names in spellkave_define_condition, which refuses a target not defined in its bundle or that bundle's depends_on closure. A `target_id` that another bundle's row already uses in the scratch workspace or the active target is refused, naming that bundle: add it to depends_on and reuse its target, or pick another id. Calling again with the same `bundle` and `target_id` replaces the row, so a `roll_axis` left out is removed. Rows go to the scratch workspace; a successful answer names `target_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `display_name` | no | string |  | Display name; omit to derive a title-cased target_id. |
-| `roll_axis` | no | "Target" \\| "Actor" |  | Target selects rolls against the condition bearer, and Actor selects rolls the bearer makes. Omit for no roll routing (including action-specific actor scopes). Reference targets cannot set an axis. |
-| `shape` | yes | "Numeric" \\| "Mode" \\| "Reference" |  | Fold algebra: Numeric adds, multiplies, sets and supports replacement/advantage/disadvantage; Mode combines advantage/disadvantage; Reference accepts Replace naming a consequence template. |
-| `target_id` | yes | string |  | Exact modifier_target_definitions.target_id; never bundle-prefixed by this tool. |
-
-## `spellkave_define_condition`
-
-**Define Condition (verb)** — execution mode `sequential`.
-
-Author ONE condition_definitions row (+ condition_definition_tag satellites) in a single call, optionally ALSO authoring the condition_remove_policy_definitions/stacking_discipline_definitions vocabulary rows it references (shared cross-condition vocabulary — upserted by their OWN id, never duplicated, mirroring the server's own upsert-in-place discipline for these two kinds, ADR-0085) and any modifier_templates (+ modifier_template_tag) it needs (also upserted by their own modifier_template_id). DSL-bearing fields (gate_predicate_source, hooks[]._source, remove_predicate_source, *_outcome_source, predicate_source, modifier_expression_source) are passed through as free text verbatim — single-parse discipline is the server's job. Nonempty modifiers[].applies_to must name an explicitly authored target in this bundle or its transitive depends_on closure; otherwise refuses before writing and names spellkave_define_modifier_target. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the condition row + its tag satellites wholesale (fewer tags on a re-run means the stale ones are gone, not left behind).
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `description` | no | string |  | condition_definitions.description (first-class column). |
-| `display_name` | no | string |  | condition_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `gate_predicate_source` | no | string |  | DSL Bool expression gating condition-triggered modifier application (default ''). |
-| `grants_capability_while_active` | no | array<string> |  | Capability ids GRANTED to the bearer while this condition is active (default []). Enforced in capability_ids_for_actor; use this rather than a status when the thing granted is an ability to act, because affordance_template.capability_id is a structural gate a status cannot reproduce. |
-| `hooks` | no | array<object> |  | condition_definitions.hooks[]. |
-| `id` | yes | string |  | Local condition_definition_id stem; full id '<bundle>/<id>'. |
-| `implies` | no | array<string> |  | condition_definitions.implies — cascade edges (each id is ALSO applied when this condition is applied). |
-| `modifier_template_id` | no | string |  | condition_definitions.modifier_template_id — REFERENCE an existing modifier (default ''). Omit when `modifiers` has EXACTLY one entry (auto-wired to it); REQUIRED when `modifiers` has more than one entry (which one is the FK, otherwise ambiguous). |
-| `modifiers` | no | array<object> |  | modifier_templates rows (+ their modifier_template_tag satellites) authored in this call. |
-| `observable` | no | boolean |  | condition_definitions.observable (default true). |
-| `remove_policy` | no | object |  |  |
-| `remove_time_policy` | no | string |  | condition_definitions.remove_time_policy — REFERENCE an existing policy id (default 'core/remove_policy/independent_lifetime'). Pass `remove_policy` instead to ALSO author the row. |
-| `stacking` | no | object |  |  |
-| `stacking_rule` | no | string |  | condition_definitions.stacking_rule — REFERENCE an existing discipline id (default 'core/stacking/single'). Pass `stacking` instead to ALSO author the row. |
-| `suppresses_capability_while_active` | no | array<string> |  | Capability ids SUPPRESSED on the bearer AS AN ACTOR while this condition is active (default []). Suppression beats a grant of the same id. Applies to the bearer's own attempts to act only — it never makes the bearer an illegal TARGET, so a spell like Speak with Dead stays authorable against a corpse that cannot itself speak. |
-| `tags` | no | array<string> |  | One condition_definition_tag row per tag. |
-
-#### `hooks[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `detail_filter_source` | no | string |  | Inline-DSL Bool sub-expression gating which event instances this hook fires for. Passed through verbatim (single-parse discipline is the server's job, not this verb's). |
-| `event_kind` | yes | string |  | condition_definitions.hooks[].event_kind, e.g. 'Layer2.ApplyConsequence'. |
-| `expression_source` | no | string |  | Inline-DSL Int sub-expression evaluated when the hook fires. Passed through verbatim. |
-
-#### `modifiers[]`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `applies_to` | yes | string |  | modifier_templates.applies_to — the composition-axis vocabulary id (an authored modifier_target_definitions row in this bundle or its depends_on closure; define it first with spellkave_define_modifier_target; open string). |
-| `delta_kind` | no | "Advantage" \\| "Disadvantage" \\| "Plus" \\| "Times" \\| "FlatSet" \\| "Replace" |  | modifier_templates.delta_kind (default 'Plus') — the validator's OWN closed vocabulary (MF-VAL-243), not a PoC-narrower enum. |
-| `display_name` | no | string |  | modifier_templates.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local modifier_templates id stem; full id '<bundle>/<id>'. |
-| `modifier_expression_source` | yes | string |  | DSL expression producing the modifier's magnitude. |
-| `predicate_source` | no | string |  | DSL Bool gate; '' (default) means always-active. |
-| `priority` | no | integer |  | modifier_templates.priority (default 0). |
-| `replace_template_id` | no | string |  | Required (by the validator) when delta_kind='Replace' — the modifier_template id this one replaces. |
-| `tags` | no | array<string> |  | One modifier_template_tag row per tag, for THIS modifier. |
-
-#### `remove_policy`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `display_name` | no | string |  | condition_remove_policy_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | The FULL condition_remove_policy_definitions policy_id (cross-bundle vocabulary — e.g. 'core/remove_policy/independent_lifetime'; NOT bundle-prefixed by this verb, unlike `id`). |
-| `remove_predicate_source` | yes | string |  | DSL Bool expression; the removal path evaluates this instead of branching on the policy id. |
-
-#### `stacking`
-
-| Field | Required | Type | Default | Description |
-|---|---:|---|---|---|
-| `display_name` | no | string |  | stacking_discipline_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `expires_at_tick_outcome_source` | yes | string |  | Int-valued DSL expression; -1 means 'leave the existing expiry unchanged'. |
-| `id` | yes | string |  | The FULL stacking_discipline_definitions discipline_id (cross-bundle vocabulary — e.g. 'core/stacking/single'; NOT bundle-prefixed by this verb, unlike `id`). |
-| `stack_count_outcome_source` | yes | string |  | Int-valued DSL expression over the existing row state (facts: stack_count, expires_at_tick, world_tick). |
+| `display_name` | no | string |  | Name of the target, default the target_id in title case, e.g. 'Aoe Blast Attack Roll'. |
+| `roll_axis` | no | "Target" \\| "Actor" |  | Roll axis stored on the row; omit for none. spellkave_docs doc=patterns/cross-party-capability-gate explains the choice. |
+| `shape` | yes | "Numeric" \\| "Mode" \\| "Reference" |  | Shape stored on the row; spellkave_docs doc=patterns/cross-party-capability-gate uses 'Numeric' for roll targets. The call does not check modifiers against it, and refuses `roll_axis` with 'Reference'. |
+| `target_id` | yes | string |  | Exact target id, never prefixed by this call, e.g. 'aoe_blast/attack_roll' or 'ResolutionCheck'. |
 
 ### Example
 
@@ -3654,12 +3589,10 @@ Call:
 ```json
 {
   "bundle": "aoe_blast",
-  "id": "burning",
-  "description": "Ongoing fire damage from a failed Firebloom save.",
-  "tags": [
-    "debuff",
-    "damage_over_time"
-  ]
+  "target_id": "aoe_blast/attack_roll",
+  "display_name": "Attack roll",
+  "shape": "Numeric",
+  "roll_axis": "Actor"
 }
 ```
 
@@ -3668,22 +3601,8 @@ Result:
 ```json
 {
   "ok": true,
-  "rows_added": 3,
+  "rows_added": 1,
   "diagnostics": [
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[1].tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[0].tag"
-    },
     {
       "code": "MF-VAL-297",
       "severity": "warning",
@@ -3699,16 +3618,123 @@ Result:
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[1].tag"
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'hostile' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag",
-      "param": "tags[0].tag"
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has tag 'npc' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
+      "path": "entity_definition_tag.tag"
+    }
+  ],
+  "bundle": "aoe_blast",
+  "target_id": "aoe_blast/attack_roll"
+}
+```
+
+## `spellkave_define_condition`
+
+**Define Condition (verb)** — execution mode `sequential`.
+
+Write one condition definition '<bundle>/<id>' with its tags, and in the same call any modifier templates, remove policy and stacking rule it uses. Write it before spellkave_define_behavior's ApplyStatus or RemoveCondition effect or an entity type's `initial_conditions` names it, and write a modifier's `applies_to` target first with spellkave_define_modifier_target. Calling again with the same `bundle` and `id` replaces the condition row and its tags; modifiers, remove policy and stacking rule are replaced by their own ids, and those a call leaves out stay in the scratch workspace. Rows go to the scratch workspace; a successful answer names `condition_definition_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `display_name` | no | string |  | Name of the condition, default the id in title case, e.g. 'On Fire' for 'on_fire'. |
+| `gate_predicate_source` | no | string |  | Bool DSL gate stored on the condition, e.g. "actor.has_capability('aoe_blast/true_sight') == false"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
+| `grants_capability_while_active` | no | array<string> |  | Capability ids stored as grants_capability_while_active; validation refuses one it cannot find (MF-VAL-316). spellkave_docs doc=patterns/condition-grant-and-suppression explains grants and suppressions. |
+| `hooks` | no | array<object> |  | Event hooks of the condition; spellkave_docs doc=patterns/condition-hook-on-event shows one. |
+| `id` | yes | string |  | Local part of the condition id: the call writes '<bundle>/<id>', e.g. 'burning' gives 'aoe_blast/burning'. |
+| `implies` | no | array<string> |  | Condition ids stored as implies, e.g. ['aoe_blast/prone']. Without a target, validation refuses one the scratch workspace lacks (MF-VAL-226); with a target they are not checked. |
+| `modifier_template_id` | no | string |  | Modifier template the condition names, default ''. Omit it with exactly one `modifiers` entry, which it then names; with several, set it or the call is refused. Validation refuses an id it cannot find (MF-VAL-101). |
+| `modifiers` | no | array<object> |  | Modifier templates written with the condition, each '<bundle>/<id>' with its tags. |
+| `observable` | no | boolean |  | Observable flag stored on the condition, default true. |
+| `remove_policy` | no | object |  | Writes a remove policy row and sets the condition's `remove_time_policy` to its `id`. A later call that leaves it out keeps the row in the scratch workspace. |
+| `remove_time_policy` | no | string |  | Remove policy id stored on the condition, default 'core/remove_policy/independent_lifetime'; not checked by validation. With `remove_policy` set, omit it or give the same id, as another id is refused. |
+| `stacking` | no | object |  | Writes a stacking rule row and sets the condition's `stacking_rule` to its `id`. A later call that leaves it out keeps the row in the scratch workspace. |
+| `stacking_rule` | no | string |  | Stacking rule id stored on the condition, default 'core/stacking/single'; not checked by validation. With `stacking` set, omit it or give the same id, as another id is refused. |
+| `suppresses_capability_while_active` | no | array<string> |  | Capability ids stored as suppresses_capability_while_active; validation refuses one it cannot find (MF-VAL-316). |
+| `tags` | no | array<string> |  | One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
+
+#### `hooks[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `detail_filter_source` | no | string |  | Bool DSL filter on the event, stored as given; omit for none. |
+| `event_kind` | yes | string |  | Event kind the hook reacts to, e.g. 'Layer2.ResourceDelta'; an unknown kind is refused (MF-VAL-206). |
+| `expression_source` | no | string |  | DSL expression of the hook, stored as given. Validation requires it on every hook (MF-VAL-209). |
+
+#### `modifiers[]`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `applies_to` | yes | string |  | Modifier target id, e.g. 'aoe_blast/attack_roll'. A target not defined in this bundle or its depends_on closure is refused before writing (spellkave_define_modifier_target writes one); '' skips the check. |
+| `delta_kind` | no | "Advantage" \\| "Disadvantage" \\| "Plus" \\| "Times" \\| "FlatSet" \\| "Replace" |  | How the value applies, stored on the template, default 'Plus'. The call does not check it against the target's shape. |
+| `display_name` | no | string |  | Name of the template, default the id in title case, e.g. 'Blinded Attack Penalty' for 'blinded/attack_penalty'. |
+| `id` | yes | string |  | Local part of the template id: the call writes '<bundle>/<id>', e.g. 'blinded/attack_penalty'. |
+| `modifier_expression_source` | yes | string |  | DSL expression for the modifier's value, written as a let binding, e.g. 'let bonus = 2; bonus'; a bare '2' is refused (MF-VAL-204). |
+| `predicate_source` | no | string |  | Bool DSL gate of the modifier, default '' for none; a non-Bool expression is refused (MF-VAL-201). |
+| `priority` | no | integer |  | Priority stored on the template, default 0. |
+| `replace_template_id` | no | string |  | Template id stored for a 'Replace' modifier; not checked by validation. |
+| `tags` | no | array<string> |  | Tags of this modifier, one modifier_template_tag row each, namespaced like `tags`. |
+
+#### `remove_policy`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `display_name` | no | string |  | Name of the policy, default the full id in title case, e.g. 'Aoe Blast Remove Policy On Save' for 'aoe_blast/remove_policy/on_save'. |
+| `id` | yes | string |  | Exact policy id, not prefixed, e.g. 'aoe_blast/remove_policy/on_save'. An id outside this bundle's namespace gets the non-blocking warning MF-VAL-291. |
+| `remove_predicate_source` | yes | string |  | Bool DSL expression stored as the policy's remove predicate; this call does not parse it. |
+
+#### `stacking`
+
+| Field | Required | Type | Default | Description |
+|---|---:|---|---|---|
+| `display_name` | no | string |  | Name of the stacking rule, default the full id in title case, e.g. 'Aoe Blast Stacking Refresh' for 'aoe_blast/stacking/refresh'. |
+| `expires_at_tick_outcome_source` | yes | string |  | Int DSL expression stored as the rule's expiry outcome; this call does not parse it. |
+| `id` | yes | string |  | Exact stacking rule id, not prefixed, e.g. 'aoe_blast/stacking/refresh'. An id outside this bundle's namespace gets the non-blocking warning MF-VAL-291. |
+| `stack_count_outcome_source` | yes | string |  | Int DSL expression stored as the rule's stack-count outcome; this call does not parse it. |
+
+### Example
+
+Call:
+
+```json
+{
+  "bundle": "aoe_blast",
+  "id": "blinded",
+  "modifiers": [
+    {
+      "id": "blinded/attack_penalty",
+      "applies_to": "aoe_blast/attack_roll",
+      "modifier_expression_source": "let bonus = 0; bonus",
+      "delta_kind": "Disadvantage"
+    }
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "ok": true,
+  "rows_added": 2,
+  "diagnostics": [
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
+    },
+    {
+      "code": "MF-VAL-297",
+      "severity": "warning",
+      "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'npc' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
+      "path": "entity_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -3724,7 +3750,7 @@ Result:
     }
   ],
   "bundle": "aoe_blast",
-  "condition_definition_id": "aoe_blast/burning"
+  "condition_definition_id": "aoe_blast/blinded"
 }
 ```
 
@@ -3732,27 +3758,27 @@ Result:
 
 **Define Niche (verb)** — execution mode `sequential`.
 
-Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).
+Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all its attachments. Rows go to the scratch workspace; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `attachments` | no | array<object> |  | spatial_niche_attachments rows binding this niche to place nodes/edges. |
+| `attachments` | no | array<object> |  | Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each. |
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `description` | yes | string |  | niche_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): NicheDefinitionRow kept its own PRE-EXISTING required description column through the description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one. |
-| `display_name` | no | string |  | niche_definitions.display_name. Omit to derive a title-cased `id` (smart default). |
-| `id` | yes | string |  | Local niche_id stem; full id '<bundle>/<id>'. |
-| `predicate_source` | no | string |  | DSL Bool predicate (default '' = trivially-true, matches any candidate target). |
-| `tags` | no | array<string> |  | One niche_definition_tag row per tag. |
+| `description` | yes | string |  | Description stored on the niche, e.g. 'A pressure plate in the floor.'; '' is accepted. |
+| `display_name` | no | string |  | Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'. |
+| `id` | yes | string |  | Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'. |
+| `predicate_source` | no | string |  | Bool DSL predicate stored on the niche, e.g. "target.has_tag('aoe_blast.trap')"; default '' for none. A non-Bool expression is refused (MF-VAL-201). |
+| `tags` | no | array<string> |  | One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298. |
 
 #### `attachments[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `condition_bool` | no | boolean |  | spatial_niche_attachments.condition_bool (default true). |
-| `ecological_invariant` | no | boolean |  | spatial_niche_attachments.ecological_invariant (default false). |
-| `edge` | no | integer |  | spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`. |
-| `node` | no | string |  | spatial_niche_attachments.place_node_id — an authored place_node id. EXACTLY ONE of `node`/`edge` must be set per attachment (the two authored attachment shapes the corpus actually uses). |
-| `visibility` | no | string |  | spatial_niche_attachments.visibility (default 'Public'). |
+| `condition_bool` | no | boolean |  | condition_bool flag stored on the attachment, default true. |
+| `ecological_invariant` | no | boolean |  | ecological_invariant flag stored on the attachment, default false. |
+| `edge` | no | integer |  | Numeric place edge id, stored as given; not checked by validation. |
+| `node` | no | string |  | Place node id, e.g. 'aoe_blast/arena/fringe'; not checked by validation. Set exactly one of `node` and `edge`, or the call is refused. |
+| `visibility` | no | string |  | Visibility of the attachment: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337). |
 
 ### Example
 
@@ -3790,18 +3816,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -3823,18 +3837,6 @@ Result:
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -3909,18 +3911,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -3941,18 +3931,6 @@ Result:
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4028,18 +4006,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4055,18 +4021,6 @@ Result:
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag",
       "param": "tags[0].tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4137,18 +4091,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4163,18 +4105,6 @@ Result:
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4254,18 +4184,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4280,18 +4198,6 @@ Result:
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4315,29 +4221,29 @@ Result:
 
 **Define Session (verb)** — execution mode `sequential`.
 
-Author ONE session_definitions row in a single call — the first-class shape for sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.
+Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `auto_join_on_targeting` | no | boolean |  | session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default (false). |
+| `auto_join_on_targeting` | no | boolean |  | auto_join_on_targeting flag stored on the row, default false. |
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `busy_allow_pred` | no | string |  | session_definitions.busy_allow_pred — actions matching this DSL predicate (attempted action tags via target.has_tag(..), id via target.text('action_id')) stay ALLOWED while a participant is busy in this session. Omit for none (with busy_break_pred also absent: full block). |
-| `busy_break_pred` | no | string |  | session_definitions.busy_break_pred — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none. |
-| `combat_grid_blueprint_id` | no | string |  | session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty). |
-| `description` | no | string |  | session_definitions.description (first-class column). |
-| `id` | yes | string |  | Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action'). |
-| `initial_state` | no | string |  | session_definitions.initial_state (JSON). Omit for the schema default (empty). |
-| `legal_moves_csv` | no | string |  | session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` accepts. Omit for the schema default (empty). |
-| `on_terminate` | no | string |  | session_definitions.on_terminate — a consequence_templates id applied on 'completed' termination, before the originating action's own on_success (binding order). Omit for none (schema default: empty). |
-| `participants_pred` | no | string |  | session_definitions.participants_pred. Omit for the schema default (empty; currently not validated at open — architecture Phase E/F). |
-| `round_duration_ms` | no | integer |  | session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape). |
-| `stakes_required` | no | string |  | session_definitions.stakes_required. Omit for the schema default (empty). |
-| `termination_pred` | no | string |  | session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on match the session terminates 'completed'. For a time-bound session use "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')". Omit for none (schema default: empty). |
-| `turn_eligibility_pred` | no | string |  | session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. "actor.status('<condition_id>') == false" or a Bool macro. Omit to hand every participant the turn. |
-| `turn_rule` | no | string |  | session_definitions.turn_rule. Omit for 'Sequential' (smart default — the only rule `r_session_open`/`r_advance_turn` schedule today; other values pass through verbatim). |
-| `turn_scheduler_id` | no | string |  | session_definitions.turn_scheduler_id — FK into an ALREADY-authored turn_scheduler row (ADR-0037 D-3/D-4, e.g. a RolledOrder d20 initiative). Omit for the world-active scheduler (schema default: empty). |
-| `visibility_policy` | no | string |  | session_definitions.visibility_policy. Omit for 'Public' (smart default). |
-| `winner_predicate` | no | string |  | session_definitions.winner_predicate. Omit for the schema default (empty). |
+| `busy_allow_pred` | no | string |  | Busy-policy allow predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy. |
+| `busy_break_pred` | no | string |  | Busy-policy break predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy. |
+| `combat_grid_blueprint_id` | no | string |  | Combat grid blueprint id stored on the row, default ''; not checked by validation. spellkave_write_rows writes blueprints, kind 'combat_grid_blueprints'. |
+| `description` | no | string |  | Free-text description stored on the row. |
+| `id` | yes | string |  | Local part of the session id: the call writes '<bundle>/<id>', e.g. 'channel_ritual' gives 'aoe_blast/channel_ritual'. |
+| `initial_state` | no | string |  | Initial state as JSON text stored on the row, default ''; not checked by validation. |
+| `legal_moves_csv` | no | string |  | Comma-separated move-template ids stored on the row, default ''; not checked by validation. |
+| `on_terminate` | no | string |  | On-terminate consequence template id stored on the row, default ''; not checked by validation. |
+| `participants_pred` | no | string |  | Participants predicate stored on the row, default ''; one that does not parse is refused (MF-VAL-398). |
+| `round_duration_ms` | no | integer |  | Round duration in milliseconds, e.g. 6000; default 0. spellkave_docs doc=long-running-actions shows a timed session. |
+| `stakes_required` | no | string |  | Required stakes stored on the row, default ''; not checked by validation. |
+| `termination_pred` | no | string |  | Termination predicate, e.g. "world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')" for a timed session; default ''. Not checked by validation. |
+| `turn_eligibility_pred` | no | string |  | Bool DSL predicate over each participant as `actor`, e.g. "actor.status('aoe_blast/prone') == false"; omit for none. Validation refuses one that does not parse or reads more than the actor, such as world.tick (MF-VAL-334). |
+| `turn_rule` | no | string |  | Turn rule stored on the row, default 'Sequential'; not checked by validation. |
+| `turn_scheduler_id` | no | string |  | Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'. |
+| `visibility_policy` | no | string |  | Visibility policy stored on the row, default 'Public'; not checked by validation. |
+| `winner_predicate` | no | string |  | Winner predicate stored on the row, default ''; not checked by validation. |
 
 ## `spellkave_define_action_verb`
 
@@ -4416,18 +4322,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4448,18 +4342,6 @@ Result:
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4529,18 +4411,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4561,18 +4431,6 @@ Result:
       "severity": "warning",
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",
@@ -4622,23 +4480,23 @@ Write a bundle's [[bundles]] header in the scratch workspace, replacing a header
 
 **Define Trace Kind (verb)** — execution mode `sequential`.
 
-Author ONE trace_kind_definitions row (+ optional place_node_traces satellites placing that kind at already-authored place nodes as standing, ambient traces) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. workspace idempotency: re-authoring the SAME bundle+id REPLACES the parent row + every `places[]` satellite wholesale (fewer places on a re-run means the stale ones are gone, not left behind). Both `node_id` and `trace_kind_id` are validated at commit (sk-9ll.8): an unknown place_node or an unregistered trace kind now fails the commit instead of silently defaulting.
+Write one trace kind '<bundle>/<id>' and, with `places`, standing traces of that kind at existing place nodes. spellkave_define_behavior's Inscribe effect names a trace kind without needing this row; write one to record where traces of the kind may attach, their payload schema and how long they can be perceived. Calling again with the same `bundle` and `id` replaces the row and every place_node_traces row of that kind. Rows go to the scratch workspace; a successful answer names `kind_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
 | `bundle` | no | string |  | Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle. |
-| `description` | no | string |  | trace_kind_definitions.description — human-readable, for authors and operator tooling. Default ''. |
-| `id` | yes | string |  | Local trace-kind id stem; full id '<bundle>/<id>'. |
-| `location_kinds` | no | string |  | trace_kind_definitions.location_kinds — comma-joined registered scopes this kind can attach to (e.g. "place_node", or "place_node,location_definition"). Default 'place_node' — the scope every corpus trace kind uses today, and the only scope `places[]` (below) can target. |
-| `perceptible_for_ticks` | no | integer |  | trace_kind_definitions.perceptible_for_ticks — how many ticks after inscription this kind stays admissible to an ARRIVING observer (ADR-0040 seam B). Omit for unbounded (a standing mark — footprints, a slime trail, a scorch); 0 = perceptible only at the moment of inscription (an EVENT, not a mark — bead sk-n16). |
-| `places` | no | array<object> |  | place_node_traces rows binding this trace kind to already-authored place nodes as a standing, ambient trace. Omit to author only the vocabulary. |
-| `schema_json` | no | string |  | trace_kind_definitions.schema_json — canonical JSON schema for the trace payload (flat object mapping a required key to its type name, '?' suffix marks it optional, e.g. '{"text":"string","addressee":"integer?"}'). Default '' (no contract — most trace kinds carry no structured payload). |
+| `description` | no | string |  | Description stored on the kind, default ''. |
+| `id` | yes | string |  | Local part of the trace kind id: the call writes '<bundle>/<id>', e.g. 'trace/slime_trail' gives 'aoe_blast/trace/slime_trail'. |
+| `location_kinds` | no | string |  | Comma-separated scopes the kind may attach to, e.g. 'place_node,entity'; default 'place_node'. Validation accepts place_node, place_edge, place_graph, trace, entity and any (MF-VAL-251). |
+| `perceptible_for_ticks` | no | integer |  | Perceptibility window in ticks, stored on the row; omit to store none. spellkave_docs doc=patterns/trace-perceptibility-window explains what omitted, 0 and larger values mean. |
+| `places` | no | array<object> |  | Standing traces of this kind, one place_node_traces row per node; omit to write the kind only. |
+| `schema_json` | no | string |  | Payload schema as a JSON string, e.g. '{"text":"string"}'; default '' for none. Not checked by validation. |
 
 #### `places[]`
 
 | Field | Required | Type | Default | Description |
 |---|---:|---|---|---|
-| `node` | yes | string |  | place_node_traces.node_id — an already-authored place_node id (workspace, live, or the active target) this call never creates. Rejected at commit if it does not resolve to a place_node (sk-9ll.8: no more silent fallback to bundle 'core'). |
+| `node` | yes | string |  | Place node id, e.g. 'aoe_blast/arena/center'; validation refuses one it cannot find (MF-VAL-101), so write the node first with spellkave_author_place. |
 
 ## `spellkave_set_metadata`
 
@@ -4754,18 +4612,6 @@ Result:
     {
       "code": "MF-VAL-297",
       "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'damage_over_time' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has flat tag 'debuff' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-297",
-      "severity": "warning",
       "message": "entity_definition_tag row 'aoe_blast/npc/goblin_scout' has flat tag 'hostile' with no namespace segment ('.'); either adopt the dot-namespace convention or set 'allow_flat_tags = true' on bundle 'aoe_blast'",
       "path": "entity_definition_tag.tag"
     },
@@ -4794,18 +4640,6 @@ Result:
       "message": "capability_definition_tag row 'aoe_blast/trigger/plate' has tag 'trigger' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
       "path": "capability_definition_tag.tag",
       "param": "rows[0].tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'damage_over_time' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
-    },
-    {
-      "code": "MF-VAL-298",
-      "severity": "warning",
-      "message": "condition_definition_tag row 'aoe_blast/burning' has tag 'debuff' whose namespace is not declared by bundle 'aoe_blast', any bundle in its depends_on closure — add a matching '[[bundle.tag_prefixes]]' entry",
-      "path": "condition_definition_tag.tag"
     },
     {
       "code": "MF-VAL-298",

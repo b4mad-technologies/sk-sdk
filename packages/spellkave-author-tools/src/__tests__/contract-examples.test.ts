@@ -148,6 +148,25 @@ async function runActionVerbExample(example: ToolExample, index: number) {
 	}
 }
 
+/** Runs the define_condition example after writing the modifier target it names. */
+async function runConditionExample(example: ToolExample, index: number) {
+	const { tools, toml } = await placementWorkspace();
+	const run = (name: string, args: object, id: string) => tools.find((tool) => tool.name === name)!.execute(id, args as never);
+	await run("spellkave_define_modifier_target", { bundle: "aoe_blast", target_id: "aoe_blast/attack_roll", shape: "Numeric" }, "setup-target");
+	const result = await run("spellkave_define_condition", example.args, `example-${index}`);
+	expect(result.details, JSON.stringify(result.details)).toMatchObject({ ok: true, condition_definition_id: "aoe_blast/blinded" });
+	for (const id of ["aoe_blast/blinded", "aoe_blast/blinded/attack_penalty", "aoe_blast/attack_roll", "Disadvantage"]) {
+		expect(example.description).toContain(id);
+	}
+	const rows = (kind: string) => ((inspectManifest(toml()).manifest as Record<string, unknown>)[kind] ?? []) as Record<string, unknown>[];
+	expect(rows("condition_definitions").find((row) => row.condition_definition_id === "aoe_blast/blinded")).toMatchObject({
+		modifier_template_id: "aoe_blast/blinded/attack_penalty",
+	});
+	expect(rows("modifier_templates")).toMatchObject([
+		{ modifier_template_id: "aoe_blast/blinded/attack_penalty", applies_to: "aoe_blast/attack_roll", delta_kind: "Disadvantage" },
+	]);
+}
+
 /**
  * One runner per tool that declares examples: it calls the real tool offline and checks what
  * the example's description says. A declared example without a runner fails below, so no
@@ -157,6 +176,7 @@ const RUNNERS: Record<string, (example: ToolExample, index: number) => Promise<v
 	spellkave_place: runPlacementExample,
 	spellkave_define_behavior: runBehaviorExample,
 	spellkave_define_consequence: runConsequenceExample,
+	spellkave_define_condition: runConditionExample,
 	spellkave_define_action_verb: runActionVerbExample,
 	spellkave_explain: async (example, index) => {
 		const tools = createAuthorFacingBoundTools({ workspace: memoryWorkspace(), target: vocabularyTarget() }, invocation());

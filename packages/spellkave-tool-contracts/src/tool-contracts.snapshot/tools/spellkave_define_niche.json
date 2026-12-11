@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_niche",
 	"label": "Define Niche (verb)",
-	"description": "Author ONE niche_definitions row (+ niche_definition_tag satellites, + spatial_niche_attachments binding it to place nodes/edges) in a single call. Self-scaffolds the [[bundles]] header if `bundle` has none yet. NOTE: an attachment referencing a BOOTSTRAP-seeded niche (one with no niche_definitions row of its own in any bundle, e.g. core's 'core/passable_portal') cannot be authored through THIS verb (it always emits a niche_definitions parent row) — use spellkave_write_rows for a standalone spatial_niche_attachments row in that case. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row + EVERY satellite wholesale (fewer tags/attachments on a re-run means the stale ones are gone, not left behind).",
+	"description": "Write one place niche '<bundle>/<id>' (provider 'place') with its tags and its attachments to place nodes or edges, such as the niche spellkave_define_affordance's `niche_id` needs. To attach a niche whose id is not '<bundle>/<id>', such as one of another bundle, write a spatial_niche_attachments row with spellkave_write_rows. Calling again with the same `bundle` and `id` replaces the row, its tags and all its attachments. Rows go to the scratch workspace; a successful answer names `niche_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -15,26 +15,26 @@
 			},
 			"id": {
 				"type": "string",
-				"description": "Local niche_id stem; full id '<bundle>/<id>'."
+				"description": "Local part of the niche id: the call writes '<bundle>/<id>', e.g. 'trap/plate' gives 'aoe_blast/trap/plate'."
 			},
 			"display_name": {
 				"type": "string",
-				"description": "niche_definitions.display_name. Omit to derive a title-cased `id` (#1968 smart default)."
+				"description": "Name of the niche, default the id in title case, e.g. 'Trap Plate' for 'trap/plate'."
 			},
 			"description": {
 				"type": "string",
-				"description": "niche_definitions.description — REQUIRED (unlike every OTHER verb's optional `description?`): NicheDefinitionRow kept its own PRE-EXISTING required description column through the #1968 description-column decision (no `#[serde(default)]` in the schema); omitting it would author an invalid row, not merely a less-documented one."
+				"description": "Description stored on the niche, e.g. 'A pressure plate in the floor.'; '' is accepted."
 			},
 			"tags": {
 				"type": "array",
 				"items": {
 					"type": "string"
 				},
-				"description": "One niche_definition_tag row per tag."
+				"description": "One tag row per tag, e.g. 'aoe_blast.trap', namespaced by the bundle id; a tag without a '.' namespace gets the non-blocking warnings MF-VAL-297 and MF-VAL-298."
 			},
 			"predicate_source": {
 				"type": "string",
-				"description": "DSL Bool predicate (default '' = trivially-true, matches any candidate target)."
+				"description": "Bool DSL predicate stored on the niche, e.g. \"target.has_tag('aoe_blast.trap')\"; default '' for none. A non-Bool expression is refused (MF-VAL-201)."
 			},
 			"attachments": {
 				"type": "array",
@@ -43,29 +43,29 @@
 					"properties": {
 						"node": {
 							"type": "string",
-							"description": "spatial_niche_attachments.place_node_id — an authored place_node id. EXACTLY ONE of `node`/`edge` must be set per attachment (the two authored attachment shapes the corpus actually uses)."
+							"description": "Place node id, e.g. 'aoe_blast/arena/fringe'; not checked by validation. Set exactly one of `node` and `edge`, or the call is refused."
 						},
 						"edge": {
 							"type": "integer",
 							"minimum": 0,
-							"description": "spatial_niche_attachments.place_edge_id — a place_edge numeric id (0 is the SpacetimeDB 'every edge' wildcard convention, e.g. a global passable-portal gate). EXACTLY ONE of `node`/`edge`."
+							"description": "Numeric place edge id, stored as given; not checked by validation."
 						},
 						"visibility": {
 							"type": "string",
-							"description": "spatial_niche_attachments.visibility (default 'Public')."
+							"description": "Visibility of the attachment: 'Public' (default), 'Local', 'Hidden', 'Internal' or 'Discoverable'; another value is refused (MF-VAL-337)."
 						},
 						"condition_bool": {
 							"type": "boolean",
-							"description": "spatial_niche_attachments.condition_bool (default true)."
+							"description": "condition_bool flag stored on the attachment, default true."
 						},
 						"ecological_invariant": {
 							"type": "boolean",
-							"description": "spatial_niche_attachments.ecological_invariant (default false)."
+							"description": "ecological_invariant flag stored on the attachment, default false."
 						}
 					},
 					"additionalProperties": false
 				},
-				"description": "spatial_niche_attachments rows binding this niche to place nodes/edges."
+				"description": "Attachments of the niche to place nodes or edges, one spatial_niche_attachments row each."
 			}
 		},
 		"additionalProperties": false

@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_define_session",
 	"label": "Define Session (verb)",
-	"description": "Author ONE session_definitions row in a single call — the first-class shape for #2022 sessions: a long-running/timed solo session (smart defaults: turn_rule 'Sequential', visibility 'Public'; set round_duration_ms=6000 + a termination_pred for tick-paced expiry) or a combat encounter (point turn_scheduler_id / combat_grid_blueprint_id at already-authored rows — this verb never creates or ref-checks them; the validator's cross-row pass judges FKs at validate/apply). Busy policy (busy_allow_pred / busy_break_pred) governs what a busy participant may attempt; both absent = full block. Self-scaffolds the [[bundles]] header if `bundle` has none yet. #1968 workspace idempotency: re-authoring the SAME bundle+id REPLACES the row wholesale.",
+	"description": "Write one session definition '<bundle>/<id>', the `session_def_id` that spellkave_define_action and spellkave_define_action_verb require for an action whose `cost_time_ms` is above 5000 (MF-VAL-395). spellkave_docs doc=long-running-actions explains how its predicates and round duration shape such a session. Validation checks `turn_scheduler_id`, `participants_pred` and `turn_eligibility_pred`; the other fields are stored as given. Calling again with the same `bundle` and `id` replaces the row, so a field left out returns to its default. Rows go to the scratch workspace; a successful answer names `session_def_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). Only fatal diagnostics block the save, warnings come back in `diagnostics`, and spellkave_apply_manifest_delta applies the rows.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -14,76 +14,76 @@
 			},
 			"id": {
 				"type": "string",
-				"description": "Local session_def_id stem; the full id is '<bundle>/<id>' (e.g. bundle='core', id='long_running_action' -> 'core/long_running_action')."
+				"description": "Local part of the session id: the call writes '<bundle>/<id>', e.g. 'channel_ritual' gives 'aoe_blast/channel_ritual'."
 			},
 			"turn_rule": {
 				"type": "string",
-				"description": "session_definitions.turn_rule. Omit for 'Sequential' (smart default — the only rule `r_session_open`/`r_advance_turn` schedule today; other values pass through verbatim)."
+				"description": "Turn rule stored on the row, default 'Sequential'; not checked by validation."
 			},
 			"round_duration_ms": {
 				"type": "integer",
 				"minimum": 0,
-				"description": "session_definitions.round_duration_ms (ADR-0037 D-5). Omit for the schema default (0 = unbound). Set 6000 for a default-tick-paced session whose termination_pred should be re-evaluated every world tick (the `core/long_running_action` shape)."
+				"description": "Round duration in milliseconds, e.g. 6000; default 0. spellkave_docs doc=long-running-actions shows a timed session."
 			},
 			"termination_pred": {
 				"type": "string",
-				"description": "session_definitions.termination_pred — DSL predicate evaluated after every turn advance; on match the session terminates 'completed'. For a time-bound session use \"world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')\". Omit for none (schema default: empty)."
+				"description": "Termination predicate, e.g. \"world.tick - session.stat('opened_at') >= session.stat('promoted_duration_ticks')\" for a timed session; default ''. Not checked by validation."
 			},
 			"winner_predicate": {
 				"type": "string",
-				"description": "session_definitions.winner_predicate. Omit for the schema default (empty)."
+				"description": "Winner predicate stored on the row, default ''; not checked by validation."
 			},
 			"on_terminate": {
 				"type": "string",
-				"description": "session_definitions.on_terminate — a consequence_templates id applied on 'completed' termination, before the originating action's own on_success (#2022 binding order). Omit for none (schema default: empty)."
+				"description": "On-terminate consequence template id stored on the row, default ''; not checked by validation."
 			},
 			"participants_pred": {
 				"type": "string",
-				"description": "session_definitions.participants_pred. Omit for the schema default (empty; currently not validated at open — architecture Phase E/F)."
+				"description": "Participants predicate stored on the row, default ''; one that does not parse is refused (MF-VAL-398)."
 			},
 			"busy_allow_pred": {
 				"type": "string",
-				"description": "session_definitions.busy_allow_pred (#2022) — actions matching this DSL predicate (attempted action tags via target.has_tag(...), id via target.text('action_id')) stay ALLOWED while a participant is busy in this session. Omit for none (with busy_break_pred also absent: full block)."
+				"description": "Busy-policy allow predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy."
 			},
 			"busy_break_pred": {
 				"type": "string",
-				"description": "session_definitions.busy_break_pred (#2022) — actions matching this predicate ABANDON the session (abort semantics: on_failure + progress record), then proceed. Omit for none."
+				"description": "Busy-policy break predicate, stored as given; omit for none. spellkave_docs doc=long-running-actions explains the busy policy."
 			},
 			"legal_moves_csv": {
 				"type": "string",
-				"description": "session_definitions.legal_moves_csv — comma-separated move-template ids `r_session_move` accepts. Omit for the schema default (empty)."
+				"description": "Comma-separated move-template ids stored on the row, default ''; not checked by validation."
 			},
 			"initial_state": {
 				"type": "string",
-				"description": "session_definitions.initial_state (JSON). Omit for the schema default (empty)."
+				"description": "Initial state as JSON text stored on the row, default ''; not checked by validation."
 			},
 			"visibility_policy": {
 				"type": "string",
-				"description": "session_definitions.visibility_policy. Omit for 'Public' (smart default)."
+				"description": "Visibility policy stored on the row, default 'Public'; not checked by validation."
 			},
 			"stakes_required": {
 				"type": "string",
-				"description": "session_definitions.stakes_required. Omit for the schema default (empty)."
+				"description": "Required stakes stored on the row, default ''; not checked by validation."
 			},
 			"turn_scheduler_id": {
 				"type": "string",
-				"description": "session_definitions.turn_scheduler_id — FK into an ALREADY-authored turn_scheduler row (ADR-0037 D-3/D-4, e.g. a RolledOrder d20 initiative). Omit for the world-active scheduler (schema default: empty)."
+				"description": "Turn scheduler id, e.g. 'aoe_blast/initiative'; default '' for none. Validation refuses an id with no turn_scheduler row (MF-VAL-241); write one with spellkave_write_rows, kind 'turn_scheduler'."
 			},
 			"auto_join_on_targeting": {
 				"type": "boolean",
-				"description": "session_definitions.auto_join_on_targeting (ADR-0037 D-7). Omit for the schema default (false)."
+				"description": "auto_join_on_targeting flag stored on the row, default false."
 			},
 			"combat_grid_blueprint_id": {
 				"type": "string",
-				"description": "session_definitions.combat_grid_blueprint_id — FK into an ALREADY-authored combat_grid_blueprint row (ADR-0045/0052 tactical grid). Omit for no automatic grid (schema default: empty)."
+				"description": "Combat grid blueprint id stored on the row, default ''; not checked by validation. spellkave_write_rows writes blueprints, kind 'combat_grid_blueprints'."
 			},
 			"turn_eligibility_pred": {
 				"type": "string",
-				"description": "session_definitions.turn_eligibility_pred (ADR-0143) — Bool DSL predicate evaluated per participant as `actor` when the turn advances; a false result skips that participant without removing it (it stays targetable and counted). Actor-subject reads only (MF-VAL-334), e.g. \"actor.status('<condition_id>') == false\" or a Bool macro. Omit to hand every participant the turn."
+				"description": "Bool DSL predicate over each participant as `actor`, e.g. \"actor.status('aoe_blast/prone') == false\"; omit for none. Validation refuses one that does not parse or reads more than the actor, such as world.tick (MF-VAL-334)."
 			},
 			"description": {
 				"type": "string",
-				"description": "session_definitions.description (#1968 first-class column)."
+				"description": "Free-text description stored on the row."
 			}
 		},
 		"additionalProperties": false

@@ -5402,12 +5402,6 @@ export const defineModifierTargetToolDef = defineTool({
 export const defineConditionToolDef = defineTool({
 	contract: DEFINE_CONDITION_TOOL,
 	schema: DEFINE_CONDITION_PARAMS,
-	exampleParams: {
-		bundle: "aoe_blast",
-		id: "burning",
-		description: "Ongoing fire damage from a failed Firebloom save.",
-		tags: ["debuff", "damage_over_time"],
-	},
 	run: async (context: AuthorToolContext, params: Static<typeof DEFINE_CONDITION_PARAMS>) => {
 		const bundle = requireWriteBundle(context, params.bundle, DEFINE_CONDITION_TOOL);
 		const manifest = requireManifest(context);
