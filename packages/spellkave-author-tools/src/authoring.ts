@@ -902,16 +902,20 @@ export function answerDocs(
 			versionEvidence,
 			audience,
 		});
-		// An unknown id answers WITH the index: the caller's next move is always
-		// "which ids exist". It still reports `ok: false`, so a shell caller gating
-		// on `$?` (and the `sk` exit-code mapping) sees a failure.
+		// Keep failure semantics while giving the caller a small set of next steps.
 		if (doc === undefined) {
-			return docsIndexAnswer(indexPages(), {
-				lead: `Unknown doc "${echo(params.doc)}".`,
-				...(preface ? { preface } : {}),
-				metadata: collection,
-				extra: { shape: "doc" as const, ok: false as const, doc: null, error: "unknown_doc" as const },
-			});
+			const ids = nearestDocNames(params.doc, listAuthoringDocs()
+				.filter((page) => isSupportedAuthoringDoc(page) && isAuthoringDocForAudience(page, audience))
+				.map(({ id }) => id));
+			return {
+				text: [
+					...(preface ? [preface] : []),
+					`Unknown doc "${echo(params.doc)}". Nearest: ${ids.join(", ")}.`,
+					"Call without doc or query to list docs, or pass query to search.",
+				].join("\n"),
+				details: { shape: "doc", ok: false, doc: null, error: "unknown_doc", metadata: collection,
+					ids, index_form: "ids", total: ids.length },
+			};
 		}
 		if ("error" in doc) {
 			const choices = doc.matches

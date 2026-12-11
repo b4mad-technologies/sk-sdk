@@ -103,7 +103,7 @@ describe("spellkave_docs answer size", () => {
 		for (const params of [{}, { doc: "no-such-page" }]) {
 			const answer = answerDocs(params, undefined, audience);
 			expect(docsEnvelopeChars(answer), JSON.stringify(params)).toBeLessThanOrEqual(DOCS_LIST_ENVELOPE_CHARS);
-			expect(answer.details).toMatchObject({ total: discoverDocs(undefined, audience).length });
+			expect(answer.details).toMatchObject({ total: params.doc ? Math.min(5, discoverDocs(undefined, audience).length) : discoverDocs(undefined, audience).length });
 		}
 		// Today's corpus fits whole lines.
 		expect(answerDocs({}).details).toMatchObject({ index_form: "full" });
@@ -362,7 +362,7 @@ describe("spellkave_docs answer size", () => {
 		]) {
 			const { text, details } = answerDocs(params);
 			expect(keys(details).filter((key) => textKeys.includes(key)), JSON.stringify(params)).toEqual([]);
-			for (const id of (details as { ids?: string[] }).ids ?? []) expect(text).toContain(`${id} | `);
+			for (const id of (details as { ids?: string[] }).ids ?? []) expect(text).toContain(id);
 		}
 	});
 

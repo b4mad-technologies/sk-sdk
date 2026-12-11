@@ -368,7 +368,7 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 		}
 	});
 
-	it("reports an unknown doc id as a failure, but answers with the index anyway", async () => {
+	it("reports an unknown doc id with at most five nearest ids", async () => {
 		const tool = createDocsTool();
 		const result = await tool.execute("id", { doc: "no-such-doc" });
 
@@ -379,8 +379,9 @@ describe("spellkave_docs — one dual-shape tool exposed from the one companion 
 		if (result.details.doc !== null) throw new Error("expected a miss");
 		expect(result.details.ok).toBe(false);
 		if (!("error" in result.details) || result.details.error !== "unknown_doc") throw new Error("expected unknown_doc");
-		expect([...result.details.ids].sort()).toEqual(discoverDocs());
-		expect(result.content[0]?.type === "text" && result.content[0].text).toMatch(/^Unknown doc "no-such-doc"\. \d+ docs\. .*\nid \| title/);
+		expect(result.details.ids).toHaveLength(5);
+		expect(result.details.index_form).toBe("ids");
+		expect(result.content[0]?.type === "text" && result.content[0].text).toMatch(/^Unknown doc "no-such-doc"\. Nearest: .*\nCall without doc or query/);
 	});
 
 	it("prefers doc over query when a caller sets both", async () => {
