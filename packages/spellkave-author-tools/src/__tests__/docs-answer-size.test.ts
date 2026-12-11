@@ -251,8 +251,8 @@ describe("spellkave_docs answer size", () => {
 		const over = sizes.filter(({ chars }) => chars > DOC_FETCH_ENVELOPE_CHARS);
 		expect(over).toEqual([]);
 		const largest = sizes.reduce((max, size) => (size.chars > max.chars ? size : max));
-		// The largest today, so a growth is seen in review.
-		expect(largest).toMatchObject({ id: "spell-identity-minimal", audience: "author" });
+		// Public URLs for package files make this topic the largest default fetch.
+		expect(largest).toMatchObject({ id: "topics/first-place", audience: "author" });
 	});
 
 	it("counts what the hosts send: UTF-16 units of the MCP result", () => {
