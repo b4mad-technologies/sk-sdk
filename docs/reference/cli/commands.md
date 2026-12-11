@@ -1153,7 +1153,7 @@ Flags:
 ### `sk spellkave_define_action_verb`
 
 ```text
-Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an action chain in one call: action '<bundle>/<id>', its outcome '<action>/outcome' naming it, affordance '<action>/affordance' at `niche_id`, and success consequence '<action>/success' with the frame writes in `consequence`; it grants nothing. Use it for an action on a capability actors already hold, or none, with your own frame writes; use spellkave_define_behavior for a new ability granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a consequence. Calling again with the same `bundle` and `id` replaces the earlier rows only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed gate in `replaced_required_capability` or `replaced_affordance_capability_id`. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `action_id`, `outcome_template_id`, `template_id` and `consequence_template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1163,7 +1163,7 @@ Flags:
   --required-capability <string>
       Capability the action requires, and the affordance unless `affordance_capability_id` or `no_capability_gate` is set, e.g. 'aoe_blast/trigger/plate'; omit or '' for none. A non-empty id must exist in the scratch workspace, the live world or the active target, or the call is refused.
   --affordance-capability-id <string>
-      Capability the affordance requires instead of `required_capability`, e.g. one only a single creature holds; '' leaves the affordance without one. A non-empty id must exist like `required_capability`.
+      Capability the affordance requires instead of `required_capability`; '' leaves the affordance without one. A non-empty id must exist like `required_capability`.
   --no-capability-gate
       true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id.
   --niche-id <string>  (required)
@@ -1232,7 +1232,7 @@ Writes action aoe_blast/trap/plate/disarm, niche capability:aoe_blast/trigger/pl
 ### `sk spellkave_define_affordance`
 
 ```text
-Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those with the action, outcome and success consequence, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
+Write an outcome '<bundle>/<id>/outcome' and an affordance '<bundle>/<id>/affordance' at an existing niche for holders of `capability_id` or, with `no_capability_gate`, without a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and `outcome_expression_source` for the outcome, or the call is refused. It cannot set the affordance's `spends_channel` or `composes`; spellkave_define_action_verb writes those, spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to actors. Calling again with the same `bundle` and `id` replaces both rows. Rows go to the scratch workspace, the only place a repeat call replaces them; a successful answer names `outcome_template_id` and `template_id` and counts the rows in `rows_added` (`rows_replaced` when above zero). `diagnostics` covers the whole scratch workspace, not only this call's rows; only fatal ones block the save, and spellkave_apply_manifest_delta applies the rows.
 
 Flags:
   --bundle <string>
@@ -1242,7 +1242,7 @@ Flags:
   --niche-id <string>  (required)
       Niche the affordance sits at, e.g. 'aoe_blast/trap/plate' from spellkave_define_niche. It needs a niche_definitions row in the scratch workspace, the live world or the active target, or the call is refused.
   --capability-id <string>
-      Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.
+      Capability the affordance requires, granted to nobody here; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.
   --no-capability-gate
       true writes the affordance without a capability gate of its own, as the answer reports; its action may still require one. Not with a capability id.
   --display-name <string>

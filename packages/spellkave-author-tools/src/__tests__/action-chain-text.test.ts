@@ -175,6 +175,9 @@ describe("spellkave_define_affordance writes what its text states", () => {
 		await call("spellkave_define_niche", { bundle: "w", id: "lever", description: "A lever." });
 		const lever = { bundle: "w", id: "lever", niche_id: "w/lever", manipulation_action_id: "w/pull" };
 		await expect(call("spellkave_define_affordance", { ...lever, capability_id: "" })).rejects.toThrow(/no_capability_gate true/);
+		await expect(call("spellkave_define_affordance", { ...lever, capability_id: "", no_capability_gate: true })).rejects.toThrow(
+			/capability_id '' is refused/,
+		);
 		await expect(call("spellkave_define_affordance", lever)).rejects.toThrow(/`capability_id`/);
 		await expect(
 			call("spellkave_define_affordance", { ...lever, capability_id: "w/trigger/plate", no_capability_gate: true }),
@@ -211,6 +214,22 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		await expect(call("spellkave_define_action_verb", { ...verb, id: "x", affordance_capability_id: "w/missing" })).rejects.toThrow(
 			/`affordance_capability_id`/,
 		);
+	});
+
+	it("a repeat call names each earlier gate it removed or changed", async () => {
+		const { call } = setup();
+		await call("spellkave_define_capability", capability);
+		await call("spellkave_define_capability", { ...capability, id: "bear" });
+		expect(
+			await call("spellkave_define_action_verb", { ...verb, id: "maul", required_capability: "w/trigger/plate", affordance_capability_id: "w/bear" }),
+		).not.toHaveProperty("replaced_required_capability");
+		const cleared = await call("spellkave_define_action_verb", { ...verb, id: "maul" });
+		expect(cleared).toMatchObject({ ok: true, replaced_required_capability: "w/trigger/plate", replaced_affordance_capability_id: "w/bear" });
+		const affordanceOnly = await call("spellkave_define_action_verb", { ...verb, id: "maul", affordance_capability_id: "w/bear" });
+		expect(affordanceOnly).toMatchObject({ replaced_affordance_capability_id: "" });
+		expect(affordanceOnly).not.toHaveProperty("replaced_required_capability");
+		const same = await call("spellkave_define_action_verb", { ...verb, id: "maul", affordance_capability_id: "w/bear" });
+		expect(same).not.toHaveProperty("replaced_affordance_capability_id");
 	});
 
 	it("no_capability_gate writes the affordance without a gate while the action keeps its capability", async () => {

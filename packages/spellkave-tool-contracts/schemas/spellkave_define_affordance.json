@@ -24,7 +24,7 @@
 		},
 		"capability_id": {
 			"type": "string",
-			"description": "Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.",
+			"description": "Capability the affordance requires, granted to nobody here; it must exist like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.",
 			"x-source": "derived"
 		},
 		"no_capability_gate": {

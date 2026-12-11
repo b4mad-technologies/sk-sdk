@@ -2918,8 +2918,8 @@ export const DEFINE_AFFORDANCE_PARAMS = Type.Object({
 	capability_id: Type.Optional(
 		Type.String({
 			description:
-				"Capability the affordance requires, e.g. 'core/walk', granted to nobody by this call; it must exist " +
-				"like `niche_id`. Required unless `no_capability_gate` is true; '' is refused.",
+				"Capability the affordance requires, granted to nobody here; it must exist like " +
+				"`niche_id`. Required unless `no_capability_gate` is true; '' is refused.",
 		}),
 	),
 	no_capability_gate: Type.Optional(Type.Boolean({ description: NO_CAPABILITY_GATE_TEXT })),
@@ -2968,7 +2968,7 @@ declareTool({
 		"a gate of its own; it grants nothing. Set exactly one of `manipulation_action_id` and " +
 		"`outcome_expression_source` for the outcome, or the call is refused. " +
 		"It cannot set the affordance's `spends_channel` or `composes`; " +
-		"spellkave_define_action_verb writes those with the action, outcome and success consequence, " +
+		"spellkave_define_action_verb writes those, " +
 		"spellkave_write_rows writes any column, and spellkave_define_behavior writes an ability granted to " +
 		"actors. Calling again with the same `bundle` and `id` replaces both rows. " +
 		chainWriteTail("`outcome_template_id` and `template_id`"),
@@ -3398,8 +3398,7 @@ export const DEFINE_ACTION_VERB_PARAMS = Type.Object({
 	affordance_capability_id: Type.Optional(
 		Type.String({
 			description:
-				"Capability the affordance requires instead of `required_capability`, e.g. one only a single " +
-				"creature holds; '' leaves the affordance without one. A non-empty id must exist like " +
+				"Capability the affordance requires instead of `required_capability`; '' leaves the affordance without one. A non-empty id must exist like " +
 				"`required_capability`.",
 		}),
 	),
@@ -3566,7 +3565,8 @@ declareTool({
 		"granted to actors, spellkave_define_affordance for an affordance whose outcome names an existing " +
 		"action, spellkave_define_action for a reaction, and spellkave_define_consequence to change only a " +
 		"consequence. Calling again with the same `bundle` and `id` replaces the earlier rows " +
-		"only while `outcome_id_suffix` and `consequence_id_suffix` stay the same. " +
+		"only while `outcome_id_suffix` and `consequence_id_suffix` stay the same; the answer names a changed " +
+		"gate in `replaced_required_capability` or `replaced_affordance_capability_id`. " +
 		chainWriteTail("`action_id`, `outcome_template_id`, `template_id` and `consequence_template_id`"),
 	executionMode: "sequential",
 	roles: ["AUTHOR"],

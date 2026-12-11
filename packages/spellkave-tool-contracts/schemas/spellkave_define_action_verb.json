@@ -24,7 +24,7 @@
 		},
 		"affordance_capability_id": {
 			"type": "string",
-			"description": "Capability the affordance requires instead of `required_capability`, e.g. one only a single creature holds; '' leaves the affordance without one. A non-empty id must exist like `required_capability`.",
+			"description": "Capability the affordance requires instead of `required_capability`; '' leaves the affordance without one. A non-empty id must exist like `required_capability`.",
 			"x-source": "derived"
 		},
 		"no_capability_gate": {

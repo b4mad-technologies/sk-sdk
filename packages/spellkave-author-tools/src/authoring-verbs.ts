@@ -5796,12 +5796,14 @@ export const defineAffordanceToolDef = defineTool({
 		// No gate is an explicit choice: a blank capability_id is refused, never read as "none".
 		const noGate = params.no_capability_gate === true;
 		const capabilityId = params.capability_id ?? "";
-		if (noGate === (capabilityId !== "")) {
+		if (params.capability_id === "" || noGate === (capabilityId !== "")) {
 			throw new Error(
 				`${DEFINE_AFFORDANCE_TOOL}: ` +
-					(noGate
-						? `no_capability_gate true and capability_id '${capabilityId}' contradict each other`
-						: "capability_id is required; for an affordance without a capability gate set no_capability_gate true") +
+					(params.capability_id === ""
+						? "capability_id '' is refused; omit it and set no_capability_gate true for an affordance without a capability gate"
+						: noGate
+							? `no_capability_gate true and capability_id '${capabilityId}' contradict each other`
+							: "capability_id is required; for an affordance without a capability gate set no_capability_gate true") +
 					" — the offending param is `capability_id`.",
 			);
 		}
@@ -6225,6 +6227,14 @@ export const defineActionVerbToolDef = defineTool({
 			params.spends_channel !== undefined &&
 			(spendsChannelPlacement === "affordance" || spendsChannelPlacement === "both");
 
+		// A repeat call rewrites both gates; the answer names each earlier one it changed.
+		const previousRequired = stringRows(manifest, "action_definitions").find(
+			(r) => r.action_id === actionId,
+		)?.required_capability;
+		const previousAffordanceGate = stringRows(manifest, "affordance_templates").find(
+			(r) => r.template_id === affordanceId,
+		)?.capability_id;
+
 		// #1968 workspace idempotency: clear every one of the four rows + their
 		// satellites, scoped to THIS call's own derived ids, BEFORE pushing the
 		// new set.
@@ -6364,6 +6374,13 @@ export const defineActionVerbToolDef = defineTool({
 				template_id: affordanceId,
 				consequence_template_id: consequenceId,
 				...(affordanceRow.capability_id === "" ? { no_capability_gate: true } : {}),
+				...(typeof previousRequired === "string" && previousRequired !== requiredCapability
+					? { replaced_required_capability: previousRequired }
+					: {}),
+				...(typeof previousAffordanceGate === "string" &&
+				previousAffordanceGate !== affordanceRow.capability_id
+					? { replaced_affordance_capability_id: previousAffordanceGate }
+					: {}),
 			},
 			// "fatal": kernel/substrate catalog content — see the file-header note.
 			"fatal",
