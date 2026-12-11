@@ -124,9 +124,15 @@ function shellQuote(value: string): string {
 
 export async function runAgentCommand(
 	args: readonly string[], io: { out(line: string): void; err(line: string): void },
-	options: { profile?: string; toolLoading?: ToolLoadingMode; env: NodeJS.ProcessEnv; ports?: AgentLaunchPorts; invocation?: CliInvocationPorts },
+	options: {
+		profile?: string;
+		/** Validated only for dm, where it is used: a bad value is a usage error there and ignored for player. */
+		toolLoading?: () => ToolLoadingMode;
+		env: NodeJS.ProcessEnv; ports?: AgentLaunchPorts; invocation?: CliInvocationPorts;
+	},
 ): Promise<number> {
-	const parsed = { ...parseAgentArgs(args, options.profile), toolLoading: options.toolLoading };
+	const args0 = parseAgentArgs(args, options.profile);
+	const parsed = { ...args0, toolLoading: args0.role === "dm" ? options.toolLoading?.() : undefined };
 	// Validate extras before resolving packages or acquiring any process resources.
 	buildAgentArgv({ ...parsed, extension: "" });
 	const extension = (options.ports?.resolveExtension ?? resolveAgentExtension)(parsed.role);

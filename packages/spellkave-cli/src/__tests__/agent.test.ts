@@ -158,3 +158,24 @@ it.each([
 	expect(player.out.join("")).not.toContain("--sk-tool-loading");
 	expect(spawn).not.toHaveBeenCalled();
 });
+
+it("validates author.tool-loading only for sk agent dm, so a bad value leaves other commands working", async () => {
+	vi.stubEnv("SK_PI_BINARY", "pi");
+	vi.stubEnv("SPELLKAVE_AUTHOR_TOOL_LOADING", "lazy");
+	const spawn = vi.fn(), resolveExtension = vi.fn(() => "/role.ts");
+	const dm = invoke(["--format", "jsonl", "agent", "dm", "--print-command"], { spawn, resolveExtension });
+	expect(await dm.running).toBe(1);
+	expect(JSON.parse(dm.out[0]!)).toMatchObject({ scope: "usage", message: expect.stringContaining('SPELLKAVE_AUTHOR_TOOL_LOADING must be all or on-demand; received "lazy"') });
+	expect(resolveExtension).not.toHaveBeenCalled();
+	const player = invoke(["agent", "player", "--print-command"], { spawn, resolveExtension });
+	expect(await player.running).toBe(0);
+	expect(player.out.join("")).toBe(["pi", "-e", "/role.ts", ...lockdown].map(token => `'${token}'`).join(" "));
+	const help = invoke(["help"], { spawn });
+	expect(await help.running).toBe(0);
+	const path = invoke(["config", "path"], { spawn });
+	expect(await path.running).toBe(0);
+	const show = invoke(["--format", "jsonl", "config", "show"], { spawn });
+	expect(await show.running).toBe(0);
+	expect(show.out.join("\n")).toContain("lazy (invalid: expected all or on-demand)");
+	expect(spawn).not.toHaveBeenCalled();
+});

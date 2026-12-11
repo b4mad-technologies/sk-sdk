@@ -51,8 +51,11 @@ export interface ResolvedSkConfig {
 	workspace: ResolvedConfigValue<string>;
 	target: ResolvedConfigValue<string | undefined>;
 	defaultBundle: ResolvedConfigValue<string | undefined>;
-	/** How `sk agent dm` asks pi to present grouped AUTHOR tools. */
-	toolLoading: ResolvedConfigValue<ToolLoadingMode>;
+	/**
+	 * How `sk agent dm` asks pi to present grouped AUTHOR tools, as written. Only its
+	 * consumers validate it (see `checkedToolLoading`), so a bad value never breaks other commands.
+	 */
+	toolLoading: ResolvedConfigValue<string>;
 }
 
 interface SkConfigFile {
@@ -62,7 +65,7 @@ interface SkConfigFile {
 		workspace?: string;
 		target?: string;
 		default_bundle?: string;
-		tool_loading?: ToolLoadingMode;
+		tool_loading?: string;
 		dependencies?: Record<string, string>;
 	};
 	output?: {
@@ -170,12 +173,9 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 	const target = optionalString(author?.target, "author.target", path);
 	const defaultBundle = optionalString(author?.default_bundle, "author.default_bundle", path);
 	const format = optionalString(output?.format, "output.format", path);
-	const toolLoading = optionalString(author?.tool_loading, "author.tool_loading", path);
-	if (toolLoading !== undefined && !isToolLoading(toolLoading)) {
-		throw new UsageError(
-			`${path}: author.tool_loading must be ${TOOL_LOADING_MODES.join(" or ")}; received ${JSON.stringify(toolLoading)}.`,
-		);
-	}
+	// Kept as written; `sk agent dm` and `sk config show` judge it.
+	const toolLoading = author?.tool_loading === undefined ? undefined
+		: typeof author.tool_loading === "string" ? author.tool_loading : JSON.stringify(author.tool_loading);
 	if (
 		format !== undefined &&
 		format !== "auto" &&
@@ -209,6 +209,16 @@ function readConfig(path: string, registry: PluginConfigRegistry = NO_PLUGIN_CON
 
 function isToolLoading(value: string): value is ToolLoadingMode {
 	return (TOOL_LOADING_MODES as readonly string[]).includes(value);
+}
+
+const toolLoadingDisplay = (value: string) =>
+	isToolLoading(value) ? value : `${value} (invalid: expected ${TOOL_LOADING_MODES.join(" or ")})`;
+
+/** The configured AUTHOR tool loading mode; a usage error naming where a bad value came from. */
+export function checkedToolLoading(entry: ResolvedConfigValue<string>): ToolLoadingMode {
+	if (isToolLoading(entry.value)) return entry.value;
+	const where = entry.source === "environment" ? AUTHOR_TOOL_LOADING_ENV : `${entry.source} config author.tool-loading`;
+	throw new UsageError(`${where} must be ${TOOL_LOADING_MODES.join(" or ")}; received ${JSON.stringify(entry.value)}.`);
 }
 
 function configuredPath(value: string, source: ConfigSource, paths: SkConfigPaths): string {
@@ -330,7 +340,7 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 			};
 		}
 		if (config.author?.tool_loading !== undefined) {
-			toolLoading = { value: config.author.tool_loading, display: config.author.tool_loading, source };
+			toolLoading = { value: config.author.tool_loading, display: toolLoadingDisplay(config.author.tool_loading), source };
 		}
 	}
 
@@ -358,12 +368,7 @@ export function loadSkConfig(env = process.env, cwd = process.cwd(), registry: P
 
 	const envToolLoading = env[AUTHOR_TOOL_LOADING_ENV];
 	if (envToolLoading) {
-		if (!isToolLoading(envToolLoading)) {
-			throw new UsageError(
-				`${AUTHOR_TOOL_LOADING_ENV} must be ${TOOL_LOADING_MODES.join(" or ")}; received ${JSON.stringify(envToolLoading)}.`,
-			);
-		}
-		toolLoading = { value: envToolLoading, display: envToolLoading, source: "environment" };
+		toolLoading = { value: envToolLoading, display: toolLoadingDisplay(envToolLoading), source: "environment" };
 	}
 
 	return {

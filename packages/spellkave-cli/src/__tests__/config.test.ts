@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+	checkedToolLoading,
 	configRows,
 	configValues,
 	loadSkConfig,
@@ -131,12 +132,18 @@ describe("sk configuration", () => {
 		expect(loadSkConfig({ ...env, SPELLKAVE_AUTHOR_TOOL_LOADING: "on-demand" }, root).toolLoading)
 			.toEqual({ value: "on-demand", display: "on-demand", source: "environment" });
 		expect(loadSkConfig({ ...env, SPELLKAVE_AUTHOR_TOOL_LOADING: "" }, root).toolLoading.value).toBe("all");
-		expect(() => loadSkConfig({ ...env, SPELLKAVE_AUTHOR_TOOL_LOADING: "lazy" }, root)).toThrow(/must be all or on-demand/);
 		expect(() => setConfigValue("project", "author.tool-loading", "lazy", paths)).toThrow(/must be all or on-demand/);
 		expect(unsetConfigValue("project", "author.tool-loading", paths).removed).toBe(true);
 		expect(loadSkConfig(env, root).toolLoading.source).toBe("global");
-		writeFileSync(paths.project, '[author]\ntool_loading = "lazy"\n');
-		expect(() => loadSkConfig(env, root)).toThrow(/author.tool_loading must be all or on-demand/);
+		expect(checkedToolLoading(loadSkConfig(env, root).toolLoading)).toBe("on-demand");
+		// A bad value loads, is shown as invalid, and fails only where it is used.
+		const fromEnv = loadSkConfig({ ...env, SPELLKAVE_AUTHOR_TOOL_LOADING: "lazy" }, root);
+		expect(configRows(fromEnv)).toContainEqual({ key: "author.tool-loading", value: "lazy (invalid: expected all or on-demand)", source: "environment" });
+		expect(() => checkedToolLoading(fromEnv.toolLoading)).toThrow('SPELLKAVE_AUTHOR_TOOL_LOADING must be all or on-demand; received "lazy".');
+		writeFileSync(paths.project, '[author]\ntool_loading = 3\n');
+		const fromFile = loadSkConfig(env, root);
+		expect(fromFile.toolLoading).toMatchObject({ value: "3", source: "project" });
+		expect(() => checkedToolLoading(fromFile.toolLoading)).toThrow("project config author.tool-loading must be all or on-demand");
 	});
 
 	it("unsets one key, drops an emptied table, keeps the rest, and tolerates an absent key", () => {

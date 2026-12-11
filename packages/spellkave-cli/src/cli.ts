@@ -229,6 +229,7 @@ import { createSeedOperations, prepareSeedRoots, closeSeedInvocation, seedInvoca
 import { nodeSeedServices } from "./preparation-services.ts";
 import { createLiveCanIPort } from "./can-i-port";
 import {
+	checkedToolLoading,
 	configValues,
 	loadSkConfig,
 	type ResolvedSkConfig,
@@ -3463,7 +3464,7 @@ async function runCliDispatch(
 			if (entry) await loadPlugin(plugins, entry);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "help", rest.slice(1), line => io.out(line));
 		}
-		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, toolLoading: options.config.toolLoading.value, env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
+		if (command === "agent") return await runAgentCommand(rest.slice(1), io, { profile: options.profileName, toolLoading: () => checkedToolLoading(options.config.toolLoading), env: process.env, ports: extras.agentLaunch, invocation: extras.invocation });
 		if (command === "plugin") {
 			if (rest[1] !== "list" || rest.length !== 2) throw new UsageError(PLUGIN_LIST_USAGE);
 			return await runMetadataCommand(output, options, extras, loadedPlugins, "pluginList", [], line => io.out(line), inspections);
