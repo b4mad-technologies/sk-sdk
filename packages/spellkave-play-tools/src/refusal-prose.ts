@@ -112,8 +112,72 @@ export function refusalCodeFromActResult(result: {
 	return undefined;
 }
 
+const SELECTION_SKIP_PROSE: Record<string, string> = {
+	capability_not_held: "You do not have the capability needed for this action.",
+	not_your_turn: "It is not your turn.",
+	predicate_false: "A requirement for this action is not met.",
+	no_candidates: "No action is available here.",
+};
+
+const MISCONFIGURED_SELECTION_REASONS = new Set([
+	"niche_unresolved",
+	"missing_outcome_reference",
+	"missing_outcome_template",
+	"invalid_outcome_expression",
+	"action_descriptor_missing",
+	"movement_descriptor_mismatch",
+	"unknown_field",
+	"unknown_binding",
+	"predicate_error",
+]);
+
+// Only the documented envelope refines prose. Never expose template IDs,
+// original detail text, or predicate/target facts in the player message.
+function describeSelectionRefusal(
+	detail: string | undefined,
+	manipulation: boolean,
+): string | undefined {
+	if (!detail) return undefined;
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(detail);
+	} catch {
+		return undefined;
+	}
+	if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)
+		|| !("selection_skips" in parsed) || !Array.isArray(parsed.selection_skips)) {
+		return undefined;
+	}
+	if (parsed.selection_skips.length === 0) {
+		return manipulation ? "Nothing here offers that action." : undefined;
+	}
+	const sentences = new Set<string>();
+	for (const skip of parsed.selection_skips) {
+		if (skip === null || typeof skip !== "object" || Array.isArray(skip)
+			|| typeof skip.template_id !== "string" || typeof skip.reason !== "string") {
+			return undefined;
+		}
+		const sentence = MISCONFIGURED_SELECTION_REASONS.has(skip.reason)
+			? "This action is misconfigured in the world; tell the DM or author."
+			: Object.hasOwn(SELECTION_SKIP_PROSE, skip.reason)
+				? SELECTION_SKIP_PROSE[skip.reason]
+				: undefined;
+		// A future reason may change the explanation; keep the generic fallback.
+		if (sentence === undefined) return undefined;
+		sentences.add(sentence);
+	}
+	return [...sentences].join(" ");
+}
+
+/** Selection diagnostics refine manipulation prose without changing its refusal code. */
+export function describeManipulateRefusal(reason: string, detail: string | undefined): string {
+	return describeSelectionRefusal(detail, true) ?? describeRefusal(reason);
+}
+
 /** Refine only documented movement diagnostics; never interpret predicate DSL as a remedy. */
 export function describeMoveRefusal(reason: string, detail: string | undefined): string {
+	const selection = describeSelectionRefusal(detail, false);
+	if (selection !== undefined) return selection;
 	if (reason === "predicate_rejected" || reason === "predicate_no_longer_holds") {
 		const fields = detail?.split(";") ?? [];
 		if (fields.includes("missing_traversal_affordance")) {
