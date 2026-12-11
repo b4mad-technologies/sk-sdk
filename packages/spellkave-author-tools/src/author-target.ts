@@ -54,6 +54,16 @@ export interface AuthorTarget {
 	): Promise<AuthorTargetRemoveResult>;
 }
 /**
+ * Thrown by a target's `lookup` or `resolveRef` when it cannot be read at all. A write tool
+ * answers it with ok false and a detail; any other error keeps its own path.
+ */
+export class AuthorTargetUnreadableError extends Error {
+	constructor(message: string, options?: ErrorOptions) {
+		super(message, options);
+		this.name = "AuthorTargetUnreadableError";
+	}
+}
+/**
  * Direct authoring target or a getter that follows the host’s current target selection.
  */
 export type AuthorTargetRef = AuthorTarget | (() => AuthorTarget | undefined);

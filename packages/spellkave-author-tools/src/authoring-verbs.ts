@@ -197,7 +197,7 @@ import {
 import type { Static } from "typebox";
 import { Check, Errors } from "typebox/value";
 import type { AuthorSnapshotDb } from "./author-target";
-import { type AuthorTarget, resolveAuthorTarget } from "./author-target";
+import { type AuthorTarget, AuthorTargetUnreadableError, resolveAuthorTarget } from "./author-target";
 import type { AuthorToolContext, AuthorToolResult } from "./authoring";
 import { requireWriteBundle } from "./write-bundle.ts";
 import { defineTool } from "./tool-registry.ts";
@@ -1314,35 +1314,17 @@ function commitOrReport(
 	// target, behavior is BYTE-IDENTICAL to before this change: closed-world,
 	// standalone, honest fatal — offline single-file authoring stays exactly
 	// as strict as today.
-	const resolved = resolveAuthorTarget(context.target);
-	// A target that cannot be read is a structured refusal, not a thrown error; the checks'
-	// own refusals still throw.
-	let unreadable: unknown;
-	const read = <T>(fn: () => T): T => {
-		try {
-			return fn();
-		} catch (error) {
-			unreadable = error;
-			throw error;
-		}
-	};
-	const target: AuthorTarget | undefined =
-		resolved === undefined
-			? undefined
-			: {
-					...resolved,
-					kind: resolved.kind,
-					lookup: (kind, filter) => read(() => resolved.lookup(kind, filter)),
-					resolveRef: (kind, id) => read(() => resolved.resolveRef(kind, id)),
-				};
+	const target = resolveAuthorTarget(context.target);
 	let diagnostics: Diagnostic[];
 	try {
 		assertLiveScaffoldPrerequisites(manifest, target);
 		assertModifierTargetAdmission(manifest, target, toolName);
 		diagnostics = validateScratchAgainstTarget(manifest, target, toml);
 	} catch (error) {
-		if (unreadable === undefined) throw error;
-		const detail = `${toolName}: the target could not be read, so nothing was saved: ${unreadable instanceof Error ? unreadable.message : String(unreadable)}`;
+		// Only a target that reports it cannot be read becomes an answer; every other error,
+		// typed refusals included, keeps its own path.
+		if (!(error instanceof AuthorTargetUnreadableError)) throw error;
+		const detail = `${toolName}: the target could not be read, so nothing was saved: ${error.message}`;
 		return { content: [{ type: "text", text: detail }], details: { ok: false, detail } as VerbResult };
 	}
 	// A target's own already-committed content may carry pre-existing, accepted
@@ -6262,8 +6244,9 @@ export const defineActionVerbToolDef = defineTool({
 			if (own !== undefined) return own[field];
 			try {
 				return (target?.ownRows?.(kind) ?? target?.lookup(kind))?.find((r) => r[key] === id)?.[field];
-			} catch {
-				return undefined;
+			} catch (error) {
+				if (error instanceof AuthorTargetUnreadableError) return undefined;
+				throw error;
 			}
 		};
 		const previousRequired = earlier("action_definitions", "action_id", actionId, "required_capability");

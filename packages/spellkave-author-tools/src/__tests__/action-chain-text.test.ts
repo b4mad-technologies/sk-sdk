@@ -4,6 +4,7 @@
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import { inspectManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
+import { AuthorTargetUnreadableError } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 
@@ -264,14 +265,33 @@ describe("spellkave_define_action_verb writes what its text states", () => {
 		expect(answer).not.toHaveProperty("replaced_affordance_capability_id");
 	});
 
-	it("answers ok false with a detail when the target cannot be read at all", async () => {
+	it("answers ok false with a detail when the target reports it cannot be read", async () => {
 		const unreadable = () => {
-			throw new Error("target offline");
+			throw new AuthorTargetUnreadableError("target offline");
 		};
 		const { call } = setup({ kind: "live", lookup: unreadable, resolveRef: unreadable, applyBatch: unreadable });
 		const answer = (await call("spellkave_define_action_verb", { ...verb, id: "maul" })) as Details & { detail?: string };
 		expect(answer.ok).toBe(false);
 		expect(answer.detail).toContain("the target could not be read, so nothing was saved: target offline");
+	});
+
+	it("lets any other target error through unchanged, typed refusals included", async () => {
+		const failing = (error: Error) => () => {
+			throw error;
+		};
+		const projection = new TypeError("row.toManifestRow is not a function");
+		const tools = setup({ kind: "live", lookup: failing(projection), resolveRef: failing(projection), applyBatch: failing(projection) });
+		await expect(tools.call("spellkave_define_action_verb", { ...verb, id: "maul" })).rejects.toBe(projection);
+		const baseline = Object.assign(new Error("baseline_unavailable: publisher baseline access required"), {
+			code: "baseline_unavailable",
+		});
+		const refused = setup({ kind: "live", lookup: failing(baseline), resolveRef: failing(baseline), applyBatch: failing(baseline) });
+		// The runtime projects this typed refusal into its own answer, as it does without a write tool.
+		expect(await refused.call("spellkave_define_action_verb", { ...verb, id: "maul" })).toEqual({
+			ok: false,
+			code: "baseline_unavailable",
+			message: "baseline_unavailable: publisher baseline access required",
+		});
 	});
 
 	it("no_capability_gate writes the affordance without a gate while the action keeps its capability", async () => {

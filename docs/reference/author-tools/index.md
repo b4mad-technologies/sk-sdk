@@ -29,6 +29,7 @@ Entry point: `packages/spellkave-author-tools/src/index.ts`
 - [`AuthorTargetLookupFilter`](#export-authortargetlookupfilter)
 - [`AuthorTargetRef`](#export-authortargetref)
 - [`AuthorTargetRemoveResult`](#export-authortargetremoveresult)
+- [`AuthorTargetUnreadableError`](#export-authortargetunreadableerror)
 - [`AuthorToolContext`](#export-authortoolcontext)
 - [`AuthorToolResult`](#export-authortoolresult)
 - [`AuthorWorkspace`](#export-authorworkspace)
@@ -591,6 +592,21 @@ interface AuthorTargetRemoveResult extends AuthorTargetApplyResult {
         root: Record<string, number>;
         workspace: Record<string, number>;
     };
+}
+```
+
+<a id="export-authortargetunreadableerror"></a>
+
+### `AuthorTargetUnreadableError`
+
+[Source](../../../packages/spellkave-author-tools/src/author-target.ts)
+
+Thrown by a target's `lookup` or `resolveRef` when it cannot be read at all. A write tool
+answers it with ok false and a detail; any other error keeps its own path.
+
+```ts
+class AuthorTargetUnreadableError extends Error {
+    constructor(message: string, options?: ErrorOptions);
 }
 ```
 
