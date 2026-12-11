@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
 import { constants } from "node:os";
 import { withOperationInvocation, type CliInvocationPorts } from "@spellkave/cli-plugin";
+import type { ToolLoadingMode } from "@spellkave/tool-contracts";
 import { OperationError } from "@spellkave/tool-contracts/operation";
 import { UsageError } from "./args.ts";
 
@@ -15,6 +16,8 @@ Omit it to use the extension's normal profile resolution. Publishing a local wor
 creates an AUTHOR profile; use the name reported by your world plugin. List profiles
 with sk config get-contexts, then run: sk agent dm <author-profile>.
 --local-publisher is DM-only and still requires the extension's loopback checks.
+For dm, author.tool-loading (or SPELLKAVE_AUTHOR_TOOL_LOADING) set to on-demand
+adds --sk-tool-loading on-demand: pi starts with the core tools and a loader.
 --print-command prints shell-quoted argv without starting pi or reading credentials.
 SK_PI_BINARY selects the executable; otherwise the OS resolves pi normally.
 Install @earendil-works/pi-coding-agent with support for the lock-down flags.
@@ -31,7 +34,7 @@ const REFUSED = new Set([
 	"-e", "--extension", "-t", "--tools", "-a", "--approve",
 	"--builtin-tools", "--extensions", "--mcp", "--skills", "--skill",
 	"--context-files", "--prompt-templates", "--prompt-template",
-	"--sk-local-publisher", "--sk-profile", "--profile",
+	"--sk-local-publisher", "--sk-profile", "--profile", "--sk-tool-loading",
 	// An exact command preview must never disclose command-line credentials.
 	"--api-key", "--token", "--bearer-token", "--connect-token",
 ]);
@@ -42,6 +45,8 @@ export interface AgentArgvOptions {
 	readonly profile?: string;
 	readonly model?: string;
 	readonly localPublisher?: boolean;
+	/** Resolved `author.tool-loading`; only `on-demand` on the dm role adds a flag. */
+	readonly toolLoading?: ToolLoadingMode;
 	readonly extraArgs?: readonly string[];
 }
 
@@ -61,7 +66,8 @@ export function buildAgentArgv(options: AgentArgvOptions): string[] {
 		"-e", options.extension, ...LOCKDOWN, "--tools", "spellkave_*",
 		...(options.profile === undefined ? [] : ["--sk-profile", options.profile]),
 		...(options.model === undefined ? [] : ["--model", options.model]),
-		...(options.localPublisher ? ["--sk-local-publisher"] : []), ...extras,
+		...(options.localPublisher ? ["--sk-local-publisher"] : []),
+		...(options.role === "dm" && options.toolLoading === "on-demand" ? ["--sk-tool-loading", "on-demand"] : []), ...extras,
 	];
 }
 
@@ -118,9 +124,15 @@ function shellQuote(value: string): string {
 
 export async function runAgentCommand(
 	args: readonly string[], io: { out(line: string): void; err(line: string): void },
-	options: { profile?: string; env: NodeJS.ProcessEnv; ports?: AgentLaunchPorts; invocation?: CliInvocationPorts },
+	options: {
+		profile?: string;
+		/** Validated only for dm, where it is used: a bad value is a usage error there and ignored for player. */
+		toolLoading?: () => ToolLoadingMode;
+		env: NodeJS.ProcessEnv; ports?: AgentLaunchPorts; invocation?: CliInvocationPorts;
+	},
 ): Promise<number> {
-	const parsed = parseAgentArgs(args, options.profile);
+	const args0 = parseAgentArgs(args, options.profile);
+	const parsed = { ...args0, toolLoading: args0.role === "dm" ? options.toolLoading?.() : undefined };
 	// Validate extras before resolving packages or acquiring any process resources.
 	buildAgentArgv({ ...parsed, extension: "" });
 	const extension = (options.ports?.resolveExtension ?? resolveAgentExtension)(parsed.role);

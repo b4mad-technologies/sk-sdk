@@ -19,6 +19,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`AUTHOR_PLACE_PARAMS`](#export-author_place_params)
 - [`AUTHOR_PLACE_TOOL`](#export-author_place_tool)
 - [`AUTHOR_TOOL_CONTRACTS`](#export-author_tool_contracts)
+- [`AUTHOR_TOOL_LOADING_ENV`](#export-author_tool_loading_env)
 - [`AUTHOR_TOOL_NAMES`](#export-author_tool_names)
 - [`BIND_ACTOR_CAPABILITY_PARAMS`](#export-bind_actor_capability_params)
 - [`BIND_ACTOR_PARAMS`](#export-bind_actor_params)
@@ -34,6 +35,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`CapabilityAlternative`](#export-capabilityalternative)
 - [`DECIMAL_ID_PATTERN`](#export-decimal_id_pattern)
 - [`DECLARE_INEXPRESSIBLE_TOOL`](#export-declare_inexpressible_tool)
+- [`DEFAULT_TOOL_LOADING`](#export-default_tool_loading)
 - [`DEFINE_ACTION_PARAMS`](#export-define_action_params)
 - [`DEFINE_ACTION_TOOL`](#export-define_action_tool)
 - [`DEFINE_ACTION_VERB_CONSEQUENCE_PARAMS`](#export-define_action_verb_consequence_params)
@@ -127,6 +129,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`LINK_PLACES_TOOL`](#export-link_places_tool)
 - [`LIST_GRANTS_PARAMS`](#export-list_grants_params)
 - [`LIST_GRANTS_TOOL`](#export-list_grants_tool)
+- [`LOADABLE_TOOL_GROUPS`](#export-loadable_tool_groups)
 - [`LiveToolAuthority`](#export-livetoolauthority)
 - [`MANIPULATE_PARAMS`](#export-manipulate_params)
 - [`MANIPULATION_CONTEXT_PARAMS`](#export-manipulation_context_params)
@@ -231,6 +234,7 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`STACKING_PARAMS`](#export-stacking_params)
 - [`STAGE_SCENE_PARAMS`](#export-stage_scene_params)
 - [`STAGE_SCENE_TOOL`](#export-stage_scene_tool)
+- [`STARTING_TOOL_GROUP`](#export-starting_tool_group)
 - [`STATUS_PARAMS`](#export-status_params)
 - [`STOW_ITEM_PARAMS`](#export-stow_item_params)
 - [`STOW_ITEM_TOOL`](#export-stow_item_tool)
@@ -248,6 +252,9 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`TOOL_EXECUTION_MODES`](#export-tool_execution_modes)
 - [`TOOL_GROUPS`](#export-tool_groups)
 - [`TOOL_GROUP_IDS`](#export-tool_group_ids)
+- [`TOOL_LOADER`](#export-tool_loader)
+- [`TOOL_LOADER_NAME`](#export-tool_loader_name)
+- [`TOOL_LOADING_MODES`](#export-tool_loading_modes)
 - [`TOOL_ROLES`](#export-tool_roles)
 - [`TOOL_ROLE_ROSTERS`](#export-tool_role_rosters)
 - [`TOOL_SCHEMAS`](#export-tool_schemas)
@@ -261,12 +268,17 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`ToolExample`](#export-toolexample)
 - [`ToolExecutionMode`](#export-toolexecutionmode)
 - [`ToolGroup`](#export-toolgroup)
+- [`ToolLoadResult`](#export-toolloadresult)
+- [`ToolLoaderDescriptor`](#export-toolloaderdescriptor)
+- [`ToolLoadingMode`](#export-toolloadingmode)
+- [`ToolLoadout`](#export-toolloadout)
 - [`ToolRole`](#export-toolrole)
 - [`WAKE_UP_PARAMS`](#export-wake_up_params)
 - [`WITHDRAW_CONTROL_PARAMS`](#export-withdraw_control_params)
 - [`WRITE_ROWS_PARAMS`](#export-write_rows_params)
 - [`WRITE_ROWS_TOOL`](#export-write_rows_tool)
 - [`admitsTool`](#export-admitstool)
+- [`createToolLoadout`](#export-createtoolloadout)
 - [`docsAudienceForTools`](#export-docsaudiencefortools)
 - [`docsToolPresentation`](#export-docstoolpresentation-2)
 - [`explainPersona`](#export-explainpersona)
@@ -274,11 +286,15 @@ Entry point: `packages/spellkave-tool-contracts/src/index.ts`
 - [`getToolParameters`](#export-gettoolparameters)
 - [`isDecimalId`](#export-isdecimalid)
 - [`modelToolDescription`](#export-modeltooldescription)
+- [`offersLoadableTools`](#export-offersloadabletools)
+- [`parseToolLoading`](#export-parsetoolloading)
 - [`renderToolExample`](#export-rendertoolexample)
 - [`renderToolExamples`](#export-rendertoolexamples)
+- [`resolveToolLoading`](#export-resolvetoolloading)
 - [`toolContractsForAuthority`](#export-toolcontractsforauthority)
 - [`toolContractsForGroups`](#export-toolcontractsforgroups)
 - [`toolContractsForRole`](#export-toolcontractsforrole)
+- [`toolLoadResultText`](#export-toolloadresulttext)
 - [`withDocsVersionEvidence`](#export-withdocsversionevidence)
 
 ## Export declarations
@@ -478,6 +494,18 @@ Canonical author presentation descriptors in registry-defined roster order.
 
 ```ts
 const AUTHOR_TOOL_CONTRACTS: readonly import("./metadata").ToolContract[];
+```
+
+<a id="export-author_tool_loading_env"></a>
+
+### `AUTHOR_TOOL_LOADING_ENV`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Environment variable that selects the mode where the host has no explicit setting.
+
+```ts
+const AUTHOR_TOOL_LOADING_ENV = "SPELLKAVE_AUTHOR_TOOL_LOADING";
 ```
 
 <a id="export-author_tool_names"></a>
@@ -720,6 +748,18 @@ State that no row kind or DSL form can express the intent you were given, and wh
 
 ```ts
 const DECLARE_INEXPRESSIBLE_TOOL = "spellkave_declare_inexpressible";
+```
+
+<a id="export-default_tool_loading"></a>
+
+### `DEFAULT_TOOL_LOADING`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+The mode a host uses when nothing selects another one.
+
+```ts
+const DEFAULT_TOOL_LOADING: ToolLoadingMode;
 ```
 
 <a id="export-define_action_params"></a>
@@ -2613,6 +2653,18 @@ List the role bindings the connected world shows you, read only: ok, bindings (r
 const LIST_GRANTS_TOOL = "spellkave_list_grants";
 ```
 
+<a id="export-loadable_tool_groups"></a>
+
+### `LOADABLE_TOOL_GROUPS`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Groups the loader tool can load, in `TOOL_GROUPS` order.
+
+```ts
+const LOADABLE_TOOL_GROUPS: readonly ToolGroup[];
+```
+
 <a id="export-livetoolauthority"></a>
 
 ### `LiveToolAuthority`
@@ -4176,6 +4228,18 @@ Create a rendered scene in the connected world at once, as you, in two applies, 
 const STAGE_SCENE_TOOL = "spellkave_stage_scene";
 ```
 
+<a id="export-starting_tool_group"></a>
+
+### `STARTING_TOOL_GROUP`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+The group every on-demand session starts with.
+
+```ts
+const STARTING_TOOL_GROUP: ToolGroup;
+```
+
 <a id="export-status_params"></a>
 
 ### `STATUS_PARAMS`
@@ -4378,9 +4442,9 @@ const TOOL_EXECUTION_MODES: readonly ["parallel", "sequential"];
 [Source](../../../packages/spellkave-tool-contracts/src/contract-data.ts)
 
 Groups of AUTHOR tools that belong together, each with a one-line purpose. Every AUTHOR
-tool declares exactly one group; PLAYER and DM tools declare none. No host filters its
-roster by group yet: the groups feed the generated reference pages and
-`toolContractsForGroups`.
+tool declares exactly one group; PLAYER and DM tools declare none. The groups feed the
+generated reference pages, `toolContractsForGroups` and the opt-in on-demand tool
+loading in `tool-loading.ts`, where a session starts with `core` and loads the others.
 
 ```ts
 const TOOL_GROUPS: readonly [{
@@ -4423,6 +4487,42 @@ Tool group ids in presentation order.
 
 ```ts
 const TOOL_GROUP_IDS: readonly ToolGroup[];
+```
+
+<a id="export-tool_loader"></a>
+
+### `TOOL_LOADER`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+The loader tool. Its text is fixed: it never changes while a session loads groups.
+
+```ts
+const TOOL_LOADER: ToolLoaderDescriptor;
+```
+
+<a id="export-tool_loader_name"></a>
+
+### `TOOL_LOADER_NAME`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Name of the loader tool.
+
+```ts
+const TOOL_LOADER_NAME = "spellkave_load_tools";
+```
+
+<a id="export-tool_loading_modes"></a>
+
+### `TOOL_LOADING_MODES`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+How a host presents grouped AUTHOR tools; `all` is the default.
+
+```ts
+const TOOL_LOADING_MODES: readonly ["all", "on-demand"];
 ```
 
 <a id="export-tool_roles"></a>
@@ -4769,6 +4869,89 @@ Closed set of tool group ids, in `TOOL_GROUPS` order.
 type ToolGroup = (typeof TOOL_GROUPS)[number]["id"];
 ```
 
+<a id="export-toolloadresult"></a>
+
+### `ToolLoadResult`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+What one loader call did.
+
+```ts
+interface ToolLoadResult {
+    /** Requested groups this call loaded that add at least one offered tool. */
+    loaded: ToolGroup[];
+    /** Requested groups that were loaded before and offer at least one tool. */
+    alreadyLoaded: ToolGroup[];
+    /** Requested groups of which this session is offered no tool; they stay loaded for later grants. */
+    unavailable: ToolGroup[];
+    /** Offered tools that became visible, in the order they are appended. */
+    added: string[];
+}
+```
+
+<a id="export-toolloaderdescriptor"></a>
+
+### `ToolLoaderDescriptor`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Host-level descriptor of the loader tool. Not a tool contract: it is in no roster.
+
+```ts
+interface ToolLoaderDescriptor {
+    readonly name: string;
+    readonly label: string;
+    readonly description: string;
+    readonly parameters: TSchema;
+    readonly executionMode: "sequential";
+}
+```
+
+<a id="export-toolloadingmode"></a>
+
+### `ToolLoadingMode`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+One tool loading mode.
+
+```ts
+type ToolLoadingMode = (typeof TOOL_LOADING_MODES)[number];
+```
+
+<a id="export-toolloadout"></a>
+
+### `ToolLoadout`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+One session's loaded groups and the visible set derived from them.
+
+```ts
+interface ToolLoadout {
+    readonly mode: ToolLoadingMode;
+    /**
+     * The offered names a model sees. `all` returns `names` itself. `on-demand` keeps
+     * ungrouped and `core` names in offered order, then the loader whenever `names` holds a
+     * tool of a loadable group (loaded or not), then each loaded group's offered tools: groups in load order, tools in
+     * AUTHOR roster order. A load therefore only appends to the list.
+     */
+    visible(names: readonly string[]): readonly string[];
+    /** Loads groups and reports which of the `offered` names became visible. */
+    load(groups: readonly string[], offered: readonly string[]): ToolLoadResult;
+    /** The group of a tool contract, or undefined for an ungrouped or unknown name. */
+    groupOf(name: string): ToolGroup | undefined;
+    /**
+     * The model-facing reason a call to `name` cannot run yet: its group is not loaded.
+     * Undefined when the name is ungrouped, unknown or already loaded, and in mode `all`.
+     */
+    hiddenToolHint(name: string): string | undefined;
+    /** Loaded groups: `core`, then the others in load order. */
+    loaded(): ToolGroup[];
+}
+```
+
 <a id="export-toolrole"></a>
 
 ### `ToolRole`
@@ -4844,6 +5027,18 @@ discovery; argument-specific admission remains with execution and the world.
 
 ```ts
 function admitsTool(admission: ToolAdmission, authority: LiveToolAuthority, ports: readonly string[]): boolean;
+```
+
+<a id="export-createtoolloadout"></a>
+
+### `createToolLoadout`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Creates a loadout. `loaded` restores groups loaded earlier, in order; `core` is always loaded.
+
+```ts
+function createToolLoadout(mode: ToolLoadingMode, loaded?: readonly string[]): ToolLoadout;
 ```
 
 <a id="export-docsaudiencefortools"></a>
@@ -4954,6 +5149,30 @@ function modelToolDescription(tool: {
 }): string;
 ```
 
+<a id="export-offersloadabletools"></a>
+
+### `offersLoadableTools`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Whether `names` holds a tool of a loadable group: only then does tool loading matter.
+
+```ts
+function offersLoadableTools(names: readonly string[]): boolean;
+```
+
+<a id="export-parsetoolloading"></a>
+
+### `parseToolLoading`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+Parses one mode value, refusing anything outside `TOOL_LOADING_MODES`.
+
+```ts
+function parseToolLoading(value: string, source?: string): ToolLoadingMode;
+```
+
 <a id="export-rendertoolexample"></a>
 
 ### `renderToolExample`
@@ -4976,6 +5195,22 @@ The block appended to a tool description, or "" when the tool has no examples.
 
 ```ts
 function renderToolExamples(examples: readonly ToolExample[] | undefined): string;
+```
+
+<a id="export-resolvetoolloading"></a>
+
+### `resolveToolLoading`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+The first non-empty candidate, parsed; `all` when every candidate is unset or empty.
+Hosts pass their candidates in precedence order, e.g. flag then environment.
+
+```ts
+function resolveToolLoading(candidates: readonly {
+    value: string | undefined;
+    source: string;
+}[]): ToolLoadingMode;
 ```
 
 <a id="export-toolcontractsforauthority"></a>
@@ -5014,6 +5249,18 @@ Live hosts additionally filter by current authority.
 
 ```ts
 function toolContractsForRole(role: ToolRole): readonly ToolContract[];
+```
+
+<a id="export-toolloadresulttext"></a>
+
+### `toolLoadResultText`
+
+[Source](../../../packages/spellkave-tool-contracts/src/tool-loading.ts)
+
+The loader's answer to the model.
+
+```ts
+function toolLoadResultText(result: ToolLoadResult): string;
 ```
 
 <a id="export-withdocsversionevidence"></a>

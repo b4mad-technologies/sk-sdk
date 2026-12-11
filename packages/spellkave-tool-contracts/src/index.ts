@@ -9,5 +9,6 @@ export * from "./roster";
 export * from "./schema-registry";
 export * from "./schemas";
 export * from "./tool-examples";
+export * from "./tool-loading";
 
 export { DECIMAL_ID_PATTERN, isDecimalId } from "@spellkave/world-model";

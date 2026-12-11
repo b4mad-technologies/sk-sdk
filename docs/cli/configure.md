@@ -71,6 +71,15 @@ sk config path
 `set` requires a project or global scope and preserves unrelated settings.
 Local target settings select files; they do not supply world credentials.
 
+`author.tool-loading` chooses how `sk agent dm` presents AUTHOR tools to pi:
+`all` (the default) offers every tool the caller may use; `on-demand` starts
+with the `core` tool group and a loader tool for the other groups.
+`SPELLKAVE_AUTHOR_TOOL_LOADING` overrides it:
+
+```sh
+sk config set --project author.tool-loading on-demand
+```
+
 For a new explicit persona, see [Create personas for an explicit world](create-persona.md).
 
 ## Select an authenticated world

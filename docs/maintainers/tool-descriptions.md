@@ -91,9 +91,14 @@ that are used together, such as core or catalog. The closed list of
 groups, each with a one-line purpose, is `TOOL_GROUPS` in
 `packages/spellkave-tool-contracts/src/contract-data.ts`, and
 `toolContractsForGroups(role, groups)` selects a roster's tools by group.
-The group is metadata: no host filters its roster by it yet, and it is not
-part of a tool's model-visible text: the tool descriptors on MCP and Pi and the
-daemon's tool listing do not carry it. A model reading the `tool-reference` doc
+The group is not part of a tool's model-visible text: the tool descriptors on
+MCP and Pi and the daemon's tool listing do not carry it. By default no host
+filters its roster by group. The opt-in `on-demand` tool loading does
+(`packages/spellkave-tool-contracts/src/tool-loading.ts`; the Pi DM extension
+and the local stdio MCP server use it, the hosted gateway does not): an AUTHOR
+session starts with `core` plus the loader tool `spellkave_load_tools`, and a
+grouped tool is hidden until the model loads its group. PLAYER and DM tools
+have no group, so they are never hidden. A model reading the `tool-reference` doc
 through `spellkave_docs` does see it, hosted players included (see
 [Who reads a docs page](#who-reads-a-docs-page)): the doc's index lists
 the tools by group with each group's purpose, and its structured tool list
@@ -101,6 +106,17 @@ gives each tool's group. It also feeds the per-group sizes on the
 [model-view page](../reference/model-view/index.md). To add an AUTHOR tool, give it the group whose purpose
 fits; a test fails when an AUTHOR tool has no group or a PLAYER or DM tool
 has one.
+
+### The loader tool
+
+`spellkave_load_tools` is a host-level descriptor, `TOOL_LOADER`, not a tool
+contract: it is in no roster, the contract snapshot or the ceilings. Its
+description is generated from `TOOL_GROUPS` and the AUTHOR roster: a few
+sentences, then one line per loadable group with its tool names. It follows
+the rules on this page, and `tool-loading.test.ts` checks it against the
+mechanical rules and the 1,500-character limit. It must not change while a
+session loads groups, so it names no loaded state. A new group or AUTHOR tool
+changes the text by itself; check that it stays under the limit.
 
 ## Snippet and guidelines
 
