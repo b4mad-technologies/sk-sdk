@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_equip_item",
 	"label": "Equip Item (verb)",
-	"description": "Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active target; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
+	"description": "Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active local target, not seeing a live world's slots; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -20,11 +20,11 @@
 			},
 			"item_entity_key": {
 				"type": "string",
-				"description": "Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active target (spellkave_stow_item)."
+				"description": "Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active local target (spellkave_stow_item)."
 			},
 			"slot_id": {
 				"type": "string",
-				"description": "Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319)."
+				"description": "Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319), which spellkave_write_rows writes."
 			}
 		},
 		"additionalProperties": false

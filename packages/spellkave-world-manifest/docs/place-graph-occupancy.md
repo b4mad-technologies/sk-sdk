@@ -93,9 +93,19 @@ Beyond `author_place` + `map_graph`:
 | `spellkave_link_places` | Portal between two existing nodes (cross-graph OK; auto `substrate_crossing`) |
 | `spellkave_attach_map_layer` | `[[map_layers]]` pointer + provenance; image stays under `SPELLKAVE_MAP_ASSETS_ROOT` / `FVTT_DATA_ROOT` |
 
-`map_graph` overlays resolved `map_layers` when the asset file is on disk
-(`SPELLKAVE_MAP_ASSETS_ROOT/<asset_module>/` or a git-sibling
-`<asset_module>/`). Missing assets are skipped (CI-safe). details.backdrops_resolved / backdrops_skipped report counts.
+`map_graph` overlays resolved `map_layers` when the asset file is on disk.
+An existing absolute `asset_path` is used as is. Otherwise the file is looked
+for in these folders, in order, each also with `asset_path` under `maps/`:
+
+1. `SPELLKAVE_MAP_ASSETS_ROOT/<asset_module>/`
+2. `SPELLKAVE_MAP_ASSETS_ROOT/`
+3. a folder named `<asset_module>` at the top of the main git checkout of the
+   current directory
+4. `FVTT_DATA_ROOT/`, or without it a `foundry-data` folder in the same place
+5. `<asset_module>/` inside the folder of step 4
+
+`spellkave_attach_map_layer` reads a PNG's size from the same file. Missing
+assets are skipped (CI-safe). details.backdrops_resolved / backdrops_skipped report counts.
 
 An [operable-door pattern](./patterns/operable-door.md) composes open/closed
 and locked traversal with authored spatial states and edge gates; its live

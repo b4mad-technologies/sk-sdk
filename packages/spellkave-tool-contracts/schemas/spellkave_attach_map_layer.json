@@ -28,7 +28,7 @@
 		"asset_module": {
 			"type": "string",
 			"minLength": 1,
-			"description": "Folder that holds the image, e.g. \"kavemouth-maps\". No default; a blank value is refused.",
+			"description": "Folder that holds the image, e.g. \"kavemouth-maps\", first looked for under SPELLKAVE_MAP_ASSETS_ROOT (search order: spellkave_docs doc=place-graph-occupancy). No default; a blank value is refused.",
 			"x-source": "derived"
 		},
 		"display_name": {
@@ -65,7 +65,7 @@
 		},
 		"image_width_px": {
 			"type": "number",
-			"description": "Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path, else stay 0.",
+			"description": "Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path; without one a given value stays and a missing one is 0.",
 			"x-source": "derived"
 		},
 		"image_height_px": {

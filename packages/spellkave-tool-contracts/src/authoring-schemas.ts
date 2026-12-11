@@ -807,7 +807,9 @@ declareTool({
 // _bind_edge_affordance, _set_movement_default, _attach_map_layer, _bind_actor,
 // _tag_entity, _equip_item, _stow_item). Each claim is checked offline in
 // packages/spellkave-author-tools/src/__tests__/place-actor-text.test.ts or the
-// host's authoring-verbs tests. All of them save through the same commit step:
+// host's authoring-verbs tests. A live target has no accessor for entities,
+// entity_containment or actor_equipment_slots, so those lookups reach the scratch
+// workspace and a local target only. All of them save through the same commit step:
 // without a target any diagnostic blocks the save, with one only fatal ones.
 const CHAIN_LOOKUP_TEXT = "the scratch workspace, the live world or the active target";
 /** Last sentence of a place or actor tool's description: where rows go and what blocks them. */
@@ -854,14 +856,14 @@ export const PLACE_NODE_PARAMS = Type.Object({
 	),
 	description: Type.Optional(
 		Type.String({
-			description: "Text of this node, e.g. 'A smoky common room.'; omitted, the node has none.",
+			description: "Text shown on arrival at this node, e.g. 'A smoky common room.'; omitted, the node has none, and an " +
+					"arrival from another graph shows the graph's text.",
 		}),
 	),
 	extent_shape_id: Type.Optional(
 		Type.String({
 			description:
-				"Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for the " +
-				"bundle's default extent.",
+				"Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for none.",
 		}),
 	),
 	extent_params_json: Type.Optional(
@@ -927,7 +929,8 @@ export const AUTHOR_PLACE_PARAMS = Type.Object({
 	edges: Type.Optional(
 		Type.Array(Type.Array(Type.String(), { minItems: 2, maxItems: 2 }), {
 			description:
-				"[from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none.",
+				"[from_node_id, to_node_id] pairs with both ends in `nodes`, each a one-way edge: list the reverse pair " +
+					"too for a two-way passage. Required with nodes, [] for none.",
 		}),
 	),
 	description: Type.Optional(
@@ -947,7 +950,8 @@ declareTool({
 		"graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites " +
 		"the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's " +
 		"inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, " +
-		"`place_graph_id`, `layout` (each node's position) and `edges`, or with `place_graph_id` the three origin cells. " +
+		"`place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with " +
+		"`place_graph_id` the three origin cells. " +
 		PLACE_SAVE_TEXT,
 	executionMode: "sequential",
 	promptSnippet: "Author one place graph with nodes and edges, or set its origin",
@@ -1240,7 +1244,8 @@ declareTool({
 		"(both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges " +
 		`with spellkave_link_places or spellkave_author_place. The edges and the template must exist in ${CHAIN_LOOKUP_TEXT}; ` +
 		"the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, " +
-		`another template or mode_id adds a row; how rows, modes and defaults combine: ${MOVEMENT_DOC_TEXT}. ` +
+		"another template or mode_id adds a row. A row on another template than the movement default must pass " +
+		`as well as the default, e.g. a locked door, and does not replace walking (${MOVEMENT_DOC_TEXT}). ` +
 		"On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, " +
 		"`bidirectional` and `inherit_movement_default` (null when not given). " +
 		PLACE_SAVE_TEXT,
@@ -1262,8 +1267,7 @@ export const SET_MOVEMENT_DEFAULT_PARAMS = Type.Object({
 	place_graph_id: Type.Optional(
 		Type.String({
 			description:
-				"Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges. For that " +
-				"graph's edges a graph default wins over the bundle default.",
+				"Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges.",
 		}),
 	),
 	mode_id: Type.Optional(Type.String({ description: MOVEMENT_MODE_TEXT })),
@@ -1315,7 +1319,9 @@ export const ATTACH_MAP_LAYER_PARAMS = Type.Object({
 	}),
 	asset_module: Type.String({
 		minLength: 1,
-		description: `Folder that holds the image, e.g. "kavemouth-maps". ${MAP_LAYER_REQUIRED_TEXT}`,
+		description:
+			`Folder that holds the image, e.g. "kavemouth-maps", first looked for under SPELLKAVE_MAP_ASSETS_ROOT ` +
+			`(search order: spellkave_docs doc=place-graph-occupancy). ${MAP_LAYER_REQUIRED_TEXT}`,
 	}),
 	display_name: Type.Optional(
 		Type.String({ description: "Layer name; default the graph id's last segment in title case." }),
@@ -1341,7 +1347,7 @@ export const ATTACH_MAP_LAYER_PARAMS = Type.Object({
 		Type.Number({
 			description:
 				"Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found " +
-				"at the asset path, else stay 0.",
+				"at the asset path; without one a given value stays and a missing one is 0.",
 		}),
 	),
 	image_height_px: Type.Optional(Type.Number({ description: "Image height in pixels; see image_width_px." })),
@@ -1382,9 +1388,9 @@ declareTool({
 	label: "Attach Map Layer",
 	description:
 		"Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default " +
-		"a provenance.source attachment on the graph; the image is not copied and need not exist yet. " +
-		"spellkave_map_graph with `graph` draws the layer when it finds the file (spellkave_docs " +
-		"doc=place-graph-occupancy), reading layers from the scratch workspace whatever its `source`. A repeat call " +
+		"a provenance.source attachment on the graph; the layer covers the whole graph, not one node, and the image " +
+		"is not copied and need not exist yet. An image output of spellkave_map_graph with `graph` draws the layer " +
+		"when it finds the file, reading layers from the scratch workspace whatever its `source`. A repeat call " +
 		"with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance " +
 		"false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, " +
 		"`asset_path`, `image_width_px` and `image_height_px`. " +
@@ -1410,7 +1416,9 @@ export const BIND_ACTOR_CAPABILITY_PARAMS = Type.Object({
 	}),
 	source: Type.Optional(
 		Type.String({
-			description: "Grant source stored on the row, default 'manifest'; a repeat call matches grants by capability_id and source.",
+			description:
+					"Grant source stored on the row, default 'manifest'. A repeat grant with the same capability_id and " +
+					"source replaces the row; another source for one capability_id gets warning WA-CAP-001.",
 		}),
 	),
 	visibility: Type.Optional(
@@ -1434,7 +1442,9 @@ export const BIND_ACTOR_PARAMS = Type.Object({
 	),
 	role: Type.Optional(
 		Type.Union([Type.Literal("primary"), Type.Literal("co-pilot")], {
-			description: "Seat kind of the binding, default 'primary'.",
+			description:
+				"'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, " +
+				"sight or character selection.",
 		}),
 	),
 	capabilities: Type.Optional(
@@ -1449,10 +1459,11 @@ declareTool({
 	label: "Bind Actor (verb)",
 	description:
 		"Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one " +
-		"actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary' " +
-		"(spellkave_docs doc=actor-identity-bindings); to grant without binding use spellkave_write_rows with kind " +
-		"'actor_capabilities', and for frontier.* capabilities spellkave_grant_role. A repeat call replaces the " +
-		"actor's identity row and each grant with the same capability_id and source, and keeps its other grants. " +
+		"actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an " +
+		"actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat " +
+		"stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* " +
+		"capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character " +
+		"instead (spellkave_docs doc=actor-identity-bindings). " +
 		"On success the answer names `bundle` and `entity_key`. " +
 		PLACE_SAVE_TEXT,
 	executionMode: "sequential",
@@ -1478,8 +1489,7 @@ export const TAG_ENTITY_PARAMS = Type.Object({
 	entity_key: Type.String({
 		description:
 			"Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the " +
-			"active target. With a live target only one in the scratch workspace saves; validation refuses the rest " +
-			"(MF-VAL-242).",
+			"active local target; an entity only in a live world is not found.",
 	}),
 	tags: Type.Array(Type.String(), {
 		minItems: 1,
@@ -1491,8 +1501,8 @@ export const TAG_ENTITY_PARAMS = Type.Object({
 		Type.Union([Type.Literal("add"), Type.Literal("replace")], {
 			description:
 				"'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes " +
-				"every tag row of the entity in the scratch workspace, other bundles' included; use it only when this " +
-				"call owns all of the entity's tags.",
+				"every tag row of the entity in the scratch workspace, other bundles' included, but not tags already " +
+				"applied to a target; use it only when this call owns all of the entity's tags.",
 		}),
 	),
 }, { additionalProperties: false });
@@ -1503,7 +1513,8 @@ declareTool({
 	description:
 		"Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another " +
 		"bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on " +
-		"another bundle's entity, and `mode` decides whether existing tags stay. On success the answer names " +
+		"another bundle's entity, and `mode` decides whether existing tags stay. A tag is a label until a predicate " +
+		"or grant reads it. On success the answer names " +
 		"`bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a " +
 		"tag_capability_grant row, when there is one. " +
 		PLACE_SAVE_TEXT,
@@ -1525,12 +1536,12 @@ export const EQUIP_ITEM_PARAMS = Type.Object({
 	item_entity_key: Type.String({
 		description:
 			"Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the " +
-			"actor, both in the scratch workspace or the active target (spellkave_stow_item).",
+			"actor, both in the scratch workspace or the active local target (spellkave_stow_item).",
 	}),
 	slot_id: Type.String({
 		description:
 			"Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an " +
-			"equipment_slot_definitions row (MF-VAL-319).",
+			"equipment_slot_definitions row (MF-VAL-319), which spellkave_write_rows writes.",
 	}),
 }, { additionalProperties: false });
 
@@ -1540,7 +1551,8 @@ declareTool({
 	description:
 		"Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the " +
 		"item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the " +
-		"scratch workspace or the active target; equipping the same item into the same slot again replaces the row. " +
+		"scratch workspace or the active local target, not seeing a live world's slots; equipping the same item " +
+		"into the same slot again replaces the row. " +
 		"On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. " +
 		PLACE_SAVE_TEXT,
 	executionMode: "sequential",
@@ -1560,20 +1572,21 @@ export const STOW_ITEM_PARAMS = Type.Object({
 	actor_entity_key: Type.Optional(
 		Type.String({
 			description:
-				`${placedActorText("aoe_blast/caster_1")} It is the container when container_entity_key is omitted; ` +
-				"omit it to stow into a container alone.",
+				"Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of " +
+				"a live target, then copied into the scratch workspace under its own bundle; one only in a " +
+				"local target's files is refused. It is the container when container_entity_key is omitted.",
 		}),
 	),
 	item_entity_key: Type.String({
 		description:
 			"Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the " +
-			"active target; not the container itself.",
+			"active local target; not the container itself.",
 	}),
 	container_entity_key: Type.Optional(
 		Type.String({
 			description:
 				"Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch " +
-				"workspace or the active target; default actor_entity_key.",
+				"workspace or the active local target; default actor_entity_key.",
 		}),
 	),
 	slot_id: Type.Optional(
@@ -1589,10 +1602,8 @@ declareTool({
 	label: "Stow Item (verb)",
 	description:
 		"Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` " +
-		"is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. A given actor " +
-		"needs an entities row in the scratch workspace, or must be a player or npc in the active target, which the " +
-		"call then copies into the scratch workspace under the actor's own bundle. Stowing the same item again moves it: the row is " +
-		"replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then " +
+		"is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. Stowing the " +
+		"same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then " +
 		"spellkave_equip_item can equip an item the actor holds. " +
 		PLACE_SAVE_TEXT,
 	executionMode: "sequential",
@@ -4026,10 +4037,13 @@ declareTool({
 		"Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment and " +
 		"entity metadata, from the local target's root manifest file and from the scratch workspace, so a later apply " +
 		"cannot write it back. It needs an active local target and refuses otherwise; it never writes to a live " +
-		"world, where the entity stays until spellkave_applyset_apply with `prune` retracts it. Definitions, bundle " +
-		"headers and other rows stay; it refuses, writing nothing, when an include file holds or names the entity " +
-		"or another row still refers to it, such as an item stored inside it. There is no undo: the rows are deleted " +
-		"from the file. On success the answer counts the deleted rows per kind in `removed.root` and `removed.workspace`.",
+		"world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files " +
+		"no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an " +
+		"include file of the root names the entity, another row names it in a key field, such as an item stored " +
+		"inside it, the scratch workspace has include rows, rows hang on the key without an entities row, or the " +
+		"root would fail validation; a failed write is restored unless the refusal says the restore failed. There is " +
+		"no undo. On success the answer counts the deleted rows per kind in `removed.root` and `removed.workspace`; " +
+		"an unknown or misspelt key deletes nothing and still answers ok with empty counts, so check them.",
 	executionMode: "sequential",
 	roles: ["AUTHOR"],
 	admission: {

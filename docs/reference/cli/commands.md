@@ -918,7 +918,7 @@ send the changed rows of the SRD root to the current context's world
 ### `sk spellkave_attach_map_layer`
 
 ```text
-Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the image is not copied and need not exist yet. spellkave_map_graph with `graph` draws the layer when it finds the file (spellkave_docs doc=place-graph-occupancy), reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Write a map_layers row that points a place graph in the scratch workspace at a backdrop image, and by default a provenance.source attachment on the graph; the layer covers the whole graph, not one node, and the image is not copied and need not exist yet. An image output of spellkave_map_graph with `graph` draws the layer when it finds the file, reading layers from the scratch workspace whatever its `source`. A repeat call with the same map_layer_id replaces the layer but adds a second provenance attachment, so pass provenance false then. On success the answer names `bundle`, `map_layer_id`, `place_graph_id`, `asset_module`, `asset_path`, `image_width_px` and `image_height_px`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
@@ -928,7 +928,7 @@ Flags:
   --asset-path <string>  (required)
       Path of the image in the asset module, e.g. "maps/hamlet.jpg".
   --asset-module <string>  (required)
-      Folder that holds the image, e.g. "kavemouth-maps". No default; a blank value is refused.
+      Folder that holds the image, e.g. "kavemouth-maps", first looked for under SPELLKAVE_MAP_ASSETS_ROOT (search order: spellkave_docs doc=place-graph-occupancy). No default; a blank value is refused.
   --display-name <string>
       Layer name; default the graph id's last segment in title case.
   --map-layer-id <string>
@@ -942,7 +942,7 @@ Flags:
   --grid-distance-m <number>
       Metres per grid square; default 1.524 (5 feet).
   --image-width-px <number>
-      Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path, else stay 0.
+      Image width in pixels. When this or image_height_px is not above 0, both are read from a PNG found at the asset path; without one a given value stays and a missing one is 0.
   --image-height-px <number>
       Image height in pixels; see image_width_px.
   --local-width-cells <number>
@@ -970,7 +970,7 @@ Flags:
 ### `sk spellkave_author_place`
 
 ```text
-Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges`, or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Write one place graph: with `nodes` and `edges`, the graph row, one place_nodes row per node and one directed place_edges row '<from>-><to>' per pair, plus a header for the bundle when the scratch workspace lacks one; with `place_graph_id` and `origin_cell_res10` alone, only that graph's origin. Link existing nodes, also across graphs, with spellkave_link_places, and put entities on a node with spellkave_place. A repeat call rewrites the graph row and each node and edge it names, resetting what it omits (descriptions, origin, an edge's inherit_movement_default), and keeps nodes and edges it does not name. On success the answer names `bundle`, `place_graph_id`, `layout` (each node's position) and `edges` (display strings, not edge keys), or with `place_graph_id` the three origin cells. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
@@ -993,7 +993,7 @@ Flags:
       One or more place nodes sharing one place graph path, the graph id; the first becomes the graph's anchor_node_id. Required unless place_graph_id is given.
       Structured — pass JSON, or supply the whole payload with --json.
   --edges <json>
-      [from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none.
+      [from_node_id, to_node_id] pairs with both ends in `nodes`, each a one-way edge: list the reverse pair too for a two-way passage. Required with nodes, [] for none.
       Structured — pass JSON, or supply the whole payload with --json.
   --description <string>
       Text of the graph, e.g. 'A walled hamlet.'; omitted, the graph has none.
@@ -1002,7 +1002,7 @@ Flags:
 ### `sk spellkave_bind_actor`
 
 ```text
-Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary' (spellkave_docs doc=actor-identity-bindings); to grant without binding use spellkave_write_rows with kind 'actor_capabilities', and for frontier.* capabilities spellkave_grant_role. A repeat call replaces the actor's identity row and each grant with the same capability_id and source, and keeps its other grants. On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Bind a placed actor to a login identity with one actor_identities row and grant it capabilities with one actor_capabilities row each. The identity row is always written, by default '$sender' as 'primary', and an actor has one, so a repeat call replaces it, even a 'primary' with a 'co-pilot'; grants it does not repeat stay. To grant without binding use spellkave_write_rows with kind 'actor_capabilities', for frontier.* capabilities spellkave_grant_role. To offer the actor for players to claim, tag it srd.player_character instead (spellkave_docs doc=actor-identity-bindings). On success the answer names `bundle` and `entity_key`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
@@ -1012,7 +1012,7 @@ Flags:
   --identity <string>
       Login identity as hex; default '$sender', the identity that applies the rows.
   --role <primary|co-pilot>
-      Seat kind of the binding, default 'primary'.
+      'primary' (default) gives direct control; 'co-pilot' gives steering consent without direct control, sight or character selection.
   --capabilities <json>
       Capabilities to grant the actor, one actor_capabilities row each; default none.
       Structured — pass JSON, or supply the whole payload with --json.
@@ -1021,7 +1021,7 @@ Flags:
 ### `sk spellkave_bind_edge_affordance`
 
 ```text
-Give existing place edges an affordance template of their own, one place_edge_affordance row per direction (both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges with spellkave_link_places or spellkave_author_place. The edges and the template must exist in the scratch workspace, the live world or the active target; the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, another template or mode_id adds a row; how rows, modes and defaults combine: spellkave_docs doc=running-an-authored-act section='Movement defaults'. On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, `bidirectional` and `inherit_movement_default` (null when not given). Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Give existing place edges an affordance template of their own, one place_edge_affordance row per direction (both by default); for every edge of a bundle or graph use spellkave_set_movement_default, and create edges with spellkave_link_places or spellkave_author_place. The edges and the template must exist in the scratch workspace, the live world or the active target; the call adds no bundle header. A repeat call with the same edge, template and mode_id replaces bindings_json, another template or mode_id adds a row. A row on another template than the movement default must pass as well as the default, e.g. a locked door, and does not replace walking (spellkave_docs doc=running-an-authored-act section='Movement defaults'). On success the answer names `edge_keys`, `affordance_template_id`, `bindings_json`, `mode_id`, `bidirectional` and `inherit_movement_default` (null when not given). Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --from <string>  (required)
@@ -1704,7 +1704,7 @@ force the complete tool-reference body
 ### `sk spellkave_equip_item`
 
 ```text
-Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active target; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Put an item that an actor holds into one of its equipment slots: one actor_equipment_slots row. Stow the item on the actor first with spellkave_stow_item. The call refuses a slot that holds another item in the scratch workspace or the active local target, not seeing a live world's slots; equipping the same item into the same slot again replaces the row. On success the answer names `bundle`, `actor_entity_key`, `item_entity_key` and `slot_id`. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
@@ -1712,9 +1712,9 @@ Flags:
   --actor-entity-key <string>  (required)
       Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'.
   --item-entity-key <string>  (required)
-      Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active target (spellkave_stow_item).
+      Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active local target (spellkave_stow_item).
   --slot-id <string>  (required)
-      Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319).
+      Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319), which spellkave_write_rows writes.
 ```
 
 ### `sk spellkave_eval`
@@ -2032,7 +2032,7 @@ Find rows matching 'arena' in the scratch workspace, such as the place node aoe_
 ### `sk spellkave_remove_entity`
 
 ```text
-Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment and entity metadata, from the local target's root manifest file and from the scratch workspace, so a later apply cannot write it back. It needs an active local target and refuses otherwise; it never writes to a live world, where the entity stays until spellkave_applyset_apply with `prune` retracts it. Definitions, bundle headers and other rows stay; it refuses, writing nothing, when an include file holds or names the entity or another row still refers to it, such as an item stored inside it. There is no undo: the rows are deleted from the file. On success the answer counts the deleted rows per kind in `removed.root` and `removed.workspace`.
+Delete a placed entity and the rows that hang on it, such as its tags, states, containment, equipment and entity metadata, from the local target's root manifest file and from the scratch workspace, so a later apply cannot write it back. It needs an active local target and refuses otherwise; it never writes to a live world, where spellkave_applyset_apply with `prune` retracts only an entity an applyset applied and its files no longer name. Definitions, bundle headers and other rows stay. It refuses, writing nothing, when an include file of the root names the entity, another row names it in a key field, such as an item stored inside it, the scratch workspace has include rows, rows hang on the key without an entities row, or the root would fail validation; a failed write is restored unless the refusal says the restore failed. There is no undo. On success the answer counts the deleted rows per kind in `removed.root` and `removed.workspace`; an unknown or misspelt key deletes nothing and still answers ok with empty counts, so check them.
 
 Flags:
   --entity-key <string>  (required)
@@ -2105,7 +2105,7 @@ Flags:
   --bundle <string>
       Bundle owning the rows this call writes. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --place-graph-id <string>
-      Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges. For that graph's edges a graph default wins over the bundle default.
+      Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges.
   --mode-id <string>
       Traversal mode of the row, an id you choose, e.g. 'fly'; default '' (the default mode).
   --affordance-template-id <string>  (required)
@@ -2129,17 +2129,17 @@ Flags:
 ### `sk spellkave_stow_item`
 
 ```text
-Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. A given actor needs an entities row in the scratch workspace, or must be a player or npc in the active target, which the call then copies into the scratch workspace under the actor's own bundle. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Put an entity inside a container, one entity_containment row: into the actor when only `actor_entity_key` is given, or into `container_entity_key`, such as a chest or a kit, with or without an actor. Stowing the same item again moves it: the row is replaced. On success the answer names `bundle`, `item_entity_key` and `container_entity_key`; then spellkave_equip_item can equip an item the actor holds. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
       Bundle whose header the call adds when the scratch workspace has none; the entity_containment row has no bundle. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --actor-entity-key <string>
-      Key of an actor placed in the scratch workspace, the live world or the active target, e.g. 'aoe_blast/caster_1' from spellkave_place with as 'actor'. It is the container when container_entity_key is omitted; omit it to stow into a container alone.
+      Key of an actor, e.g. 'aoe_blast/caster_1', placed in the scratch workspace, or a player or npc of a live target, then copied into the scratch workspace under its own bundle; one only in a local target's files is refused. It is the container when container_entity_key is omitted.
   --item-entity-key <string>  (required)
-      Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active target; not the container itself.
+      Key of the entity to stow, e.g. 'aoe_blast/lever', with an entities row in the scratch workspace or the active local target; not the container itself.
   --container-entity-key <string>
-      Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active target; default actor_entity_key.
+      Key of the container, e.g. a chest or a kit the actor holds, with an entities row in the scratch workspace or the active local target; default actor_entity_key.
   --slot-id <string>
       Machine-port slot stored on the row; default '' (loose carriage).
   --direction <string>
@@ -2149,17 +2149,17 @@ Flags:
 ### `sk spellkave_tag_entity`
 
 ```text
-Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
+Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. A tag is a label until a predicate or grant reads it. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.
 
 Flags:
   --bundle <string>
       Bundle that owns the tag rows this call writes; it may differ from the bundle that placed entity_key. Required unless the host has a default write bundle, such as the CLI's author.default-bundle.
   --entity-key <string>  (required)
-      Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active target. With a live target only one in the scratch workspace saves; validation refuses the rest (MF-VAL-242).
+      Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active local target; an entity only in a live world is not found.
   --tags <string-list>  (required)
       Tags to write, e.g. ['kavemouth.party_member']. A tag without a '.' (MF-VAL-297) or outside the namespaces of the rows' bundle (MF-VAL-298) gets a warning.
   --mode <add|replace>
-      'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included; use it only when this call owns all of the entity's tags.
+      'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included, but not tags already applied to a target; use it only when this call owns all of the entity's tags.
 ```
 
 ### `sk spellkave_write_rows`

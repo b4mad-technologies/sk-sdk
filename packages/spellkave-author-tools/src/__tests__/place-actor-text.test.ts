@@ -1,3 +1,4 @@
+// embedded-manifest: {"category": "schema_object_oracle", "rationale": "Typed root and scratch rows show which lookups a local target answers and what removal refuses."}
 // What the contract texts of the place and actor tools (spellkave_author_place,
 // _bind_edge_affordance, _set_movement_default, _attach_map_layer, _bind_actor,
 // _tag_entity, _equip_item, _stow_item, _remove_entity) state about checks,
@@ -5,10 +6,14 @@
 // Offline: in-memory workspace, optional stub target, stub map port.
 import { createMemoryOperationHost } from "@spellkave/tool-contracts/operation/testing";
 import type { NodeToolCapabilities } from "@spellkave/tool-contracts/runtime";
-import { inspectManifest } from "@spellkave/world-manifest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { inspectManifest, renderSchemaManifest } from "@spellkave/world-manifest";
 import { describe, expect, it } from "vitest";
 import type { AuthorTarget } from "../author-target";
 import type { AuthorToolContext } from "../authoring";
+import { createLocalAuthorTarget } from "../node/authoring/local-target.ts";
 import { createAuthorFacingBoundTools } from "./helpers/authoring";
 
 const invocation = () => ({ host: createMemoryOperationHost(), config: {}, signal: new AbortController().signal });
@@ -63,6 +68,38 @@ const target = (rows: Record<string, Rows> = {}, keys: Record<string, string> = 
 	},
 });
 
+/**
+ * A live target as the host's live driver answers these kinds: actor_spatial_locations
+ * and bundles have live accessors; entities, entity_containment and
+ * actor_equipment_slots have none, so it finds nothing for them (checked against the
+ * real driver in the host's author-target tests).
+ */
+const liveTarget = (actors: Rows = []): AuthorTarget => ({
+	kind: "live",
+	lookup: (kind) => (kind === "actor_spatial_locations" ? actors : kind === "bundles" ? [{ bundle_id: "core" }] : []),
+	resolveRef: (kind, id) =>
+		kind === "actor_spatial_locations" ? actors.some((row) => row.entity_key === id) : kind === "bundles" && id === "core",
+	applyBatch: async () => {
+		throw new Error("read only");
+	},
+});
+
+/** A real local target whose root manifest holds the given rows; call `done` to delete it. */
+function localRoot(rows: Record<string, Rows>) {
+	const dir = mkdtempSync(join(tmpdir(), "sk-place-actor-"));
+	writeFileSync(
+		join(dir, "manifest.toml"),
+		renderSchemaManifest({
+			schema_version: "1.0.0",
+			bundles: [{ bundle_id: "v", display_name: "V", author: "test", version: "1", depends_on: [] }],
+			...rows,
+		} as never),
+	);
+	return { target: createLocalAuthorTarget(dir), done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+const rootEntity = (key: string, kind = "item") => ({ entity_key: key, bundle_id: "v", name: key, kind, place_node_id: "" });
+
 function setup(options: { target?: AuthorTarget; size?: { width: number; height: number } } = {}) {
 	let toml: string | null = null;
 	const workspace: AuthorToolContext["workspace"] = {
@@ -82,7 +119,10 @@ function setup(options: { target?: AuthorTarget; size?: { width: number; height:
 	const rows = (kind: string) =>
 		((toml === null ? {} : (inspectManifest(toml).manifest as Record<string, unknown>))[kind] ?? []) as Rows;
 	const codes = (details: Details) => (details.diagnostics ?? []).map((d) => `${d.severity}:${d.code}`);
-	return { call, rows, codes, scratch: () => toml };
+	const seed = (seeded: Record<string, unknown>) => {
+		toml = renderSchemaManifest({ schema_version: "1.0.0", ...seeded } as never);
+	};
+	return { call, rows, codes, seed };
 }
 
 type Setup = ReturnType<typeof setup>;
@@ -312,6 +352,13 @@ describe("spellkave_attach_map_layer writes what its text states", () => {
 		expect(s.rows("map_layers")[0]?.grid_distance_m).toBeCloseTo(1.524);
 	});
 
+	it("keeps a given width when no PNG is found", async () => {
+		const s = setup();
+		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		const answer = await s.call("spellkave_attach_map_layer", { ...layer, image_width_px: 800 });
+		expect(answer).toMatchObject({ ok: true, image_width_px: 800, image_height_px: 0 });
+	});
+
 	it("a repeat call replaces the layer and adds another provenance attachment; provenance false adds none", async () => {
 		const s = setup();
 		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
@@ -349,6 +396,26 @@ describe("spellkave_bind_actor writes what its text states", () => {
 		expect(again).toMatchObject({ ok: true, rows_added: 1, rows_replaced: 1 });
 		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "abc", role: "primary", bundle_id: "w" }]);
 		expect(s.rows("actor_capabilities")).toMatchObject([{ actor_entity_key: "w/hero", capability_id: "w/walk", source: "manifest" }]);
+	});
+
+	it("a repeated grant with the same capability_id and source replaces it; another source draws WA-CAP-001", async () => {
+		const s = setup();
+		await actor(s);
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", capabilities: [{ capability_id: "w/walk" }] });
+		const again = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", capabilities: [{ capability_id: "w/walk", visibility: "Local" }] });
+		expect(again).toMatchObject({ ok: true, rows_replaced: 2 });
+		expect(s.rows("actor_capabilities")).toMatchObject([{ capability_id: "w/walk", source: "manifest", visibility: "Local" }]);
+		const other = await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", capabilities: [{ capability_id: "w/walk", source: "kit" }] });
+		expect(other.ok).toBe(false);
+		expect(s.codes(other)).toEqual(["warning:WA-CAP-001"]);
+	});
+
+	it("binding 'co-pilot' after 'primary' replaces the primary row", async () => {
+		const s = setup();
+		await actor(s);
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero" });
+		await s.call("spellkave_bind_actor", { bundle: "w", entity_key: "w/hero", role: "co-pilot" });
+		expect(s.rows("actor_identities")).toEqual([{ entity_key: "w/hero", identity: "$sender", role: "co-pilot", bundle_id: "w" }]);
 	});
 
 	it("does not look up a capability id; validation refuses an unknown one", async () => {
@@ -404,18 +471,17 @@ describe("spellkave_tag_entity writes what its text states", () => {
 		expect(saved).toMatchObject({ ok: true, rows_added: 1 });
 	});
 
-	it("an entity found only in a live target passes the check but its tag row fails validation", async () => {
-		const live: AuthorTarget = {
-			...target({ entities: [{ entity_key: "v/lamp", bundle_id: "v" }], bundles: [{ bundle_id: "core" }, { bundle_id: "v" }] }, { entities: "entity_key", bundles: "bundle_id" }),
-			kind: "live",
-		};
-		const s = setup({ target: live });
-		const answer = await s.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["v.lit"] });
-		expect(answer.ok).toBe(false);
-		expect(s.codes(answer)).toContain("fatal:MF-VAL-242");
-		const local = setup({ target: target({ entities: [{ entity_key: "v/lamp", bundle_id: "v", name: "Lamp", kind: "item", place_node_id: "" }] }, { entities: "entity_key" }) });
-		const saved = await local.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["v.lit"] });
-		expect(saved.ok).toBe(true);
+	it("finds the entity in a local target's root but not in a live world", async () => {
+		const s = setup({ target: liveTarget() });
+		await expect(s.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["v.lit"] })).rejects.toThrow(/`entity_key`/);
+		const root = localRoot({ entities: [rootEntity("v/lamp")] });
+		try {
+			const local = setup({ target: root.target });
+			const saved = await local.call("spellkave_tag_entity", { bundle: "v", entity_key: "v/lamp", tags: ["v.lit"] });
+			expect(saved.ok).toBe(true);
+		} finally {
+			root.done();
+		}
 	});
 });
 
@@ -456,16 +522,49 @@ describe("spellkave_stow_item and spellkave_equip_item write what their texts st
 		expect(s.rows("entities").find((row) => row.entity_key === "v/hero")).toMatchObject({ bundle_id: "v", kind: "player", place_node_id: "" });
 	});
 
-	it("stow accepts an item found only in a live target", async () => {
-		const live: AuthorTarget = {
-			...target({ entities: [{ entity_key: "v/gem", bundle_id: "v" }], bundles: [{ bundle_id: "core" }, { bundle_id: "v" }] }, { entities: "entity_key", bundles: "bundle_id" }),
-			kind: "live",
-		};
-		const s = setup({ target: live });
+	it("stow refuses an item found only in a live world and an actor found only in a local target's root", async () => {
+		const s = setup({ target: liveTarget() });
 		await s.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
 		await s.call("spellkave_place", { as: "entity", bundle: "w", kind: "item", at: "w/g/a", entity_key: "w/chest" });
-		const answer = await s.call("spellkave_stow_item", { bundle: "w", item_entity_key: "v/gem", container_entity_key: "w/chest" });
-		expect(answer).toMatchObject({ ok: true, rows_added: 1, container_entity_key: "w/chest" });
+		await expect(
+			s.call("spellkave_stow_item", { bundle: "w", item_entity_key: "v/gem", container_entity_key: "w/chest" }),
+		).rejects.toThrow(/`item_entity_key`/);
+
+		const root = localRoot({
+			entities: [rootEntity("v/hero", "npc"), rootEntity("v/gem")],
+			actor_spatial_locations: [{ entity_key: "v/hero", bundle_id: "v", place_node_id: "", selection_path: "manifest:v/hero" }],
+		});
+		try {
+			const local = setup({ target: root.target });
+			await expect(
+				local.call("spellkave_stow_item", { bundle: "v", actor_entity_key: "v/hero", item_entity_key: "v/gem" }),
+			).rejects.toThrow(/has no entities row in the workspace/);
+		} finally {
+			root.done();
+		}
+	});
+
+	it("equip reads containment and occupied slots from a local target's root, not from a live world", async () => {
+		const root = localRoot({
+			entities: [rootEntity("v/hero", "npc"), rootEntity("v/knife"), rootEntity("v/axe")],
+			actor_spatial_locations: [{ entity_key: "v/hero", bundle_id: "v", place_node_id: "", selection_path: "manifest:v/hero" }],
+			entity_containment: [{ entity_key: "v/knife", container_entity_key: "v/hero", slot_id: "", direction: "" }],
+			actor_equipment_slots: [{ actor_entity_key: "v/hero", slot_id: "v/hand", item_key: "v/axe" }],
+		});
+		try {
+			const local = setup({ target: root.target });
+			await expect(
+				local.call("spellkave_equip_item", { bundle: "v", actor_entity_key: "v/hero", item_entity_key: "v/knife", slot_id: "v/hand" }),
+			).rejects.toThrow(/already occupied by item_key 'v\/axe'/);
+		} finally {
+			root.done();
+		}
+		const live = setup({ target: liveTarget([{ entity_key: "v/hero", bundle_id: "v", entity_def_id: "v/person", name: "Hero", kind: "npc" }]) });
+		await live.call("spellkave_author_place", { bundle: "w", nodes: [{ id: "w/g/a" }], edges: [] });
+		await live.call("spellkave_place", { as: "entity", bundle: "w", kind: "item", at: "w/g/a", entity_key: "w/knife" });
+		await expect(
+			live.call("spellkave_equip_item", { bundle: "w", actor_entity_key: "v/hero", item_entity_key: "w/knife", slot_id: "v/hand" }),
+		).rejects.toThrow(/is not contained by actor_entity_key/);
 	});
 
 	it("equip: the row has no bundle; a slot held by another item in the target refuses", async () => {
@@ -492,5 +591,35 @@ describe("spellkave_remove_entity", () => {
 		expect(answer.ok).toBe(false);
 		expect(answer.detail).toContain("local target");
 		expect(answer.detail).not.toContain("--");
+	});
+
+	it("an unknown key deletes nothing and answers ok with empty counts", async () => {
+		const root = localRoot({ entities: [rootEntity("v/torch")] });
+		try {
+			const s = setup({ target: root.target });
+			expect(await s.call("spellkave_remove_entity", { entity_key: "v/torhc" })).toMatchObject({
+				ok: true,
+				removed: { root: {}, workspace: {} },
+			});
+		} finally {
+			root.done();
+		}
+	});
+
+	it("refuses dependent rows without an entities row, and a scratch workspace with include rows", async () => {
+		const root = localRoot({});
+		try {
+			const s = setup({ target: root.target });
+			s.seed({ entity_tag: [{ entity_key: "v/ghost", tag: "v.x", bundle_id: "v" }] });
+			const ghost = await s.call("spellkave_remove_entity", { entity_key: "v/ghost" });
+			expect(ghost).toMatchObject({ ok: false });
+			expect(ghost.detail).toContain("is not authored in the root or scratch");
+			s.seed({ include: [{ path: "more.toml" }] });
+			const flat = await s.call("spellkave_remove_entity", { entity_key: "v/ghost" });
+			expect(flat).toMatchObject({ ok: false });
+			expect(flat.detail).toContain("requires a flat scratch");
+		} finally {
+			root.done();
+		}
 	});
 });

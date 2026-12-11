@@ -14,7 +14,7 @@
 			},
 			"place_graph_id": {
 				"type": "string",
-				"description": "Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges. For that graph's edges a graph default wins over the bundle default."
+				"description": "Place graph the default applies to, e.g. 'tb/hamlet'; default '' for the bundle's edges."
 			},
 			"mode_id": {
 				"type": "string",

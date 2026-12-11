@@ -20,12 +20,12 @@
 		},
 		"item_entity_key": {
 			"type": "string",
-			"description": "Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active target (spellkave_stow_item).",
+			"description": "Key of an item the actor holds, e.g. 'aoe_blast/lever': an entities row and a containment row in the actor, both in the scratch workspace or the active local target (spellkave_stow_item).",
 			"x-source": "derived"
 		},
 		"slot_id": {
 			"type": "string",
-			"description": "Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319).",
+			"description": "Equipment slot id, e.g. 'aoe_blast/slot/main_hand'; validation refuses a slot without an equipment_slot_definitions row (MF-VAL-319), which spellkave_write_rows writes.",
 			"x-source": "derived"
 		}
 	},

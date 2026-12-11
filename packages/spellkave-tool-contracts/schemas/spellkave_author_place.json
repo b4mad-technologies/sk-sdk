@@ -79,12 +79,12 @@
 					},
 					"description": {
 						"type": "string",
-						"description": "Text of this node, e.g. 'A smoky common room.'; omitted, the node has none.",
+						"description": "Text shown on arrival at this node, e.g. 'A smoky common room.'; omitted, the node has none, and an arrival from another graph shows the graph's text.",
 						"x-source": "derived"
 					},
 					"extent_shape_id": {
 						"type": "string",
-						"description": "Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for the bundle's default extent.",
+						"description": "Area shape of this node, e.g. 'core/area/sphere', with `extent_params_json`; omit both for none.",
 						"x-source": "derived"
 					},
 					"extent_params_json": {
@@ -111,7 +111,7 @@
 				"maxItems": 2,
 				"x-source": "derived"
 			},
-			"description": "[from_node_id, to_node_id] pairs with both ends in `nodes`; required with nodes, [] for none.",
+			"description": "[from_node_id, to_node_id] pairs with both ends in `nodes`, each a one-way edge: list the reverse pair too for a two-way passage. Required with nodes, [] for none.",
 			"x-source": "derived"
 		},
 		"description": {

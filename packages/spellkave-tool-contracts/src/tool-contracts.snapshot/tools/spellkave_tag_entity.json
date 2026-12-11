@@ -1,7 +1,7 @@
 {
 	"name": "spellkave_tag_entity",
 	"label": "Tag Entity (verb)",
-	"description": "Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
+	"description": "Add instance tags, one entity_tag row each, to an entity that an earlier call placed, also one of another bundle; to tag while placing use spellkave_place `tags`. The rows carry this call's `bundle` even on another bundle's entity, and `mode` decides whether existing tags stay. A tag is a label until a predicate or grant reads it. On success the answer names `bundle`, `entity_key` and `mode`, and `tag_capability_grants` lists each capability a tag grants through a tag_capability_grant row, when there is one. Rows go to the scratch workspace only, and spellkave_apply_manifest_delta applies them; validation covers the whole scratch, and without a target any diagnostic blocks the save, with one only a fatal one.",
 	"parameters": {
 		"type": "object",
 		"required": [
@@ -15,7 +15,7 @@
 			},
 			"entity_key": {
 				"type": "string",
-				"description": "Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active target. With a live target only one in the scratch workspace saves; validation refuses the rest (MF-VAL-242)."
+				"description": "Key of a placed entity, e.g. 'kavemouth/hero_1', with an entities row in the scratch workspace or the active local target; an entity only in a live world is not found."
 			},
 			"tags": {
 				"type": "array",
@@ -36,7 +36,7 @@
 						"const": "replace"
 					}
 				],
-				"description": "'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included; use it only when this call owns all of the entity's tags."
+				"description": "'add' (default) writes only the tags the entity lacks and keeps the rest. 'replace' first removes every tag row of the entity in the scratch workspace, other bundles' included, but not tags already applied to a target; use it only when this call owns all of the entity's tags."
 			}
 		},
 		"additionalProperties": false
